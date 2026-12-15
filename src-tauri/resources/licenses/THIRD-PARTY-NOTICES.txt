@@ -11,8 +11,8 @@ license texts:
   2. JavaScript packages in the interface (91)
   3. JavaScript packages in the bundled manual (9)
   4. Other components (16)
-  5. Linux AppImage: bundled system libraries (183)
-  6. License texts (525), each once, with the components it belongs to
+  5. Linux AppImage: bundled system libraries (180)
+  6. License texts (524), each once, with the components it belongs to
   7. Further notices of components (NOTICE and similar files)
 
 Where a component offers a choice of licenses, the texts below are those of
@@ -807,10 +807,10 @@ Only the Linux AppImage (amd64 and arm64) carries these. linuxdeploy copied
 them from the build machine, Ubuntu 22.04 LTS (jammy), into the AppImage,
 with what they need to run; the macOS, Windows, deb and rpm packages use the
 system's own libraries instead. This list was made from AppImages that a
-test build of DanyWhere 0.9.9 produced on the project's own build machines
-(run 20261214-104339-release-linux for amd64 and run
-20261214-095026-release-linux for arm64 of its Linux release recipe, at
-commit 2c49d074); an AppImage built at another time or on another machine
+test build of DanyWhere 0.9.10 produced on the project's own build machines
+(run 20261215-072433-release-linux for amd64 and run
+20261215-072338-stage-d-linux for arm64 of its Linux release recipe, at
+commit 4d59c644); an AppImage built at another time or on another machine
 may hold other Ubuntu updates of the same packages until the list is made
 again.
 
@@ -887,7 +887,7 @@ gir1.2-harfbuzz-0.0 2.7.4-1ubuntu3.2  (MIT)  [L388]
 gir1.2-json-1.0 1.6.6-1build1  (LGPL-2.1+)  [L389, L381]
     amd64, arm64. Source package json-glib.
     Files (amd64, arm64): usr/lib/girepository-1.0/Json-1.0.typelib
-gir1.2-pango-1.0 1.50.6+ds-2ubuntu1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/girepository-1.0/Pango-1.0.typelib,
       usr/lib/girepository-1.0/PangoCairo-1.0.typelib,
@@ -1063,7 +1063,7 @@ libatk-bridge2.0-0 2.38.0-3  (LGPL-2+, GPL-2)  [L404, L378, L376]
 libatk1.0-0 2.36.0-3build1  (LGPL-2+)  [L375, L376]
     amd64, arm64. Source package atk1.0.
     Files (amd64, arm64): usr/lib/libatk-1.0.so.0
-libatomic1 12.3.0-1ubuntu1~22.04.4  (GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat)  [L405, L406, L407, L378, L380, L381, L382]
+libatomic1 12.3.0-1ubuntu1~22.04.5  (GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat)  [L405, L406, L407, L378, L380, L381, L382]
     amd64, arm64. Source package gcc-12.
     Files (amd64, arm64): usr/lib/libatomic.so.1
 libatspi2.0-0 2.44.0-3  (LGPL-2+, AFL-2.1 or GPL-2+, GPL-2, public-domain)  [L377, L378, L376]
@@ -1173,9 +1173,6 @@ libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5  (LGPL-2+ and LGPL-2.1+ and CC0-1.0, 
       usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-xpm.so,
       usr/lib/libgdk_pixbuf-2.0.so, usr/lib/libgdk_pixbuf-2.0.so.0,
       usr/lib/libgdk_pixbuf-2.0.so.0.4200.8
-libgfortran5 12.3.0-1ubuntu1~22.04.4  (GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat)  [L405, L406, L407, L378, L380, L381, L382]
-    amd64, arm64. Source package gcc-12.
-    Files (amd64, arm64): usr/lib/libgfortran.so.5
 libglib2.0-0 2.72.4-0ubuntu2.11  (Expat, GPL-2+)  [L432, L382]
     amd64, arm64. Source package glib2.0.
     Files (amd64, arm64): usr/lib/libgio-2.0.so, usr/lib/libgio-2.0.so.0,
@@ -1335,52 +1332,46 @@ libnghttp2-14 1.43.0-1ubuntu0.5  (Expat, MIT, all-permissive, GPL-3+ with autoco
 libogg0 1.3.5-0ubuntu3  (BSD-3-clause, rfc3533-license, rfc5334-license)  [L460]
     amd64, arm64. Source package libogg.
     Files (amd64, arm64): usr/lib/libogg.so.0
-libopenblas0-pthread 0.3.20+ds-1  (BSD-3-clause, BSD-2-clause-texas, public-domain, Apache-2.0, BSD-2-clause)  [L461, L49]
-    amd64, arm64. Source package openblas.
-    Files (amd64, arm64): usr/lib/libopenblas.so.0
-libopus0 1.3.1-0.1build2  (BSD-3-clause)  [L462]
+libopus0 1.3.1-0.1build2  (BSD-3-clause)  [L461]
     amd64, arm64. Source package opus.
     Files (amd64, arm64): usr/lib/libopus.so.0
-liborc-0.4-0 1:0.4.32-2ubuntu0.1  (BSD-2-clause, BSD-3-clause)  [L463]
+liborc-0.4-0 1:0.4.32-2ubuntu0.1  (BSD-2-clause, BSD-3-clause)  [L462]
     amd64, arm64. Source package orc.
     Files (amd64, arm64): usr/lib/liborc-0.4.so.0
-libp11-kit0 0.24.0-6ubuntu0.1  (BSD-3-Clause, permissive-like-automake-output, ISC, ISC+IBM, LGPL-2.1+, Apache-2.0, same-as-rest-of-p11kit)  [L464, L381, L49]
+libp11-kit0 0.24.0-6ubuntu0.1  (BSD-3-Clause, permissive-like-automake-output, ISC, ISC+IBM, LGPL-2.1+, Apache-2.0, same-as-rest-of-p11kit)  [L463, L381, L49]
     amd64, arm64. Source package p11-kit.
     Files (amd64, arm64): usr/lib/libp11-kit.so.0
-libpango-1.0-0 1.50.6+ds-2ubuntu1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+libpango-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/libpango-1.0.so, usr/lib/libpango-1.0.so.0,
       usr/lib/libpango-1.0.so.0.5000.6
-libpangocairo-1.0-0 1.50.6+ds-2ubuntu1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/libpangocairo-1.0.so,
       usr/lib/libpangocairo-1.0.so.0, usr/lib/libpangocairo-1.0.so.0.5000.6
-libpangoft2-1.0-0 1.50.6+ds-2ubuntu1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
+libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1  (LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1)  [L390, L49, L378, L380, L376, L381, L391]
     amd64, arm64. Source package pango1.0.
     Files (amd64, arm64): usr/lib/libpangoft2-1.0.so,
       usr/lib/libpangoft2-1.0.so.0, usr/lib/libpangoft2-1.0.so.0.5000.6
-libpcre2-8-0 10.39-3ubuntu0.2  (BSD-3-clause, public-domain)  [L465]
+libpcre2-8-0 10.39-3ubuntu0.2  (BSD-3-clause, public-domain)  [L464]
     amd64, arm64. Source package pcre2.
     Files (amd64, arm64): usr/lib/libpcre2-8.so.0
-libpcre3 2:8.39-13ubuntu0.22.04.1  (BSD-3-clause)  [L466]
+libpcre3 2:8.39-13ubuntu0.22.04.1  (BSD-3-clause)  [L465]
     amd64, arm64. Source package pcre3.
     Files (amd64, arm64): usr/lib/libpcre.so.3
-libpixman-1-0 0.40.0-1ubuntu0.22.04.1  (Expat)  [L467]
+libpixman-1-0 0.40.0-1ubuntu0.22.04.1  (Expat)  [L466]
     amd64, arm64. Source package pixman.
     Files (amd64, arm64): usr/lib/libpixman-1.so.0
-libpng16-16 1.6.37-3ubuntu0.7  (libpng, expat, GPL-2+ or BSD-like-with-advertising-clause, libpng OR Apache-2.0 OR BSD-3-clause, Apache-2.0, GPL-2+)  [L468, L378, L49]
+libpng16-16 1.6.37-3ubuntu0.7  (libpng, expat, GPL-2+ or BSD-like-with-advertising-clause, libpng OR Apache-2.0 OR BSD-3-clause, Apache-2.0, GPL-2+)  [L467, L378, L49]
     amd64, arm64. Source package libpng1.6.
     Files (amd64, arm64): usr/lib/libpng16.so.16
-libpsl5 0.21.0-1.2build2  (MIT, Chromium)  [L469]
+libpsl5 0.21.0-1.2build2  (MIT, Chromium)  [L468]
     amd64, arm64. Source package libpsl.
     Files (amd64, arm64): usr/lib/libpsl.so.5
-libpulse0 1:15.99.1+dfsg1-1ubuntu2.2  (LGPL-2.1+, other, GPL-2+, LGPL-2+)  [L470, L381, L376, L378]
+libpulse0 1:15.99.1+dfsg1-1ubuntu2.2  (LGPL-2.1+, other, GPL-2+, LGPL-2+)  [L469, L381, L376, L378]
     amd64, arm64. Source package pulseaudio.
     Files (amd64, arm64): usr/lib/libpulse.so.0, usr/lib/libpulsecommon-15.99.so
-libquadmath0 12.3.0-1ubuntu1~22.04.4  (LGPL-2+, LGPL-2.1+)  [L405, L406, L407, L378, L380, L376, L381, L382]
-    amd64. Source package gcc-12.
-    Files (amd64): usr/lib/libquadmath.so.0
-libraw1394-11 2.1.2-2build2  (LGPL-2.1+, GPL-2)  [L471, L378, L380, L381, L382]
+libraw1394-11 2.1.2-2build2  (LGPL-2.1+, GPL-2)  [L470, L378, L380, L381, L382]
     amd64, arm64. Source package libraw1394.
     Files (amd64, arm64): usr/lib/libraw1394.so.11
 librsvg2-2 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L393, L376, L49, L394]
@@ -1390,98 +1381,98 @@ librsvg2-2 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-
 librsvg2-common 2.52.5+dfsg-3ubuntu0.2  (LGPL-2+, FSFAP, BSD-3-clause, Expat, Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib, CC-BY-3.0, CC-zero-waive-1.0-us, OFL-1.1)  [L393, L376, L49, L394]
     amd64, arm64. Source package librsvg.
     Files (amd64, arm64): usr/lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.so
-libseccomp2 2.5.3-2ubuntu3~22.04.1  (LGPL-2.1)  [L472, L381]
+libseccomp2 2.5.3-2ubuntu3~22.04.1  (LGPL-2.1)  [L471, L381]
     amd64, arm64. Source package libseccomp.
     Files (amd64, arm64): usr/lib/libseccomp.so.2
-libsecret-1-0 0.20.5-2  (LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0)  [L473, L381, L49, L378]
+libsecret-1-0 0.20.5-2  (LGPL-2.1+, BSD-3-clause, GPL-2+, Apache-2.0)  [L472, L381, L49, L378]
     amd64, arm64. Source package libsecret.
     Files (amd64, arm64): usr/lib/libsecret-1.so.0
-libselinux1 3.3-1build2  (public-domain, GPL-2, LGPL-2.1+)  [L474, L378, L381]
+libselinux1 3.3-1build2  (public-domain, GPL-2, LGPL-2.1+)  [L473, L378, L381]
     amd64, arm64. Source package libselinux.
     Files (amd64, arm64): usr/lib/libselinux.so.1
-libshout3 2.4.5-1build3  (LGPL-2+, FSFULLR~Makefile.in, FSFULLR and GPL-2+ with Libtool exception, GPL-2+ with Autoconf exception, GPL-3+~file with Autoconf exception, NTP~Rushing, FSFUL, FSFULLR, X11, GPL-3+)  [L475, L376, L378, L380]
+libshout3 2.4.5-1build3  (LGPL-2+, FSFULLR~Makefile.in, FSFULLR and GPL-2+ with Libtool exception, GPL-2+ with Autoconf exception, GPL-3+~file with Autoconf exception, NTP~Rushing, FSFUL, FSFULLR, X11, GPL-3+)  [L474, L376, L378, L380]
     amd64, arm64. Source package libshout.
     Files (amd64, arm64): usr/lib/libshout.so.3
-libslang2 2.3.2-5ubuntu0.1  (GPL-2+)  [L476, L378]
+libslang2 2.3.2-5ubuntu0.1  (GPL-2+)  [L475, L378]
     amd64, arm64. Source package slang2.
     Files (amd64, arm64): usr/lib/libslang.so.2
-libsndfile1 1.0.31-2ubuntu0.4  (LGPL-2.1+, gsm, Apache-2.0, sun, GPL-2+, LGPL-2+, BSD-3-clause, BSD-3-clause and LGPL-2.1+, FSFAP)  [L477, L381, L376, L378, L49]
+libsndfile1 1.0.31-2ubuntu0.4  (LGPL-2.1+, gsm, Apache-2.0, sun, GPL-2+, LGPL-2+, BSD-3-clause, BSD-3-clause and LGPL-2.1+, FSFAP)  [L476, L381, L376, L378, L49]
     amd64, arm64. Source package libsndfile.
     Files (amd64, arm64): usr/lib/libsndfile.so.1
 libsoup-3.0-0 3.0.7-0ubuntu1  (LGPL-2+, LGPL-2.1+, MPL-2.0 or RSA-Other, Expat)  [L395, L381, L394]
     amd64, arm64. Source package libsoup3.
     Files (amd64, arm64): usr/lib/libsoup-3.0.so.0
-libspeex1 1.2~rc1.2-1.1ubuntu3.1  (BSD-3-clause)  [L478]
+libspeex1 1.2~rc1.2-1.1ubuntu3.1  (BSD-3-clause)  [L477]
     amd64, arm64. Source package speex.
     Files (amd64, arm64): usr/lib/libspeex.so.1
-libsqlite3-0 3.37.2-2ubuntu0.10  (public-domain, GPL-2+)  [L479, L378]
+libsqlite3-0 3.37.2-2ubuntu0.10  (public-domain, GPL-2+)  [L478, L378]
     amd64, arm64. Source package sqlite3.
     Files (amd64, arm64): usr/lib/libsqlite3.so.0
-libssl3 3.0.2-0ubuntu1.31  (Apache-2.0, Artistic or GPL-1+)  [L480, L49, L406, L438]
+libssl3 3.0.2-0ubuntu1.31  (Apache-2.0, Artistic or GPL-1+)  [L479, L49, L406, L438]
     amd64, arm64. Source package openssl.
     Files (amd64, arm64): usr/lib/libcrypto.so.3, usr/lib/libssl.so.3
-libsystemd0 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L481, L378, L381, L69]
+libsystemd0 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L480, L378, L381, L69]
     amd64, arm64. Source package systemd.
     Files (amd64, arm64): usr/lib/libsystemd.so.0
-libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1  (LGPL-2.1 or MPL-1.1, LGPL-2.1, BSD-2-clause)  [L482, L381]
+libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1  (LGPL-2.1 or MPL-1.1, LGPL-2.1, BSD-2-clause)  [L481, L381]
     amd64, arm64. Source package taglib.
     Files (amd64, arm64): usr/lib/libtag.so.1
-libtasn1-6 4.18.0-4ubuntu0.2  (LGPL-2.1+, GPL-3+)  [L483, L434, L380, L381, L382]
+libtasn1-6 4.18.0-4ubuntu0.2  (LGPL-2.1+, GPL-3+)  [L482, L434, L380, L381, L382]
     amd64, arm64. Source package libtasn1-6.
     Files (amd64, arm64): usr/lib/libtasn1.so.6
-libthai0 0.1.29-1build1  (LGPL-2.1+, GPL-2+)  [L484, L381, L378]
+libthai0 0.1.29-1build1  (LGPL-2.1+, GPL-2+)  [L483, L381, L378]
     amd64, arm64. Source package libthai.
     Files (amd64, arm64): usr/lib/libthai.so.0
-libtheora0 1.1.1+dfsg.1-15ubuntu4  (BSD-3-Clause)  [L485]
+libtheora0 1.1.1+dfsg.1-15ubuntu4  (BSD-3-Clause)  [L484]
     amd64, arm64. Source package libtheora.
     Files (amd64, arm64): usr/lib/libtheora.so.0, usr/lib/libtheoradec.so.1,
       usr/lib/libtheoraenc.so.1
-libtiff5 4.3.0-6ubuntu0.15  (Hylafax)  [L486]
+libtiff5 4.3.0-6ubuntu0.15  (Hylafax)  [L485]
     amd64, arm64. Source package tiff.
     Files (amd64, arm64): usr/lib/libtiff.so.5
 libtinfo6 6.3-2ubuntu0.4  (MIT/X11, X11, BSD-3-clause)  [L458]
     amd64, arm64. Source package ncurses.
     Files (amd64, arm64): usr/lib/libtinfo.so.6
-libtwolame0 0.4.0-2build2  (LGPL-2+)  [L487, L376]
+libtwolame0 0.4.0-2build2  (LGPL-2+)  [L486, L376]
     amd64, arm64. Source package twolame.
     Files (amd64, arm64): usr/lib/libtwolame.so.0
-libudev1 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L481, L378, L381, L69]
+libudev1 249.11-0ubuntu3.23  (LGPL-2.1+, CC0-1.0, GPL-2, GPL-2 with Linux-syscall-note exception, Expat, public-domain, GPL-2+)  [L480, L378, L381, L69]
     amd64, arm64. Source package systemd.
     Files (amd64, arm64): usr/lib/libudev.so.1
-libunistring2 1.0-1  (LGPL-3+ or GPL-2+, FreeSoftware, GPL-3+ or GFDL-1.2+, GPL-3+, GPL-2+, GPL-2+ with distribution exception, MIT)  [L488, L382, L380, L378, L407]
+libunistring2 1.0-1  (LGPL-3+ or GPL-2+, FreeSoftware, GPL-3+ or GFDL-1.2+, GPL-3+, GPL-2+, GPL-2+ with distribution exception, MIT)  [L487, L382, L380, L378, L407]
     amd64, arm64. Source package libunistring.
     Files (amd64, arm64): usr/lib/libunistring.so.2
-libunwind8 1.3.2-2build2.1  (Expat, GPL-2+)  [L489, L378]
+libunwind8 1.3.2-2build2.1  (Expat, GPL-2+)  [L488, L378]
     amd64, arm64. Source package libunwind.
     Files (amd64, arm64): usr/lib/libunwind.so.8
-libv4l-0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L490, L378, L382]
+libv4l-0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L489, L378, L382]
     amd64, arm64. Source package v4l-utils.
     Files (amd64, arm64): usr/lib/libv4l2.so.0
-libv4lconvert0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L490, L378, L382]
+libv4lconvert0 1.22.1-2build1  (GPL-2, LGPL-2.1+, LGPL-2+, GPL-2+)  [L489, L378, L382]
     amd64, arm64. Source package v4l-utils.
     Files (amd64, arm64): usr/lib/libv4lconvert.so.0
-libvisual-0.4-0 0.4.0-17build2  (LGPL-2.1+, LGPL-2+)  [L491, L381, L376]
+libvisual-0.4-0 0.4.0-17build2  (LGPL-2.1+, LGPL-2+)  [L490, L381, L376]
     amd64, arm64. Source package libvisual.
     Files (amd64, arm64): usr/lib/libvisual-0.4.so.0
-libvorbis0a 1.3.7-1build2  (BSD-3-Clause, RFC-special)  [L492]
+libvorbis0a 1.3.7-1build2  (BSD-3-Clause, RFC-special)  [L491]
     amd64, arm64. Source package libvorbis.
     Files (amd64, arm64): usr/lib/libvorbis.so.0
-libvorbisenc2 1.3.7-1build2  (BSD-3-Clause, RFC-special)  [L492]
+libvorbisenc2 1.3.7-1build2  (BSD-3-Clause, RFC-special)  [L491]
     amd64, arm64. Source package libvorbis.
     Files (amd64, arm64): usr/lib/libvorbisenc.so.2
-libvpx7 1.11.0-2ubuntu2.5  (BSD-3-Clause, public-domain, ISC)  [L493]
+libvpx7 1.11.0-2ubuntu2.5  (BSD-3-Clause, public-domain, ISC)  [L492]
     amd64, arm64. Source package libvpx.
     Files (amd64, arm64): usr/lib/libvpx.so.7
-libwavpack1 5.4.0-1build2  (BSD-3-clause, BSD-2-clause, public-domain)  [L494]
+libwavpack1 5.4.0-1ubuntu0.1  (BSD-3-clause, BSD-2-clause, public-domain)  [L493]
     amd64, arm64. Source package wavpack.
     Files (amd64, arm64): usr/lib/libwavpack.so.1
-libwayland-cursor0 1.20.0-1ubuntu0.1  (Expat, X11)  [L495]
+libwayland-cursor0 1.20.0-1ubuntu0.1  (Expat, X11)  [L494]
     amd64, arm64. Source package wayland.
     Files (amd64, arm64): usr/lib/libwayland-cursor.so.0
-libwayland-egl1 1.20.0-1ubuntu0.1  (Expat, X11)  [L495]
+libwayland-egl1 1.20.0-1ubuntu0.1  (Expat, X11)  [L494]
     amd64, arm64. Source package wayland.
     Files (amd64, arm64): usr/lib/libwayland-egl.so.1
-libwayland-server0 1.20.0-1ubuntu0.1  (Expat, X11)  [L495]
+libwayland-server0 1.20.0-1ubuntu0.1  (Expat, X11)  [L494]
     amd64, arm64. Source package wayland.
     Files (amd64, arm64): usr/lib/libwayland-server.so.0
 libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, Apache-2.0, BSD-2-Clause-Patent, BSD-2-clause or BSL-1.0, BSD-2-clause or Expat, LGPL-2.1+ or MPL-1.1, BSD-3-clause-adam-barth, BSD-3-clause-apple, BSD-3-clause-canon, BSD-3-clause-code-aurora, BSD-3-clause-copyright-holder, BSD-3-clause-ericsson, BSD-3-clause-google, BSD-3-clause-jochen-kalmbach, BSD-3-clause-microsoft, BSD-3-clause-motorola, BSD-3-clause-opera, BSL-1.0, Expat, GPL-2+ or LGPL-2.1+ or MPL-1.1, BSD-4-clause-valgrind, GPL-2+ with Bison exception, GPL-3+, GPL-3+ with Bison exception, ISC, LGPL-2, LGPL-2.1+, LGPL-2+, LGPL-2+ or MPL-1.1, LGPL-2.1, MPL-2.0)  [L447, L49, L378, L380, L376, L381, L391, L394]
@@ -1494,96 +1485,96 @@ libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1  (BSD-2-clause, AFL-2.0 or LGPL-2+, 
       usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess,
       usr/lib/aarch64-linux-gnu/webkit2gtk-4.1/injected-bundle/libwebkit2gtkinjectedbundle.so,
       usr/lib/libwebkit2gtk-4.1.so.0
-libwebp7 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L496, L49]
+libwebp7 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L495, L49]
     amd64, arm64. Source package libwebp.
     Files (amd64, arm64): usr/lib/libwebp.so.7
-libwebpdemux2 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L496, L49]
+libwebpdemux2 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L495, L49]
     amd64, arm64. Source package libwebp.
     Files (amd64, arm64): usr/lib/libwebpdemux.so.2
-libwebpmux3 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L496, L49]
+libwebpmux3 1.2.2-2ubuntu0.22.04.2  (BSD-3-clause, Apache-2.0)  [L495, L49]
     amd64, arm64. Source package libwebp.
     Files (amd64, arm64): usr/lib/libwebpmux.so.3
-libwoff1 1.0.2-1build4  (Expat)  [L497]
+libwoff1 1.0.2-1build4  (Expat)  [L496]
     amd64, arm64. Source package woff2.
     Files (amd64, arm64): usr/lib/libwoff2common.so.1.0.2,
       usr/lib/libwoff2dec.so.1.0.2
-libxau6 1:1.0.9-1build5  (MIT/X11)  [L498]
+libxau6 1:1.0.9-1build5  (MIT/X11)  [L497]
     amd64, arm64. Source package libxau.
     Files (amd64, arm64): usr/lib/libXau.so.6
-libxcb-randr0 1.14-3ubuntu3  (MIT/X11)  [L499]
+libxcb-randr0 1.14-3ubuntu3  (MIT/X11)  [L498]
     amd64, arm64. Source package libxcb.
     Files (amd64, arm64): usr/lib/libxcb-randr.so.0
-libxcb-render0 1.14-3ubuntu3  (MIT/X11)  [L499]
+libxcb-render0 1.14-3ubuntu3  (MIT/X11)  [L498]
     amd64, arm64. Source package libxcb.
     Files (amd64, arm64): usr/lib/libxcb-render.so.0
-libxcb-shm0 1.14-3ubuntu3  (MIT/X11)  [L499]
+libxcb-shm0 1.14-3ubuntu3  (MIT/X11)  [L498]
     amd64, arm64. Source package libxcb.
     Files (amd64, arm64): usr/lib/libxcb-shm.so.0
-libxcomposite1 1:0.4.5-1build2  (MIT/X11)  [L500]
+libxcomposite1 1:0.4.5-1build2  (MIT/X11)  [L499]
     amd64, arm64. Source package libxcomposite.
     Files (amd64, arm64): usr/lib/libXcomposite.so.1
-libxcursor1 1:1.2.0-2build4  (MIT/X11)  [L501]
+libxcursor1 1:1.2.0-2build4  (MIT/X11)  [L500]
     amd64, arm64. Source package libxcursor.
     Files (amd64, arm64): usr/lib/libXcursor.so.1
-libxdamage1 1:1.1.5-2build2  (MIT/X11)  [L502]
+libxdamage1 1:1.1.5-2build2  (MIT/X11)  [L501]
     amd64, arm64. Source package libxdamage.
     Files (amd64, arm64): usr/lib/libXdamage.so.1
-libxdmcp6 1:1.1.3-0ubuntu5  (MIT/X11)  [L503]
+libxdmcp6 1:1.1.3-0ubuntu5  (MIT/X11)  [L502]
     amd64, arm64. Source package libxdmcp.
     Files (amd64, arm64): usr/lib/libXdmcp.so.6
-libxext6 2:1.3.4-1build1  (MIT/X11)  [L504]
+libxext6 2:1.3.4-1build1  (MIT/X11)  [L503]
     amd64, arm64. Source package libxext.
     Files (amd64, arm64): usr/lib/libXext.so.6
-libxfixes3 1:6.0.0-1  (MIT/X11)  [L505]
+libxfixes3 1:6.0.0-1  (MIT/X11)  [L504]
     amd64, arm64. Source package libxfixes.
     Files (amd64, arm64): usr/lib/libXfixes.so.3
-libxi6 2:1.8-1ubuntu0.2  (MIT/X11)  [L506]
+libxi6 2:1.8-1ubuntu0.2  (MIT/X11)  [L505]
     amd64, arm64. Source package libxi.
     Files (amd64, arm64): usr/lib/libXi.so.6
-libxinerama1 2:1.1.4-3  (MIT/X11)  [L507]
+libxinerama1 2:1.1.4-3  (MIT/X11)  [L506]
     amd64, arm64. Source package libxinerama.
     Files (amd64, arm64): usr/lib/libXinerama.so.1
-libxkbcommon0 1.4.0-1  (MIT/X11)  [L508]
+libxkbcommon0 1.4.0-1  (MIT/X11)  [L507]
     amd64, arm64. Source package libxkbcommon.
     Files (amd64, arm64): usr/lib/libxkbcommon.so.0
-libxml2 2.9.13+dfsg-1ubuntu0.14  (MIT-1, ISC)  [L509]
+libxml2 2.9.13+dfsg-1ubuntu0.14  (MIT-1, ISC)  [L508]
     amd64, arm64. Source package libxml2.
     Files (amd64, arm64): usr/lib/libxml2.so.2
-libxrandr2 2:1.5.2-1build1  (MIT/X11)  [L510]
+libxrandr2 2:1.5.2-1build1  (MIT/X11)  [L509]
     amd64, arm64. Source package libxrandr.
     Files (amd64, arm64): usr/lib/libXrandr.so.2
-libxrender1 1:0.9.10-1ubuntu0.22.04.1  (MIT/X11)  [L511]
+libxrender1 1:0.9.10-1ubuntu0.22.04.1  (MIT/X11)  [L510]
     amd64, arm64. Source package libxrender.
     Files (amd64, arm64): usr/lib/libXrender.so.1
-libxslt1.1 1.1.34-4ubuntu0.22.04.5  (MIT/X11)  [L512]
+libxslt1.1 1.1.34-4ubuntu0.22.04.5  (MIT/X11)  [L511]
     amd64, arm64. Source package libxslt.
     Files (amd64, arm64): usr/lib/libxslt.so.1
-libxv1 2:1.0.11-1build2  (MIT/X11)  [L513]
+libxv1 2:1.0.11-1build2  (MIT/X11)  [L512]
     amd64, arm64. Source package libxv.
     Files (amd64, arm64): usr/lib/libXv.so.1
-libzstd1 1.4.8+dfsg-3build1  (BSD-3-clause and GPL-2, zlib, Expat)  [L514, L378]
+libzstd1 1.4.8+dfsg-3build1  (BSD-3-clause and GPL-2, zlib, Expat)  [L513, L378]
     amd64, arm64. Source package libzstd.
     Files (amd64, arm64): usr/lib/libzstd.so.1
-xdg-utils 1.1.3-4.1ubuntu3~22.04.1  (Expat)  [L515]
+xdg-utils 1.1.3-4.1ubuntu3~22.04.1  (Expat)  [L514]
     amd64, arm64. Source package xdg-utils.
     Files (amd64, arm64): usr/bin/xdg-open
-AppImage runtime (type2-runtime) commit fedfad5  (MIT)  [L516]
+AppImage runtime (type2-runtime) commit fedfad5  (MIT)  [L515]
     Linux AppImage: the program at the start of the .AppImage file, which mounts the image and starts AppRun. Source: https://github.com/AppImage/type2-runtime/tree/fedfad51acc2860b2916a1eef32ba4a500ff31ef
-libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c  (LGPL-2.1)  [L517, L381]
+libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c  (LGPL-2.1)  [L516, L381]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/libfuse/libfuse/tree/fuse-3.15.0 and https://github.com/AppImage/type2-runtime/blob/fedfad51acc2860b2916a1eef32ba4a500ff31ef/patches/libfuse/mount.c.diff
-squashfuse (in the AppImage runtime) 0.5.2  (BSD-2-Clause)  [L518]
+squashfuse (in the AppImage runtime) 0.5.2  (BSD-2-Clause)  [L517]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/vasi/squashfuse/tree/0.5.2
-Zstandard (in the AppImage runtime) 1.5.6  (BSD-3-Clause)  [L519]
+Zstandard (in the AppImage runtime) 1.5.6  (BSD-3-Clause)  [L518]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/facebook/zstd/tree/v1.5.6, as Alpine Linux 3.21 builds it
-zlib (in the AppImage runtime) 1.3.2  (Zlib)  [L520]
+zlib (in the AppImage runtime) 1.3.2  (Zlib)  [L519]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/madler/zlib/tree/v1.3.2, as Alpine Linux 3.21 builds it
-mimalloc (in the AppImage runtime) as in Alpine Linux 3.21  (MIT)  [L521]
+mimalloc (in the AppImage runtime) as in Alpine Linux 3.21  (MIT)  [L520]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://github.com/microsoft/mimalloc
-musl libc (in the AppImage runtime) as in Alpine Linux 3.21  (MIT)  [L522]
+musl libc (in the AppImage runtime) as in Alpine Linux 3.21  (MIT)  [L521]
     Linux AppImage: linked statically into the AppImage runtime, the program at the start of the .AppImage file that mounts it. Source: https://musl.libc.org/
-AppRun of AppImageKit (via linuxdeploy) as linuxdeploy ships it  (MIT)  [L523]
+AppRun of AppImageKit (via linuxdeploy) as linuxdeploy ships it  (MIT)  [L522]
     Linux AppImage: AppRun.wrapped, which AppRun starts and which starts usr/bin/danywhere. Source: https://github.com/AppImage/AppImageKit/blob/master/src/AppRun.c
-linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, master)  (MIT)  [L524, L525]
+linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, master)  (MIT)  [L523, L524]
     Linux AppImage: AppRun and apprun-hooks/linuxdeploy-plugin-gtk.sh, which they write; linuxdeploy-plugin-gstreamer, which writes apprun-hooks/linuxdeploy-plugin-gstreamer.sh, states no license. Source: https://github.com/linuxdeploy/linuxdeploy and https://github.com/tauri-apps/linuxdeploy-plugin-gtk
 
 ================================================================================
@@ -3296,7 +3287,7 @@ DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
 [L49] Apache License 2.0
-Used by: cpal 0.18.2, handy-cpal 0.18.2, hf-hub 0.5.0, hound 3.5.1, gir1.2-gtk-3.0 3.24.33-1ubuntu2.2, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, gir1.2-polkit-1.0 0.105-33ubuntu0.2, gir1.2-rsvg-2.0 2.52.5+dfsg-3ubuntu0.2, libcups2 2.4.1op1-1ubuntu4.24, libevdev2 1.12.1+dfsg-1, libgnutls30 3.7.3-4ubuntu1.9, libgtk-3-0 3.24.33-1ubuntu2.2, libgtk-3-common 3.24.33-1ubuntu2.2, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libopenblas0-pthread 0.3.20+ds-1, libp11-kit0 0.24.0-6ubuntu0.1, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1, libpng16-16 1.6.37-3ubuntu0.7, librsvg2-2 2.52.5+dfsg-3ubuntu0.2, librsvg2-common 2.52.5+dfsg-3ubuntu0.2, libsecret-1-0 0.20.5-2, libsndfile1 1.0.31-2ubuntu0.4, libssl3 3.0.2-0ubuntu1.31, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libwebp7 1.2.2-2ubuntu0.22.04.2, libwebpdemux2 1.2.2-2ubuntu0.22.04.2, libwebpmux3 1.2.2-2ubuntu0.22.04.2
+Used by: cpal 0.18.2, handy-cpal 0.18.2, hf-hub 0.5.0, hound 3.5.1, gir1.2-gtk-3.0 3.24.33-1ubuntu2.2, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, gir1.2-polkit-1.0 0.105-33ubuntu0.2, gir1.2-rsvg-2.0 2.52.5+dfsg-3ubuntu0.2, libcups2 2.4.1op1-1ubuntu4.24, libevdev2 1.12.1+dfsg-1, libgnutls30 3.7.3-4ubuntu1.9, libgtk-3-0 3.24.33-1ubuntu2.2, libgtk-3-common 3.24.33-1ubuntu2.2, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libp11-kit0 0.24.0-6ubuntu0.1, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1, libpng16-16 1.6.37-3ubuntu0.7, librsvg2-2 2.52.5+dfsg-3ubuntu0.2, librsvg2-common 2.52.5+dfsg-3ubuntu0.2, libsecret-1-0 0.20.5-2, libsndfile1 1.0.31-2ubuntu0.4, libssl3 3.0.2-0ubuntu1.31, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libwebp7 1.2.2-2ubuntu0.22.04.2, libwebpdemux2 1.2.2-2ubuntu0.22.04.2, libwebpmux3 1.2.2-2ubuntu0.22.04.2
 --------------------------------------------------------------------------------
 
                                  Apache License
@@ -17991,7 +17982,7 @@ Copyright:
 
 --------------------------------------------------------------------------------
 [L376] LGPL-2 (as /usr/share/common-licenses/LGPL-2 on Ubuntu)
-Used by: gir1.2-atk-1.0 2.36.0-3build1, gir1.2-atspi-2.0 2.44.0-3, gir1.2-freedesktop 1.72.0-1, gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5, gir1.2-glib-2.0 1.72.0-1, gir1.2-gtk-3.0 3.24.33-1ubuntu2.2, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, gir1.2-polkit-1.0 0.105-33ubuntu0.2, gir1.2-rsvg-2.0 2.52.5+dfsg-3ubuntu0.2, glib-networking 2.72.0-1, libaa1 1.4p5-50build1, libatk-bridge2.0-0 2.38.0-3, libatk1.0-0 2.36.0-3build1, libatspi2.0-0 2.44.0-3, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libblkid1 2.37.2-4ubuntu3.6, libenchant-2-2 2.3.2-1ubuntu2, libflac8 1.3.3-2ubuntu0.2, libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5, libgtk-3-0 3.24.33-1ubuntu2.2, libgtk-3-common 3.24.33-1ubuntu2.2, libgudev-1.0-0 1:237-2build1, libhogweed6 3.7.3-1build2, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libkeyutils1 1.6.1-2ubuntu3, liblzma5 5.2.5-2ubuntu1.2, libmount1 2.37.2-4ubuntu3.6, libmp3lame0 3.100-3build2, libnettle8 3.7.3-1build2, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1, libpulse0 1:15.99.1+dfsg1-1ubuntu2.2, libquadmath0 12.3.0-1ubuntu1~22.04.4, librsvg2-2 2.52.5+dfsg-3ubuntu0.2, librsvg2-common 2.52.5+dfsg-3ubuntu0.2, libshout3 2.4.5-1build3, libsndfile1 1.0.31-2ubuntu0.4, libtwolame0 0.4.0-2build2, libvisual-0.4-0 0.4.0-17build2, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1
+Used by: gir1.2-atk-1.0 2.36.0-3build1, gir1.2-atspi-2.0 2.44.0-3, gir1.2-freedesktop 1.72.0-1, gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5, gir1.2-glib-2.0 1.72.0-1, gir1.2-gtk-3.0 3.24.33-1ubuntu2.2, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, gir1.2-polkit-1.0 0.105-33ubuntu0.2, gir1.2-rsvg-2.0 2.52.5+dfsg-3ubuntu0.2, glib-networking 2.72.0-1, libaa1 1.4p5-50build1, libatk-bridge2.0-0 2.38.0-3, libatk1.0-0 2.36.0-3build1, libatspi2.0-0 2.44.0-3, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libblkid1 2.37.2-4ubuntu3.6, libenchant-2-2 2.3.2-1ubuntu2, libflac8 1.3.3-2ubuntu0.2, libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5, libgtk-3-0 3.24.33-1ubuntu2.2, libgtk-3-common 3.24.33-1ubuntu2.2, libgudev-1.0-0 1:237-2build1, libhogweed6 3.7.3-1build2, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libkeyutils1 1.6.1-2ubuntu3, liblzma5 5.2.5-2ubuntu1.2, libmount1 2.37.2-4ubuntu3.6, libmp3lame0 3.100-3build2, libnettle8 3.7.3-1build2, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1, libpulse0 1:15.99.1+dfsg1-1ubuntu2.2, librsvg2-2 2.52.5+dfsg-3ubuntu0.2, librsvg2-common 2.52.5+dfsg-3ubuntu0.2, libshout3 2.4.5-1build3, libsndfile1 1.0.31-2ubuntu0.4, libtwolame0 0.4.0-2build2, libvisual-0.4-0 0.4.0-17build2, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1
 --------------------------------------------------------------------------------
 
                   GNU LIBRARY GENERAL PUBLIC LICENSE
@@ -18705,7 +18696,7 @@ License: LGPL-2+
 
 --------------------------------------------------------------------------------
 [L378] GPL-2 (as /usr/share/common-licenses/GPL-2 on Ubuntu)
-Used by: gir1.2-atspi-2.0 2.44.0-3, gir1.2-dazzle-1.0 3.44.0-1, gir1.2-freedesktop 1.72.0-1, gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5, gir1.2-glib-2.0 1.72.0-1, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, libapparmor1 3.0.4-2ubuntu2.5, libatk-bridge2.0-0 2.38.0-3, libatomic1 12.3.0-1ubuntu1~22.04.4, libatspi2.0-0 2.44.0-3, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libavc1394-0 0.5.4-5build2, libblkid1 2.37.2-4ubuntu3.6, libbz2-1.0 1.0.8-5ubuntu0.1, libcap2 1:2.44-1ubuntu0.22.04.3, libcdparanoia0 3.10.2+debian-14build2, libcolord2 1.4.6-1, libdatrie1 0.2.13-2, libdbus-1-3 1.12.20-2ubuntu4.3, libdv4 1.0.0-14build1, libdw1 0.186-1ubuntu0.2, libelf1 0.186-1ubuntu0.2, libenchant-2-2 2.3.2-1ubuntu2, libevdev2 1.12.1+dfsg-1, libffi8 3.4.2-4, libflac8 1.3.3-2ubuntu0.2, libgcrypt20 1.9.4-3ubuntu3.3, libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5, libgfortran5 12.3.0-1ubuntu1~22.04.4, libgpm2 1.20.7-10build1, libgraphite2-3 1.3.14-1ubuntu0.1, libgssapi-krb5-2 1.19.2-2ubuntu0.12, libhogweed6 3.7.3-1build2, libhyphen0 2.8.8-7build2, libidn2-0 2.3.2-2build1, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libjbig0 2.1-3.1ubuntu0.22.04.1, libk5crypto3 1.19.2-2ubuntu0.12, libkeyutils1 1.6.1-2ubuntu3, libkrb5-3 1.19.2-2ubuntu0.12, libkrb5support0 1.19.2-2ubuntu0.12, liblcms2-2 2.12~rc1-2ubuntu0.1, liblz4-1 1.9.3-2build2, liblzma5 5.2.5-2ubuntu1.2, libmount1 2.37.2-4ubuntu3.6, libnettle8 3.7.3-1build2, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1, libpng16-16 1.6.37-3ubuntu0.7, libpulse0 1:15.99.1+dfsg1-1ubuntu2.2, libquadmath0 12.3.0-1ubuntu1~22.04.4, libraw1394-11 2.1.2-2build2, libsecret-1-0 0.20.5-2, libselinux1 3.3-1build2, libshout3 2.4.5-1build3, libslang2 2.3.2-5ubuntu0.1, libsndfile1 1.0.31-2ubuntu0.4, libsqlite3-0 3.37.2-2ubuntu0.10, libsystemd0 249.11-0ubuntu3.23, libthai0 0.1.29-1build1, libudev1 249.11-0ubuntu3.23, libunistring2 1.0-1, libunwind8 1.3.2-2build2.1, libv4l-0 1.22.1-2build1, libv4lconvert0 1.22.1-2build1, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libzstd1 1.4.8+dfsg-3build1
+Used by: gir1.2-atspi-2.0 2.44.0-3, gir1.2-dazzle-1.0 3.44.0-1, gir1.2-freedesktop 1.72.0-1, gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5, gir1.2-glib-2.0 1.72.0-1, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, libapparmor1 3.0.4-2ubuntu2.5, libatk-bridge2.0-0 2.38.0-3, libatomic1 12.3.0-1ubuntu1~22.04.5, libatspi2.0-0 2.44.0-3, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libavc1394-0 0.5.4-5build2, libblkid1 2.37.2-4ubuntu3.6, libbz2-1.0 1.0.8-5ubuntu0.1, libcap2 1:2.44-1ubuntu0.22.04.3, libcdparanoia0 3.10.2+debian-14build2, libcolord2 1.4.6-1, libdatrie1 0.2.13-2, libdbus-1-3 1.12.20-2ubuntu4.3, libdv4 1.0.0-14build1, libdw1 0.186-1ubuntu0.2, libelf1 0.186-1ubuntu0.2, libenchant-2-2 2.3.2-1ubuntu2, libevdev2 1.12.1+dfsg-1, libffi8 3.4.2-4, libflac8 1.3.3-2ubuntu0.2, libgcrypt20 1.9.4-3ubuntu3.3, libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5, libgpm2 1.20.7-10build1, libgraphite2-3 1.3.14-1ubuntu0.1, libgssapi-krb5-2 1.19.2-2ubuntu0.12, libhogweed6 3.7.3-1build2, libhyphen0 2.8.8-7build2, libidn2-0 2.3.2-2build1, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libjbig0 2.1-3.1ubuntu0.22.04.1, libk5crypto3 1.19.2-2ubuntu0.12, libkeyutils1 1.6.1-2ubuntu3, libkrb5-3 1.19.2-2ubuntu0.12, libkrb5support0 1.19.2-2ubuntu0.12, liblcms2-2 2.12~rc1-2ubuntu0.1, liblz4-1 1.9.3-2build2, liblzma5 5.2.5-2ubuntu1.2, libmount1 2.37.2-4ubuntu3.6, libnettle8 3.7.3-1build2, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1, libpng16-16 1.6.37-3ubuntu0.7, libpulse0 1:15.99.1+dfsg1-1ubuntu2.2, libraw1394-11 2.1.2-2build2, libsecret-1-0 0.20.5-2, libselinux1 3.3-1build2, libshout3 2.4.5-1build3, libslang2 2.3.2-5ubuntu0.1, libsndfile1 1.0.31-2ubuntu0.4, libsqlite3-0 3.37.2-2ubuntu0.10, libsystemd0 249.11-0ubuntu3.23, libthai0 0.1.29-1build1, libudev1 249.11-0ubuntu3.23, libunistring2 1.0-1, libunwind8 1.3.2-2build2.1, libv4l-0 1.22.1-2build1, libv4lconvert0 1.22.1-2build1, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libzstd1 1.4.8+dfsg-3build1
 --------------------------------------------------------------------------------
 
                     GNU GENERAL PUBLIC LICENSE
@@ -19219,7 +19210,7 @@ License: LGPL-3+
 
 --------------------------------------------------------------------------------
 [L380] GPL-3 (as /usr/share/common-licenses/GPL-3 on Ubuntu)
-Used by: gir1.2-dazzle-1.0 3.44.0-1, gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, libappindicator3-1 12.10.1+20.10.20200706.1-0ubuntu1, libatomic1 12.3.0-1ubuntu1~22.04.4, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libblkid1 2.37.2-4ubuntu3.6, libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8, libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8, libdw1 0.186-1ubuntu0.2, libelf1 0.186-1ubuntu0.2, libenchant-2-2 2.3.2-1ubuntu2, libffi8 3.4.2-4, libgfortran5 12.3.0-1ubuntu1~22.04.4, libgnutls30 3.7.3-4ubuntu1.9, libgpm2 1.20.7-10build1, libhogweed6 3.7.3-1build2, libicu70 70.1-2ubuntu1.2, libidn2-0 2.3.2-2build1, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, liblcms2-2 2.12~rc1-2ubuntu0.1, liblzma5 5.2.5-2ubuntu1.2, libmount1 2.37.2-4ubuntu3.6, libnettle8 3.7.3-1build2, libnghttp2-14 1.43.0-1ubuntu0.5, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1, libquadmath0 12.3.0-1ubuntu1~22.04.4, libraw1394-11 2.1.2-2build2, libshout3 2.4.5-1build3, libtasn1-6 4.18.0-4ubuntu0.2, libunistring2 1.0-1, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1
+Used by: gir1.2-dazzle-1.0 3.44.0-1, gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, libappindicator3-1 12.10.1+20.10.20200706.1-0ubuntu1, libatomic1 12.3.0-1ubuntu1~22.04.5, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libblkid1 2.37.2-4ubuntu3.6, libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8, libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8, libdw1 0.186-1ubuntu0.2, libelf1 0.186-1ubuntu0.2, libenchant-2-2 2.3.2-1ubuntu2, libffi8 3.4.2-4, libgnutls30 3.7.3-4ubuntu1.9, libgpm2 1.20.7-10build1, libhogweed6 3.7.3-1build2, libicu70 70.1-2ubuntu1.2, libidn2-0 2.3.2-2build1, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, liblcms2-2 2.12~rc1-2ubuntu0.1, liblzma5 5.2.5-2ubuntu1.2, libmount1 2.37.2-4ubuntu3.6, libnettle8 3.7.3-1build2, libnghttp2-14 1.43.0-1ubuntu0.5, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1, libraw1394-11 2.1.2-2build2, libshout3 2.4.5-1build3, libtasn1-6 4.18.0-4ubuntu0.2, libunistring2 1.0-1, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1
 --------------------------------------------------------------------------------
 
                     GNU GENERAL PUBLIC LICENSE
@@ -19899,7 +19890,7 @@ Public License instead of this License.  But first, please read
 
 --------------------------------------------------------------------------------
 [L381] LGPL-2.1 (as /usr/share/common-licenses/LGPL-2.1 on Ubuntu)
-Used by: gir1.2-dazzle-1.0 3.44.0-1, gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8, gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5, gir1.2-gtk-3.0 3.24.33-1ubuntu2.2, gir1.2-json-1.0 1.6.6-1build1, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, gir1.2-soup-3.0 3.0.7-0ubuntu1, glib-networking 2.72.0-1, gsettings-desktop-schemas 42.0-1ubuntu1, libapparmor1 3.0.4-2ubuntu2.5, libappindicator3-1 12.10.1+20.10.20200706.1-0ubuntu1, libasyncns0 0.8-6build2, libatomic1 12.3.0-1ubuntu1~22.04.4, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libavc1394-0 0.5.4-5build2, libblkid1 2.37.2-4ubuntu3.6, libcaca0 0.99.beta19-2.2ubuntu4.2, libcairo-gobject2 1.16.0-5ubuntu2.1, libcairo2 1.16.0-5ubuntu2.1, libcdparanoia0 3.10.2+debian-14build2, libdatrie1 0.2.13-2, libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8, libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8, libdv4 1.0.0-14build1, libenchant-2-2 2.3.2-1ubuntu2, libflac8 1.3.3-2ubuntu0.2, libgcrypt20 1.9.4-3ubuntu3.3, libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5, libgfortran5 12.3.0-1ubuntu1~22.04.4, libgraphite2-3 1.3.14-1ubuntu0.1, libgtk-3-0 3.24.33-1ubuntu2.2, libgtk-3-common 3.24.33-1ubuntu2.2, libhyphen0 2.8.8-7build2, libiec61883-0 1.2.0-4build3, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libjpeg-turbo8 2.1.2-0ubuntu1, liblzma5 5.2.5-2ubuntu1.2, libmanette-0.2-0 0.2.6-3build1, libmount1 2.37.2-4ubuntu3.6, libmp3lame0 3.100-3build2, libmpg123-0 1.29.3-1ubuntu0.1, libp11-kit0 0.24.0-6ubuntu0.1, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1, libpulse0 1:15.99.1+dfsg1-1ubuntu2.2, libquadmath0 12.3.0-1ubuntu1~22.04.4, libraw1394-11 2.1.2-2build2, libseccomp2 2.5.3-2ubuntu3~22.04.1, libsecret-1-0 0.20.5-2, libselinux1 3.3-1build2, libsndfile1 1.0.31-2ubuntu0.4, libsoup-3.0-0 3.0.7-0ubuntu1, libsystemd0 249.11-0ubuntu3.23, libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1, libtasn1-6 4.18.0-4ubuntu0.2, libthai0 0.1.29-1build1, libudev1 249.11-0ubuntu3.23, libvisual-0.4-0 0.4.0-17build2, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c
+Used by: gir1.2-dazzle-1.0 3.44.0-1, gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8, gir1.2-gdkpixbuf-2.0 2.42.8+dfsg-1ubuntu0.5, gir1.2-gtk-3.0 3.24.33-1ubuntu2.2, gir1.2-json-1.0 1.6.6-1build1, gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, gir1.2-soup-3.0 3.0.7-0ubuntu1, glib-networking 2.72.0-1, gsettings-desktop-schemas 42.0-1ubuntu1, libapparmor1 3.0.4-2ubuntu2.5, libappindicator3-1 12.10.1+20.10.20200706.1-0ubuntu1, libasyncns0 0.8-6build2, libatomic1 12.3.0-1ubuntu1~22.04.5, libavahi-client3 0.8-5ubuntu5.5, libavahi-common3 0.8-5ubuntu5.5, libavc1394-0 0.5.4-5build2, libblkid1 2.37.2-4ubuntu3.6, libcaca0 0.99.beta19-2.2ubuntu4.2, libcairo-gobject2 1.16.0-5ubuntu2.1, libcairo2 1.16.0-5ubuntu2.1, libcdparanoia0 3.10.2+debian-14build2, libdatrie1 0.2.13-2, libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8, libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8, libdv4 1.0.0-14build1, libenchant-2-2 2.3.2-1ubuntu2, libflac8 1.3.3-2ubuntu0.2, libgcrypt20 1.9.4-3ubuntu3.3, libgdk-pixbuf-2.0-0 2.42.8+dfsg-1ubuntu0.5, libgraphite2-3 1.3.14-1ubuntu0.1, libgtk-3-0 3.24.33-1ubuntu2.2, libgtk-3-common 3.24.33-1ubuntu2.2, libhyphen0 2.8.8-7build2, libiec61883-0 1.2.0-4build3, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libjpeg-turbo8 2.1.2-0ubuntu1, liblzma5 5.2.5-2ubuntu1.2, libmanette-0.2-0 0.2.6-3build1, libmount1 2.37.2-4ubuntu3.6, libmp3lame0 3.100-3build2, libmpg123-0 1.29.3-1ubuntu0.1, libp11-kit0 0.24.0-6ubuntu0.1, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1, libpulse0 1:15.99.1+dfsg1-1ubuntu2.2, libraw1394-11 2.1.2-2build2, libseccomp2 2.5.3-2ubuntu3~22.04.1, libsecret-1-0 0.20.5-2, libselinux1 3.3-1build2, libsndfile1 1.0.31-2ubuntu0.4, libsoup-3.0-0 3.0.7-0ubuntu1, libsystemd0 249.11-0ubuntu3.23, libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1, libtasn1-6 4.18.0-4ubuntu0.2, libthai0 0.1.29-1build1, libudev1 249.11-0ubuntu3.23, libvisual-0.4-0 0.4.0-17build2, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c
 --------------------------------------------------------------------------------
 
                   GNU LESSER GENERAL PUBLIC LICENSE
@@ -20407,7 +20398,7 @@ That's all there is to it!
 
 --------------------------------------------------------------------------------
 [L382] LGPL-3 (as /usr/share/common-licenses/LGPL-3 on Ubuntu)
-Used by: gir1.2-dazzle-1.0 3.44.0-1, gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8, gir1.2-gtklayershell-0.1 0.7.0-1, gstreamer1.0-gl 1.20.1-1ubuntu0.10, gstreamer1.0-plugins-base 1.20.1-1ubuntu0.10, gstreamer1.0-plugins-good 1.20.3-0ubuntu1.12, gstreamer1.0-x 1.20.1-1ubuntu0.10, libatomic1 12.3.0-1ubuntu1~22.04.4, libblkid1 2.37.2-4ubuntu3.6, libcaca0 0.99.beta19-2.2ubuntu4.2, libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8, libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8, libdw1 0.186-1ubuntu0.2, libelf1 0.186-1ubuntu0.2, libenchant-2-2 2.3.2-1ubuntu2, libgcrypt20 1.9.4-3ubuntu3.3, libgfortran5 12.3.0-1ubuntu1~22.04.4, libglib2.0-0 2.72.4-0ubuntu2.11, libglib2.0-dev 2.72.4-0ubuntu2.11, libgnutls30 3.7.3-4ubuntu1.9, libgstreamer-gl1.0-0 1.20.1-1ubuntu0.10, libgstreamer-plugins-base1.0-0 1.20.1-1ubuntu0.10, libgstreamer-plugins-good1.0-0 1.20.3-0ubuntu1.12, libgstreamer1.0-0 1.20.3-0ubuntu1.2, libgtk-layer-shell0 0.7.0-1, libhogweed6 3.7.3-1build2, libidn2-0 2.3.2-2build1, libmount1 2.37.2-4ubuntu3.6, libnettle8 3.7.3-1build2, libquadmath0 12.3.0-1ubuntu1~22.04.4, libraw1394-11 2.1.2-2build2, libtasn1-6 4.18.0-4ubuntu0.2, libunistring2 1.0-1, libv4l-0 1.22.1-2build1, libv4lconvert0 1.22.1-2build1
+Used by: gir1.2-dazzle-1.0 3.44.0-1, gir1.2-dbusmenu-glib-0.4 16.04.1+18.10.20180917-0ubuntu8, gir1.2-gtklayershell-0.1 0.7.0-1, gstreamer1.0-gl 1.20.1-1ubuntu0.10, gstreamer1.0-plugins-base 1.20.1-1ubuntu0.10, gstreamer1.0-plugins-good 1.20.3-0ubuntu1.12, gstreamer1.0-x 1.20.1-1ubuntu0.10, libatomic1 12.3.0-1ubuntu1~22.04.5, libblkid1 2.37.2-4ubuntu3.6, libcaca0 0.99.beta19-2.2ubuntu4.2, libdbusmenu-glib4 16.04.1+18.10.20180917-0ubuntu8, libdbusmenu-gtk3-4 16.04.1+18.10.20180917-0ubuntu8, libdw1 0.186-1ubuntu0.2, libelf1 0.186-1ubuntu0.2, libenchant-2-2 2.3.2-1ubuntu2, libgcrypt20 1.9.4-3ubuntu3.3, libglib2.0-0 2.72.4-0ubuntu2.11, libglib2.0-dev 2.72.4-0ubuntu2.11, libgnutls30 3.7.3-4ubuntu1.9, libgstreamer-gl1.0-0 1.20.1-1ubuntu0.10, libgstreamer-plugins-base1.0-0 1.20.1-1ubuntu0.10, libgstreamer-plugins-good1.0-0 1.20.3-0ubuntu1.12, libgstreamer1.0-0 1.20.3-0ubuntu1.2, libgtk-layer-shell0 0.7.0-1, libhogweed6 3.7.3-1build2, libidn2-0 2.3.2-2build1, libmount1 2.37.2-4ubuntu3.6, libnettle8 3.7.3-1build2, libraw1394-11 2.1.2-2build2, libtasn1-6 4.18.0-4ubuntu0.2, libunistring2 1.0-1, libv4l-0 1.22.1-2build1, libv4lconvert0 1.22.1-2build1
 --------------------------------------------------------------------------------
 
                    GNU LESSER GENERAL PUBLIC LICENSE
@@ -21697,8 +21688,8 @@ License: LGPL-2.1+
  Public License can be found in "/usr/share/common-licenses/LGPL-2.1".
 
 --------------------------------------------------------------------------------
-[L390] Ubuntu's copyright file of gir1.2-pango-1.0 1.50.6+ds-2ubuntu1 (usr/share/doc/gir1.2-pango-1.0/copyright)
-Used by: gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1
+[L390] Ubuntu's copyright file of gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1 (usr/share/doc/gir1.2-pango-1.0/copyright)
+Used by: gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1
 --------------------------------------------------------------------------------
 
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
@@ -22717,7 +22708,7 @@ License: OFL-1.1
 
 --------------------------------------------------------------------------------
 [L391] MPL-1.1 (as /usr/share/common-licenses/MPL-1.1 on Ubuntu)
-Used by: gir1.2-pango-1.0 1.50.6+ds-2ubuntu1, libcairo-gobject2 1.16.0-5ubuntu2.1, libcairo2 1.16.0-5ubuntu2.1, libgraphite2-3 1.3.14-1ubuntu0.1, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libpango-1.0-0 1.50.6+ds-2ubuntu1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1
+Used by: gir1.2-pango-1.0 1.50.6+ds-2ubuntu1.1, libcairo-gobject2 1.16.0-5ubuntu2.1, libcairo2 1.16.0-5ubuntu2.1, libgraphite2-3 1.3.14-1ubuntu0.1, libjavascriptcoregtk-4.1-0 2.50.4-0ubuntu0.22.04.1, libpango-1.0-0 1.50.6+ds-2ubuntu1.1, libpangocairo-1.0-0 1.50.6+ds-2ubuntu1.1, libpangoft2-1.0-0 1.50.6+ds-2ubuntu1.1, libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1
 --------------------------------------------------------------------------------
 
                           MOZILLA PUBLIC LICENSE
@@ -28092,8 +28083,8 @@ License: LGPL-2+
  General Public License can be found in `/usr/share/common-licenses/LGPL-2'.
 
 --------------------------------------------------------------------------------
-[L405] Ubuntu's copyright file of libatomic1 12.3.0-1ubuntu1~22.04.4 (usr/share/doc/libatomic1/copyright)
-Used by: libatomic1 12.3.0-1ubuntu1~22.04.4, libgfortran5 12.3.0-1ubuntu1~22.04.4, libquadmath0 12.3.0-1ubuntu1~22.04.4
+[L405] Ubuntu's copyright file of libatomic1 12.3.0-1ubuntu1~22.04.5 (usr/share/doc/libatomic1/copyright)
+Used by: libatomic1 12.3.0-1ubuntu1~22.04.5
 --------------------------------------------------------------------------------
 
 This is the Debian GNU/Linux prepackaged version of the GNU compiler
@@ -29611,7 +29602,7 @@ contrib/unicode/from_glibc:
 
 --------------------------------------------------------------------------------
 [L406] Artistic (as /usr/share/common-licenses/Artistic on Ubuntu)
-Used by: libatomic1 12.3.0-1ubuntu1~22.04.4, libgfortran5 12.3.0-1ubuntu1~22.04.4, libgraphite2-3 1.3.14-1ubuntu0.1, libquadmath0 12.3.0-1ubuntu1~22.04.4, libssl3 3.0.2-0ubuntu1.31
+Used by: libatomic1 12.3.0-1ubuntu1~22.04.5, libgraphite2-3 1.3.14-1ubuntu0.1, libssl3 3.0.2-0ubuntu1.31
 --------------------------------------------------------------------------------
 
 			 The "Artistic License"
@@ -29744,7 +29735,7 @@ WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
 
 --------------------------------------------------------------------------------
 [L407] GFDL-1.2 (as /usr/share/common-licenses/GFDL-1.2 on Ubuntu)
-Used by: libatomic1 12.3.0-1ubuntu1~22.04.4, libflac8 1.3.3-2ubuntu0.2, libgfortran5 12.3.0-1ubuntu1~22.04.4, libquadmath0 12.3.0-1ubuntu1~22.04.4, libunistring2 1.0-1
+Used by: libatomic1 12.3.0-1ubuntu1~22.04.5, libflac8 1.3.3-2ubuntu0.2, libunistring2 1.0-1
 --------------------------------------------------------------------------------
 
                 GNU Free Documentation License
@@ -47452,654 +47443,7 @@ Silvia.
 >  or endorsement information.
 
 --------------------------------------------------------------------------------
-[L461] Ubuntu's copyright file of libopenblas0-pthread 0.3.20+ds-1 (usr/share/doc/libopenblas0-pthread/copyright)
-Used by: libopenblas0-pthread 0.3.20+ds-1
---------------------------------------------------------------------------------
-
-Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: OpenBLAS
-Upstream-Contact: Zhang Xianyi <traits.zhang@gmail.com>
-Source: https://github.com/xianyi/OpenBLAS
-Files-Excluded: lapack-netlib/*
-                relapack/*
-
-Files: *
-Copyright: 2011-2021 The OpenBLAS Project
-           2009-2010 The University of Texas at Austin
-           2013 Martin Koehler, grisuthedragon@users.github.com
-           2020 IBM Corporation
-License: BSD-3-clause
- Redistribution and use in source and binary forms, with or without
- modification, are permitted provided that the following conditions are
- met:
- .
-   1. Redistributions of source code must retain the above copyright
-      notice, this list of conditions and the following disclaimer.
- .
-   2. Redistributions in binary form must reproduce the above copyright
-      notice, this list of conditions and the following disclaimer in
-      the documentation and/or other materials provided with the
-      distribution.
-   3. Neither the name of the OpenBLAS project nor the names of
-      its contributors may be used to endorse or promote products
-      derived from this software without specific prior written
-      permission.
- .
- THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
- AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
- IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
- ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
- LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
- USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-Files: benchmark/cholesky.c
- benchmark/linpack.c
- benchmark/geev.c
- benchmark/getri.c
- benchmark/gesv.c
- benchmark/potrf.c
- common.h
- common_alpha.h
- common_ia64.h
- common_interface.h
- common_lapack.h
- common_level1.h
- common_level2.h
- common_level3.h
- common_linux.h
- common_macro.h
- common_param.h
- common_power.h
- common_sparc.h
- common_thread.h
- common_x86.h
- common_x86_64.h
- cpuid.h
- cpuid_alpha.c
- cpuid_ia64.c
- cpuid_power.c
- cpuid_sparc.c
- cpuid_x86.c
- driver/level2/gbmv_k.c
- driver/level2/gbmv_thread.c
- driver/level2/gemv_thread.c
- driver/level2/ger_thread.c
- driver/level2/sbgemv_thread.c
- driver/level2/sbmv_k.c
- driver/level2/sbmv_thread.c
- driver/level2/spmv_k.c
- driver/level2/spmv_thread.c
- driver/level2/spr2_k.c
- driver/level2/spr2_thread.c
- driver/level2/spr_k.c
- driver/level2/spr_thread.c
- driver/level2/symv_thread.c
- driver/level2/syr2_k.c
- driver/level2/syr2_thread.c
- driver/level2/syr_k.c
- driver/level2/syr_thread.c
- driver/level2/tbmv_L.c
- driver/level2/tbmv_U.c
- driver/level2/tbmv_thread.c
- driver/level2/tbsv_L.c
- driver/level2/tbsv_U.c
- driver/level2/tpmv_L.c
- driver/level2/tpmv_U.c
- driver/level2/tpmv_thread.c
- driver/level2/tpsv_L.c
- driver/level2/tpsv_U.c
- driver/level2/trmv_L.c
- driver/level2/trmv_U.c
- driver/level2/trmv_thread.c
- driver/level2/trsv_L.c
- driver/level2/trsv_U.c
- driver/level2/zgbmv_k.c
- driver/level2/zhbmv_k.c
- driver/level2/zher2_k.c
- driver/level2/zher_k.c
- driver/level2/zhpmv_k.c
- driver/level2/zhpr2_k.c
- driver/level2/zhpr_k.c
- driver/level2/zsbmv_k.c
- driver/level2/zspmv_k.c
- driver/level2/zspr2_k.c
- driver/level2/zspr_k.c
- driver/level2/zsyr2_k.c
- driver/level2/zsyr_k.c
- driver/level2/ztbmv_L.c
- driver/level2/ztbmv_U.c
- driver/level2/ztbsv_L.c
- driver/level2/ztbsv_U.c
- driver/level2/ztpmv_L.c
- driver/level2/ztpmv_U.c
- driver/level2/ztpsv_L.c
- driver/level2/ztpsv_U.c
- driver/level2/ztrmv_L.c
- driver/level2/ztrmv_U.c
- driver/level2/ztrsv_L.c
- driver/level2/ztrsv_U.c
- driver/level3/gemm.c
- driver/level3/gemm3m.c
- driver/level3/gemm3m_level3.c
- driver/level3/gemm_thread_m.c
- driver/level3/gemm_thread_mn.c
- driver/level3/gemm_thread_n.c
- driver/level3/gemm_thread_variable.c
- driver/level3/hemm3m_k.c
- driver/level3/level3.c
- driver/level3/level3_gemm3m_thread.c
- driver/level3/level3_syrk.c
- driver/level3/level3_syr2k.c
- driver/level3/level3_syrk_threaded.c
- driver/level3/level3_thread.c
- driver/level3/symm_k.c
- driver/level3/syr2k_k.c
- driver/level3/syr2k_kernel.c
- driver/level3/syrk_k.c
- driver/level3/syrk_kernel.c
- driver/level3/syrk_thread.c
- driver/level3/trmm_L.c
- driver/level3/trmm_R.c
- driver/level3/trsm_L.c
- driver/level3/trsm_R.c
- driver/level3/zhemm_k.c
- driver/level3/zher2k_k.c
- driver/level3/zher2k_kernel.c
- driver/level3/zherk_beta.c
- driver/level3/zherk_k.c
- driver/level3/zherk_kernel.c
- driver/level3/zsyrk_beta.c
- driver/level3/symm3m_k.c
- driver/mapper/mapper.c
- driver/others/abs.c
- driver/others/blas_l1_thread.c
- driver/others/blas_server_omp.c
- driver/others/blas_server_win32.c
- driver/others/divtable.c
- driver/others/dynamic.c
- driver/others/dynamic_arm64.c
- driver/others/lamc3.c
- driver/others/lamch.c
- driver/others/lsame.c
- driver/others/memory_qalloc.c
- driver/others/parameter.c
- driver/others/profile.c
- driver/others/xerbla.c
- exports/dllinit.c
- interface/asum.c
- interface/axpy.c
- interface/copy.c
- interface/dot.c
- interface/dsdot.c
- interface/gbmv.c
- interface/geadd.c
- interface/gemm.c
- interface/gemv.c
- interface/ger.c
- interface/imax.c
- interface/lapack/gesv.c
- interface/lapack/getf2.c
- interface/lapack/getrf.c
- interface/lapack/getrs.c
- interface/lapack/laswp.c
- interface/lapack/lauu2.c
- interface/lapack/lauum.c
- interface/lapack/potf2.c
- interface/lapack/potrf.c
- interface/lapack/potri.c
- interface/lapack/trti2.c
- interface/lapack/trtri.c
- interface/lapack/trtrs.c
- interface/lapack/zgetf2.c
- interface/lapack/zgetrf.c
- interface/lapack/zgetrs.c
- interface/lapack/zlaswp.c
- interface/lapack/zlauu2.c
- interface/lapack/zlauum.c
- interface/lapack/zpotf2.c
- interface/lapack/zpotrf.c
- interface/lapack/zpotri.c
- interface/lapack/ztrti2.c
- interface/lapack/ztrtri.c
- interface/lapack/ztrtrs.c
- interface/max.c
- interface/nrm2.c
- interface/rot.c
- interface/sbgemv.c
- interface/sbmv.c
- interface/scal.c
- interface/sdsdot.c
- interface/spmv.c
- interface/spr.c
- interface/spr2.c
- interface/swap.c
- interface/symm.c
- interface/symv.c
- interface/syr.c
- interface/syr2.c
- interface/syr2k.c
- interface/syrk.c
- interface/tbmv.c
- interface/tbsv.c
- interface/tpmv.c
- interface/tpsv.c
- interface/trmv.c
- interface/trsm.c
- interface/trsv.c
- interface/zaxpy.c
- interface/zdot.c
- interface/zgbmv.c
- interface/zgeadd.c
- interface/zgemv.c
- interface/zger.c
- interface/zhbmv.c
- interface/zhemv.c
- interface/zher.c
- interface/zher2.c
- interface/zhpmv.c
- interface/zhpr.c
- interface/zhpr2.c
- interface/zrot.c
- interface/zsbmv.c
- interface/zscal.c
- interface/zspmv.c
- interface/zspr.c
- interface/zspr2.c
- interface/zswap.c
- interface/zsymv.c
- interface/zsyr.c
- interface/zsyr2.c
- interface/ztbmv.c
- interface/ztbsv.c
- interface/ztpmv.c
- interface/ztpsv.c
- interface/ztrmv.c
- interface/ztrsv.c
- kernel/arm64/cgemm_ncopy_sve_v1.c
- kernel/arm64/cgemm_tcopy_sve_v1.c
- kernel/arm64/dgemm_ncopy_sve_v1.c
- kernel/arm64/dgemm_tcopy_sve_v1.c
- kernel/arm64/sgemm_ncopy_sve_v1.c
- kernel/arm64/sgemm_tcopy_sve_v1.c
- kernel/arm64/symm_lcopy_sve.c
- kernel/arm64/symm_ucopy_sve.c
- kernel/arm64/trmm_lncopy_sve_v1.c
- kernel/arm64/trmm_ltcopy_sve_v1.c
- kernel/arm64/trmm_uncopy_sve_v1.c
- kernel/arm64/trmm_utcopy_sve_v1.c
- kernel/arm64/trsm_kernel_LN_sve.c
- kernel/arm64/trsm_kernel_LT_sve.c
- kernel/arm64/trsm_kernel_RN_sve.c
- kernel/arm64/trsm_kernel_RT_sve.c
- kernel/arm64/trsm_lncopy_sve.c
- kernel/arm64/trsm_ltcopy_sve.c
- kernel/arm64/trsm_uncopy_sve.c
- kernel/arm64/trsm_utcopy_sve.c
- kernel/arm64/zgemm_ncopy_sve_v1.c
- kernel/arm64/zgemm_tcopy_sve_v1.c
- kernel/arm64/zhemm_ltcopy_sve.c
- kernel/arm64/zhemm_utcopy_sve.c
- kernel/arm64/zsymm_lcopy_sve.c
- kernel/arm64/zsymm_ucopy_sve.c
- kernel/arm64/ztrmm_lncopy_sve_v1.c
- kernel/arm64/ztrmm_ltcopy_sve_v1.c
- kernel/arm64/ztrmm_uncopy_sve_v1.c
- kernel/arm64/ztrmm_utcopy_sve_v1.c
- kernel/arm64/ztrsm_lncopy_sve.c
- kernel/arm64/ztrsm_ltcopy_sve.c
- kernel/arm64/ztrsm_uncopy_sve.c
- kernel/arm64/ztrsm_utcopy_sve.c
- kernel/generic/cabs.c
- kernel/generic/gemm_beta.c
- kernel/generic/gemm_ncopy_1.c
- kernel/generic/gemm_ncopy_16.c
- kernel/generic/gemm_ncopy_2.c
- kernel/generic/gemm_ncopy_4.c
- kernel/generic/gemm_ncopy_6.c
- kernel/generic/gemm_ncopy_8.c
- kernel/generic/gemm_tcopy_1.c
- kernel/generic/gemm_tcopy_16.c
- kernel/generic/gemm_tcopy_2.c
- kernel/generic/gemm_tcopy_4.c
- kernel/generic/gemm_tcopy_6.c
- kernel/generic/gemm_tcopy_8.c
- kernel/generic/ger.c
- kernel/generic/laswp_ncopy_1.c
- kernel/generic/laswp_ncopy_2.c
- kernel/generic/laswp_ncopy_4.c
- kernel/generic/laswp_ncopy_8.c
- kernel/generic/lsame.c
- kernel/generic/neg_tcopy_1.c
- kernel/generic/neg_tcopy_16.c
- kernel/generic/neg_tcopy_2.c
- kernel/generic/neg_tcopy_4.c
- kernel/generic/neg_tcopy_8.c
- kernel/generic/symm_lcopy_1.c
- kernel/generic/symm_lcopy_16.c
- kernel/generic/symm_lcopy_2.c
- kernel/generic/symm_lcopy_4.c
- kernel/generic/symm_lcopy_6.c
- kernel/generic/symm_lcopy_8.c
- kernel/generic/symm_ucopy_1.c
- kernel/generic/symm_ucopy_16.c
- kernel/generic/symm_ucopy_2.c
- kernel/generic/symm_ucopy_4.c
- kernel/generic/symm_ucopy_6.c
- kernel/generic/symm_ucopy_8.c
- kernel/generic/symv_k.c
- kernel/generic/trmm_lncopy_1.c
- kernel/generic/trmm_lncopy_16.c
- kernel/generic/trmm_lncopy_2.c
- kernel/generic/trmm_lncopy_4.c
- kernel/generic/trmm_lncopy_6.c
- kernel/generic/trmm_lncopy_8.c
- kernel/generic/trmm_ltcopy_1.c
- kernel/generic/trmm_ltcopy_16.c
- kernel/generic/trmm_ltcopy_2.c
- kernel/generic/trmm_ltcopy_4.c
- kernel/generic/trmm_ltcopy_6.c
- kernel/generic/trmm_ltcopy_8.c
- kernel/generic/trmm_uncopy_1.c
- kernel/generic/trmm_uncopy_16.c
- kernel/generic/trmm_uncopy_2.c
- kernel/generic/trmm_uncopy_4.c
- kernel/generic/trmm_uncopy_6.c
- kernel/generic/trmm_uncopy_8.c
- kernel/generic/trmm_utcopy_1.c
- kernel/generic/trmm_utcopy_16.c
- kernel/generic/trmm_utcopy_2.c
- kernel/generic/trmm_utcopy_4.c
- kernel/generic/trmm_utcopy_6.c
- kernel/generic/trmm_utcopy_8.c
- kernel/generic/trsm_kernel_LN.c
- kernel/generic/trsm_kernel_LT.c
- kernel/generic/trsm_kernel_RN.c
- kernel/generic/trsm_kernel_RT.c
- kernel/generic/trsm_lncopy_1.c
- kernel/generic/trsm_lncopy_16.c
- kernel/generic/trsm_lncopy_2.c
- kernel/generic/trsm_lncopy_4.c
- kernel/generic/trsm_lncopy_6.c
- kernel/generic/trsm_lncopy_8.c
- kernel/generic/trsm_ltcopy_1.c
- kernel/generic/trsm_ltcopy_16.c
- kernel/generic/trsm_ltcopy_2.c
- kernel/generic/trsm_ltcopy_4.c
- kernel/generic/trsm_ltcopy_6.c
- kernel/generic/trsm_ltcopy_8.c
- kernel/generic/trsm_uncopy_1.c
- kernel/generic/trsm_uncopy_16.c
- kernel/generic/trsm_uncopy_2.c
- kernel/generic/trsm_uncopy_4.c
- kernel/generic/trsm_uncopy_6.c
- kernel/generic/trsm_uncopy_8.c
- kernel/generic/trsm_utcopy_1.c
- kernel/generic/trsm_utcopy_16.c
- kernel/generic/trsm_utcopy_2.c
- kernel/generic/trsm_utcopy_4.c
- kernel/generic/trsm_utcopy_6.c
- kernel/generic/trsm_utcopy_8.c
- kernel/generic/zgemm3m_ncopy_1.c
- kernel/generic/zgemm3m_ncopy_2.c
- kernel/generic/zgemm3m_ncopy_4.c
- kernel/generic/zgemm3m_ncopy_8.c
- kernel/generic/zgemm3m_tcopy_1.c
- kernel/generic/zgemm3m_tcopy_2.c
- kernel/generic/zgemm3m_tcopy_4.c
- kernel/generic/zgemm3m_tcopy_8.c
- kernel/generic/zgemm_beta.c
- kernel/generic/zgemm_ncopy_1.c
- kernel/generic/zgemm_ncopy_2.c
- kernel/generic/zgemm_ncopy_4.c
- kernel/generic/zgemm_ncopy_8.c
- kernel/generic/zgemm_tcopy_1.c
- kernel/generic/zgemm_tcopy_2.c
- kernel/generic/zgemm_tcopy_4.c
- kernel/generic/zgemm_tcopy_8.c
- kernel/generic/zger.c
- kernel/generic/zhemm3m_lcopy_1.c
- kernel/generic/zhemm3m_lcopy_2.c
- kernel/generic/zhemm3m_lcopy_4.c
- kernel/generic/zhemm3m_lcopy_8.c
- kernel/generic/zhemm3m_ucopy_1.c
- kernel/generic/zhemm3m_ucopy_2.c
- kernel/generic/zhemm3m_ucopy_4.c
- kernel/generic/zhemm3m_ucopy_8.c
- kernel/generic/zhemm_ltcopy_1.c
- kernel/generic/zhemm_ltcopy_2.c
- kernel/generic/zhemm_ltcopy_4.c
- kernel/generic/zhemm_ltcopy_8.c
- kernel/generic/zhemm_utcopy_1.c
- kernel/generic/zhemm_utcopy_2.c
- kernel/generic/zhemm_utcopy_4.c
- kernel/generic/zhemm_utcopy_8.c
- kernel/generic/zhemv_k.c
- kernel/generic/zlaswp_ncopy_1.c
- kernel/generic/zlaswp_ncopy_2.c
- kernel/generic/zlaswp_ncopy_4.c
- kernel/generic/zneg_tcopy_1.c
- kernel/generic/zneg_tcopy_2.c
- kernel/generic/zneg_tcopy_4.c
- kernel/generic/zneg_tcopy_8.c
- kernel/generic/zsymm3m_lcopy_1.c
- kernel/generic/zsymm3m_lcopy_2.c
- kernel/generic/zsymm3m_lcopy_4.c
- kernel/generic/zsymm3m_lcopy_8.c
- kernel/generic/zsymm3m_ucopy_1.c
- kernel/generic/zsymm3m_ucopy_2.c
- kernel/generic/zsymm3m_ucopy_4.c
- kernel/generic/zsymm3m_ucopy_8.c
- kernel/generic/zsymm_lcopy_1.c
- kernel/generic/zsymm_lcopy_2.c
- kernel/generic/zsymm_lcopy_4.c
- kernel/generic/zsymm_lcopy_8.c
- kernel/generic/zsymm_ucopy_1.c
- kernel/generic/zsymm_ucopy_2.c
- kernel/generic/zsymm_ucopy_4.c
- kernel/generic/zsymm_ucopy_8.c
- kernel/generic/zsymv_k.c
- kernel/generic/ztrmm_lncopy_1.c
- kernel/generic/ztrmm_lncopy_2.c
- kernel/generic/ztrmm_lncopy_4.c
- kernel/generic/ztrmm_lncopy_8.c
- kernel/generic/ztrmm_ltcopy_1.c
- kernel/generic/ztrmm_ltcopy_2.c
- kernel/generic/ztrmm_ltcopy_4.c
- kernel/generic/ztrmm_ltcopy_8.c
- kernel/generic/ztrmm_uncopy_1.c
- kernel/generic/ztrmm_uncopy_2.c
- kernel/generic/ztrmm_uncopy_4.c
- kernel/generic/ztrmm_uncopy_8.c
- kernel/generic/ztrmm_utcopy_1.c
- kernel/generic/ztrmm_utcopy_2.c
- kernel/generic/ztrmm_utcopy_4.c
- kernel/generic/ztrmm_utcopy_8.c
- kernel/generic/ztrsm_lncopy_1.c
- kernel/generic/ztrsm_lncopy_2.c
- kernel/generic/ztrsm_lncopy_4.c
- kernel/generic/ztrsm_lncopy_8.c
- kernel/generic/ztrsm_ltcopy_1.c
- kernel/generic/ztrsm_ltcopy_2.c
- kernel/generic/ztrsm_ltcopy_4.c
- kernel/generic/ztrsm_ltcopy_8.c
- kernel/generic/ztrsm_uncopy_1.c
- kernel/generic/ztrsm_uncopy_2.c
- kernel/generic/ztrsm_uncopy_4.c
- kernel/generic/ztrsm_uncopy_8.c
- kernel/generic/ztrsm_utcopy_1.c
- kernel/generic/ztrsm_utcopy_2.c
- kernel/generic/ztrsm_utcopy_4.c
- kernel/generic/ztrsm_utcopy_8.c
- kernel/power/lock.c
- kernel/power/dgemm_ncopy_8_power10.c
- kernel/power/sbgemm_ncopy_16_power10.c
- kernel/power/sbgemm_ncopy_8_power10.c
- kernel/power/sbgemm_tcopy_16_power10.c
- kernel/power/sbgemm_tcopy_8_power10.c
- kernel/power/trsm_kernel_LN_power10.c
- kernel/power/trsm_kernel_LT_power10.c
- kernel/power/trsm_kernel_RN_power10.c
- kernel/power/trsm_kernel_RT_power10.c
- kernel/setparam-ref.c
- kernel/x86_64/dger.c
- kernel/x86_64/sger.c
- kernel/x86_64/ctrsm_kernel_LN_bulldozer.c
- kernel/x86_64/ctrsm_kernel_LT_bulldozer.c
- kernel/x86_64/ctrsm_kernel_RN_bulldozer.c
- kernel/x86_64/ctrsm_kernel_RT_bulldozer.c
- kernel/x86_64/dgemm_beta_skylakex.c
- kernel/x86_64/dgemm_kernel_16x2_skylakex.S
- kernel/x86_64/dgemm_ncopy_8_skylakex.c
- kernel/x86_64/dgemm_tcopy_8_skylakex.c
- kernel/x86_64/dtrsm_kernel_LN_bulldozer.c
- kernel/x86_64/dtrsm_kernel_RN_haswell.c
- kernel/x86_64/dtrsm_kernel_RT_bulldozer.c
- kernel/x86_64/sgemm_beta_skylakex.c
- kernel/x86_64/sgemm_ncopy_4_skylakex.c
- kernel/x86_64/sgemm_tcopy_16_skylakex.c
- kernel/x86_64/strsm_kernel_LN_bulldozer.c
- kernel/x86_64/strsm_kernel_LT_bulldozer.c
- kernel/x86_64/strsm_kernel_RN_bulldozer.c
- kernel/x86_64/strsm_kernel_RT_bulldozer.c
- kernel/x86_64/ztrsm_kernel_LN_bulldozer.c
- kernel/x86_64/ztrsm_kernel_LT_bulldozer.c
- kernel/x86_64/ztrsm_kernel_RN_bulldozer.c
- kernel/x86_64/ztrsm_kernel_RT_bulldozer.c
- lapack/getf2/getf2_k.c
- lapack/getf2/zgetf2_k.c
- lapack/getrf/getrf_parallel.c
- lapack/getrf/getrf_parallel_omp.c
- lapack/getrf/getrf_single.c
- lapack/getrs/getrs_parallel.c
- lapack/getrs/getrs_single.c
- lapack/getrs/zgetrs_parallel.c
- lapack/getrs/zgetrs_single.c
- lapack/laswp/generic/laswp_k.c
- lapack/laswp/generic/laswp_k_1.c
- lapack/laswp/generic/laswp_k_2.c
- lapack/laswp/generic/laswp_k_4.c
- lapack/laswp/generic/laswp_k_8.c
- lapack/laswp/generic/zlaswp_k.c
- lapack/laswp/generic/zlaswp_k_1.c
- lapack/laswp/generic/zlaswp_k_2.c
- lapack/laswp/generic/zlaswp_k_4.c
- lapack/lauu2/lauu2_L.c
- lapack/lauu2/lauu2_U.c
- lapack/lauu2/zlauu2_L.c
- lapack/lauu2/zlauu2_U.c
- lapack/lauum/lauum_L_parallel.c
- lapack/lauum/lauum_L_single.c
- lapack/lauum/lauum_U_parallel.c
- lapack/lauum/lauum_U_single.c
- lapack/potf2/potf2_L.c
- lapack/potf2/potf2_U.c
- lapack/potf2/zpotf2_L.c
- lapack/potf2/zpotf2_U.c
- lapack/potrf/potrf_L_parallel.c
- lapack/potrf/potrf_L_single.c
- lapack/potrf/potrf_U_parallel.c
- lapack/potrf/potrf_U_single.c
- lapack/potrf/potrf_parallel.c
- lapack/trti2/trti2_L.c
- lapack/trti2/trti2_U.c
- lapack/trti2/ztrti2_L.c
- lapack/trti2/ztrti2_U.c
- lapack/trtri/trtri_L_parallel.c
- lapack/trtri/trtri_U_parallel.c
- lapack/trtrs/trtrs_parallel.c
- lapack/trtrs/trtrs_single.c
- lapack/trtrs/ztrtrs_parallel.c
- lapack/trtrs/ztrtrs_single.c
- symcopy.h
-Copyright: 2009-2010 The University of Texas at Austin
-License: BSD-2-clause-texas
-   1. Redistributions of source code must retain the above
-      copyright notice, this list of conditions and the following
-      disclaimer.
- .
-   2. Redistributions in binary form must reproduce the above
-      copyright notice, this list of conditions and the following
-      disclaimer in the documentation and/or other materials
-      provided with the distribution.
- .
-    THIS  SOFTWARE IS PROVIDED  BY THE  UNIVERSITY OF  TEXAS AT
-    AUSTIN  ``AS IS''  AND ANY  EXPRESS OR  IMPLIED WARRANTIES,
-    INCLUDING, BUT  NOT LIMITED  TO, THE IMPLIED  WARRANTIES OF
-    MERCHANTABILITY  AND FITNESS FOR  A PARTICULAR  PURPOSE ARE
-    DISCLAIMED.  IN  NO EVENT SHALL THE UNIVERSITY  OF TEXAS AT
-    AUSTIN OR CONTRIBUTORS BE  LIABLE FOR ANY DIRECT, INDIRECT,
-    INCIDENTAL,  SPECIAL, EXEMPLARY,  OR  CONSEQUENTIAL DAMAGES
-    (INCLUDING, BUT  NOT LIMITED TO,  PROCUREMENT OF SUBSTITUTE
-    GOODS  OR  SERVICES; LOSS  OF  USE,  DATA,  OR PROFITS;  OR
-    BUSINESS INTERRUPTION) HOWEVER CAUSED  AND ON ANY THEORY OF
-    LIABILITY, WHETHER  IN CONTRACT, STRICT  LIABILITY, OR TORT
-    (INCLUDING NEGLIGENCE OR OTHERWISE)  ARISING IN ANY WAY OUT
-    OF  THE  USE OF  THIS  SOFTWARE,  EVEN  IF ADVISED  OF  THE
-    POSSIBILITY OF SUCH DAMAGE.
- .
- The views and conclusions contained in the software and
- documentation are those of the authors and should not be
- interpreted as representing official policies, either expressed
- or implied, of The University of Texas at Austin.
-
-Files: ctest/* reference/* test/*
-Copyright: none
-License: public-domain
- These files come from netlib.org and are in the public domain.
-
-Files: utest/ctest.h
-Copyright: 2011-2016 Bas van den Berg
-License: Apache-2.0
- Licensed under the Apache License, Version 2.0 (the "License");
- you may not use this file except in compliance with the License.
- You may obtain a copy of the License at
- .
-     http://www.apache.org/licenses/LICENSE-2.0
- .
- Unless required by applicable law or agreed to in writing, software
- distributed under the License is distributed on an "AS IS" BASIS,
- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- See the License for the specific language governing permissions and
- limitations under the License.
- .
- On Debian systems, the complete text of the Apache License,
- version 2.0, can be found in the file
- `/usr/share/common-licenses/Apache-2.0'.
-
-Files: debian/*
-Copyright: 2011-2012 Sylvestre Ledru <sylvestre@debian.org>
-           2012-2022 Sébastien Villemot <sebastien@debian.org>
-License: BSD-2-clause
-   1. Redistributions of source code must retain the above
-      copyright notice, this list of conditions and the following
-      disclaimer.
- .
-   2. Redistributions in binary form must reproduce the above
-      copyright notice, this list of conditions and the following
-      disclaimer in the documentation and/or other materials
-      provided with the distribution.
- .
-    THIS  SOFTWARE IS PROVIDED  BY THE  UNIVERSITY OF  TEXAS AT
-    AUSTIN  ``AS IS''  AND ANY  EXPRESS OR  IMPLIED WARRANTIES,
-    INCLUDING, BUT  NOT LIMITED  TO, THE IMPLIED  WARRANTIES OF
-    MERCHANTABILITY  AND FITNESS FOR  A PARTICULAR  PURPOSE ARE
-    DISCLAIMED.  IN  NO EVENT SHALL THE UNIVERSITY  OF TEXAS AT
-    AUSTIN OR CONTRIBUTORS BE  LIABLE FOR ANY DIRECT, INDIRECT,
-    INCIDENTAL,  SPECIAL, EXEMPLARY,  OR  CONSEQUENTIAL DAMAGES
-    (INCLUDING, BUT  NOT LIMITED TO,  PROCUREMENT OF SUBSTITUTE
-    GOODS  OR  SERVICES; LOSS  OF  USE,  DATA,  OR PROFITS;  OR
-    BUSINESS INTERRUPTION) HOWEVER CAUSED  AND ON ANY THEORY OF
-    LIABILITY, WHETHER  IN CONTRACT, STRICT  LIABILITY, OR TORT
-    (INCLUDING NEGLIGENCE OR OTHERWISE)  ARISING IN ANY WAY OUT
-    OF  THE  USE OF  THIS  SOFTWARE,  EVEN  IF ADVISED  OF  THE
-    POSSIBILITY OF SUCH DAMAGE.
-
---------------------------------------------------------------------------------
-[L462] Ubuntu's copyright file of libopus0 1.3.1-0.1build2 (usr/share/doc/libopus0/copyright)
+[L461] Ubuntu's copyright file of libopus0 1.3.1-0.1build2 (usr/share/doc/libopus0/copyright)
 Used by: libopus0 1.3.1-0.1build2
 --------------------------------------------------------------------------------
 
@@ -48146,7 +47490,7 @@ The Debian packaging is Copyright 2008 - 2018, Ron <ron@debian.org> and
 is licensed under the same terms as opus itself.
 
 --------------------------------------------------------------------------------
-[L463] Ubuntu's copyright file of liborc-0.4-0 1:0.4.32-2ubuntu0.1 (usr/share/doc/liborc-0.4-0/copyright)
+[L462] Ubuntu's copyright file of liborc-0.4-0 1:0.4.32-2ubuntu0.1 (usr/share/doc/liborc-0.4-0/copyright)
 Used by: liborc-0.4-0 1:0.4.32-2ubuntu0.1
 --------------------------------------------------------------------------------
 
@@ -48220,7 +47564,7 @@ examples/mt19937ar.c is subject to the following license:
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L464] Ubuntu's copyright file of libp11-kit0 0.24.0-6ubuntu0.1 (usr/share/doc/libp11-kit0/copyright)
+[L463] Ubuntu's copyright file of libp11-kit0 0.24.0-6ubuntu0.1 (usr/share/doc/libp11-kit0/copyright)
 Used by: libp11-kit0 0.24.0-6ubuntu0.1
 --------------------------------------------------------------------------------
 
@@ -48428,7 +47772,7 @@ License: Apache-2.0
  /usr/share/common-licenses/Apache-2.0
 
 --------------------------------------------------------------------------------
-[L465] Ubuntu's copyright file of libpcre2-8-0 10.39-3ubuntu0.2 (usr/share/doc/libpcre2-8-0/copyright)
+[L464] Ubuntu's copyright file of libpcre2-8-0 10.39-3ubuntu0.2 (usr/share/doc/libpcre2-8-0/copyright)
 Used by: libpcre2-8-0 10.39-3ubuntu0.2
 --------------------------------------------------------------------------------
 
@@ -48521,7 +47865,7 @@ POSSIBILITY OF SUCH DAMAGE.
 End
 
 --------------------------------------------------------------------------------
-[L466] Ubuntu's copyright file of libpcre3 2:8.39-13ubuntu0.22.04.1 (usr/share/doc/libpcre3/copyright)
+[L465] Ubuntu's copyright file of libpcre3 2:8.39-13ubuntu0.22.04.1 (usr/share/doc/libpcre3/copyright)
 Used by: libpcre3 2:8.39-13ubuntu0.22.04.1
 --------------------------------------------------------------------------------
 
@@ -48601,7 +47945,7 @@ POSSIBILITY OF SUCH DAMAGE.
 End
 
 --------------------------------------------------------------------------------
-[L467] Ubuntu's copyright file of libpixman-1-0 0.40.0-1ubuntu0.22.04.1 (usr/share/doc/libpixman-1-0/copyright)
+[L466] Ubuntu's copyright file of libpixman-1-0 0.40.0-1ubuntu0.22.04.1 (usr/share/doc/libpixman-1-0/copyright)
 Used by: libpixman-1-0 0.40.0-1ubuntu0.22.04.1
 --------------------------------------------------------------------------------
 
@@ -48654,7 +47998,7 @@ possible. They may also add themselves to the list below.
  */
 
 --------------------------------------------------------------------------------
-[L468] Ubuntu's copyright file of libpng16-16 1.6.37-3ubuntu0.7 (usr/share/doc/libpng16-16/copyright)
+[L467] Ubuntu's copyright file of libpng16-16 1.6.37-3ubuntu0.7 (usr/share/doc/libpng16-16/copyright)
 Used by: libpng16-16 1.6.37-3ubuntu0.7
 --------------------------------------------------------------------------------
 
@@ -48974,7 +48318,7 @@ License: BSD-3-clause
  SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L469] Ubuntu's copyright file of libpsl5 0.21.0-1.2build2 (usr/share/doc/libpsl5/copyright)
+[L468] Ubuntu's copyright file of libpsl5 0.21.0-1.2build2 (usr/share/doc/libpsl5/copyright)
 Used by: libpsl5 0.21.0-1.2build2
 --------------------------------------------------------------------------------
 
@@ -49041,7 +48385,7 @@ License: Chromium
  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L470] Ubuntu's copyright file of libpulse0 1:15.99.1+dfsg1-1ubuntu2.2 (usr/share/doc/libpulse0/copyright)
+[L469] Ubuntu's copyright file of libpulse0 1:15.99.1+dfsg1-1ubuntu2.2 (usr/share/doc/libpulse0/copyright)
 Used by: libpulse0 1:15.99.1+dfsg1-1ubuntu2.2
 --------------------------------------------------------------------------------
 
@@ -49652,7 +48996,7 @@ License: LGPL-2.1+
  /usr/share/common-licenses/LGPL-2.1.
 
 --------------------------------------------------------------------------------
-[L471] Ubuntu's copyright file of libraw1394-11 2.1.2-2build2 (usr/share/doc/libraw1394-11/copyright)
+[L470] Ubuntu's copyright file of libraw1394-11 2.1.2-2build2 (usr/share/doc/libraw1394-11/copyright)
 Used by: libraw1394-11 2.1.2-2build2
 --------------------------------------------------------------------------------
 
@@ -49839,7 +49183,7 @@ Copyright notices:
     Copyright (C) 1999-2000 Andreas BOMBE <andreas.bombe@munich.netsurf.de>
 
 --------------------------------------------------------------------------------
-[L472] Ubuntu's copyright file of libseccomp2 2.5.3-2ubuntu3~22.04.1 (usr/share/doc/libseccomp2/copyright)
+[L471] Ubuntu's copyright file of libseccomp2 2.5.3-2ubuntu3~22.04.1 (usr/share/doc/libseccomp2/copyright)
 Used by: libseccomp2 2.5.3-2ubuntu3~22.04.1
 --------------------------------------------------------------------------------
 
@@ -49884,7 +49228,7 @@ License: LGPL-2.1
  Public License can be found in "/usr/share/common-licenses/LGPL-2.1".
 
 --------------------------------------------------------------------------------
-[L473] Ubuntu's copyright file of libsecret-1-0 0.20.5-2 (usr/share/doc/libsecret-1-0/copyright)
+[L472] Ubuntu's copyright file of libsecret-1-0 0.20.5-2 (usr/share/doc/libsecret-1-0/copyright)
 Used by: libsecret-1-0 0.20.5-2
 --------------------------------------------------------------------------------
 
@@ -49990,7 +49334,7 @@ License: GPL-2+
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
 --------------------------------------------------------------------------------
-[L474] Ubuntu's copyright file of libselinux1 3.3-1build2 (usr/share/doc/libselinux1/copyright)
+[L473] Ubuntu's copyright file of libselinux1 3.3-1build2 (usr/share/doc/libselinux1/copyright)
 Used by: libselinux1 3.3-1build2
 --------------------------------------------------------------------------------
 
@@ -50064,7 +49408,7 @@ Manoj Srivastava <srivasta@debian.org>
 arch-tag: d4250e44-a0e0-4ee0-adb9-2bd74f6eeb27
 
 --------------------------------------------------------------------------------
-[L475] Ubuntu's copyright file of libshout3 2.4.5-1build3 (usr/share/doc/libshout3/copyright)
+[L474] Ubuntu's copyright file of libshout3 2.4.5-1build3 (usr/share/doc/libshout3/copyright)
 Used by: libshout3 2.4.5-1build3
 --------------------------------------------------------------------------------
 
@@ -50237,7 +49581,7 @@ License: FSFULLR~Makefile.in
  modifications, as long as this notice is preserved.
 
 --------------------------------------------------------------------------------
-[L476] Ubuntu's copyright file of libslang2 2.3.2-5ubuntu0.1 (usr/share/doc/libslang2/copyright)
+[L475] Ubuntu's copyright file of libslang2 2.3.2-5ubuntu0.1 (usr/share/doc/libslang2/copyright)
 Used by: libslang2 2.3.2-5ubuntu0.1
 --------------------------------------------------------------------------------
 
@@ -50280,7 +49624,7 @@ License: GPL-2+
  can be found in '/usr/share/common-licenses/GPL-2'.
 
 --------------------------------------------------------------------------------
-[L477] Ubuntu's copyright file of libsndfile1 1.0.31-2ubuntu0.4 (usr/share/doc/libsndfile1/copyright)
+[L476] Ubuntu's copyright file of libsndfile1 1.0.31-2ubuntu0.4 (usr/share/doc/libsndfile1/copyright)
 Used by: libsndfile1 1.0.31-2ubuntu0.4
 --------------------------------------------------------------------------------
 
@@ -50589,7 +49933,7 @@ Comment:
   can be found in /usr/share/common-licenses/Apache-2.0 file.
 
 --------------------------------------------------------------------------------
-[L478] Ubuntu's copyright file of libspeex1 1.2~rc1.2-1.1ubuntu3.1 (usr/share/doc/libspeex1/copyright)
+[L477] Ubuntu's copyright file of libspeex1 1.2~rc1.2-1.1ubuntu3.1 (usr/share/doc/libspeex1/copyright)
 Used by: libspeex1 1.2~rc1.2-1.1ubuntu3.1
 --------------------------------------------------------------------------------
 
@@ -50641,7 +49985,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L479] Ubuntu's copyright file of libsqlite3-0 3.37.2-2ubuntu0.10 (usr/share/doc/libsqlite3-0/copyright)
+[L478] Ubuntu's copyright file of libsqlite3-0 3.37.2-2ubuntu0.10 (usr/share/doc/libsqlite3-0/copyright)
 Used by: libsqlite3-0 3.37.2-2ubuntu0.10
 --------------------------------------------------------------------------------
 
@@ -50697,7 +50041,7 @@ License: public-domain
  contributors.
 
 --------------------------------------------------------------------------------
-[L480] Ubuntu's copyright file of libssl3 3.0.2-0ubuntu1.31 (usr/share/doc/libssl3/copyright)
+[L479] Ubuntu's copyright file of libssl3 3.0.2-0ubuntu1.31 (usr/share/doc/libssl3/copyright)
 Used by: libssl3 3.0.2-0ubuntu1.31
 --------------------------------------------------------------------------------
 
@@ -50773,7 +50117,7 @@ License: GPL-1+
  Public License can be found in `/usr/share/common-licenses/GPL-1'.
 
 --------------------------------------------------------------------------------
-[L481] Ubuntu's copyright file of libsystemd0 249.11-0ubuntu3.23 (usr/share/doc/libsystemd0/copyright)
+[L480] Ubuntu's copyright file of libsystemd0 249.11-0ubuntu3.23 (usr/share/doc/libsystemd0/copyright)
 Used by: libsystemd0 249.11-0ubuntu3.23, libudev1 249.11-0ubuntu3.23
 --------------------------------------------------------------------------------
 
@@ -51037,7 +50381,7 @@ License: CC0-1.0
  found in ‘/usr/share/common-licenses/CC0-1.0’.
 
 --------------------------------------------------------------------------------
-[L482] Ubuntu's copyright file of libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1 (usr/share/doc/libtag1v5-vanilla/copyright)
+[L481] Ubuntu's copyright file of libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1 (usr/share/doc/libtag1v5-vanilla/copyright)
 Used by: libtag1v5-vanilla 1.11.1+dfsg.1-3ubuntu3.1
 --------------------------------------------------------------------------------
 
@@ -51617,7 +50961,7 @@ License: MPL-1.1
      Original Code Source Code for Your Modifications.]
 
 --------------------------------------------------------------------------------
-[L483] Ubuntu's copyright file of libtasn1-6 4.18.0-4ubuntu0.2 (usr/share/doc/libtasn1-6/copyright)
+[L482] Ubuntu's copyright file of libtasn1-6 4.18.0-4ubuntu0.2 (usr/share/doc/libtasn1-6/copyright)
 Used by: libtasn1-6 4.18.0-4ubuntu0.2
 --------------------------------------------------------------------------------
 
@@ -51706,7 +51050,7 @@ On Debian systems a copy of the complete text of the GNU FDL 1.3
 can be found in /usr/share/common-licenses/GFDL-1.3.
 
 --------------------------------------------------------------------------------
-[L484] Ubuntu's copyright file of libthai0 0.1.29-1build1 (usr/share/doc/libthai0/copyright)
+[L483] Ubuntu's copyright file of libthai0 0.1.29-1build1 (usr/share/doc/libthai0/copyright)
 Used by: libthai0 0.1.29-1build1
 --------------------------------------------------------------------------------
 
@@ -51761,7 +51105,7 @@ License: GPL-2+
  version 2 can be found in `/usr/share/common-licenses/GPL-2'.
 
 --------------------------------------------------------------------------------
-[L485] Ubuntu's copyright file of libtheora0 1.1.1+dfsg.1-15ubuntu4 (usr/share/doc/libtheora0/copyright)
+[L484] Ubuntu's copyright file of libtheora0 1.1.1+dfsg.1-15ubuntu4 (usr/share/doc/libtheora0/copyright)
 Used by: libtheora0 1.1.1+dfsg.1-15ubuntu4
 --------------------------------------------------------------------------------
 
@@ -51810,7 +51154,7 @@ License: BSD-3-Clause
  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L486] Ubuntu's copyright file of libtiff5 4.3.0-6ubuntu0.15 (usr/share/doc/libtiff5/copyright)
+[L485] Ubuntu's copyright file of libtiff5 4.3.0-6ubuntu0.15 (usr/share/doc/libtiff5/copyright)
 Used by: libtiff5 4.3.0-6ubuntu0.15
 --------------------------------------------------------------------------------
 
@@ -51863,7 +51207,7 @@ License: Hylafax
  OR PERFORMANCE OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L487] Ubuntu's copyright file of libtwolame0 0.4.0-2build2 (usr/share/doc/libtwolame0/copyright)
+[L486] Ubuntu's copyright file of libtwolame0 0.4.0-2build2 (usr/share/doc/libtwolame0/copyright)
 Used by: libtwolame0 0.4.0-2build2
 --------------------------------------------------------------------------------
 
@@ -51902,7 +51246,7 @@ License: LGPL-2+
  Public License can be found in `/usr/share/common-licenses/LGPL-2'.
 
 --------------------------------------------------------------------------------
-[L488] Ubuntu's copyright file of libunistring2 1.0-1 (usr/share/doc/libunistring2/copyright)
+[L487] Ubuntu's copyright file of libunistring2 1.0-1 (usr/share/doc/libunistring2/copyright)
 Used by: libunistring2 1.0-1
 --------------------------------------------------------------------------------
 
@@ -52051,7 +51395,7 @@ License: MIT
  tium.
 
 --------------------------------------------------------------------------------
-[L489] Ubuntu's copyright file of libunwind8 1.3.2-2build2.1 (usr/share/doc/libunwind8/copyright)
+[L488] Ubuntu's copyright file of libunwind8 1.3.2-2build2.1 (usr/share/doc/libunwind8/copyright)
 Used by: libunwind8 1.3.2-2build2.1
 --------------------------------------------------------------------------------
 
@@ -52166,7 +51510,7 @@ License: Expat
  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L490] Ubuntu's copyright file of libv4l-0 1.22.1-2build1 (usr/share/doc/libv4l-0/copyright)
+[L489] Ubuntu's copyright file of libv4l-0 1.22.1-2build1 (usr/share/doc/libv4l-0/copyright)
 Used by: libv4l-0 1.22.1-2build1, libv4lconvert0 1.22.1-2build1
 --------------------------------------------------------------------------------
 
@@ -52574,7 +51918,7 @@ On Debian systems, the complete text of the GNU Lesser General
 Public License can be found in `/usr/share/common-licenses/LGPL'.
 
 --------------------------------------------------------------------------------
-[L491] Ubuntu's copyright file of libvisual-0.4-0 0.4.0-17build2 (usr/share/doc/libvisual-0.4-0/copyright)
+[L490] Ubuntu's copyright file of libvisual-0.4-0 0.4.0-17build2 (usr/share/doc/libvisual-0.4-0/copyright)
 Used by: libvisual-0.4-0 0.4.0-17build2
 --------------------------------------------------------------------------------
 
@@ -52655,7 +51999,7 @@ License: LGPL-2+
  can be found in `/usr/share/common-licenses/LGPL-2'.
 
 --------------------------------------------------------------------------------
-[L492] Ubuntu's copyright file of libvorbis0a 1.3.7-1build2 (usr/share/doc/libvorbis0a/copyright)
+[L491] Ubuntu's copyright file of libvorbis0a 1.3.7-1build2 (usr/share/doc/libvorbis0a/copyright)
 Used by: libvorbis0a 1.3.7-1build2, libvorbisenc2 1.3.7-1build2
 --------------------------------------------------------------------------------
 
@@ -52712,7 +52056,7 @@ License: BSD-3-Clause
  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L493] Ubuntu's copyright file of libvpx7 1.11.0-2ubuntu2.5 (usr/share/doc/libvpx7/copyright)
+[L492] Ubuntu's copyright file of libvpx7 1.11.0-2ubuntu2.5 (usr/share/doc/libvpx7/copyright)
 Used by: libvpx7 1.11.0-2ubuntu2.5
 --------------------------------------------------------------------------------
 
@@ -52823,8 +52167,8 @@ License: ISC
  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L494] Ubuntu's copyright file of libwavpack1 5.4.0-1build2 (usr/share/doc/libwavpack1/copyright)
-Used by: libwavpack1 5.4.0-1build2
+[L493] Ubuntu's copyright file of libwavpack1 5.4.0-1ubuntu0.1 (usr/share/doc/libwavpack1/copyright)
+Used by: libwavpack1 5.4.0-1ubuntu0.1
 --------------------------------------------------------------------------------
 
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
@@ -52907,7 +52251,7 @@ License: BSD-3-clause
  SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L495] Ubuntu's copyright file of libwayland-cursor0 1.20.0-1ubuntu0.1 (usr/share/doc/libwayland-cursor0/copyright)
+[L494] Ubuntu's copyright file of libwayland-cursor0 1.20.0-1ubuntu0.1 (usr/share/doc/libwayland-cursor0/copyright)
 Used by: libwayland-cursor0 1.20.0-1ubuntu0.1, libwayland-egl1 1.20.0-1ubuntu0.1, libwayland-server0 1.20.0-1ubuntu0.1
 --------------------------------------------------------------------------------
 
@@ -52966,7 +52310,7 @@ License: X11
      http://cgit.freedesktop.org/xorg/xserver/tree/COPYING
 
 --------------------------------------------------------------------------------
-[L496] Ubuntu's copyright file of libwebp7 1.2.2-2ubuntu0.22.04.2 (usr/share/doc/libwebp7/copyright)
+[L495] Ubuntu's copyright file of libwebp7 1.2.2-2ubuntu0.22.04.2 (usr/share/doc/libwebp7/copyright)
 Used by: libwebp7 1.2.2-2ubuntu0.22.04.2, libwebpdemux2 1.2.2-2ubuntu0.22.04.2, libwebpmux3 1.2.2-2ubuntu0.22.04.2
 --------------------------------------------------------------------------------
 
@@ -53022,7 +52366,7 @@ and is licensed under Apache-2.0
 see `/usr/share/common-licenses/Apache-2.0'.
 
 --------------------------------------------------------------------------------
-[L497] Ubuntu's copyright file of libwoff1 1.0.2-1build4 (usr/share/doc/libwoff1/copyright)
+[L496] Ubuntu's copyright file of libwoff1 1.0.2-1build4 (usr/share/doc/libwoff1/copyright)
 Used by: libwoff1 1.0.2-1build4
 --------------------------------------------------------------------------------
 
@@ -53061,7 +52405,7 @@ License:   Expat
  THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L498] Ubuntu's copyright file of libxau6 1:1.0.9-1build5 (usr/share/doc/libxau6/copyright)
+[L497] Ubuntu's copyright file of libxau6 1:1.0.9-1build5 (usr/share/doc/libxau6/copyright)
 Used by: libxau6 1:1.0.9-1build5
 --------------------------------------------------------------------------------
 
@@ -53091,7 +52435,7 @@ used in advertising or otherwise to promote the sale, use or other dealings
 in this Software without prior written authorization from The Open Group.
 
 --------------------------------------------------------------------------------
-[L499] Ubuntu's copyright file of libxcb-randr0 1.14-3ubuntu3 (usr/share/doc/libxcb-randr0/copyright)
+[L498] Ubuntu's copyright file of libxcb-randr0 1.14-3ubuntu3 (usr/share/doc/libxcb-randr0/copyright)
 Used by: libxcb-randr0 1.14-3ubuntu3, libxcb-render0 1.14-3ubuntu3, libxcb-shm0 1.14-3ubuntu3
 --------------------------------------------------------------------------------
 
@@ -53139,7 +52483,7 @@ Software without prior written authorization from the
 authors.
 
 --------------------------------------------------------------------------------
-[L500] Ubuntu's copyright file of libxcomposite1 1:0.4.5-1build2 (usr/share/doc/libxcomposite1/copyright)
+[L499] Ubuntu's copyright file of libxcomposite1 1:0.4.5-1build2 (usr/share/doc/libxcomposite1/copyright)
 Used by: libxcomposite1 1:0.4.5-1build2
 --------------------------------------------------------------------------------
 
@@ -53188,7 +52532,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L501] Ubuntu's copyright file of libxcursor1 1:1.2.0-2build4 (usr/share/doc/libxcursor1/copyright)
+[L500] Ubuntu's copyright file of libxcursor1 1:1.2.0-2build4 (usr/share/doc/libxcursor1/copyright)
 Used by: libxcursor1 1:1.2.0-2build4
 --------------------------------------------------------------------------------
 
@@ -53250,7 +52594,7 @@ Debian license:
   CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L502] Ubuntu's copyright file of libxdamage1 1:1.1.5-2build2 (usr/share/doc/libxdamage1/copyright)
+[L501] Ubuntu's copyright file of libxdamage1 1:1.1.5-2build2 (usr/share/doc/libxdamage1/copyright)
 Used by: libxdamage1 1:1.1.5-2build2
 --------------------------------------------------------------------------------
 
@@ -53279,7 +52623,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L503] Ubuntu's copyright file of libxdmcp6 1:1.1.3-0ubuntu5 (usr/share/doc/libxdmcp6/copyright)
+[L502] Ubuntu's copyright file of libxdmcp6 1:1.1.3-0ubuntu5 (usr/share/doc/libxdmcp6/copyright)
 Used by: libxdmcp6 1:1.1.3-0ubuntu5
 --------------------------------------------------------------------------------
 
@@ -53311,7 +52655,7 @@ in this Software without prior written authorization from The Open Group.
 Author:  Keith Packard, MIT X Consortium
 
 --------------------------------------------------------------------------------
-[L504] Ubuntu's copyright file of libxext6 2:1.3.4-1build1 (usr/share/doc/libxext6/copyright)
+[L503] Ubuntu's copyright file of libxext6 2:1.3.4-1build1 (usr/share/doc/libxext6/copyright)
 Used by: libxext6 2:1.3.4-1build1
 --------------------------------------------------------------------------------
 
@@ -53516,7 +52860,7 @@ information in this document.  This documentation is provided ``as is''
 without express or implied warranty.
 
 --------------------------------------------------------------------------------
-[L505] Ubuntu's copyright file of libxfixes3 1:6.0.0-1 (usr/share/doc/libxfixes3/copyright)
+[L504] Ubuntu's copyright file of libxfixes3 1:6.0.0-1 (usr/share/doc/libxfixes3/copyright)
 Used by: libxfixes3 1:6.0.0-1
 --------------------------------------------------------------------------------
 
@@ -53566,7 +52910,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L506] Ubuntu's copyright file of libxi6 2:1.8-1ubuntu0.2 (usr/share/doc/libxi6/copyright)
+[L505] Ubuntu's copyright file of libxi6 2:1.8-1ubuntu0.2 (usr/share/doc/libxi6/copyright)
 Used by: libxi6 2:1.8-1ubuntu0.2
 --------------------------------------------------------------------------------
 
@@ -53659,7 +53003,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L507] Ubuntu's copyright file of libxinerama1 2:1.1.4-3 (usr/share/doc/libxinerama1/copyright)
+[L506] Ubuntu's copyright file of libxinerama1 2:1.1.4-3 (usr/share/doc/libxinerama1/copyright)
 Used by: libxinerama1 2:1.1.4-3
 --------------------------------------------------------------------------------
 
@@ -53734,7 +53078,7 @@ dealings in this Software without prior written authorization from Digital
 Equipment Corporation.
 
 --------------------------------------------------------------------------------
-[L508] Ubuntu's copyright file of libxkbcommon0 1.4.0-1 (usr/share/doc/libxkbcommon0/copyright)
+[L507] Ubuntu's copyright file of libxkbcommon0 1.4.0-1 (usr/share/doc/libxkbcommon0/copyright)
 Used by: libxkbcommon0 1.4.0-1
 --------------------------------------------------------------------------------
 
@@ -53809,7 +53153,7 @@ ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L509] Ubuntu's copyright file of libxml2 2.9.13+dfsg-1ubuntu0.14 (usr/share/doc/libxml2/copyright)
+[L508] Ubuntu's copyright file of libxml2 2.9.13+dfsg-1ubuntu0.14 (usr/share/doc/libxml2/copyright)
 Used by: libxml2 2.9.13+dfsg-1ubuntu0.14
 --------------------------------------------------------------------------------
 
@@ -53890,7 +53234,7 @@ License: ISC
  CONTRIBUTORS ACCEPT NO RESPONSIBILITY IN ANY CONCEIVABLE MANNER.
 
 --------------------------------------------------------------------------------
-[L510] Ubuntu's copyright file of libxrandr2 2:1.5.2-1build1 (usr/share/doc/libxrandr2/copyright)
+[L509] Ubuntu's copyright file of libxrandr2 2:1.5.2-1build1 (usr/share/doc/libxrandr2/copyright)
 Used by: libxrandr2 2:1.5.2-1build1
 --------------------------------------------------------------------------------
 
@@ -53964,7 +53308,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
 OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L511] Ubuntu's copyright file of libxrender1 1:0.9.10-1ubuntu0.22.04.1 (usr/share/doc/libxrender1/copyright)
+[L510] Ubuntu's copyright file of libxrender1 1:0.9.10-1ubuntu0.22.04.1 (usr/share/doc/libxrender1/copyright)
 Used by: libxrender1 1:0.9.10-1ubuntu0.22.04.1
 --------------------------------------------------------------------------------
 
@@ -54011,7 +53355,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L512] Ubuntu's copyright file of libxslt1.1 1.1.34-4ubuntu0.22.04.5 (usr/share/doc/libxslt1.1/copyright)
+[L511] Ubuntu's copyright file of libxslt1.1 1.1.34-4ubuntu0.22.04.5 (usr/share/doc/libxslt1.1/copyright)
 Used by: libxslt1.1 1.1.34-4ubuntu0.22.04.5
 --------------------------------------------------------------------------------
 
@@ -54080,7 +53424,7 @@ ings in this Software without prior written authorization from him.
 ----------------------------------------------------------------------
 
 --------------------------------------------------------------------------------
-[L513] Ubuntu's copyright file of libxv1 2:1.0.11-1build2 (usr/share/doc/libxv1/copyright)
+[L512] Ubuntu's copyright file of libxv1 2:1.0.11-1build2 (usr/share/doc/libxv1/copyright)
 Used by: libxv1 2:1.0.11-1build2
 --------------------------------------------------------------------------------
 
@@ -54142,7 +53486,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L514] Ubuntu's copyright file of libzstd1 1.4.8+dfsg-3build1 (usr/share/doc/libzstd1/copyright)
+[L513] Ubuntu's copyright file of libzstd1 1.4.8+dfsg-3build1 (usr/share/doc/libzstd1/copyright)
 Used by: libzstd1 1.4.8+dfsg-3build1
 --------------------------------------------------------------------------------
 
@@ -54265,7 +53609,7 @@ License: BSD-3-clause
  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L515] Ubuntu's copyright file of xdg-utils 1.1.3-4.1ubuntu3~22.04.1 (usr/share/doc/xdg-utils/copyright)
+[L514] Ubuntu's copyright file of xdg-utils 1.1.3-4.1ubuntu3~22.04.1 (usr/share/doc/xdg-utils/copyright)
 Used by: xdg-utils 1.1.3-4.1ubuntu3~22.04.1
 --------------------------------------------------------------------------------
 
@@ -54317,7 +53661,7 @@ License: Expat
  OTHER DEALINGS IN THE SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L516] MIT
+[L515] MIT
 Used by: AppImage runtime (type2-runtime) commit fedfad5
 --------------------------------------------------------------------------------
 
@@ -54359,7 +53703,7 @@ the following terms:
   https://zlib.net/zlib_license.html
 
 --------------------------------------------------------------------------------
-[L517] LGPL-2.1
+[L516] LGPL-2.1
 Used by: libfuse (in the AppImage runtime) 3.15.0, with type2-runtime's patch of lib/mount.c
 --------------------------------------------------------------------------------
 
@@ -54378,7 +53722,7 @@ Public License, version 2 ("GPL"). The full text of this license can
 be found in the GPL2.txt file.
 
 --------------------------------------------------------------------------------
-[L518] BSD-2-Clause
+[L517] BSD-2-Clause
 Used by: squashfuse (in the AppImage runtime) 0.5.2
 --------------------------------------------------------------------------------
 
@@ -54415,7 +53759,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L519] BSD-3-Clause
+[L518] BSD-3-Clause
 Used by: Zstandard (in the AppImage runtime) 1.5.6
 --------------------------------------------------------------------------------
 
@@ -54451,7 +53795,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 --------------------------------------------------------------------------------
-[L520] Zlib
+[L519] Zlib
 Used by: zlib (in the AppImage runtime) 1.3.2
 --------------------------------------------------------------------------------
 
@@ -54479,7 +53823,7 @@ Copyright notice:
   jloup@gzip.org          madler@alumni.caltech.edu
 
 --------------------------------------------------------------------------------
-[L521] MIT
+[L520] MIT
 Used by: mimalloc (in the AppImage runtime) as in Alpine Linux 3.21
 --------------------------------------------------------------------------------
 
@@ -54506,7 +53850,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L522] MIT
+[L521] MIT
 Used by: musl libc (in the AppImage runtime) as in Alpine Linux 3.21
 --------------------------------------------------------------------------------
 
@@ -54705,7 +54049,7 @@ permissive licensing, and of not having licensing issues being an
 obstacle to adoption, that text has been removed.
 
 --------------------------------------------------------------------------------
-[L523] MIT
+[L522] MIT
 Used by: AppRun of AppImageKit (via linuxdeploy) as linuxdeploy ships it
 --------------------------------------------------------------------------------
 
@@ -54739,7 +54083,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L524] MIT
+[L523] MIT
 Used by: linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, master)
 --------------------------------------------------------------------------------
 
@@ -54764,7 +54108,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-[L525] MIT
+[L524] MIT
 Used by: linuxdeploy and linuxdeploy-plugin-gtk as the CI downloads them (continuous, master)
 --------------------------------------------------------------------------------
 

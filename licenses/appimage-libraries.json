@@ -1,16 +1,16 @@
 {
-  "$comment": "Input of scripts/licenses.ts: the files that linuxdeploy bundles into the Linux AppImage, with the Ubuntu package each comes from (matched by ELF build id or SHA-256 against every version in the archive), plus the AppImage runtime and linuxdeploy's own files. Texts in licenses/appimage/. Written from a build's AppImages by the DanyWhere sidecar's qa/skripte/2026-11-29_2335_appimage-bibliotheken_zuordnen.sh and _eintragen.py; make it again when pinnedBy no longer holds or for a release whose libraries changed. \"release\" is the version the AppImages carry; \"build\", where it stands, is the workflow run that built them and its commit, for AppImages that no release published. Files of DanyWhere's own (usr/bin/danywhere, libtranscribe, libggml*) are covered by the Rust crates' section.",
-  "release": "0.9.9",
+  "$comment": "Input of scripts/licenses.ts: the files that linuxdeploy bundles into the Linux AppImage, with the Ubuntu package each comes from (matched by ELF build id or SHA-256 against every version in the archive), plus the AppImage runtime and linuxdeploy's own files. Texts in licenses/appimage/. Written from a build's AppImages by the DanyWhere sidecar's qa/skripte/2026-11-29_2335_appimage-bibliotheken_zuordnen.sh and _eintragen.py; make it again when pinnedBy no longer holds or for a release whose libraries changed. \"release\" is the version the AppImages carry; \"build\", where it stands, is the workflow run that built them and its commit, for AppImages that no release published. Files of DanyWhere's own (usr/bin/danywhere) are covered by the Rust crates' section.",
+  "release": "0.9.10",
   "build": {
     "runs": {
-      "amd64": "20261214-104339-release-linux",
-      "arm64": "20261214-095026-release-linux"
+      "amd64": "20261215-072433-release-linux",
+      "arm64": "20261215-072338-stage-d-linux"
     },
-    "commit": "2c49d074e47a4d5a15bbfdd0f99c8b2e33a40f6f"
+    "commit": "4d59c644109bf3b1489705994d977a1ae43e80a0"
   },
   "appimages": {
-    "arm64": "DanyWhere_0.9.9_aarch64.AppImage",
-    "amd64": "DanyWhere_0.9.9_amd64.AppImage"
+    "arm64": "DanyWhere_0.9.10_aarch64.AppImage",
+    "amd64": "DanyWhere_0.9.10_amd64.AppImage"
   },
   "distribution": "Ubuntu 22.04 LTS (jammy)",
   "pinnedBy": [
@@ -28,7 +28,7 @@
     },
     {
       "file": ".github/workflows/build.yml",
-      "contains": "        if: contains(inputs.platform, 'ubuntu-22.04')\n        timeout-minutes: 15\n        run: |\n          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libopenblas-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils\n"
+      "contains": "        if: contains(inputs.platform, 'ubuntu-22.04')\n        timeout-minutes: 15\n        run: |\n          bash scripts/ci/apt-install.sh libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libx11-dev libxtst-dev libxrandr-dev libgtk-layer-shell0 libgtk-layer-shell-dev xdg-utils\n"
     },
     {
       "file": ".github/workflows/build.yml",
@@ -327,13 +327,13 @@
     },
     {
       "package": "gir1.2-pango-1.0",
-      "version": "1.50.6+ds-2ubuntu1",
+      "version": "1.50.6+ds-2ubuntu1.1",
       "source": "pango1.0",
-      "sourceVersion": "1.50.6+ds-2ubuntu1",
+      "sourceVersion": "1.50.6+ds-2ubuntu1.1",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1",
       "licenses": [
@@ -348,7 +348,7 @@
         "Expat",
         "Apache-2 and Bitstream-Vera and OFL-1.1"
       ],
-      "copyright": "copyright/gir1.2-pango-1.0_1.50.6+ds-2ubuntu1",
+      "copyright": "copyright/gir1.2-pango-1.0_1.50.6+ds-2ubuntu1.1",
       "commonLicenses": [
         "Apache-2.0",
         "GPL-2",
@@ -997,9 +997,9 @@
     },
     {
       "package": "libatomic1",
-      "version": "12.3.0-1ubuntu1~22.04.4",
+      "version": "12.3.0-1ubuntu1~22.04.5",
       "source": "gcc-12",
-      "sourceVersion": "12.3.0-1ubuntu1~22.04.4",
+      "sourceVersion": "12.3.0-1ubuntu1~22.04.5",
       "architectures": ["amd64", "arm64"],
       "suite": {
         "amd64": "jammy-security",
@@ -1012,7 +1012,7 @@
         "BSD",
         "Expat"
       ],
-      "copyright": "copyright/libatomic1_12.3.0-1ubuntu1~22.04.4",
+      "copyright": "copyright/libatomic1_12.3.0-1ubuntu1~22.04.5",
       "commonLicenses": [
         "Artistic",
         "GFDL-1.2",
@@ -1742,38 +1742,6 @@
           "usr/lib/libgdk_pixbuf-2.0.so.0",
           "usr/lib/libgdk_pixbuf-2.0.so.0.4200.8"
         ]
-      },
-      "verifiedBy": ["build-id"]
-    },
-    {
-      "package": "libgfortran5",
-      "version": "12.3.0-1ubuntu1~22.04.4",
-      "source": "gcc-12",
-      "sourceVersion": "12.3.0-1ubuntu1~22.04.4",
-      "architectures": ["amd64", "arm64"],
-      "suite": {
-        "amd64": "jammy-security",
-        "arm64": "jammy-security"
-      },
-      "license": "GPL-3+ with GCC-exception-3.1, LGPL-2.1+, BSD, Expat",
-      "licenses": [
-        "GPL-3+ with GCC-exception-3.1",
-        "LGPL-2.1+",
-        "BSD",
-        "Expat"
-      ],
-      "copyright": "copyright/libgfortran5_12.3.0-1ubuntu1~22.04.4",
-      "commonLicenses": [
-        "Artistic",
-        "GFDL-1.2",
-        "GPL-2",
-        "GPL-3",
-        "LGPL-2.1",
-        "LGPL-3"
-      ],
-      "files": {
-        "amd64": ["usr/lib/libgfortran.so.5"],
-        "arm64": ["usr/lib/libgfortran.so.5"]
       },
       "verifiedBy": ["build-id"]
     },
@@ -2891,32 +2859,6 @@
       "verifiedBy": ["build-id"]
     },
     {
-      "package": "libopenblas0-pthread",
-      "version": "0.3.20+ds-1",
-      "source": "openblas",
-      "sourceVersion": "0.3.20+ds-1",
-      "architectures": ["amd64", "arm64"],
-      "suite": {
-        "amd64": "jammy",
-        "arm64": "jammy"
-      },
-      "license": "BSD-3-clause, BSD-2-clause-texas, public-domain, Apache-2.0, BSD-2-clause",
-      "licenses": [
-        "BSD-3-clause",
-        "BSD-2-clause-texas",
-        "public-domain",
-        "Apache-2.0",
-        "BSD-2-clause"
-      ],
-      "copyright": "copyright/libopenblas0-pthread_0.3.20+ds-1",
-      "commonLicenses": ["Apache-2.0"],
-      "files": {
-        "amd64": ["usr/lib/libopenblas.so.0"],
-        "arm64": ["usr/lib/libopenblas.so.0"]
-      },
-      "verifiedBy": ["build-id"]
-    },
-    {
       "package": "libopus0",
       "version": "1.3.1-0.1build2",
       "source": "opus",
@@ -2986,13 +2928,13 @@
     },
     {
       "package": "libpango-1.0-0",
-      "version": "1.50.6+ds-2ubuntu1",
+      "version": "1.50.6+ds-2ubuntu1.1",
       "source": "pango1.0",
-      "sourceVersion": "1.50.6+ds-2ubuntu1",
+      "sourceVersion": "1.50.6+ds-2ubuntu1.1",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1",
       "licenses": [
@@ -3007,7 +2949,7 @@
         "Expat",
         "Apache-2 and Bitstream-Vera and OFL-1.1"
       ],
-      "copyright": "copyright/libpango-1.0-0_1.50.6+ds-2ubuntu1",
+      "copyright": "copyright/libpango-1.0-0_1.50.6+ds-2ubuntu1.1",
       "commonLicenses": [
         "Apache-2.0",
         "GPL-2",
@@ -3032,13 +2974,13 @@
     },
     {
       "package": "libpangocairo-1.0-0",
-      "version": "1.50.6+ds-2ubuntu1",
+      "version": "1.50.6+ds-2ubuntu1.1",
       "source": "pango1.0",
-      "sourceVersion": "1.50.6+ds-2ubuntu1",
+      "sourceVersion": "1.50.6+ds-2ubuntu1.1",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1",
       "licenses": [
@@ -3053,7 +2995,7 @@
         "Expat",
         "Apache-2 and Bitstream-Vera and OFL-1.1"
       ],
-      "copyright": "copyright/libpangocairo-1.0-0_1.50.6+ds-2ubuntu1",
+      "copyright": "copyright/libpangocairo-1.0-0_1.50.6+ds-2ubuntu1.1",
       "commonLicenses": [
         "Apache-2.0",
         "GPL-2",
@@ -3078,13 +3020,13 @@
     },
     {
       "package": "libpangoft2-1.0-0",
-      "version": "1.50.6+ds-2ubuntu1",
+      "version": "1.50.6+ds-2ubuntu1.1",
       "source": "pango1.0",
-      "sourceVersion": "1.50.6+ds-2ubuntu1",
+      "sourceVersion": "1.50.6+ds-2ubuntu1.1",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy-updates",
-        "arm64": "jammy-updates"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "LGPL-2+ and LGPL-2.1+, Example, LGPL-2+, LGPL-2+ and TCL, Unicode, LGPL-2+ and ICU, Chromium-BSD-style, CC0-1.0, and CC-BY-SA-3.0, and Apache-2.0 or GPL-3.0+, and GPL-2+, and LGPL-2+, and LGPL-2+ or MPL-1.1, Expat, Apache-2 and Bitstream-Vera and OFL-1.1",
       "licenses": [
@@ -3099,7 +3041,7 @@
         "Expat",
         "Apache-2 and Bitstream-Vera and OFL-1.1"
       ],
-      "copyright": "copyright/libpangoft2-1.0-0_1.50.6+ds-2ubuntu1",
+      "copyright": "copyright/libpangoft2-1.0-0_1.50.6+ds-2ubuntu1.1",
       "commonLicenses": [
         "Apache-2.0",
         "GPL-2",
@@ -3246,32 +3188,6 @@
       "files": {
         "amd64": ["usr/lib/libpulse.so.0", "usr/lib/libpulsecommon-15.99.so"],
         "arm64": ["usr/lib/libpulse.so.0", "usr/lib/libpulsecommon-15.99.so"]
-      },
-      "verifiedBy": ["build-id"]
-    },
-    {
-      "package": "libquadmath0",
-      "version": "12.3.0-1ubuntu1~22.04.4",
-      "source": "gcc-12",
-      "sourceVersion": "12.3.0-1ubuntu1~22.04.4",
-      "architectures": ["amd64"],
-      "suite": {
-        "amd64": "jammy-security"
-      },
-      "license": "LGPL-2+, LGPL-2.1+",
-      "licenses": ["LGPL-2+", "LGPL-2.1+"],
-      "copyright": "copyright/libquadmath0_12.3.0-1ubuntu1~22.04.4",
-      "commonLicenses": [
-        "Artistic",
-        "GFDL-1.2",
-        "GPL-2",
-        "GPL-3",
-        "LGPL-2",
-        "LGPL-2.1",
-        "LGPL-3"
-      ],
-      "files": {
-        "amd64": ["usr/lib/libquadmath.so.0"]
       },
       "verifiedBy": ["build-id"]
     },
@@ -3960,17 +3876,17 @@
     },
     {
       "package": "libwavpack1",
-      "version": "5.4.0-1build2",
+      "version": "5.4.0-1ubuntu0.1",
       "source": "wavpack",
-      "sourceVersion": "5.4.0-1build2",
+      "sourceVersion": "5.4.0-1ubuntu0.1",
       "architectures": ["amd64", "arm64"],
       "suite": {
-        "amd64": "jammy",
-        "arm64": "jammy"
+        "amd64": "jammy-security",
+        "arm64": "jammy-security"
       },
       "license": "BSD-3-clause, BSD-2-clause, public-domain",
       "licenses": ["BSD-3-clause", "BSD-2-clause", "public-domain"],
-      "copyright": "copyright/libwavpack1_5.4.0-1build2",
+      "copyright": "copyright/libwavpack1_5.4.0-1ubuntu0.1",
       "commonLicenses": [],
       "files": {
         "amd64": ["usr/lib/libwavpack.so.1"],
