@@ -16,6 +16,7 @@ mod defaults;
 mod facts;
 mod log_line;
 mod migrations;
+mod salvage;
 mod values;
 
 pub use defaults::*;
