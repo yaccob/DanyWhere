@@ -332,6 +332,14 @@ impl TranscriptionManager {
                 held.model_id
             );
         }
+        self.holder_changed();
+    }
+
+    /// The model went from the server to this computer: the tray's line and
+    /// the overlay's sign (`danywhere_core::server_sign`) look again. No
+    /// load event says so, as this load is none the frontend waits for.
+    fn holder_changed(&self) {
+        self.host.surface.refresh_tray();
     }
 
     /// Says that the server didn't transcribe and this computer did. Not on
@@ -428,7 +436,9 @@ impl TranscriptionManager {
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
-        if let Err(error) = self.load_in_helper(&held.model_id, &held.model, &held.spec) {
+        let loaded = self.load_in_helper(&held.model_id, &held.model, &held.spec);
+        self.holder_changed();
+        if let Err(error) = loaded {
             return ServerRun::done(Err(error));
         }
         ServerRun::BackHere { sent }

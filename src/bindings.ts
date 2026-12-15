@@ -2395,6 +2395,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
@@ -2415,6 +2416,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
@@ -5209,6 +5211,23 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * Why a server that is to transcribe can't take the recording now, which
+ * then waits in History.
+ */
+export type ServerAway = 
+/**
+ * No session with the server is open.
+ */
+"not_connected" | 
+/**
+ * Nobody is signed in to it, or the sign-in has ended.
+ */
+"signed_out" | 
+/**
+ * The person is signed in and not unlocked yet.
+ */
+"not_unlocked"
+/**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
  */
@@ -5353,6 +5372,35 @@ name?: string | null; reached: Reached;
  * the job did.
  */
 with_key?: boolean }
+/**
+ * The overlay's sign for a dictation whose audio goes to a server; `None`
+ * (no sign) while this computer transcribes it.
+ */
+export type ServerSign = 
+/**
+ * DanyWhere's own server transcribes it.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server transcribes it; its name.
+ */
+{ kind: "server"; name: string } | 
+/**
+ * The server is to transcribe it and can't now, and the model's files
+ * aren't here: the recording waits in History.
+ */
+{ kind: "waiting"; why: ServerAway }
+/**
+ * DanyWhere: the overlay's sign that the dictation's audio goes to a server
+ * changed (`danywhere_core::server_sign`); only the overlay listens
+ * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * every change after it.
+ */
+export type ServerSignChanged = { 
+/**
+ * `None`: this computer transcribes, no sign.
+ */
+sign: ServerSign | null }
 /**
  * Who is signed in, and where.
  */

@@ -133,6 +133,7 @@ impl TranscriptionManager {
             Ok((loaded, request)) => {
                 let info = sharplight_info(catalog_id, &spec.path, model, &loaded);
                 *lock(&self.sharplight.held) = Some(Held {
+                    model_id: model_id.to_string(),
                     info: info.clone(),
                     spec: spec.clone(),
                     request,

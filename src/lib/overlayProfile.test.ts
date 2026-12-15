@@ -1225,6 +1225,175 @@ const cases: Array<[string, () => void]> = [
       }
     },
   ],
+  // DanyWhere: the cloud of a server (`server_sign.rs`), last in the
+  // segment: 20px that never make a pill wider than it was without them.
+  [
+    "the cloud widens a pill by its 20px where there is room",
+    () => {
+      const s = { named: true, glyph: true, context: true };
+      const cloud = { ...s, server: true };
+      for (const name of [0, 40]) {
+        const rest = recordingPill(name, s);
+        const shown = recordingPill(name, cloud);
+        assert.strictEqual(shown.server, true);
+        assert.strictEqual(shown.width, Math.max(PILL.rest, rest.width + 20));
+        assert.strictEqual(shown.nameMax, rest.nameMax);
+        const working = workingPill(LABEL, name, cloud);
+        assert.strictEqual(working.server, true);
+        assert.strictEqual(
+          working.width,
+          workingPill(LABEL, name, s).width + 20,
+        );
+        const live = recordingPill(name, cloud, true);
+        assert.strictEqual(live.width, recordingPill(name, s, true).width + 20);
+      }
+      // No cloud asked for: the layout is the one from before.
+      assert.deepStrictEqual(
+        recordingPill(80, { ...s, server: false }),
+        recordingPill(80, s),
+      );
+      assert.strictEqual(recordingPill(80, s).server, undefined);
+    },
+  ],
+  [
+    "a long name gives way to the cloud before the cloud gives way",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        server: true,
+      };
+      const content = OVERLAY_WINDOW.session - 2;
+      const l = recordingPill(600, s);
+      assert.strictEqual(l.server, true);
+      assert.ok(fits(l.width, OVERLAY_WINDOW.session));
+      const without = recordingPill(600, { ...s, server: false });
+      // The name is cut by the cloud's 20px; it still keeps enough for the
+      // selection's count, which stays as without the cloud.
+      assert.strictEqual(l.nameMax, without.nameMax - 20);
+      assert.strictEqual(l.count, without.count);
+      assert.strictEqual(l.width, content);
+    },
+  ],
+  [
+    "the order in which things give way: length, count, name, label, then the cloud",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+        waiting: 14,
+        server: true,
+      };
+      // The working pill: name and label are cut, the cloud stays.
+      const working = workingPill(140, 300, all);
+      assert.strictEqual(working.server, true);
+      assert.strictEqual(working.length, false);
+      assert.strictEqual(working.count, false);
+      assert.strictEqual(working.nameMax, 0);
+      assert.ok(working.labelMax! < 140);
+      assert.ok(working.labelMax! >= LABEL_KEPT);
+      assert.ok(fits(working.width, OVERLAY_WINDOW.session));
+      // The instruction's pill with everything: past the label's last
+      // letter the cloud gives way, and the pill is the one without it.
+      const instruction = instructionPill(70, 80, all);
+      assert.strictEqual(instruction.server, false);
+      assert.deepStrictEqual(
+        { ...instruction, server: undefined },
+        {
+          ...instructionPill(70, 80, { ...all, server: false }),
+          server: undefined,
+        },
+      );
+    },
+  ],
+  [
+    "with the cloud, every pill is never wider than without it, and fits where that one fits",
+    () => {
+      const session = OVERLAY_WINDOW.session;
+      const live = OVERLAY_WINDOW.live;
+      for (let name = 0; name <= 600; name += 25) {
+        for (const [named, glyph, context] of [
+          [true, true, true],
+          [true, false, false],
+          [false, false, true],
+          [false, false, false],
+        ]) {
+          for (const pieces of [null, { count: 22, length: 60 }]) {
+            for (const waiting of [null, 14]) {
+              for (const selection of [null, 30]) {
+                for (const label of [LABEL, 140]) {
+                  const s = {
+                    named,
+                    glyph,
+                    context,
+                    selection,
+                    pieces,
+                    waiting,
+                  };
+                  const c = { ...s, server: true };
+                  const pairs: [
+                    { width: number },
+                    { width: number },
+                    number,
+                  ][] = [
+                    [recordingPill(name, c), recordingPill(name, s), session],
+                    [
+                      workingPill(label, name, c),
+                      workingPill(label, name, s),
+                      session,
+                    ],
+                    [
+                      instructionPill(60, name, c),
+                      instructionPill(60, name, s),
+                      session,
+                    ],
+                    [
+                      recordingPill(name, c, true),
+                      recordingPill(name, s, true),
+                      live,
+                    ],
+                    [
+                      instructionPill(60, name, c, true),
+                      instructionPill(60, name, s, true),
+                      live,
+                    ],
+                    [
+                      workingPill(label, name, c, true),
+                      workingPill(label, name, s, true),
+                      394,
+                    ],
+                  ];
+                  for (const [withCloud, without, window] of pairs) {
+                    const at = `name ${name}, ${JSON.stringify(c)}, label ${label}`;
+                    assert.ok(
+                      fits(withCloud.width, window) ||
+                        withCloud.width <= without.width,
+                      at,
+                    );
+                    if (fits(without.width, window))
+                      assert.ok(fits(withCloud.width, window), at);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "the cloud's sizes are RecordingOverlay.css's",
+    () => {
+      assert.match(cssRule(".ssrv"), /margin-inline-end: 6px;/);
+      assert.match(cssRule(".ssrv-glyph"), /width: 14px;/);
+      assert.match(cssRule(".ssrv-glyph"), /height: 14px;/);
+    },
+  ],
   [
     "the paperclip's sizes are RecordingOverlay.css's",
     () => {
