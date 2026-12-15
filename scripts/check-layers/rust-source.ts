@@ -8,11 +8,15 @@
 // offset stays where it was. A lifetime (`'a`) is told from a character
 // literal (`'a'`).
 //
-// scanCrate also says what is test code: an item under `#[cfg(test)]` or
-// `#[cfg(any(test, feature = "test-support"))]` with its body, a file or
-// folder whose `mod` declaration carries one of them (also through an
-// ancestor), a file that starts with `#![cfg(test)]`, and everything under
-// the crate's `tests/`, `benches/` and `examples/`.
+// scanCrate also says what is test code: an item under a `cfg` whose
+// predicate holds only under test (`test`, `feature = "test-support"`, an
+// `all(…)` with such a branch, an `any(…)` whose every branch is one; so
+// `cfg(all(test, unix))` is test code, `cfg(any(test, windows))`,
+// `cfg(not(test))` and `cfg_attr(test, …)` aren't) with its body, a file or
+// folder whose `mod` declaration is such an item (also through an ancestor,
+// and following a `#[path = "…"]` attribute), a file that starts with
+// `#![cfg(test)]`, and everything under the crate's `tests/`, `benches/`
+// and `examples/`.
 //
 // No Rust parser: the code is read by its brackets, which the blanking makes
 // reliable, since no bracket of a comment or a literal is left.
@@ -165,13 +169,71 @@ export function closingBracket(code: string, open: number): number {
   return code.length;
 }
 
-/** Whether the attribute's text (`cfg(…)` without `#[ ]`) makes test code. */
+type Predicate =
+  | { name: string; args: Predicate[] }
+  | { name: string; value: string };
+
+/** Parses a cfg predicate (`test`, `unix`, `feature = "x"`,
+ *  `all(a, any(b))`) from `text` at `at`; null where it isn't one. */
+function parsePredicate(
+  text: string,
+  at: number,
+): { predicate: Predicate; end: number } | null {
+  const skip = (k: number) => {
+    while (k < text.length && /\s/.test(text[k])) k++;
+    return k;
+  };
+  let k = skip(at);
+  const name = /^[A-Za-z_]\w*/.exec(text.slice(k))?.[0];
+  if (!name) return null;
+  k = skip(k + name.length);
+  if (text[k] === "=") {
+    k = skip(k + 1);
+    const value = /^"(?:[^"\\]|\\.)*"/.exec(text.slice(k))?.[0];
+    if (!value) return null;
+    return { predicate: { name, value }, end: k + value.length };
+  }
+  if (text[k] !== "(") return { predicate: { name, args: [] }, end: k };
+  const args: Predicate[] = [];
+  k = skip(k + 1);
+  while (text[k] !== ")") {
+    const arg = parsePredicate(text, k);
+    if (!arg) return null;
+    args.push(arg.predicate);
+    k = skip(arg.end);
+    if (text[k] === ",") k = skip(k + 1);
+    else if (text[k] !== ")") return null;
+  }
+  return { predicate: { name, args }, end: k + 1 };
+}
+
+/** Whether the predicate can hold only while compiling tests: `test`,
+ *  `feature = "test-support"` (which R6 keeps out of release builds), an
+ *  `all` with such a branch, an `any` whose every branch is one. */
+function onlyUnderTest(predicate: Predicate): boolean {
+  if ("value" in predicate) {
+    return predicate.name === "feature" && predicate.value === '"test-support"';
+  }
+  const { name, args } = predicate;
+  if (name === "test") return args.length === 0;
+  if (name === "all") return args.some(onlyUnderTest);
+  if (name === "any") return args.length > 0 && args.every(onlyUnderTest);
+  return false; // not(…) and every other name
+}
+
+/** Whether the attribute's text (`cfg(…)` without `#[ ]`) makes test code:
+ *  a `cfg` whose predicate holds only under test, read by its structure
+ *  (`cfg(all(test, unix))` is test code, `cfg(any(test, windows))`,
+ *  `cfg(not(test))` and `cfg_attr(test, …)` aren't). */
 export function isTestCfg(attribute: string): boolean {
-  const flat = attribute.replace(/\s+/g, "");
+  const parsed = parsePredicate(attribute, 0);
+  if (!parsed || attribute.slice(parsed.end).trim() !== "") return false;
+  const { predicate } = parsed;
   return (
-    flat === "cfg(test)" ||
-    flat === 'cfg(any(test,feature="test-support"))' ||
-    flat === 'cfg(any(feature="test-support",test))'
+    predicate.name === "cfg" &&
+    "args" in predicate &&
+    predicate.args.length === 1 &&
+    onlyUnderTest(predicate.args[0])
   );
 }
 
@@ -197,12 +259,24 @@ function itemEnd(code: string, start: number): number {
   return code.length;
 }
 
+type InlineModule = { name: string; start: number; end: number };
+
+/** The inline modules (`mod name { … }`) of blanked code. */
+function inlineModules(code: string): InlineModule[] {
+  const modules: InlineModule[] = [];
+  for (const match of code.matchAll(/\bmod\s+([A-Za-z_]\w*)\s*\{/g)) {
+    const open = match.index + match[0].length - 1;
+    modules.push({
+      name: match[1],
+      start: open,
+      end: closingBracket(code, open),
+    });
+  }
+  return modules;
+}
+
 /** The inline modules (`mod name { … }`) around `offset`, outermost first. */
-function inlineModulesAt(
-  code: string,
-  modules: { name: string; start: number; end: number }[],
-  offset: number,
-): string[] {
+function inlineModulesAt(modules: InlineModule[], offset: number): string[] {
   return modules
     .filter((m) => m.start < offset && offset < m.end)
     .map((m) => m.name);
@@ -211,9 +285,6 @@ function inlineModulesAt(
 export type Stripped = {
   /** The blanked code with its test items blanked as well. */
   code: string;
-  /** The modules declared as test code, as paths from the file's module
-   *  folder (`tests`, `inner/fakes`). */
-  testModules: string[];
   /** Whether the file says of itself that it is test code. */
   wholeFile: boolean;
 };
@@ -222,18 +293,8 @@ export type Stripped = {
  *  strings of the attributes. */
 export function stripTestCode(blanked: string, text: string): Stripped {
   const out = blanked.split("");
-  const testModules: string[] = [];
   let wholeFile = false;
-
-  const modules: { name: string; start: number; end: number }[] = [];
-  for (const match of blanked.matchAll(/\bmod\s+([A-Za-z_]\w*)\s*\{/g)) {
-    const open = match.index + match[0].length - 1;
-    modules.push({
-      name: match[1],
-      start: open,
-      end: closingBracket(blanked, open),
-    });
-  }
+  const modules = inlineModules(blanked);
 
   let covered = 0;
   for (const match of blanked.matchAll(/#\s*(!?)\s*\[/g)) {
@@ -244,7 +305,7 @@ export function stripTestCode(blanked: string, text: string): Stripped {
     if (!isTestCfg(text.slice(open + 1, close))) continue;
     if (match[1] === "!") {
       // An inner attribute: the file's own at its top level.
-      if (inlineModulesAt(blanked, modules, at).length === 0) {
+      if (inlineModulesAt(modules, at).length === 0) {
         wholeFile = true;
       }
       continue;
@@ -259,20 +320,12 @@ export function stripTestCode(blanked: string, text: string): Stripped {
       } else break;
     }
     const end = itemEnd(blanked, start);
-    const declared = /^(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+([A-Za-z_]\w*)/.exec(
-      blanked.slice(start, end),
-    );
-    if (declared) {
-      testModules.push(
-        [...inlineModulesAt(blanked, modules, at), declared[1]].join("/"),
-      );
-    }
     for (let k = at; k < end; k++) {
       if (out[k] !== "\n" && out[k] !== "\r") out[k] = " ";
     }
     covered = end;
   }
-  return { code: out.join(""), testModules, wholeFile };
+  return { code: out.join(""), wholeFile };
 }
 
 export type ScannedFile = {
@@ -305,6 +358,106 @@ export function moduleFolder(rel: string): string {
   return folder + name.replace(/\.rs$/, "") + "/";
 }
 
+/** `a/b/../c/./d.rs` as `a/c/d.rs`. */
+function normalize(path: string): string {
+  const parts: string[] = [];
+  for (const part of path.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part !== "." && part !== "") parts.push(part);
+  }
+  return parts.join("/");
+}
+
+/** A `mod name;` declaration of a file. */
+export type ModDeclaration = {
+  name: string;
+  /** The inline modules it stands in, outermost first. */
+  inline: string[];
+  /** The value of its `#[path = "…"]` attribute. */
+  path?: string;
+  /** Whether it is test code: a test cfg of its own, or inside test code. */
+  test: boolean;
+};
+
+/** The outer attributes (`cfg(test)`, `path = "x"`, without `#[ ]`) that
+ *  stand right before `offset` in blanked code; `text` is the original. */
+function attributesBefore(
+  blanked: string,
+  text: string,
+  offset: number,
+): string[] {
+  const attributes: string[] = [];
+  let k = offset - 1;
+  for (;;) {
+    while (k >= 0 && /\s/.test(blanked[k])) k--;
+    if (blanked[k] !== "]") return attributes;
+    let depth = 0;
+    let open = k;
+    for (; open >= 0; open--) {
+      const ch = blanked[open];
+      if (ch === "]" || ch === ")" || ch === "}") depth++;
+      else if (ch === "[" || ch === "(" || ch === "{") {
+        depth--;
+        if (depth === 0) break;
+      }
+    }
+    let hash = open - 1;
+    while (hash >= 0 && /\s/.test(blanked[hash])) hash--;
+    if (open < 0 || blanked[hash] !== "#") return attributes;
+    attributes.unshift(text.slice(open + 1, k));
+    k = hash - 1;
+  }
+}
+
+/** The `mod name;` declarations of a file; `code` is `blanked` with its test
+ *  code blanked too. */
+export function modDeclarations(
+  blanked: string,
+  code: string,
+  text: string,
+): ModDeclaration[] {
+  const modules = inlineModules(blanked);
+  const declarations: ModDeclaration[] = [];
+  for (const match of blanked.matchAll(
+    /(?<![\w#])(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+([A-Za-z_]\w*)\s*;/g,
+  )) {
+    const attributes = attributesBefore(blanked, text, match.index);
+    const path = attributes
+      .map((a) => /^\s*path\s*=\s*"((?:[^"\\]|\\.)*)"\s*$/.exec(a)?.[1])
+      .find((value) => value !== undefined);
+    const keyword = match.index + match[0].indexOf("mod");
+    declarations.push({
+      name: match[1],
+      inline: inlineModulesAt(modules, match.index),
+      path: path?.replace(/\\/g, "/"),
+      test: attributes.some(isTestCfg) || code[keyword] !== blanked[keyword],
+    });
+  }
+  return declarations;
+}
+
+/** The files a declaration may name, from the declaring file's `folder`
+ *  (moduleFolder, or for a file reached through `#[path]` its own folder)
+ *  and `rel`. */
+function declaredFiles(
+  declaration: ModDeclaration,
+  rel: string,
+  folder: string,
+): string[] {
+  const inline = declaration.inline.map((name) => name + "/").join("");
+  if (declaration.path !== undefined) {
+    // Outside inline modules relative to the file's own folder, inside them
+    // to its module folder with the inline modules' names.
+    const base =
+      declaration.inline.length === 0
+        ? rel.slice(0, rel.lastIndexOf("/") + 1)
+        : folder + inline;
+    return [normalize(base + declaration.path)];
+  }
+  const stem = folder + inline + declaration.name;
+  return [stem + ".rs", stem + "/mod.rs"];
+}
+
 export function lineCount(text: string): number {
   if (text.length === 0) return 0;
   const breaks = text.split("\n").length - 1;
@@ -312,7 +465,9 @@ export function lineCount(text: string): number {
 }
 
 /** Reads a crate's files: `dir` is the crate's folder from the repository's
- *  root, the sources' paths start with it. */
+ *  root, the sources' paths start with it. A file is test code when it says
+ *  so itself, lies under `tests/`, `benches/` or `examples/`, or is declared
+ *  as test code by a file or under a file that is (`#[path]` followed). */
 export function scanCrate(dir: string, sources: SourceFile[]): ScannedFile[] {
   const prefix = dir.endsWith("/") ? dir : dir + "/";
   const read = sources.map((source) => {
@@ -320,32 +475,81 @@ export function scanCrate(dir: string, sources: SourceFile[]): ScannedFile[] {
       ? source.path.slice(prefix.length)
       : source.path;
     const blanked = blankRust(source.text);
-    return { source, rel, blanked, ...stripTestCode(blanked, source.text) };
+    const stripped = stripTestCode(blanked, source.text);
+    return {
+      source,
+      rel,
+      blanked,
+      ...stripped,
+      declarations: modDeclarations(blanked, stripped.code, source.text),
+    };
   });
 
-  const testFiles = new Set<string>();
+  // A file reached through #[path] has its modules beside it, as a mod.rs.
+  const ownFolder = new Map<string, string>();
+  for (const file of read) {
+    for (const declaration of file.declarations) {
+      if (declaration.path === undefined) continue;
+      const [target] = declaredFiles(
+        declaration,
+        file.rel,
+        moduleFolder(file.rel),
+      );
+      ownFolder.set(target, target.slice(0, target.lastIndexOf("/") + 1));
+    }
+  }
+  const folderOf = (rel: string) => ownFolder.get(rel) ?? moduleFolder(rel);
+
+  const test = new Set<string>();
   const testFolders: string[] = [];
   for (const file of read) {
-    const folder = moduleFolder(file.rel);
-    for (const module of file.testModules) {
-      testFiles.add(folder + module + ".rs");
-      testFolders.push(folder + module + "/");
+    if (file.wholeFile || /^(tests|benches|examples)\//.test(file.rel)) {
+      test.add(file.rel);
+    }
+  }
+  // Until nothing changes: a test declaration, or any declaration of a test
+  // file, makes the declared file test code.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const file of read) {
+      const parentTest =
+        test.has(file.rel) ||
+        testFolders.some((folder) => file.rel.startsWith(folder));
+      for (const declaration of file.declarations) {
+        if (!parentTest && !declaration.test) continue;
+        const targets = declaredFiles(
+          declaration,
+          file.rel,
+          folderOf(file.rel),
+        );
+        for (const target of targets) {
+          if (!test.has(target)) {
+            test.add(target);
+            changed = true;
+          }
+        }
+        if (declaration.path === undefined) {
+          const folder = targets[0].replace(/\.rs$/, "/");
+          if (!testFolders.includes(folder)) {
+            testFolders.push(folder);
+            changed = true;
+          }
+        }
+      }
     }
   }
 
   return read.map((file) => {
-    const test =
-      file.wholeFile ||
-      /^(tests|benches|examples)\//.test(file.rel) ||
-      testFiles.has(file.rel) ||
+    const isTest =
+      test.has(file.rel) ||
       testFolders.some((folder) => file.rel.startsWith(folder));
     return {
       path: file.source.path,
       rel: file.rel,
       text: file.source.text,
       blanked: file.blanked,
-      code: test ? file.blanked.replace(/[^\n\r]/g, " ") : file.code,
-      test,
+      code: isTest ? file.blanked.replace(/[^\n\r]/g, " ") : file.code,
+      test: isTest,
       lines: lineCount(file.source.text),
     };
   });

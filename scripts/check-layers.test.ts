@@ -1223,6 +1223,7 @@ test("isTestCfg: a predicate that can only hold under test is test code", () => 
     "cfg(any(all(test, unix), all(test, windows)))",
     "cfg(all(any(test, all(test, windows)), unix))",
     "cfg( all ( test , unix ) )",
+    'cfg(feature = "test-support")',
   ]) {
     assert.equal(isTestCfg(attribute), true, attribute);
   }
@@ -1234,7 +1235,6 @@ test("isTestCfg: a predicate that can only hold under test is test code", () => 
     "cfg(any())",
     "cfg(all())",
     'cfg(feature = "test")',
-    'cfg(feature = "test-support")',
     "cfg(unix)",
     "allow(dead_code)",
     "cfg(testing)",
@@ -1259,9 +1259,10 @@ test("R4/R5: code under cfg(all(test, …)) is test code, cfg(any(test, windows)
     ].join("\n"),
   );
   assert.equal(violations.length, 3, violations.join("\n"));
-  assert.match(violations[0], /x\.rs:7 asks cfg for windows/);
-  assert.match(violations[1], /x\.rs:8 names std::fs/);
-  assert.match(violations[2], /x\.rs:10 names std::fs/);
+  const found = violations.join("\n");
+  assert.match(found, /x\.rs:7 asks cfg for windows/);
+  assert.match(found, /x\.rs:8 names std::fs/);
+  assert.match(found, /x\.rs:10 names std::fs/);
 });
 
 test("scanCrate: a test module with #[path] makes its file test code, relative to the file's folder", () => {
