@@ -1084,6 +1084,14 @@ struct FakeEffects {
     panicking_starts: usize,
     /// How many of the next stops panic.
     panicking_stops: usize,
+    /// What the app's recorder says: recording from a start that began
+    /// until a stop, a discard or a cancel.
+    recorder: Arc<std::sync::atomic::AtomicBool>,
+    /// The clean-ups a cancel ran, one entry each.
+    cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    /// While set, a start waits for a word on it before it returns, as a
+    /// microphone that takes its time to open.
+    start_gate: Option<mpsc::Receiver<()>>,
 }
 
 impl EffectRunner for FakeEffects {
@@ -1093,10 +1101,20 @@ impl EffectRunner for FakeEffects {
             self.panicking_starts -= 1;
             panic!("a start that panics (test)");
         }
-        self.start_results.pop_front().unwrap_or(true)
+        if let Some(gate) = &self.start_gate {
+            let _ = gate.recv_timeout(ACTS_WITHIN);
+        }
+        let began = self.start_results.pop_front().unwrap_or(true);
+        if began {
+            self.recorder
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        began
     }
 
     fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
+        self.recorder
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         let _ = self.did.send(Did::Stop {
             binding: binding_id.to_string(),
             end: end.clone(),
@@ -1120,6 +1138,8 @@ impl EffectRunner for FakeEffects {
     }
 
     fn discard(&mut self, binding_id: &str) {
+        self.recorder
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         let _ = self.did.send(Did::Discard(binding_id.to_string()));
     }
 
@@ -1154,6 +1174,12 @@ struct Running {
     coordinator: TranscriptionCoordinator,
     did: mpsc::Receiver<Did>,
     mode: Arc<std::sync::Mutex<ShortcutActivation>>,
+    /// The fake recorder's state (`FakeEffects::recorder`).
+    recorder: Arc<std::sync::atomic::AtomicBool>,
+    /// The clean-ups cancels ran (`FakeEffects::cleanups`).
+    cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    /// Lets a start held open by [`running_gated`] return.
+    open_microphone: Option<mpsc::Sender<()>>,
 }
 
 fn running(keys_ends: &[(&str, &str)], start_results: &[bool]) -> Running {
@@ -1179,7 +1205,39 @@ fn running_with(
     panicking_starts: usize,
     panicking_stops: usize,
 ) -> Running {
+    running_built(
+        keys_ends,
+        start_results,
+        cuts,
+        panicking_starts,
+        panicking_stops,
+        false,
+    )
+}
+
+/// [`running`] whose starts each wait for
+/// [`Running::open_microphone`] before they return.
+fn running_gated(keys_ends: &[(&str, &str)]) -> Running {
+    running_built(keys_ends, &[], true, 0, 0, true)
+}
+
+fn running_built(
+    keys_ends: &[(&str, &str)],
+    start_results: &[bool],
+    cuts: bool,
+    panicking_starts: usize,
+    panicking_stops: usize,
+    gated: bool,
+) -> Running {
     let (tx, did) = mpsc::channel();
+    let recorder = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let cleanups = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let (open_microphone, start_gate) = if gated {
+        let (open, gate) = mpsc::channel();
+        (Some(open), Some(gate))
+    } else {
+        (None, None)
+    };
     let mode = Arc::new(std::sync::Mutex::new(ShortcutActivation::Toggle));
     let coordinator = TranscriptionCoordinator::with_runner(FakeEffects {
         did: tx,
@@ -1192,11 +1250,17 @@ fn running_with(
         cuts,
         panicking_starts,
         panicking_stops,
+        recorder: Arc::clone(&recorder),
+        cleanups: Arc::clone(&cleanups),
+        start_gate,
     });
     Running {
         coordinator,
         did,
         mode,
+        recorder,
+        cleanups,
+        open_microphone,
     }
 }
 
@@ -1229,6 +1293,40 @@ impl Running {
 
     fn toggle_press(&self) {
         self.key(ShortcutActivation::Toggle, true, Duration::ZERO);
+    }
+
+    /// A cancel as the app hands it in (Escape, the overlay, the tray, the
+    /// command): it stops the recorder, cleans up and tells the
+    /// coordinator whether the recorder was recording.
+    fn cancel(&self) {
+        let was_recording = self
+            .recorder
+            .swap(false, std::sync::atomic::Ordering::SeqCst);
+        self.cleanups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push("cancel");
+        self.coordinator.notify_cancel(was_recording);
+    }
+
+    /// The clean-ups the cancels ran so far.
+    fn cleanups(&self) -> Vec<&'static str> {
+        self.cleanups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// A start held open by [`running_gated`] returns.
+    fn open_microphone(&self) {
+        if let Some(open) = &self.open_microphone {
+            let _ = open.send(());
+        }
+    }
+
+    /// The dictation flow ended, however (its `Finished` guard).
+    fn flow_finished(&self) {
+        self.coordinator.notify_processing_finished();
     }
 }
 
@@ -1920,3 +2018,6 @@ mod modes;
 
 #[path = "instruction_tests.rs"]
 mod instruction;
+
+#[path = "pinned_tests.rs"]
+mod pinned;
