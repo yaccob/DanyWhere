@@ -176,7 +176,7 @@
       "server": {
         "name": "Na serwerze DanyWhere",
         "line": "Nic do pobrania. Nagrania trafiają na serwer DanyWhere, który odsyła tekst.",
-        "testers": "Logowanie przez Google. Testerów wpuszczamy ręcznie.",
+        "testers": "Logowanie przez Google. Z zaproszeniem masz dostęp od razu; bez niego musimy Cię najpierw wpuścić.",
         "missing": "Serwer DanyWhere jeszcze nie pisze w tych językach: {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Kontynuuj w międzyczasie",
       "almost": {
         "title": "Prawie gotowe",
-        "byHand": "Każdego testera wpuszczamy ręcznie.",
+        "byHand": "Najpierw musimy wpuścić to konto.",
         "until": "Do tego czasu DanyWhere nie może korzystać z serwera.",
+        "invited": "Masz zaproszenie? Wyloguj się powyżej i użyj konta {{provider}}, którego dotyczy zaproszenie.",
         "console": "Zaloguj się raz na {{site}} tym samym kontem {{provider}}, żebyśmy Cię zobaczyli.",
         "open": "Otwórz {{site}}",
         "wait": "Poczekaj na nas. DanyWhere sprawdza co minutę i samo przejdzie dalej.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Serwer Sharplight",
           "about": "Serwer Sharplight transkrybuje zamiast tego komputera i pokazuje słowa już podczas dyktowania, za pomocą modeli mowy, które oferuje. Gdy nie odpowiada, robi to ten komputer jak dotąd, a powiadomienie o tym informuje.",
-          "whereFrom": "Domyślnie adres należy do własnego serwera Sharplight DanyWhere. Zaloguj się poniżej; potem ten, kto prowadzi serwer, odblokuje konto. Do serwera bez logowania potrzebujesz klucza dostępu od tego, kto go prowadzi.",
+          "whereFrom": "Domyślnie adres należy do własnego serwera Sharplight DanyWhere. Zaloguj się poniżej: z zaproszeniem masz dostęp od razu; bez niego ten, kto prowadzi serwer, musi najpierw odblokować konto. Do serwera bez logowania potrzebujesz klucza dostępu od tego, kto go prowadzi.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Połączono z {{server}}.",
           "invalidAddress": "To nie jest adres. Adres wygląda tak: https://server/v1.",

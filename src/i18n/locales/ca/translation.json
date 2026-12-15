@@ -176,7 +176,7 @@
       "server": {
         "name": "Al servidor del DanyWhere",
         "line": "No cal baixar res. Les gravacions van al servidor del DanyWhere, que us retorna el text.",
-        "testers": "Inicieu la sessió amb Google. Donem accés als provadors a mà.",
+        "testers": "Inicieu la sessió amb Google. Amb una invitació hi entreu de seguida; sense, primer us hem de donar accés.",
         "missing": "El servidor del DanyWhere encara no escriu en {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Continua mentrestant",
       "almost": {
         "title": "Gairebé hi som",
-        "byHand": "Donem accés a cada provador a mà.",
+        "byHand": "Primer hem de donar accés a aquest compte.",
         "until": "Fins llavors, el DanyWhere no pot usar el servidor.",
+        "invited": "Teniu una invitació? Aleshores tanqueu la sessió a dalt i useu el compte de {{provider}} per al qual és la invitació.",
         "console": "Inicieu la sessió un cop a {{site}} amb el mateix compte de {{provider}}, perquè us puguem veure.",
         "open": "Obre {{site}}",
         "wait": "Espereu-nos. El DanyWhere ho comprova cada minut i continua tot sol.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Servidor Sharplight",
           "about": "Un servidor Sharplight transcriu en lloc d'aquest ordinador i mostra les paraules mentre dicteu, amb els models de veu que ofereix. Si no respon, ho fa aquest ordinador com fins ara, i un avís ho indica.",
-          "whereFrom": "De fàbrica, l'adreça és la del servidor Sharplight del mateix DanyWhere. Inicieu la sessió a sota; després qui gestioni el servidor desbloquejarà el vostre compte. Un servidor sense inici de sessió demana una clau d'accés de qui el gestioni.",
+          "whereFrom": "De fàbrica, l'adreça és la del servidor Sharplight del mateix DanyWhere. Inicieu la sessió a sota: amb una invitació hi entreu de seguida; sense, qui gestioni el servidor primer ha de desbloquejar el vostre compte. Un servidor sense inici de sessió demana una clau d'accés de qui el gestioni.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Connectat a {{server}}.",
           "invalidAddress": "Això no és una adreça. Té l'aspecte de https://server/v1.",

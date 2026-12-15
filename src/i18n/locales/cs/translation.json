@@ -176,7 +176,7 @@
       "server": {
         "name": "Na serveru DanyWhere",
         "line": "Nic se nestahuje. Nahrávky jdou na server DanyWhere, který vám vrátí text.",
-        "testers": "Přihlášení přes Google. Testery pouštíme ručně.",
+        "testers": "Přihlášení přes Google. S pozvánkou máte přístup hned, bez ní vás musíme nejdřív pustit.",
         "missing": "Server DanyWhere zatím nepíše v těchto jazycích: {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Mezitím pokračovat",
       "almost": {
         "title": "Skoro hotovo",
-        "byHand": "Každého testera pouštíme ručně.",
+        "byHand": "Tento účet musíme nejdřív pustit.",
         "until": "Do té doby DanyWhere server používat nemůže.",
+        "invited": "Máte pozvánku? Pak se nahoře odhlaste a použijte účet {{provider}}, pro který pozvánka platí.",
         "console": "Jednou se přihlaste na {{site}} stejným účtem {{provider}}, abychom vás viděli.",
         "open": "Otevřít {{site}}",
         "wait": "Počkejte na nás. DanyWhere to každou minutu zkontroluje a pokračuje sám.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Server Sharplight",
           "about": "Server Sharplight přepisuje místo tohoto počítače a zobrazuje slova už během diktování, a to s modely řeči, které nabízí. Když neodpoví, udělá to tento počítač jako dosud a oznámení na to upozorní.",
-          "whereFrom": "Výchozí adresa je adresa serveru Sharplight, který provozuje DanyWhere. Přihlaste se níže; ten, kdo server provozuje, pak váš účet odemkne. Server bez přihlášení přijímá přístupový klíč od toho, kdo ho provozuje.",
+          "whereFrom": "Výchozí adresa je adresa serveru Sharplight, který provozuje DanyWhere. Přihlaste se níže: s pozvánkou máte přístup hned, bez ní musí váš účet nejdřív odemknout ten, kdo server provozuje. Server bez přihlášení přijímá přístupový klíč od toho, kdo ho provozuje.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Připojeno: {{server}}.",
           "invalidAddress": "Toto není adresa. Adresa vypadá jako https://server/v1.",

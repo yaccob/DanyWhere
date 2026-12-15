@@ -176,7 +176,7 @@
       "server": {
         "name": "På DanyWheres server",
         "line": "Inget att ladda ner. Dina inspelningar skickas till DanyWheres server, som skickar tillbaka texten.",
-        "testers": "Logga in med Google. Vi släpper in testare manuellt.",
+        "testers": "Logga in med Google. Med en inbjudan är du inne direkt; utan måste vi först släppa in dig.",
         "missing": "DanyWheres server skriver ännu inte {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Fortsätt så länge",
       "almost": {
         "title": "Nästan klart",
-        "byHand": "Vi släpper in varje testare manuellt.",
+        "byHand": "Vi måste först släppa in det här kontot.",
         "until": "Tills dess kan DanyWhere inte använda servern.",
+        "invited": "Har du en inbjudan? Logga då ut ovanför och använd det {{provider}}-konto som inbjudan gäller.",
         "console": "Logga in en gång på {{site}} med samma {{provider}}-konto, så att vi ser dig.",
         "open": "Öppna {{site}}",
         "wait": "Vänta på oss. DanyWhere kollar varje minut och fortsätter av sig självt.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "En Sharplight-server transkriberar i stället för den här datorn och visar orden medan du dikterar, med de talmodeller som den erbjuder. Om den inte svarar gör den här datorn det som tidigare, och ett meddelande säger det.",
-          "whereFrom": "Som standard är adressen den Sharplight-server som DanyWhere själv driver. Logga in nedan; den som driver servern låser sedan upp ditt konto. För en server utan inloggning behöver du en åtkomstnyckel från den som driver den.",
+          "whereFrom": "Som standard är adressen den Sharplight-server som DanyWhere själv driver. Logga in nedan: med en inbjudan är du inne direkt; utan måste den som driver servern först låsa upp ditt konto. För en server utan inloggning behöver du en åtkomstnyckel från den som driver den.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Ansluten till {{server}}.",
           "invalidAddress": "Det här är ingen adress. Den ser ut som https://server/v1.",

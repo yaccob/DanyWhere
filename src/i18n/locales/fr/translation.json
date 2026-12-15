@@ -176,7 +176,7 @@
       "server": {
         "name": "Sur le serveur de DanyWhere",
         "line": "Rien à télécharger. Vos enregistrements sont envoyés au serveur de DanyWhere, qui renvoie le texte.",
-        "testers": "Connectez-vous avec Google. Nous validons les testeurs à la main.",
+        "testers": "Connectez-vous avec Google. Avec une invitation, vous avez accès tout de suite ; sans invitation, nous devons d'abord vous donner accès.",
         "missing": "Le serveur de DanyWhere ne gère pas encore ces langues : {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Continuer en attendant",
       "almost": {
         "title": "Vous y êtes presque",
-        "byHand": "Nous validons chaque testeur à la main.",
+        "byHand": "Nous devons d'abord donner accès à ce compte.",
         "until": "D'ici là, DanyWhere ne peut pas utiliser le serveur.",
+        "invited": "Vous avez une invitation ? Alors déconnectez-vous ci-dessus et utilisez le compte {{provider}} auquel elle est destinée.",
         "console": "Connectez-vous une fois sur {{site}} avec le même compte {{provider}}, pour que nous puissions vous voir.",
         "open": "Ouvrir {{site}}",
         "wait": "Attendez-nous. DanyWhere vérifie chaque minute et continue tout seul.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Serveur Sharplight",
           "about": "Un serveur Sharplight transcrit à la place de cet ordinateur et affiche les mots pendant que vous dictez, avec les modèles vocaux qu'il propose. S'il ne répond pas, cet ordinateur s'en charge comme avant, et une notification le signale.",
-          "whereFrom": "Par défaut, l'adresse est celle du serveur Sharplight de DanyWhere. Connectez-vous ci-dessous ; qui exploite le serveur débloque ensuite votre compte. Un serveur sans connexion demande une clé d'accès fournie par qui l'exploite.",
+          "whereFrom": "Par défaut, l'adresse est celle du serveur Sharplight de DanyWhere. Connectez-vous ci-dessous : avec une invitation, vous avez accès tout de suite ; sans invitation, qui exploite le serveur doit d'abord débloquer votre compte. Un serveur sans connexion demande une clé d'accès fournie par qui l'exploite.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Connecté à {{server}}.",
           "invalidAddress": "Ceci n'est pas une adresse. Elle ressemble à https://server/v1.",

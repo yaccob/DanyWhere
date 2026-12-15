@@ -24,7 +24,8 @@ const EMAIL = "anna@example.com";
 const TITLE = "Dictate on DanyWhere's server";
 const LINE =
   "Nothing to download. Your recordings go to DanyWhere's server, which sends the text back.";
-const TESTERS = "Sign in with Google. We let testers in by hand.";
+const WHO_GETS_IN =
+  "Sign in with Google. With an invitation you're in right away; without one, we have to let you in first.";
 const BOX = "Delete the downloaded speech models (frees 1.6 GB)";
 const WHEN = "Only once you dictate on the server.";
 const LATER_HINT = "You can sign in later under App Settings › Server.";
@@ -124,7 +125,7 @@ describe("the offer to dictate on DanyWhere's server", () => {
     const text = visibleText();
     expect(text).toContain(TITLE);
     expect(text).toContain(LINE);
-    expect(text).toContain(TESTERS);
+    expect(text).toContain(WHO_GETS_IN);
     expect(text).toContain(LATER_HINT);
     expect(callsOf("serverOfferShown").length).toBe(1);
     expect(rawTextIn()).toEqual([]);

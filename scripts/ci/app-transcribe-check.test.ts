@@ -27,6 +27,10 @@ const MODEL_FILE = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf";
 const SPOKEN =
   "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.";
 
+/** Seven words of it missing in a row. */
+const WITH_A_GAP =
+  "And so my fellow Americans, ask not what your country can do for your country.";
+
 /** The stand-in. `FAKE_FAULT` is what goes wrong in its runs, with `list-` in
  * its list of models and with `stream-` in its streams; `FAKE_MODELS_DIR` is
  * the folder it takes for its models folder; every call's arguments go to
@@ -97,7 +101,7 @@ result = {
     "transcribe_ms": [2500],
     "best_ms": 2500,
     "rtf": 4.4,
-    "text": "Thank you for watching." if fault == "wrong-text" else "${SPOKEN}",
+    "text": {"wrong-text": "Thank you for watching.", "gap": "${WITH_A_GAP}"}.get(fault, "${SPOKEN}"),
     "language": "en",
     "language_source": "settings",
 }
@@ -193,6 +197,12 @@ const transcriptions = (run: Run) =>
 const streams = (run: Run) =>
   run.calls.filter((call) => call.args.includes("--stream-file"));
 
+/** The usual arguments, with another limit for the share of wrong words. */
+const withLimit = (limit: string) => (usual: Record<string, string>) => [
+  ...flat(usual),
+  ...["--max-word-error", limit],
+];
+
 const tests: [string, () => void][] = [];
 const test = (name: string, body: () => void) => tests.push([name, body]);
 
@@ -262,6 +272,23 @@ test("other words than the spoken ones fail", () => {
   assert.equal(run.code, 1, run.out);
   assert.equal(run.report.run.ok, false);
   assert.ok(run.report.run.word_error > 0.25);
+});
+
+test("with --passage that many words missing in a row fail, however few of all they are", () => {
+  const without = check({ fault: "gap", args: withLimit("0.5") });
+  assert.equal(without.code, 0, without.out);
+  const run = check({
+    fault: "gap",
+    args: (usual) => [...withLimit("0.5")(usual), "--passage", "6"],
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.match(run.out, /missing: you ask what you can do for/);
+  assert.deepEqual(run.report.run.missing, ["you ask what you can do for"]);
+  const whole = check({
+    args: (usual) => [...withLimit("0.5")(usual), "--passage", "6"],
+  });
+  assert.equal(whole.code, 0, whole.out);
+  assert.deepEqual(whole.report.run.missing, []);
 });
 
 test("a run the app ends with an error fails and shows the end of its log", () => {

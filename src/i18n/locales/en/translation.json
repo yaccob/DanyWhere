@@ -176,7 +176,7 @@
       "server": {
         "name": "On DanyWhere's server",
         "line": "Nothing to download. Your recordings go to DanyWhere's server, which sends the text back.",
-        "testers": "Sign in with Google. We let testers in by hand.",
+        "testers": "Sign in with Google. With an invitation you're in right away; without one, we have to let you in first.",
         "missing": "DanyWhere's server doesn't write {{languages}} yet."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Continue meanwhile",
       "almost": {
         "title": "Almost there",
-        "byHand": "We let every tester in by hand.",
+        "byHand": "We have to let this account in first.",
         "until": "Until then, DanyWhere can't use the server.",
+        "invited": "Invited? Then sign out above and use the {{provider}} account your invitation is for.",
         "console": "Sign in once at {{site}} with the same {{provider}} account, so we can see you.",
         "open": "Open {{site}}",
         "wait": "Wait for us. DanyWhere checks every minute and goes on by itself.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight Server",
           "about": "A Sharplight server transcribes instead of this computer and shows the words while you dictate, with the speech models it offers. When it doesn't answer, this computer does it as before, and a notice says so.",
-          "whereFrom": "As it comes, the address is that of DanyWhere's own Sharplight server. Sign in below; whoever runs the server then unlocks your account. A server without a sign-in takes an access key from whoever runs it.",
+          "whereFrom": "As it comes, the address is that of DanyWhere's own Sharplight server. Sign in below: with an invitation you're in right away; without one, whoever runs the server has to unlock your account first. A server without a sign-in takes an access key from whoever runs it.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Connected to {{server}}.",
           "invalidAddress": "This is no address. It looks like https://server/v1.",

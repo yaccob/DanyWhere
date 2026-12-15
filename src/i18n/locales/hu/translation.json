@@ -176,7 +176,7 @@
       "server": {
         "name": "A DanyWhere szerverén",
         "line": "Nincs mit letölteni. A felvételei a DanyWhere szerverére kerülnek, amely visszaküldi a szöveget.",
-        "testers": "Bejelentkezés Google-fiókkal. A tesztelőket kézzel engedjük be.",
+        "testers": "Bejelentkezés Google-fiókkal. Meghívóval azonnal bent van; anélkül előbb be kell engednünk.",
         "missing": "A DanyWhere szervere még nem ír ezeken a nyelveken: {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Folytatás addig is",
       "almost": {
         "title": "Mindjárt kész",
-        "byHand": "Minden tesztelőt kézzel engedünk be.",
+        "byHand": "Ezt a fiókot előbb be kell engednünk.",
         "until": "Addig a DanyWhere nem tudja használni a szervert.",
+        "invited": "Van meghívója? Akkor jelentkezzen ki fent, és használja azt a(z) {{provider}}-fiókot, amelyre a meghívó szól.",
         "console": "Jelentkezzen be egyszer a(z) {{site}} oldalon ugyanazzal a(z) {{provider}}-fiókkal, hogy lássuk Önt.",
         "open": "{{site}} megnyitása",
         "wait": "Várjon ránk. A DanyWhere percenként ellenőrzi, és magától továbblép.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight szerver",
           "about": "Egy Sharplight szerver ír át e számítógép helyett, és diktálás közben megjeleníti a szavakat, az általa kínált beszédmodellekkel. Ha nem válaszol, továbbra is ez a számítógép végzi, és erről értesítés tájékoztat.",
-          "whereFrom": "Alapértelmezés szerint a cím a DanyWhere saját Sharplight szerveréé. Jelentkezzen be lent; ezután a szerver üzemeltetője feloldja a fiókját. Bejelentkezés nélküli szerverhez hozzáférési kulcs kell attól, aki üzemelteti.",
+          "whereFrom": "Alapértelmezés szerint a cím a DanyWhere saját Sharplight szerveréé. Jelentkezzen be lent: meghívóval azonnal bent van; anélkül a szerver üzemeltetőjének előbb fel kell oldania a fiókját. Bejelentkezés nélküli szerverhez hozzáférési kulcs kell attól, aki üzemelteti.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Csatlakoztatva: {{server}}.",
           "invalidAddress": "Ez nem cím. Egy cím így néz ki: https://server/v1.",

@@ -176,7 +176,7 @@
       "server": {
         "name": "På DanyWheres server",
         "line": "Intet at downloade. Dine optagelser sendes til DanyWheres server, som sender teksten tilbage.",
-        "testers": "Log ind med Google. Vi lukker testere ind manuelt.",
+        "testers": "Log ind med Google. Med en invitation er du inde med det samme; uden skal vi først lukke dig ind.",
         "missing": "DanyWheres server skriver endnu ikke {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Fortsæt imens",
       "almost": {
         "title": "Næsten klar",
-        "byHand": "Vi lukker hver tester ind manuelt.",
+        "byHand": "Vi skal først lukke denne konto ind.",
         "until": "Indtil da kan DanyWhere ikke bruge serveren.",
+        "invited": "Er du inviteret? Så log ud ovenfor, og brug den {{provider}}-konto, som invitationen gælder for.",
         "console": "Log ind én gang på {{site}} med den samme {{provider}}-konto, så vi kan se dig.",
         "open": "Åbn {{site}}",
         "wait": "Vent på os. DanyWhere tjekker hvert minut og fortsætter af sig selv.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight-server",
           "about": "En Sharplight-server transskriberer i stedet for denne computer og viser ordene, mens du dikterer, med de talemodeller, den tilbyder. Svarer den ikke, gør denne computer det som hidtil, og en meddelelse siger det.",
-          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Log ind herunder; den, der driver serveren, låser derefter din konto op. En server uden login tager imod en adgangsnøgle fra den, der driver den.",
+          "whereFrom": "Som standard er adressen den Sharplight-server, som DanyWhere selv driver. Log ind herunder: Med en invitation er du inde med det samme; uden skal den, der driver serveren, først låse din konto op. En server uden login tager imod en adgangsnøgle fra den, der driver den.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Forbundet med {{server}}.",
           "invalidAddress": "Dette er ikke en adresse. Den ser ud som https://server/v1.",

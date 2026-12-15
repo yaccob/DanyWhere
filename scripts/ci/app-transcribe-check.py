@@ -10,7 +10,7 @@ Runs the program the way a script runs it, without a window and without a microp
 
   app-transcribe-check.py --app <program> --wav <16 kHz mono 16 bit> --model-file <gguf> --models-dir <dir>
                           [--model-id <id>] [--expect "<the words spoken>"]
-                          [--stream] [--repeat <n>]
+                          [--passage <n>] [--max-word-error 0.25] [--stream] [--repeat <n>]
                           [--run-with "<words before the program>"] [--label <text>] [--report <json>] [--timeout 900]
 
 The app downloads nothing in such a run: the model must be in its models folder. So the check puts --model-file into
@@ -19,7 +19,8 @@ and takes it out again; a file of that name that is there already stays. What re
 danywhere-live-host out of the same package, on Sharplight, which the app has to find and start by itself.
 
 A run counts when the app ends with 0, its result says that the helper held the model (`sharplight`) and the text has
-the expected words (at most a quarter of them wrong). A text from anywhere else, such as a server the app's settings
+the expected words (at most a quarter of them wrong, or --max-word-error). With --passage it must not leave out that
+many words in a row either: in a long recording a whole sentence may be missing while few of all words are wrong. A text from anywhere else, such as a server the app's settings
 name, says nothing about the package: here that fails. The end of the app's log says why a run failed.
 
 --stream is for a model whose own stream writes a dictation's text: the app then also gets the recording in a
@@ -31,6 +32,7 @@ Exit code 0 when every run counted; 1 otherwise; 2 on bad input. The report is a
 `stream` with --stream.
 """
 import argparse
+import difflib
 import json
 import os
 import platform
@@ -69,6 +71,16 @@ def word_error(expected, got):
         for j, had in enumerate(have, 1):
             previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (wanted != had))
     return row[len(have)] / len(want)
+
+
+def missing_passages(expected, got, least):
+    """The runs of at least `least` words of `expected` that `got` leaves out, whatever few words stand in their place."""
+    want, have = words(expected), words(got)
+    found = []
+    for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, want, have, autojunk=False).get_opcodes():
+        if kind in ("delete", "replace") and (i2 - i1) - (j2 - j1) >= least:
+            found.append(" ".join(want[i1:i2]))
+    return found
 
 
 def stop(process):
@@ -204,8 +216,11 @@ def check_run(args, command, streamed):
             problems.append("no text")
         if args.expect:
             checked["word_error"] = round(word_error(args.expect, text), 3)
-            if text.strip() and checked["word_error"] > MAX_WORD_ERROR:
+            if text.strip() and checked["word_error"] > args.max_word_error:
                 problems.append(f"word error {checked['word_error']:.0%}, got: {text!r}")
+            if args.passage:
+                checked["missing"] = missing_passages(args.expect, text, args.passage)
+                problems += [f"missing: {passage}" for passage in checked["missing"]]
     checked["ok"] = not problems
     if problems:
         checked["problems"] = problems
@@ -263,6 +278,8 @@ def main():
     parser.add_argument("--stream", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--expect", default="")
+    parser.add_argument("--passage", type=int, default=0)
+    parser.add_argument("--max-word-error", type=float, default=MAX_WORD_ERROR)
     parser.add_argument("--run-with", default="")
     parser.add_argument("--label", default="danywhere")
     parser.add_argument("--report")
@@ -273,6 +290,8 @@ def main():
         return bad_input("--timeout must be more than 0")
     if args.repeat < 1:
         return bad_input("--repeat must be at least 1")
+    if args.passage < 0:
+        return bad_input("--passage must be 0 (not looked at) or more words")
     for name, path in (("--app", args.app), ("--wav", args.wav), ("--model-file", args.model_file)):
         if not os.path.isfile(path):
             return bad_input(f"{name}: no such file: {path}")

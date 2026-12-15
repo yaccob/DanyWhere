@@ -176,7 +176,7 @@
       "server": {
         "name": "Sul server di DanyWhere",
         "line": "Niente da scaricare. Le tue registrazioni vanno al server di DanyWhere, che ti rimanda il testo.",
-        "testers": "Accedi con Google. Abilitiamo i tester a mano.",
+        "testers": "Accedi con Google. Con un invito entri subito; senza, dobbiamo prima abilitarti.",
         "missing": "Il server di DanyWhere non scrive ancora in {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Intanto continua",
       "almost": {
         "title": "Ci sei quasi",
-        "byHand": "Abilitiamo ogni tester a mano.",
+        "byHand": "Dobbiamo prima abilitare questo account.",
         "until": "Fino ad allora DanyWhere non può usare il server.",
+        "invited": "Hai un invito? Allora esci qui sopra e usa l'account {{provider}} per cui vale l'invito.",
         "console": "Accedi una volta a {{site}} con lo stesso account {{provider}}, così possiamo vederti.",
         "open": "Apri {{site}}",
         "wait": "Aspettaci. DanyWhere controlla ogni minuto e prosegue da solo.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Server Sharplight",
           "about": "Un server Sharplight trascrive al posto di questo computer e mostra le parole mentre detti, con i modelli vocali che offre. Se non risponde, lo fa questo computer come prima, e un avviso lo segnala.",
-          "whereFrom": "Di serie, l'indirizzo è quello del server Sharplight di DanyWhere. Accedi qui sotto; poi chi gestisce il server sblocca il tuo account. Un server che non prevede l'accesso richiede una chiave di accesso da chi lo gestisce.",
+          "whereFrom": "Di serie, l'indirizzo è quello del server Sharplight di DanyWhere. Accedi qui sotto: con un invito entri subito; senza, chi gestisce il server deve prima sbloccare il tuo account. Un server che non prevede l'accesso richiede una chiave di accesso da chi lo gestisce.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Collegato a {{server}}.",
           "invalidAddress": "Questo non è un indirizzo. Ha la forma https://server/v1.",
