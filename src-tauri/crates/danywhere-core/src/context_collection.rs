@@ -22,7 +22,9 @@
 //! piece. A file of which some pieces can't be read keeps the others in
 //! their order ([`Opened::Partly`]); one of which nothing can be read is
 //! set aside ([`Opened::SetAside`]); one that can't be read at all, or set
-//! aside, blocks every change ([`Opened::Blocked`]) and stays untouched.
+//! aside, blocks every change ([`Opened::Blocked`]) and stays untouched. A
+//! file set aside stays until "Remove All", and every start finds it again
+//! ([`ContextCollection::unreadable`]).
 //!
 //! The texts are often other people's: no `Debug` output, error or reason
 //! of this module holds a text or a window title, only their lengths.
@@ -226,12 +228,15 @@ pub trait CollectionFile: Send + Sync {
     /// Removes every file set aside beside it, of this run and of earlier
     /// ones, and says how many went; none counts as done.
     fn remove_set_aside(&self) -> Result<usize, String>;
+    /// How many files set aside lie beside it, of this run and of earlier
+    /// ones: what [`Self::remove_set_aside`] would remove.
+    fn count_set_aside(&self) -> Result<usize, String>;
 }
 
-/// Why the collection's file couldn't be used at the start, for the
-/// settings to say: it was set aside ([`Opened::SetAside`]) or it blocks
-/// every change ([`Opened::Blocked`]). [`ContextCollection::clear`] ends
-/// either.
+/// Why the collection's file couldn't be used, for the settings to say: a
+/// file was set aside, at this start ([`Opened::SetAside`]) or an earlier
+/// one, and is still there, or it blocks every change ([`Opened::Blocked`]).
+/// [`ContextCollection::clear`] ends either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum Unreadable {
@@ -262,7 +267,8 @@ struct State {
     other: Map<String, Value>,
     /// Why nothing is written in this run.
     blocked: Option<String>,
-    /// The file was set aside at the start of this run.
+    /// A file was set aside, at the start of this run or by an earlier
+    /// one, and is still there.
     set_aside: bool,
 }
 
@@ -315,6 +321,12 @@ impl ContextCollection {
                 },
             },
         };
+        // A file an earlier run set aside is still there: the settings
+        // say so until it is removed. One that can't be counted says
+        // nothing, as before there were any.
+        if !state.set_aside && file.count_set_aside().is_ok_and(|count| count > 0) {
+            state.set_aside = true;
+        }
         (
             Self {
                 file,
@@ -430,7 +442,8 @@ impl ContextCollection {
         })
     }
 
-    /// Why the file couldn't be used at the start, until [`Self::clear`].
+    /// Why the file couldn't be used: it blocks every change, or a file was
+    /// set aside, in this run or an earlier one; until [`Self::clear`].
     pub fn unreadable(&self) -> Option<Unreadable> {
         let state = self.lock();
         if state.blocked.is_some() {

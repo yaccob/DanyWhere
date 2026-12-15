@@ -24,6 +24,8 @@ pub(super) struct FakeState {
     pub(super) removes: usize,
     /// Removing what was set aside fails.
     pub(super) aside_stays: bool,
+    /// Counting what was set aside fails.
+    pub(super) aside_uncountable: bool,
 }
 
 /// The file as a port, shared with the test that looks at it.
@@ -100,6 +102,14 @@ impl CollectionFile for FakeFile {
             return Err("the folder is read-only".to_string());
         }
         Ok(std::mem::take(&mut state.set_aside).len())
+    }
+
+    fn count_set_aside(&self) -> Result<usize, String> {
+        let state = self.state();
+        if state.aside_uncountable {
+            return Err("the folder can't be listed".to_string());
+        }
+        Ok(state.set_aside.len())
     }
 }
 
@@ -940,4 +950,50 @@ fn clearing_that_cant_remove_a_file_says_why_and_keeps_the_rest() {
     assert_eq!(collection.pieces().len(), 1);
     assert_eq!(file.json().unwrap()["pieces"].as_array().unwrap().len(), 1);
     assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+}
+
+#[test]
+fn a_file_an_earlier_run_set_aside_shows_after_the_next_start_until_cleared() {
+    // An earlier run set a file aside; this run starts without a file.
+    let file = FakeFile::default();
+    file.state()
+        .set_aside
+        .push(b"quokkamarker, not JSON".to_vec());
+    let (collection, opened) = file.load();
+    assert_eq!(opened, Opened::Fresh);
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+
+    let cleared = collection.clear().unwrap();
+    assert_eq!(
+        cleared,
+        Cleared {
+            pieces: Vec::new(),
+            files: 1
+        }
+    );
+    assert!(file.state().set_aside.is_empty());
+    assert_eq!(collection.unreadable(), None);
+}
+
+#[test]
+fn a_file_an_earlier_run_set_aside_shows_beside_pieces_read_whole() {
+    let bytes = serde_json::to_vec(&file_with(&[json!({
+        "id": "a1", "text": "axolotlmarker", "taken_at_ms": AT
+    })]))
+    .unwrap();
+    let file = FakeFile::holding(&bytes);
+    file.state().set_aside.push(b"quokkamarker".to_vec());
+    let (collection, opened) = file.load();
+    assert_eq!(opened, Opened::Read { pieces: 1 });
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+}
+
+#[test]
+fn files_set_aside_that_cant_be_counted_show_nothing() {
+    let file = FakeFile::default();
+    file.state().set_aside.push(b"quokkamarker".to_vec());
+    file.state().aside_uncountable = true;
+    let (collection, opened) = file.load();
+    assert_eq!(opened, Opened::Fresh);
+    assert_eq!(collection.unreadable(), None);
 }

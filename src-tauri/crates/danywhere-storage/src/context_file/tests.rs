@@ -820,3 +820,58 @@ fn removing_what_was_set_aside_from_a_folder_that_isnt_there_is_done() {
     let file = ContextFile::in_folder(&folder.path().join("missing"), clock());
     assert_eq!(file.remove_set_aside(), Ok(0));
 }
+
+#[test]
+fn a_file_an_earlier_run_set_aside_shows_after_a_restart_and_remove_all_takes_it() {
+    let folder = Folder::new();
+    // The first run finds a file nothing can be read from and sets it aside.
+    std::fs::write(folder.file(), b"wombatmarker; no JSON").unwrap();
+    let (first, opened) = folder.open();
+    assert!(matches!(opened, Opened::SetAside { .. }), "{opened:?}");
+    drop(first);
+
+    // The next start finds no file and nothing collected, but the file
+    // set aside is still there, and says so.
+    let (collection, opened) = folder.open();
+    assert_eq!(opened, Opened::Fresh);
+    assert!(collection.pieces().is_empty());
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+    assert_eq!(folder.files_holding("wombatmarker").len(), 1);
+
+    let cleared = collection.clear().unwrap();
+    assert_eq!(cleared.files, 1);
+    assert_eq!(folder.files_holding("wombatmarker"), Vec::<PathBuf>::new());
+    assert_eq!(folder.names(), Vec::<String>::new());
+    assert_eq!(collection.unreadable(), None);
+
+    // And the start after that has nothing to say.
+    let (again, _) = folder.open();
+    assert_eq!(again.unreadable(), None);
+    assert_quiet();
+}
+
+#[test]
+fn counting_what_was_set_aside_counts_only_those_files() {
+    let folder = Folder::new();
+    for name in [
+        "collected_context.json",
+        "collected_context.unreadable-notes.txt",
+        "settings_store.unreadable-20261201-080000.json",
+    ] {
+        std::fs::write(folder.path().join(name), b"{}").unwrap();
+    }
+    std::fs::create_dir(
+        folder
+            .path()
+            .join("collected_context.unreadable-20261203-101500.json"),
+    )
+    .unwrap();
+    let file = ContextFile::in_folder(folder.path(), clock());
+    assert_eq!(file.count_set_aside(), Ok(0));
+    earlier_set_aside(&folder, "20261201-080000", "wombatmarker");
+    earlier_set_aside(&folder, "20261202-091500-3", "narwhalmarker");
+    assert_eq!(file.count_set_aside(), Ok(2));
+    assert_eq!(folder.names().len(), 6, "counting removes nothing");
+    let missing = ContextFile::in_folder(&folder.path().join("missing"), clock());
+    assert_eq!(missing.count_set_aside(), Ok(0));
+}

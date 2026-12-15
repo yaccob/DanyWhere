@@ -305,3 +305,19 @@ fn no_event_holds_a_text_or_a_title() {
         Ok(Removed::Nothing { .. })
     ));
 }
+
+#[test]
+fn a_file_an_earlier_run_set_aside_is_listed_and_removing_all_removes_it() {
+    let file = FakeFile::default();
+    file.state().set_aside.push(b"quokkamarker".to_vec());
+    let (collection, _) = file.load();
+    let shown = listing(Some(&collection));
+    assert!(shown.pieces.is_empty());
+    assert_eq!(shown.unreadable, Some(Unreadable::SetAside));
+
+    let events = RecordingSink::default();
+    let shown = remove_all(&collection, &events).unwrap();
+    assert_eq!(shown.unreadable, None);
+    assert!(file.state().set_aside.is_empty());
+    assert_eq!(events.take(), vec![changed(0, 0)]);
+}

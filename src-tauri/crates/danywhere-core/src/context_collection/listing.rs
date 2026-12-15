@@ -71,7 +71,8 @@ pub struct CollectedContext {
     /// The newest first.
     pub pieces: Vec<ListedPiece>,
     pub tally: ContextTally,
-    /// Why the file couldn't be used at the start, if it couldn't.
+    /// Why the file couldn't be used, or that a file set aside by this run
+    /// or an earlier one is still there.
     pub unreadable: Option<Unreadable>,
 }
 

@@ -276,7 +276,7 @@ pub struct WaitingKeysChanged {
 /// (`danywhere_core::context_collection::listing`): how many pieces it
 /// holds now, with how many characters, and never a text. The settings'
 /// group asks for the list again
-/// (`src/components/settings/collected-context/CollectedContextGroup.tsx`).
+/// (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CollectedContextChanged {
     pub pieces: u32,

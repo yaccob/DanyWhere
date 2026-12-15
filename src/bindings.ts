@@ -2980,7 +2980,8 @@ export type CollectedContext = {
  */
 pieces: ListedPiece[]; tally: ContextTally; 
 /**
- * Why the file couldn't be used at the start, if it couldn't.
+ * Why the file couldn't be used, or that a file set aside by this run
+ * or an earlier one is still there.
  */
 unreadable: Unreadable | null }
 /**
@@ -2988,7 +2989,7 @@ unreadable: Unreadable | null }
  * (`danywhere_core::context_collection::listing`): how many pieces it
  * holds now, with how many characters, and never a text. The settings'
  * group asks for the list again
- * (`src/components/settings/collected-context/CollectedContextGroup.tsx`).
+ * (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
  */
 export type CollectedContextChanged = { pieces: number; chars: number }
 /**
@@ -5710,10 +5711,10 @@ export type TransferErrorCode = "profile_not_found" |
 "io" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 /**
- * Why the collection's file couldn't be used at the start, for the
- * settings to say: it was set aside ([`Opened::SetAside`]) or it blocks
- * every change ([`Opened::Blocked`]). [`ContextCollection::clear`] ends
- * either.
+ * Why the collection's file couldn't be used, for the settings to say: a
+ * file was set aside, at this start ([`Opened::SetAside`]) or an earlier
+ * one, and is still there, or it blocks every change ([`Opened::Blocked`]).
+ * [`ContextCollection::clear`] ends either.
  */
 export type Unreadable = "set_aside" | "blocked"
 /**
