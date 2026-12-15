@@ -153,6 +153,7 @@ pub mod text_selection;
 pub mod transcript_text;
 pub mod transcription_coordinator;
 pub mod transcription_hook;
+pub mod typed_keys;
 pub mod transcription_result;
 pub mod tray_i18n;
 pub mod tray_state;

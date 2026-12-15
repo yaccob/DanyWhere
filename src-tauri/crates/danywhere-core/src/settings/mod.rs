@@ -235,6 +235,11 @@ pub struct AppSettings {
     /// fixed delay. See `paste_tx`. macOS and Windows only.
     #[serde(default)]
     pub reliable_paste: bool,
+    /// DanyWhere: "Forward typed keys": keys typed while a dictation runs
+    /// follow its text in the order typed (`typed_keys`). Off out of the
+    /// box; macOS with Accessibility and handy-keys only so far.
+    #[serde(default)]
+    pub forward_typed_keys: bool,
     #[serde(default = "default_typing_tool")]
     pub typing_tool: TypingTool,
     #[serde(default)]
