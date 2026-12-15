@@ -250,15 +250,6 @@ pub fn change_transcribe_accelerator_setting(
     Ok(())
 }
 
-#[tauri::command]
-#[specta::specta]
-pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
-    save_accelerator_and_reload_next_use(&app, |s| s.transcribe_gpu_device = device)?;
-    app.state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
-    Ok(())
-}
-
 /// DanyWhere: switches Sharplight's recognition of whole recordings on or
 /// off (`danywhere_core::recognition`): with it the helper on Sharplight
 /// holds a dictation's model instead of the transcription worker, where the
@@ -543,25 +534,14 @@ pub fn change_server_post_processing_fallback_setting(
     Ok(())
 }
 
-/// Return which accelerators and GPU devices are available for this build.
-///
-/// First-call cost is dominated by enumerating GPU devices through the
-/// transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
-/// probes hardware. Run it on the blocking pool so the webview thread
-/// stays responsive — see also the startup pre-warm in `lib.rs`.
+/// What "Hardware Acceleration" offers on this computer: "Auto" and "CPU",
+/// or only "CPU" where the GPU can't be used. No particular card since the
+/// user's 358 b, so nothing is enumerated.
 #[tauri::command]
 #[specta::specta]
-pub async fn get_available_accelerators(
-    app: AppHandle,
-) -> danywhere_transcription::transcription::AvailableAccelerators {
-    danywhere_core::runtime::spawn_blocking(move || {
-        let tm = app
-            .state::<std::sync::Arc<danywhere_transcription::transcription::TranscriptionManager>>(
-            );
-        danywhere_transcription::transcription::get_available_accelerators(&tm)
-    })
-    .await
-    .expect("get_available_accelerators panicked")
+pub fn get_available_accelerators() -> danywhere_transcription::transcription::AvailableAccelerators
+{
+    danywhere_transcription::transcription::get_available_accelerators()
 }
 
 /// DanyWhere: the compute devices the speech helper sees, and whether this

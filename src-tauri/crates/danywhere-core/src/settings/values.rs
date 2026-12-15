@@ -419,13 +419,17 @@ pub enum TypingTool {
     Xdotool,
 }
 
+/// "Hardware Acceleration" on the Debug page: the speech models compute
+/// where the engine chooses, or on the CPU. Since the user's 358 b a
+/// particular graphics card can no longer be chosen; a store that held
+/// one (`"gpu"` with a card) reads as `Auto`.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum TranscribeAcceleratorSetting {
     #[default]
+    #[serde(alias = "gpu")]
     Auto,
     Cpu,
-    Gpu,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]

@@ -807,7 +807,6 @@ describe("the page Server in the settings window", () => {
     // What the page's other rows ask the backend for.
     mockCommand("getAvailableAccelerators", async () => ({
       transcribe: ["auto", "cpu"],
-      gpu_devices: [],
     }));
     await renderPage(
       <DebugSettings

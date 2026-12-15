@@ -698,21 +698,11 @@ impl TranscriptionManager {
         // reload takes effect here). The worker resolves the selector
         // to a device handle, and rejects an index that isn't a
         // loadable device (a host without GPU access lists none).
-        let (backend, device) = match device_index {
-            Some(index) => (Accelerator::Auto, DeviceSelector::Index(index)),
-            None => {
-                let settings = self.stored_settings();
-                let accelerator = settings.transcribe_accelerator;
-                match resolve_gpu_device(accelerator, settings.transcribe_gpu_device.as_deref()) {
-                    // Accelerator::Auto accepts an exact GPU device.
-                    Some(key) => (Accelerator::Auto, DeviceSelector::Key(key)),
-                    // Without a valid exact device, backend selection
-                    // handles the retired generic GPU state and host
-                    // CPU guard.
-                    None => (select_transcribe_backend(accelerator), DeviceSelector::Auto),
-                }
-            }
-        };
+        let (backend, device) = worker_load_target(
+            &self.stored_settings(),
+            device_index,
+            transcribe_gpu_disabled_for_host(),
+        );
         let requested_device = format!("{:?}", device);
         // DanyWhere: in Sharplight where the core's rule says so
         // (`recognition`), else, and whenever that fails, in the worker.
@@ -2249,48 +2239,39 @@ pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>
         .collect())
 }
 
-/// Map Handy's whisper accelerator setting to where the worker loads a
-/// model ([`Accelerator`]).
+/// Map the accelerator setting to where the worker loads a model
+/// ([`Accelerator`]).
 ///
 /// `Auto` lets the library pick the best device (with CPU fallback), while
-/// `Cpu` forces strict CPU. `Gpu` only remains as the companion setting for an
-/// exact device; without a valid exact device it has the retired generic GPU
-/// state's new Auto semantics. An emulated x64 process on Windows ARM64 forces
+/// `Cpu` forces strict CPU. An emulated x64 process on Windows ARM64 forces
 /// strict CPU for every setting.
-fn select_transcribe_backend(setting: TranscribeAcceleratorSetting) -> Accelerator {
-    select_transcribe_backend_for_host(setting, transcribe_gpu_disabled_for_host())
-}
-
 fn select_transcribe_backend_for_host(
     setting: TranscribeAcceleratorSetting,
     gpu_disabled: bool,
 ) -> Accelerator {
     match effective_transcribe_accelerator(setting, gpu_disabled) {
         TranscribeAcceleratorSetting::Cpu => Accelerator::Cpu,
-        TranscribeAcceleratorSetting::Auto | TranscribeAcceleratorSetting::Gpu => Accelerator::Auto,
+        TranscribeAcceleratorSetting::Auto => Accelerator::Auto,
     }
 }
 
-/// Resolve the user's persisted GPU choice to the device key the worker
-/// should load on. Registry indices and handles are process-local, so
-/// settings store a key based on the backend's stable `device_id` (falling
-/// back to name for backends such as Metal that do not report one). The
-/// worker falls back to automatic selection if that device is gone.
-fn resolve_gpu_device(
-    setting: TranscribeAcceleratorSetting,
-    gpu_device: Option<&str>,
-) -> Option<String> {
-    if transcribe_gpu_disabled_for_host() || setting != TranscribeAcceleratorSetting::Gpu {
-        return None;
+/// Where the worker loads a model: on the device the command line names
+/// (`--device-index`, a measuring tool that is never stored), else as the
+/// stored "Hardware Acceleration" says, "Auto" or "CPU". Since the user's
+/// 358 b no particular card comes from the settings, as for the Sharplight
+/// helper (`speech_devices::helper_on_cpu`).
+fn worker_load_target(
+    settings: &AppSettings,
+    device_index: Option<usize>,
+    gpu_disabled: bool,
+) -> (Accelerator, DeviceSelector) {
+    match device_index {
+        Some(index) => (Accelerator::Auto, DeviceSelector::Index(index)),
+        None => (
+            select_transcribe_backend_for_host(settings.transcribe_accelerator, gpu_disabled),
+            DeviceSelector::Auto,
+        ),
     }
-    gpu_device.map(str::to_string)
-}
-
-#[derive(Serialize, Clone, Debug, Type)]
-pub struct GpuDeviceOption {
-    pub id: String,
-    pub name: String,
-    pub total_vram_mb: usize,
 }
 
 fn transcribe_gpu_disabled_for_host() -> bool {
@@ -2316,45 +2297,25 @@ fn transcribe_compute_devices(engine: &EngineSupervisor) -> Result<Vec<DeviceInf
         .ok_or_else(|| anyhow::anyhow!("compute devices could not be listed (see the log for why)"))
 }
 
+/// What "Hardware Acceleration" offers: "Auto" and "CPU", and only "CPU"
+/// where the GPU can't be used.
 fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
     if gpu_disabled {
         vec!["cpu".to_string()]
     } else {
-        vec!["auto".to_string(), "cpu".to_string(), "gpu".to_string()]
+        vec!["auto".to_string(), "cpu".to_string()]
     }
-}
-
-fn gpu_device_options(engine: &EngineSupervisor) -> Vec<GpuDeviceOption> {
-    // GPU compute devices as the latest worker listed them, so a GPU that
-    // comes back is picked up. `id` is a persistent identity key, never the
-    // process-local registry index. It uses the backend's device_id where
-    // available and its name otherwise (Metal). `total_vram_mb` is 0 when the
-    // backend does not report capacity. Empty if listing failed.
-    transcribe_compute_devices(engine)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(DeviceInfo::is_gpu)
-        .map(|d| GpuDeviceOption {
-            id: d.key.clone(),
-            name: d.label().to_string(),
-            total_vram_mb: (d.memory_total / (1024 * 1024)) as usize,
-        })
-        .collect()
 }
 
 #[derive(Serialize, Clone, Debug, Type)]
 pub struct AvailableAccelerators {
     pub transcribe: Vec<String>,
-    pub gpu_devices: Vec<GpuDeviceOption>,
 }
 
 /// Return the accelerators available to this process on its current host.
-pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAccelerators {
-    let transcribe_options = available_transcribe_accelerators(transcribe_gpu_disabled_for_host());
-
+pub fn get_available_accelerators() -> AvailableAccelerators {
     AvailableAccelerators {
-        transcribe: transcribe_options,
-        gpu_devices: gpu_device_options(&tm.engine),
+        transcribe: available_transcribe_accelerators(transcribe_gpu_disabled_for_host()),
     }
 }
 
@@ -2478,19 +2439,67 @@ mod tests {
         codes.iter().map(|code| (*code).to_string()).collect()
     }
 
+    /// Settings as a store with "Hardware Acceleration" at `accelerator`
+    /// and, where given, a particular card is read (before its migrations).
+    fn stored_acceleration(accelerator: &str, card: Option<&str>) -> AppSettings {
+        let mut raw = serde_json::json!({ "transcribe_accelerator": accelerator });
+        if let Some(card) = card {
+            raw["transcribe_gpu_device"] = serde_json::json!(card);
+        }
+        serde_json::from_value(raw).expect("a store parses")
+    }
+
+    /// The user's 358 b: the worker never loads on a card the settings
+    /// name; "Auto" lets it choose, as the Sharplight helper does.
+    #[test]
+    fn the_worker_never_gets_a_card_from_the_settings() {
+        let settings = stored_acceleration("gpu", Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]"));
+        assert_eq!(
+            worker_load_target(&settings, None, false),
+            (Accelerator::Auto, DeviceSelector::Auto)
+        );
+        assert_eq!(
+            worker_load_target(&stored_acceleration("auto", None), None, false),
+            (Accelerator::Auto, DeviceSelector::Auto)
+        );
+        assert_eq!(
+            worker_load_target(&stored_acceleration("cpu", None), None, false),
+            (Accelerator::Cpu, DeviceSelector::Auto)
+        );
+        // Where the GPU can't be used, every setting is the CPU.
+        assert_eq!(
+            worker_load_target(&settings, None, true),
+            (Accelerator::Cpu, DeviceSelector::Auto)
+        );
+    }
+
+    /// `--device-index` stays a measuring tool of the command line, for
+    /// transcribe.cpp only, and is never stored.
+    #[test]
+    fn the_command_lines_device_index_still_names_the_workers_device() {
+        assert_eq!(
+            worker_load_target(&stored_acceleration("cpu", None), Some(1), false),
+            (Accelerator::Auto, DeviceSelector::Index(1))
+        );
+    }
+
+    /// The Debug page's row offers "Auto" and "CPU", and only "CPU" where
+    /// the GPU can't be used.
+    #[test]
+    fn the_page_offers_auto_and_cpu_only() {
+        assert_eq!(available_transcribe_accelerators(false), ["auto", "cpu"]);
+        assert_eq!(available_transcribe_accelerators(true), ["cpu"]);
+    }
+
     #[test]
     fn normal_hosts_preserve_every_transcribe_accelerator_setting() {
         for setting in [
             TranscribeAcceleratorSetting::Auto,
             TranscribeAcceleratorSetting::Cpu,
-            TranscribeAcceleratorSetting::Gpu,
         ] {
             assert_eq!(effective_transcribe_accelerator(setting, false), setting);
         }
-        assert_eq!(
-            available_transcribe_accelerators(false),
-            ["auto", "cpu", "gpu"]
-        );
+        assert_eq!(available_transcribe_accelerators(false), ["auto", "cpu"]);
         assert_eq!(
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Auto, false),
             Accelerator::Auto
@@ -2499,10 +2508,6 @@ mod tests {
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Cpu, false),
             Accelerator::Cpu
         );
-        assert_eq!(
-            select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Gpu, false),
-            Accelerator::Auto
-        );
     }
 
     #[test]
@@ -2510,7 +2515,6 @@ mod tests {
         for setting in [
             TranscribeAcceleratorSetting::Auto,
             TranscribeAcceleratorSetting::Cpu,
-            TranscribeAcceleratorSetting::Gpu,
         ] {
             assert_eq!(
                 effective_transcribe_accelerator(setting, true),

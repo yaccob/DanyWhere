@@ -456,29 +456,6 @@ pub(super) fn default_post_process_prompts() -> Vec<LLMPrompt> {
     }]
 }
 
-pub(super) fn default_transcribe_gpu_device() -> Option<String> {
-    None // automatic device selection
-}
-
-/// Accept the 0.1-era integer registry index long enough for the schema
-/// migration to clear it. Device indices are process-local in transcribe.cpp
-/// 0.2 and must never be carried across launches.
-pub(super) fn deserialize_transcribe_gpu_device<'de, D>(
-    deserializer: D,
-) -> Result<Option<String>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    match Option::<serde_json::Value>::deserialize(deserializer)? {
-        None => Ok(None),
-        Some(serde_json::Value::String(value)) => Ok(Some(value)),
-        Some(serde_json::Value::Number(_)) => Ok(None),
-        Some(_) => Err(de::Error::custom(
-            "transcribe GPU device must be a string, integer, or null",
-        )),
-    }
-}
-
 pub(super) fn default_typing_tool() -> TypingTool {
     TypingTool::Auto
 }
@@ -765,7 +742,6 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         word_list_llm_check: false,
         chinese_script: chinese_script_from(facts),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),
-        transcribe_gpu_device: default_transcribe_gpu_device(),
         // DanyWhere: each as the rule says for this computer
         // (`recognition::on_from_the_factory`); settings stored without one
         // get the same value (`migrations`).
