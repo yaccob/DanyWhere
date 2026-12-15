@@ -27,18 +27,13 @@ const renderSelector = (implementation: KeyboardImplementation) =>
   });
 
 /** The dropdown's button, which shows the chosen way. */
-const trigger = () =>
-  screen
-    .getAllByRole("button")
-    .find((button) => button.hasAttribute("aria-expanded"))!;
+const trigger = () => screen.getByRole("combobox");
 
-/** The names in the open list: the buttons with a text other than the
- * dropdown's own (the description's info button has none). */
+/** The names in the open list. */
 const optionNames = () =>
   screen
-    .getAllByRole("button")
-    .filter((button) => !button.hasAttribute("aria-expanded"))
-    .map((button) => button.textContent?.trim())
+    .queryAllByRole("option")
+    .map((option) => option.textContent?.trim())
     .filter(Boolean);
 
 describe("Keyboard Implementation: the ways are named by what they do", () => {
@@ -49,8 +44,8 @@ describe("Keyboard Implementation: the ways are named by what they do", () => {
     await renderSelector("tauri");
     expect(
       screen
-        .getAllByRole("button")
-        .some((button) => button.textContent?.includes(SYSTEM)),
+        .getAllByRole("combobox")
+        .some((field) => field.textContent?.includes(SYSTEM)),
     ).toBe(true);
   });
 
@@ -89,7 +84,7 @@ describe("Keyboard Implementation: the stored values stay", () => {
     );
     await renderSelector("tauri");
     await press(trigger());
-    await press(screen.getByRole("button", { name: DIRECT }));
+    await press(screen.getByRole("option", { name: DIRECT }));
     expect(callsOf("changeKeyboardImplementationSetting")).toEqual([
       ["handy_keys"],
     ]);
@@ -101,7 +96,7 @@ describe("Keyboard Implementation: the stored values stay", () => {
     );
     await renderSelector("handy_keys");
     await press(trigger());
-    await press(screen.getByRole("button", { name: SYSTEM }));
+    await press(screen.getByRole("option", { name: SYSTEM }));
     expect(callsOf("changeKeyboardImplementationSetting")).toEqual([["tauri"]]);
   });
 });

@@ -79,6 +79,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
         >
           <div className="flex items-center gap-2">
             <ProviderSelect
+              ariaLabel={t("settings.postProcessing.api.provider.title")}
               options={state.providerOptions}
               value={state.selectedProviderId}
               onChange={state.handleProviderSelect}
@@ -121,6 +122,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                 grouped={true}
               >
                 <Dropdown
+                  ariaLabel={t("settings.postProcessing.api.apiFormat.title")}
                   options={[
                     {
                       value: "openai",
@@ -228,6 +230,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
                 size and state (sidecar qa 2026-12-04_1255). */}
             {state.selectedProviderId === LOCAL_PROVIDER_ID ? (
               <LocalModelSelect
+                ariaLabel={t("settings.postProcessing.api.model.title")}
                 value={state.model}
                 onSelect={state.handleModelSelect}
                 disabled={state.isModelUpdating}
@@ -235,6 +238,7 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
             ) : (
               <div className="flex items-center gap-2">
                 <ModelSelect
+                  ariaLabel={t("settings.postProcessing.api.model.title")}
                   value={state.model}
                   options={state.modelOptions}
                   disabled={state.isModelUpdating}

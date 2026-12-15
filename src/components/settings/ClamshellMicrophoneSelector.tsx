@@ -77,6 +77,7 @@ export const ClamshellMicrophoneSelector: React.FC<ClamshellMicrophoneSelectorPr
       >
         <div className="flex items-center space-x-1">
           <Dropdown
+            ariaLabel={t("settings.debug.clamshellMicrophone.title")}
             options={microphoneOptions}
             selectedValue={selectedClamshellMicrophone}
             onSelect={handleClamshellMicrophoneSelect}

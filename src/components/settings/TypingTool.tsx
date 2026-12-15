@@ -69,6 +69,7 @@ export const TypingToolSetting: React.FC<TypingToolProps> = React.memo(
         tooltipPosition="bottom"
       >
         <Dropdown
+          ariaLabel={t("settings.advanced.typingTool.title")}
           options={typingToolOptions}
           selectedValue={selectedTool}
           onSelect={(value) =>

@@ -44,6 +44,7 @@ export const DictationServiceWhenIdleSetting: React.FC<DictationServiceWhenIdleP
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.general.dictationServiceWhenIdle.title")}
           options={options}
           selectedValue={selected}
           onSelect={(value) =>

@@ -300,6 +300,7 @@ const PlaceOfEarlierDictations: React.FC<{
         disabled={unsupported}
       >
         <Dropdown
+          ariaLabel={t("settings.postProcessing.context.scope.title")}
           options={options}
           selectedValue={settings.scope}
           onSelect={(value) => {

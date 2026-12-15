@@ -45,6 +45,7 @@ export const LogLevelSelector: React.FC<LogLevelSelectorProps> = ({
       layout="horizontal"
     >
       <Dropdown
+        ariaLabel={t("settings.debug.logLevel.title")}
         options={LOG_LEVEL_OPTIONS}
         selectedValue={currentLevel}
         onSelect={handleSelect}

@@ -30,6 +30,7 @@ export const OnboardingPreview: React.FC<OnboardingPreviewProps> = ({
       grouped={grouped}
     >
       <Dropdown
+        ariaLabel={t("settings.debug.onboardingPreview.title")}
         options={STEP_ORDER.map((step) => ({
           value: step,
           label: t(`settings.debug.onboardingPreview.screens.${step}`),

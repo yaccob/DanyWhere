@@ -220,6 +220,7 @@ The program `danywhere-server --config <file> [--listen <address:port>]`: it hol
   - `onboarding/` - First-run experience (its steps in `onboarding/onboardingStore.ts`) and its screens shown again later (`onboarding/StandaloneScreens.tsx`), among them the one-time offer to dictate on DanyWhere's server after an update (`onboarding/screens/ServerOffer.tsx`)
   - `notices/`, `whats-new/`, `update-checker/` - Notices, the release notes after an update, app update notifications
   - `shared/`, `ui/`, `icons/`, `footer/` - Shared components
+  - `ui/Dropdown.tsx` - the app's select field, the select-only combobox of the ARIA Authoring Practices (its keys are in `ui/Dropdown.test.tsx`); every use names it with the text of the label beside it (`ariaLabel`) or that label's id (`ariaLabelledBy`), or it doesn't compile, and `ui/DropdownPlaces.test.tsx` holds every place that draws one, each found by its role and that name. `ui/Switch.tsx` and `ui/Select.tsx` require a name the same way; the footer's model state says its words to a screen reader (`model-selector/ModelStatusButton.tsx`)
 - `hooks/useSettings.ts` - Settings state management hook
 - `stores/settingsStore.ts` - Zustand store for settings
 - `bindings.ts` - Auto-generated Tauri type bindings (via tauri-specta)

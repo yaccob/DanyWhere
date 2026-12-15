@@ -1,4 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { menuOffset } from "@/lib/menuPlacement";
@@ -28,7 +34,31 @@ const detailLines = (option: DropdownOption): readonly string[] =>
  * still wrap. Descriptions don't widen it: they wrap at the entries' width. */
 const MENU_WIDTH = "min-w-full w-max max-w-[min(20rem,calc(100vw-16px))]";
 
-interface DropdownProps {
+/** DanyWhere: what a screen reader names the field and its list by: the
+ * text of the label already on the screen beside it (`ariaLabel`), or the
+ * id of the element that shows it (`ariaLabelledBy`). One of them is
+ * required, so a dropdown without a name doesn't compile. */
+export type DropdownName =
+  | { ariaLabel: string; ariaLabelledBy?: never }
+  | { ariaLabelledBy: string; ariaLabel?: never };
+
+/** DanyWhere: an option's label as plain text, for typing its first
+ * letters; a label of elements gives the text inside them. */
+const textOf = (node: React.ReactNode): string => {
+  if (typeof node === "string" || typeof node === "number") return `${node}`;
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return textOf(node.props.children);
+  }
+  return "";
+};
+
+/** Letters typed within this time of each other search together. */
+const TYPEAHEAD_MS = 500;
+/** How far PageUp and PageDown move. */
+const PAGE = 10;
+
+interface DropdownBaseProps {
   options: DropdownOption[];
   className?: string;
   /** The menu's width, instead of `MENU_WIDTH`; where it opens is
@@ -47,6 +77,15 @@ interface DropdownProps {
   compact?: boolean;
 }
 
+type DropdownProps = DropdownBaseProps & DropdownName;
+
+/** DanyWhere: the select-only combobox of the ARIA Authoring Practices.
+ * The field (`role="combobox"`) keeps the focus and opens a `listbox`;
+ * the option the keys are on is its `aria-activedescendant`. Closed, the
+ * arrows, Enter and Space open it (Home, End and a letter also move);
+ * open, the arrows, Home, End, PageUp and PageDown move, letters typed in
+ * a row find an option by its start, Enter, Space and Alt+ArrowUp choose,
+ * Escape and Tab close without a choice. */
 export const Dropdown: React.FC<DropdownProps> = ({
   options,
   selectedValue,
@@ -59,9 +98,20 @@ export const Dropdown: React.FC<DropdownProps> = ({
   placement = "below",
   tone = "brand",
   compact = false,
+  ariaLabel,
+  ariaLabelledBy,
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  // DanyWhere: the option the keys are on, and whether a key moved it
+  // there (only then is it marked, so the mouse sees what it saw before).
+  const [active, setActive] = useState(-1);
+  const [keyed, setKeyed] = useState(false);
+  const typed = useRef({ text: "", at: 0 });
+  const id = useId();
+  const listId = `${id}-list`;
+  const optionId = (index: number) => `${id}-option-${index}`;
+  const emptyId = `${id}-empty`;
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -114,6 +164,14 @@ export const Dropdown: React.FC<DropdownProps> = ({
     );
   }, [isOpen, disabled, options, selectedValue]);
 
+  // DanyWhere: the option the keys are on stays in view.
+  useEffect(() => {
+    if (!isOpen || active < 0) return;
+    document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({
+      block: "nearest",
+    });
+  }, [isOpen, active, id]);
+
   // The trigger's hover; in the menu, hover is grey so it never looks chosen.
   const hover =
     tone === "neutral" ? "hover:bg-wash" : "hover:bg-logo-primary/10";
@@ -123,16 +181,142 @@ export const Dropdown: React.FC<DropdownProps> = ({
     (option) => option.value === selectedValue,
   );
 
+  const enabled = (index: number) =>
+    index >= 0 && index < options.length && !options[index].disabled;
+  /** The option that can be chosen nearest `from` in `step`'s direction,
+   * `from` itself included; none past the list's ends. */
+  const nearest = (from: number, step: 1 | -1): number => {
+    for (let i = from; i >= 0 && i < options.length; i += step) {
+      if (enabled(i)) return i;
+    }
+    return -1;
+  };
+  const first = () => nearest(0, 1);
+  const last = () => nearest(options.length - 1, -1);
+  /** `steps` options on, over those that can't be chosen, stopping at the
+   * last one that can. */
+  const moved = (from: number, steps: number): number => {
+    const step = steps > 0 ? 1 : -1;
+    let at = from;
+    for (let left = Math.abs(steps); left > 0; left--) {
+      const next = nearest(at + step, step);
+      if (next < 0) break;
+      at = next;
+    }
+    return at < 0 ? (step > 0 ? first() : last()) : at;
+  };
+  /** Letters typed in a row: the next option after the active one whose
+   * label starts with them; the same letter again goes on to the next. */
+  const typeahead = (letter: string, from: number): number => {
+    const now = Date.now();
+    const before =
+      now - typed.current.at < TYPEAHEAD_MS ? typed.current.text : "";
+    const text = (before + letter).toLocaleLowerCase();
+    typed.current = { text, at: now };
+    const repeated = [...text].every((c) => c === text[0]);
+    const search = repeated ? text[0] : text;
+    const start = repeated || from < 0 ? from + 1 : from;
+    for (let step = 0; step < options.length; step++) {
+      const i =
+        (((start + step) % options.length) + options.length) % options.length;
+      if (
+        enabled(i) &&
+        textOf(options[i].label).trim().toLocaleLowerCase().startsWith(search)
+      ) {
+        return i;
+      }
+    }
+    return from;
+  };
+
+  const selectedIndex = options.findIndex(
+    (option) => option.value === selectedValue,
+  );
+
+  const open = (at: number, byKey: boolean) => {
+    onOpen?.();
+    setActive(at);
+    setKeyed(byKey);
+    setIsOpen(true);
+    // A click doesn't give a button the focus in WebKit on macOS, and the
+    // keys of the open list are the field's.
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const close = () => {
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  };
+
   const handleSelect = (value: string) => {
     onSelect(value);
-    setIsOpen(false);
+    close();
   };
 
   const handleToggle = () => {
     if (disabled) return;
-    if (!isOpen) onOpen?.();
-    setIsOpen(!isOpen);
+    if (isOpen) setIsOpen(false);
+    else open(enabled(selectedIndex) ? selectedIndex : first(), false);
   };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled || event.metaKey || event.ctrlKey) return;
+    const { key, altKey } = event;
+    const letter = key.length === 1 && key !== " " && !altKey;
+    if (!isOpen) {
+      const from = enabled(selectedIndex) ? selectedIndex : first();
+      const opening: Record<string, () => number> = {
+        ArrowDown: () => from,
+        ArrowUp: () => from,
+        Enter: () => from,
+        " ": () => from,
+        Home: first,
+        End: last,
+      };
+      typed.current = { text: "", at: 0 };
+      const at = letter ? typeahead(key, from) : opening[key]?.();
+      if (at === undefined) return;
+      event.preventDefault();
+      open(at, true);
+      return;
+    }
+    const choose = () => {
+      if (enabled(active)) handleSelect(options[active].value);
+    };
+    const moving: Record<string, () => void> = {
+      ArrowDown: () => setActive(moved(active, 1)),
+      ArrowUp: () => (altKey ? choose() : setActive(moved(active, -1))),
+      Home: () => setActive(first()),
+      End: () => setActive(last()),
+      PageDown: () => setActive(moved(active, PAGE)),
+      PageUp: () => setActive(moved(active, -PAGE)),
+      Enter: choose,
+      " ": choose,
+    };
+    if (key === "Tab") {
+      setIsOpen(false);
+      return;
+    }
+    const handle = letter
+      ? () => setActive(typeahead(key, active))
+      : moving[key];
+    if (!handle) return;
+    event.preventDefault();
+    setKeyed(true);
+    handle();
+  };
+
+  const nameProps = ariaLabelledBy
+    ? { "aria-labelledby": ariaLabelledBy }
+    : { "aria-label": ariaLabel };
+  const showsList = isOpen && !disabled;
+  const activeId = !showsList
+    ? undefined
+    : options.length === 0
+      ? emptyId
+      : active >= 0
+        ? optionId(active)
+        : undefined;
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
@@ -145,11 +329,22 @@ export const Dropdown: React.FC<DropdownProps> = ({
             : `${hover} cursor-pointer ${tone === "neutral" ? "hover:border-ink-3" : "hover:border-logo-primary"}`
         }`}
         onClick={handleToggle}
+        onKeyDown={onKeyDown}
+        // Space's click comes with its release; the press already did it.
+        onKeyUp={(event) => {
+          if (event.key === " ") event.preventDefault();
+        }}
         disabled={disabled}
-        aria-expanded={isOpen}
+        role="combobox"
+        {...nameProps}
+        aria-haspopup="listbox"
+        aria-expanded={showsList}
+        aria-controls={showsList ? listId : undefined}
+        aria-activedescendant={activeId}
       >
         <span className="truncate">{selectedOption?.label || placeholder}</span>
         <svg
+          aria-hidden="true"
           className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "transform rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
@@ -163,9 +358,14 @@ export const Dropdown: React.FC<DropdownProps> = ({
           />
         </svg>
       </button>
-      {isOpen && !disabled && (
+      {showsList && (
         <div
           ref={menuRef}
+          id={listId}
+          role="listbox"
+          {...nameProps}
+          // A press in the list leaves the focus on the field.
+          onMouseDown={(event) => event.preventDefault()}
           style={
             menuLeft === null ? undefined : { left: menuLeft, right: "auto" }
           }
@@ -174,21 +374,43 @@ export const Dropdown: React.FC<DropdownProps> = ({
           }`}
         >
           {options.length === 0 ? (
-            <div className="px-2 py-1.5 text-sm text-ink-3">
+            <div
+              id={emptyId}
+              role="option"
+              aria-selected={false}
+              aria-disabled={true}
+              className="px-2 py-1.5 text-sm text-ink-3"
+            >
               {t("common.noOptionsFound")}
             </div>
           ) : (
-            options.map((option) => {
+            options.map((option, index) => {
               const isChosen = selectedValue === option.value;
+              const lines = detailLines(option);
+              const describedBy = [
+                ...(option.description
+                  ? [`${optionId(index)}-description`]
+                  : []),
+                ...lines.map((_, line) => `${optionId(index)}-detail-${line}`),
+              ].join(" ");
               return (
                 <button
                   key={option.value}
                   type="button"
+                  id={optionId(index)}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={isChosen}
+                  aria-disabled={option.disabled || undefined}
+                  aria-posinset={index + 1}
+                  aria-setsize={options.length}
+                  aria-labelledby={`${optionId(index)}-label`}
+                  aria-describedby={describedBy || undefined}
                   className={`flex w-full items-center gap-2 rounded-md px-2 text-sm text-start transition-colors duration-150 ${
                     option.description || detailLines(option).length > 0
                       ? "py-2"
                       : "py-1.5"
-                  } ${isChosen ? chosen : "hover:bg-wash"} ${
+                  } ${isChosen ? chosen : `hover:bg-wash${keyed && index === active ? " bg-wash" : ""}`} ${
                     option.disabled ? "opacity-50 cursor-not-allowed" : ""
                   }`}
                   onClick={() => handleSelect(option.value)}
@@ -196,6 +418,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
                 >
                   <span className="min-w-0 flex-1">
                     <span
+                      id={`${optionId(index)}-label`}
                       className={`block whitespace-normal break-words ${
                         isChosen ? "font-semibold" : ""
                       }`}
@@ -205,13 +428,17 @@ export const Dropdown: React.FC<DropdownProps> = ({
                     {option.description && (
                       // w-0 min-w-full: wraps at the entries' width
                       // instead of widening the menu to its own.
-                      <span className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3">
+                      <span
+                        id={`${optionId(index)}-description`}
+                        className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3"
+                      >
                         {option.description}
                       </span>
                     )}
-                    {detailLines(option).map((line) => (
+                    {lines.map((line, at) => (
                       <span
                         key={line}
+                        id={`${optionId(index)}-detail-${at}`}
                         className="mt-0.5 block w-0 min-w-full whitespace-normal text-xs font-normal leading-snug text-ink-3"
                       >
                         {line}

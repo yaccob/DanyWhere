@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 type ModelStatus =
   | "ready"
@@ -27,6 +28,37 @@ const ModelStatusButton: React.FC<ModelStatusButtonProps> = ({
   onClick,
   className = "",
 }) => {
+  const { t } = useTranslation();
+  const wordsId = useId();
+  // DanyWhere: the state in words, for a screen reader, which the dot's
+  // colour says to the eye only: the texts the footer has for the states,
+  // and where the shown text says the state itself (loading, a download,
+  // a check), that text.
+  const words = (() => {
+    switch (status) {
+      case "ready":
+        return t("modelSelector.modelReady");
+      case "unloaded":
+        return t("modelSelector.modelUnloaded");
+      case "error":
+        return t("modelSelector.modelError");
+      case "none":
+        return t("modelSelector.noModelDownloadRequired");
+      default:
+        return displayText;
+    }
+  })();
+  // What the live region says: a change of the state or its words, but a
+  // download only as it starts, not each percent.
+  const [said, setSaid] = useState(words);
+  const [saidStatus, setSaidStatus] = useState(status);
+  useEffect(() => {
+    if (status === saidStatus && (status === "downloading" || words === said))
+      return;
+    setSaid(words);
+    setSaidStatus(status);
+  }, [status, words, said, saidStatus]);
+
   const getStatusColor = (status: ModelStatus): string => {
     switch (status) {
       case "ready":
@@ -51,27 +83,38 @@ const ModelStatusButton: React.FC<ModelStatusButtonProps> = ({
   };
 
   return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-2 hover:text-text transition-colors ${className}`}
-      title={`Model status: ${displayText}`}
-    >
-      <div className={`w-2 h-2 rounded-full ${getStatusColor(status)}`} />
-      <span className="max-w-28 truncate">{displayText}</span>
-      <svg
-        className={`w-3 h-3 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
+    <>
+      <button
+        onClick={onClick}
+        className={`flex items-center gap-2 hover:text-text transition-colors ${className}`}
+        title={`Model status: ${displayText}`}
+        aria-describedby={wordsId}
+        aria-expanded={isDropdownOpen}
       >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M19 9l-7 7-7-7"
+        <div
+          aria-hidden="true"
+          className={`w-2 h-2 rounded-full ${getStatusColor(status)}`}
         />
-      </svg>
-    </button>
+        <span className="max-w-28 truncate">{displayText}</span>
+        <svg
+          aria-hidden="true"
+          className={`w-3 h-3 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+      <span id={wordsId} role="status" aria-live="polite" className="sr-only">
+        {said}
+      </span>
+    </>
   );
 };
 
