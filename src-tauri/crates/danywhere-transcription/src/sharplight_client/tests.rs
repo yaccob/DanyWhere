@@ -383,9 +383,10 @@ fn a_piece_goes_out_while_it_is_spoken_and_ends_as_the_same_form() {
     let sent = stub.seen_at("/v1/audio/transcriptions");
     assert_eq!(sent.len(), 2);
     let (whole, spoken) = (&sent[0], &sent[1]);
-    for header in ["authorization"] {
-        assert_eq!(spoken.headers.get(header), whole.headers.get(header));
-    }
+    assert_eq!(
+        spoken.headers.get("authorization"),
+        whole.headers.get("authorization")
+    );
     for field in ["model", "language", "response_format", "prompt"] {
         assert_eq!(spoken.field(field), whole.field(field), "{field}");
     }
