@@ -1,5 +1,6 @@
-//! DanyWhere: which press ends a recording while another app holds the keys
-//! (`key_lock`). In a file of its own: `tests.rs` is long enough.
+//! DanyWhere: the coordinator while another app holds the keys
+//! (`key_lock`): which press ends the recording, and edges that are heard of
+//! late. In a file of its own: `tests.rs` is long enough.
 
 use super::*;
 
@@ -75,4 +76,45 @@ fn the_button_does_nothing_without_a_recording() {
     run.coordinator
         .finish_recording_as(Some(EndChoice::InsertOnly));
     assert_eq!(run.next(1), []);
+}
+
+// ---------------------------------------------------------------------
+// The release that arrives late (2026-12-15): while another app holds the
+// keys, the shortcuts come through macOS's system shortcuts, whose events
+// wait for the main thread, and the start of a recording keeps that busy.
+// ---------------------------------------------------------------------
+
+#[test]
+fn a_release_heard_of_late_counts_from_when_the_key_came_up() {
+    let run = running(&[], &[]);
+    let threshold = ms(300);
+    let down = Instant::now();
+    run.key_at(ShortcutActivation::HoldOrToggle, true, threshold, down);
+    std::thread::sleep(ms(400));
+    run.key_at(
+        ShortcutActivation::HoldOrToggle,
+        false,
+        threshold,
+        down + ms(80),
+    );
+    assert_eq!(run.next(4), locked_start(), "a tap of 80 ms records on");
+}
+
+#[test]
+fn an_instruction_keys_release_heard_of_late_is_a_tap_too() {
+    let run = running(&[], &[]);
+    let threshold = ms(300);
+    run.toggle_press();
+    run.next(4);
+    let down = Instant::now();
+    run.coordinator
+        .send_instruction_key("tab", true, threshold, down);
+    std::thread::sleep(ms(400));
+    run.coordinator
+        .send_instruction_key("tab", false, threshold, down + ms(80));
+    let did = run.next(1);
+    assert!(
+        !did.iter().any(|did| matches!(did, Did::Stop { .. })),
+        "the instruction is spoken on: {did:?}"
+    );
 }

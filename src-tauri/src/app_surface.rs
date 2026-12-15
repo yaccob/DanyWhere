@@ -62,6 +62,9 @@ impl Surface for AppSide {
     fn hide_overlay(&self) {
         overlay::hide_recording_overlay(&self.0);
     }
+    fn hide_overlay_after(&self, linger: danywhere_core::live_text_end::Linger) {
+        overlay::hide_recording_overlay_after(&self.0, linger);
+    }
     fn show_clipboard_notice(&self, duration: Duration) {
         overlay::show_clipboard_notice(&self.0, duration);
     }

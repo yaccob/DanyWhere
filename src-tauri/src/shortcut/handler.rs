@@ -5,6 +5,7 @@
 
 use log::{debug, warn};
 use std::sync::Arc;
+use std::time::Instant;
 use tauri::{AppHandle, Manager};
 
 use crate::actions::ACTION_MAP;
@@ -26,11 +27,14 @@ use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 /// * `binding_id` - The ID of the binding (e.g., "transcribe", "cancel")
 /// * `hotkey_string` - The string representation of the hotkey
 /// * `is_pressed` - Whether this is a key press (true) or release (false)
+/// * `at` - When the key went down or up, which a busy main thread can hear
+///   of late (`danywhere_platform::hotkey_time`)
 pub fn handle_shortcut_event(
     app: &AppHandle,
     binding_id: &str,
     hotkey_string: &str,
     is_pressed: bool,
+    at: Instant,
 ) {
     // DanyWhere: a key DanyWhere sent after a dictation's text (`own_keys`)
     // is nobody's shortcut.
@@ -61,6 +65,7 @@ pub fn handle_shortcut_event(
                 instruction_id,
                 is_pressed,
                 std::time::Duration::from_millis(get_settings(app).hold_threshold_ms),
+                at,
             ),
             None => warn!("TranscriptionCoordinator is not initialized"),
         }
@@ -77,6 +82,7 @@ pub fn handle_shortcut_event(
                 hotkey_string,
                 is_pressed,
                 std::time::Duration::from_millis(get_settings(app).hold_threshold_ms),
+                at,
             );
         } else {
             warn!("TranscriptionCoordinator is not initialized");

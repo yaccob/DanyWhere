@@ -90,6 +90,28 @@ bun run check:version
 
 `src-tauri/` is a Cargo workspace: the app crate plus the crates under `src-tauri/crates/` (see [AGENTS.md](AGENTS.md#backend-layers-crates)). `--workspace` tests all of them; [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) lists the other checks to run before a pull request.
 
+### 6. Compile for Windows on Linux
+
+Code under `cfg(windows)` isn't compiled by a build on Linux or macOS. On Linux (x86_64 or aarch64), `scripts/check-windows/` compiles the Rust code for Windows with `cargo check` or `cargo clippy` through [cargo-xwin](https://github.com/rust-cross/cargo-xwin), so that a wrong type or a missing import shows before the Windows build on GitHub. It compiles and runs nothing: it is no test, and refuses `cargo test`.
+
+Once, without root (about 1.7 GB in `~/.local/share/danywhere-check-windows`, or `$DANYWHERE_CHECK_WINDOWS_HOME`):
+
+```bash
+scripts/check-windows/setup.sh --accept-microsoft-license
+```
+
+It installs the Rust targets `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`, and the versions `scripts/check-windows/pins.sh` pins of LLVM (clang-cl, lld-link, llvm-lib, llvm-rc), cargo-xwin and Ninja. Its last step downloads Microsoft's CRT and Windows SDK, which come under [Microsoft's licence terms](https://go.microsoft.com/fwlink/?LinkId=2086102): they allow the files on your build devices "solely to compile, build, and verify applications", and don't allow handing them on. Without the option it stops there and says so. Running it again fetches only what is missing.
+
+Then, as often as needed:
+
+```bash
+scripts/check-windows/check.sh check -p danywhere-platform --all-targets
+scripts/check-windows/check.sh clippy -p danywhere --all-targets -- -D warnings
+scripts/check-windows/check.sh check --target aarch64-pc-windows-msvc -p danywhere
+```
+
+Everything after `check` or `clippy` goes to cargo; without `--target` it compiles for `x86_64-pc-windows-msvc`, as the releases do. The build goes to `src-tauri/target/check-windows` (or `$DANYWHERE_WINDOWS_TARGET_DIR`), so the Linux build isn't rebuilt. The last line is always `== Windows: compiled, not tested: exit <code>`.
+
 ## The local model helper (`src-llm-host/`)
 
 DanyWhere's local post-processing model runs in a helper program of its own, `danywhere-llm-host`: a .NET program built on [Sharplight](https://www.nuget.org/packages/Sharplight.Core) that loads one GGUF chat model and answers the app over HTTP on `127.0.0.1`. The release packages for Macs with Apple silicon, Windows and Linux (x64 and ARM64) carry it; Intel Macs have no local model.

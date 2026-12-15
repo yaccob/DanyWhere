@@ -487,6 +487,9 @@ impl Report for AppPorts {
                 streaming: false,
             } => crate::overlay::show_processing_overlay(&self.app),
             Overlay::Hide => crate::overlay::hide_recording_overlay(&self.app),
+            Overlay::TextComplete => crate::app_ports::dictation_state(&self.app)
+                .text_on_screen()
+                .complete(Instant::now()),
             Overlay::Instruction { text_ready, heard } => {
                 crate::overlay::set_dictation_instruction(
                     &self.app,
