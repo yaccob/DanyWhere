@@ -1,4 +1,5 @@
-//! DanyWhere: the log file's name, `danywhere.log`.
+//! DanyWhere: the log's files, `danywhere.log` and the older ones beside it
+//! (`rotation`), in the log folder `AppPaths::log_dir` names.
 //!
 //! Up to 0.6.2 the file was `handy.log`, the name DanyWhere inherited from
 //! Handy. The first start after the update renames an old `handy.log` to
@@ -6,13 +7,19 @@
 //! lines from before the update stay in the one file a bug report sends, and
 //! no second file is left behind.
 
-use std::path::Path;
-use std::sync::OnceLock;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 
 use tauri::plugin::TauriPlugin;
 use tauri::Manager;
 
 use danywhere_core::app_paths::AppPaths;
+
+mod rotation;
+
+use rotation::LogFiles;
+pub use rotation::LIMITS;
 
 /// The log plugin's level for the settings' `level`.
 pub fn plugin_level(level: danywhere_core::settings::LogLevel) -> tauri_plugin_log::LogLevel {
@@ -63,24 +70,78 @@ pub fn adopt_legacy_log(dir: &Path) -> std::io::Result<LegacyLog> {
 /// log once the logger runs.
 static ADOPTED: OnceLock<Result<LegacyLog, String>> = OnceLock::new();
 
-/// A plugin that runs [`adopt_legacy_log`] in the log folder. Register it
-/// before tauri-plugin-log: plugins set up in the order they are registered,
-/// and the log plugin's setup opens the file.
-pub fn adopt_legacy_log_plugin() -> TauriPlugin<tauri::Wry> {
+/// The log folder, known once the app's folders are resolved
+/// ([`log_folder_plugin`]); until then, and where it isn't known, the file
+/// target drops its lines.
+#[derive(Clone, Default)]
+pub struct LogFolder(Arc<OnceLock<PathBuf>>);
+
+/// A plugin that finds the log folder for the file target ([`file_target`])
+/// and runs [`adopt_legacy_log`] in it. Register it after the app's folders
+/// and before tauri-plugin-log: plugins set up in the order they are
+/// registered, and the log plugin's setup starts the logger.
+pub fn log_folder_plugin(folder: LogFolder) -> TauriPlugin<tauri::Wry> {
     tauri::plugin::Builder::new("danywhere-log-file")
-        .setup(|app, _api| {
-            let result = app
-                .state::<AppPaths>()
-                .log_dir()
-                .map_err(|e| e.to_string())
+        .setup(move |app, _api| {
+            let dir = app.state::<AppPaths>().log_dir().map_err(|e| e.to_string());
+            let result = dir
+                .clone()
                 .and_then(|dir| adopt_legacy_log(&dir).map_err(|e| e.to_string()));
             let _ = ADOPTED.set(result);
+            if let Ok(dir) = dir {
+                let _ = folder.0.set(dir);
+            }
             Ok(())
         })
         .build()
 }
 
-/// Logs what [`adopt_legacy_log_plugin`] did; call it once the logger runs.
+/// The log plugin's target for the log's files ([`rotation`]), in the
+/// folder [`log_folder_plugin`] finds.
+pub fn file_target() -> (LogFolder, tauri_plugin_log::TargetKind) {
+    let folder = LogFolder::default();
+    let writer = FolderLog {
+        folder: folder.clone(),
+        files: None,
+        pending: Vec::new(),
+    };
+    let dispatch = tauri_plugin_log::fern::Dispatch::new().chain(
+        tauri_plugin_log::fern::Output::writer(Box::new(writer), "\n"),
+    );
+    (folder, tauri_plugin_log::TargetKind::Dispatch(dispatch))
+}
+
+/// The log's files, opened at the first record once the folder is known.
+struct FolderLog {
+    folder: LogFolder,
+    files: Option<LogFiles>,
+    pending: Vec<u8>,
+}
+
+impl Write for FolderLog {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.pending.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        if self.files.is_none() {
+            if let Some(dir) = self.folder.0.get() {
+                self.files = Some(LogFiles::open(dir, LIMITS, Box::new(chrono::Utc::now)));
+            }
+        }
+        let record = std::mem::take(&mut self.pending);
+        match self.files.as_mut() {
+            Some(files) => {
+                files.write_all(&record)?;
+                files.flush()
+            }
+            None => Ok(()),
+        }
+    }
+}
+
+/// Logs what [`log_folder_plugin`] did; call it once the logger runs.
 pub fn log_adoption() {
     match ADOPTED.get() {
         Some(Ok(LegacyLog::Renamed)) => {
@@ -152,6 +213,27 @@ mod tests {
         assert_eq!(
             read(dir.path(), "danywhere.log").as_deref(),
             Some("already new\n")
+        );
+    }
+
+    #[test]
+    fn the_log_waits_for_its_folder_and_then_writes_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = LogFolder::default();
+        let mut log = FolderLog {
+            folder: folder.clone(),
+            files: None,
+            pending: Vec::new(),
+        };
+        writeln!(log, "before the folder is known").unwrap();
+        log.flush().unwrap();
+        folder.0.set(dir.path().join("logs")).unwrap();
+        writeln!(log, "after").unwrap();
+        log.flush().unwrap();
+
+        assert_eq!(
+            read(&dir.path().join("logs"), "danywhere.log").as_deref(),
+            Some("after\n")
         );
     }
 
