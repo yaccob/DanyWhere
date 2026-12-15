@@ -31,6 +31,9 @@ use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
 use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
+mod logged;
+pub use logged::{reached_by, Logged};
+
 /// What an answer's text is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnswerForm {
@@ -752,6 +755,7 @@ mod tests {
     use std::sync::Mutex;
 
     mod collected;
+    mod reach;
     mod unchanged;
 
     /// What a model was asked.
