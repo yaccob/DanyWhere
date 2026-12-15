@@ -23,6 +23,7 @@ pub mod handy_keys;
 mod lifecycle;
 pub mod profile_sync;
 pub mod tauri_impl;
+pub mod typed_keys;
 
 use log::{debug, error, info, warn};
 use serde::Serialize;

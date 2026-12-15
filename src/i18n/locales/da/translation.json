@@ -2157,6 +2157,15 @@
         "title": "Pålidelig indsættelse (Beta)",
         "description": "Gendan først din udklipsholder, når målappen faktisk har læst transskriptionen, i stedet for efter en fast forsinkelse. Skal afhjælpe, at gammelt udklipsholderindhold indsættes, når systemet er belastet. Kræver en indsætningsmetode via udklipsholderen; kun macOS og Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Send tastede taster bagefter",
+        "description": "Taster, du trykker på, mens en diktering optages og behandles, når frem til appen efter dens tekst, i den rækkefølge du tastede dem. DanyWheres egne genveje, et museklik og et vinduesskift virker med det samme; det, du tastede før skiftet, går til det vindue, du forlader.",
+        "unavailable": {
+          "needsAccessibility": "Kun med Tilgængelighed: uden den ser DanyWhere ikke de taster, du trykker på.",
+          "needsKeyboardLibrary": "Kun med »{{option}}«.",
+          "notYetOnThisSystem": "Endnu ikke tilgængelig på dette system."
+        }
+      },
       "recordingBuffer": {
         "title": "Ekstra optagelsesbuffer",
         "description": "Ekstra tid (i millisekunder) til at fortsætte optagelsen, efter du slipper tasten, for at fange efterfølgende lyd. 0 = ingen ekstra buffer."

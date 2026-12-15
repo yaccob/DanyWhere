@@ -2157,6 +2157,15 @@
         "title": "Zuverlässiges Einfügen (Beta)",
         "description": "Die Zwischenablage erst wiederherstellen, wenn die Ziel-App die Transkription tatsächlich gelesen hat, statt nach einer festen Verzögerung. Soll verhindern, dass bei Systemlast der alte Inhalt der Zwischenablage eingefügt wird. Erfordert eine Einfügemethode über die Zwischenablage; nur macOS und Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Getipptes nachschicken",
+        "description": "Tasten, die du drückst, während ein Diktat aufgenommen und verarbeitet wird, kommen nach seinem Text in der App an, in der Reihenfolge, in der du sie getippt hast. DanyWheres eigene Tastenkombinationen, ein Mausklick und ein Fensterwechsel wirken sofort; was du vor dem Wechsel getippt hast, geht in das Fenster, das du verlässt.",
+        "unavailable": {
+          "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
+          "needsKeyboardLibrary": "Nur mit „{{option}}“.",
+          "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar."
+        }
+      },
       "recordingBuffer": {
         "title": "Zusätzlicher Aufnahmepuffer",
         "description": "Zusätzliche Zeit (in Millisekunden), um nach dem Loslassen der Taste weiter aufzunehmen, um nachlaufendes Audio zu erfassen. 0 = kein zusätzlicher Puffer."

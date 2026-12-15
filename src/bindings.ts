@@ -268,6 +268,23 @@ async changeReliablePasteSetting(enabled: boolean) : Promise<Result<null, string
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: "Forward typed keys" (`danywhere_core::typed_keys`).
+ */
+async changeForwardTypedKeysSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_forward_typed_keys_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: whether "Forward typed keys" can work here, and why not.
+ */
+async getForwardTypedKeysAvailability() : Promise<Availability> {
+    return await TAURI_INVOKE("get_forward_typed_keys_availability");
+},
 async changePasteMethodSetting(method: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_paste_method_setting", { method }) };
@@ -2602,7 +2619,13 @@ clipboard_notice_ms?: number; paste_delay_after_ms?: number;
  * after the target app actually reads the transcript, instead of after a
  * fixed delay. See `paste_tx`. macOS and Windows only.
  */
-reliable_paste?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; custom_filler_words?: string[] | null; 
+reliable_paste?: boolean; 
+/**
+ * DanyWhere: "Forward typed keys": keys typed while a dictation runs
+ * follow its text in the order typed (`typed_keys`). Off out of the
+ * box; macOS with Accessibility and handy-keys only so far.
+ */
+forward_typed_keys?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; custom_filler_words?: string[] | null; 
 /**
  * DanyWhere: after a speech model that took no vocabulary, words that
  * resemble a word list's term go to the post-processing provider in a
@@ -2942,6 +2965,22 @@ export type AutomationStatus = "allowed" |
  * The app isn't running, so macOS can't tell.
  */
 "not_running" | "unknown"
+/**
+ * Whether "Forward typed keys" can work here, and why not.
+ */
+export type Availability = "available" | 
+/**
+ * macOS without Accessibility: DanyWhere sees no key it doesn't own.
+ */
+"needs_accessibility" | 
+/**
+ * Another keyboard implementation than handy-keys (Tauri's, or none).
+ */
+"needs_keyboard_library" | 
+/**
+ * Not built for this system yet (Windows, Linux).
+ */
+"not_yet_on_this_system"
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**

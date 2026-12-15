@@ -159,6 +159,7 @@ pub mod transcription_hook;
 pub mod transcription_result;
 pub mod tray_i18n;
 pub mod tray_state;
+pub mod typed_keys;
 pub mod variant;
 pub mod word_list_check;
 pub mod word_lists;

@@ -2157,6 +2157,15 @@
         "title": "Colagem confiável (Beta)",
         "description": "Restaura a área de transferência somente depois que o aplicativo de destino realmente lê a transcrição, em vez de após um atraso fixo. Serve para corrigir a colagem do conteúdo antigo da área de transferência quando o sistema está sobrecarregado. Requer um método de colar via área de transferência; apenas macOS e Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Reenviar teclas digitadas",
+        "description": "As teclas que você digita enquanto um ditado é gravado e processado chegam ao aplicativo depois do texto, na ordem em que as digitou. Os atalhos do DanyWhere, um clique do mouse e uma troca de janela agem na hora; o que você digitou antes da troca vai para a janela que você deixou.",
+        "unavailable": {
+          "needsAccessibility": "Só com Acessibilidade: sem ela, o DanyWhere não vê as teclas que você digita.",
+          "needsKeyboardLibrary": "Só com “{{option}}”.",
+          "notYetOnThisSystem": "Ainda não disponível neste sistema."
+        }
+      },
       "recordingBuffer": {
         "title": "Buffer de gravação extra",
         "description": "Tempo extra (em milissegundos) para continuar gravando após soltar a tecla, para capturar áudio restante. 0 = sem buffer extra."

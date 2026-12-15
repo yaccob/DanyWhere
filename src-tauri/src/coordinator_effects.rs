@@ -138,6 +138,11 @@ impl EffectRunner for AppEffects {
     }
 
     fn phase(&mut self, phase: RecordingPhase) {
+        // DanyWhere: "Forward typed keys" holds from the start, marks the
+        // end and lets go on a cancel (`shortcut::typed_keys`).
+        if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
+            typed.on_phase(phase);
+        }
         emit_recording_phase(&self.app, phase);
     }
 

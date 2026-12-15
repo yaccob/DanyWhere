@@ -222,6 +222,8 @@ const settingUpdaters: {
     commands.changePasteDelayAfterMsSetting(value as number),
   reliable_paste: (value) =>
     commands.changeReliablePasteSetting(value as boolean),
+  forward_typed_keys: (value) =>
+    commands.changeForwardTypedKeysSetting(value as boolean),
   paste_method: (value) => commands.changePasteMethodSetting(value as string),
   typing_tool: (value) => commands.changeTypingToolSetting(value as string),
   external_script_path: (value) =>

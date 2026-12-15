@@ -2157,6 +2157,15 @@
         "title": "Collage fiable (Beta)",
         "description": "Restaure le presse-papiers uniquement après que l'application cible a réellement lu la transcription, au lieu d'attendre un délai fixe. Vise à corriger le collage de l'ancien contenu du presse-papiers lorsque le système est chargé. Nécessite une méthode de collage par presse-papiers ; macOS et Windows uniquement."
       },
+      "forwardTypedKeys": {
+        "title": "Renvoyer les touches tapées",
+        "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez.",
+        "unavailable": {
+          "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
+          "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",
+          "notYetOnThisSystem": "Pas encore disponible sur ce système."
+        }
+      },
       "recordingBuffer": {
         "title": "Tampon d'enregistrement supplémentaire",
         "description": "Temps supplémentaire (en millisecondes) pour continuer l'enregistrement après avoir relâché la touche, pour capturer l'audio restant. 0 = pas de tampon supplémentaire."

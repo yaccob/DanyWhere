@@ -2157,6 +2157,15 @@
         "title": "Zanesljivo lepljenje (beta)",
         "description": "Odložišče obnovi šele, ko ciljna aplikacija dejansko prebere prepis, in ne po določeni zakasnitvi. Namenjeno temu, da se pri obremenjenem sistemu ne prilepi stara vsebina odložišča. Zahteva način lepljenja prek odložišča; samo macOS in Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Pošlji natipkane tipke pozneje",
+        "description": "Tipke, ki jih pritisnete med snemanjem in obdelavo nareka, pridejo v aplikacijo za njegovim besedilom, v vrstnem redu, v katerem ste jih natipkali. Bližnjice DanyWhere, klik z miško in preklop okna delujejo takoj; kar ste natipkali pred preklopom, gre v okno, ki ga zapuščate.",
+        "unavailable": {
+          "needsAccessibility": "Samo z dostopnostjo: brez nje DanyWhere ne vidi tipk, ki jih tipkate.",
+          "needsKeyboardLibrary": "Samo z možnostjo »{{option}}«.",
+          "notYetOnThisSystem": "V tem sistemu še ni na voljo."
+        }
+      },
       "recordingBuffer": {
         "title": "Dodatni medpomnilnik snemanja",
         "description": "Dodaten čas (v milisekundah), ko se snemanje nadaljuje, potem ko spustite tipko, da se zajame še zvok na koncu. 0 = brez dodatnega medpomnilnika."

@@ -2157,6 +2157,15 @@
         "title": "Dán đáng tin cậy (Beta)",
         "description": "Chỉ khôi phục bảng nhớ tạm sau khi ứng dụng đích thực sự đọc bản chép lời, thay vì sau một độ trễ cố định. Nhằm khắc phục việc nội dung bảng nhớ tạm cũ bị dán khi hệ thống bị tải nặng. Cần một phương thức dán qua bảng nhớ tạm; chỉ dành cho macOS và Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Gửi các phím đã gõ sau",
+        "description": "Các phím bạn nhấn trong khi bài đọc chính tả được ghi và xử lý sẽ đến ứng dụng sau văn bản của nó, theo đúng thứ tự bạn đã gõ. Phím tắt riêng của DanyWhere, một cú nhấp chuột và việc chuyển cửa sổ có tác dụng ngay; những gì bạn gõ trước khi chuyển sẽ vào cửa sổ bạn rời đi.",
+        "unavailable": {
+          "needsAccessibility": "Chỉ khi có Trợ năng: thiếu nó, DanyWhere không thấy các phím bạn gõ.",
+          "needsKeyboardLibrary": "Chỉ với “{{option}}”.",
+          "notYetOnThisSystem": "Chưa khả dụng trên hệ thống này."
+        }
+      },
       "recordingBuffer": {
         "title": "Bộ đệm ghi âm thêm",
         "description": "Thời gian thêm (tính bằng mili giây) để tiếp tục ghi âm sau khi nhả phím, để thu âm thanh cuối. 0 = không có bộ đệm thêm."

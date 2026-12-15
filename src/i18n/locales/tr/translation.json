@@ -2157,6 +2157,15 @@
         "title": "Güvenilir Yapıştırma (Beta)",
         "description": "Panoyu sabit bir gecikmenin ardından değil, hedef uygulama transkripsiyonu gerçekten okuduktan sonra geri yükler. Sistem yükü altında eski pano içeriğinin yapıştırılması sorununu gidermeyi amaçlar. Pano üzerinden çalışan bir yapıştırma yöntemi gerektirir; yalnızca macOS ve Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Yazılan tuşları sonradan gönder",
+        "description": "Bir dikte kaydedilip işlenirken bastığınız tuşlar, uygulamaya metninden sonra ve yazdığınız sırayla ulaşır. DanyWhere'in kendi kısayolları, bir fare tıklaması ve pencere değiştirme hemen etki eder; değiştirmeden önce yazdıklarınız, ayrıldığınız pencereye gider.",
+        "unavailable": {
+          "needsAccessibility": "Yalnızca Erişilebilirlik ile: o olmadan DanyWhere yazdığınız tuşları görmez.",
+          "needsKeyboardLibrary": "Yalnızca “{{option}}” ile.",
+          "notYetOnThisSystem": "Bu sistemde henüz kullanılamıyor."
+        }
+      },
       "recordingBuffer": {
         "title": "Ekstra Kayıt Tamponu",
         "description": "Tuşu bıraktıktan sonra arka plandaki sesi yakalamak için kaydı sürdürme süresi (milisaniye). 0 = ekstra tampon yok."

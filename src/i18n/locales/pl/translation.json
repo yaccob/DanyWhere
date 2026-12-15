@@ -2157,6 +2157,15 @@
         "title": "Niezawodne wklejanie (Beta)",
         "description": "Przywracaj schowek dopiero po tym, jak docelowa aplikacja faktycznie odczyta transkrypcję, a nie po ustalonym opóźnieniu. Ma naprawić wklejanie starej zawartości schowka przy obciążeniu systemu. Wymaga metody wklejania przez schowek; tylko macOS i Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Przesyłaj wpisane klawisze później",
+        "description": "Klawisze naciśnięte podczas nagrywania i przetwarzania dyktowania trafiają do aplikacji po jego tekście, w kolejności, w jakiej je wpisano. Skróty DanyWhere, kliknięcie myszą i zmiana okna działają od razu; to, co wpisano przed zmianą, trafia do opuszczanego okna.",
+        "unavailable": {
+          "needsAccessibility": "Tylko z dostępnością: bez niej DanyWhere nie widzi wpisywanych klawiszy.",
+          "needsKeyboardLibrary": "Tylko z opcją „{{option}}”.",
+          "notYetOnThisSystem": "Jeszcze niedostępne w tym systemie."
+        }
+      },
       "recordingBuffer": {
         "title": "Dodatkowy bufor nagrywania",
         "description": "Dodatkowy czas (w milisekundach) na kontynuowanie nagrywania po zwolnieniu klawisza, aby przechwycić końcowy dźwięk. 0 = brak dodatkowego bufora."

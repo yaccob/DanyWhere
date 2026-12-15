@@ -7,6 +7,7 @@ import { KeyboardImplementationSelector } from "../debug/KeyboardImplementationS
 import { DictationKeyInserts } from "../DictationKeyInserts";
 import { DictationServiceWhenIdleSetting } from "../DictationServiceWhenIdle";
 import { InputMethodSettings } from "./InputMethodSettings";
+import { ForwardTypedKeys } from "./ForwardTypedKeys";
 
 /** DanyWhere: Application settings › Accessibility (P11): how shortcuts are
  * read, and, in the mode without Accessibility (chosen in onboarding), what
@@ -25,6 +26,8 @@ export const AccessibilitySettings: React.FC = () => {
           descriptionMode="tooltip"
           grouped={true}
         />
+        {/* DanyWhere: keys typed during a dictation follow its text. */}
+        <ForwardTypedKeys grouped={true} />
         {/* DanyWhere: the dictation shortcut's second press inserts too. */}
         {runsWithoutAccessibility && (
           <DictationKeyInserts descriptionMode="tooltip" grouped={true} />

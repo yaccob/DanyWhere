@@ -596,6 +596,8 @@ pub fn run(cli_args: CliArgs) {
             commands::text_output::change_dictation_service_when_idle_setting,
             commands::text_output::change_paste_delay_after_ms_setting,
             commands::text_output::change_reliable_paste_setting,
+            commands::text_output::change_forward_typed_keys_setting,
+            commands::text_output::get_forward_typed_keys_availability,
             commands::text_output::change_paste_method_setting,
             commands::text_output::get_available_typing_tools,
             commands::text_output::change_typing_tool_setting,
