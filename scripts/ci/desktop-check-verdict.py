@@ -52,7 +52,8 @@ DIFFERENT_PICTURES = 3
 # The share of the sentence's words History may have wrong.
 WORD_ERROR_LIMIT = 0.25
 
-LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})\](.*)$")
+# The app names the milliseconds since 2026-12-12; a release from before names the second alone.
+LOG_LINE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]\[(\d{2}:\d{2}:\d{2})(?:\.\d{1,6})?\](.*)$")
 EVENT_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))? (.+)$")
 SHOT_NAME = re.compile(r"^shot-(\d+)_(\d+)ms\.ppm$")
 
@@ -169,7 +170,7 @@ def check_live_preview(log, events):
     if backend is None:
         problems.append("the log has no line that the live stream started")
 
-    # The log's times have no fraction: a line counts as before the audio's end only when its whole second is.
+    # The log's times are read to the second: a line counts as before the audio's end only when its whole second is.
     early = None
     for when, text in log:
         progress = re.search(r"Live preview perf: .*?(\d+) updates emitted", text)
