@@ -22,10 +22,17 @@
 //! piece. A file of which some pieces can't be read keeps the others in
 //! their order ([`Opened::Partly`]); one of which nothing can be read is
 //! set aside ([`Opened::SetAside`]); one that can't be read at all, or set
-//! aside, blocks every change ([`Opened::Blocked`]) and stays untouched.
+//! aside, blocks every change ([`Opened::Blocked`]) and stays untouched. A
+//! file set aside stays until "Remove All", and every start finds it again
+//! ([`ContextCollection::unreadable`]).
 //!
 //! The texts are often other people's: no `Debug` output, error or reason
 //! of this module holds a text or a window title, only their lengths.
+//!
+//! The settings list the pieces and remove them through [`listing`],
+//! which tells the window of each change; their "Remove All" is
+//! [`ContextCollection::clear`], which also removes the files set aside
+//! and a file that couldn't be opened, so that no text stays behind.
 //!
 //! A dictation takes its pieces through the port [`CollectedPieces`] when
 //! its recording ends (`dictation_snapshot::build`); a collection that
@@ -218,6 +225,40 @@ pub trait CollectionFile: Send + Sync {
     fn remove(&self) -> Result<(), String>;
     /// Moves the file to a name of its own beside it and says where.
     fn set_aside(&self) -> Result<String, String>;
+    /// Removes every file set aside beside it, of this run and of earlier
+    /// ones, and says how many went; none counts as done.
+    fn remove_set_aside(&self) -> Result<usize, String>;
+    /// How many files set aside lie beside it, of this run and of earlier
+    /// ones: what [`Self::remove_set_aside`] would remove.
+    fn count_set_aside(&self) -> Result<usize, String>;
+}
+
+/// Why the collection's file couldn't be used, for the settings to say: a
+/// file was set aside, at this start ([`Opened::SetAside`]) or an earlier
+/// one, and is still there, or it blocks every change ([`Opened::Blocked`]).
+/// [`ContextCollection::clear`] ends either.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Unreadable {
+    SetAside,
+    Blocked,
+}
+
+/// What [`ContextCollection::clear`] did.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cleared {
+    /// The pieces that went, oldest first.
+    pub pieces: Vec<PieceSummary>,
+    /// The other files that went: those set aside, and a file that
+    /// couldn't be opened.
+    pub files: usize,
+}
+
+impl Cleared {
+    /// Whether anything changed.
+    pub fn changed(&self) -> bool {
+        !self.pieces.is_empty() || self.files > 0
+    }
 }
 
 struct State {
@@ -226,6 +267,9 @@ struct State {
     other: Map<String, Value>,
     /// Why nothing is written in this run.
     blocked: Option<String>,
+    /// A file was set aside, at the start of this run or by an earlier
+    /// one, and is still there.
+    set_aside: bool,
 }
 
 /// The collection of one app, with its file.
@@ -241,6 +285,7 @@ impl ContextCollection {
             pieces: Vec::new(),
             other: new_file_fields(),
             blocked: None,
+            set_aside: false,
         };
         let opened = match file.read() {
             Err(reason) => {
@@ -264,7 +309,10 @@ impl ContextCollection {
                     }
                 }
                 Err(reason) => match file.set_aside() {
-                    Ok(place) => Opened::SetAside { place, reason },
+                    Ok(place) => {
+                        state.set_aside = true;
+                        Opened::SetAside { place, reason }
+                    }
                     Err(error) => {
                         let reason = format!("{reason}, and it can't be set aside: {error}");
                         state.blocked = Some(reason.clone());
@@ -273,6 +321,12 @@ impl ContextCollection {
                 },
             },
         };
+        // A file an earlier run set aside is still there: the settings
+        // say so until it is removed. One that can't be counted says
+        // nothing, as before there were any.
+        if !state.set_aside && file.count_set_aside().is_ok_and(|count| count > 0) {
+            state.set_aside = true;
+        }
         (
             Self {
                 file,
@@ -347,6 +401,58 @@ impl ContextCollection {
             removed: removed.iter().map(CollectedPiece::summary).collect(),
             left: Tally::default(),
         })
+    }
+
+    /// Removes everything the person collected: every piece with the
+    /// file, every file set aside beside it (of this run or an earlier
+    /// one), and a file that couldn't be opened ([`Opened::Blocked`]),
+    /// which ends the block. What the settings' "Remove All" does;
+    /// [`Self::remove_all`] removes the pieces only.
+    ///
+    /// The files go first, the pieces last: when a file can't go, the
+    /// pieces are as they were.
+    pub fn clear(&self) -> Result<Cleared, CollectionError> {
+        let mut state = self.lock();
+        let mut files = 0;
+        if state.blocked.is_some() {
+            self.file.remove().map_err(CollectionError::NotWritten)?;
+            state.blocked = None;
+            state.other = new_file_fields();
+            files += 1;
+        }
+        files += self
+            .file
+            .remove_set_aside()
+            .map_err(CollectionError::NotWritten)?;
+        state.set_aside = false;
+        if state.pieces.is_empty() {
+            return Ok(Cleared {
+                pieces: Vec::new(),
+                files,
+            });
+        }
+        let removed = std::mem::take(&mut state.pieces);
+        if let Err(error) = self.store(&state) {
+            state.pieces = removed;
+            return Err(error);
+        }
+        Ok(Cleared {
+            pieces: removed.iter().map(CollectedPiece::summary).collect(),
+            files,
+        })
+    }
+
+    /// Why the file couldn't be used: it blocks every change, or a file was
+    /// set aside, in this run or an earlier one; until [`Self::clear`].
+    pub fn unreadable(&self) -> Option<Unreadable> {
+        let state = self.lock();
+        if state.blocked.is_some() {
+            Some(Unreadable::Blocked)
+        } else if state.set_aside {
+            Some(Unreadable::SetAside)
+        } else {
+            None
+        }
     }
 
     /// Every piece, oldest first.
@@ -543,6 +649,8 @@ fn encode(
     serde_json::to_vec_pretty(&File { other, pieces })
         .map_err(|_| CollectionError::NotWritten("the pieces can't be encoded".to_string()))
 }
+
+pub mod listing;
 
 #[cfg(test)]
 mod tests;

@@ -117,7 +117,8 @@ interface EndKeysEditorProps {
  * DanyWhere: the list of end shortcuts (end_keys.rs, qa 2026-11-22_2134),
  * of hold or of instruction shortcuts (qa 2026-11-26_1810), each with its
  * name, its own key combination, its "Append" field, and whether it sends
- * context, which counts only when the dictation is post-processed. An end
+ * context and the Collected Context ("Send Collected Context"), each of
+ * which counts only when the dictation is post-processed. An end
  * or hold shortcut has the box "Post-process" (sidecar qa 2026-12-06_0545,
  * question 1 (a)), which counts while the mode of the level being edited
  * is "On Request"; with "Never" or "Always" it is greyed out and says why.
@@ -634,6 +635,24 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
             }
           />
           {t("settings.endKeys.sendContext")}
+        </label>
+        {/* DanyWhere: whether the Collected Context goes along, beside
+            Send Context and shown, greyed out and saved as it is; it too
+            counts only when the dictation is post-processed. */}
+        <label
+          className="flex items-center gap-2 cursor-pointer"
+          title={t("settings.endKeys.sendCollectedContextHint")}
+        >
+          <input
+            type="checkbox"
+            className="accent-logo-primary"
+            checked={entry.send_collected_context}
+            disabled={disabled}
+            onChange={(event) =>
+              void onChange({ send_collected_context: event.target.checked })
+            }
+          />
+          {t("settings.endKeys.sendCollectedContext")}
         </label>
       </div>
       {box?.hint && <p className="text-xs text-ink-3">{t(box.hint)}</p>}

@@ -6,40 +6,44 @@ use serde_json::json;
 
 /// Words that stand in every text and window title of these tests, and
 /// that no Debug output, error or reason may hold.
-const MARKERS: [&str; 3] = ["quokkamarker", "pangolinmarker", "axolotlmarker"];
+pub(super) const MARKERS: [&str; 3] = ["quokkamarker", "pangolinmarker", "axolotlmarker"];
 
-const AT: i64 = 1_797_000_000_000;
+pub(super) const AT: i64 = 1_797_000_000_000;
 
 /// What the fake file holds and how it behaves.
 #[derive(Default)]
-struct FakeState {
-    bytes: Option<Vec<u8>>,
+pub(super) struct FakeState {
+    pub(super) bytes: Option<Vec<u8>>,
     /// The reason a read fails with, if it does.
-    read_fails: Option<String>,
-    write_fails: bool,
-    set_aside_fails: bool,
-    /// What was set aside, in order.
-    set_aside: Vec<Vec<u8>>,
-    writes: usize,
-    removes: usize,
+    pub(super) read_fails: Option<String>,
+    pub(super) write_fails: bool,
+    pub(super) set_aside_fails: bool,
+    /// What was set aside, in order, and is still there.
+    pub(super) set_aside: Vec<Vec<u8>>,
+    pub(super) writes: usize,
+    pub(super) removes: usize,
+    /// Removing what was set aside fails.
+    pub(super) aside_stays: bool,
+    /// Counting what was set aside fails.
+    pub(super) aside_uncountable: bool,
 }
 
 /// The file as a port, shared with the test that looks at it.
 #[derive(Clone, Default)]
-struct FakeFile(Arc<Mutex<FakeState>>);
+pub(super) struct FakeFile(Arc<Mutex<FakeState>>);
 
 impl FakeFile {
-    fn holding(bytes: &[u8]) -> Self {
+    pub(super) fn holding(bytes: &[u8]) -> Self {
         let file = Self::default();
         file.state().bytes = Some(bytes.to_vec());
         file
     }
 
-    fn state(&self) -> std::sync::MutexGuard<'_, FakeState> {
+    pub(super) fn state(&self) -> std::sync::MutexGuard<'_, FakeState> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn bytes(&self) -> Option<Vec<u8>> {
+    pub(super) fn bytes(&self) -> Option<Vec<u8>> {
         self.state().bytes.clone()
     }
 
@@ -48,7 +52,7 @@ impl FakeFile {
             .map(|bytes| serde_json::from_slice(&bytes).expect("the file is JSON"))
     }
 
-    fn load(&self) -> (ContextCollection, Opened) {
+    pub(super) fn load(&self) -> (ContextCollection, Opened) {
         ContextCollection::load(Box::new(self.clone()))
     }
 }
@@ -91,9 +95,25 @@ impl CollectionFile for FakeFile {
         state.set_aside.push(bytes);
         Ok("/data/collected_context.unreadable-20261215-101500.json".to_string())
     }
+
+    fn remove_set_aside(&self) -> Result<usize, String> {
+        let mut state = self.state();
+        if state.aside_stays {
+            return Err("the folder is read-only".to_string());
+        }
+        Ok(std::mem::take(&mut state.set_aside).len())
+    }
+
+    fn count_set_aside(&self) -> Result<usize, String> {
+        let state = self.state();
+        if state.aside_uncountable {
+            return Err("the folder can't be listed".to_string());
+        }
+        Ok(state.set_aside.len())
+    }
 }
 
-fn piece(text: &str, app: &str, title: &str) -> NewPiece {
+pub(super) fn piece(text: &str, app: &str, title: &str) -> NewPiece {
     NewPiece {
         text: text.to_string(),
         app_name: Some(app.to_string()),
@@ -114,7 +134,7 @@ fn stored(collection: &ContextCollection) -> Value {
 }
 
 /// Fails when `text` holds one of the markers.
-fn assert_no_marker(what: &str, text: &str) {
+pub(super) fn assert_no_marker(what: &str, text: &str) {
     for marker in MARKERS {
         assert!(!text.contains(marker), "{what} holds {marker}: {text}");
     }
@@ -797,4 +817,183 @@ fn changes_from_many_threads_run_one_after_the_other() {
     ids.sort();
     ids.dedup();
     assert_eq!(ids.len(), 320);
+}
+
+// ---- clear: what the settings' "Remove All" removes ------------------------
+
+#[test]
+fn clearing_removes_every_piece_with_the_file() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    let ids = ids_of(&add_three(&collection));
+    assert_eq!(collection.unreadable(), None);
+    let cleared = collection.clear().unwrap();
+    assert_eq!(
+        cleared,
+        Cleared {
+            pieces: vec![
+                PieceSummary {
+                    id: ids[0].clone(),
+                    app_name: Some("Mail".to_string()),
+                    chars: 41,
+                },
+                PieceSummary {
+                    id: ids[1].clone(),
+                    app_name: Some("Chat".to_string()),
+                    chars: 35,
+                },
+                PieceSummary {
+                    id: ids[2].clone(),
+                    app_name: Some("Notes".to_string()),
+                    chars: 12,
+                },
+            ],
+            files: 0,
+        }
+    );
+    assert!(cleared.changed());
+    assert_eq!(collection.pieces(), Vec::new());
+    assert_eq!(file.bytes(), None);
+    assert_eq!(file.state().removes, 1);
+}
+
+#[test]
+fn clearing_nothing_changes_nothing() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    let cleared = collection.clear().unwrap();
+    assert_eq!(cleared, Cleared::default());
+    assert!(!cleared.changed());
+    let state = file.state();
+    assert_eq!(state.writes + state.removes, 0);
+}
+
+#[test]
+fn clearing_after_a_file_was_set_aside_removes_it_too() {
+    let file = FakeFile::holding(b"quokkamarker, not JSON");
+    let (collection, opened) = file.load();
+    assert!(matches!(opened, Opened::SetAside { .. }), "{opened:?}");
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+    collection
+        .add(piece("axolotlmarker", "Mail", "Inbox"), AT)
+        .unwrap();
+    let cleared = collection.clear().unwrap();
+    assert_eq!(cleared.pieces.len(), 1);
+    assert_eq!(cleared.files, 1);
+    assert_eq!(collection.unreadable(), None);
+    assert!(file.state().set_aside.is_empty(), "the file set aside went");
+    assert_eq!(file.bytes(), None);
+    // Without pieces it is a change all the same.
+    let file = FakeFile::holding(b"quokkamarker, not JSON");
+    let (collection, _) = file.load();
+    let cleared = collection.clear().unwrap();
+    assert_eq!(
+        cleared,
+        Cleared {
+            pieces: Vec::new(),
+            files: 1
+        }
+    );
+    assert!(cleared.changed());
+    assert_eq!(collection.unreadable(), None);
+}
+
+#[test]
+fn clearing_a_file_that_couldnt_be_opened_removes_it_and_ends_the_block() {
+    let bytes = serde_json::to_vec(&file_with(&[json!({
+        "id": "a1", "text": "quokkamarker", "taken_at_ms": AT
+    })]))
+    .unwrap();
+    let file = FakeFile::holding(&bytes);
+    file.state().read_fails = Some("permission denied".to_string());
+    let (collection, _) = file.load();
+    assert_eq!(collection.unreadable(), Some(Unreadable::Blocked));
+    let cleared = collection.clear().unwrap();
+    assert_eq!(
+        cleared,
+        Cleared {
+            pieces: Vec::new(),
+            files: 1
+        }
+    );
+    assert_eq!(file.bytes(), None, "the file that couldn't be opened went");
+    assert_eq!(collection.unreadable(), None);
+    // The collection takes pieces again, into a new file.
+    collection
+        .add(piece("axolotlmarker", "Mail", "Inbox"), AT)
+        .unwrap();
+    assert_eq!(file.json().unwrap()["version"], json!(FILE_VERSION));
+    assert_eq!(file.json().unwrap()["pieces"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn clearing_that_cant_remove_a_file_says_why_and_keeps_the_rest() {
+    // The blocked file can't go: it stays, and so does the block.
+    let file = FakeFile::holding(b"quokkamarker");
+    file.state().read_fails = Some("permission denied".to_string());
+    let (collection, _) = file.load();
+    file.state().write_fails = true;
+    let error = collection.clear().unwrap_err();
+    assert!(matches!(error, CollectionError::NotWritten(_)), "{error:?}");
+    assert_no_marker("the error", &error.to_string());
+    assert_eq!(file.bytes(), Some(b"quokkamarker".to_vec()));
+    assert_eq!(collection.unreadable(), Some(Unreadable::Blocked));
+    // The file set aside can't go: the pieces stay as they were.
+    let file = FakeFile::holding(b"quokkamarker, not JSON");
+    let (collection, _) = file.load();
+    collection
+        .add(piece("axolotlmarker", "Mail", "pangolinmarker"), AT)
+        .unwrap();
+    file.state().aside_stays = true;
+    let error = collection.clear().unwrap_err();
+    assert_no_marker("the error", &error.to_string());
+    assert_eq!(collection.pieces().len(), 1);
+    assert_eq!(file.json().unwrap()["pieces"].as_array().unwrap().len(), 1);
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+}
+
+#[test]
+fn a_file_an_earlier_run_set_aside_shows_after_the_next_start_until_cleared() {
+    // An earlier run set a file aside; this run starts without a file.
+    let file = FakeFile::default();
+    file.state()
+        .set_aside
+        .push(b"quokkamarker, not JSON".to_vec());
+    let (collection, opened) = file.load();
+    assert_eq!(opened, Opened::Fresh);
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+
+    let cleared = collection.clear().unwrap();
+    assert_eq!(
+        cleared,
+        Cleared {
+            pieces: Vec::new(),
+            files: 1
+        }
+    );
+    assert!(file.state().set_aside.is_empty());
+    assert_eq!(collection.unreadable(), None);
+}
+
+#[test]
+fn a_file_an_earlier_run_set_aside_shows_beside_pieces_read_whole() {
+    let bytes = serde_json::to_vec(&file_with(&[json!({
+        "id": "a1", "text": "axolotlmarker", "taken_at_ms": AT
+    })]))
+    .unwrap();
+    let file = FakeFile::holding(&bytes);
+    file.state().set_aside.push(b"quokkamarker".to_vec());
+    let (collection, opened) = file.load();
+    assert_eq!(opened, Opened::Read { pieces: 1 });
+    assert_eq!(collection.unreadable(), Some(Unreadable::SetAside));
+}
+
+#[test]
+fn files_set_aside_that_cant_be_counted_show_nothing() {
+    let file = FakeFile::default();
+    file.state().set_aside.push(b"quokkamarker".to_vec());
+    file.state().aside_uncountable = true;
+    let (collection, opened) = file.load();
+    assert_eq!(opened, Opened::Fresh);
+    assert_eq!(collection.unreadable(), None);
 }

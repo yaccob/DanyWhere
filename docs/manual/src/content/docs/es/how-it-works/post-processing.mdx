@@ -121,6 +121,22 @@ El texto que tienes seleccionado al empezar una grabación va como contexto cuan
 
 El historial guarda la selección con la entrada ([Historial](../history/)). La selección va adonde va el dictado: por la vía gratuita, a un modelo gratuito que puede guardarla.
 
+## Contexto recopilado
+
+A veces lo que un dictado necesita saber está en varios sitios: un párrafo de una especificación, una línea de un chat, un pasaje de un correo. Recopílalos primero y dicta después. Selecciona un texto en cualquier app y pulsa el atajo **Añadir texto seleccionado**: pasa a ser un texto más en **Contexto recopilado**. Todo dictado posprocesado cuyo atajo tenga marcado **Enviar contexto recopilado**, como lo tiene de fábrica cada atajo de fin, de mantener y de instrucción, envía todos los textos, hasta que los quites.
+
+| Atajo | En un Mac | En Windows y Linux |
+|---|---|---|
+| **Añadir texto seleccionado** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Mayús+C</kbd> |
+| **Quitar el texto más reciente** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Mayús+Retroceso</kbd> |
+| **Quitar todos los textos** | ninguna de fábrica | ninguna de fábrica |
+
+Los encontrarás en **Configuración básica › General › Otros atajos**, donde puedes cambiarlos. Funcionan en cualquier momento, también durante un dictado, y nunca empiezan ni terminan uno; un dictado envía los textos que hay cuando termina su grabación. Tras cada pulsación, el overlay dice brevemente qué ha pasado: la app de la que venía el texto, su longitud y cuántos textos hay, o por qué no se añadió nada, por ejemplo con un campo de contraseña o una app de **Apps excluidas**. El texto en sí no se muestra nunca. Mientras haya textos recopilados, la bandeja muestra su número junto a su icono en un Mac y en los escritorios de Linux que lo muestran, y en su información emergente en Windows; su menú tiene una línea con los textos y caracteres, y **Quitar el más reciente** y **Quitar todo**. **Configuración básica › Post proceso › Contexto recopilado** lista cada texto completo, y puedes quitar uno o todos.
+
+Por ejemplo: estás respondiendo una pregunta sobre un contrato. Selecciona la cláusula en el PDF y pulsa <kbd>⌃⇧C</kbd>, selecciona la pregunta del cliente en Mail y pulsa <kbd>⌃⇧C</kbd> otra vez: el overlay dice **Añadido desde Mail: 312 caracteres · 2 textos**. Haz clic en la respuesta, dicta «Sí, el plazo de preaviso es de tres meses, véase la cláusula cuatro», y el modelo escribe la respuesta conociendo ambos textos. Después quita los textos, para que el siguiente dictado no los envíe.
+
+Añadir lee la selección igual que se lee el texto seleccionado como contexto, así que por ahora funciona solo en un Mac; en Windows y Linux el overlay dice que todavía no está disponible. Los textos van adonde va el dictado, y un dictado que no se posprocesa no envía ninguno. Antes, **Copiar la última transcripción** tenía <kbd>⌃⇧C</kbd>: ahora se llama **Terminar sin insertar** y no tiene combinación de fábrica; una que hayas puesto tú se mantiene.
+
 ## Siguiente
 
 Con el posprocesamiento configurado, un atajo de instrucción te deja decirle al modelo qué hacer con un solo dictado, como traducirlo. [La instrucción hablada](../spoken-instruction/) muestra cómo.

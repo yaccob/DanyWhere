@@ -21,6 +21,10 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 use danywhere_core::app_paths::AppPaths;
+use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::context_collection::ContextCollection;
+use danywhere_core::context_keys::tray::{tray_count, TrayCount};
+use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
@@ -74,6 +78,10 @@ struct MenuInputs {
     /// model is transcribed (`danywhere_core::dictation_place`), while there
     /// is something to say.
     place: Option<DictationPlace>,
+    /// DanyWhere: the collected context's number beside the icon or in the
+    /// tooltip, its menu line and whether it can be removed
+    /// (`danywhere_core::context_keys::tray`).
+    collected: TrayCount,
 }
 
 /// The text of the line that says where a dictation is transcribed, in
@@ -522,6 +530,15 @@ fn compute_desired(
     } else {
         place.clone()
     };
+    // DanyWhere: read at every look, so the number is right from the
+    // tray's first look after a start on.
+    let collected = tray_count(
+        app.try_state::<Arc<ContextCollection>>()
+            .map(|collection| collection.tally())
+            .unwrap_or_default(),
+        KeyPlatform::current(),
+        &get_tray_translations(Some(settings.app_language.clone())),
+    );
     let desired = TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
         menu: MenuInputs {
@@ -538,6 +555,7 @@ fn compute_desired(
             word_lists,
             profiles,
             place: place_line,
+            collected,
         },
     };
     (desired, place)
@@ -869,6 +887,13 @@ fn apply_on_main(app: &AppHandle) {
                     if let Err(err) = tray.set_tooltip(Some(tooltip)) {
                         error!("Failed to set tray tooltip: {err}");
                     }
+                    // DanyWhere: the collected context's number beside the
+                    // icon, where the system shows text there (macOS, and
+                    // Linux's indicator label); Windows has it in the
+                    // tooltip. Best-effort, like the tooltip.
+                    if let Err(err) = tray.set_title(desired.menu.collected.title.as_deref()) {
+                        error!("Failed to set tray title: {err}");
+                    }
                 }
                 Err(err) => error!("Failed to set tray menu: {err}"),
             },
@@ -985,6 +1010,30 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     )?;
     let quit_i = MenuItem::with_id(app, "quit", &strings.quit, true, quit_accelerator)?;
     let separator = || PredefinedMenuItem::separator(app);
+    // DanyWhere: the collected context: its number of pieces and
+    // characters, which opens the settings, and its two removals, greyed
+    // out while it is empty.
+    let collected_line_i = MenuItem::with_id(
+        app,
+        "collected_context",
+        &inputs.collected.line,
+        true,
+        None::<&str>,
+    )?;
+    let remove_newest_i = MenuItem::with_id(
+        app,
+        "remove_newest_collected",
+        &strings.remove_newest_piece,
+        inputs.collected.can_remove,
+        None::<&str>,
+    )?;
+    let remove_all_i = MenuItem::with_id(
+        app,
+        "remove_all_collected",
+        &strings.remove_all_pieces,
+        inputs.collected.can_remove,
+        None::<&str>,
+    )?;
 
     let menu = if inputs.busy {
         let cancel_i = MenuItem::with_id(app, "cancel", &strings.cancel, true, None::<&str>)?;
@@ -996,6 +1045,10 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &cancel_i,
                 &separator()?,
                 &copy_last_transcript_i,
+                &separator()?,
+                &collected_line_i,
+                &remove_newest_i,
+                &remove_all_i,
                 &separator()?,
                 &settings_i,
                 &check_updates_i,
@@ -1036,6 +1089,10 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &separator()?,
                 &copy_last_transcript_i,
                 &separator()?,
+                &collected_line_i,
+                &remove_newest_i,
+                &remove_all_i,
+                &separator()?,
                 &model_submenu,
                 &unload_model_i,
                 &separator()?,
@@ -1045,12 +1102,13 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &quit_i,
             ],
         )?;
-        // Right below the model submenu: version, separator, copy, separator, model.
-        let mut position = 5;
+        // Right below the model submenu: version, separator, copy,
+        // separator, the collected context's three lines, separator, model.
+        let mut position = 9;
         // DanyWhere: the profile right above the model, since it decides the
         // model, the language and the word lists.
         if let Some(profiles) = &inputs.profiles {
-            menu.insert(&profile_submenu(app, &strings, profiles)?, 4)?;
+            menu.insert(&profile_submenu(app, &strings, profiles)?, 8)?;
             position += 1;
         }
         if let Some(language) = &inputs.language {
@@ -1100,6 +1158,9 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     if position > 2 {
         menu.insert(&separator()?, position)?;
     }
+    if let Some(count) = &inputs.collected.tooltip {
+        tooltip = format!("{tooltip}\n{count}");
+    }
 
     Ok((menu, tooltip))
 }
@@ -1144,6 +1205,15 @@ pub fn recreate_tray_icon(app: &AppHandle) {
     }
 }
 
+/// DanyWhere: a removal from the tray's menu, as its shortcut does it, on
+/// the thread the shortcuts' presses run on, with the same notice.
+pub fn press_collected(app: &AppHandle, key: ContextKey) {
+    match app.try_state::<ContextKeys>() {
+        Some(keys) => keys.press(key),
+        None => warn!("Collected context: the shortcuts aren't started; {key:?} not run"),
+    }
+}
+
 pub fn copy_last_transcript(app: &AppHandle) {
     let history_manager = app.state::<Arc<HistoryManager>>();
     let entry = match history_manager.get_latest_completed_entry() {
@@ -1182,10 +1252,13 @@ mod tests {
         place_label, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired,
         WordListMenu,
     };
+    use danywhere_core::append_text::KeyPlatform;
+    use danywhere_core::context_keys::tray::{tray_count, TrayCount};
     use danywhere_core::dictation_place::DictationPlace;
     use danywhere_core::history_entry::HistoryEntry;
     use danywhere_core::model_spec::{ModelInfo, ModelSource};
     use danywhere_core::settings::{get_default_settings, AppSettings};
+    use danywhere_core::tray_i18n::get_tray_translations;
     use danywhere_core::tray_state::TrayIconState;
 
     fn codes(list: &str) -> Vec<String> {
@@ -1322,6 +1395,7 @@ mod tests {
             word_lists: None,
             profiles: None,
             place: None,
+            collected: TrayCount::default(),
         }
     }
 
@@ -1437,6 +1511,57 @@ mod tests {
             model: MODEL.to_string(),
         });
         assert_ne!(on_server, local);
+    }
+
+    // DanyWhere: the collected context's number and line are part of the
+    // menu's inputs, so the menu, its title and its tooltip follow each
+    // change; the texts read in every language, with their numbers in.
+    #[test]
+    fn the_menu_is_built_again_when_the_collected_context_changes() {
+        use danywhere_core::context_collection::Tally;
+        let count = |pieces, chars| {
+            let mut inputs = inputs(false);
+            inputs.collected = tray_count(
+                Tally { pieces, chars },
+                KeyPlatform::Macos,
+                &get_tray_translations(Some("en".to_string())),
+            );
+            inputs
+        };
+        assert_ne!(count(0, 0), count(1, 7));
+        assert_ne!(count(1, 7), count(1, 8));
+        assert_ne!(count(12, 400), count(100, 400));
+        assert_eq!(count(12, 400).collected.title.as_deref(), Some("12"));
+        assert_eq!(count(0, 0).collected.title, None);
+        let mut locales: Vec<&str> = vec!["xx"];
+        locales.extend(danywhere_core::tray_i18n::TRANSLATIONS.keys().copied());
+        for locale in locales {
+            let strings = get_tray_translations(Some(locale.to_string()));
+            for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+                for (pieces, chars) in [(0, 0), (1, 7), (12, 1234), (100, 250_000)] {
+                    let shown = tray_count(Tally { pieces, chars }, platform, &strings);
+                    let texts = [Some(shown.line.clone()), shown.tooltip.clone()];
+                    for text in texts.iter().flatten() {
+                        assert!(!text.is_empty() && !text.contains("{{"), "{locale}: {text}");
+                    }
+                    if pieces > 0 {
+                        assert!(
+                            shown.line.contains(&pieces.to_string()),
+                            "{locale}: {}",
+                            shown.line
+                        );
+                        assert!(
+                            shown.line.contains(&chars.to_string()),
+                            "{locale}: {}",
+                            shown.line
+                        );
+                    }
+                }
+            }
+            for label in [&strings.remove_newest_piece, &strings.remove_all_pieces] {
+                assert!(!label.is_empty(), "{locale}");
+            }
+        }
     }
 
     fn with_word_lists(active: Option<&str>) -> AppSettings {

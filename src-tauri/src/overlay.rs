@@ -93,7 +93,7 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "context"
+        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "context" | "collected"
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else {
@@ -981,6 +981,25 @@ pub fn show_word_list_notice(
         let _ = overlay_window.emit("overlay-word-list", serde_json::json!({ "name": name }));
     }
     show_timed_state(app_handle, "word_list", duration);
+}
+
+/// DanyWhere: what a shortcut of the collected context did
+/// (`danywhere_core::context_keys`), for `duration`, like the word list
+/// notice; the caller skips it while a dictation runs. The notice names an
+/// application and lengths, never a text or a window's title.
+pub fn show_collected_notice(
+    app_handle: &AppHandle,
+    notice: &danywhere_core::context_keys::CollectedNotice,
+    duration: std::time::Duration,
+) {
+    // Sent before the state, so the overlay has the notice when it renders.
+    let event = crate::app_events::CollectedContextNotice {
+        notice: notice.clone(),
+    };
+    if let Err(error) = tauri_specta::Event::emit(&event, app_handle) {
+        log::warn!("Failed to send the collected context's notice: {error}");
+    }
+    show_timed_state(app_handle, "collected", duration);
 }
 
 /// DanyWhere: shows a profile for `duration`, as the glyph of choosing the
