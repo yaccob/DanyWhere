@@ -334,6 +334,165 @@ fn a_piece_goes_out_as_a_wav_with_its_model_and_language_and_its_text_comes_back
     assert_eq!(wav.len(), 44 + 1600 * 2);
 }
 
+/// A link to a server that runs pieces with `answers`, with Parakeet Ultra
+/// loaded.
+fn runs_at(stub: &Stub, answers: Vec<Answer>) -> (SharplightClient, SharplightRuns) {
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    stub.answer("/v1/audio/transcriptions", answers);
+    let client = client_at(stub);
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    (client, runs)
+}
+
+/// The piece being spoken is one request from its first sample on: the
+/// server has its audio while the person still speaks, and the form it ends
+/// as holds the same samples, model and language as a piece sent whole.
+#[test]
+fn a_piece_goes_out_while_it_is_spoken_and_ends_as_the_same_form() {
+    let stub = Stub::start();
+    let (_client, runs) = runs_at(
+        &stub,
+        vec![Answer::json(
+            200,
+            r#"{"text":" Das ist ein Test.","language":"de"}"#,
+        )],
+    );
+    let pcm: Vec<f32> = (0..32_000).map(|n| (n as f32 / 32_000.0) - 0.5).collect();
+    let request = RunRequest {
+        language: Some("de".to_string()),
+        ..Default::default()
+    };
+    runs.run(&pcm, &request, LIMIT).unwrap();
+
+    let mut ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+    ahead.feed(&pcm[..16_000]);
+    until("the first second is there", || stub.arrived() >= 32_000);
+    ahead.feed(&pcm[16_000..]);
+    until("the second one is there", || stub.arrived() >= 64_000);
+    assert_eq!(
+        stub.seen_at("/v1/audio/transcriptions").len(),
+        1,
+        "the request isn't whole before the recording ends"
+    );
+    let text = ahead.finish(&request, LIMIT).unwrap();
+    assert_eq!(text.text, " Das ist ein Test.");
+    assert_eq!(text.language.as_deref(), Some("de"));
+
+    let sent = stub.seen_at("/v1/audio/transcriptions");
+    assert_eq!(sent.len(), 2);
+    let (whole, spoken) = (&sent[0], &sent[1]);
+    for header in ["authorization"] {
+        assert_eq!(spoken.headers.get(header), whole.headers.get(header));
+    }
+    for field in ["model", "language", "response_format", "prompt"] {
+        assert_eq!(spoken.field(field), whole.field(field), "{field}");
+    }
+    let (whole, spoken) = (whole.file().unwrap(), spoken.file().unwrap());
+    assert_eq!(spoken.len(), whole.len());
+    assert_eq!(spoken[44..], whole[44..], "the same samples");
+    // Only the two lengths in the WAV's head differ: the piece's isn't known
+    // when it begins, so they name the longest it can get, and whoever reads
+    // the file takes what is there.
+    assert_eq!(spoken[..4], whole[..4]);
+    assert_eq!(spoken[8..40], whole[8..40]);
+    let stated = u32::from_le_bytes([spoken[40], spoken[41], spoken[42], spoken[43]]);
+    assert_eq!(stated, 960_000);
+}
+
+/// A piece that is cut or cancelled while it is spoken never becomes a
+/// request the server could run.
+#[test]
+fn a_piece_dropped_while_it_is_spoken_is_no_request() {
+    let stub = Stub::start();
+    let (_client, runs) = runs_at(&stub, vec![Answer::json(200, r#"{"text":"nie"}"#)]);
+    let mut ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+    ahead.feed(&[0.0; 16_000]);
+    until("its audio is on its way", || stub.arrived() >= 32_000);
+    drop(ahead);
+    // The next one is, and the server saw nothing else.
+    let mut ahead = runs.begin_run(480_000).unwrap();
+    ahead.feed(&[0.0; 160]);
+    ahead.finish(&RunRequest::default(), LIMIT).unwrap();
+    let sent = stub.seen_at("/v1/audio/transcriptions");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].file().unwrap().len(), 44 + 320);
+}
+
+/// Every way it can end without a text is one the caller sends the piece
+/// whole after.
+#[test]
+fn a_piece_sent_while_spoken_says_why_it_gave_no_text() {
+    let stub = Stub::start();
+    let (client, runs) = runs_at(
+        &stub,
+        vec![
+            Answer::json(429, r#"{"error":{"message":"busy","code":"rate_limit_exceeded"}}"#),
+            Answer::json(200, r#"{"text":"zu spät"}"#).after(Duration::from_secs(2)),
+        ],
+    );
+    let begun = |runs: &SharplightRuns| {
+        let mut ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+        ahead.feed(&[0.0; 160]);
+        ahead
+    };
+    // Busy: not asked again here, the whole piece is what asks again.
+    let answer = begun(&runs).finish(&RunRequest::default(), LIMIT);
+    assert!(
+        matches!(&answer, Err(RunError::Failed(reason)) if reason.contains("429")),
+        "{answer:?}"
+    );
+    assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
+
+    let started = Instant::now();
+    let answer = begun(&runs).finish(&RunRequest::default(), Duration::from_millis(300));
+    assert!(
+        matches!(answer, Err(RunError::Unreachable { sent: true, .. })),
+        "{answer:?}"
+    );
+    assert!(started.elapsed() < Duration::from_secs(1));
+
+    let ahead = begun(&runs);
+    let cancelled = std::thread::spawn(move || ahead.finish(&RunRequest::default(), LIMIT));
+    std::thread::sleep(Duration::from_millis(200));
+    runs.cancel();
+    assert_eq!(cancelled.join().unwrap(), Err(RunError::Cancelled));
+
+    // A server that is gone.
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}/v1", free.local_addr().unwrap());
+    drop(free);
+    client.set_target(SharplightTarget::from_settings(&base, KEY));
+    let answer = begun(&runs).finish(&RunRequest::default(), REFUSED_WITHIN);
+    assert!(
+        matches!(answer, Err(RunError::Unreachable { .. })),
+        "{answer:?}"
+    );
+}
+
+/// Without a model or a server there is nothing to send a piece to, and a
+/// translation goes to an endpoint that is known only at the end.
+#[test]
+fn a_piece_goes_out_while_spoken_only_with_a_model_and_a_server() {
+    let stub = Stub::start();
+    let (client, runs) = runs_at(&stub, vec![Answer::json(200, r#"{"text":"da"}"#)]);
+    let ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+    let translate = RunRequest {
+        translate: true,
+        ..Default::default()
+    };
+    assert!(matches!(
+        ahead.finish(&translate, LIMIT),
+        Err(RunError::Failed(_))
+    ));
+    client.set_target(None);
+    assert!(runs.begin_run(480_000).is_none(), "no server");
+    client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+    runs.unload();
+    assert!(runs.begin_run(480_000).is_none(), "no model");
+}
+
 #[test]
 fn whisper_gets_the_word_lists_as_its_prompt_and_a_translation_goes_to_its_endpoint() {
     let stub = Stub::start();

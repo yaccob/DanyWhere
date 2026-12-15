@@ -1,0 +1,144 @@
+//! DanyWhere: the piece being spoken, on its way to the server before the
+//! recording ends.
+//!
+//! A recording's pieces go out as soon as their cut is certain
+//! (`chunked.rs`), but the last one is cut by the recording's end, up to
+//! 30 s of audio. What a dictation then waited for was its upload: measured
+//! 2026-12-15 (sidecar, qa/2026-12-15_0309), the server ran 28 s of audio in
+//! 0.06 s, and the app waited 0.9 s. So the piece being spoken is handed to
+//! the server's engine as it is spoken ([`RunEngine::begin_run`]), and at
+//! the end only its last moment is missing.
+//!
+//! - Only while the recording's live preview runs in the same server, which
+//!   then gets every sample at that moment anyway: nothing leaves this
+//!   computer that wouldn't without it, a dictation cancelled before its end
+//!   included.
+//! - The pieces stay what they are: a cut that becomes certain drops what is
+//!   on its way, the piece before the cut goes out whole, and the audio after
+//!   it begins anew.
+//! - Nothing depends on it: where it gives no text for whatever reason, the
+//!   same piece goes out whole, as it did before.
+//!
+//! [`RunEngine::begin_run`]: danywhere_core::recognition::RunEngine::begin_run
+
+use std::time::Duration;
+
+use log::{debug, info};
+
+use super::TranscriptionManager;
+use danywhere_core::recognition::{Engine, RunAhead, RunError, RunRequest, RunText};
+use danywhere_core::speech_server::ServerRecognition;
+
+/// How long the text of a piece that was sent while it was spoken is waited
+/// for, and how much longer per second of its audio. A line that is slow
+/// still has some of the audio to send then; one that has died is given up
+/// for a request of its own long before a run's own limit (a minute).
+const ANSWER_WITHIN: Duration = Duration::from_secs(3);
+const ANSWER_WITHIN_PER_SECOND: Duration = Duration::from_millis(300);
+
+/// What is on its way of the piece being spoken.
+pub(super) struct PieceAhead {
+    /// Whether pieces are sent while they are spoken at all.
+    wanted: bool,
+    /// The run under way, and how many samples of the piece it has.
+    open: Option<(Box<dyn RunAhead>, usize)>,
+    /// This piece goes out whole once it is cut: the engine takes none
+    /// while it is spoken, or the piece got too long to stay one.
+    whole: bool,
+}
+
+impl PieceAhead {
+    /// For a recording whose live preview a server shows (`heard`), which
+    /// gets its samples as they come.
+    pub(super) fn when(heard: bool) -> Self {
+        Self {
+            wanted: heard,
+            open: None,
+            whole: false,
+        }
+    }
+
+    /// Hands over what is new of `pending`, the audio after the last cut,
+    /// beginning a run for it when none is under way. A piece is never
+    /// longer than `longest`: more is cut at the latest when the recording
+    /// ends, so it can't go out as one.
+    pub(super) fn follow(&mut self, tm: &TranscriptionManager, pending: &[f32], longest: usize) {
+        if !self.wanted || self.whole || pending.is_empty() {
+            return;
+        }
+        if pending.len() > longest {
+            debug!("The piece being spoken got too long to stay one; its pieces go out whole");
+            self.open = None;
+            self.whole = true;
+            return;
+        }
+        if let Some((run, sent)) = &mut self.open {
+            run.feed(&pending[*sent..]);
+            *sent = pending.len();
+            return;
+        }
+        let Some(mut run) = tm.begin_run_ahead(longest) else {
+            self.whole = true;
+            return;
+        };
+        run.feed(pending);
+        self.open = Some((run, pending.len()));
+    }
+
+    /// A cut became certain: what is on its way holds audio from after it
+    /// and is dropped, and the next piece begins.
+    pub(super) fn cut(&mut self) {
+        self.open = None;
+        self.whole = false;
+    }
+
+    /// The run that has exactly `pieces`, the recording's rest: only where
+    /// that is one piece.
+    pub(super) fn take_for(&mut self, pieces: &[Vec<f32>]) -> Option<Box<dyn RunAhead>> {
+        let (run, sent) = self.open.take()?;
+        match pieces {
+            [piece] if piece.len() == sent => Some(run),
+            _ => None,
+        }
+    }
+}
+
+impl TranscriptionManager {
+    /// Begins a run for the piece being spoken, `longest` samples at most,
+    /// with the server that holds the model; `None` where this computer
+    /// holds it, or the server's engine takes audio only whole.
+    fn begin_run_ahead(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
+        if self.holding_engine() != Some(Engine::Server) {
+            return None;
+        }
+        self.host.server.as_ref()?.engine().begin_run(longest)
+    }
+
+    /// One run of `pcm` in `server`: the text of what was sent of it while it
+    /// was spoken, or else of `pcm` sent whole.
+    pub(super) fn ask_server(
+        &self,
+        server: &ServerRecognition,
+        ahead: Option<Box<dyn RunAhead>>,
+        pcm: &[f32],
+        request: &RunRequest,
+        limit: Duration,
+    ) -> Result<RunText, RunError> {
+        if let Some(ahead) = ahead {
+            let seconds = pcm.len() as f64 / 16_000.0;
+            let within = ANSWER_WITHIN + ANSWER_WITHIN_PER_SECOND.mul_f64(seconds);
+            match ahead.finish(request, limit.min(within)) {
+                Ok(text) => {
+                    info!("The server had the last {seconds:.1} s of audio while they were spoken");
+                    return Ok(text);
+                }
+                Err(RunError::Cancelled) => return Err(RunError::Cancelled),
+                Err(RunError::Failed(reason) | RunError::Unreachable { reason, .. }) => info!(
+                    "What was sent of the last {seconds:.1} s of audio while they were spoken \
+                     gave no text ({reason}); they go out whole"
+                ),
+            }
+        }
+        server.engine().run(pcm, request, limit)
+    }
+}

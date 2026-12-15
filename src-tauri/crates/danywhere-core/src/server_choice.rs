@@ -18,7 +18,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
+use crate::recognition::{
+    LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
+};
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{Rewarm, SpeechEngine, SpeechStream, StreamRequest, StreamSink};
 use crate::speech_server::{ServerDown, ServerLink, ServerRecognition};
@@ -115,6 +117,17 @@ impl RunEngine for ChosenServer {
     fn failing(&self) -> bool {
         self.chosen()
             .is_some_and(|kind| self.kinds[kind].engine.failing())
+    }
+
+    /// Only with the engine that holds the model, and only while the
+    /// settings still name its kind: a recording goes out while it is spoken
+    /// because its preview, which is the chosen kind's, gets it then anyway.
+    fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
+        let kind = (*self.loaded())?;
+        if self.chosen() != Some(kind) {
+            return None;
+        }
+        self.kinds[kind].engine.begin_run(longest)
     }
 }
 
@@ -249,6 +262,36 @@ mod tests {
         assert!(rig.chosen.load(&request(), LIMIT).is_err());
         assert!(rig.danywhere.0.loads().is_empty());
         assert!(rig.sharplight.0.loads().is_empty());
+    }
+
+    /// A run handed over while it is spoken goes to the engine that holds the
+    /// model, and only while the settings still name that kind: the live
+    /// preview, which the recording goes out for anyway, is the chosen
+    /// kind's, so any other server would get a recording it never had.
+    #[test]
+    fn audio_goes_out_while_spoken_only_to_the_kind_that_is_loaded_and_chosen() {
+        let rig = rig();
+        rig.danywhere.0.take_runs_ahead();
+        rig.sharplight.0.take_runs_ahead();
+        assert!(rig.chosen.begin_run(160).is_none(), "nothing is loaded");
+
+        rig.sharplight
+            .1
+            .connected(vec![offered("parakeet-ultra", false, true)]);
+        rig.chosen.load(&request(), LIMIT).unwrap();
+        let run = rig.chosen.begin_run(160);
+        assert!(run.is_some());
+        assert_eq!(rig.sharplight.0.ahead().len(), 1);
+        assert_eq!(rig.sharplight.0.ahead()[0].longest, 160);
+
+        // The settings name the other kind now, whose preview gets the next
+        // recording; the first in order is the one that counts.
+        rig.danywhere
+            .1
+            .connected(vec![offered("parakeet-ultra", true, true)]);
+        assert!(rig.chosen.begin_run(160).is_none());
+        assert_eq!(rig.sharplight.0.ahead().len(), 1);
+        assert!(rig.danywhere.0.ahead().is_empty());
     }
 
     #[test]

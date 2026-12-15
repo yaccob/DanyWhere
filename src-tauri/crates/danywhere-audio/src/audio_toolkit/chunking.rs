@@ -241,6 +241,17 @@ impl Chunker {
         self.len
     }
 
+    /// The longest a piece gets, in samples.
+    pub fn longest(&self) -> usize {
+        self.limits.max_samples()
+    }
+
+    /// The audio that is in no chunk yet: the piece being spoken, longer
+    /// than it ends up where a cut isn't certain yet.
+    pub fn pending(&self) -> &[f32] {
+        &self.pending
+    }
+
     /// Adds audio. Returns the chunks whose cuts this made certain, in order.
     /// A whole clip pushed at once is moved in, not copied.
     pub fn push(&mut self, pcm: impl Into<Vec<f32>>) -> Vec<Vec<f32>> {
@@ -739,6 +750,20 @@ mod tests {
         let pcm = clip(&probs_with_pauses(60.0, &[(28.0, 28.18)]));
         assert_eq!(cuts_reading(&pcm, SegmentThresholds::SILERO), vec![28.1]);
         assert_eq!(cuts_reading(&pcm, SegmentThresholds::EARSHOT), vec![40.0]);
+    }
+
+    #[test]
+    fn what_is_pending_and_the_chunks_are_the_whole_recording() {
+        let pcm = long_clip();
+        let (mut chunker, _) = chunker();
+        let mut cut = 0;
+        for piece in pcm.chunks(FRAME * 3 + 7) {
+            cut += chunker.push(piece).iter().map(Vec::len).sum::<usize>();
+            assert_eq!(chunker.pending(), &pcm[cut..chunker.samples()]);
+        }
+        assert!(cut > 0, "a chunk was cut off what is pending");
+        chunker.finish();
+        assert!(chunker.pending().is_empty());
     }
 
     #[test]

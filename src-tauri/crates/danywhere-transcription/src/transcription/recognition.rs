@@ -52,8 +52,8 @@ use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{
-    Engine, LoadRequest, Loaded, RunError, RunRequest, SharplightRecognition, Switch, Switches,
-    Unavailable, Wish,
+    Engine, LoadRequest, Loaded, RunAhead, RunError, RunRequest, SharplightRecognition, Switch,
+    Switches, Unavailable, Wish,
 };
 use danywhere_core::speech_server::ServerRecognition;
 use log::{info, warn};
@@ -619,12 +619,14 @@ impl TranscriptionManager {
     }
 
     /// A run of a transcription that began at `mark`, while a server holds
-    /// the model, in its turn.
+    /// the model, in its turn. `ahead`: what it was sent of the audio while
+    /// it was spoken.
     fn run_in_server(
         &self,
         server: &ServerRecognition,
         mark: CancelMark,
         pcm: &[f32],
+        ahead: Option<Box<dyn RunAhead>>,
         run: &RunOptions,
     ) -> ServerRun {
         let _turn = lock(&self.sharplight.turn);
@@ -647,7 +649,7 @@ impl TranscriptionManager {
         let limit = run_deadline(true, pcm.len());
         // What the server had to do with a run that gave no text: it had the
         // run and failed it, or it wasn't reached, with or without the audio.
-        let (reason, part, sent) = match server.engine().run(pcm, &request, limit) {
+        let (reason, part, sent) = match self.ask_server(server, ahead, pcm, &request, limit) {
             Ok(text) => {
                 // A cancel that came too late to stop the run still drops
                 // its text.
@@ -768,18 +770,20 @@ impl TranscriptionManager {
 
     /// One run of a transcription that began at `mark`, by the engine that
     /// holds the model. A run Sharplight fails is the worker's from then on:
-    /// it loads the model and runs the same audio.
+    /// it loads the model and runs the same audio. `ahead`: what a server
+    /// was sent of the audio while it was spoken (`ahead`).
     pub(super) fn run_piece(
         &self,
         mark: CancelMark,
         pcm: Vec<f32>,
+        ahead: Option<Box<dyn RunAhead>>,
         run: &RunOptions,
     ) -> Result<Decoded, EngineError> {
         // DanyWhere: whether a server got this audio and didn't run it.
         let mut sent = false;
         if let Some(server) = &self.host.server {
             if lock(&self.sharplight.server).is_some() {
-                match self.run_in_server(server, mark, &pcm, run) {
+                match self.run_in_server(server, mark, &pcm, ahead, run) {
                     ServerRun::Done(result) => return *result,
                     // This computer holds the model now, and runs the same
                     // audio.
@@ -1008,6 +1012,9 @@ mod tests {
     // DanyWhere: Whisper in Sharplight gets a recording of up to nine
     // minutes whole (`decode_policy::PieceLimits::SHARPLIGHT_WHISPER`).
     mod whisper_pieces;
+    // DanyWhere: the piece being spoken, sent to the server before the
+    // recording ends (`super::super::ahead`).
+    mod ahead;
 
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1021,7 +1028,7 @@ mod tests {
     use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
     use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
     use danywhere_core::recognition::{
-        Engine, LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText,
+        Engine, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
         SharplightRecognition, Unavailable,
     };
     use danywhere_core::settings::{AppSettings, VadBackend};
@@ -1449,6 +1456,10 @@ mod tests {
 
         fn failing(&self) -> bool {
             self.runs.failing()
+        }
+
+        fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
+            self.runs.begin_run(longest)
         }
     }
 

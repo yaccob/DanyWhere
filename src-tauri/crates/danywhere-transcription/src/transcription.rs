@@ -26,7 +26,7 @@ use danywhere_core::language_decision::{LanguageDecision, LanguageSource};
 use danywhere_core::live_preview::{PreviewEngine, PreviewStream};
 use danywhere_core::notice_board::NoticeBoard;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
-use danywhere_core::recognition::{Engine, SharplightRecognition};
+use danywhere_core::recognition::{Engine, RunAhead, SharplightRecognition};
 use danywhere_core::settings::{
     AppSettings, ChineseScript, ModelUnloadTimeout, SettingsFile, TranscribeAcceleratorSetting,
 };
@@ -41,6 +41,9 @@ use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
+// DanyWhere: the piece being spoken, sent to the server before the recording
+// ends.
+mod ahead;
 mod chunked;
 pub(crate) mod emulation;
 mod job;
@@ -1002,9 +1005,11 @@ impl TranscriptionManager {
         // model's load is waited for, and hears the recording straight from
         // the router, so its words wait for neither that load nor a chunk
         // this worker decodes (`preview`).
-        let previewing = self
-            .begin_preview(&settings)
-            .is_some_and(|preview| self.router.set_preview(preview));
+        let preview = self.begin_preview(&settings);
+        let in_server = preview
+            .as_ref()
+            .is_some_and(|preview| preview.through_server());
+        let previewing = preview.is_some_and(|preview| self.router.set_preview(preview));
 
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).
@@ -1017,7 +1022,7 @@ impl TranscriptionManager {
 
         let model_id = self.get_current_model().unwrap_or_default();
 
-        let mut session = self.begin_live_decode(&model_id, settings);
+        let mut session = self.begin_live_decode(&model_id, settings, previewing && in_server);
         if session.is_none() && !previewing {
             // Nothing to decode live and nothing to show: the recording is
             // transcribed in batch.
@@ -1460,9 +1465,22 @@ impl TranscriptionManager {
         run_options: &RunOptions,
         active_model: &str,
     ) -> Result<Decoded, EngineError> {
+        self.run_batch_ahead(mark, pcm, None, run_options, active_model)
+    }
+
+    /// DanyWhere: [`run_batch`](Self::run_batch) of audio a server may have
+    /// already (`ahead`).
+    fn run_batch_ahead(
+        &self,
+        mark: CancelMark,
+        pcm: Vec<f32>,
+        ahead: Option<Box<dyn RunAhead>>,
+        run_options: &RunOptions,
+        active_model: &str,
+    ) -> Result<Decoded, EngineError> {
         self.touch_activity();
         // DanyWhere: by the engine that holds the model (`recognition`).
-        self.run_piece(mark, pcm, run_options)
+        self.run_piece(mark, pcm, ahead, run_options)
             .inspect_err(|e| {
                 if !matches!(e, EngineError::Cancelled) {
                     self.forget_model_if_engine_dropped(active_model, &e.to_string());

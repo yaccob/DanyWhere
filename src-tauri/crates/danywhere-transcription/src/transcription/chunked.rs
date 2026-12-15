@@ -5,11 +5,13 @@ use std::time::Instant;
 
 use log::info;
 
+use super::ahead::PieceAhead;
 use super::{RunSetup, TranscriptionManager};
 use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
 use danywhere_audio::audio_toolkit::chunking::Chunker;
 use danywhere_audio::recorder::create_detector;
+use danywhere_core::recognition::RunAhead;
 use danywhere_core::settings::{AppSettings, VadBackend};
 
 /// How a chunked decode's runs are set up: known up front (a whole clip), or
@@ -49,6 +51,9 @@ pub(super) struct ChunkedDecode<'a> {
     setup: ChunkSetup,
     model_id: String,
     chunker: Chunker,
+    /// DanyWhere: the piece being spoken, on its way to the server already
+    /// (`ahead`).
+    ahead: PieceAhead,
     transcripts: Vec<Decoded>,
     /// The first run that failed or was cancelled; nothing more is decoded
     /// after it.
@@ -76,9 +81,26 @@ impl<'a> ChunkedDecode<'a> {
                 Box::new(move || create_detector(backend, &paths)),
                 tm.piece_limits(),
             ),
+            ahead: PieceAhead::when(false),
             transcripts: Vec::new(),
             failure: None,
         }
+    }
+
+    /// DanyWhere: sends the piece being spoken to the server that holds the
+    /// model as it is spoken, where `heard`: the server gets the recording
+    /// as it is spoken anyway, for its live preview (`ahead`).
+    pub(super) fn sent_while_spoken(mut self, heard: bool) -> Self {
+        self.ahead = PieceAhead::when(heard);
+        self
+    }
+
+    /// DanyWhere: with `chunker`'s cuts instead of the voice activity
+    /// detector's, for the tests.
+    #[cfg(test)]
+    pub(super) fn cut_by(mut self, chunker: Chunker) -> Self {
+        self.chunker = chunker;
+        self
     }
 
     /// A whole clip's chunks, decoded in order, and the setup they ran with.
@@ -122,7 +144,14 @@ impl<'a> ChunkedDecode<'a> {
             return;
         }
         let chunks = self.chunker.push(pcm);
-        self.decode(chunks);
+        if !chunks.is_empty() {
+            self.ahead.cut();
+            self.decode(chunks, None);
+        }
+        if self.failure.is_none() {
+            let longest = self.chunker.longest();
+            self.ahead.follow(self.tm, self.chunker.pending(), longest);
+        }
     }
 
     /// Decodes what is left. Every chunk's transcript in order and the setup
@@ -130,7 +159,8 @@ impl<'a> ChunkedDecode<'a> {
     pub(super) fn finish(mut self) -> Result<(Vec<Decoded>, RunSetup), EngineError> {
         if self.failure.is_none() {
             let chunks = self.chunker.finish();
-            self.decode(chunks);
+            let ahead = self.ahead.take_for(&chunks);
+            self.decode(chunks, ahead);
         }
         if let Some(failure) = self.failure {
             return Err(failure);
@@ -150,7 +180,8 @@ impl<'a> ChunkedDecode<'a> {
         Ok((self.transcripts, *setup))
     }
 
-    fn decode(&mut self, chunks: Vec<Vec<f32>>) {
+    /// DanyWhere: `ahead`: the run that has the first chunk's audio already.
+    fn decode(&mut self, chunks: Vec<Vec<f32>>, mut ahead: Option<Box<dyn RunAhead>>) {
         for chunk in chunks {
             if self.failure.is_some() {
                 return;
@@ -162,7 +193,7 @@ impl<'a> ChunkedDecode<'a> {
             let started = Instant::now();
             match self
                 .tm
-                .run_batch(self.mark, chunk, &run_options, &self.model_id)
+                .run_batch_ahead(self.mark, chunk, ahead.take(), &run_options, &self.model_id)
             {
                 Ok(transcript) => {
                     self.transcripts.push(transcript);
