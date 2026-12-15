@@ -149,6 +149,9 @@ impl Surface for FakeApp {
     fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
         self.surface.set_dictation_selection(selection);
     }
+    fn set_waiting_keys(&self, keys: u32) {
+        self.surface.set_waiting_keys(keys);
+    }
     fn update_overlay_position(&self) {
         self.surface.update_overlay_position();
     }

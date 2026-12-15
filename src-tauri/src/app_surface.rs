@@ -90,6 +90,9 @@ impl Surface for AppSide {
     fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
         overlay::set_dictation_selection(&self.0, selection);
     }
+    fn set_waiting_keys(&self, keys: u32) {
+        overlay::set_waiting_keys(&self.0, keys);
+    }
     fn update_overlay_position(&self) {
         overlay::update_overlay_position(&self.0);
     }

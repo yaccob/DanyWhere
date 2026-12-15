@@ -63,6 +63,9 @@ pub trait Surface: Send + Sync {
     fn set_dictation_context(&self, sends: bool);
     /// The selection read for the dictation in progress.
     fn set_dictation_selection(&self, selection: Option<DictationSelection>);
+    /// How many keys typed during the dictation in progress wait for its
+    /// text ("Forward typed keys", `typed_keys::Forwarding`); 0 shows none.
+    fn set_waiting_keys(&self, keys: u32);
     /// Places the overlay as the settings say.
     fn update_overlay_position(&self);
     /// Whether the overlay is switched on at all.
@@ -103,6 +106,7 @@ pub mod testing {
         DictationProfile(Option<OverlayProfile>),
         DictationContext(bool),
         DictationSelection(Option<DictationSelection>),
+        WaitingKeys(u32),
         UpdateOverlayPosition,
         OverlayEnabled(bool),
         Levels(Vec<f32>),
@@ -210,6 +214,9 @@ pub mod testing {
         }
         fn set_dictation_selection(&self, selection: Option<DictationSelection>) {
             self.push(SurfaceCall::DictationSelection(selection));
+        }
+        fn set_waiting_keys(&self, keys: u32) {
+            self.push(SurfaceCall::WaitingKeys(keys));
         }
         fn update_overlay_position(&self) {
             self.push(SurfaceCall::UpdateOverlayPosition);

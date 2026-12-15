@@ -90,6 +90,10 @@ If no text field had the focus, nothing is lost. Put the cursor where the text b
 Where the Accessibility permission is blocked, as on many company Macs, DanyWhere can't paste with <kbd>⌘V</kbd> or press keys, so **Append** sends no key press. Once you add its input source, starting from **App Settings › Accessibility › Insert Without the Clipboard**, every end inserts the text through it; an app that was already open needs a restart first, as the notice **Ready – Restart the App** says. Without the input source, tapping the start shortcut again inserts the text where macOS services work, with **Dictation Shortcut Also Inserts** on, as it is out of the box. After any other end, the text waits for **Paste Last Transcript** (<kbd>⌃⇧V</kbd>).
 :::
 
+## Keys you type meanwhile
+
+With **Forward Typed Keys**, the keys you type while a dictation records and is processed wait, and reach the app after its text, in the order you typed them. It's off at first; switch it on under **App Settings › Accessibility › Forward Typed Keys**. So far it works only on a Mac with the **Accessibility** permission. DanyWhere's own shortcuts, a mouse click and switching windows act at once all the same; what you typed before switching goes to the window you left. While keys wait, the overlay shows a small keyboard with their number, from 100 on as **99+**. A key you hold down counts less than the letters it repeats.
+
 ## History
 
 Every dictation lands in the **History** before it's inserted, so nothing is lost when pasting goes wrong: the recording, the transcription, the spoken instruction and the selected text, if there were any, and a post-processed text as a second version on top, which names the prompts, provider and model behind it. You can edit an entry or post-process it again, also **With an Instruction …**. [History](../history/) shows how.

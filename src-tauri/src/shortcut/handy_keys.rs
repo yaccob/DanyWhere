@@ -102,6 +102,8 @@ pub(crate) enum SluiceOp {
     OpenToMark(Sender<()>),
     /// Whether what was let out is still on its way.
     Draining(Sender<bool>),
+    /// How many events it holds now; `None` where it can't say.
+    Held(Sender<Option<usize>>),
 }
 
 /// State for the handy-keys shortcut manager
@@ -295,6 +297,15 @@ impl HandyKeysState {
             SluiceOp::Draining(reply) => {
                 let draining = matches!(manager.sluice_state(), Ok(SluiceState::Draining { .. }));
                 let _ = reply.send(draining);
+                Ok(())
+            }
+            SluiceOp::Held(reply) => {
+                let held = match manager.sluice_state() {
+                    Ok(SluiceState::Closed { held } | SluiceState::Draining { held }) => Some(held),
+                    Ok(SluiceState::Open) => Some(0),
+                    Err(_) => None,
+                };
+                let _ = reply.send(held);
                 Ok(())
             }
         };

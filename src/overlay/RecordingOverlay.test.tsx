@@ -304,3 +304,135 @@ describe("the Live overlay's text", () => {
     expect(paragraph()!.classList.contains("confirming")).toBe(false);
   });
 });
+
+// DanyWhere: "Forward Typed Keys" holds what is typed while a dictation runs
+// until its text is in. The pill shows a keyboard sign with how many keys
+// wait, beside the speech bubble, and nothing while none wait.
+describe("the keys that wait for the dictation's text", () => {
+  const sign = () => document.querySelector<HTMLElement>(".skeys");
+  const waiting = async (keys: number) => {
+    await act(async () => {
+      emitEvent("waitingKeysChanged", { keys });
+    });
+    await settle();
+  };
+  const card = () => document.querySelector<HTMLElement>(".scard");
+
+  test("shows nothing, and leaves no gap, while none wait", async () => {
+    await recording(false, null);
+    await waiting(0);
+    expect(sign()).toBeNull();
+    expect(document.querySelector(".sprofile")).toBeNull();
+    expect(card()!.style.width).toBe("");
+  });
+
+  test("shows the sign with the number", async () => {
+    await recording(false, null);
+    await waiting(1);
+    expect(sign()).not.toBeNull();
+    expect(sign()!.querySelector("svg")).not.toBeNull();
+    expect(sign()!.textContent).toBe("1");
+    await waiting(12);
+    expect(sign()!.textContent).toBe("12");
+  });
+
+  test("reads 99+ above 99", async () => {
+    await recording(false, null);
+    await waiting(99);
+    expect(sign()!.textContent).toBe("99");
+    await waiting(100);
+    expect(sign()!.textContent).toBe("99+");
+    await waiting(4321);
+    expect(sign()!.textContent).toBe("99+");
+  });
+
+  test("goes when the keys went out", async () => {
+    await recording(false, null);
+    await waiting(3);
+    await waiting(0);
+    expect(sign()).toBeNull();
+    expect(document.querySelector(".sprofile")).toBeNull();
+  });
+
+  test("stands after the speech bubble", async () => {
+    await recording(true, null);
+    await waiting(12);
+    const marks = document.querySelector(".sprofile")!;
+    const bubble = marks.querySelector(".sctx");
+    expect(bubble).not.toBeNull();
+    expect(bubble!.nextElementSibling).toBe(sign());
+  });
+
+  test("stands alone after the separator without the bubble", async () => {
+    await recording(false, null);
+    await waiting(12);
+    expect(document.querySelector(".sctx")).toBeNull();
+    expect(document.querySelector(".ssep")!.nextElementSibling).toBe(sign());
+  });
+
+  test("widens the pill by its room", async () => {
+    await recording(true, null);
+    const without = parseFloat(card()!.style.width);
+    await waiting(12);
+    const beside = parseFloat(card()!.style.width);
+    expect(beside).toBeGreaterThan(without);
+  });
+
+  test("stays while the dictation is transcribed and post-processed", async () => {
+    await recording(true, null);
+    await waiting(12);
+    await send("show-overlay", "transcribing");
+    expect(sign()!.textContent).toBe("12");
+    await send("show-overlay", "processing");
+    expect(sign()!.textContent).toBe("12");
+  });
+
+  test("shows in the Live look, recording and working", async () => {
+    await recording(false, null, "streaming");
+    await waiting(12);
+    expect(document.querySelector(".scard .sbase .skeys")!.textContent).toBe(
+      "12",
+    );
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "transcribing" });
+    });
+    await settle();
+    expect(sign()!.textContent).toBe("12");
+  });
+
+  test("shows while a spoken instruction is recorded", async () => {
+    await recording(true, null);
+    await waiting(12);
+    await send("overlay-dictation-instruction", {
+      textReady: false,
+      heard: null,
+    });
+    expect(document.querySelector(".sinstr .skeys")!.textContent).toBe("12");
+  });
+
+  test("never comes along into the next recording", async () => {
+    await recording(false, null);
+    await waiting(5);
+    await send("show-overlay", "recording");
+    expect(sign()).toBeNull();
+  });
+
+  test("adds no text", async () => {
+    await recording(true, null);
+    await waiting(100);
+    expect(rawTextIn()).toEqual([]);
+    expect(visibleText()).toBe("99+");
+    expect(sign()!.getAttribute("aria-label")).toBeNull();
+  });
+
+  test("keeps its order in a right-to-left language", async () => {
+    await switchTestLanguage("he");
+    await recording(true, null);
+    await waiting(12);
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expect(sign()!.textContent).toBe("12");
+    expect(document.querySelector(".sctx")!.nextElementSibling).toBe(sign());
+  });
+});

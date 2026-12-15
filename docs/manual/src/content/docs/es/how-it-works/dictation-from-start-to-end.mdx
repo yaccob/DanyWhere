@@ -90,6 +90,10 @@ Si ningún campo de texto tenía el foco, no se pierde nada. Pon el cursor donde
 Donde el permiso de Accesibilidad está bloqueado, como en muchos Mac de empresa, DanyWhere no puede pegar con <kbd>⌘V</kbd> ni pulsar teclas, así que **Añadir al final** no envía ninguna pulsación. Una vez que añades su fuente de entrada, partiendo de **Configuración de la aplicación › Accesibilidad › Insertar sin el portapapeles**, cada final inserta el texto a través de ella; una app que ya estaba abierta necesita antes un reinicio, como dice el aviso **Listo – reinicia la app**. Sin la fuente de entrada, volver a tocar el atajo de inicio inserta el texto donde funcionan los servicios de macOS, mientras **El atajo de dictado también inserta** esté activado, como viene de fábrica. Tras cualquier otro final, el texto espera a **Pegar la última transcripción** (<kbd>⌃⇧V</kbd>).
 :::
 
+## Lo que escribes mientras tanto
+
+Con **Reenviar las teclas pulsadas**, las teclas que pulsas mientras se graba y se procesa un dictado esperan y llegan a la aplicación después de su texto, en el orden en que las pulsaste. Viene desactivado; actívalo en **Configuración de la aplicación › Accesibilidad › Reenviar las teclas pulsadas**. Por ahora solo funciona en un Mac con el permiso de **Accesibilidad**. Los atajos de DanyWhere, un clic del ratón y un cambio de ventana actúan al momento igualmente; lo que escribiste antes del cambio va a la ventana que dejas. Mientras hay teclas esperando, el overlay muestra un pequeño teclado con su número, a partir de 100 como **99+**. Una tecla que mantienes pulsada cuenta menos que los caracteres que repite.
+
 ## Historial
 
 Cada dictado llega al **Historial** antes de insertarse, así que no se pierde nada si algo falla al pegar: la grabación, la transcripción, la instrucción hablada y el texto seleccionado, si los hubo, y un texto posprocesado como segunda versión encima, que nombra los prompts, el proveedor y el modelo que lo hicieron. Puedes editar una entrada o volver a posprocesarla, también **Con una instrucción…**. [Historial](../history/) muestra cómo.
