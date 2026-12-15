@@ -1,5 +1,6 @@
 // DanyWhere: opens the built windows (`bun run build`, then
-// `bun scripts/check-csp-in-browser.ts`) in headless Chromium under the
+// `bun scripts/check-csp-in-browser.ts [chromium|webkit]`, Chromium where
+// nothing is said) in a headless browser of Playwright under the
 // Content-Security-Policy of `src-tauri/tauri.conf.json`, sent as a header
 // the way Tauri sends it: with the hash of every inline script of the page
 // added to `script-src`, as Tauri does at build time for the scripts
@@ -12,15 +13,16 @@
 // screens and the recording overlay, and lists every violation the browser
 // reports. Exit code 1 when there is one.
 //
-// What it doesn't prove: Chromium is neither WebKit (macOS, WebKitGTK on
-// Linux) nor WebView2 (Windows, a Chromium of its own version); Tauri's
+// What it doesn't prove: Playwright's WebKit stands near the one of macOS
+// and WebKitGTK on Linux, its Chromium near WebView2 on Windows, but
+// neither is the one the app runs in; Tauri's
 // own injected scripts and its `ipc:` scheme don't exist here; and a page
 // the stand-in backend can't fill shows less than the app would.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Frame, type Page } from "playwright";
+import { chromium, webkit, type Frame, type Page } from "playwright";
 import { settingsWith } from "../src/test/fixtures";
 import { headerOf, securityConfig, type Policy } from "./webview-policy";
 
@@ -177,7 +179,13 @@ type Violation = { where: string; directive: string; blocked: string };
 const violations: Violation[] = [];
 const visited: string[] = [];
 
-const browser = await chromium.launch();
+const engines = { chromium, webkit };
+const engine = process.argv[2] ?? "chromium";
+if (engine !== "chromium" && engine !== "webkit") {
+  console.error(`No browser ${engine}; chromium or webkit`);
+  process.exit(2);
+}
+const browser = await engines[engine].launch();
 
 const openPage = async (
   label: string,
