@@ -687,6 +687,8 @@
       "contextShort": "Kontextus",
       "sendCollectedContext": "Gyűjtött kontextus küldése",
       "sendCollectedContextHint": "A gyűjtött kontextus szövegei is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "contextAfterInstruction": "Mindkettő csak egy utasításbillentyű után számít, amely utófeldolgozást kér.",
+      "contextOnlyWithPostProcessing": "A kontextus csak akkor megy vele, ha a diktálás utófeldolgozáson megy át. Jelöld be az Utófeldolgozást, hogy elküldje.",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások és az indításkor kijelölt szöveg kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
       "sendContextHintWithoutAccessibility": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
       "sendContextHintWithoutSelection": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",

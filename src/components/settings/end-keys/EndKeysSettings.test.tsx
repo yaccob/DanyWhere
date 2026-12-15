@@ -621,20 +621,25 @@ describe("End Shortcuts and the post-processing mode", () => {
     expect(described).toContain("Context");
   });
 
-  // Context counts only when the dictation is post-processed: an end
-  // without the box sends it after an instruction shortcut, so its mark
-  // stays; with Never nothing goes out, and the mark is greyed.
-  test("Context stays marked on an end without the box, greyed where the mode is Never", async () => {
-    for (const [mode, counts] of [
-      ["with_instruction_key", "true"],
-      ["always", "true"],
-      ["never", "false"],
+  // Context counts only when the dictation is post-processed: the mark
+  // shows only where it goes along without more (`contextReach`); an end
+  // without the box sends it only after an instruction shortcut, which its
+  // editor says, and with Never nothing goes out.
+  test("Context is marked only where it goes along without an instruction shortcut", async () => {
+    const BOXED = endKey("end_1795307822222", "ctrl+alt+m", {
+      send_context: true,
+      post_processes: true,
+    });
+    for (const [mode, plain, boxed] of [
+      ["with_instruction_key", false, true],
+      ["always", true, true],
+      ["never", false, false],
     ] as const) {
-      await renderEnds([PLAIN, WITH_CONTEXT], DEFAULTS_SCOPE, {
+      await renderEnds([PLAIN, WITH_CONTEXT, BOXED], DEFAULTS_SCOPE, {
         defaults: { post_process_mode: mode },
       });
-      const context = mark(closedRow("⌥⌃K"), "Context");
-      expect(context?.getAttribute("data-counts")).toBe(counts);
+      expect(mark(closedRow("⌥⌃K"), "Context") !== null, mode).toBe(plain);
+      expect(mark(closedRow("⌥⌃M"), "Context") !== null, mode).toBe(boxed);
       expect(mark(closedRow("⌃ Space"), "Context")).toBeNull();
       cleanup();
     }
@@ -892,7 +897,13 @@ describe("End Shortcuts as compact rows", () => {
       value: text as string,
       parts: text === "\\s" ? [{ kind: "space" as const }] : [],
     }));
-    await renderEnds([PLAIN, { ...SEND, append_text: "\\s" }, WITH_CONTEXT]);
+    // Its box makes Context go along without an instruction shortcut, so
+    // the row marks it.
+    await renderEnds([
+      PLAIN,
+      { ...SEND, append_text: "\\s" },
+      { ...WITH_CONTEXT, post_processes: true },
+    ]);
     await settle();
 
     expect(screen.queryAllByLabelText("Name").length).toBe(0);

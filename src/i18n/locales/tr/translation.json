@@ -687,6 +687,8 @@
       "contextShort": "Bağlam",
       "sendCollectedContext": "Toplanan Bağlamı Gönder",
       "sendCollectedContextHint": "Toplanan bağlamdaki metinler de gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
+      "contextAfterInstruction": "İkisi de yalnızca son işlem isteyen bir talimat kısayolundan sonra geçerlidir.",
+      "contextOnlyWithPostProcessing": "Bağlam yalnızca dikte son işlemden geçtiğinde gönderilir. Göndermek için Son işle'yi işaretleyin.",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutAccessibility": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutSelection": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",

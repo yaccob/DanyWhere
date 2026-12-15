@@ -47,7 +47,9 @@ const renderEditor = async (
       disabled={disabled}
     />,
     {
-      settings: settingsWith({ defaults: { post_process_mode: "on_request" } }),
+      settings: settingsWith({
+        defaults: { post_process_mode: "with_instruction_key" },
+      }),
       scope: DEFAULTS_SCOPE,
     },
   );

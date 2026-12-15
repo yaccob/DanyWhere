@@ -687,6 +687,8 @@
       "contextShort": "Konteks",
       "sendCollectedContext": "Kirim Konteks Terkumpul",
       "sendCollectedContextHint": "Teks dalam konteks terkumpul ikut dikirim. Ini hanya berlaku jika dikte diproses lanjut.",
+      "contextAfterInstruction": "Keduanya hanya berlaku setelah pintasan instruksi, yang meminta pascaproses.",
+      "contextOnlyWithPostProcessing": "Konteks hanya ikut dikirim jika dikte diproses lanjut. Centang Pascaproses untuk mengirimnya.",
       "sendContextHint": "Dikte sebelumnya dari jendela atau aplikasi yang sama dan teks yang dipilih saat mulai ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
       "sendContextHintWithoutAccessibility": "Dikte sebelumnya dari jendela atau aplikasi yang sama ikut dikirim sebagai konteks. Tanpa Aksesibilitas, DanyWhere membaca teks terpilih dari kolom yang dapat Anda ketik (setelah sumber input DanyWhere ditambahkan) dan dari iTerm2. Ini hanya berlaku jika dikte diproses lanjut.",
       "sendContextHintWithoutSelection": "Dikte sebelumnya dari jendela atau aplikasi yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",

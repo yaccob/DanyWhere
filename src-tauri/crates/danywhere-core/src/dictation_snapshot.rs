@@ -923,6 +923,118 @@ mod tests {
         assert_eq!(broken.reads(), 1);
     }
 
+    // ---- Where context can go along (the settings' `contextReach`) ------
+
+    /// One line of `context_reach_cases.json`, the table the settings page's
+    /// `contextReach` (`src/lib/endKeys.ts`) is tested against too.
+    #[derive(serde::Deserialize)]
+    struct ReachCase {
+        mode: crate::settings::PostProcessMode,
+        kind: String,
+        post_processes: bool,
+        instruction_shortcut: String,
+        expected: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ReachTable {
+        cases: Vec<ReachCase>,
+    }
+
+    /// The level of `case`: its mode, an end "e" and a hold shortcut "h"
+    /// with its box, the instruction shortcuts it names, each shortcut with
+    /// both kinds of context ticked.
+    fn reach_level(case: &ReachCase) -> AppSettings {
+        let entry = |id: &str, shortcut: &str| EndKey {
+            id: id.to_string(),
+            shortcut: shortcut.to_string(),
+            send_context: true,
+            send_collected_context: true,
+            post_processes: case.post_processes,
+            ..Default::default()
+        };
+        let mut settings = AppSettings {
+            post_process_mode: case.mode,
+            ..crate::end_keys::with_builtin_ends(AppSettings::default())
+        };
+        settings.end_keys = vec![entry("e", "ctrl+e")];
+        settings.hold_keys = vec![entry("h", "ctrl+h")];
+        settings.instruction_keys = match case.instruction_shortcut.as_str() {
+            "none" => Vec::new(),
+            "without_keys" => vec![entry("silent", "")],
+            "with_keys" => vec![entry("tab", "tab")],
+            other => panic!("instruction_shortcut {other}"),
+        };
+        ensure_profiles(&mut settings);
+        settings
+    }
+
+    /// Whether both kinds of context go along with the dictation `end`
+    /// gives in `stored`, in the defaults (`own` none) or in a profile of
+    /// its own with the same values; they always agree here, since both
+    /// boxes are ticked.
+    fn context_goes(stored: &AppSettings, own: bool, end: &EndChoice, case: &str) -> bool {
+        let collection = Collection::holding(two_pieces());
+        let own_profile = own.then(|| crate::app_profiles::DictationProfile {
+            id: "mail".to_string(),
+            values: ProfileValues::from_settings(stored),
+        });
+        let snapshot = build(SnapshotInputs {
+            stored,
+            own_profile,
+            end,
+            binding_id: START,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: &collection,
+        });
+        assert!(
+            ["e", "hold:h", "instruction:tab"].contains(&snapshot.end.id.as_str()),
+            "{case}: ended as {}",
+            snapshot.end.id
+        );
+        let pieces = !snapshot.pieces_to_send().is_empty();
+        assert_eq!(snapshot.with_context, pieces, "{case}");
+        pieces
+    }
+
+    #[test]
+    fn context_goes_along_as_the_settings_page_says() {
+        let table: ReachTable =
+            serde_json::from_str(include_str!("context_reach_cases.json")).expect("the table");
+        assert!(table.cases.len() > 30, "too few cases");
+        for case in &table.cases {
+            let stored = reach_level(case);
+            let direct = match case.kind.as_str() {
+                "end" => EndChoice::Key("e".to_string()),
+                "hold" => EndChoice::Held("h".to_string()),
+                "instruction" => EndChoice::Instruction("tab".to_string()),
+                other => panic!("kind {other}"),
+            };
+            let after = direct.clone().with_instruction_key();
+            let instruction_pressable = stored
+                .instruction_keys
+                .iter()
+                .any(|key| !key.shortcut.trim().is_empty());
+            for own in [false, true] {
+                let name = format!(
+                    "{:?} {} box {} instruction {} own profile {own}",
+                    case.mode, case.kind, case.post_processes, case.instruction_shortcut
+                );
+                let answer = if context_goes(&stored, own, &direct, &name) {
+                    "yes"
+                } else if instruction_pressable && context_goes(&stored, own, &after, &name) {
+                    "after_instruction"
+                } else {
+                    "never"
+                };
+                assert_eq!(answer, case.expected, "{name}");
+            }
+        }
+    }
+
     #[test]
     fn live_overlay_uses_streaming_states_only_for_streaming_models() {
         assert!(should_use_streaming_overlay(OverlayStyle::Live, true));
