@@ -908,6 +908,19 @@ async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> 
 }
 },
 /**
+ * Changes the keys the onboarding practises with ("Demo", "Try It") to
+ * `shortcut`: the first start shortcut, the hold and the end shortcut on
+ * its keys, in one change (`start_keys::practice_change`).
+ */
+async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_practice_keys_setting", { shortcut }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
