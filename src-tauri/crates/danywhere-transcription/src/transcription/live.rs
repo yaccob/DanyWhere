@@ -134,6 +134,7 @@ impl<'a> LiveSession<'a> {
                     })),
                     model_id,
                     backend,
+                    tm.piece_limits(),
                 )))
             }
         };
