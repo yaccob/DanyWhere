@@ -25,6 +25,7 @@ import type {
   ServerModel,
   ServerModelPlace,
   ServerPostProcessing,
+  ServerSignInState,
   ServerState,
   ServerStatus,
   VersionStep,
@@ -806,7 +807,6 @@ describe("the page Server in the settings window", () => {
     // What the page's other rows ask the backend for.
     mockCommand("getAvailableAccelerators", async () => ({
       transcribe: ["auto", "cpu"],
-      gpu_devices: [],
     }));
     await renderPage(
       <DebugSettings
@@ -1717,6 +1717,87 @@ describe("a Sharplight server, on the page Server", () => {
       expect(rawTextIn()).toEqual([]);
       unmount();
     }
+  });
+
+  // Finding 3 of the sidecar's
+  // qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md:
+  // signed out, the page said "The server doesn't know this access key."
+  // under "Access Key", although none was stored. The server refuses the
+  // app (401) in both cases; what the app asks with says why.
+  describe("when the server refuses the app", () => {
+    const NOT_SIGNED_IN =
+      "You aren't signed in. Sign in above, or paste an access key.";
+    const SIGN_IN_REFUSED = "The server doesn't accept your sign-in.";
+    const NOT_UNLOCKED =
+      "The server doesn't let this account in yet. Sign in once at the server's console and wait until it is unlocked; then DanyWhere goes on without signing in again.";
+    const ACCOUNT = { provider: "google", email: "tester@example.com" };
+    const OFFER = [{ id: "google", name: "Google" }];
+
+    /** The sign-in's state as the backend answers it. */
+    const signedIn = (state: Partial<ServerSignInState>) =>
+      mockCommand(
+        "getServerSignIn",
+        async (): Promise<ServerSignInState> => ({
+          providers: OFFER,
+          account: null,
+          in_progress: null,
+          key_stored: false,
+          problem: null,
+          console: null,
+          ...state,
+        }),
+      );
+
+    test("signed out and without a key, it says so, not that a key is unknown", async () => {
+      await backend(state("unknown_key"));
+      signedIn({});
+      await renderServer(CHOSEN);
+      expect(stateText()).toBe(NOT_SIGNED_IN);
+      expect(stateKind()).toBe("down");
+      expect(visibleText()).not.toContain(UNKNOWN_KEY);
+      expect(rawTextIn()).toEqual([]);
+    });
+
+    test("with a key stored, the refusal is the key's, as before", async () => {
+      await backend(state("unknown_key"));
+      signedIn({ key_stored: true });
+      await renderServer(CHOSEN);
+      expect(stateText()).toBe(UNKNOWN_KEY);
+    });
+
+    test("signed in and not unlocked yet, the sign-in's line says why, and the state line no more", async () => {
+      await backend(state("unknown_key"));
+      signedIn({ account: ACCOUNT, problem: "not_unlocked" });
+      await renderServer(CHOSEN);
+      expect(stateLine()).toBeNull();
+      expect(visibleText()).toContain(NOT_UNLOCKED);
+      expect(visibleText()).not.toContain(UNKNOWN_KEY);
+    });
+
+    test("signed in and refused for no reason the sign-in knows, it says the sign-in", async () => {
+      await backend(state("unknown_key"));
+      signedIn({ account: ACCOUNT });
+      await renderServer(CHOSEN);
+      expect(stateText()).toBe(SIGN_IN_REFUSED);
+      expect(stateKind()).toBe("down");
+    });
+
+    test("a DanyWhere server's key that it doesn't know is said as before", async () => {
+      await backend(state("unknown_key"));
+      signedIn({});
+      await renderServer(SET);
+      expect(stateText()).toBe(UNKNOWN_KEY);
+    });
+
+    test("in German", async () => {
+      await switchTestLanguage("de");
+      await backend(state("unknown_key"));
+      signedIn({});
+      await renderServer(CHOSEN);
+      expect(stateText()).toBe(
+        "Du bist nicht angemeldet. Melde dich oben an oder füge einen Zugangsschlüssel ein.",
+      );
+    });
   });
 
   test("a busy DanyWhere server is said in the same words", async () => {

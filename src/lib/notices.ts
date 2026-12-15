@@ -9,7 +9,11 @@ import {
   withPostProcessFailureReason,
 } from "./postProcessFailure";
 import { providerPages } from "./postProcessSetup/guides";
-import { serverNeededExplanation } from "./serverNeeded";
+import {
+  serverNeededAction,
+  serverNeededExplanation,
+  serverNeededTitle,
+} from "./serverNeeded";
 import { SERVER_PAGE } from "./navigation";
 import type { NoticeAction } from "./noticeActions";
 
@@ -153,15 +157,15 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   // the id of the reason, which the explanation names in words
   // (lib/serverNeeded.ts). Its button opens the page Server, as the one
   // above does.
+  // Signed out, the sign-in ended, not unlocked yet, the server not
+  // reached: a title of its own, since the overlay shows the title alone,
+  // and signed out the button says "Sign In" (lib/serverNeeded.ts).
   ServerNeededForDictation: {
     title: "errors.serverNeededForDictationTitle",
+    titleFor: serverNeededTitle,
     explanation: (t, detail) => serverNeededExplanation(t, detail),
     detailInExplanation: true,
-    action: () => ({
-      kind: "open_page",
-      label: "errors.serverDidNotTranscribeOpen",
-      location: SERVER_PAGE,
-    }),
+    action: serverNeededAction,
   },
   // DanyWhere: a chosen speech model DanyWhere no longer runs (the
   // user's 173 a); the detail is the models' names.

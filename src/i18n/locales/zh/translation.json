@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ 服务器未连接：本地听写（模型 {{model}}）",
     "serverDoesNotOfferNoFiles": "⚠ 服务器不提供 {{model}}：听写在历史记录中等待",
     "serverNotConnectedNoFiles": "⚠ 服务器未连接：听写在历史记录中等待",
+    "signedOutNoFiles": "⚠ 已退出服务器登录：听写在历史记录中等待",
+    "notUnlockedNoFiles": "⚠ 服务器尚未允许此账户：听写在历史记录中等待",
     "noServerNoFiles": "⚠ 这台电脑上没有 {{model}}：听写在历史记录中等待",
     "serverLetYouIn": "现在可以口述了。DanyWhere 的服务器已批准您。",
     "serverWillTellYou": "一旦可以口述，DanyWhere 会在这里通知。"
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "口述使用",
-          "inUse": "（使用中）"
+          "inUse": "（使用中）",
+          "notSignedIn": "尚未登录。请在上方登录，或粘贴访问密钥。",
+          "signInRefused": "服务器不接受此登录。"
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "后处理中...",
       "transcriptionFailed": "转录失败。您可以使用重试图标重新转录。",
       "notTranscribed": "尚未转录。您可以使用重试图标进行转录。",
+      "missingSignedOut": "尚未转录：您未登录服务器。请打开服务器设置并登录，然后使用重试图标重新转录。",
+      "missingNotUnlocked": "尚未转录：服务器尚未允许此账户。获准后，请使用重试图标重新转录。",
+      "missingNotConnected": "尚未转录：未连接到服务器。连接后，请使用重试图标重新转录。",
       "transcribeFile": "转录文件",
       "mediaFiles": "音频和视频",
       "fileUnsupported": "无法读取 {{name}} 中的音频。",
@@ -2150,6 +2157,15 @@
         "title": "可靠粘贴（Beta）",
         "description": "在目标应用程序真正读取转录文本之后再恢复剪贴板，而不是等待固定延迟。用于解决系统负载较高时粘贴旧剪贴板内容的问题。需要使用剪贴板类的粘贴方式；仅支持 macOS 和 Windows。"
       },
+      "forwardTypedKeys": {
+        "title": "稍后发送键入的按键",
+        "description": "在听写录音和处理期间按下的按键，会在其文本之后按你键入的顺序送达应用。DanyWhere 自己的快捷键、鼠标点击和切换窗口会立即生效；切换前键入的内容会进入你离开的窗口。",
+        "unavailable": {
+          "needsAccessibility": "仅在有辅助功能时：没有它，DanyWhere 看不到你键入的按键。",
+          "needsKeyboardLibrary": "仅在使用“{{option}}”时。",
+          "notYetOnThisSystem": "此系统暂不可用。"
+        }
+      },
       "recordingBuffer": {
         "title": "额外录音缓冲",
         "description": "放开按键后继续录音的额外时间（毫秒），以捕捉尾音。0 = 无额外缓冲。"
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "打开服务器设置",
     "serverNeededForDictationTitle": "听写需要服务器",
     "serverNeededForDictation": "此电脑没有自己的语音模型，因此这次听写现在无法转录。录音保存在 历史记录 中：服务器恢复工作后可在那里重新转录，或在 模型 中下载一个语音模型。",
+    "serverNeededForDictationSignIn": "此电脑没有自己的语音模型，因此这次听写现在无法转录。请打开服务器设置并登录；录音保留在历史记录中，之后可在那里重新转录。",
+    "serverNeededSignIn": "登录",
     "modelNoLongerSupportedTitle": "语音模型不再受支持",
     "modelNoLongerSupported": "DanyWhere 不再运行你选择的 {{models}}：部分模型系列和旧 .bin 格式的 Whisper 文件已不再受支持。请在“模型”中检查你的选择。",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "服务器不提供此语音模型。",
       "noModelForLanguages": "服务器还没有适用于所选语言的语音模型。",
       "unknown": "服务器目前无法接受这次听写。"
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "已退出服务器登录",
+      "signInExpired": "服务器登录已过期",
+      "notUnlocked": "账户尚未获准",
+      "unreachable": "无法连接服务器"
     },
     "postProcessFailure": {
       "noProvider": "未选择后处理提供商。",

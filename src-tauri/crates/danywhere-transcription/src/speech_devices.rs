@@ -15,7 +15,8 @@
 //!
 //! Which provider a load asks the helper for follows the application's
 //! setting `transcribe_accelerator` ([`helper_on_cpu`]): "CPU" asks for the
-//! CPU, everything else leaves the choice to the helper.
+//! CPU, "Auto" leaves the choice to the helper. A particular card can't be
+//! chosen (the user's 358 b), here as for the transcription worker.
 
 use danywhere_core::settings::TranscribeAcceleratorSetting;
 use serde::{Deserialize, Serialize};
@@ -115,8 +116,8 @@ pub fn report(devices: Vec<SpeechDevice>, gpu_disabled: bool) -> SpeechDevices {
 }
 
 /// Whether a load asks the helper for the CPU: with the setting "CPU", and
-/// on a host whose GPU the app doesn't use. "Auto" and a GPU leave the
-/// device to the helper.
+/// on a host whose GPU the app doesn't use. "Auto" leaves the device to the
+/// helper.
 pub fn helper_on_cpu(setting: TranscribeAcceleratorSetting, gpu_disabled: bool) -> bool {
     gpu_disabled || setting == TranscribeAcceleratorSetting::Cpu
 }
@@ -357,9 +358,8 @@ mod tests {
     fn only_the_setting_cpu_or_a_host_without_gpu_sends_a_load_to_the_cpu() {
         use TranscribeAcceleratorSetting::*;
         assert!(!helper_on_cpu(Auto, false));
-        assert!(!helper_on_cpu(Gpu, false));
         assert!(helper_on_cpu(Cpu, false));
-        for setting in [Auto, Cpu, Gpu] {
+        for setting in [Auto, Cpu] {
             assert!(helper_on_cpu(setting, true), "{setting:?}");
         }
     }

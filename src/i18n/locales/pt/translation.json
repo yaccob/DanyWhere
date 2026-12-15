@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Servidor não conectado: ditado local (modelo {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ O servidor não oferece {{model}}: os ditados aguardam no Histórico",
     "serverNotConnectedNoFiles": "⚠ Servidor não conectado: os ditados aguardam no Histórico",
+    "signedOutNoFiles": "⚠ Sessão do servidor encerrada: os ditados aguardam no Histórico",
+    "notUnlockedNoFiles": "⚠ O servidor ainda não liberou sua conta: os ditados aguardam no Histórico",
     "noServerNoFiles": "⚠ {{model}} não está neste computador: os ditados aguardam no Histórico",
     "serverLetYouIn": "Agora você pode ditar. O servidor do DanyWhere liberou você.",
     "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Ditar com",
-          "inUse": "(em uso)"
+          "inUse": "(em uso)",
+          "notSignedIn": "Você não entrou. Entre acima ou cole uma chave de acesso.",
+          "signInRefused": "O servidor não aceita seu login."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Pós-processando...",
       "transcriptionFailed": "A transcrição falhou. Você pode re-transcrever usando o ícone de tentar novamente.",
       "notTranscribed": "Não transcrito. Você pode transcrevê-lo usando o ícone de tentar novamente.",
+      "missingSignedOut": "Não transcrito: você não entrou no servidor. Abra as configurações do servidor e entre, depois transcreva de novo usando o ícone de tentar novamente.",
+      "missingNotUnlocked": "Não transcrito: o servidor ainda não liberou sua conta. Quando liberar, transcreva de novo usando o ícone de tentar novamente.",
+      "missingNotConnected": "Não transcrito: não há conexão com o servidor. Quando houver, transcreva de novo usando o ícone de tentar novamente.",
       "transcribeFile": "Transcrever arquivo",
       "mediaFiles": "Áudio e vídeo",
       "fileUnsupported": "Não foi possível ler o áudio de {{name}}.",
@@ -2150,6 +2157,15 @@
         "title": "Colagem confiável (Beta)",
         "description": "Restaura a área de transferência somente depois que o aplicativo de destino realmente lê a transcrição, em vez de após um atraso fixo. Serve para corrigir a colagem do conteúdo antigo da área de transferência quando o sistema está sobrecarregado. Requer um método de colar via área de transferência; apenas macOS e Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Reenviar teclas digitadas",
+        "description": "As teclas que você digita enquanto um ditado é gravado e processado chegam ao aplicativo depois do texto, na ordem em que as digitou. Os atalhos do DanyWhere, um clique do mouse e uma troca de janela agem na hora; o que você digitou antes da troca vai para a janela que você deixou.",
+        "unavailable": {
+          "needsAccessibility": "Só com Acessibilidade: sem ela, o DanyWhere não vê as teclas que você digita.",
+          "needsKeyboardLibrary": "Só com “{{option}}”.",
+          "notYetOnThisSystem": "Ainda não disponível neste sistema."
+        }
+      },
       "recordingBuffer": {
         "title": "Buffer de gravação extra",
         "description": "Tempo extra (em milissegundos) para continuar gravando após soltar a tecla, para capturar áudio restante. 0 = sem buffer extra."
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Abrir configurações do servidor",
     "serverNeededForDictationTitle": "Servidor necessário para ditar",
     "serverNeededForDictation": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar, ou baixe um modelo de fala em Modelos.",
+    "serverNeededForDictationSignIn": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. Abra as configurações do servidor e entre; a gravação fica no Histórico, onde você pode transcrevê-la de novo depois.",
+    "serverNeededSignIn": "Entrar",
     "modelNoLongerSupportedTitle": "Modelo de voz não é mais compatível",
     "modelNoLongerSupported": "O DanyWhere não executa mais {{models}}, que você tinha escolhido: algumas famílias de modelos e os arquivos do Whisper no antigo formato .bin não são mais compatíveis. Confira sua escolha em Modelos.",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "O servidor não oferece este modelo de fala.",
       "noModelForLanguages": "O servidor ainda não tem um modelo de fala para os seus idiomas.",
       "unknown": "O servidor não pode aceitar este ditado agora."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Sessão do servidor encerrada",
+      "signInExpired": "Login no servidor expirado",
+      "notUnlocked": "Conta não liberada",
+      "unreachable": "Servidor inacessível"
     },
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",

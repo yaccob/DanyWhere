@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Server nicht verbunden: Diktat lokal (Modell {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server bietet {{model}} nicht an: Diktate warten im Verlauf",
     "serverNotConnectedNoFiles": "⚠ Server nicht verbunden: Diktate warten im Verlauf",
+    "signedOutNoFiles": "⚠ Vom Server abgemeldet: Diktate warten im Verlauf",
+    "notUnlockedNoFiles": "⚠ Am Server noch nicht freigeschaltet: Diktate warten im Verlauf",
     "noServerNoFiles": "⚠ {{model}} ist nicht auf diesem Computer: Diktate warten im Verlauf",
     "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
     "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Diktieren mit",
-          "inUse": "(in Verwendung)"
+          "inUse": "(in Verwendung)",
+          "notSignedIn": "Du bist nicht angemeldet. Melde dich oben an oder füge einen Zugangsschlüssel ein.",
+          "signInRefused": "Der Server nimmt deine Anmeldung nicht an."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Wird nachbearbeitet...",
       "transcriptionFailed": "Transkription fehlgeschlagen. Du kannst über das Wiederholen-Symbol erneut transkribieren.",
       "notTranscribed": "Nicht transkribiert. Du kannst es über das Wiederholen-Symbol transkribieren.",
+      "missingSignedOut": "Nicht transkribiert: Du bist vom Server abgemeldet. Öffne die Server-Einstellungen und melde dich an, dann transkribiere es über das Wiederholen-Symbol neu.",
+      "missingNotUnlocked": "Nicht transkribiert: Der Server hat dein Konto noch nicht freigeschaltet. Sobald er es getan hat, transkribiere es über das Wiederholen-Symbol neu.",
+      "missingNotConnected": "Nicht transkribiert: Es besteht keine Verbindung zum Server. Sobald sie besteht, transkribiere es über das Wiederholen-Symbol neu.",
       "transcribeFile": "Datei transkribieren",
       "mediaFiles": "Audio und Video",
       "fileUnsupported": "Audio aus {{name}} konnte nicht gelesen werden.",
@@ -2150,6 +2157,15 @@
         "title": "Zuverlässiges Einfügen (Beta)",
         "description": "Die Zwischenablage erst wiederherstellen, wenn die Ziel-App die Transkription tatsächlich gelesen hat, statt nach einer festen Verzögerung. Soll verhindern, dass bei Systemlast der alte Inhalt der Zwischenablage eingefügt wird. Erfordert eine Einfügemethode über die Zwischenablage; nur macOS und Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Getipptes nachschicken",
+        "description": "Tasten, die du drückst, während ein Diktat aufgenommen und verarbeitet wird, kommen nach seinem Text in der App an, in der Reihenfolge, in der du sie getippt hast. DanyWheres eigene Tastenkombinationen, ein Mausklick und ein Fensterwechsel wirken sofort; was du vor dem Wechsel getippt hast, geht in das Fenster, das du verlässt.",
+        "unavailable": {
+          "needsAccessibility": "Nur mit Bedienungshilfen: Ohne sie sieht DanyWhere die Tasten nicht, die du tippst.",
+          "needsKeyboardLibrary": "Nur mit „{{option}}“.",
+          "notYetOnThisSystem": "Auf diesem System noch nicht verfügbar."
+        }
+      },
       "recordingBuffer": {
         "title": "Zusätzlicher Aufnahmepuffer",
         "description": "Zusätzliche Zeit (in Millisekunden), um nach dem Loslassen der Taste weiter aufzunehmen, um nachlaufendes Audio zu erfassen. 0 = kein zusätzlicher Puffer."
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Server-Einstellungen öffnen",
     "serverNeededForDictationTitle": "Server zum Diktieren nötig",
     "serverNeededForDictation": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "serverNeededForDictationSignIn": "Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
+    "serverNeededSignIn": "Anmelden",
     "modelNoLongerSupportedTitle": "Sprachmodell nicht mehr unterstützt",
     "modelNoLongerSupported": "Dein gewähltes Sprachmodell {{models}} führt DanyWhere nicht mehr aus: Manche Modellfamilien und Whisper-Dateien im alten .bin-Format werden nicht mehr unterstützt. Prüfe deine Wahl unter Modelle.",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "Der Server bietet dieses Sprachmodell nicht an.",
       "noModelForLanguages": "Der Server hat noch kein Sprachmodell für deine Sprachen.",
       "unknown": "Der Server kann dieses Diktat gerade nicht annehmen."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Vom Server abgemeldet",
+      "signInExpired": "Anmeldung am Server abgelaufen",
+      "notUnlocked": "Am Server nicht freigeschaltet",
+      "unreachable": "Server nicht erreichbar"
     },
     "postProcessFailure": {
       "noProvider": "Für die Nachbearbeitung ist kein Anbieter ausgewählt.",

@@ -12,7 +12,11 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import i18next from "i18next";
 import type { Translate } from "./displayNames";
-import { serverNeededExplanation } from "./serverNeeded";
+import {
+  serverNeededAction,
+  serverNeededExplanation,
+  serverNeededTitle,
+} from "./serverNeeded";
 
 let total = 0;
 const failures: string[] = [];
@@ -57,6 +61,15 @@ const en = tFor("en");
 
 const GENERAL =
   "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.";
+// DanyWhere: signed out, or the sign-in has ended: what helps is to sign
+// in again (finding 3 of the sidecar's
+// qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
+const SIGN_IN_GENERAL =
+  "This computer has no speech model of its own, so this dictation can't be transcribed now. Open the server settings and sign in; the recording is kept in History, where you can transcribe it again afterwards.";
+/** The reasons that a new sign-in mends. */
+const SIGNED_OUT = new Set(["not_signed_in", "sign_in_expired"]);
+const generalFor = (id: string) =>
+  SIGNED_OUT.has(id) ? SIGN_IN_GENERAL : GENERAL;
 
 /** Each reason id the backend sends, with its English sentence. */
 const REASONS: [string, string][] = [
@@ -80,7 +93,10 @@ const UNKNOWN = "The server can't take this dictation right now.";
 
 for (const [id, sentence] of REASONS) {
   check(`the reason ${id} comes first, then what to do`, () => {
-    assert.equal(serverNeededExplanation(en, id), `${sentence} ${GENERAL}`);
+    assert.equal(
+      serverNeededExplanation(en, id),
+      `${sentence} ${generalFor(id)}`,
+    );
   });
 }
 
@@ -98,8 +114,12 @@ check("no detail reads as unknown", () => {
 
 check("in German", () => {
   assert.equal(
+    serverNeededExplanation(tFor("de"), "unreachable"),
+    "Der Server ist nicht erreichbar. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+  );
+  assert.equal(
     serverNeededExplanation(tFor("de"), "not_signed_in"),
-    "Du bist beim Server nicht angemeldet. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "Du bist beim Server nicht angemeldet. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
   );
 });
 
@@ -116,9 +136,13 @@ check("every locale names each reason in its own words, never a key", () => {
   const wrong: string[] = [];
   for (const code of locales) {
     const t = tFor(code);
-    const general = t("errors.serverNeededForDictation");
     const seen = new Set<string>();
     for (const [id] of REASONS) {
+      const general = t(
+        SIGNED_OUT.has(id)
+          ? "errors.serverNeededForDictationSignIn"
+          : "errors.serverNeededForDictation",
+      );
       const text = serverNeededExplanation(t, id);
       // (The id itself may be a plain word of a sentence, as "busy" is in
       // English; an unknown id is checked above.)
@@ -133,6 +157,73 @@ check("every locale names each reason in its own words, never a key", () => {
       seen.add(text);
     }
     if (seen.size !== REASONS.length) wrong.push(`${code}: reasons repeat`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+// DanyWhere: the overlay shows a notice's title alone, so the reasons the
+// person can tell apart and act on have a title of their own: signed out,
+// the sign-in ended, not unlocked yet, the server not reached.
+const TITLES: [string, string][] = [
+  ["not_signed_in", "Signed Out of the Server"],
+  ["sign_in_expired", "Server Sign-In Expired"],
+  ["not_unlocked", "Not Unlocked on the Server"],
+  ["unreachable", "Server Unreachable"],
+];
+
+check("a reason the person can act on has a title of its own", () => {
+  for (const [id, title] of TITLES) {
+    const key = serverNeededTitle(id);
+    assert.ok(key, id);
+    assert.equal(en(key), title, id);
+  }
+});
+
+check("any other reason keeps the notice's own title", () => {
+  for (const id of [
+    "no_server",
+    "key_refused",
+    "busy",
+    "not_offered",
+    "no_model_for_languages",
+    "unknown",
+    "server_on_fire",
+  ]) {
+    assert.equal(serverNeededTitle(id), null, id);
+  }
+  assert.equal(serverNeededTitle(null), null);
+  assert.equal(serverNeededTitle(undefined), null);
+});
+
+check("signed out, the notice's button says Sign In", () => {
+  for (const id of SIGNED_OUT) {
+    const action = serverNeededAction(id);
+    assert.equal(action.kind, "open_page", id);
+    assert.equal(en(action.label), "Sign In", id);
+  }
+  for (const id of ["not_unlocked", "unreachable", "unknown", ""]) {
+    assert.equal(en(serverNeededAction(id).label), "Open Server Settings", id);
+  }
+});
+
+check("each title in every locale, in its own words", () => {
+  const wrong: string[] = [];
+  for (const code of locales) {
+    const t = tFor(code);
+    const general = t("errors.serverNeededForDictationTitle");
+    const titles = TITLES.map(([id]) => t(serverNeededTitle(id) ?? ""));
+    for (const title of titles) {
+      if (title.includes("errors.") || title === "" || title === general) {
+        wrong.push(`${code}: ${title}`);
+      }
+    }
+    if (new Set(titles).size !== titles.length) {
+      wrong.push(`${code}: titles repeat`);
+    }
+    const signIn = t("errors.serverNeededSignIn");
+    if (signIn.includes("errors.") || signIn === "") {
+      wrong.push(`${code}: ${signIn}`);
+    }
   }
   assert.deepEqual(wrong, []);
 });

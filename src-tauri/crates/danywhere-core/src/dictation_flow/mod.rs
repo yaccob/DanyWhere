@@ -893,11 +893,16 @@ async fn finish_transcribed<P: DictationPorts>(
         // settings from its snapshot, so its sounds and notices follow
         // the dictation's profile (step 1b of the backend rework).
         let paste_ports = ports.clone();
+        // DanyWhere: the keys typed meanwhile wait until this paste thread
+        // is done, whichever way it ends (`typed_keys`); a thread that
+        // can't start drops its guard at once.
+        let delivering = crate::typed_keys::Delivering::begin(ports.typed_keys());
         // Off the main thread: paste sleeps between steps, and a
         // paste into Handy's own windows needs the main thread free.
-        if let Err(e) =
-            ports.spawn_paste(Box::new(move || deliver_dictation(&paste_ports, delivery)))
-        {
+        if let Err(e) = ports.spawn_paste(Box::new(move || {
+            let _delivering = delivering;
+            deliver_dictation(&paste_ports, delivery)
+        })) {
             error!("Failed to start the paste thread: {:?}", e);
             ports.discard_selection();
             ports.overlay(Overlay::Hide);
@@ -1410,9 +1415,19 @@ fn deliver_text<P: Deliver>(
         _ => None,
     };
     let delivered = match insertion {
-        Insertion::Paste => ports
-            .paste(text, values, append_text)
-            .map(Delivered::AsBefore),
+        // DanyWhere: keys typed before the end key go between the text and
+        // what the end key appends (`typed_keys`, the user's rule 280).
+        Insertion::Paste => {
+            let typed = ports.typed_keys();
+            crate::typed_keys::paste_around_typed(
+                typed.as_deref(),
+                text,
+                append_text,
+                |text, append| ports.paste(text, values.clone(), append),
+                |append| ports.paste_append(values.clone(), append),
+            )
+            .map(Delivered::AsBefore)
+        }
         Insertion::LeaveOnClipboard => {
             log::info!("Not pasting this dictation: without Accessibility, or pasting is off.");
             ports

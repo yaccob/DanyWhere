@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Server not connected: local dictation (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
     "serverNotConnectedNoFiles": "⚠ Server not connected: dictations wait in History",
+    "signedOutNoFiles": "⚠ Signed out of the server: dictations wait in History",
+    "notUnlockedNoFiles": "⚠ Not unlocked on the server yet: dictations wait in History",
     "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
     "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dictate With",
-          "inUse": "(in use)"
+          "inUse": "(in use)",
+          "notSignedIn": "You aren't signed in. Sign in above, or paste an access key.",
+          "signInRefused": "The server doesn't accept your sign-in."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Post-processing...",
       "transcriptionFailed": "Transcription failed. You can re-transcribe using the retry icon.",
       "notTranscribed": "Not transcribed. You can transcribe it using the retry icon.",
+      "missingSignedOut": "Not transcribed: you're signed out of the server. Open the server settings and sign in, then transcribe it again with the retry icon.",
+      "missingNotUnlocked": "Not transcribed: the server hasn't unlocked your account yet. Once it has, transcribe it again with the retry icon.",
+      "missingNotConnected": "Not transcribed: there is no connection to the server. Once there is, transcribe it again with the retry icon.",
       "transcribeFile": "Transcribe File",
       "mediaFiles": "Audio and video",
       "fileUnsupported": "Couldn't read audio from {{name}}.",
@@ -2150,6 +2157,15 @@
         "title": "Reliable Paste (Beta)",
         "description": "Restore the clipboard only after the target app actually reads the transcription, instead of after a fixed delay. Intended to fix old clipboard content being pasted under system load. Requires a clipboard paste method; macOS and Windows only."
       },
+      "forwardTypedKeys": {
+        "title": "Forward Typed Keys",
+        "description": "Keys you type while a dictation records and is processed reach the app after its text, in the order you typed them. DanyWhere's own shortcuts, a mouse click and switching windows act at once; what you typed before switching goes to the window you left.",
+        "unavailable": {
+          "needsAccessibility": "Only with Accessibility: without it, DanyWhere doesn't see the keys you type.",
+          "needsKeyboardLibrary": "Only with “{{option}}”.",
+          "notYetOnThisSystem": "Not available on this system yet."
+        }
+      },
       "recordingBuffer": {
         "title": "Extra Recording Buffer",
         "description": "Extra time (in milliseconds) to keep recording after you release the key, to capture trailing audio. 0 = no extra buffer."
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
+    "serverNeededForDictationSignIn": "This computer has no speech model of its own, so this dictation can't be transcribed now. Open the server settings and sign in; the recording is kept in History, where you can transcribe it again afterwards.",
+    "serverNeededSignIn": "Sign In",
     "modelNoLongerSupportedTitle": "Speech Model No Longer Supported",
     "modelNoLongerSupported": "DanyWhere no longer runs {{models}}, which you had chosen: it no longer supports some model families or Whisper files in the old .bin format. Check your choice under Models.",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "The server doesn't offer this speech model.",
       "noModelForLanguages": "The server has no speech model for your languages yet.",
       "unknown": "The server can't take this dictation right now."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Signed Out of the Server",
+      "signInExpired": "Server Sign-In Expired",
+      "notUnlocked": "Not Unlocked on the Server",
+      "unreachable": "Server Unreachable"
     },
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",

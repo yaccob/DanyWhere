@@ -209,7 +209,6 @@ describe("Rust Worker for Speech Models, on the Debug page", () => {
     // What the page's other rows ask the backend for.
     mockCommand("getAvailableAccelerators", async () => ({
       transcribe: ["auto", "cpu"],
-      gpu_devices: [],
     }));
     await renderPage(
       <DebugSettings

@@ -222,6 +222,8 @@ const settingUpdaters: {
     commands.changePasteDelayAfterMsSetting(value as number),
   reliable_paste: (value) =>
     commands.changeReliablePasteSetting(value as boolean),
+  forward_typed_keys: (value) =>
+    commands.changeForwardTypedKeysSetting(value as boolean),
   paste_method: (value) => commands.changePasteMethodSetting(value as string),
   typing_tool: (value) => commands.changeTypingToolSetting(value as string),
   external_script_path: (value) =>
@@ -289,8 +291,6 @@ const settingUpdaters: {
     commands.changeTranscribeAcceleratorSetting(
       value as TranscribeAcceleratorSetting,
     ),
-  transcribe_gpu_device: (value) =>
-    commands.changeTranscribeGpuDevice(value as string | null),
   // DanyWhere: Sharplight instead of transcribe.cpp for the recordings of
   // the speech models the backend's table names (the Debug page's row).
   recognition_through_sharplight: (value) =>

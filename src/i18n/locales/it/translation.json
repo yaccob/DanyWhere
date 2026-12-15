@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Server non collegato: dettatura locale (modello {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Il server non offre {{model}}: le dettature attendono nella Cronologia",
     "serverNotConnectedNoFiles": "⚠ Server non collegato: le dettature attendono nella Cronologia",
+    "signedOutNoFiles": "⚠ Sessione del server chiusa: le dettature attendono nella Cronologia",
+    "notUnlockedNoFiles": "⚠ Il server non ha ancora sbloccato l'account: le dettature attendono nella Cronologia",
     "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
     "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Detta con",
-          "inUse": "(in uso)"
+          "inUse": "(in uso)",
+          "notSignedIn": "Non hai effettuato l'accesso. Accedi qui sopra o incolla una chiave di accesso.",
+          "signInRefused": "Il server non accetta il tuo accesso."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Post-elaborazione in corso...",
       "transcriptionFailed": "Trascrizione fallita. Puoi ri-trascrivere usando l'icona di ripetizione.",
       "notTranscribed": "Non trascritto. Puoi trascriverlo usando l'icona di ripetizione.",
+      "missingSignedOut": "Non trascritto: non hai effettuato l'accesso al server. Apri le impostazioni del server e accedi, poi trascrivilo di nuovo con l'icona di ripetizione.",
+      "missingNotUnlocked": "Non trascritto: il server non ha ancora sbloccato il tuo account. Quando lo avrà fatto, trascrivilo di nuovo con l'icona di ripetizione.",
+      "missingNotConnected": "Non trascritto: non c'è connessione al server. Quando ci sarà, trascrivilo di nuovo con l'icona di ripetizione.",
       "transcribeFile": "Trascrivi file",
       "mediaFiles": "Audio e video",
       "fileUnsupported": "Impossibile leggere l'audio da {{name}}.",
@@ -2150,6 +2157,15 @@
         "title": "Incolla affidabile (Beta)",
         "description": "Ripristina gli appunti solo dopo che l'app di destinazione ha effettivamente letto la trascrizione, anziché dopo un ritardo fisso. Serve a risolvere l'incollaggio del vecchio contenuto degli appunti quando il sistema è sotto carico. Richiede un metodo di incollaggio tramite appunti; solo macOS e Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Inoltra i tasti digitati",
+        "description": "I tasti che premi mentre una dettatura viene registrata ed elaborata arrivano all'app dopo il suo testo, nell'ordine in cui li hai digitati. Le scorciatoie di DanyWhere, un clic del mouse e un cambio di finestra agiscono subito; ciò che hai digitato prima del cambio va nella finestra che lasci.",
+        "unavailable": {
+          "needsAccessibility": "Solo con Accessibilità: senza, DanyWhere non vede i tasti che digiti.",
+          "needsKeyboardLibrary": "Solo con «{{option}}».",
+          "notYetOnThisSystem": "Non ancora disponibile su questo sistema."
+        }
+      },
       "recordingBuffer": {
         "title": "Buffer di registrazione extra",
         "description": "Tempo extra (in millisecondi) per continuare a registrare dopo aver rilasciato il tasto, per catturare l'audio finale. 0 = nessun buffer extra."
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
     "serverNeededForDictationTitle": "Serve un server per dettare",
     "serverNeededForDictation": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona, o scarica un modello vocale in Modelli.",
+    "serverNeededForDictationSignIn": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. Apri le impostazioni del server e accedi; la registrazione resta nella Cronologia, dove potrai trascriverla di nuovo in seguito.",
+    "serverNeededSignIn": "Accedi",
     "modelNoLongerSupportedTitle": "Modello vocale non più supportato",
     "modelNoLongerSupported": "DanyWhere non esegue più {{models}}, che avevi scelto: alcune famiglie di modelli e i file Whisper nel vecchio formato .bin non sono più supportati. Controlla la tua scelta in Modelli.",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "Il server non offre questo modello vocale.",
       "noModelForLanguages": "Il server non ha ancora un modello vocale per le tue lingue.",
       "unknown": "Il server non può accettare questa dettatura in questo momento."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Sessione del server chiusa",
+      "signInExpired": "Accesso al server scaduto",
+      "notUnlocked": "Account non sbloccato",
+      "unreachable": "Server non raggiungibile"
     },
     "postProcessFailure": {
       "noProvider": "Nessun provider è selezionato per la post-elaborazione.",

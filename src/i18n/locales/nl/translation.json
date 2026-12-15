@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Server niet verbonden: lokaal dicteren (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server biedt {{model}} niet aan: dictaten wachten in Geschiedenis",
     "serverNotConnectedNoFiles": "⚠ Server niet verbonden: dictaten wachten in Geschiedenis",
+    "signedOutNoFiles": "⚠ Afgemeld bij de server: dictaten wachten in Geschiedenis",
+    "notUnlockedNoFiles": "⚠ De server heeft je account nog niet vrijgegeven: dictaten wachten in Geschiedenis",
     "noServerNoFiles": "⚠ {{model}} staat niet op deze computer: dictaten wachten in Geschiedenis",
     "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
     "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dicteren met",
-          "inUse": "(in gebruik)"
+          "inUse": "(in gebruik)",
+          "notSignedIn": "Je bent niet aangemeld. Meld je hierboven aan of plak een toegangssleutel.",
+          "signInRefused": "De server accepteert je aanmelding niet."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Naverwerken...",
       "transcriptionFailed": "Transcriptie mislukt. Je kunt het opnieuw proberen via het herlaad-pictogram.",
       "notTranscribed": "Niet getranscribeerd. Je kunt het transcriberen via het herlaad-pictogram.",
+      "missingSignedOut": "Niet getranscribeerd: je bent afgemeld bij de server. Open de serverinstellingen en meld je aan, en transcribeer het daarna opnieuw via het herlaad-pictogram.",
+      "missingNotUnlocked": "Niet getranscribeerd: de server heeft je account nog niet vrijgegeven. Zodra dat gebeurd is, transcribeer je het opnieuw via het herlaad-pictogram.",
+      "missingNotConnected": "Niet getranscribeerd: er is geen verbinding met de server. Zodra die er is, transcribeer je het opnieuw via het herlaad-pictogram.",
       "transcribeFile": "Bestand transcriberen",
       "mediaFiles": "Audio en video",
       "fileUnsupported": "Kon geen audio lezen uit {{name}}.",
@@ -2150,6 +2157,15 @@
         "title": "Betrouwbaar plakken (Beta)",
         "description": "Herstel het klembord pas nadat de doelapp de transcriptie daadwerkelijk heeft gelezen, in plaats van na een vaste vertraging. Bedoeld om te verhelpen dat bij systeembelasting de oude klembordinhoud wordt geplakt. Vereist een plakmethode via het klembord; alleen macOS en Windows."
       },
+      "forwardTypedKeys": {
+        "title": "Getypte toetsen nasturen",
+        "description": "Toetsen die je indrukt terwijl een dictaat wordt opgenomen en verwerkt, komen na de tekst in de app aan, in de volgorde waarin je ze typte. De sneltoetsen van DanyWhere, een muisklik en een vensterwissel werken meteen; wat je vóór de wissel typte, gaat naar het venster dat je verlaat.",
+        "unavailable": {
+          "needsAccessibility": "Alleen met Toegankelijkheid: zonder ziet DanyWhere de toetsen die je typt niet.",
+          "needsKeyboardLibrary": "Alleen met ‘{{option}}’.",
+          "notYetOnThisSystem": "Nog niet beschikbaar op dit systeem."
+        }
+      },
       "recordingBuffer": {
         "title": "Extra opnamebuffer",
         "description": "Extra tijd (in milliseconden) om te blijven opnemen nadat je de toets loslaat, om naloopaudio op te vangen. 0 = geen extra buffer."
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "serverNeededForDictationTitle": "Server nodig om te dicteren",
     "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
+    "serverNeededForDictationSignIn": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. Open de serverinstellingen en meld je aan; de opname blijft in Geschiedenis, waar je hem daarna opnieuw kunt transcriberen.",
+    "serverNeededSignIn": "Aanmelden",
     "modelNoLongerSupportedTitle": "Spraakmodel niet meer ondersteund",
     "modelNoLongerSupported": "DanyWhere voert {{models}}, dat je had gekozen, niet meer uit: sommige modelfamilies en Whisper-bestanden in het oude .bin-formaat worden niet meer ondersteund. Controleer je keuze onder Modellen.",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "De server biedt dit spraakmodel niet aan.",
       "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen.",
       "unknown": "De server kan dit dictaat nu niet aannemen."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Afgemeld bij de server",
+      "signInExpired": "Aanmelding bij server verlopen",
+      "notUnlocked": "Account niet vrijgegeven",
+      "unreachable": "Server onbereikbaar"
     },
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",

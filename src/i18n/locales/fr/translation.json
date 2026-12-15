@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Serveur non connecté : dictée locale (modèle {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Le serveur ne propose pas {{model}} : les dictées attendent dans l'Historique",
     "serverNotConnectedNoFiles": "⚠ Serveur non connecté : les dictées attendent dans l'Historique",
+    "signedOutNoFiles": "⚠ Session du serveur fermée : les dictées attendent dans l'Historique",
+    "notUnlockedNoFiles": "⚠ Le serveur n'a pas encore débloqué votre compte : les dictées attendent dans l'Historique",
     "noServerNoFiles": "⚠ {{model}} n'est pas sur cet ordinateur : les dictées attendent dans l'Historique",
     "serverLetYouIn": "Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès.",
     "serverWillTellYou": "DanyWhere vous préviendra ici dès que vous pourrez dicter."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dicter avec",
-          "inUse": "(utilisé)"
+          "inUse": "(utilisé)",
+          "notSignedIn": "Vous n'êtes pas connecté. Connectez-vous ci-dessus ou collez une clé d'accès.",
+          "signInRefused": "Le serveur n'accepte pas votre connexion."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Post-traitement en cours...",
       "transcriptionFailed": "La transcription a échoué. Vous pouvez re-transcrire en utilisant l'icône de réessai.",
       "notTranscribed": "Non transcrit. Vous pouvez le transcrire en utilisant l'icône de réessai.",
+      "missingSignedOut": "Non transcrit : votre session sur le serveur est fermée. Ouvrez les paramètres du serveur et connectez-vous, puis transcrivez-le à nouveau avec l'icône de réessai.",
+      "missingNotUnlocked": "Non transcrit : le serveur n'a pas encore débloqué votre compte. Une fois que ce sera fait, transcrivez-le à nouveau avec l'icône de réessai.",
+      "missingNotConnected": "Non transcrit : il n'y a pas de connexion au serveur. Dès qu'elle est rétablie, transcrivez-le à nouveau avec l'icône de réessai.",
       "transcribeFile": "Transcrire un fichier",
       "mediaFiles": "Audio et vidéo",
       "fileUnsupported": "Impossible de lire l'audio de {{name}}.",
@@ -2150,6 +2157,15 @@
         "title": "Collage fiable (Beta)",
         "description": "Restaure le presse-papiers uniquement après que l'application cible a réellement lu la transcription, au lieu d'attendre un délai fixe. Vise à corriger le collage de l'ancien contenu du presse-papiers lorsque le système est chargé. Nécessite une méthode de collage par presse-papiers ; macOS et Windows uniquement."
       },
+      "forwardTypedKeys": {
+        "title": "Renvoyer les touches tapées",
+        "description": "Les touches que vous tapez pendant l'enregistrement et le traitement d'une dictée arrivent dans l'application après son texte, dans l'ordre où vous les avez tapées. Les raccourcis de DanyWhere, un clic de souris et un changement de fenêtre agissent aussitôt ; ce que vous avez tapé avant le changement va dans la fenêtre que vous quittez.",
+        "unavailable": {
+          "needsAccessibility": "Uniquement avec l'accessibilité : sans elle, DanyWhere ne voit pas les touches que vous tapez.",
+          "needsKeyboardLibrary": "Uniquement avec « {{option}} ».",
+          "notYetOnThisSystem": "Pas encore disponible sur ce système."
+        }
+      },
       "recordingBuffer": {
         "title": "Tampon d'enregistrement supplémentaire",
         "description": "Temps supplémentaire (en millisecondes) pour continuer l'enregistrement après avoir relâché la touche, pour capturer l'audio restant. 0 = pas de tampon supplémentaire."
@@ -2413,6 +2429,8 @@
     "serverDidNotTranscribeOpen": "Ouvrir les paramètres du serveur",
     "serverNeededForDictationTitle": "Serveur requis pour dicter",
     "serverNeededForDictation": "Cet ordinateur n'a pas de modèle vocal propre, cette dictée ne peut donc pas être transcrite maintenant. L'enregistrement est conservé dans l'Historique : transcrivez-le à nouveau là-bas quand le serveur fonctionne, ou téléchargez un modèle vocal dans Modèles.",
+    "serverNeededForDictationSignIn": "Cet ordinateur n'a pas de modèle vocal propre, cette dictée ne peut donc pas être transcrite maintenant. Ouvrez les paramètres du serveur et connectez-vous ; l'enregistrement est conservé dans l'Historique, où vous pourrez ensuite le transcrire à nouveau.",
+    "serverNeededSignIn": "Se connecter",
     "modelNoLongerSupportedTitle": "Modèle vocal plus pris en charge",
     "modelNoLongerSupported": "DanyWhere n'exécute plus {{models}}, que vous aviez choisi : certaines familles de modèles et les fichiers Whisper à l'ancien format .bin ne sont plus pris en charge. Vérifiez votre choix dans Modèles.",
     "serverNeededReason": {
@@ -2426,6 +2444,12 @@
       "notOffered": "Le serveur ne propose pas ce modèle vocal.",
       "noModelForLanguages": "Le serveur n'a pas encore de modèle vocal pour vos langues.",
       "unknown": "Le serveur ne peut pas prendre cette dictée pour le moment."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Session du serveur fermée",
+      "signInExpired": "Connexion au serveur expirée",
+      "notUnlocked": "Compte non débloqué",
+      "unreachable": "Serveur injoignable"
     },
     "postProcessFailure": {
       "noProvider": "Aucun fournisseur n'est sélectionné pour le post-traitement.",

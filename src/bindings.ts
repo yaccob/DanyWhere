@@ -268,6 +268,23 @@ async changeReliablePasteSetting(enabled: boolean) : Promise<Result<null, string
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: "Forward typed keys" (`danywhere_core::typed_keys`).
+ */
+async changeForwardTypedKeysSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_forward_typed_keys_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: whether "Forward typed keys" can work here, and why not.
+ */
+async getForwardTypedKeysAvailability() : Promise<Availability> {
+    return await TAURI_INVOKE("get_forward_typed_keys_availability");
+},
 async changePasteMethodSetting(method: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_paste_method_setting", { method }) };
@@ -1409,21 +1426,10 @@ async changeTranscribeAcceleratorSetting(accelerator: TranscribeAcceleratorSetti
     else return { status: "error", error: e  as any };
 }
 },
-async changeTranscribeGpuDevice(device: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_transcribe_gpu_device", { device }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 /**
- * Return which accelerators and GPU devices are available for this build.
- * 
- * First-call cost is dominated by enumerating GPU devices through the
- * transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
- * probes hardware. Run it on the blocking pool so the webview thread
- * stays responsive — see also the startup pre-warm in `lib.rs`.
+ * What "Hardware Acceleration" offers on this computer: "Auto" and "CPU",
+ * or only "CPU" where the GPU can't be used. No particular card since the
+ * user's 358 b, so nothing is enumerated.
  */
 async getAvailableAccelerators() : Promise<AvailableAccelerators> {
     return await TAURI_INVOKE("get_available_accelerators");
@@ -2613,7 +2619,13 @@ clipboard_notice_ms?: number; paste_delay_after_ms?: number;
  * after the target app actually reads the transcript, instead of after a
  * fixed delay. See `paste_tx`. macOS and Windows only.
  */
-reliable_paste?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; custom_filler_words?: string[] | null; 
+reliable_paste?: boolean; 
+/**
+ * DanyWhere: "Forward typed keys": keys typed while a dictation runs
+ * follow its text in the order typed (`typed_keys`). Off out of the
+ * box; macOS with Accessibility and handy-keys only so far.
+ */
+forward_typed_keys?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; custom_filler_words?: string[] | null; 
 /**
  * DanyWhere: after a speech model that took no vocabulary, words that
  * resemble a word list's term go to the post-processing provider in a
@@ -2626,13 +2638,13 @@ word_list_llm_check?: boolean;
  * Fresh installs default from the OS locale; existing stores are migrated
  * in `apply_settings_migrations`.
  */
-chinese_script?: ChineseScript; transcribe_accelerator?: TranscribeAcceleratorSetting; 
+chinese_script?: ChineseScript; 
 /**
- * Stable transcribe.cpp device selector. This is derived from the backend's
- * `device_id` when available (or its name for backends such as Metal),
- * never from the process-local device registry index.
+ * "Auto" or "CPU", for the transcription worker and the Sharplight
+ * helper alike. The particular card a build before 358 b stored
+ * beside it (`transcribe_gpu_device`) is no longer read or written.
  */
-transcribe_gpu_device?: string | null; 
+transcribe_accelerator?: TranscribeAcceleratorSetting; 
 /**
  * DanyWhere: the helper on Sharplight recognizes a recording's speech
  * where the table says it does that as well (`recognition`); the
@@ -2953,7 +2965,23 @@ export type AutomationStatus = "allowed" |
  * The app isn't running, so macOS can't tell.
  */
 "not_running" | "unknown"
-export type AvailableAccelerators = { transcribe: string[]; gpu_devices: GpuDeviceOption[] }
+/**
+ * Whether "Forward typed keys" can work here, and why not.
+ */
+export type Availability = "available" | 
+/**
+ * macOS without Accessibility: DanyWhere sees no key it doesn't own.
+ */
+"needs_accessibility" | 
+/**
+ * Another keyboard implementation than handy-keys (Tauri's, or none).
+ */
+"needs_keyboard_library" | 
+/**
+ * Not built for this system yet (Windows, Linux).
+ */
+"not_yet_on_this_system"
+export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
  * The two short texts the browser shows after the callback, in the app's
@@ -3097,6 +3125,18 @@ export type DictationPlace =
  * the model's files aren't on this computer.
  */
 { kind: "server_not_connected_no_files" } | 
+/**
+ * Nothing transcribes it now: the server refuses the app because
+ * nobody is signed in to it (or the sign-in has ended), and the
+ * model's files aren't on this computer.
+ */
+{ kind: "signed_out_no_files" } | 
+/**
+ * Nothing transcribes it now: the person is signed in and the server
+ * hasn't unlocked them yet, and the model's files aren't on this
+ * computer.
+ */
+{ kind: "not_unlocked_no_files" } | 
 /**
  * Nothing transcribes it now: no server is in use, and the files of
  * the model of this shown name aren't on this computer.
@@ -3428,7 +3468,6 @@ export type FieldKind =
  * A map whose entries are told apart by their keys, entry by entry.
  */
 { kind: "map" }
-export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 /**
  * The two kinds of entry that have a height of their own.
  */
@@ -5541,7 +5580,13 @@ export type TextsMayGo =
  * and `Dark` force one of the two palettes Handy already ships.
  */
 export type Theme = "system" | "light" | "dark"
-export type TranscribeAcceleratorSetting = "auto" | "cpu" | "gpu"
+/**
+ * "Hardware Acceleration" on the Debug page: the speech models compute
+ * where the engine chooses, or on the CPU. Since the user's 358 b a
+ * particular graphics card can no longer be chosen; a store that held
+ * one (`"gpu"` with a card) reads as `Auto`.
+ */
+export type TranscribeAcceleratorSetting = "auto" | "cpu"
 /**
  * Emitted when a dictation finishes (not on cancel); onboarding uses it to measure speed.
  */

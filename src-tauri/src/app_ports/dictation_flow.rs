@@ -354,6 +354,23 @@ impl Deliver for AppPorts {
         utils::paste_with_values(text, super::platform::host(&self.app), values, append_text)
     }
 
+    fn paste_append(
+        &self,
+        values: Option<ProfileValues>,
+        append_text: &str,
+    ) -> Result<PasteOutcome, String> {
+        danywhere_platform::clipboard::paste_append_with_values(
+            super::platform::host(&self.app),
+            values,
+            append_text,
+        )
+    }
+
+    fn typed_keys(&self) -> Option<Arc<dyn danywhere_core::typed_keys::TypedKeys>> {
+        crate::shortcut::typed_keys::of(&self.app)
+            .map(|keys| keys as Arc<dyn danywhere_core::typed_keys::TypedKeys>)
+    }
+
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
         danywhere_platform::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
     }
@@ -581,6 +598,11 @@ impl Session for AppPorts {
             .field()
             .end_unanswered(&AppSide::of(&self.app));
         self.tm.maybe_unload_immediately("transcription session");
+        // DanyWhere: a dictation that delivers nothing lets the typed keys
+        // out now (`shortcut::typed_keys`).
+        if let Some(typed) = crate::shortcut::typed_keys::of(&self.app) {
+            typed.on_finished();
+        }
         if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
             c.notify_processing_finished();
         }

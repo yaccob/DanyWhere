@@ -6,6 +6,8 @@
 // reason first, then what to do. An id this app doesn't know, or none,
 // reads as "unknown", so the raw id never shows.
 import type { Translate } from "./displayNames";
+import { SERVER_PAGE } from "./navigation";
+import type { OpenPageAction } from "./noticeActions";
 
 /** The reason ids the backend sends, as the keys of their sentences under
  * errors.serverNeededReason. */
@@ -22,9 +24,25 @@ const REASONS = new Map<string, string>([
   ["unknown", "unknown"],
 ]);
 
+/** The reasons a new sign-in mends: nobody signed in, or the sign-in has
+ * ended (finding 3 of the sidecar's
+ * qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md). */
+const SIGNED_OUT = new Set(["not_signed_in", "sign_in_expired"]);
+
+/** The reasons whose notice has a title of its own, by their key under
+ * errors.serverNeededTitles: the overlay shows a notice's title alone, so
+ * what the person can tell apart and act on reads there already. */
+const OWN_TITLES = new Map<string, string>([
+  ["not_signed_in", "notSignedIn"],
+  ["sign_in_expired", "signInExpired"],
+  ["not_unlocked", "notUnlocked"],
+  ["unreachable", "unreachable"],
+]);
+
 /** The notice's explanation for the reason id in its `detail`: the
- * reason's sentence, then the general sentences. Japanese and Chinese put
- * no space between sentences, and theirs end in "。". */
+ * reason's sentence, then the general sentences, which for a sign-in that
+ * is missing say to sign in. Japanese and Chinese put no space between
+ * sentences, and theirs end in "。". */
 export const serverNeededExplanation = (
   t: Translate,
   detail?: string | null,
@@ -32,6 +50,28 @@ export const serverNeededExplanation = (
   const reason = t(
     `errors.serverNeededReason.${REASONS.get(detail ?? "") ?? "unknown"}`,
   );
-  const general = t("errors.serverNeededForDictation");
+  const general = t(
+    SIGNED_OUT.has(detail ?? "")
+      ? "errors.serverNeededForDictationSignIn"
+      : "errors.serverNeededForDictation",
+  );
   return `${reason}${reason.endsWith("。") ? "" : " "}${general}`;
 };
+
+/** The notice's own title for the reason id in its `detail`, as a text
+ * key; `null` keeps the notice's general title. */
+export const serverNeededTitle = (detail?: string | null): string | null => {
+  const own = OWN_TITLES.get(detail ?? "");
+  return own ? `errors.serverNeededTitles.${own}` : null;
+};
+
+/** The notice's button for the reason id in its `detail`: it opens the
+ * page Server, where the person signs in, and says so when signing in is
+ * what helps. */
+export const serverNeededAction = (detail?: string | null): OpenPageAction => ({
+  kind: "open_page",
+  label: SIGNED_OUT.has(detail ?? "")
+    ? "errors.serverNeededSignIn"
+    : "errors.serverDidNotTranscribeOpen",
+  location: SERVER_PAGE,
+});

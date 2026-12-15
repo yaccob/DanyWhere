@@ -74,11 +74,34 @@ enum ManagerCommand {
     /// DanyWhere: a recording shows (or no longer does): tap-through pauses
     /// (`HotkeyManager::set_tap_through_paused`).
     SetTapThroughPaused(bool),
+    /// DanyWhere: "Forward typed keys" (`shortcut::typed_keys`).
+    Sluice(SluiceOp),
     Unregister {
         binding_id: String,
         response: Sender<Result<(), String>>,
     },
     Shutdown,
+}
+
+/// DanyWhere: what "Forward typed keys" asks of handy-keys' sluice
+/// (`shortcut::typed_keys`). macOS only; elsewhere the library refuses and
+/// nothing happens.
+pub(crate) enum SluiceOp {
+    /// Start holding, with the rule 280: commands wait in order, a click and
+    /// these window switches send what is held first.
+    Close { switch_keys: Vec<String> },
+    /// The dictation ended here.
+    Mark,
+    /// Still at work.
+    Refresh,
+    /// Let everything out.
+    OpenAll,
+    /// How many events wait from before the end.
+    HeldBeforeMark(Sender<usize>),
+    /// Let out what came before the end; answered once it is posted.
+    OpenToMark(Sender<()>),
+    /// Whether what was let out is still on its way.
+    Draining(Sender<bool>),
 }
 
 /// State for the handy-keys shortcut manager
@@ -205,6 +228,7 @@ impl HandyKeysState {
                         debug!("handy-keys tap-through paused: {paused}");
                         manager.set_tap_through_paused(paused);
                     }
+                    ManagerCommand::Sluice(op) => Self::sluice_op(&manager, op),
                     ManagerCommand::Unregister {
                         binding_id,
                         response,
@@ -235,6 +259,50 @@ impl HandyKeysState {
         info!("handy-keys manager thread stopped");
     }
 
+    /// DanyWhere: runs one of "Forward typed keys"' requests on the sluice.
+    fn sluice_op(manager: &HotkeyManager, op: SluiceOp) {
+        use handy_keys::{Interrupt, Release, SluiceConfig, SluiceState};
+        let result = match op {
+            SluiceOp::Close { switch_keys } => {
+                let switches: Vec<Hotkey> = switch_keys
+                    .iter()
+                    .filter_map(|key| key.parse().ok())
+                    .collect();
+                manager
+                    .set_sluice_switch_keys(&switches)
+                    .and_then(|()| {
+                        manager.set_sluice_config(SluiceConfig {
+                            max_hold: danywhere_core::typed_keys::HOLD_WITHOUT_WORD,
+                            commands: Interrupt::Hold,
+                            clicks: Interrupt::FlushFirst,
+                            ..SluiceConfig::default()
+                        })
+                    })
+                    .and_then(|()| manager.close_sluice())
+            }
+            SluiceOp::Mark => manager.mark_sluice(),
+            SluiceOp::Refresh => manager.refresh_sluice(),
+            SluiceOp::OpenAll => manager.open_sluice(Release::Replay),
+            SluiceOp::HeldBeforeMark(reply) => {
+                let _ = reply.send(manager.sluice_held_before_mark().unwrap_or(0));
+                Ok(())
+            }
+            SluiceOp::OpenToMark(reply) => {
+                let opened = manager.open_sluice_to_mark();
+                let _ = reply.send(());
+                opened
+            }
+            SluiceOp::Draining(reply) => {
+                let draining = matches!(manager.sluice_state(), Ok(SluiceState::Draining { .. }));
+                let _ = reply.send(draining);
+                Ok(())
+            }
+        };
+        if let Err(e) = result {
+            debug!("handy-keys sluice: {e}");
+        }
+    }
+
     /// Register a hotkey
     fn do_register(
         manager: &HotkeyManager,
@@ -254,6 +322,14 @@ impl HandyKeysState {
         }
         .map_err(|e| format!("Failed to register hotkey: {}", e))?;
 
+        // DanyWhere: an end key's press marks the sluice right in the tap,
+        // so keys typed before it go before what it appends (`typed_keys`).
+        // The library ignores the mark while the sluice is open.
+        if binding_id.starts_with("end_key:") {
+            if let Err(e) = manager.set_sluice_mark(id, true) {
+                debug!("handy-keys sluice mark for {binding_id}: {e}");
+            }
+        }
         binding_to_hotkey.insert(binding_id.to_string(), id);
         hotkey_to_binding.insert(
             id,
@@ -321,6 +397,9 @@ impl HandyKeysState {
         binding_id: &str,
     ) -> Result<(), String> {
         if let Some(id) = binding_to_hotkey.remove(binding_id) {
+            if binding_id.starts_with("end_key:") {
+                let _ = manager.set_sluice_mark(id, false);
+            }
             manager
                 .unregister(id)
                 .map_err(|e| format!("Failed to unregister hotkey: {}", e))?;
@@ -633,6 +712,18 @@ pub(crate) fn set_tap_through_paused(app: &AppHandle, paused: bool) {
     }
 }
 
+/// DanyWhere: hands "Forward typed keys"' request to the manager thread;
+/// whether a manager runs to take it.
+pub(crate) fn sluice(app: &AppHandle, op: SluiceOp) -> bool {
+    match app.try_state::<HandyKeysState>() {
+        Some(state) => {
+            state.tell(ManagerCommand::Sluice(op));
+            true
+        }
+        None => false,
+    }
+}
+
 /// DanyWhere: the hold time is now `ms`; the tap-through hotkeys take it.
 /// Nothing without a running manager.
 pub(crate) fn hold_time_changed(app: &AppHandle, ms: u64) {
@@ -651,6 +742,13 @@ pub(super) fn start(
     let state = HandyKeysState::new(app.clone())?;
     register(&state);
     app.manage(state);
+    // DanyWhere: "Forward typed keys" holds keys through this manager.
+    if app
+        .try_state::<Arc<super::typed_keys::AppTypedKeys>>()
+        .is_none()
+    {
+        app.manage(super::typed_keys::AppTypedKeys::start(app));
+    }
     info!("handy-keys shortcuts initialized");
     Ok(())
 }
