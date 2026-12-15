@@ -750,6 +750,7 @@ pub fn run(cli_args: CliArgs) {
             commands::models::is_language_detector_downloaded,
             commands::models::get_language_detector_size_bytes,
             commands::models::delete_model,
+            commands::models::speech_model_users,
             commands::models::get_retired_models,
             commands::models::delete_retired_model,
             commands::models::get_dropped_models,
