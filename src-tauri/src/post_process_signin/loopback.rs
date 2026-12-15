@@ -5,6 +5,11 @@
 //!
 //! Plain `std::net`, since the app's tokio has only `process`: `wait` blocks
 //! the calling thread, so call it from a thread of its own.
+//!
+//! Every try has a port of its own (none is fixed: OpenRouter, ChatGPT and a
+//! Sharplight server's providers alike); once a try is over, `kept` keeps
+//! its port answering the try's old tabs with a page of DanyWhere's for a
+//! while, instead of the browser's "refused to connect".
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -15,6 +20,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::{Duration, Instant};
+
+mod kept;
+pub use kept::{Clock, KeptPorts, Leftover, OldTabTexts, TryEnded};
 
 /// How often `wait` looks for connections, the cancel flag and the time.
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
@@ -202,11 +210,25 @@ impl PendingSignIn {
     /// wrong `state`, without `code` or on another path does not end the
     /// wait (it gets 400 or 404); `error=` with the right state, or with
     /// none, ends it as `Denied`. The listener closes when this returns.
+    /// The app keeps the port with [`wait_keeping`](Self::wait_keeping).
+    #[cfg(test)]
     pub fn wait(
         self,
         timeout: Duration,
         cancel: &AtomicBool,
     ) -> Result<super::SignInCode, SignInError> {
+        self.wait_keeping(timeout, cancel).0
+    }
+
+    /// `wait`, but the port stays bound: the listeners come
+    /// back as a [`Leftover`], which answers nobody until [`KeptPorts`]
+    /// keeps it, and closes the port when dropped. A browser that asks in
+    /// between waits in the system's queue for the kept page.
+    pub fn wait_keeping(
+        self,
+        timeout: Duration,
+        cancel: &AtomicBool,
+    ) -> (Result<super::SignInCode, SignInError>, Leftover) {
         let PendingSignIn {
             listeners,
             path,
@@ -216,60 +238,80 @@ impl PendingSignIn {
             page,
             ..
         } = self;
-        let deadline = Instant::now() + timeout;
-        let expected = Arc::new(Expected { path, state, page });
-        let (sender, verdicts) = mpsc::channel::<Verdict>();
-        let mut saw_wrong_state = false;
-        loop {
-            if cancel.load(Ordering::SeqCst) {
-                return Err(SignInError::Cancelled);
-            }
-            for listener in &listeners {
-                loop {
-                    match listener.accept() {
-                        Ok((stream, _)) => {
-                            let expected = expected.clone();
-                            let sender = sender.clone();
-                            // One thread per connection, so that a browser's
-                            // idle speculative connection holds up nothing.
-                            thread::spawn(move || answer(stream, &expected, &sender));
-                        }
-                        Err(error) if error.kind() == ErrorKind::WouldBlock => break,
-                        Err(error)
-                            if matches!(
-                                error.kind(),
-                                ErrorKind::Interrupted
-                                    | ErrorKind::ConnectionAborted
-                                    | ErrorKind::ConnectionReset
-                            ) => {}
-                        Err(error) => return Err(SignInError::Io(error.to_string())),
-                    }
-                }
-            }
-            while let Ok(verdict) = verdicts.try_recv() {
-                match verdict {
-                    Verdict::Code { code, client_id } => {
-                        return Ok(super::SignInCode {
-                            code,
-                            redirect_uri,
-                            verifier: pkce.verifier,
-                            client_id,
-                        });
-                    }
-                    Verdict::Denied(reason) => return Err(SignInError::Denied(reason)),
-                    Verdict::BadRequest { wrong_state: true } => saw_wrong_state = true,
-                    Verdict::BadRequest { wrong_state: false } | Verdict::NotFound => {}
-                }
-            }
-            if Instant::now() >= deadline {
-                return Err(if saw_wrong_state {
-                    SignInError::StateMismatch
-                } else {
-                    SignInError::TimedOut
-                });
-            }
-            thread::sleep(POLL_INTERVAL);
+        let waited = wait_on(
+            &listeners,
+            Expected { path, state, page },
+            pkce,
+            redirect_uri,
+            timeout,
+            cancel,
+        );
+        (waited, Leftover::new(listeners))
+    }
+}
+
+/// The wait of [`PendingSignIn::wait_keeping`] on its `listeners`.
+fn wait_on(
+    listeners: &[TcpListener],
+    expected: Expected,
+    pkce: Pkce,
+    redirect_uri: String,
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> Result<super::SignInCode, SignInError> {
+    let deadline = Instant::now() + timeout;
+    let expected = Arc::new(expected);
+    let (sender, verdicts) = mpsc::channel::<Verdict>();
+    let mut saw_wrong_state = false;
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(SignInError::Cancelled);
         }
+        for listener in listeners {
+            loop {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        let expected = expected.clone();
+                        let sender = sender.clone();
+                        // One thread per connection, so that a browser's
+                        // idle speculative connection holds up nothing.
+                        thread::spawn(move || answer(stream, &expected, &sender));
+                    }
+                    Err(error) if error.kind() == ErrorKind::WouldBlock => break,
+                    Err(error)
+                        if matches!(
+                            error.kind(),
+                            ErrorKind::Interrupted
+                                | ErrorKind::ConnectionAborted
+                                | ErrorKind::ConnectionReset
+                        ) => {}
+                    Err(error) => return Err(SignInError::Io(error.to_string())),
+                }
+            }
+        }
+        while let Ok(verdict) = verdicts.try_recv() {
+            match verdict {
+                Verdict::Code { code, client_id } => {
+                    return Ok(super::SignInCode {
+                        code,
+                        redirect_uri,
+                        verifier: pkce.verifier,
+                        client_id,
+                    });
+                }
+                Verdict::Denied(reason) => return Err(SignInError::Denied(reason)),
+                Verdict::BadRequest { wrong_state: true } => saw_wrong_state = true,
+                Verdict::BadRequest { wrong_state: false } | Verdict::NotFound => {}
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err(if saw_wrong_state {
+                SignInError::StateMismatch
+            } else {
+                SignInError::TimedOut
+            });
+        }
+        thread::sleep(POLL_INTERVAL);
     }
 }
 
@@ -333,6 +375,18 @@ fn answer(mut stream: TcpStream, expected: &Expected, verdicts: &mpsc::Sender<Ve
 
 /// The method and target of the request on `stream`, once its head is in.
 fn read_request_line(stream: &mut TcpStream) -> Option<(String, String)> {
+    let request = read_head(stream);
+    let text = String::from_utf8_lossy(&request);
+    let (line, _) = text.split_once("\r\n")?;
+    let mut parts = line.split(' ');
+    let method = parts.next()?.to_string();
+    let target = parts.next()?.to_string();
+    Some((method, target))
+}
+
+/// The bytes of the request on `stream` up to the end of its head (or
+/// [`MAX_REQUEST_BYTES`], the connection's end or its time limit).
+fn read_head(stream: &mut TcpStream) -> Vec<u8> {
     let mut request = Vec::new();
     let mut buffer = [0_u8; 2048];
     while !request.windows(4).any(|window| window == b"\r\n\r\n") {
@@ -346,12 +400,7 @@ fn read_request_line(stream: &mut TcpStream) -> Option<(String, String)> {
             break;
         }
     }
-    let text = String::from_utf8_lossy(&request);
-    let (line, _) = text.split_once("\r\n")?;
-    let mut parts = line.split(' ');
-    let method = parts.next()?.to_string();
-    let target = parts.next()?.to_string();
-    Some((method, target))
+    request
 }
 
 fn respond(stream: &mut TcpStream, status: &str, body: &str) {
@@ -436,8 +485,25 @@ fn judge(target: &str, path: &str, state: &str) -> Verdict {
 
 /// The HTML page for `text`.
 fn page_html(text: &str) -> String {
+    page_html_in(text, "", false)
+}
+
+/// The HTML page for `text` in `language` (a BCP 47 tag; left out when it
+/// is empty or not one), right to left where `rtl`.
+fn page_html_in(text: &str, language: &str, rtl: bool) -> String {
+    let well_formed = !language.is_empty()
+        && language.len() <= 35
+        && language
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-');
+    let lang = if well_formed {
+        format!(" lang=\"{language}\"")
+    } else {
+        String::new()
+    };
+    let dir = if rtl { " dir=\"rtl\"" } else { "" };
     format!(
-        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>DanyWhere</title></head>\
+        "<!doctype html>\n<html{lang}{dir}><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>DanyWhere</title></head>\
          <body style=\"font-family:-apple-system,system-ui,sans-serif;margin:3em;font-size:1.1em\"><p>{}</p></body></html>\n",
         escape_html(text)
     )
