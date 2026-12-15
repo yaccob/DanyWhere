@@ -159,7 +159,15 @@ fn dictating_with_an_own_file(architecture: &str) -> Setup {
     settings.selected_model = OWN.to_string();
     let test = setup_with(settings);
     let file = test.data.path().join("models").join(format!("{OWN}.gguf"));
-    std::fs::write(&file, gguf_of(architecture)).unwrap();
+    // NVIDIA's own files name their head, and only Nemotron's stays.
+    let header = match architecture {
+        "asr" => gguf_with(
+            &[("general.architecture", "asr"), ("asr.head_type", "rnnt")],
+            false,
+        ),
+        _ => gguf_of(architecture),
+    };
+    std::fs::write(&file, header).unwrap();
     test.manager.model_manager.rescan_local_models().unwrap();
     test.host.of_family(FileFamily {
         architecture: Some(architecture.to_string()),
