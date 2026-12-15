@@ -59,7 +59,8 @@ pub async fn get_audio_file_path(
 
 /// A WAV of the recording for the history player: Opus recordings are
 /// decoded into a short-lived copy, because the webview of older macOS
-/// versions can't play Ogg Opus.
+/// versions can't play Ogg Opus. A quiet recording's copy is raised to a
+/// normal loudness; the recording stays as it was.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_recording_playback_path(
