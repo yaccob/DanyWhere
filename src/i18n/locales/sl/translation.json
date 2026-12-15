@@ -176,7 +176,7 @@
       "server": {
         "name": "Na strežniku DanyWhere",
         "line": "Nič za prenos. Posnetki gredo na strežnik DanyWhere, ki vam vrne besedilo.",
-        "testers": "Prijava prek storitve Google. Preizkuševalce odobrimo ročno.",
+        "testers": "Prijava prek storitve Google. Z vabilom imate dostop takoj; brez njega vas moramo najprej odobriti.",
         "missing": "Strežnik DanyWhere še ne piše v teh jezikih: {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Medtem nadaljuj",
       "almost": {
         "title": "Skoraj končano",
-        "byHand": "Vsakega preizkuševalca odobrimo ročno.",
+        "byHand": "Ta račun moramo najprej odobriti.",
         "until": "Do takrat DanyWhere ne more uporabljati strežnika.",
+        "invited": "Imate vabilo? Potem se zgoraj odjavite in uporabite račun {{provider}}, za katerega velja vabilo.",
         "console": "Enkrat se prijavite na {{site}} z istim računom {{provider}}, da vas vidimo.",
         "open": "Odpri {{site}}",
         "wait": "Počakajte na nas. DanyWhere preveri vsako minuto in nadaljuje sam.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Strežnik Sharplight",
           "about": "Strežnik Sharplight prepisuje namesto tega računalnika in prikazuje besede, medtem ko narekujete, z modeli za govor, ki jih ponuja. Če ne odgovori, to kot doslej opravi ta računalnik, obvestilo pa na to opozori.",
-          "whereFrom": "Privzeti naslov je naslov strežnika Sharplight, ki ga upravlja DanyWhere. Spodaj se prijavite; nato vaš račun odklene tisti, ki upravlja strežnik. Za strežnik brez prijave potrebujete ključ za dostop od tistega, ki ga upravlja.",
+          "whereFrom": "Privzeti naslov je naslov strežnika Sharplight, ki ga upravlja DanyWhere. Spodaj se prijavite: z vabilom imate dostop takoj; brez njega mora vaš račun najprej odkleniti tisti, ki upravlja strežnik. Za strežnik brez prijave potrebujete ključ za dostop od tistega, ki ga upravlja.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Povezano s strežnikom {{server}}.",
           "invalidAddress": "To ni naslov. Naslov je videti kot https://server/v1.",
