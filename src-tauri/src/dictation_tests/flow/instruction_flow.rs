@@ -578,7 +578,7 @@ fn escape_after_the_cut_throws_the_instruction_away() {
     assert!(press(&ports, slot, false));
     assert!(ports.wait_for(&Event::TranscribeTextSection { samples: SAMPLES }, LONG));
 
-    // `utils::cancel_current_operation`: the dictation is cancelled and the
+    // `app_ports::cancel::cancel_current_operation`: the dictation is cancelled and the
     // waiting instruction thrown away.
     ports.cancel();
     assert!(slot.discard(), "one waited");

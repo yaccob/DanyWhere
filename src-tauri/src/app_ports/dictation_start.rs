@@ -194,15 +194,6 @@ impl StartSession for AppStart {
         );
     }
 
-    fn register_cancel_shortcut(&self) {
-        // Dynamically registered in a separate task to avoid deadlock.
-        crate::shortcut::register_cancel_shortcut(&self.app);
-    }
-
-    fn unregister_cancel_shortcut(&self) {
-        crate::shortcut::unregister_cancel_shortcut(&self.app);
-    }
-
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         // DanyWhere: a server that post-processes the dictation reads ahead
         // instead, or has nothing read ahead (`model_warmup::start_through`).

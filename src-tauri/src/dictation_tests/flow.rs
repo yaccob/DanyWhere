@@ -2328,7 +2328,17 @@ impl EffectRunner for FlowRunner {
 
     fn phase(&mut self, _phase: RecordingPhase) {}
 
-    fn recording_locked_changed(&mut self, _locked: bool) {}
+    fn phase_changed(
+        &mut self,
+        _from: danywhere_core::transcription_coordinator::DictationPhase,
+        _to: danywhere_core::transcription_coordinator::DictationPhase,
+    ) {
+    }
+
+    /// The cancel's clean-up of the app's recorder, which these tests
+    /// leave out; the coordinator still ends what the recording held
+    /// (`recording_cancelled`).
+    fn cancel(&mut self, _cancelling: &danywhere_core::transcription_coordinator::Cancelling) {}
 
     fn discard(&mut self, _binding_id: &str) {}
 
@@ -3599,7 +3609,7 @@ fn escape_while_recording_restores_the_source_once() {
     let ports = FakePorts::new(with_input_method(Script::default(), inserted()));
     let coordinator = coordinator_with(&ports, pasting_with_keys(Access::With, ""));
     toggle_press(&coordinator);
-    coordinator.notify_cancel(true);
+    coordinator.cancel();
     assert!(ports.wait_for(&im(ImCall::End), Duration::from_secs(5)));
     // Nothing else ends it: no dictation runs.
     std::thread::sleep(Duration::from_millis(150));
@@ -3620,7 +3630,7 @@ fn escape_on_a_recording_that_held_nothing_ends_no_hold() {
     settings.paste_method = PasteMethod::None;
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
-    coordinator.notify_cancel(true);
+    coordinator.cancel();
     std::thread::sleep(Duration::from_millis(150));
     assert_eq!(input_method_calls(&ports.take_events()), Vec::new());
 }
@@ -3669,7 +3679,7 @@ fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     toggle_press(&coordinator);
     assert!(ports.wait_finished(Duration::from_secs(10)));
     // The coordinator still counts the dictation as processing.
-    coordinator.notify_cancel(false);
+    coordinator.cancel();
     std::thread::sleep(Duration::from_millis(150));
     assert_eq!(
         input_method_calls(&ports.take_events()),

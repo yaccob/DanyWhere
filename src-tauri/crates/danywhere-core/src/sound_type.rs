@@ -9,7 +9,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SoundType {
     /// DanyWhere: a dictation was cancelled (Escape, the overlay's ✕, the
-    /// tray's Cancel; `utils::cancel_current_operation`).
+    /// tray's Cancel; `app_ports::cancel::cancel_current_operation`).
     Cancel,
     Start,
     /// DanyWhere: an instruction key cut the recording for a spoken
