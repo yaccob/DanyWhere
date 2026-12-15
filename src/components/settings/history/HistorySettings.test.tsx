@@ -16,6 +16,7 @@ import {
 import React from "react";
 import type {
   AppSettings,
+  DictationPlace,
   EntryWindowContext,
   HistoryEntry,
   HistoryVersion,
@@ -30,6 +31,8 @@ import { press, renderPage, settle } from "@/test/render";
 import { settingsWith } from "@/test/fixtures";
 import { timeOfDay } from "./historyDays";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { SERVER_PAGE } from "@/lib/navigation";
 
 const VIEW_KEY = "danywhere.history.view";
 
@@ -1611,6 +1614,112 @@ describe("a post-processing a DanyWhere server had to do with", () => {
     expect(text).toContain(
       "Gesendet an den Server trooper-frankfurt und über ihn an Anthropic (claude-fable-5-2): Diktat und Prompt",
     );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// ---- an entry the server didn't transcribe -------------------------------------
+
+// DanyWhere: finding 3 of the sidecar's
+// qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md:
+// signed out, a dictation without a local speech model gave an entry
+// without text, and nothing said why. While the server can't take a
+// dictation now (`danywhere_core::dictation_place`, the footer's line), an
+// entry without text says why and leads to where it is mended.
+describe("an entry without text while the server can't take dictations", () => {
+  const FAILED = entry(40, localSeconds(0, 1, 0), [transcription("")]);
+  const FILE = entry(41, localSeconds(0, 0, 50), [transcription("")], {
+    source_name: "talk.m4a",
+  });
+
+  const showFailedWith = async (
+    place: DictationPlace | null,
+    entries = [FAILED],
+  ) => {
+    mockCommand("getDictationPlace", async () => place);
+    return showHistory(entries);
+  };
+
+  const SIGNED_OUT =
+    "Not transcribed: you're signed out of the server. Open the server settings and sign in, then transcribe it again with the retry icon.";
+  const NOT_UNLOCKED =
+    "Not transcribed: the server hasn't unlocked your account yet. Once it has, transcribe it again with the retry icon.";
+  const NOT_CONNECTED =
+    "Not transcribed: there is no connection to the server. Once there is, transcribe it again with the retry icon.";
+  const FAILED_TEXT =
+    "Transcription failed. You can re-transcribe using the retry icon.";
+
+  test("says signed out, and its button opens the page Server", async () => {
+    await showFailedWith({ kind: "signed_out_no_files" });
+    const shown = visibleText(entryElement(40));
+    expect(shown).toContain(SIGNED_OUT);
+    expect(shown).not.toContain(FAILED_TEXT);
+    const button = within(entryElement(40)).getByRole("button", {
+      name: "Sign In",
+    });
+    await press(button);
+    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
+      true,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says not unlocked yet, or not connected, each with the page Server", async () => {
+    for (const [place, text] of [
+      [{ kind: "not_unlocked_no_files" }, NOT_UNLOCKED],
+      [{ kind: "server_not_connected_no_files" }, NOT_CONNECTED],
+    ] as [DictationPlace, string][]) {
+      const { unmount } = await showFailedWith(place);
+      expect(visibleText(entryElement(40))).toContain(text);
+      expect(
+        within(entryElement(40)).queryByRole("button", {
+          name: "Open Server Settings",
+        }) !== null,
+      ).toBe(true);
+      unmount();
+      cleanup();
+    }
+  });
+
+  test("a closed row says it too", async () => {
+    const OLDER = entry(39, localSeconds(0, 0, 40), [transcription("")]);
+    await showFailedWith({ kind: "signed_out_no_files" }, [FAILED, OLDER]);
+    expect(isOpen(39)).toBe(false);
+    expect(visibleText(toggleOf(39))).toContain(SIGNED_OUT);
+  });
+
+  test("once the server takes dictations, it says what it said before", async () => {
+    await showFailedWith({ kind: "signed_out_no_files" });
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: { kind: "danywhere_server" },
+      });
+    });
+    const shown = visibleText(entryElement(40));
+    expect(shown).toContain(FAILED_TEXT);
+    expect(shown).not.toContain(SIGNED_OUT);
+    expect(
+      within(entryElement(40)).queryByRole("button", { name: "Sign In" }),
+    ).toBeNull();
+  });
+
+  test("a file's entry keeps its own words", async () => {
+    await showFailedWith({ kind: "signed_out_no_files" }, [FILE]);
+    expect(visibleText(entryElement(41))).toContain(
+      "Not transcribed. You can transcribe it using the retry icon.",
+    );
+  });
+
+  test("in the app's language", async () => {
+    await switchTestLanguage("de");
+    await showFailedWith({ kind: "signed_out_no_files" });
+    expect(visibleText(entryElement(40))).toContain(
+      "Nicht transkribiert: Du bist vom Server abgemeldet. Öffne die Server-Einstellungen und melde dich an, dann transkribiere es über das Wiederholen-Symbol neu.",
+    );
+    expect(
+      within(entryElement(40)).queryByRole("button", { name: "Anmelden" }) !==
+        null,
+    ).toBe(true);
     expect(rawTextIn()).toEqual([]);
   });
 });

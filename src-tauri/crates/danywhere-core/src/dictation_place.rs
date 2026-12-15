@@ -13,7 +13,12 @@
 //!   model, or no session with it is open (then with a warning).
 //! - **Nothing transcribes now** where the files aren't here and no server
 //!   takes the model: the recording waits in History
-//!   (`crate::server_dictation`). The line never says "local" then.
+//!   (`crate::server_dictation`). The line never says "local" then. Where
+//!   the server refuses the app because nobody is signed in, or the person
+//!   isn't unlocked yet, it says that rather than "not connected" (finding
+//!   3 of the sidecar's
+//!   qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md),
+//!   by the same rule as a dictation's notice (`server_dictation::why`).
 //! - **Nothing is said** while no model is chosen and no server says why,
 //!   and while the first connection to the server is still being made: it
 //!   is there or failed a moment later, and the link's change brings the
@@ -25,6 +30,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::server_dictation::ServerCredential;
 use crate::settings::AppSettings;
 use crate::sharplight_server::{sharplight_in_use, Endpoint, FACTORY_ADDRESS};
 use crate::speech_server::{place_of, ServerLink, ServerModelPlace};
@@ -49,6 +55,14 @@ pub enum DictationPlace {
     /// Nothing transcribes it now: no session with the server is open, and
     /// the model's files aren't on this computer.
     ServerNotConnectedNoFiles,
+    /// Nothing transcribes it now: the server refuses the app because
+    /// nobody is signed in to it (or the sign-in has ended), and the
+    /// model's files aren't on this computer.
+    SignedOutNoFiles,
+    /// Nothing transcribes it now: the person is signed in and the server
+    /// hasn't unlocked them yet, and the model's files aren't on this
+    /// computer.
+    NotUnlockedNoFiles,
     /// Nothing transcribes it now: no server is in use, and the files of
     /// the model of this shown name aren't on this computer.
     NoServerNoFiles { model: String },
@@ -89,13 +103,14 @@ pub fn own_service(settings: &AppSettings) -> bool {
 }
 
 /// Where a dictation with `model` is transcribed now, with the server
-/// `settings` choose behind `link` (`None` in a run without a window);
-/// `None` while there is nothing to say (see the module's doc). Cheap, and
-/// it starts nothing.
+/// `settings` choose behind `link` (`None` in a run without a window) and
+/// what the app asks it with (`credential`); `None` while there is nothing
+/// to say (see the module's doc). Cheap, and it starts nothing.
 pub fn of(
     settings: &AppSettings,
     link: Option<&dyn ServerLink>,
     model: &SelectedModel,
+    credential: ServerCredential,
 ) -> Option<DictationPlace> {
     let named = || model.name.to_string();
     let chosen = !model.id.is_empty();
@@ -111,12 +126,16 @@ pub fn of(
     };
     // Why no session is open, once the link knows; `None` while one is
     // open and while the first connection is still being made.
-    let down = link.down().is_some();
+    let why_down = link.down();
+    let down = why_down.is_some();
+    // Nothing transcribes and no session is open: why, as a dictation's
+    // notice says it.
+    let missing = || why_down.map(|why| missing_server(why, credential));
     if !chosen {
         // On the server's way the server chooses the model once it lets
         // the person in (`server_model_choice`); until then it is what is
         // missing.
-        return down.then_some(DictationPlace::ServerNotConnectedNoFiles);
+        return missing();
     }
     match place_of(link, model.id)? {
         ServerModelPlace::Server => Some(if own_service(settings) {
@@ -137,13 +156,26 @@ pub fn of(
         }
         // No session: the first connection is still being made, or the
         // link knows why there is none.
-        ServerModelPlace::NoSession => down.then(|| {
+        ServerModelPlace::NoSession => {
             if model.files_here {
-                DictationPlace::LocalServerNotConnected { model: named() }
+                down.then(|| DictationPlace::LocalServerNotConnected { model: named() })
             } else {
-                DictationPlace::ServerNotConnectedNoFiles
+                missing()
             }
-        }),
+        }
+    }
+}
+
+/// The place where nothing transcribes because no session with the server
+/// is open, for the reason `why` and what the app asks the server with:
+/// signed out (or the sign-in ended), not unlocked yet, or not connected,
+/// by the rule a dictation's notice follows (`server_dictation::why`).
+fn missing_server(why: crate::speech_server::ServerDown, credential: ServerCredential) -> DictationPlace {
+    use crate::server_dictation::{Blocked, ServerNeeded};
+    match crate::server_dictation::why(Blocked::Down(why), credential) {
+        ServerNeeded::NotSignedIn | ServerNeeded::SignInExpired => DictationPlace::SignedOutNoFiles,
+        ServerNeeded::NotUnlocked => DictationPlace::NotUnlockedNoFiles,
+        _ => DictationPlace::ServerNotConnectedNoFiles,
     }
 }
 
@@ -153,6 +185,16 @@ mod tests {
     use crate::sharplight_server::ServerKind;
     use crate::speech_server::testing::{offered, FakeLink, SERVER_NAME};
     use crate::speech_server::ServerDown;
+
+    /// [`super::of`] with a key, so that the sign-in plays no part: the
+    /// tests below from before the sign-in counted.
+    fn of(
+        settings: &AppSettings,
+        link: Option<&dyn ServerLink>,
+        model: &SelectedModel,
+    ) -> Option<DictationPlace> {
+        super::of(settings, link, model, ServerCredential::AccessKey)
+    }
 
     /// A model of the catalog that the server writes text with.
     const TEXT: &str = "parakeet-ultra";
@@ -412,9 +454,71 @@ mod tests {
             DictationPlace::LocalServerNotConnected { model: model() },
             DictationPlace::ServerDoesNotOfferNoFiles { model: model() },
             DictationPlace::ServerNotConnectedNoFiles,
+            DictationPlace::SignedOutNoFiles,
+            DictationPlace::NotUnlockedNoFiles,
             DictationPlace::NoServerNoFiles { model: model() },
         ] {
             assert!(place.warns(), "{place:?}");
+        }
+    }
+
+    /// Finding 3 of the sidecar's
+    /// qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md:
+    /// signed out of DanyWhere's server, the line said "Server not
+    /// connected", as for a server that can't be reached. A server that
+    /// refuses the app says why by what the app asks it with, as a
+    /// dictation's notice does.
+    #[test]
+    fn dictation_place_says_signed_out_or_not_unlocked_where_the_server_refuses_the_sign_in() {
+        use ServerCredential::*;
+        let settings = sharplight_at("https://api.danywhere.net/v1");
+        let link = FakeLink::default();
+        link.down_for(ServerDown::Unauthorized);
+        for (credential, place) in [
+            (Nothing, DictationPlace::SignedOutNoFiles),
+            (Expired, DictationPlace::SignedOutNoFiles),
+            (NotUnlocked, DictationPlace::NotUnlockedNoFiles),
+            // A key or a sign-in the server refuses otherwise: as before.
+            (PastedKey, DictationPlace::ServerNotConnectedNoFiles),
+            (SignedIn, DictationPlace::ServerNotConnectedNoFiles),
+            (AccessKey, DictationPlace::ServerNotConnectedNoFiles),
+        ] {
+            assert_eq!(
+                super::of(&settings, Some(&link), &model(app_id(TEXT), false), credential),
+                Some(place.clone()),
+                "{credential:?}"
+            );
+            // No model chosen yet: the server is what is missing, and why.
+            assert_eq!(
+                super::of(&settings, Some(&link), &model("", false), credential),
+                Some(place),
+                "{credential:?}, no model"
+            );
+            // With the files here this computer transcribes, as before.
+            assert_eq!(
+                super::of(&settings, Some(&link), &model(app_id(TEXT), true), credential),
+                Some(DictationPlace::LocalServerNotConnected {
+                    model: NAME.to_string()
+                }),
+                "{credential:?}, files here"
+            );
+        }
+    }
+
+    #[test]
+    fn dictation_place_says_not_connected_where_the_server_is_down_whatever_the_sign_in() {
+        use ServerCredential::*;
+        let settings = sharplight_at("https://api.danywhere.net/v1");
+        for down in [ServerDown::Unreachable, ServerDown::Busy, ServerDown::Refused] {
+            let link = FakeLink::default();
+            link.down_for(down);
+            for credential in [Nothing, Expired, NotUnlocked, SignedIn] {
+                assert_eq!(
+                    super::of(&settings, Some(&link), &model(app_id(TEXT), false), credential),
+                    Some(DictationPlace::ServerNotConnectedNoFiles),
+                    "{down:?}, {credential:?}"
+                );
+            }
         }
     }
 }

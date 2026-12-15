@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ 伺服器未連線：本機聽寫（模型 {{model}}）",
     "serverDoesNotOfferNoFiles": "⚠ 伺服器不提供 {{model}}：聽寫在歷史紀錄中等待",
     "serverNotConnectedNoFiles": "⚠ 伺服器未連線：聽寫在歷史紀錄中等待",
+    "signedOutNoFiles": "⚠ 已登出伺服器：聽寫在歷史紀錄中等待",
+    "notUnlockedNoFiles": "⚠ 伺服器尚未允許此帳號：聽寫在歷史紀錄中等待",
     "noServerNoFiles": "⚠ 這台電腦上沒有 {{model}}：聽寫在歷史紀錄中等待",
     "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。",
     "serverWillTellYou": "一旦可以口述，DanyWhere 會在這裡通知。"
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "口述使用",
-          "inUse": "（使用中）"
+          "inUse": "（使用中）",
+          "notSignedIn": "尚未登入。請在上方登入，或貼上存取金鑰。",
+          "signInRefused": "伺服器不接受此登入。"
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "後處理中...",
       "transcriptionFailed": "轉錄失敗。您可以使用重試圖示重新轉錄。",
       "notTranscribed": "尚未轉錄。您可以使用重試圖示進行轉錄。",
+      "missingSignedOut": "尚未轉錄：您未登入伺服器。請開啟伺服器設定並登入，然後使用重試圖示重新轉錄。",
+      "missingNotUnlocked": "尚未轉錄：伺服器尚未允許此帳號。獲准後，請使用重試圖示重新轉錄。",
+      "missingNotConnected": "尚未轉錄：未連線到伺服器。連線後，請使用重試圖示重新轉錄。",
       "transcribeFile": "轉錄檔案",
       "mediaFiles": "音訊和影片",
       "fileUnsupported": "無法讀取 {{name}} 中的音訊。",
@@ -2413,6 +2420,8 @@
     "serverDidNotTranscribeOpen": "開啟伺服器設定",
     "serverNeededForDictationTitle": "聽寫需要伺服器",
     "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在 歷史紀錄 中：伺服器恢復運作後可在那裡重新轉錄，或在 模型 中下載語音模型。",
+    "serverNeededForDictationSignIn": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。請開啟伺服器設定並登入；錄音會保留在歷史紀錄中，之後可在那裡重新轉錄。",
+    "serverNeededSignIn": "登入",
     "modelNoLongerSupportedTitle": "語音模型不再受支援",
     "modelNoLongerSupported": "DanyWhere 不再執行你選擇的 {{models}}：部分模型系列和舊 .bin 格式的 Whisper 檔案已不再受支援。請在「模型」中檢查你的選擇。",
     "serverNeededReason": {
@@ -2426,6 +2435,12 @@
       "notOffered": "伺服器不提供此語音模型。",
       "noModelForLanguages": "伺服器還沒有適用於所選語言的語音模型。",
       "unknown": "伺服器目前無法接受這次聽寫。"
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "已登出伺服器",
+      "signInExpired": "伺服器登入已過期",
+      "notUnlocked": "帳號尚未獲准",
+      "unreachable": "無法連線伺服器"
     },
     "postProcessFailure": {
       "noProvider": "未選擇後處理供應商。",

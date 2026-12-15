@@ -35,6 +35,16 @@ const EVERY_PLACE: [Place, string][] = [
     { kind: "server_not_connected_no_files" },
     "⚠ Server not connected: dictations wait in History",
   ],
+  // Signed out, or not unlocked yet: not "not connected" (finding 3 of the
+  // sidecar's qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
+  [
+    { kind: "signed_out_no_files" },
+    "⚠ Signed out of the server: dictations wait in History",
+  ],
+  [
+    { kind: "not_unlocked_no_files" },
+    "⚠ Not unlocked on the server yet: dictations wait in History",
+  ],
   [
     { kind: "no_server_no_files", model: MODEL },
     "⚠ Parakeet V3 isn't on this computer: dictations wait in History",

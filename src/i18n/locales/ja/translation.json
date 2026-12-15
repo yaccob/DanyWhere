@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ サーバー未接続のため、ローカルで音声入力（モデル {{model}}）",
     "serverDoesNotOfferNoFiles": "⚠ サーバーが {{model}} を提供していないため、音声入力は履歴で待機します",
     "serverNotConnectedNoFiles": "⚠ サーバー未接続のため、音声入力は履歴で待機します",
+    "signedOutNoFiles": "⚠ サーバーからログアウトしているため、音声入力は履歴で待機します",
+    "notUnlockedNoFiles": "⚠ サーバーがアカウントをまだ有効にしていないため、音声入力は履歴で待機します",
     "noServerNoFiles": "⚠ {{model}} がこのコンピューターにないため、音声入力は履歴で待機します",
     "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。",
     "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。"
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "音声入力に使うモデル",
-          "inUse": "（使用中）"
+          "inUse": "（使用中）",
+          "notSignedIn": "ログインしていません。上でログインするか、アクセスキーを貼り付けてください。",
+          "signInRefused": "サーバーはこのログインを受け付けていません。"
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "後処理中…",
       "transcriptionFailed": "文字起こしに失敗しました。リトライアイコンを使用して再文字起こしできます。",
       "notTranscribed": "文字起こしされていません。リトライアイコンを使用して文字起こしできます。",
+      "missingSignedOut": "文字起こしされていません: サーバーからログアウトしています。サーバー設定を開いてログインし、リトライアイコンで再度文字起こししてください。",
+      "missingNotUnlocked": "文字起こしされていません: サーバーがまだこのアカウントを有効にしていません。有効になったら、リトライアイコンで再度文字起こししてください。",
+      "missingNotConnected": "文字起こしされていません: サーバーに接続されていません。接続されたら、リトライアイコンで再度文字起こししてください。",
       "transcribeFile": "ファイルを文字起こし",
       "mediaFiles": "音声と動画",
       "fileUnsupported": "{{name}} から音声を読み込めませんでした。",
@@ -2413,6 +2420,8 @@
     "serverDidNotTranscribeOpen": "サーバー設定を開く",
     "serverNeededForDictationTitle": "音声入力にはサーバーが必要です",
     "serverNeededForDictation": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら履歴で再文字起こしするか、モデルで音声モデルをダウンロードしてください。",
+    "serverNeededForDictationSignIn": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。サーバー設定を開いてログインしてください。録音は履歴に保存されているので、その後そこで再文字起こしできます。",
+    "serverNeededSignIn": "ログイン",
     "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
     "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
     "serverNeededReason": {
@@ -2426,6 +2435,12 @@
       "notOffered": "サーバーはこの音声モデルを提供していません。",
       "noModelForLanguages": "サーバーには、選択した言語の音声モデルがまだありません。",
       "unknown": "サーバーは今この音声入力を受け付けられません。"
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "サーバーからログアウト中",
+      "signInExpired": "サーバーのログイン期限切れ",
+      "notUnlocked": "アカウントが未有効",
+      "unreachable": "サーバーに接続できません"
     },
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",

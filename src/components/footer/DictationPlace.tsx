@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { commands, events, type DictationPlace as Place } from "@/bindings";
-import { useModelStore } from "@/stores/modelStore";
+import type { DictationPlace as Place } from "@/bindings";
+import { useDictationPlace } from "@/hooks/useDictationPlace";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { SERVER_PAGE } from "@/lib/navigation";
 
@@ -21,6 +21,10 @@ const placeText = (place: Place, t: TFunction): string => {
       return t("tray.serverDoesNotOfferNoFiles", { model: place.model });
     case "server_not_connected_no_files":
       return t("tray.serverNotConnectedNoFiles");
+    case "signed_out_no_files":
+      return t("tray.signedOutNoFiles");
+    case "not_unlocked_no_files":
+      return t("tray.notUnlockedNoFiles");
     case "no_server_no_files":
       return t("tray.noServerNoFiles", { model: place.model });
   }
@@ -37,36 +41,7 @@ const placeText = (place: Place, t: TFunction): string => {
  */
 const DictationPlace: React.FC = () => {
   const { t } = useTranslation();
-  const [place, setPlace] = useState<Place | null>(null);
-  const currentModel = useModelStore((store) => store.currentModel);
-  // Counts what the backend told, so an answer asked for before a newer
-  // event doesn't take that event's place.
-  const told = useRef(0);
-
-  useEffect(() => {
-    let current = true;
-    const toldBefore = told.current;
-    commands
-      .getDictationPlace()
-      .then((now) => {
-        if (current && told.current === toldBefore) setPlace(now);
-      })
-      // Without an answer the line keeps what it said.
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [currentModel]);
-
-  useEffect(() => {
-    const stop = events.dictationPlaceChanged.listen(({ payload }) => {
-      told.current += 1;
-      setPlace(payload.place);
-    });
-    return () => {
-      stop.then((unlisten) => unlisten());
-    };
-  }, []);
+  const place = useDictationPlace();
 
   if (!place) return null;
   const text = placeText(place, t);
