@@ -1,6 +1,6 @@
 [package]
 name = "danywhere-transcription"
-version = "0.10.0"
+version = "0.10.1"
 description = "DanyWhere's transcription adapter: the speech models and their downloads, the speech helper that runs them, language detection and the transcription jobs"
 authors = ["yaccob"]
 edition = "2021"
