@@ -1,0 +1,436 @@
+{
+  "about": "What post-processing lacks with a scope's settings: the backend's `post_process_setup::post_process_ready` (`backend`) and the window's `postProcessReadiness` (`window`, src/lib/postProcessSetup/readiness.ts). Both tests read this file; where the two differ, `note` says why.",
+  "cases": [
+    {
+      "name": "a provider with its model and key",
+      "provider": "openai",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-5",
+      "key": "sk-test",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "a key with spaces around it",
+      "provider": "anthropic",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "claude-haiku-5-5",
+      "key": " sk-test ",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "no key stored",
+      "provider": "openai",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-5",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "key",
+      "window": "key"
+    },
+    {
+      "name": "a blank key",
+      "provider": "openai",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-5",
+      "key": "   ",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "key",
+      "window": "key"
+    },
+    {
+      "name": "OpenRouter needs a key too",
+      "provider": "openrouter",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "openrouter/auto",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "key",
+      "window": "key"
+    },
+    {
+      "name": "no model stored",
+      "provider": "openai",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": "sk-test",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "model"
+    },
+    {
+      "name": "a blank model",
+      "provider": "openai",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "  ",
+      "key": "sk-test",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "model"
+    },
+    {
+      "name": "the model comes before the key",
+      "provider": "openai",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "model"
+    },
+    {
+      "name": "a provider the list doesn't have",
+      "provider": "gone",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-5",
+      "key": "sk-test",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "provider",
+      "window": "provider"
+    },
+    {
+      "name": "no provider chosen",
+      "provider": "",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "provider",
+      "window": "provider"
+    },
+    {
+      "name": "the chosen provider was removed from the list",
+      "provider": "openai",
+      "providers": ["custom"],
+      "model": "gpt-5",
+      "key": "sk-test",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "provider",
+      "window": "provider"
+    },
+    {
+      "name": "a server of one's own needs no key",
+      "provider": "custom",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "llama3",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "a server of one's own needs a model",
+      "provider": "custom",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "model"
+    },
+    {
+      "name": "Apple Intelligence needs no key",
+      "provider": "apple_intelligence",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "system",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "Apple Intelligence needs a model",
+      "provider": "apple_intelligence",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "model"
+    },
+    {
+      "name": "ChatGPT signed in",
+      "provider": "chatgpt",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-6.2-sol",
+      "key": null,
+      "chatgpt_signed_in": true,
+      "local_model_on_disk": false,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "ChatGPT not signed in",
+      "provider": "chatgpt",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-6.2-sol",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "sign_in",
+      "window": "sign_in"
+    },
+    {
+      "name": "ChatGPT not signed in, a key doesn't help",
+      "provider": "chatgpt",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gpt-6.2-sol",
+      "key": "sk-test",
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "sign_in",
+      "window": "sign_in"
+    },
+    {
+      "name": "ChatGPT without a model",
+      "provider": "chatgpt",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": null,
+      "chatgpt_signed_in": true,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "model"
+    },
+    {
+      "name": "DanyWhere's own model, suggested, on disk",
+      "provider": "local",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": true,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "DanyWhere's own model, chosen, on disk",
+      "provider": "local",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "gemma-4-e2b",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": true,
+      "backend": "ready",
+      "window": "ready"
+    },
+    {
+      "name": "DanyWhere's own model, not on disk",
+      "provider": "local",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": null,
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "ready",
+      "note": "Only the backend knows whether the local model's file is here; the window counts it as there and shows 'ready'. A dictation then reports the missing model."
+    },
+    {
+      "name": "DanyWhere's own model, a blank id, not on disk",
+      "provider": "local",
+      "providers": [
+        "openai",
+        "anthropic",
+        "openrouter",
+        "custom",
+        "apple_intelligence",
+        "chatgpt",
+        "local"
+      ],
+      "model": "  ",
+      "key": null,
+      "chatgpt_signed_in": false,
+      "local_model_on_disk": false,
+      "backend": "model",
+      "window": "ready",
+      "note": "Only the backend knows whether the local model's file is here; the window counts it as there and shows 'ready'. A dictation then reports the missing model."
+    }
+  ]
+}
