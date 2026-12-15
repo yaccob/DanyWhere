@@ -58,7 +58,8 @@ done
 
 home="$(check_windows_home)"
 mkdir -p "$home/bin"
-work="$(mktemp -d)"
+# Beside the installation, not in /tmp: LLVM alone is 1.1 GB, and /tmp is often in memory.
+work="$(mktemp -d "$home/.download.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 # fetch <url> <file> <sha256>: downloads into the empty work folder and checks it.
