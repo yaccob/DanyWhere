@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use danywhere_core::collected_context::{self, ContextPiece};
 use danywhere_core::dictation_context::{prompt_with_context, ContextBlock};
+use danywhere_core::failed_request::{ReachLog, Reached};
 use danywhere_core::history_versions::SentRequest;
 use danywhere_core::llm_timeouts::{self, RequestSize};
 use danywhere_core::post_process_failure::FailureReason;
@@ -92,6 +93,60 @@ pub trait Model: Sync {
         message: String,
         answer_limit: Option<u64>,
     ) -> impl Future<Output = Result<Answer, AskError>> + Send;
+}
+
+/// DanyWhere: `model`, its tries told to `log` as they begin and end
+/// (`danywhere_core::failed_request::ReachLog`): whoever runs a
+/// post-processing learns from it whether a request that gave no text
+/// reached the model, for History's line "Sent". A try ends as far as its
+/// result says ([`reached_by`]); one still under way when its caller stops
+/// waiting may have reached it.
+pub struct Logged<'a, M> {
+    pub model: &'a M,
+    pub log: &'a ReachLog,
+}
+
+/// How far a try that ended with `result` got: an answer came from whoever
+/// got the request; a failure as its reason says
+/// (`FailureReason::reached`).
+pub fn reached_by(result: &Result<Answer, AskError>) -> Reached {
+    match result {
+        Ok(_) => Reached::Yes,
+        Err(AskError::Failed(reason) | AskError::Final(reason)) => reason.reached(),
+    }
+}
+
+impl<M: Model> Model for Logged<'_, M> {
+    fn provider_id(&self) -> &str {
+        self.model.provider_id()
+    }
+
+    fn structured(&self) -> bool {
+        self.model.structured()
+    }
+
+    async fn ask_structured(
+        &self,
+        system: String,
+        user: String,
+        schema: serde_json::Value,
+        answer_limit: Option<u64>,
+    ) -> Result<Answer, AskError> {
+        self.log.begin();
+        let result = self
+            .model
+            .ask_structured(system, user, schema, answer_limit)
+            .await;
+        self.log.end(reached_by(&result));
+        result
+    }
+
+    async fn ask(&self, message: String, answer_limit: Option<u64>) -> Result<Answer, AskError> {
+        self.log.begin();
+        let result = self.model.ask(message, answer_limit).await;
+        self.log.end(reached_by(&result));
+        result
+    }
 }
 
 /// One post-processing, as the values the flow works on.
@@ -1027,6 +1082,96 @@ mod tests {
             Outcome::Failed(FailureReason::Unavailable)
         );
         assert_eq!(model.asked().len(), 1);
+    }
+
+    /// How far the tries of `request` with `model` got, as [`Logged`] tells
+    /// them, and how it ended.
+    fn logged(request: &Request<'_>, model: &Scripted) -> (Outcome, Option<Reached>) {
+        let log = ReachLog::default();
+        let outcome = block_on(run(request, &Logged { model, log: &log }));
+        (outcome, log.reached())
+    }
+
+    #[test]
+    fn a_request_that_gave_no_text_says_whether_it_reached_the_model() {
+        // Refused, limited, an error, an empty or unusable answer: it had
+        // the request.
+        for answer in [
+            Err(AskError::Failed(FailureReason::KeyRefused)),
+            Err(AskError::Failed(FailureReason::RateLimited)),
+            Err(AskError::Failed(FailureReason::Status(503))),
+            nothing(),
+            text("   "),
+        ] {
+            let model = Scripted::new("anthropic", false, vec![answer.clone()]);
+            let (outcome, reached) = logged(&dictation(SPOKEN), &model);
+            assert!(matches!(outcome, Outcome::Failed(_)), "{answer:?}");
+            assert_eq!(reached, Some(Reached::Yes), "{answer:?}");
+        }
+        // A connection that broke may have; one never made didn't.
+        let model = Scripted::new(
+            "anthropic",
+            false,
+            vec![Err(AskError::Failed(FailureReason::other(
+                "HTTP request failed: connection reset by peer",
+            )))],
+        );
+        assert_eq!(logged(&dictation(SPOKEN), &model).1, Some(Reached::Maybe));
+        let model = Scripted::new(
+            "anthropic",
+            false,
+            vec![Err(AskError::Failed(FailureReason::Unreachable))],
+        );
+        assert_eq!(logged(&dictation(SPOKEN), &model).1, Some(Reached::No));
+        // Nothing to ask: nobody was.
+        let model = Scripted::new("anthropic", false, vec![]);
+        let none = Request {
+            instructions: "",
+            ..dictation(SPOKEN)
+        };
+        assert_eq!(logged(&none, &model).1, None);
+    }
+
+    #[test]
+    fn a_first_try_that_reached_the_model_counts_when_the_second_does_not() {
+        // The schema refused with 400, the one message without a
+        // connection: the dictation had gone with the first.
+        let model = Scripted::new(
+            "custom",
+            true,
+            vec![
+                Err(AskError::Failed(FailureReason::Status(400))),
+                Err(AskError::Failed(FailureReason::Unreachable)),
+            ],
+        );
+        let (outcome, reached) = logged(&dictation(SPOKEN), &model);
+        assert_eq!(outcome, Outcome::Failed(FailureReason::Unreachable));
+        assert_eq!(reached, Some(Reached::Yes));
+        // A first try that failed and a second that gave the text.
+        let model = Scripted::new(
+            "custom",
+            true,
+            vec![
+                Err(AskError::Failed(FailureReason::Status(400))),
+                text(WRITTEN),
+            ],
+        );
+        let (outcome, reached) = logged(&dictation(SPOKEN), &model);
+        assert!(matches!(outcome, Outcome::Done(_)), "{outcome:?}");
+        assert_eq!(reached, Some(Reached::Yes));
+    }
+
+    #[test]
+    fn a_request_under_way_when_the_time_ran_out_may_have_reached_the_model() {
+        let mut model = Scripted::new("anthropic", false, vec![text(WRITTEN)]);
+        model.takes = Duration::from_millis(500);
+        let request = Request {
+            time_limit: Some(Duration::from_millis(20)),
+            ..dictation(SPOKEN)
+        };
+        let (outcome, reached) = logged(&request, &model);
+        assert!(matches!(outcome, Outcome::TimedOut(_)), "{outcome:?}");
+        assert_eq!(reached, Some(Reached::Maybe));
     }
 
     #[test]

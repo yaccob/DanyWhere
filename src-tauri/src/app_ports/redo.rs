@@ -115,6 +115,14 @@ impl RedoPorts for AppSide {
         self.history().mark_selection_sent(entry_id)
     }
 
+    fn add_failed_request(
+        &self,
+        entry_id: i64,
+        request: &danywhere_core::failed_request::FailedRequest,
+    ) -> anyhow::Result<()> {
+        self.history().add_failed_request(entry_id, request)
+    }
+
     fn entry_pieces(&self, entry_id: i64) -> Vec<danywhere_core::collected_context::ContextPiece> {
         self.history().entry_pieces_or_none(entry_id)
     }
