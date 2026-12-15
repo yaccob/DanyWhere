@@ -232,22 +232,43 @@ impl LevelKeeper {
             self.save_note();
             return;
         }
-        // What the device made of it, rounded to its steps.
-        let rounded = self
-            .level
-            .read(device)
-            .filter(|now| *now != raised.set && still_ours(now, &raised.set));
-        info!(
-            "Raised the input level of the microphone {device} from {:?} to {:?}",
-            raised.before,
-            rounded.as_ref().unwrap_or(&raised.set)
-        );
-        if let Some(now) = rounded {
-            raised.set = now;
-            self.raised = Some(raised);
-            self.save_note();
-        } else {
-            self.raised = Some(raised);
+        // What the device made of it, rounded to its steps however coarse
+        // they are: that is what the put-back finds unless somebody else
+        // changed it. A device away right after the set keeps what was
+        // asked for, so its note waits for it as any other.
+        match self.level.read(device) {
+            Some(now)
+                if !now
+                    .iter()
+                    .zip(&raised.before)
+                    .any(|(now, before)| now > before) =>
+            {
+                info!(
+                    "The microphone {device} rounded its raised input level to {now:?}, no higher than {:?}; nothing is put back",
+                    raised.before
+                );
+                self.save_note();
+            }
+            Some(now) => {
+                info!(
+                    "Raised the input level of the microphone {device} from {:?} to {now:?}",
+                    raised.before
+                );
+                if now != raised.set {
+                    raised.set = now;
+                    self.raised = Some(raised);
+                    self.save_note();
+                } else {
+                    self.raised = Some(raised);
+                }
+            }
+            None => {
+                info!(
+                    "Raised the input level of the microphone {device} from {:?} to {:?}",
+                    raised.before, raised.set
+                );
+                self.raised = Some(raised);
+            }
         }
     }
 

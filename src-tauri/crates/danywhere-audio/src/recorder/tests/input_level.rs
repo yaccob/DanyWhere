@@ -336,6 +336,36 @@ fn a_device_unplugged_while_raised_keeps_its_note_through_another_devices_raise(
 }
 
 #[test]
+fn a_device_with_coarse_steps_gets_its_level_back() {
+    let mic = fake_microphone::mic();
+    // Seven steps, as an ALSA control of 0 to 7 or a USB microphone has:
+    // 75 % lands on 5/7, more than 1 % below it.
+    let level = FakeLevel::with(MIC, &[2.0 / 7.0]);
+    level.round_to_steps(7);
+    let rm = manager(&mic, &level);
+    start_raised(&rm);
+    assert_eq!(level.levels(MIC), Some(vec![5.0 / 7.0]));
+    stop(&rm, &mic);
+    assert_eq!(level.levels(MIC), Some(vec![2.0 / 7.0]));
+    assert_eq!(level.note(), None);
+}
+
+#[test]
+fn a_coarse_device_that_lands_no_higher_is_not_noted_as_raised() {
+    // Three steps: 75 % lands on 2/3, below the 0.7 it had, so nothing
+    // counts as raised and nothing is put back.
+    let level = FakeLevel::with("coarse", &[0.7]);
+    level.round_to_steps(3);
+    let mut keeper = LevelKeeper::new(&level.host());
+    keeper.raise("coarse");
+    assert_eq!(level.note(), None);
+    let sets = level.sets().len();
+    keeper.put_back();
+    assert_eq!(level.sets().len(), sets);
+    assert_eq!(level.note(), None);
+}
+
+#[test]
 fn a_device_back_before_the_next_raise_gets_its_level_back_then() {
     let level = FakeLevel::with("usb-7", &[0.27]);
     level.change("built-in", &[0.3]);

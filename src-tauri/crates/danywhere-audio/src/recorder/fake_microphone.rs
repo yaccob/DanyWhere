@@ -80,6 +80,9 @@ pub struct FakeLevel {
     sets_fail: Arc<AtomicBool>,
     /// How long each read and set takes, as a process on Linux may.
     delay: Arc<Mutex<Duration>>,
+    /// The steps a set is rounded to, `k / steps`, as a device with a
+    /// coarse volume control rounds; `None` keeps what is set.
+    steps: Arc<Mutex<Option<u32>>>,
 }
 
 impl FakeLevel {
@@ -114,6 +117,11 @@ impl FakeLevel {
     /// Each read and set takes `delay` from now on.
     pub fn answer_after(&self, delay: Duration) {
         *self.delay.lock().unwrap() = delay;
+    }
+
+    /// Every set from now on lands on the nearest of `steps` even steps.
+    pub fn round_to_steps(&self, steps: u32) {
+        *self.steps.lock().unwrap() = Some(steps);
     }
 
     /// Every set fails from now on.
@@ -172,7 +180,14 @@ impl input_level::InputLevel for FakeLevel {
         let mut known = self.levels.lock().unwrap();
         match known.get_mut(device) {
             Some(now) if !self.sets_fail.load(Ordering::Acquire) && now.len() == levels.len() => {
-                *now = levels.to_vec();
+                let steps = *self.steps.lock().unwrap();
+                *now = levels
+                    .iter()
+                    .map(|&level| match steps {
+                        Some(steps) => (level * steps as f32).round() / steps as f32,
+                        None => level,
+                    })
+                    .collect();
                 true
             }
             _ => false,
