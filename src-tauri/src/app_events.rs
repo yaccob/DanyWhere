@@ -249,6 +249,15 @@ pub struct FieldDictation {
     pub text: Option<String>,
 }
 
+/// DanyWhere: how many keys typed during the dictation in progress wait for
+/// its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);
+/// the overlay shows the number beside its marks, and nothing at 0. Sent
+/// only when the number changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct WaitingKeysChanged {
+    pub keys: u32,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct RecordingStateEvent {
     pub phase: RecordingPhase,

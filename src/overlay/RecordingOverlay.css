@@ -545,6 +545,31 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* DanyWhere: "Forward Typed Keys": a keyboard and how many keys wait for
+   the dictation's text, after the bubble: 14px, 3px and the number, 6px
+   after it (WAITING, WAITING_COUNT_GAP in overlayProfile.ts). */
+.skeys {
+  display: flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  flex: none;
+  color: var(--s-muted);
+}
+.skeys-glyph {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.skeys-count,
+.sprobe.skeys-probe {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.skeys-count {
+  margin-inline-start: 3px;
+}
 .ssel.off {
   color: var(--s-muted);
 }

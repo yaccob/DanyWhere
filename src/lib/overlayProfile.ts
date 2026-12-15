@@ -136,6 +136,9 @@ export interface DictationSegment {
   /** The text selected when the recording started: the measured width of
    * its count; null or left out: nothing was selected. */
   selection?: number | null;
+  /** The keys that wait for the text ("Forward Typed Keys"): the measured
+   * width of their number; null or left out: none wait. */
+  waiting?: number | null;
 }
 
 // DanyWhere: the text selected when a recording starts
@@ -224,6 +227,35 @@ const NAME_KEPT = 40;
 const hasSelection = (s: DictationSegment) =>
   s.selection !== undefined && s.selection !== null;
 
+// DanyWhere: "Forward Typed Keys" holds the keys typed while a dictation
+// runs until its text is in; the pill shows how many wait, after the bubble.
+const WAITING = 20; // .skeys-glyph: 14px; .skeys: 6px after the number
+const WAITING_COUNT_GAP = 3; // .skeys-count: 3px before it
+
+/** The most waiting keys the pill counts; more read as this and "+". */
+export const WAITING_MAX = 99;
+
+/** The number after the keyboard sign: empty while none wait. */
+export function waitingKeysCount(keys: number, lang: string): string {
+  if (keys <= 0) return "";
+  let format: Intl.NumberFormat;
+  try {
+    format = new Intl.NumberFormat(lang, { useGrouping: false });
+  } catch {
+    format = new Intl.NumberFormat("en", { useGrouping: false });
+  }
+  return keys > WAITING_MAX
+    ? `${format.format(WAITING_MAX)}+`
+    : format.format(keys);
+}
+
+const hasWaiting = (s: DictationSegment) =>
+  s.waiting !== undefined && s.waiting !== null;
+
+/** Whether a dictation's pill shows a segment after its waveform or label. */
+const hasSegment = (s: DictationSegment) =>
+  s.named || s.context || hasSelection(s) || hasWaiting(s);
+
 /** The segment's width without the name, which `layout` adds; with or
  * without the selection's count. */
 const segmentChrome = (s: DictationSegment, count = false) =>
@@ -231,7 +263,8 @@ const segmentChrome = (s: DictationSegment, count = false) =>
   (s.context ? CONTEXT : 0) +
   (hasSelection(s)
     ? SELECTION + (count ? SELECTION_COUNT_GAP + (s.selection ?? 0) : 0)
-    : 0);
+    : 0) +
+  (hasWaiting(s) ? WAITING + WAITING_COUNT_GAP + (s.waiting ?? 0) : 0);
 
 /**
  * `base` and the segment, then the name, cut at `nameCap` and at the edge
@@ -316,7 +349,6 @@ export function instructionPill(
   live = false,
 ): PillLayout {
   const min = live ? PILL.live : PILL.rest;
-  const segmented = s.named || s.context || hasSelection(s);
   const base =
     (live ? PILL.live : ROW_PAD + SIDES + WAVE) +
     INSTRUCTION_GLYPH +
@@ -332,6 +364,6 @@ export function instructionPill(
     RECORDING_NAME_MAX,
     content,
     min,
-    segmented,
+    hasSegment(s),
   );
 }
