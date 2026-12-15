@@ -15,7 +15,6 @@
 //!
 //! What ends the waiting for a key sent:
 //! - it came back as the press of a shortcut, which it then was;
-//! - its sending failed before it went out ([`Outgoing::not_sent`]);
 //! - [`RETURN_WITHIN`] passed since it went out: then nothing listened for
 //!   it (no shortcut had its combination, as while no recording runs), or
 //!   the system dropped it (a window of an administrator on Windows), and
@@ -53,12 +52,40 @@ pub enum Edge {
 pub struct OwnKeys(Arc<Mutex<Ledger>>);
 
 #[derive(Default)]
-struct Ledger {}
+struct Ledger {
+    /// Numbers the keys sent, so an [`Outgoing`] finds its own.
+    next: u64,
+    /// The keys sent and not come back, the oldest first.
+    waiting: Vec<Waiting>,
+    /// The combinations whose press came back as DanyWhere's own and
+    /// whose release hasn't yet, with when the press came.
+    down: Vec<(Hotkey, Instant)>,
+}
+
+struct Waiting {
+    id: u64,
+    sent: Hotkey,
+    /// When it went out; `None` while it is still being sent.
+    went_out: Option<Instant>,
+}
+
+impl Ledger {
+    /// Forgets the keys that can't come back anymore at `at`.
+    fn forget_before(&mut self, at: Instant) {
+        let gone = |since: Instant| at.saturating_duration_since(since) > RETURN_WITHIN;
+        self.waiting
+            .retain(|waiting| !waiting.went_out.is_some_and(gone));
+        self.down.retain(|(_, since)| !gone(*since));
+    }
+}
 
 /// A key on its way out: it waits from [`OwnKeys::sending`] on, before it
-/// goes out, so it can't come back before it is known.
+/// goes out, so it can't come back before it is known. Dropped, it went
+/// out then.
 pub struct Outgoing {
-    _keys: OwnKeys,
+    keys: OwnKeys,
+    id: u64,
+    settled: bool,
 }
 
 impl OwnKeys {
@@ -66,26 +93,95 @@ impl OwnKeys {
         Self::default()
     }
 
+    fn ledger(&self) -> std::sync::MutexGuard<'_, Ledger> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     /// DanyWhere is about to send `key`.
-    pub fn sending(&self, _key: AppendKey) -> Outgoing {
+    pub fn sending(&self, key: AppendKey) -> Outgoing {
+        let mut ledger = self.ledger();
+        ledger.next += 1;
+        let id = ledger.next;
+        ledger.waiting.push(Waiting {
+            id,
+            sent: combination_of(key),
+            went_out: None,
+        });
         Outgoing {
-            _keys: self.clone(),
+            keys: self.clone(),
+            id,
+            settled: false,
         }
     }
 
     /// Whether `edge` of a shortcut with `combination` (as its backend
     /// names it) at `at` is a key DanyWhere sent itself.
-    pub fn is_own(&self, _combination: &str, _edge: Edge, _at: Instant) -> bool {
-        false
+    pub fn is_own(&self, combination: &str, edge: Edge, at: Instant) -> bool {
+        let Ok(bound) = combination.parse::<Hotkey>() else {
+            return false;
+        };
+        let mut ledger = self.ledger();
+        ledger.forget_before(at);
+        match edge {
+            Edge::Down => {
+                let Some(index) = ledger
+                    .waiting
+                    .iter()
+                    .position(|waiting| heard_as(&bound, &waiting.sent))
+                else {
+                    return false;
+                };
+                ledger.waiting.remove(index);
+                ledger.down.push((bound, at));
+                true
+            }
+            Edge::Held => ledger.down.iter().any(|(down, _)| *down == bound),
+            Edge::Up => match ledger.down.iter().position(|(down, _)| *down == bound) {
+                Some(index) => {
+                    ledger.down.remove(index);
+                    true
+                }
+                None => false,
+            },
+        }
     }
 }
 
 impl Outgoing {
     /// The key went out at `at`.
-    pub fn went_out(self, _at: Instant) {}
+    pub fn went_out(mut self, at: Instant) {
+        self.settle(at);
+    }
 
-    /// Sending it failed: it didn't go out.
-    pub fn not_sent(self) {}
+    fn settle(&mut self, at: Instant) {
+        self.settled = true;
+        let mut ledger = self.keys.ledger();
+        // Not there when it came back while being sent.
+        if let Some(waiting) = ledger
+            .waiting
+            .iter_mut()
+            .find(|waiting| waiting.id == self.id)
+        {
+            waiting.went_out = Some(at);
+        }
+    }
+}
+
+impl Drop for Outgoing {
+    fn drop(&mut self) {
+        if !self.settled {
+            self.settle(Instant::now());
+        }
+    }
+}
+
+/// Whether a shortcut whose combination is `bound` hears the key press
+/// `sent`: the same key, and the modifiers the shortcut asks for, no
+/// others (handy-keys' rule, `Modifiers::matches`).
+fn heard_as(bound: &Hotkey, sent: &Hotkey) -> bool {
+    bound.key == sent.key && bound.modifiers.matches(sent.modifiers)
 }
 
 /// The combination DanyWhere's key press `key` is: Enigo presses the left
@@ -232,13 +328,6 @@ mod tests {
         assert!(own.is_own("tab", DOWN, t0 + RETURN_WITHIN * 5));
         outgoing.went_out(t0 + RETURN_WITHIN * 5);
         assert!(!own.is_own("tab", DOWN, t0 + RETURN_WITHIN * 5));
-    }
-
-    #[test]
-    fn a_key_whose_sending_failed_does_not_wait() {
-        let own = OwnKeys::new();
-        own.sending(AppendKey::Enter).not_sent();
-        assert!(!own.is_own("enter", DOWN, Instant::now()));
     }
 
     #[test]

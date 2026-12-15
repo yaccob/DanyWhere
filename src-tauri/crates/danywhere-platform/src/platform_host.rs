@@ -102,6 +102,12 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// it, if that recording is still the one in progress.
     fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
 
+    /// The keys DanyWhere sent itself and hasn't heard back from
+    /// (`danywhere_core::own_keys`): every key [`crate::clipboard::send_keys`]
+    /// sends is written there first, so no shortcut takes it for the
+    /// person's.
+    fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys>;
+
     /// Answers a call of one of DanyWhere's services (`insert_service`):
     /// the text to insert, or `None`. `pump` lets the main thread's other
     /// work run while the answer waits for a dictation. The services exist
@@ -176,6 +182,8 @@ pub mod testing {
         pub shown: Mutex<Vec<(u64, Option<DictationSelection>)>>,
         /// The answer every service call gets.
         pub answer: Option<String>,
+        /// The keys sent (`PlatformHost::own_keys`).
+        pub own_keys: danywhere_core::own_keys::OwnKeys,
     }
 
     impl FakeHost {
@@ -193,6 +201,7 @@ pub mod testing {
                 pending: PendingRestore::default(),
                 shown: Mutex::new(Vec::new()),
                 answer: None,
+                own_keys: Default::default(),
             }
         }
 
@@ -369,6 +378,10 @@ pub mod testing {
 
         fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
             self.shown.lock().unwrap().push((session, shown));
+        }
+
+        fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
+            Some(self.own_keys.clone())
         }
 
         #[cfg(target_os = "macos")]
