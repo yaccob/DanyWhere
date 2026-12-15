@@ -51,7 +51,7 @@ impl OwnFiles {
         let probe = GgufHeaderProber.probe_file(model);
         let family = FileFamily {
             architecture: probe.architecture,
-            parakeet_head: probe.parakeet_head,
+            head: probe.head,
         };
         lock(&self.families).insert(model.to_path_buf(), (stamp, family.clone()));
         Some(family)
@@ -140,7 +140,7 @@ mod tests {
         .unwrap();
         let parakeet = FileFamily {
             architecture: Some("parakeet".to_string()),
-            parakeet_head: Some("tdt".to_string()),
+            head: Some("tdt".to_string()),
         };
         assert_eq!(own.family(&file), Some(parakeet.clone()));
         assert_eq!(own.family(&file), Some(parakeet), "asked again");

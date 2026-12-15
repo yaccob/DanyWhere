@@ -267,7 +267,7 @@ impl From<&CatalogModel> for ModelDescriptor {
                 display_name: None,
                 architecture: Some(m.family.clone()),
                 variant: None,
-                parakeet_head: None,
+                head: None,
                 languages: Some(m.languages.clone()),
                 supports_streaming: Some(m.capabilities.streaming),
                 supports_translation: Some(m.capabilities.translate),

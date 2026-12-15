@@ -39,9 +39,12 @@ const KEY_CAP_VOCABULARY: &str = "stt.capability.vocabulary";
 // DanyWhere: a Parakeet file's head, which decides whether Sharplight loads
 // it (`danywhere_core::model_families`).
 const KEY_PARAKEET_HEAD: &str = "stt.parakeet.head_kind";
+/// The same in NVIDIA's own files.
+const KEY_NVIDIA_HEAD: &str = "asr.head_type";
 const PROBE_KEYS: &[&str] = &[
     KEY_ARCH,
     KEY_PARAKEET_HEAD,
+    KEY_NVIDIA_HEAD,
     KEY_NAME,
     KEY_VARIANT,
     KEY_LANGUAGES,
@@ -70,7 +73,10 @@ pub fn probe_from_metadata(meta: &GgufMetadata) -> CapabilityProbe {
         verdict,
         display_name: meta.get_str(KEY_NAME).map(str::to_string),
         variant: meta.get_str(KEY_VARIANT).map(str::to_string),
-        parakeet_head: meta.get_str(KEY_PARAKEET_HEAD).map(str::to_string),
+        head: meta
+            .get_str(KEY_PARAKEET_HEAD)
+            .or_else(|| meta.get_str(KEY_NVIDIA_HEAD))
+            .map(str::to_string),
         languages: meta.get_string_array(KEY_LANGUAGES),
         supports_streaming: meta.get_bool(KEY_CAP_STREAMING),
         supports_translation: meta.get_bool(KEY_CAP_TRANSLATE),
@@ -178,6 +184,25 @@ mod tests {
             kv.insert(k.to_string(), v);
         }
         GgufMetadata { kv }
+    }
+
+    #[test]
+    fn a_models_head_is_read_from_parakeets_key_and_from_nvidias() {
+        for (architecture, key, head) in [
+            ("parakeet", "stt.parakeet.head_kind", "tdt"),
+            ("asr", "asr.head_type", "rnnt"),
+        ] {
+            let meta = meta_with(vec![
+                (
+                    "general.architecture",
+                    GgufValue::String(architecture.into()),
+                ),
+                (key, GgufValue::String(head.into())),
+            ]);
+            let probe = probe_from_metadata(&meta);
+            assert_eq!(probe.architecture.as_deref(), Some(architecture));
+            assert_eq!(probe.head.as_deref(), Some(head));
+        }
     }
 
     #[test]

@@ -163,7 +163,7 @@ fn dictating_with_an_own_file(architecture: &str) -> Setup {
     test.manager.model_manager.rescan_local_models().unwrap();
     test.host.of_family(FileFamily {
         architecture: Some(architecture.to_string()),
-        parakeet_head: None,
+        head: (architecture == "asr").then(|| "rnnt".to_string()),
     });
     test
 }

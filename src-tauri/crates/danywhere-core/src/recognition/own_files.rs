@@ -24,8 +24,9 @@ use crate::settings::AppSettings;
 pub struct FileFamily {
     /// `general.architecture`.
     pub architecture: Option<String>,
-    /// `stt.parakeet.head_kind`, for Parakeet.
-    pub parakeet_head: Option<String>,
+    /// The model's head: `stt.parakeet.head_kind` for Parakeet,
+    /// `asr.head_type` in NVIDIA's own files.
+    pub head: Option<String>,
 }
 
 impl FileFamily {
@@ -35,7 +36,7 @@ impl FileFamily {
         model_families::drop_reason(
             "model.gguf",
             self.architecture.as_deref(),
-            self.parakeet_head.as_deref(),
+            self.head.as_deref(),
         )
         .is_none()
     }
@@ -131,13 +132,13 @@ mod tests {
         ("parakeet", Some("rnnt")),
         ("canary", None),
         ("qwen3_asr", None),
-        ("asr", None),
+        ("asr", Some("rnnt")),
     ];
 
     fn family(architecture: &str, head: Option<&str>) -> FileFamily {
         FileFamily {
             architecture: Some(architecture.to_string()),
-            parakeet_head: head.map(str::to_string),
+            head: head.map(str::to_string),
         }
     }
 
@@ -244,6 +245,7 @@ mod tests {
             family("moonshine", None),
             family("parakeet", Some("ctc")),
             family("parakeet", None),
+            family("asr", Some("tdt")),
             FileFamily::default(),
         ] {
             assert_eq!(switch_of_file(None, &unknown, APPLE), None, "{unknown:?}");
@@ -302,7 +304,7 @@ mod tests {
         // The worker would fail it: a first load that takes its time is
         // better than a dictation without a text.
         let (recognition, _engine, host) = recognition();
-        host.of_family(family("asr", None));
+        host.of_family(family("asr", Some("rnnt")));
         host.not_prepared();
         assert!(!recognition.prepared(Path::new(OWN)));
         assert_eq!(
