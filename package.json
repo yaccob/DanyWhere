@@ -30,6 +30,8 @@
     "check:model-languages": "bun scripts/check-model-language-coverage.ts",
     "sync:catalog": "bun scripts/sync-catalog.ts",
     "check:catalog": "bun scripts/sync-catalog.ts --check",
+    "language-names": "bun scripts/language-names.ts",
+    "check:language-names": "bun scripts/language-names.ts --check",
     "build:cjk-font": "bun scripts/build-cjk-font.ts",
     "check:cjk-font": "bun scripts/build-cjk-font.ts --check",
     "licenses": "bun scripts/licenses.ts",

@@ -118,6 +118,9 @@ jobs:
       - name: Check bundled model catalog matches @handy-computer/models
         run: bun run check:catalog
 
+      - name: Check the tray's language names match the window's
+        run: bun run check:language-names
+
       - name: Check the license notices match the app
         run: bun run check:licenses
 

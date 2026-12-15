@@ -293,6 +293,18 @@
         "file": "src-llm-host/global.json",
         "contains": "\"version\": \"11.0.100\""
       }
+    },
+    {
+      "name": "Unicode CLDR (language names)",
+      "version": "48, as in ICU 78.3 of Bun 1.4.5",
+      "license": "Unicode-3.0",
+      "where": "Every platform: the tray menu's names of the dictation languages in the app's language, which scripts/language-names.ts writes into src-tauri/crates/danywhere-core/data/language-names.json, compiled into the program",
+      "source": "https://github.com/unicode-org/cldr (tag release-48)",
+      "files": ["unicode-cldr/LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/crates/danywhere-core/data/language-names.json",
+        "contains": "\"icu\": \"78.3\""
+      }
     }
   ]
 }
