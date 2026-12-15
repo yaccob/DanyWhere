@@ -1259,6 +1259,8 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         danywhere_core::app_profiles::TOGGLE_BINDING.to_string(),
         Arc::new(ToggleProfileAutoAction) as Arc<dyn ShortcutAction>,
     );
+    // DanyWhere: the shortcuts of the collected context.
+    map.extend(crate::app_ports::context_keys::actions());
     map.insert(
         "test".to_string(),
         Arc::new(TestAction) as Arc<dyn ShortcutAction>,

@@ -5,6 +5,8 @@
 //! (step 1g of the backend rework).
 
 pub(crate) mod cancel;
+// The shortcuts of the collected context (`danywhere_core::context_keys`).
+pub(crate) mod context_keys;
 pub(crate) mod dictation_flow;
 pub(crate) mod dictation_start;
 // The answers to DanyWhere's services, which exist on macOS only.

@@ -482,13 +482,15 @@ fn add_three_remove_one_remove_all() {
         chars,
         pieces,
     };
-    let steps: Vec<(
+    // A press, its notice, the texts after it, the tally and the tray's title.
+    type Step<'a> = (
         ContextKey,
         CollectedNotice,
-        Vec<&str>,
+        Vec<&'a str>,
         (u32, u32),
-        Option<&str>,
-    )> = vec![
+        Option<&'a str>,
+    );
+    let steps: Vec<Step> = vec![
         (
             ContextKey::Add,
             added(Some("Notes"), 24, 1),

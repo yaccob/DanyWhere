@@ -12,6 +12,7 @@ import {
   takenAtLabel,
   unreadableKeyOf,
   useCounts,
+  useEmptySentence,
 } from "./collectedContext";
 
 /** The collection as the backend last listed it; `null` until it answers.
@@ -178,6 +179,7 @@ export const CollectedContextSettings: React.FC = () => {
   const { t } = useTranslation();
   const { pieces: piecesWord, chars, number } = useCounts();
   const { shown, setShown } = useCollection();
+  const emptySentence = useEmptySentence();
   const [openId, setOpenId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -325,7 +327,7 @@ export const CollectedContextSettings: React.FC = () => {
             )}
             {pieces.length === 0 && unreadable === null && (
               <p className="m-0 px-4 py-3 text-sm text-ink-3">
-                {t("settings.collectedContext.empty")}
+                {emptySentence}
               </p>
             )}
             {pieces.length > 0 && (
