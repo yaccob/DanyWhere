@@ -27,27 +27,30 @@ include!(concat!(env!("OUT_DIR"), "/tray_translations.rs"));
 ///
 /// Lookup order: exact locale → Chinese script/region fallback → language code → English.
 pub fn get_tray_translations(locale: Option<String>) -> TrayStrings {
-    let normalized = locale
-        .as_deref()
-        .unwrap_or("en")
-        .to_lowercase()
-        .replace('_', "-");
-    let language = normalized.split('-').next().unwrap_or("en");
+    let (normalized, fallback) = locale_candidates(locale.as_deref().unwrap_or("en"));
 
     let exact_match = TRANSLATIONS
         .iter()
         .find_map(|(code, strings)| code.eq_ignore_ascii_case(&normalized).then_some(strings));
-    let fallback = match chinese_script_for_locale(&normalized) {
-        Some(ChineseScript::TraditionalTw | ChineseScript::TraditionalHk) => "zh-TW",
-        Some(_) => "zh",
-        None => language,
-    };
 
     exact_match
-        .or_else(|| TRANSLATIONS.get(fallback))
+        .or_else(|| TRANSLATIONS.get(fallback.as_str()))
         .or_else(|| TRANSLATIONS.get("en"))
         .cloned()
         .expect("English translations must exist")
+}
+
+/// The keys an app language is looked up by, before English: the locale
+/// itself (lower case, `-` for `_`; compare it ignoring case), then the
+/// Chinese script's or region's locale, or else the language's code.
+pub(crate) fn locale_candidates(locale: &str) -> (String, String) {
+    let normalized = locale.to_lowercase().replace('_', "-");
+    let fallback = match chinese_script_for_locale(&normalized) {
+        Some(ChineseScript::TraditionalTw | ChineseScript::TraditionalHk) => "zh-TW".to_string(),
+        Some(_) => "zh".to_string(),
+        None => normalized.split('-').next().unwrap_or("en").to_string(),
+    };
+    (normalized, fallback)
 }
 
 #[cfg(test)]
