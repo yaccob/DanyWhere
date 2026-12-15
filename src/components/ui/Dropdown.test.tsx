@@ -297,6 +297,15 @@ describe("keys while it is open", () => {
     expect(active()).toBe("Brown");
   });
 
+  test("opened by a click, the field has the focus, so the keys move in the list", async () => {
+    // A browser on macOS doesn't give a clicked button the focus.
+    render(<Field options={COLOURS} initial="red" />);
+    await click(field());
+    expectSame(document.activeElement, field());
+    await key("ArrowDown");
+    expect(active()).toBe("Green");
+  });
+
   test("a click on an option chooses it, and the focus goes back to the field", async () => {
     render(<Field options={COLOURS} initial="red" />);
     await click(field());

@@ -238,6 +238,9 @@ export const Dropdown: React.FC<DropdownProps> = ({
     setActive(at);
     setKeyed(byKey);
     setIsOpen(true);
+    // A click doesn't give a button the focus in WebKit on macOS, and the
+    // keys of the open list are the field's.
+    triggerRef.current?.focus({ preventScroll: true });
   };
 
   const close = () => {
