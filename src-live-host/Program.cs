@@ -42,6 +42,8 @@
 //                                     failed (repetitive or unlikely), as transcribe.cpp does out of the box and Sharplight
 //                                     doesn't
 //        A field of the wrong kind fails the run with an error.
+//        Whisper is decoded with settings of the helper's own, whatever the run asks for: without them it loses passages and adds
+//        sentences nobody said (WhisperDecoding).
 //   'I'  Identify the spoken language of a recording, with the identifier the process loaded: laid out as 'R', the object
 //        {"run": n} alone. Waited for like a run.
 // The end of standard input ends the process, so it never outlives the app that started it; a run in progress is finished first.
@@ -249,6 +251,9 @@ internal static class Program
         public ISpokenLanguageIdentifier Identifier
             => client as ISpokenLanguageIdentifier ?? throw new InvalidOperationException("the model is no spoken-language identifier");
 
+        /// <summary>How a whole recording is decoded: Whisper with settings of its own.</summary>
+        public required WhisperDecoding Decoding { get; init; }
+
         /// <summary>How many tokens the recognizer makes of <paramref name="text"/> as a prompt.</summary>
         public int Tokens(string text)
             => (_tokenizer ??= model.CreateTokenizer(ModelComponentRoles.Tokenizer)).Encode(text, addSpecial: false, parseSpecial: false).Length;
@@ -326,6 +331,13 @@ internal static class Program
                         {
                             var loaded = Clock.Elapsed;
 
+                            // Before the recognizer is built: it reads Sharplight's switches once for the whole process. One that an
+                            // earlier model of this process has read otherwise fails the load; the app keeps one model per process.
+                            var decoding = WhisperDecoding.For(
+                                model.Description.TryGetComponent(ModelComponentRoles.Decoder, out _) ? model.Metadata(ModelComponentRoles.Decoder) : null,
+                                SpeechKeys.TimestampBeginId);
+                            FeatureToggles.Apply(decoding.Switches);
+
                             // CreateAsync warms up the path for whole recordings (one second of silence), or an identifier's one run …
                             var clients = services.GetRequiredService<TaskClientProvider>();
                             ITaskClient client = model.Description.Kind == ModelKinds.SpokenLanguageIdentification
@@ -349,6 +361,7 @@ internal static class Program
                                     Path = path,
                                     Provider = name,
                                     Device = info.ToString() ?? name,
+                                    Decoding = decoding,
                                     LoadMs = Math.Round((loaded - started).TotalMilliseconds, 1),
                                     PrepareMs = Math.Round((prepared - loaded).TotalMilliseconds, 1),
                                     LiveMs = warm ? Math.Round((Clock.Elapsed - prepared).TotalMilliseconds, 1) : 0,
@@ -645,7 +658,7 @@ internal static class Program
                     // none decodes as it always did.
                     Sampling = asked.Retry ? SamplingOptions.Greedy with { Seed = 0 } : SamplingOptions.Greedy,
                     TemperatureFallback = asked.Retry ? SecondTries : null,
-                    Timestamps = TimestampGranularity.None,
+                    Timestamps = loaded.Decoding.Timestamps ? TimestampGranularity.Segment : TimestampGranularity.None,
                 };
 
                 // A buffer over an array of ours owns nothing, so disposing it returns nothing; the recognizer keeps none of it.
