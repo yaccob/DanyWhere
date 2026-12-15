@@ -65,10 +65,11 @@ export interface PillLayout {
   count: boolean;
   /** The collected pieces' length fits after their number. */
   length: boolean;
-  /** A pill with a label (working, instruction): how wide the label may
-   * get. It is cut only where the pill wouldn't fit its window even with
-   * the name cut to nothing, since the paperclip and its number never give
-   * way; left out: the pill has no label. */
+  /** A pill with a label (working, instruction) and the paperclip: how
+   * wide the label may get. It is cut only where the pill wouldn't fit its
+   * window even with the name cut to nothing, since the paperclip and its
+   * number never give way, and never below `LABEL_KEPT`; left out: no
+   * label, or no paperclip, and the pill is as it was before it. */
   labelMax?: number;
 }
 
@@ -397,19 +398,30 @@ export function workingPill(
   const content = live ? PILL.open : OVERLAY_WINDOW.session - BORDER;
   return cutLabel(
     segmentLayout(base, s, nameWidth, Infinity, content, PILL.work),
+    s,
     labelWidth,
     content,
   );
 }
 
-/** `pill` with its label of `labelWidth` cut by what it is wider than
- * `content`, as the last thing that gives way. */
+/** What a cut label keeps: about its first letter and the ellipsis. */
+export const LABEL_KEPT = 24;
+
+/** With the paperclip, `pill` with its label of `labelWidth` cut by what
+ * it is wider than `content`, as the last thing that gives way, down to
+ * `LABEL_KEPT`; a pill that is wider still sticks out of its window as one
+ * without the paperclip may. Without the paperclip `pill` as it is. */
 function cutLabel(
   pill: PillLayout,
+  s: DictationSegment,
   labelWidth: number,
   content: number,
 ): PillLayout {
-  const over = Math.min(labelWidth, Math.max(0, pill.width - content));
+  if (!hasPieces(s)) return pill;
+  const over = Math.min(
+    Math.max(0, labelWidth - LABEL_KEPT),
+    Math.max(0, pill.width - content),
+  );
   return { ...pill, width: pill.width - over, labelMax: labelWidth - over };
 }
 
@@ -449,6 +461,7 @@ export function instructionPill(
       min,
       hasSegment(s),
     ),
+    s,
     labelWidth,
     content,
   );

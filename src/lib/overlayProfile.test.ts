@@ -3,6 +3,7 @@
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
+  LABEL_KEPT,
   OVERLAY_WINDOW,
   PILL,
   SELECTION_LIMIT,
@@ -644,38 +645,384 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "without pieces every pill is today's, to the pixel",
+    "without pieces every pill is main's, to the pixel, also where it sticks out",
     () => {
-      const shapes = [
-        { named: true, glyph: true, context: true },
-        { named: true, glyph: false, context: false, selection: 30 },
-        { named: false, glyph: false, context: true, waiting: 14 },
-        { named: false, glyph: false, context: false },
-        { named: true, glyph: true, context: true, selection: 40, waiting: 22 },
+      // Widths, name caps and selection counts of the pill before the
+      // paperclip, taken from that version of this file: shape, name, live,
+      // then the recording pill, the working pill with labels of 88 and
+      // 200, and the instruction pill with a label of 70.
+      const shapes = {
+        bubble: { named: true, glyph: true, context: true },
+        selection: { named: true, glyph: false, context: false, selection: 30 },
+        waiting: { named: false, glyph: false, context: true, waiting: 14 },
+        plain: { named: false, glyph: false, context: false },
+        all: {
+          named: true,
+          glyph: true,
+          context: true,
+          selection: 40,
+          waiting: 22,
+        },
+        instrWide: { named: true, glyph: true, context: true, waiting: 14 },
+      };
+      const before: [
+        keyof typeof shapes,
+        number,
+        boolean,
+        ...[number, number, boolean][],
+      ][] = [
+        [
+          "bubble",
+          0,
+          false,
+          [185, 90, false],
+          [221, 97, false],
+          [333, 0, false],
+          [304, 14, false],
+        ],
+        [
+          "bubble",
+          0,
+          true,
+          [237, 90, false],
+          [221, 171, false],
+          [333, 59, false],
+          [356, 42, false],
+        ],
+        [
+          "bubble",
+          80,
+          false,
+          [265, 90, false],
+          [301, 97, false],
+          [333, 0, false],
+          [318, 14, false],
+        ],
+        [
+          "bubble",
+          80,
+          true,
+          [317, 90, false],
+          [301, 171, false],
+          [392, 59, false],
+          [398, 42, false],
+        ],
+        [
+          "bubble",
+          600,
+          false,
+          [275, 90, false],
+          [318, 97, false],
+          [333, 0, false],
+          [318, 14, false],
+        ],
+        [
+          "bubble",
+          600,
+          true,
+          [327, 90, false],
+          [392, 171, false],
+          [392, 59, false],
+          [398, 42, false],
+        ],
+        [
+          "selection",
+          0,
+          false,
+          [199, 90, true],
+          [235, 83, true],
+          [314, 4, false],
+          [318, 0, true],
+        ],
+        [
+          "selection",
+          0,
+          true,
+          [251, 90, true],
+          [235, 157, true],
+          [347, 45, true],
+          [370, 28, true],
+        ],
+        [
+          "selection",
+          80,
+          false,
+          [279, 90, true],
+          [315, 83, true],
+          [318, 4, false],
+          [318, 33, false],
+        ],
+        [
+          "selection",
+          80,
+          true,
+          [331, 90, true],
+          [315, 157, true],
+          [392, 45, true],
+          [398, 61, false],
+        ],
+        [
+          "selection",
+          600,
+          false,
+          [289, 90, true],
+          [318, 83, true],
+          [318, 4, false],
+          [318, 33, false],
+        ],
+        [
+          "selection",
+          600,
+          true,
+          [341, 90, true],
+          [392, 157, true],
+          [392, 45, true],
+          [398, 61, false],
+        ],
+        [
+          "waiting",
+          0,
+          false,
+          [197, 90, false],
+          [233, 85, false],
+          [345, 0, false],
+          [316, 2, false],
+        ],
+        [
+          "waiting",
+          0,
+          true,
+          [249, 90, false],
+          [233, 159, false],
+          [345, 47, false],
+          [368, 30, false],
+        ],
+        [
+          "waiting",
+          80,
+          false,
+          [197, 90, false],
+          [233, 85, false],
+          [345, 0, false],
+          [316, 2, false],
+        ],
+        [
+          "waiting",
+          80,
+          true,
+          [249, 90, false],
+          [233, 159, false],
+          [345, 47, false],
+          [368, 30, false],
+        ],
+        [
+          "waiting",
+          600,
+          false,
+          [197, 90, false],
+          [233, 85, false],
+          [345, 0, false],
+          [316, 2, false],
+        ],
+        [
+          "waiting",
+          600,
+          true,
+          [249, 90, false],
+          [233, 159, false],
+          [345, 47, false],
+          [368, 30, false],
+        ],
+        [
+          "plain",
+          0,
+          false,
+          [172, 90, false],
+          [216, 142, false],
+          [288, 30, false],
+          [251, 67, false],
+        ],
+        [
+          "plain",
+          0,
+          true,
+          [192, 90, false],
+          [216, 216, false],
+          [288, 104, false],
+          [303, 90, false],
+        ],
+        [
+          "plain",
+          80,
+          false,
+          [172, 90, false],
+          [216, 142, false],
+          [288, 30, false],
+          [251, 67, false],
+        ],
+        [
+          "plain",
+          80,
+          true,
+          [192, 90, false],
+          [216, 216, false],
+          [288, 104, false],
+          [303, 90, false],
+        ],
+        [
+          "plain",
+          600,
+          false,
+          [172, 90, false],
+          [216, 142, false],
+          [288, 30, false],
+          [251, 67, false],
+        ],
+        [
+          "plain",
+          600,
+          true,
+          [192, 90, false],
+          [216, 216, false],
+          [288, 104, false],
+          [303, 90, false],
+        ],
+        [
+          "all",
+          0,
+          false,
+          [293, 25, true],
+          [286, 32, false],
+          [398, 0, false],
+          [369, 0, false],
+        ],
+        [
+          "all",
+          0,
+          true,
+          [345, 53, true],
+          [329, 63, true],
+          [398, 0, false],
+          [421, 0, false],
+        ],
+        [
+          "all",
+          80,
+          false,
+          [318, 68, false],
+          [318, 32, false],
+          [398, 0, false],
+          [369, 0, false],
+        ],
+        [
+          "all",
+          80,
+          true,
+          [398, 53, true],
+          [392, 63, true],
+          [398, 0, false],
+          [421, 0, false],
+        ],
+        [
+          "all",
+          600,
+          false,
+          [318, 68, false],
+          [318, 32, false],
+          [398, 0, false],
+          [369, 0, false],
+        ],
+        [
+          "all",
+          600,
+          true,
+          [398, 53, true],
+          [392, 63, true],
+          [398, 0, false],
+          [421, 0, false],
+        ],
+        [
+          "instrWide",
+          0,
+          false,
+          [222, 90, false],
+          [258, 60, false],
+          [370, 0, false],
+          [341, 0, false],
+        ],
+        [
+          "instrWide",
+          0,
+          true,
+          [274, 90, false],
+          [258, 134, false],
+          [370, 22, false],
+          [393, 5, false],
+        ],
+        [
+          "instrWide",
+          80,
+          false,
+          [302, 90, false],
+          [318, 60, false],
+          [370, 0, false],
+          [341, 0, false],
+        ],
+        [
+          "instrWide",
+          80,
+          true,
+          [354, 90, false],
+          [338, 134, false],
+          [392, 22, false],
+          [398, 5, false],
+        ],
+        [
+          "instrWide",
+          600,
+          false,
+          [312, 90, false],
+          [318, 60, false],
+          [370, 0, false],
+          [341, 0, false],
+        ],
+        [
+          "instrWide",
+          600,
+          true,
+          [364, 90, false],
+          [392, 134, false],
+          [392, 22, false],
+          [398, 5, false],
+        ],
       ];
-      for (const s of shapes) {
-        for (const name of [0, 40, 120, 600]) {
-          for (const pieces of [null, undefined]) {
-            const none = { ...s, pieces };
-            for (const live of [false, true]) {
-              assert.deepStrictEqual(
-                recordingPill(name, none, live),
-                recordingPill(name, s, live),
-              );
-              assert.deepStrictEqual(
-                workingPill(LABEL, name, none, live),
-                workingPill(LABEL, name, s, live),
-              );
-              assert.deepStrictEqual(
-                instructionPill(60, name, none, live),
-                instructionPill(60, name, s, live),
-              );
-            }
+      const seen = (l: { width: number; nameMax: number; count: boolean }) => [
+        l.width,
+        l.nameMax,
+        l.count,
+      ];
+      assert.strictEqual(before.length, 36);
+      for (const [key, name, live, rec, work88, work200, instr] of before) {
+        for (const pieces of [null, undefined]) {
+          const s = { ...shapes[key], pieces };
+          const at = `${key} ${name} ${live}`;
+          assert.deepStrictEqual(seen(recordingPill(name, s, live)), rec, at);
+          const w88 = workingPill(88, name, s, live);
+          assert.deepStrictEqual(seen(w88), work88, at);
+          const w200 = workingPill(200, name, s, live);
+          assert.deepStrictEqual(seen(w200), work200, at);
+          const i70 = instructionPill(70, name, s, live);
+          assert.deepStrictEqual(seen(i70), instr, at);
+          // No label is cut without the paperclip.
+          for (const l of [w88, w200, i70]) {
+            assert.strictEqual(l.labelMax, undefined, at);
+            assert.strictEqual(l.length, false, at);
           }
-          // And a layout says it shows no length.
-          assert.strictEqual(recordingPill(name, s).length, false);
         }
       }
+      // The instruction pill with a profile, the bubble and waiting keys
+      // sticks out of its window today, and still does without pieces.
+      assert.strictEqual(instructionPill(70, 80, shapes.instrWide).width, 341);
       // The resting pill alone: today's widths.
       const alone = { named: false, glyph: false, context: false };
       assert.strictEqual(recordingPill(0, alone).width, PILL.rest);
@@ -763,14 +1110,41 @@ const cases: Array<[string, () => void]> = [
       assert.strictEqual(instruction.nameMax, 0);
       assert.ok(instruction.labelMax! < 60);
       assert.strictEqual(instruction.width, OVERLAY_WINDOW.session - 2);
-      // No label is cut where the pill fits.
+      // No label is cut where the pill fits, nor without the paperclip.
       assert.strictEqual(
-        workingPill(LABEL, 300, { ...all, pieces: null }).labelMax,
-        LABEL,
+        instructionPill(60, 0, {
+          named: false,
+          glyph: false,
+          context: false,
+          pieces: all.pieces,
+        }).labelMax,
+        60,
       );
       assert.strictEqual(
-        instructionPill(60, 20, { ...all, pieces: null }).labelMax,
-        60,
+        workingPill(140, 300, { ...all, pieces: null }).labelMax,
+        undefined,
+      );
+      // Everything at once in the instruction pill: the label keeps its
+      // first letter and the ellipsis, and the pill sticks out of its
+      // window by what is left, as one without the paperclip does.
+      const crowded = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        waiting: 14,
+        pieces: { count: 7, length: 34 },
+      };
+      const full = instructionPill(70, 80, crowded);
+      assert.strictEqual(full.nameMax, 0);
+      assert.strictEqual(full.count, false);
+      assert.strictEqual(full.length, false);
+      assert.strictEqual(full.labelMax, LABEL_KEPT);
+      assert.ok(full.width > OVERLAY_WINDOW.session - 2);
+      // The same pill without pieces is no narrower for its label.
+      assert.strictEqual(
+        instructionPill(70, 80, { ...crowded, pieces: null }).labelMax,
+        undefined,
       );
     },
   ],
@@ -818,8 +1192,12 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "no pill with the paperclip gets wider than its window",
+    "no pill with the paperclip gets wider than its window, unless its label is cut to the least it keeps",
     () => {
+      const within = (
+        l: { width: number; labelMax?: number },
+        window: number,
+      ) => fits(l.width, window) || l.labelMax === LABEL_KEPT;
       for (let name = 0; name <= 600; name += 25) {
         for (const [count, length] of [
           [7, 7],
@@ -842,12 +1220,12 @@ const cases: Array<[string, () => void]> = [
               };
               const session = OVERLAY_WINDOW.session;
               assert.ok(fits(recordingPill(name, s).width, session));
-              assert.ok(fits(workingPill(label, name, s).width, session));
-              assert.ok(fits(instructionPill(60, name, s).width, session));
+              assert.ok(within(workingPill(label, name, s), session));
+              assert.ok(within(instructionPill(60, name, s), session));
               const live = OVERLAY_WINDOW.live;
               assert.ok(fits(recordingPill(name, s, true).width, live));
-              assert.ok(fits(instructionPill(60, name, s, true).width, live));
-              assert.ok(fits(workingPill(label, name, s, true).width, 394));
+              assert.ok(within(instructionPill(60, name, s, true), live));
+              assert.ok(within(workingPill(label, name, s, true), 394));
             }
           }
         }
