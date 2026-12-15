@@ -6,14 +6,6 @@ use tauri::AppHandle;
 use danywhere_platform::window_capture;
 use danywhere_platform::window_capture::{AutomationStatus, WindowTitleAccess};
 
-/// The computer's physical memory in bytes, as the post-processing setup
-/// shows it (`get_post_process_setup_status` has it too).
-#[tauri::command]
-#[specta::specta]
-pub fn get_system_memory_bytes() -> u64 {
-    danywhere_platform::system_memory::system_memory_bytes()
-}
-
 /// Checks if the Mac is a laptop by detecting battery presence
 ///
 /// This uses pmset to check for battery information.

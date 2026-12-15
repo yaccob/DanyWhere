@@ -126,7 +126,6 @@ const DEFAULT_ANSWERS: Partial<
     })),
   // DanyWhere's own post-processing model where it can't run (Windows,
   // Linux, an Intel Mac), nothing downloaded; one, as the catalog has it.
-  getLocalModelStatus: () => UNAVAILABLE_LOCAL_MODEL,
   listLocalModels: () => [UNAVAILABLE_LOCAL_MODEL],
   // A computer that runs speech models (`speech_here`, the user's 172 a).
   getSpeechHere: () => "yes",

@@ -163,17 +163,10 @@ const cases: Array<[string, () => void]> = [
   ],
   // DanyWhere: "Send Context" (2026-11-15).
   [
-    "the notice after turning Send Context over shows the bubble, crossed out while off",
-    () => {
-      assert.strictEqual(contextGlyph(true, "notice"), "context");
-      assert.strictEqual(contextGlyph(false, "notice"), "context-off");
-    },
-  ],
-  [
     "a dictation's pill shows the bubble only while it sends context",
     () => {
-      assert.strictEqual(contextGlyph(true, "dictation"), "context");
-      assert.strictEqual(contextGlyph(false, "dictation"), null);
+      assert.strictEqual(contextGlyph(true), "context");
+      assert.strictEqual(contextGlyph(false), null);
     },
   ],
   [

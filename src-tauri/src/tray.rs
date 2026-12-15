@@ -309,15 +309,15 @@ pub fn get_icon_path(
             (AppTheme::Dark, true) => return "resources/tray_idle_manual_warning.png",
             (AppTheme::Light, false) => return "resources/tray_idle_manual_dark.png",
             (AppTheme::Light, true) => return "resources/tray_idle_manual_warning_dark.png",
-            (AppTheme::Colored, false) => return "resources/handy_manual.png",
-            (AppTheme::Colored, true) => return "resources/handy_manual_warning.png",
+            (AppTheme::Colored, false) => return "resources/danywhere_manual.png",
+            (AppTheme::Colored, true) => return "resources/danywhere_manual_warning.png",
         }
     }
     if badge && state == TrayIconState::Idle {
         return match theme {
             AppTheme::Dark => "resources/tray_idle_warning.png",
             AppTheme::Light => "resources/tray_idle_warning_dark.png",
-            AppTheme::Colored => "resources/handy_warning.png",
+            AppTheme::Colored => "resources/danywhere_warning.png",
         };
     }
     match (theme, state) {
@@ -330,7 +330,7 @@ pub fn get_icon_path(
         (AppTheme::Light, TrayIconState::Recording) => "resources/tray_recording_dark.png",
         (AppTheme::Light, TrayIconState::Transcribing) => "resources/tray_transcribing_dark.png",
         // Colored theme uses pink icons (for Linux)
-        (AppTheme::Colored, TrayIconState::Idle) => "resources/handy.png",
+        (AppTheme::Colored, TrayIconState::Idle) => "resources/danywhere.png",
         (AppTheme::Colored, TrayIconState::Recording) => "resources/recording.png",
         (AppTheme::Colored, TrayIconState::Transcribing) => "resources/transcribing.png",
     }
@@ -1636,11 +1636,24 @@ mod tests {
         // The colored theme (Linux) has its own, petrol ones.
         assert_eq!(
             get_icon_path(AppTheme::Colored, TrayIconState::Idle, false, true),
-            "resources/handy_manual.png"
+            "resources/danywhere_manual.png"
         );
         assert_eq!(
             get_icon_path(AppTheme::Colored, TrayIconState::Idle, true, true),
-            "resources/handy_manual_warning.png"
+            "resources/danywhere_manual_warning.png"
+        );
+    }
+
+    /// The colored theme's idle icons carry DanyWhere's name, not Handy's.
+    #[test]
+    fn the_colored_idle_icons_are_named_after_danywhere() {
+        assert_eq!(
+            get_icon_path(AppTheme::Colored, TrayIconState::Idle, false, false),
+            "resources/danywhere.png"
+        );
+        assert_eq!(
+            get_icon_path(AppTheme::Colored, TrayIconState::Idle, true, false),
+            "resources/danywhere_warning.png"
         );
     }
 
