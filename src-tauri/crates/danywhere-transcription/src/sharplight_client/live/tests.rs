@@ -449,8 +449,13 @@ fn a_signed_in_stream_opens_with_a_token_of_the_sign_in() {
         &stub.base(),
         Arc::new(LiveSignIn { fault: None }),
     ));
-    until("connected", || {
+    // Connected with the sign-in, not still with the key: the model list
+    // was asked with its token since.
+    until("connected with the sign-in", || {
         matches!(client.state(), LinkState::Connected(_))
+            && stub.seen_at("/v1/models").last().is_some_and(|asked| {
+                asked.headers.get("authorization").map(String::as_str) == Some("Bearer slt_live")
+            })
     });
     let (sink, _got) = kept();
     let mut stream = client

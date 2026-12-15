@@ -1,9 +1,10 @@
 //! DanyWhere: where a dictation with the selected speech model is
 //! transcribed now (`danywhere_core::dictation_place`), asked with what
 //! this app knows: the settings, the link to the server of the kind they
-//! choose (`chosen_server`), and the model's shown name and whether its
-//! files are here (`ModelManager`). The tray's line and the main window's
-//! footer show it.
+//! choose (`chosen_server`) and what the app asks it with (the key or the
+//! sign-in, `chosen_server::credential`), and the model's shown name and
+//! whether its files are here (`ModelManager`). The tray's line and the main
+//! window's footer show it.
 //!
 //! The tray looks again on every change it follows (the link's state, the
 //! model, the settings, a download); each look also tells the main window,
@@ -43,6 +44,7 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
             name: name.as_deref().unwrap_or(id),
             files_here,
         },
+        crate::chosen_server::credential(app, settings),
     )
 }
 

@@ -2,6 +2,7 @@ use crate::engine_supervisor::{
     CancelMark, Decoded, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
     LoadedInfo,
 };
+use crate::engine_types::{Accelerator, RunOptions, StreamUpdate, Task};
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
@@ -39,7 +40,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
-use transcribe_cpp::{Backend, RunOptions, Task};
 
 mod chunked;
 pub(crate) mod emulation;
@@ -1649,7 +1649,6 @@ fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecisi
         language: run_plan.language,
         target_language: run_plan.target_language,
         vocabulary: vocabulary_for_model(info.supports_vocabulary, settings),
-        ..Default::default()
     };
 
     debug!(
@@ -1781,7 +1780,7 @@ impl StreamPerf {
         self.stream_compute_elapsed += elapsed;
     }
 
-    fn record_update(&mut self, update: &transcribe_cpp::StreamUpdate) {
+    fn record_update(&mut self, update: &StreamUpdate) {
         self.latest_revision = update.revision;
         self.latest_input_received_ms = update.input_received_ms;
         self.latest_audio_committed_ms = update.audio_committed_ms;
@@ -2240,7 +2239,8 @@ pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>
         .collect())
 }
 
-/// Map the accelerator setting to a transcribe-cpp [`Backend`].
+/// Map the accelerator setting to where the worker loads a model
+/// ([`Accelerator`]).
 ///
 /// `Auto` lets the library pick the best device (with CPU fallback), while
 /// `Cpu` forces strict CPU. An emulated x64 process on Windows ARM64 forces
@@ -2248,10 +2248,10 @@ pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>
 fn select_transcribe_backend_for_host(
     setting: TranscribeAcceleratorSetting,
     gpu_disabled: bool,
-) -> Backend {
+) -> Accelerator {
     match effective_transcribe_accelerator(setting, gpu_disabled) {
-        TranscribeAcceleratorSetting::Cpu => Backend::Cpu,
-        TranscribeAcceleratorSetting::Auto => Backend::Auto,
+        TranscribeAcceleratorSetting::Cpu => Accelerator::Cpu,
+        TranscribeAcceleratorSetting::Auto => Accelerator::Auto,
     }
 }
 
@@ -2264,9 +2264,9 @@ fn worker_load_target(
     settings: &AppSettings,
     device_index: Option<usize>,
     gpu_disabled: bool,
-) -> (Backend, DeviceSelector) {
+) -> (Accelerator, DeviceSelector) {
     match device_index {
-        Some(index) => (Backend::Auto, DeviceSelector::Index(index)),
+        Some(index) => (Accelerator::Auto, DeviceSelector::Index(index)),
         None => (
             select_transcribe_backend_for_host(settings.transcribe_accelerator, gpu_disabled),
             DeviceSelector::Auto,
@@ -2363,7 +2363,7 @@ fn holder_name(holder: Engine) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use transcribe_cpp::Transcript;
+    use crate::engine_types::Transcript;
 
     #[test]
     fn a_server_is_named_without_its_kind() {
@@ -2456,20 +2456,20 @@ mod tests {
         let settings = stored_acceleration("gpu", Some("[\"vulkan\",\"id\",\"0000:01:00.0\"]"));
         assert_eq!(
             worker_load_target(&settings, None, false),
-            (Backend::Auto, DeviceSelector::Auto)
+            (Accelerator::Auto, DeviceSelector::Auto)
         );
         assert_eq!(
             worker_load_target(&stored_acceleration("auto", None), None, false),
-            (Backend::Auto, DeviceSelector::Auto)
+            (Accelerator::Auto, DeviceSelector::Auto)
         );
         assert_eq!(
             worker_load_target(&stored_acceleration("cpu", None), None, false),
-            (Backend::Cpu, DeviceSelector::Auto)
+            (Accelerator::Cpu, DeviceSelector::Auto)
         );
         // Where the GPU can't be used, every setting is the CPU.
         assert_eq!(
             worker_load_target(&settings, None, true),
-            (Backend::Cpu, DeviceSelector::Auto)
+            (Accelerator::Cpu, DeviceSelector::Auto)
         );
     }
 
@@ -2479,7 +2479,7 @@ mod tests {
     fn the_command_lines_device_index_still_names_the_workers_device() {
         assert_eq!(
             worker_load_target(&stored_acceleration("cpu", None), Some(1), false),
-            (Backend::Auto, DeviceSelector::Index(1))
+            (Accelerator::Auto, DeviceSelector::Index(1))
         );
     }
 
@@ -2502,11 +2502,11 @@ mod tests {
         assert_eq!(available_transcribe_accelerators(false), ["auto", "cpu"]);
         assert_eq!(
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Auto, false),
-            Backend::Auto
+            Accelerator::Auto
         );
         assert_eq!(
             select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Cpu, false),
-            Backend::Cpu
+            Accelerator::Cpu
         );
     }
 
@@ -2522,7 +2522,7 @@ mod tests {
             );
             assert_eq!(
                 select_transcribe_backend_for_host(setting, true),
-                Backend::Cpu
+                Accelerator::Cpu
             );
         }
         assert_eq!(available_transcribe_accelerators(true), ["cpu"]);
@@ -2948,16 +2948,11 @@ mod tests {
             backend: "cpu".to_string(),
             device: "cpu".to_string(),
             on_gpu: false,
-            capabilities: transcribe_cpp::Capabilities {
-                native_sample_rate: 16000,
+            capabilities: crate::engine_types::Capabilities {
                 languages: languages(&["en"]),
-                translate_target_languages: Vec::new(),
-                max_timestamp_kind: Default::default(),
                 supports_language_detect: true,
                 supports_translate: false,
                 supports_streaming: false,
-                supports_spec_decode: false,
-                max_audio_ms: 0,
             },
             supports_initial_prompt: supports_vocabulary,
             supports_long_form: false,

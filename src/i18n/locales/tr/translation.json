@@ -22,6 +22,8 @@
     "serverNotConnectedLocal": "⚠ Sunucu Bağlı Değil: Yerel Dikte (Model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Sunucu {{model}} Modelini Sunmuyor: Dikteler Geçmiş'te Bekliyor",
     "serverNotConnectedNoFiles": "⚠ Sunucu Bağlı Değil: Dikteler Geçmiş'te Bekliyor",
+    "signedOutNoFiles": "⚠ Sunucudan Çıkış Yapıldı: Dikteler Geçmiş'te Bekliyor",
+    "notUnlockedNoFiles": "⚠ Sunucu Hesabın Kilidini Açmadı: Dikteler Geçmiş'te Bekliyor",
     "noServerNoFiles": "⚠ {{model}} Bu Bilgisayarda Yok: Dikteler Geçmiş'te Bekliyor",
     "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
     "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek."
@@ -1034,7 +1036,9 @@
             }
           },
           "dictateWith": "Dikte modeli",
-          "inUse": "(kullanımda)"
+          "inUse": "(kullanımda)",
+          "notSignedIn": "Oturum açmadınız. Yukarıdan oturum açın veya bir erişim anahtarı yapıştırın.",
+          "signInRefused": "Sunucu oturum açma bilgilerinizi kabul etmiyor."
         }
       },
       "serverPostProcessing": {
@@ -1756,6 +1760,9 @@
       "postProcessing": "Son işlem uygulanıyor...",
       "transcriptionFailed": "Transkripsiyon başarısız oldu. Yeniden deneme simgesini kullanarak tekrar transkribe edebilirsiniz.",
       "notTranscribed": "Transkribe edilmedi. Yeniden deneme simgesini kullanarak transkribe edebilirsiniz.",
+      "missingSignedOut": "Transkribe edilmedi: sunucuda oturumunuz kapalı. Sunucu ayarlarını açıp oturum açın, ardından yeniden deneme simgesiyle tekrar transkribe edin.",
+      "missingNotUnlocked": "Transkribe edilmedi: sunucu hesabınızın kilidini henüz açmadı. Açtığında, yeniden deneme simgesiyle tekrar transkribe edin.",
+      "missingNotConnected": "Transkribe edilmedi: sunucuyla bağlantı yok. Bağlantı olduğunda, yeniden deneme simgesiyle tekrar transkribe edin.",
       "transcribeFile": "Dosyayı Yazıya Dök",
       "mediaFiles": "Ses ve video",
       "fileUnsupported": "{{name}} dosyasından ses okunamadı.",
@@ -2413,6 +2420,8 @@
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
     "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
+    "serverNeededForDictationSignIn": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Sunucu ayarlarını açıp oturum açın; kayıt Geçmiş'te kalır, oradan daha sonra yeniden transkribe edebilirsiniz.",
+    "serverNeededSignIn": "Oturum Aç",
     "modelNoLongerSupportedTitle": "Konuşma modeli artık desteklenmiyor",
     "modelNoLongerSupported": "DanyWhere, seçtiğiniz {{models}} modelini artık çalıştırmıyor: bazı model aileleri ve eski .bin biçimindeki Whisper dosyaları artık desteklenmiyor. Seçiminizi Modeller bölümünde kontrol edin.",
     "serverNeededReason": {
@@ -2426,6 +2435,12 @@
       "notOffered": "Sunucu bu konuşma modelini sunmuyor.",
       "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok.",
       "unknown": "Sunucu bu dikteyi şu anda alamıyor."
+    },
+    "serverNeededTitles": {
+      "notSignedIn": "Sunucudan Çıkış Yapıldı",
+      "signInExpired": "Sunucu Oturumu Sona Erdi",
+      "notUnlocked": "Hesap Kilidi Açılmadı",
+      "unreachable": "Sunucuya Ulaşılamıyor"
     },
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",

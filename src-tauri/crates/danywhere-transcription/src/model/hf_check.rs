@@ -1,7 +1,9 @@
 //! Where the Hugging Face fallback downloads from, and the check of what it
 //! delivers against the catalog.
 
-use super::{remove_file_if_present, unshared_blob, FileTransfer, ModelManager};
+use super::fetch::FileTransfer;
+use super::hf_cache::{remove_file_if_present, unshared_blob};
+use super::ModelManager;
 use anyhow::Result;
 use danywhere_core::catalog::PinnedFile;
 use danywhere_core::events::{CoreEvent, DownloadEvent};
@@ -141,12 +143,15 @@ fn discard(pointer: &Path) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::fetch::FileTransfer;
+    use super::super::hf_cache::hf_cached_paths_in;
     use super::super::*;
     use super::HfOrigin;
     use danywhere_core::app_paths::SystemDirs;
     use danywhere_core::catalog::{MirrorFile, PinnedFile};
     use danywhere_core::events::testing::RecordingSink;
     use danywhere_core::settings::testing::MemoryFile;
+    use hf_hub::{Cache, Repo, RepoType};
     use sha2::{Digest, Sha256};
     use std::io::{Read, Write};
     use std::net::{TcpListener, TcpStream};

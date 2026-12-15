@@ -18,6 +18,10 @@
 //     app, may name danywhere-transcription and with it those two, and
 //     danywhere-llm, which itself names the core only.
 //   - no `AppHandle` in the code under crates/ (comments don't count).
+//   - transcribe.cpp's crate (`transcribe_cpp::…`, `use transcribe_cpp`)
+//     only in its adapters, `TRANSCRIBE_CPP_ADAPTERS`: everything else under
+//     crates/ speaks DanyWhere's own types (comments and strings don't
+//     count).
 //
 // Run with:
 //   bun run check:layers
@@ -111,6 +115,40 @@ export function appHandleLines(text: string): number[] {
   return lines;
 }
 
+/** The files under crates/ that may name transcribe.cpp's crate: its
+ *  adapters, which turn DanyWhere's own types into its types and back. The
+ *  transcription manager, the engine supervisor and the wire to the worker
+ *  speak DanyWhere's types (`danywhere-transcription`'s `engine_types.rs`),
+ *  so that taking transcribe.cpp out of the build touches these files
+ *  only. */
+export const TRANSCRIBE_CPP_ADAPTERS = [
+  // the worker process, which holds transcribe.cpp's model and session
+  "src-tauri/crates/danywhere-transcription/src/engine_supervisor/worker.rs",
+  // transcribe.cpp's spoken-language detector, the way back from the helper's
+  "src-tauri/crates/danywhere-transcription/src/language_detection/detector.rs",
+  // Silero through transcribe.cpp, the way back from Earshot, and its CPU
+  "src-tauri/crates/danywhere-audio/src/audio_toolkit/vad/silero.rs",
+  "src-tauri/crates/danywhere-audio/src/audio_toolkit/cpu_engine.rs",
+];
+
+/** Lines that name the crate transcribe_cpp in code: a path through it or a
+ *  `use` of it, outside `//` comments and string literals. A function or a
+ *  variable called `transcribe_cpp…` and a field of that name are no use of
+ *  the crate. */
+export function transcribeCppLines(text: string): number[] {
+  const lines: number[] = [];
+  text.split("\n").forEach((line, index) => {
+    const code = line.replace(/"(?:[^"\\]|\\.)*"/g, '""').split("//")[0];
+    if (
+      /(^|[^\w.])transcribe_cpp\s*::/.test(code) ||
+      /\b(use|crate)\s+transcribe_cpp\b/.test(code)
+    ) {
+      lines.push(index + 1);
+    }
+  });
+  return lines;
+}
+
 /** Every layer violation of `crates`, one message each; `members` are the
  *  workspace's package names (the app crate included). */
 export function findViolations(
@@ -158,6 +196,14 @@ export function findViolations(
     for (const source of crate.sources) {
       for (const line of appHandleLines(source.text)) {
         report(`${source.path}:${line} names AppHandle`);
+      }
+      const slashed = source.path.replaceAll("\\", "/");
+      if (!TRANSCRIBE_CPP_ADAPTERS.includes(slashed)) {
+        for (const line of transcribeCppLines(source.text)) {
+          report(
+            `${source.path}:${line} names transcribe_cpp outside its adapters`,
+          );
+        }
       }
     }
   }

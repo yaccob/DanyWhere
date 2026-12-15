@@ -88,19 +88,38 @@ const serverNeeded = (detail: string | null): Notice => ({
 const NEEDED_GENERAL =
   "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.";
 
+// Signed out, what helps is to sign in (finding 3 of the sidecar's
+// qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
+const NEEDED_SIGN_IN =
+  "This computer has no speech model of its own, so this dictation can't be transcribed now. Open the server settings and sign in; the recording is kept in History, where you can transcribe it again afterwards.";
+
 describe("the notice that a dictation needs the server", () => {
   test("names the reason, says what to do, and opens the page Server", async () => {
-    await showToast(serverNeeded("not_signed_in"));
+    await showToast(serverNeeded("unreachable"));
     const toast = visibleText();
-    expect(toast).toContain("Server Needed for Dictation");
-    expect(toast).toContain(
-      `You aren't signed in to the server. ${NEEDED_GENERAL}`,
-    );
+    expect(toast).toContain("Server Unreachable");
+    expect(toast).toContain(`The server can't be reached. ${NEEDED_GENERAL}`);
     // The id itself never shows.
-    expect(toast).not.toContain("not_signed_in");
+    expect(toast).not.toContain("unreachable");
     const open = button("Open Server Settings");
     expect(open === null).toBe(false);
     await press(open!);
+    expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("signed out, it says so in its title and leads to the sign-in", async () => {
+    await showToast(serverNeeded("not_signed_in"));
+    const toast = visibleText();
+    expect(toast).toContain("Signed Out of the Server");
+    expect(toast).not.toContain("Server Needed for Dictation");
+    expect(toast).toContain(
+      `You aren't signed in to the server. ${NEEDED_SIGN_IN}`,
+    );
+    expect(toast).not.toContain("not_signed_in");
+    const signIn = button("Sign In");
+    expect(signIn === null).toBe(false);
+    await press(signIn!);
     expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
     expect(rawTextIn()).toEqual([]);
   });

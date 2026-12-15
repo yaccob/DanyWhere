@@ -67,6 +67,13 @@ import {
   wentOutAsContext,
 } from "./sent";
 import { InstructionField } from "./InstructionField";
+import {
+  MISSING_BUTTON,
+  MISSING_TEXT,
+  type ServerMissing,
+} from "./serverMissing";
+import { openLocation } from "@/stores/navigationRequestStore";
+import { SERVER_PAGE } from "@/lib/navigation";
 // DanyWhere: the star's tooltip says it keeps the recording.
 import { keepRecordingTooltip } from "./keepRecording";
 // DanyWhere: the versions of an entry: what shows, the track, ✨.
@@ -301,6 +308,10 @@ export interface HistoryEntryItemProps {
   // (`computePlace`); a row without one keeps the sign's place then.
   placeColumn?: boolean;
   cancelTranscription: (id: number) => Promise<void>;
+  // DanyWhere: what keeps the server from taking a dictation now
+  // (`serverMissingOf`), which an entry without text names; `null` or
+  // left out: nothing of the server.
+  serverMissing?: ServerMissing | null;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
     id: number,
@@ -346,6 +357,7 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   providers,
   contextUsers = NO_CONTEXT_USERS,
   placeColumn = false,
+  serverMissing = null,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -639,10 +651,15 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
       percent: job.percent,
     });
   }
-  // Cancelled, interrupted by a quit, or failed.
+  // Cancelled, interrupted by a quit, or failed. DanyWhere: a dictation
+  // the server can't take now says why (`serverMissing`); a file's entry
+  // keeps its words.
+  const missingBecause = entry.source_name ? null : serverMissing;
   const missingText = entry.source_name
     ? t("settings.history.notTranscribed")
-    : t("settings.history.transcriptionFailed");
+    : missingBecause
+      ? t(MISSING_TEXT[missingBecause])
+      : t("settings.history.transcriptionFailed");
 
   // A click on the line, but on none of its controls, opens or closes it.
   const handleLineClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -911,6 +928,19 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
               >
                 {retrying ? progressText : missingText}
               </p>
+            )}
+            {/* DanyWhere: where what keeps the server from taking it is
+                mended: the page Server, where one signs in. */}
+            {!retrying && !hasTranscription && missingBecause && (
+              <div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openLocation(SERVER_PAGE)}
+                >
+                  {t(MISSING_BUTTON[missingBecause])}
+                </Button>
+              </div>
             )}
             {/* DanyWhere: the saves the version allows; the default one is
                 highlighted and on ⌘↩. */}

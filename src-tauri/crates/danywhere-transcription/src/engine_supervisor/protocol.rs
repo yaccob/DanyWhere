@@ -2,18 +2,19 @@
 //!
 //! Strict request/response: every [`Request`] gets exactly one [`Response`].
 //! Each message is one frame: `[u32 json_len][json][u32 pcm_len][pcm bytes]`
-//! (lengths little-endian, PCM as little-endian f32). JSON (not bincode) is
-//! deliberate: transcribe-cpp's serde impls round-trip NaN confidences through
-//! `null`, which only works with a self-describing format.
+//! (lengths little-endian, PCM as little-endian f32), in JSON.
+//!
+//! DanyWhere: the messages carry DanyWhere's own types
+//! ([`crate::engine_types`]); only the worker turns them into
+//! transcribe.cpp's and back.
 
+use crate::engine_types::{
+    Accelerator, Capabilities, DeviceType, RunOptions, StreamText, StreamUpdate, Transcript,
+};
 use danywhere_core::transcription_result::CutShort;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
-use transcribe_cpp::{
-    Backend, Capabilities, DeviceType, RunOptions, StreamOptions, StreamText, StreamUpdate,
-    Transcript,
-};
 
 /// Refuse frames larger than this: a garbage length must not turn into a
 /// multi-gigabyte allocation. One hour of 16 kHz f32 PCM is ~230 MB.
@@ -32,16 +33,16 @@ pub enum Request {
     },
     Load {
         path: PathBuf,
-        backend: Backend,
+        backend: Accelerator,
         device: DeviceSelector,
     },
     /// Followed by the PCM to transcribe.
     Run {
         options: RunOptions,
     },
+    /// A stream with transcribe.cpp's stream options as they come.
     StreamBegin {
         run: RunOptions,
-        stream: StreamOptions,
     },
     /// Followed by the PCM frame to feed.
     Feed,
@@ -97,8 +98,8 @@ pub enum Response {
     BackendError(String),
 }
 
-/// Serializable mirror of `transcribe_cpp::Device` (which holds a
-/// process-local handle and so has no serde impl).
+/// A compute device as the worker lists it (transcribe.cpp's device holds a
+/// process-local handle and so can't cross to the parent).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceInfo {
     pub name: String,
@@ -113,19 +114,6 @@ pub struct DeviceInfo {
 }
 
 impl DeviceInfo {
-    pub fn from_device(device: &transcribe_cpp::Device) -> Self {
-        Self {
-            name: device.name.clone(),
-            description: device.description.clone(),
-            kind: device.kind.clone(),
-            device_type: device.device_type,
-            device_id: device.device_id.clone(),
-            memory_total: device.memory_total,
-            index: device.index,
-            key: device_key(&device.kind, device.device_id.as_deref(), &device.name),
-        }
-    }
-
     pub fn label(&self) -> &str {
         if self.description.is_empty() {
             &self.name

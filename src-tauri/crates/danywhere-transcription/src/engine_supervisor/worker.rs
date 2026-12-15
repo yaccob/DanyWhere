@@ -4,11 +4,18 @@
 //!
 //! A dedicated thread reads stdin so the parent's writes never block, and
 //! the worker exits the moment the parent goes away, even if hung.
+//!
+//! DanyWhere: the one place that turns DanyWhere's own types
+//! ([`crate::engine_types`], which the protocol carries) into
+//! transcribe.cpp's and back (`run_options`, `transcript`, `capabilities`,
+//! …); nothing else in the crate names transcribe.cpp's types.
 
 use super::protocol::{
-    read_message, write_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
+    device_key, read_message, write_message, DeviceInfo, DeviceSelector, LoadedInfo, Request,
+    Response,
 };
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV};
+use crate::engine_types as own;
 use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, warn, LevelFilter, Log, Metadata, Record};
 use std::fs::File;
@@ -18,7 +25,7 @@ use std::sync::mpsc;
 use std::thread;
 use transcribe_cpp::{
     Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, Session, Stream,
-    Transcript,
+    StreamOptions, Transcript,
 };
 
 /// Prefix on worker log lines so the parent can tell them apart from raw
@@ -91,10 +98,7 @@ pub fn run() -> i32 {
                 None => Response::Hello {
                     devices: list_devices.then(|| {
                         inject_fault("list", !cpu_only);
-                        transcribe_cpp::devices()
-                            .iter()
-                            .map(DeviceInfo::from_device)
-                            .collect()
+                        transcribe_cpp::devices().iter().map(device_info).collect()
                     }),
                 },
             },
@@ -105,7 +109,7 @@ pub fn run() -> i32 {
             } => {
                 // Free any previous model first to avoid holding two at once.
                 session = None;
-                match load(&path, backend, device) {
+                match load(&path, self::backend(backend), device) {
                     Ok(loaded) => {
                         let info = loaded.1.clone();
                         session = Some(loaded);
@@ -119,13 +123,13 @@ pub fn run() -> i32 {
                     if inject_fault("run", info.on_gpu) {
                         injected_backend_error()
                     } else {
-                        run_response(session.run(&pcm, &options))
+                        run_response(session.run(&pcm, &run_options(&options)))
                     }
                 }
                 None => not_loaded(),
             },
-            Request::StreamBegin { run, stream } => match session.as_mut() {
-                Some((session, info)) => match session.stream(&run, &stream) {
+            Request::StreamBegin { run } => match session.as_mut() {
+                Some((session, info)) => match begin_stream(session, &run) {
                     Ok(stream) => {
                         if write_message(&mut output, &Response::Ok, None).is_err() {
                             return 1;
@@ -207,7 +211,8 @@ fn serve_stream(
                 match stream.feed(&pcm) {
                     Ok(update) => {
                         let text = (update.committed_changed || update.tentative_changed)
-                            .then(|| stream.text());
+                            .then(|| stream_text(stream.text()));
+                        let update = stream_update(update);
                         (Response::Fed { update, text }, false)
                     }
                     Err(e) => (run_error(e), false),
@@ -225,10 +230,10 @@ fn serve_stream(
                         } else {
                             None
                         };
-                        let text = stream.text();
+                        let text = stream_text(stream.text());
                         (
                             Response::Finalized {
-                                update,
+                                update: stream_update(update),
                                 text,
                                 language,
                             },
@@ -263,19 +268,19 @@ fn serve_stream(
 fn run_response(result: Result<Transcript, transcribe_cpp::Error>) -> Response {
     use transcribe_cpp::Error::{OutputRepetition, OutputTruncated};
     match result {
-        Ok(transcript) => Response::Transcript(transcript),
+        Ok(whole) => Response::Transcript(transcript(whole)),
         Err(OutputRepetition {
             partial: Some(partial),
             ..
         }) => Response::CutShort {
-            transcript: *partial,
+            transcript: transcript(*partial),
             cut: CutShort::Repetition,
         },
         Err(OutputTruncated {
             partial: Some(partial),
             ..
         }) => Response::CutShort {
-            transcript: *partial,
+            transcript: transcript(*partial),
             cut: CutShort::Limit,
         },
         Err(e) => run_error(e),
@@ -311,7 +316,7 @@ fn load(
         DeviceSelector::Auto => None,
         DeviceSelector::Key(key) => {
             let found = transcribe_cpp::devices().into_iter().find(|d| {
-                let info = DeviceInfo::from_device(d);
+                let info = device_info(d);
                 info.is_gpu() && info.key == key
             });
             if found.is_none() {
@@ -352,7 +357,7 @@ fn load(
     let session = model
         .session()
         .map_err(|e| format!("Failed to create session: {e}"))?;
-    let bound = model.device().ok().map(|d| DeviceInfo::from_device(&d));
+    let bound = model.device().ok().map(|d| device_info(&d));
     let backend_name = model.backend();
     let info = LoadedInfo {
         arch: model.arch(),
@@ -366,14 +371,113 @@ fn load(
             .as_ref()
             .map(|d| d.label().to_string())
             .unwrap_or_else(|| "unknown".to_string()),
-        capabilities: model
-            .capabilities()
-            .map_err(|e| format!("Failed to read model capabilities: {e}"))?,
+        capabilities: capabilities(
+            model
+                .capabilities()
+                .map_err(|e| format!("Failed to read model capabilities: {e}"))?,
+        ),
         supports_initial_prompt: model.supports(Feature::InitialPrompt),
         supports_long_form: model.supports(Feature::LongForm),
         supports_vocabulary: model.supports(Feature::Vocabulary),
     };
     Ok((session, info))
+}
+
+/// DanyWhere: where a model loads, as transcribe.cpp's backend request.
+fn backend(accelerator: own::Accelerator) -> Backend {
+    match accelerator {
+        own::Accelerator::Auto => Backend::Auto,
+        own::Accelerator::Cpu => Backend::Cpu,
+    }
+}
+
+/// DanyWhere: a stream on the loaded model, with transcribe.cpp's stream
+/// options as they come: `CommitPolicy::Auto`, and the family picks its own
+/// streaming strategy (no family-specific extension).
+fn begin_stream<'s>(
+    session: &'s mut Session,
+    run: &own::RunOptions,
+) -> Result<Stream<'s>, transcribe_cpp::Error> {
+    session.stream(&run_options(run), &StreamOptions::default())
+}
+
+/// DanyWhere: a run's options as transcribe.cpp's. Every field DanyWhere
+/// doesn't set keeps transcribe.cpp's default.
+fn run_options(run: &own::RunOptions) -> transcribe_cpp::RunOptions {
+    transcribe_cpp::RunOptions {
+        task: match run.task {
+            own::Task::Transcribe => transcribe_cpp::Task::Transcribe,
+            own::Task::Translate => transcribe_cpp::Task::Translate,
+        },
+        language: run.language.clone(),
+        target_language: run.target_language.clone(),
+        vocabulary: run.vocabulary.clone(),
+        ..Default::default()
+    }
+}
+
+/// DanyWhere: what DanyWhere reads of a run's transcript: its text and the
+/// language the model detected.
+fn transcript(whole: Transcript) -> own::Transcript {
+    own::Transcript {
+        text: whole.text,
+        language: whole.language,
+    }
+}
+
+/// DanyWhere: what DanyWhere reads of what a loaded model can do. The
+/// engine supervisor settles it with the catalog afterwards.
+fn capabilities(reported: transcribe_cpp::Capabilities) -> own::Capabilities {
+    own::Capabilities {
+        languages: reported.languages,
+        supports_translate: reported.supports_translate,
+        supports_streaming: reported.supports_streaming,
+        supports_language_detect: reported.supports_language_detect,
+    }
+}
+
+/// DanyWhere: where a stream stands, field for field.
+fn stream_update(update: transcribe_cpp::StreamUpdate) -> own::StreamUpdate {
+    own::StreamUpdate {
+        result_changed: update.result_changed,
+        is_final: update.is_final,
+        revision: update.revision,
+        input_received_ms: update.input_received_ms,
+        audio_committed_ms: update.audio_committed_ms,
+        buffered_ms: update.buffered_ms,
+        committed_changed: update.committed_changed,
+        tentative_changed: update.tentative_changed,
+    }
+}
+
+/// DanyWhere: a stream's text, field for field.
+fn stream_text(text: transcribe_cpp::StreamText) -> own::StreamText {
+    own::StreamText {
+        full: text.full,
+        committed: text.committed,
+        tentative: text.tentative,
+    }
+}
+
+/// DanyWhere: a compute device as the parent learns of it, with the stable
+/// key a choice of it is stored under ([`device_key`]).
+fn device_info(device: &transcribe_cpp::Device) -> DeviceInfo {
+    DeviceInfo {
+        name: device.name.clone(),
+        description: device.description.clone(),
+        kind: device.kind.clone(),
+        device_type: match device.device_type {
+            DeviceType::Cpu => own::DeviceType::Cpu,
+            DeviceType::Gpu => own::DeviceType::Gpu,
+            DeviceType::Igpu => own::DeviceType::Igpu,
+            DeviceType::Accel => own::DeviceType::Accel,
+            DeviceType::Unknown => own::DeviceType::Unknown,
+        },
+        device_id: device.device_id.clone(),
+        memory_total: device.memory_total,
+        index: device.index,
+        key: device_key(&device.kind, device.device_id.as_deref(), &device.name),
+    }
 }
 
 /// Debug-build fault injection for exercising crash/hang recovery:
@@ -621,12 +725,127 @@ mod tests {
     }
 
     #[test]
+    fn a_default_run_reaches_transcribe_cpp_as_its_default_run() {
+        assert_eq!(
+            run_options(&own::RunOptions::default()),
+            transcribe_cpp::RunOptions::default()
+        );
+    }
+
+    #[test]
+    fn a_run_reaches_transcribe_cpp_with_what_danywhere_set_and_its_defaults() {
+        let run = own::RunOptions {
+            task: own::Task::Translate,
+            language: Some("es".to_string()),
+            target_language: Some("en".to_string()),
+            vocabulary: vec!["Jira".to_string(), "Confluence".to_string()],
+        };
+        assert_eq!(
+            run_options(&run),
+            transcribe_cpp::RunOptions {
+                task: transcribe_cpp::Task::Translate,
+                language: Some("es".to_string()),
+                target_language: Some("en".to_string()),
+                vocabulary: vec!["Jira".to_string(), "Confluence".to_string()],
+                ..Default::default()
+            }
+        );
+    }
+
+    #[test]
+    fn a_transcript_keeps_its_text_and_detected_language() {
+        let whole = Transcript {
+            text: "Guten Tag".to_string(),
+            raw_text: "guten tag".to_string(),
+            language: Some("de".to_string()),
+            ..Default::default()
+        };
+        assert_eq!(
+            transcript(whole),
+            own::Transcript {
+                text: "Guten Tag".to_string(),
+                language: Some("de".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn capabilities_keep_what_the_transcription_reads() {
+        let reported = transcribe_cpp::Capabilities {
+            native_sample_rate: 16_000,
+            languages: vec!["de".into(), "en".into()],
+            translate_target_languages: vec!["en".into()],
+            max_timestamp_kind: Default::default(),
+            supports_language_detect: true,
+            supports_translate: true,
+            supports_streaming: false,
+            supports_spec_decode: true,
+            max_audio_ms: 30_000,
+        };
+        assert_eq!(
+            capabilities(reported),
+            own::Capabilities {
+                languages: vec!["de".into(), "en".into()],
+                supports_translate: true,
+                supports_streaming: false,
+                supports_language_detect: true,
+            }
+        );
+    }
+
+    #[test]
+    fn where_a_model_loads_maps_to_transcribe_cpps_backend() {
+        assert_eq!(backend(own::Accelerator::Auto), Backend::Auto);
+        assert_eq!(backend(own::Accelerator::Cpu), Backend::Cpu);
+    }
+
+    #[test]
+    fn a_stream_keeps_its_place_and_text_field_for_field() {
+        let update = transcribe_cpp::StreamUpdate {
+            result_changed: true,
+            is_final: false,
+            revision: 7,
+            input_received_ms: 3_200,
+            audio_committed_ms: 2_400,
+            buffered_ms: 320,
+            committed_changed: true,
+            tentative_changed: false,
+        };
+        assert_eq!(
+            stream_update(update),
+            own::StreamUpdate {
+                result_changed: true,
+                is_final: false,
+                revision: 7,
+                input_received_ms: 3_200,
+                audio_committed_ms: 2_400,
+                buffered_ms: 320,
+                committed_changed: true,
+                tentative_changed: false,
+            }
+        );
+        let text = transcribe_cpp::StreamText {
+            full: "Hallo Welt".to_string(),
+            committed: "Hallo ".to_string(),
+            tentative: "Welt".to_string(),
+        };
+        assert_eq!(
+            stream_text(text),
+            own::StreamText {
+                full: "Hallo Welt".to_string(),
+                committed: "Hallo ".to_string(),
+                tentative: "Welt".to_string(),
+            }
+        );
+    }
+
+    #[test]
     fn a_cut_short_run_crosses_the_pipe_with_its_text_and_reason() {
         let mut frame = Vec::new();
         write_message(
             &mut frame,
             &Response::CutShort {
-                transcript: Transcript {
+                transcript: own::Transcript {
                     text: "Hello".to_string(),
                     ..Default::default()
                 },

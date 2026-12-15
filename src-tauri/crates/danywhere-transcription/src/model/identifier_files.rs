@@ -15,7 +15,8 @@ use danywhere_core::model_selection::LanguageIdentifier;
 use hf_hub::api::tokio::CancellationToken;
 use log::info;
 
-use super::{FileTransfer, ModelManager, ProgressTarget};
+use super::fetch::FileTransfer;
+use super::{ModelManager, ProgressTarget};
 
 /// The files of the detector a computer fetches.
 #[derive(Clone, Copy)]
