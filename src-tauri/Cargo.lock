@@ -1570,6 +1570,7 @@ dependencies = [
  "chrono",
  "danywhere-core",
  "hound",
+ "libc",
  "log",
  "ogg",
  "opusic-c",

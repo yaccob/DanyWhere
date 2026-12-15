@@ -9,6 +9,7 @@
 //! (`dictation_context::EarlierDictations`) on [`history::HistoryManager`].
 //! Nothing here knows Tauri, the operating system or the app.
 
+pub mod context_file;
 pub mod dictation_history;
 pub mod dictation_record_history;
 pub mod history;
@@ -17,9 +18,9 @@ pub mod history_open;
 pub mod history_query;
 pub mod history_stack;
 pub mod latest_dictation;
+mod private_file;
 pub mod profile_file;
 pub mod recording;
 pub mod recordings_without_entry;
 pub mod selection_history;
-mod private_file;
 pub mod settings_disk;
