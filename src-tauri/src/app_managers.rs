@@ -1072,12 +1072,10 @@ mod tests {
             "this computer has no speech helper"
         );
         // Where it runs, the helper is asked.
-        let speech = speech_helper_from(found_in(Path::new("/no/such/folder")));
-        let error = speech.devices().get().unwrap_err();
-        assert!(
-            error.contains("/no/such/folder/danywhere-live-host"),
-            "{error}"
-        );
+        let found = found_in(Path::new("/no/such/folder"));
+        let helper = found.helper.clone().unwrap().display().to_string();
+        let error = speech_helper_from(found).devices().get().unwrap_err();
+        assert!(error.contains(&helper), "{error}");
     }
 
     // Sharplight's recognition of whole recordings
