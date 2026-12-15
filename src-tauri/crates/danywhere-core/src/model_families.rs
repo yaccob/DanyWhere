@@ -8,7 +8,9 @@
 //! pin (`src-live-host/sharplight.lock`, `0.6.0-alpha.1721`): `whisper`,
 //! `parakeet` with a transducer head (`tdt`, `rnnt`; its mapping refuses any
 //! other `stt.parakeet.head_kind`, the CTC heads among them), `canary`,
-//! `qwen3_asr` and NVIDIA's own `asr`. Everything else falls away: the
+//! `qwen3_asr` and NVIDIA's own `asr` with an RNN-T head (Nemotron; its
+//! mapping refuses Parakeet's `tdt` and `ctc` there, tried with NVIDIA's
+//! files on 2026-12-15). Everything else falls away: the
 //! Whisper files in GGML's old format (`.bin`), which the helper has no
 //! importer for, and GGUF files of the other families transcribe.cpp ran
 //! (Moonshine, SenseVoice, GigaAM, Cohere, Granite, Voxtral and others), or
@@ -25,6 +27,9 @@ pub const KEPT_ARCHITECTURES: &[&str] = &["whisper", "parakeet", "canary", "qwen
 /// The heads of a `parakeet` file Sharplight loads.
 pub const KEPT_PARAKEET_HEADS: &[&str] = &["tdt", "rnnt"];
 
+/// The heads of one of NVIDIA's own files (`asr`) Sharplight loads.
+pub const KEPT_NVIDIA_HEADS: &[&str] = &["rnnt"];
+
 /// Why a speech model file falls away.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DropReason {
@@ -36,6 +41,10 @@ pub enum DropReason {
     /// A `parakeet` file whose head isn't a transducer's: the head as the
     /// header names it, `None` where it names none.
     ParakeetHead(Option<String>),
+    /// One of NVIDIA's own files (`asr`) with a head Sharplight doesn't load
+    /// there: the head as the header names it, `None` where it names none.
+    /// transcribe.cpp never ran these files.
+    NvidiaHead(Option<String>),
 }
 
 impl DropReason {
@@ -49,26 +58,37 @@ impl DropReason {
             Self::OtherFamily(None) => "a file whose header names no model family".to_string(),
             Self::ParakeetHead(Some(head)) => format!("a Parakeet model with the head '{head}'"),
             Self::ParakeetHead(None) => "a Parakeet model whose header names no head".to_string(),
+            Self::NvidiaHead(Some(head)) => {
+                format!("one of NVIDIA's own files with the head '{head}'")
+            }
+            Self::NvidiaHead(None) => {
+                "one of NVIDIA's own files whose header names no head".to_string()
+            }
         }
     }
 }
 
 /// Why the speech model file `filename` falls away, from what its header
-/// says (`architecture`: `general.architecture`, `parakeet_head`:
-/// `stt.parakeet.head_kind`); `None` for a file this computer still runs.
+/// says (`architecture`: `general.architecture`, `head`:
+/// `stt.parakeet.head_kind`, or `asr.head_type` in NVIDIA's own files);
+/// `None` for a file this computer still runs.
 pub fn drop_reason(
     filename: &str,
     architecture: Option<&str>,
-    parakeet_head: Option<&str>,
+    head: Option<&str>,
 ) -> Option<DropReason> {
     let extension = filename.rsplit_once('.').map(|(_, extension)| extension);
     if extension.is_some_and(|extension| extension.eq_ignore_ascii_case("bin")) {
         return Some(DropReason::OldWhisperFormat);
     }
     match architecture {
-        Some("parakeet") => match parakeet_head {
+        Some("parakeet") => match head {
             Some(head) if KEPT_PARAKEET_HEADS.contains(&head) => None,
             head => Some(DropReason::ParakeetHead(head.map(str::to_string))),
+        },
+        Some("asr") => match head {
+            Some(head) if KEPT_NVIDIA_HEADS.contains(&head) => None,
+            head => Some(DropReason::NvidiaHead(head.map(str::to_string))),
         },
         Some(kept) if KEPT_ARCHITECTURES.contains(&kept) => None,
         other => Some(DropReason::OtherFamily(other.map(str::to_string))),
@@ -104,7 +124,7 @@ mod tests {
 
     #[test]
     fn files_of_the_families_sharplight_loads_stay() {
-        for architecture in ["whisper", "canary", "qwen3_asr", "asr"] {
+        for architecture in ["whisper", "canary", "qwen3_asr"] {
             assert_eq!(
                 drop_reason("model.gguf", Some(architecture), None),
                 None,
@@ -116,6 +136,21 @@ mod tests {
                 drop_reason("model.gguf", Some("parakeet"), Some(head)),
                 None,
                 "{head}"
+            );
+        }
+        // NVIDIA's own Nemotron 3.5.
+        assert_eq!(drop_reason("model.gguf", Some("asr"), Some("rnnt")), None);
+    }
+
+    #[test]
+    fn nvidias_own_files_with_a_head_sharplight_refuses_fall_away() {
+        // Its Parakeet TDT 0.6B v3 and CTC 1.1B, which the helper refused:
+        // "The NeMo ASR head 'tdt' is not supported (rnnt only)".
+        for head in [Some("tdt"), Some("ctc"), None] {
+            assert_eq!(
+                drop_reason("model.gguf", Some("asr"), head),
+                Some(DropReason::NvidiaHead(head.map(str::to_string))),
+                "{head:?}"
             );
         }
     }

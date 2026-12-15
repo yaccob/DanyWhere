@@ -47,6 +47,7 @@ const TEXTS = "settings.advanced.sharplightRecognition";
 const REASON_TEXT: Record<Exclude<Unavailable, "other_model">, string> = {
   not_this_computer: `${TEXTS}.notThisComputer`,
   no_helper: `${TEXTS}.noHelper`,
+  file_refused: `${TEXTS}.fileRefused`,
   not_prepared: `${TEXTS}.preparing`,
   failing: `${TEXTS}.failing`,
 };
@@ -62,6 +63,7 @@ const NAMES_MODEL = [
   "inServer",
   "preparing",
   "otherModel",
+  "fileRefused",
 ];
 
 /**

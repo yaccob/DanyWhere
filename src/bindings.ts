@@ -5701,9 +5701,18 @@ export type Unavailable =
  */
 "no_helper" | 
 /**
- * The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]).
+ * The model has no row for this computer ([`SHARPLIGHT_RECOGNIZES`]),
+ * and no switch that is on hands its file over by its family
+ * ([`switch_of_file`]).
  */
 "other_model" | 
+/**
+ * DanyWhere: the helper refused the model's file, on the GPU and on the
+ * CPU: one that is damaged, or laid out for another program. The worker
+ * runs it, and the app remembers that instead of asking the helper
+ * again, until the file, the helper or the system is another one.
+ */
+"file_refused" | 
 /**
  * The helper hasn't run with this model on this system yet: its first
  * start compiles for a quarter of a minute, which no dictation should

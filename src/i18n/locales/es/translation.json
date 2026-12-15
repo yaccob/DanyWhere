@@ -930,6 +930,7 @@
         "inServer": "Un servidor DanyWhere transcribe con el modelo de voz {{model}}. Este equipo no ha cargado ninguno.",
         "preparing": "DanyWhere está preparando Sharplight para el modelo de voz {{model}} en este equipo. Hasta entonces, transcribe.cpp transcribe como hasta ahora.",
         "otherModel": "Todavía no para el modelo de voz {{model}}: transcribe.cpp sigue transcribiendo con él como hasta ahora.",
+        "fileRefused": "Sharplight no puede leer el archivo del modelo de voz {{model}}. transcribe.cpp sigue transcribiendo con él como hasta ahora.",
         "notThisComputer": "No es posible en este equipo.",
         "noHelper": "Esta compilación de DanyWhere no incluye el componente de Sharplight para la transcripción.",
         "failing": "Sharplight falla aquí una y otra vez. Por ahora la transcripción la hace transcribe.cpp; DanyWhere vuelve a probar Sharplight más tarde."

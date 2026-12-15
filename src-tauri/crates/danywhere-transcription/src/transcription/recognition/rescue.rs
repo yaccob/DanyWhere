@@ -71,7 +71,7 @@ impl TranscriptionManager {
         mut failed: (Failure, String),
         mut attempt: impl FnMut(&LoadRequest, bool) -> Result<T, Ended>,
     ) -> Result<T, Ended> {
-        let worker = self.worker_takes_over();
+        let worker = self.worker_takes_over(&request.model);
         let mut tried = Tried {
             on_cpu,
             retry: false,
@@ -163,7 +163,7 @@ impl TranscriptionManager {
         let engine = recognition.engine();
         let on_cpu = !held.info.on_gpu;
         let request = request_of(&held.info, run);
-        let load_limit = self.helper_load_limit();
+        let load_limit = self.helper_load_limit(&held.spec.path);
         let tried = self.try_again(
             engine,
             held.request.clone(),
@@ -191,7 +191,7 @@ impl TranscriptionManager {
                 Ok(decoded)
             }
             Err(Ended::Cancelled) => Err(EngineError::Cancelled),
-            Err(Ended::Failed { reason, .. }) if self.worker_takes_over() => {
+            Err(Ended::Failed { reason, .. }) if self.worker_takes_over(&held.spec.path) => {
                 self.give_to_worker(recognition, held, &reason, mark, pcm, run)
             }
             Err(Ended::Failed { reason, .. }) => {
