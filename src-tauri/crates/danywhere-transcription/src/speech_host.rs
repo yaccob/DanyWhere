@@ -222,6 +222,10 @@ pub enum HostEvent {
         /// DanyWhere: the update interval of the model's streams in ms, the
         /// load's own or the process's; an older helper says nothing of it.
         update_ms: Option<f64>,
+        /// DanyWhere: the devices the helper tried first and why it didn't
+        /// take them, as it says it (a GPU without enough free memory);
+        /// empty where it took the first, or says nothing of it.
+        passed_over: Vec<String>,
     },
     /// Text of the stream numbered `stream` (the helper counts its streams
     /// from 1).
@@ -283,6 +287,14 @@ pub fn parse_event(line: &str) -> Option<HostEvent> {
             vocabulary: value.get("vocabulary").and_then(|v| v.as_bool()) == Some(true),
             translate: value.get("translate").and_then(|v| v.as_bool()) == Some(true),
             update_ms: value.get("update_ms").and_then(|v| v.as_f64()),
+            passed_over: value
+                .get("passed_over")
+                .and_then(|v| v.as_array())
+                .map(|devices| {
+                    let said = devices.iter().filter_map(|device| device.as_str());
+                    said.map(str::to_string).collect()
+                })
+                .unwrap_or_default(),
         },
         "update" => {
             let shown = text("text")?;
@@ -343,6 +355,17 @@ fn update_note(update_ms: Option<f64>) -> String {
     update_ms
         .map(|ms| format!(", its streams update every {ms:.0} ms"))
         .unwrap_or_default()
+}
+
+/// DanyWhere: what the log's line for a loaded model says of the devices the
+/// helper passed over (`HostEvent::Loaded::passed_over`), so that a model on
+/// the CPU says why; nothing where it took the first.
+fn passed_over_note(passed_over: &[String]) -> String {
+    if passed_over.is_empty() {
+        String::new()
+    } else {
+        format!("; not on {}", passed_over.join("; not on "))
+    }
 }
 
 /// A moment of a stream: the audio fed until then and the time since the
@@ -622,6 +645,7 @@ fn read_events(
                 vocabulary,
                 translate,
                 update_ms,
+                passed_over,
             }) => {
                 loaded = true;
                 if !answers.whole {
@@ -630,8 +654,9 @@ fn read_events(
                 info!(
                     "Speech host: process {process} is ready on {provider} ({device}): model \
                      loaded in {load_ms:.0} ms, warmed up in {prepare_ms:.0} ms, its live path \
-                     in {live_ms:.0} ms, footprint {footprint_mb:.0} MB{}",
-                    update_note(update_ms)
+                     in {live_ms:.0} ms, footprint {footprint_mb:.0} MB{}{}",
+                    update_note(update_ms),
+                    passed_over_note(&passed_over)
                 );
                 answers.loaded(Ok(Loaded {
                     provider,
@@ -1223,6 +1248,8 @@ mod tests {
                 translate: false,
                 // Nor of its streams' update interval.
                 update_ms: None,
+                // Nor of a device it passed over.
+                passed_over: Vec::new(),
             })
         );
     }
@@ -1242,6 +1269,33 @@ mod tests {
         assert_eq!(loaded(r#","update_ms":320"#), Some(320.0));
         assert_eq!(loaded(""), None);
         assert_eq!(loaded(r#","update_ms":"1040""#), None);
+    }
+
+    /// Measured on 2026-12-15 with a full NVIDIA card: the model lay on the
+    /// CPU, and nothing in the log said why.
+    #[test]
+    fn a_loaded_line_names_the_devices_the_helper_passed_over_and_the_log_says_so() {
+        let loaded = |more: &str| {
+            let line = format!(
+                r#"{{"event":"loaded","provider":"cpu","device":"cpu:0 Xeon","recognizer":"FrameSpeechRecognizer","load_ms":1,"prepare_ms":1,"live_ms":1,"footprint_mb":1{more}}}"#
+            );
+            match parse_event(&line) {
+                Some(HostEvent::Loaded { passed_over, .. }) => passed_over_note(&passed_over),
+                other => panic!("{line}: {other:?}"),
+            }
+        };
+        assert_eq!(
+            loaded(
+                r#","passed_over":["vulkan:0 RTX: OutOfMemoryException: 1129 MiB needed, 300 MiB free"]"#
+            ),
+            "; not on vulkan:0 RTX: OutOfMemoryException: 1129 MiB needed, 300 MiB free"
+        );
+        assert_eq!(
+            loaded(r#","passed_over":["a","b"]"#),
+            "; not on a; not on b"
+        );
+        assert_eq!(loaded(r#","passed_over":[]"#), "");
+        assert_eq!(loaded(""), "");
     }
 
     #[test]
