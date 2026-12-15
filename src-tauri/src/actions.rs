@@ -1480,6 +1480,7 @@ mod tests {
             selected_text: None,
             earlier: Vec::new(),
             word_replacements: Vec::new(),
+            pieces: Vec::new(),
         }
     }
 
@@ -2753,6 +2754,7 @@ mod tests {
             selected_text: Some(text.to_string()),
             earlier: Vec::new(),
             word_replacements: Vec::new(),
+            pieces: Vec::new(),
         }
     }
 
@@ -3167,6 +3169,7 @@ mod tests {
             Some("CTX"),
             Some(SAID),
             None,
+            &[],
             "hallo Marek",
             framing,
         );
@@ -3526,6 +3529,7 @@ mod tests {
             Some("SYSTEM-MARKER"),
             Some(SAID),
             None,
+            &[],
             "hallo Marek",
             framing,
         );
@@ -3592,6 +3596,7 @@ mod tests {
                     Some("LEGACY-MARKER"),
                     Some(SAID),
                     None,
+                    &[],
                     "hallo Marek",
                     framing,
                 ),
@@ -3885,6 +3890,7 @@ mod tests {
                     selected_text: None,
                     earlier: Vec::new(),
                     word_replacements: Vec::new(),
+                    pieces: Vec::new(),
                 }
             });
             let instruction = case["instruction"].as_str();

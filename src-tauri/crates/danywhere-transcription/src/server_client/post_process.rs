@@ -416,6 +416,7 @@ mod tests {
                     text: "der markierte Satz".to_string(),
                     used: SelectionUse::Context,
                 }),
+                pieces: Vec::new(),
             }),
             effort: Some("low".to_string()),
             // No job for OpenRouter: it says no way there.

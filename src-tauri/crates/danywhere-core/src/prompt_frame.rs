@@ -416,6 +416,17 @@ fn defused_instruction(instruction: &str) -> String {
         .replace(OUTPUT_PLACEHOLDER, "$ {output}")
 }
 
+/// [`defused_instruction`], and in a request that carries collected
+/// context (`carries_pieces`) without the pieces' tags either.
+fn defused_instruction_carrying(instruction: &str, carries_pieces: bool) -> String {
+    let defused = defused_instruction(instruction);
+    if carries_pieces {
+        crate::collected_context::defuse_pieces_tags(&defused)
+    } else {
+        defused
+    }
+}
+
 /// `instructions`, then the spoken instruction in a `<spoken_instruction>`
 /// block, or `instructions` alone when there is none (or it is blank). In a
 /// request it is the last of the instructions, after the context block,
@@ -437,6 +448,18 @@ pub fn with_spoken_instruction_as(
     instruction: Option<&str>,
     framing: InstructionFraming,
 ) -> String {
+    with_spoken_instruction_carrying(instructions, instruction, framing, false)
+}
+
+/// DanyWhere: [`with_spoken_instruction_as`] for a request that carries
+/// collected context (`carries_pieces`), whose instruction can't open or
+/// close the pieces' tags either (`collected_context`).
+pub fn with_spoken_instruction_carrying(
+    instructions: &str,
+    instruction: Option<&str>,
+    framing: InstructionFraming,
+    carries_pieces: bool,
+) -> String {
     let Some(instruction) = spoken_instruction_text(instruction) else {
         return instructions.to_string();
     };
@@ -446,7 +469,7 @@ pub fn with_spoken_instruction_as(
         .unwrap_or_default();
     let block = format!(
         "<{SPOKEN_INSTRUCTION_TAG}>\n{lead}{}\n</{SPOKEN_INSTRUCTION_TAG}>",
-        defused_instruction(instruction)
+        defused_instruction_carrying(instruction, carries_pieces)
     );
     if instructions.trim().is_empty() {
         block
@@ -576,6 +599,22 @@ pub fn selection_then_transcript(
     }
 }
 
+/// [`selection_then_transcript`], and in a request that carries collected
+/// context (`carries_pieces`) without the pieces' tags in the selection or
+/// the transcript.
+fn selection_then_transcript_carrying(
+    selection: Option<RequestSelection<'_>>,
+    transcript: &str,
+    carries_pieces: bool,
+) -> String {
+    let part = selection_then_transcript(selection, transcript);
+    if carries_pieces {
+        crate::collected_context::defuse_pieces_tags(&part)
+    } else {
+        part
+    }
+}
+
 /// A text that goes to the model as material (the transcript): it can't
 /// open or close a spoken instruction or a selection.
 pub fn defuse_material(text: &str) -> String {
@@ -677,10 +716,22 @@ pub fn with_labelled_instruction(
     spoken_instruction: Option<&str>,
     framing: InstructionFraming,
 ) -> String {
+    with_labelled_instruction_carrying(message, spoken_instruction, framing, false)
+}
+
+/// [`with_labelled_instruction`] for a request that carries collected
+/// context (`carries_pieces`): the instruction's wording without the
+/// pieces' tags, as in its block.
+fn with_labelled_instruction_carrying(
+    message: String,
+    spoken_instruction: Option<&str>,
+    framing: InstructionFraming,
+    carries_pieces: bool,
+) -> String {
     match (framing, spoken_instruction_text(spoken_instruction)) {
         (InstructionFraming::PrecedenceAndLabel, Some(instruction)) => format!(
             "{message}\n\n{SPOKEN_INSTRUCTION_LABEL} {}",
-            defused_instruction(instruction)
+            defused_instruction_carrying(instruction, carries_pieces)
         ),
         _ => message,
     }
@@ -710,6 +761,26 @@ pub fn framed_instructions_as(
     spoken_instruction: Option<&str>,
     framing: InstructionFraming,
 ) -> String {
+    framed_instructions_carrying(
+        frame,
+        instructions,
+        context,
+        spoken_instruction,
+        framing,
+        false,
+    )
+}
+
+/// [`framed_instructions_as`] for a request that carries collected context
+/// (`carries_pieces`) or not.
+fn framed_instructions_carrying(
+    frame: &str,
+    instructions: &str,
+    context: Option<&str>,
+    spoken_instruction: Option<&str>,
+    framing: InstructionFraming,
+    carries_pieces: bool,
+) -> String {
     let context = context.map(defuse_spoken_instruction);
     let instructions = instructions.trim();
     let frame = frame_with_precedence(frame, spoken_instruction, framing);
@@ -718,10 +789,11 @@ pub fn framed_instructions_as(
     } else {
         format!("{frame}\n\n{INSTRUCTIONS_HEADING}\n{instructions}")
     };
-    with_spoken_instruction_as(
+    with_spoken_instruction_carrying(
         &crate::dictation_context::prompt_with_context(&framed, context.as_deref()),
         spoken_instruction,
         framing,
+        carries_pieces,
     )
 }
 
@@ -737,15 +809,100 @@ pub fn framed_request(
     transcript: &str,
     framing: InstructionFraming,
 ) -> (String, String) {
-    let frame = frame_text(selection.is_some_and(|selection| selection.reworks));
+    framed_request_carrying(
+        instructions,
+        context,
+        spoken_instruction,
+        selection,
+        &[],
+        transcript,
+        framing,
+    )
+}
+
+/// DanyWhere: [`framed_request`] with the collected context `pieces`
+/// (`collected_context`): their explanation after the context block,
+/// before the spoken instruction, and the pieces in their tags after the
+/// transcript, before the instruction's wording repeated. Nothing dictated
+/// and an instruction spoken, the frame has its sentence for that
+/// ([`frame_text_for`]), unless a selection is reworked. The transcript,
+/// the selection and the instruction can't open or close the pieces'
+/// tags. Without a piece, [`framed_request`] as it was, byte for byte.
+pub fn framed_request_carrying(
+    instructions: &str,
+    context: Option<&str>,
+    spoken_instruction: Option<&str>,
+    selection: Option<RequestSelection<'_>>,
+    pieces: &[crate::collected_context::ContextPiece],
+    transcript: &str,
+    framing: InstructionFraming,
+) -> (String, String) {
+    use crate::collected_context as collected;
+    let carries = !pieces.is_empty();
+    let frame = frame_text_for(
+        selection.is_some_and(|selection| selection.reworks),
+        carries && collected::instruction_alone(transcript, spoken_instruction),
+    );
+    let context = collected::context_with_explanation(context, pieces);
     (
-        framed_instructions_as(&frame, instructions, context, spoken_instruction, framing),
-        with_labelled_instruction(
-            selection_then_transcript(selection, transcript),
+        framed_instructions_carrying(
+            &frame,
+            instructions,
+            context.as_deref(),
             spoken_instruction,
             framing,
+            carries,
+        ),
+        with_labelled_instruction_carrying(
+            collected::with_pieces_after(
+                selection_then_transcript_carrying(selection, transcript, carries),
+                pieces,
+            ),
+            spoken_instruction,
+            framing,
+            carries,
         ),
     )
+}
+
+/// DanyWhere: [`framed_message_as`] with the collected context `pieces`:
+/// the system prompt and the message of [`framed_request_carrying`] in one
+/// message.
+pub fn framed_message_carrying(
+    instructions: &str,
+    context: Option<&str>,
+    spoken_instruction: Option<&str>,
+    selection: Option<RequestSelection<'_>>,
+    pieces: &[crate::collected_context::ContextPiece],
+    transcript: &str,
+    framing: InstructionFraming,
+) -> String {
+    let (system, message) = framed_request_carrying(
+        instructions,
+        context,
+        spoken_instruction,
+        selection,
+        pieces,
+        transcript,
+        framing,
+    );
+    format!("{system}\n\n{message}")
+}
+
+/// DanyWhere: [`frame_text`], and for an instruction alone with collected
+/// context (`instruction_alone_with_pieces`) the frame with
+/// `collected_context::INSTRUCTION_ALONE_EMPTY_DICTATION_RULE` in place of
+/// its rule for an empty dictation.
+pub fn frame_text_for(reworks: bool, instruction_alone_with_pieces: bool) -> String {
+    if !reworks && instruction_alone_with_pieces {
+        FRAME_TEXT.replacen(
+            FRAME_EMPTY_DICTATION_RULE,
+            crate::collected_context::INSTRUCTION_ALONE_EMPTY_DICTATION_RULE,
+            1,
+        )
+    } else {
+        frame_text(reworks)
+    }
 }
 
 /// Replaces every prompt that is still one of Handy's untouched

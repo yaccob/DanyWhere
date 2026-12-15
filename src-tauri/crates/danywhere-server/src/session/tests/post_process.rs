@@ -497,3 +497,40 @@ fn a_message_larger_than_the_limit_is_refused_and_one_at_the_limit_is_taken() {
     assert_eq!(rig.got(), nothing());
     assert_eq!(fake.handed().len(), 1);
 }
+
+// A job that carries collected context names the requirement, and this
+// build's server takes it as it came, pieces and all.
+#[test]
+fn a_job_with_collected_context_goes_to_its_model_with_its_pieces() {
+    let (mut rig, fake) = Rig::post_processing(0, "pieces");
+    let sent = Job {
+        text: String::new(),
+        instruction: Some("beantworte die Frage".to_string()),
+        context: Some(JobContext {
+            pieces: vec![danywhere_core::collected_context::ContextPiece {
+                text: "Kommst du morgen?".to_string(),
+                app: Some("Mail".to_string()),
+            }],
+            ..JobContext::default()
+        }),
+        time_limit_ms: 60_000,
+        ..Job::default()
+    };
+    let requires = danywhere_core::server_protocol::required_by(&sent);
+    assert_eq!(requires, vec!["collected_context".to_string()]);
+    rig.say(App::PostProcess {
+        id: 5,
+        model: own_model(),
+        requires,
+        job: sent.clone(),
+    });
+    assert_eq!(
+        fake.handed(),
+        vec![Handed {
+            warm: false,
+            model: own_model(),
+            job: sent
+        }]
+    );
+    assert_eq!(rig.got(), nothing());
+}
