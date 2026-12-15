@@ -41,7 +41,7 @@ use danywhere_transcription::server_client::{ServerClient, Target, TcpDial};
 use danywhere_transcription::sharplight_client::{SharplightClient, SharplightTarget};
 use danywhere_transcription::speech_devices::HelperDevices;
 use danywhere_transcription::speech_host::HostEngine;
-use danywhere_transcription::speech_prepare::own_files::{file_key, OwnFiles};
+use danywhere_transcription::speech_prepare::own_files::{file_key, model_of, OwnFiles};
 use danywhere_transcription::speech_prepare::{
     Background, HelperJob, Item, Kind, Place, Standing, Timing,
 };
@@ -500,10 +500,7 @@ fn own_preparations(
         .filter_map(|file| {
             let family = own.family(&file)?;
             let switch = danywhere_core::recognition::switch_of_file(None, &family, computer)?;
-            let model = file
-                .file_name()
-                .and_then(|name| name.to_str())
-                .and_then(danywhere_core::catalog::model_with_file);
+            let model = model_of(&file);
             let live = danywhere_core::recognition::streams_in_helper(model);
             let wanted = Arc::clone(&recognition.wanted);
             let prepared = Arc::clone(&recognition.prepared);

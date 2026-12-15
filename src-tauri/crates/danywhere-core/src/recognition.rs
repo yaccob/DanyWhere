@@ -11,7 +11,8 @@
 //! recording there. The first setting is on as DanyWhere comes where
 //! Sharplight's recognition has run, Whisper's is off everywhere
 //! ([`on_from_the_factory`]); both go when transcribe.cpp leaves the
-//! package.
+//! package. A model file no table names, such as one of the person's own,
+//! goes by its family with the same two settings ([`switch_of_file`]).
 //!
 //! This module decides ([`SharplightRecognition::engine_for`]), says why
 //! Sharplight can't take a model now ([`Unavailable`]) and holds the port
@@ -407,8 +408,9 @@ pub const WHISPER_ONLY_ON: Option<Computer> = None;
 
 /// The switch that hands the catalog's model `catalog_id` to Sharplight on
 /// `computer`: [`Switch::Measured`] for a row of [`SHARPLIGHT_RECOGNIZES`],
-/// [`Switch::Whisper`] for one of [`WHISPER_MODELS`]. `None`: no switch
-/// does, as for every file that isn't the catalog's.
+/// [`Switch::Whisper`] for one of [`WHISPER_MODELS`]. `None`: the tables
+/// hand it over on no switch; a file they don't name goes by its family
+/// ([`switch_of_file`]).
 pub fn switch_of(catalog_id: Option<&str>, computer: Computer) -> Option<Switch> {
     if has_row(catalog_id, computer) {
         return Some(Switch::Measured);

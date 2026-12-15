@@ -58,6 +58,24 @@ impl OwnFiles {
     }
 }
 
+/// The catalog's model the file `model` is, whichever quantization, by its
+/// name or, under another name, by what its header says of itself; `None`
+/// for a model the catalog doesn't list. What was measured of a model in the
+/// helper, such as its own stream
+/// (`danywhere_core::recognition::streams_in_helper`), holds for each of its
+/// files.
+pub fn model_of(model: &Path) -> Option<&'static str> {
+    let name = model.file_name().and_then(|name| name.to_str());
+    name.and_then(danywhere_core::catalog::model_with_file)
+        .or_else(|| {
+            let probe = GgufHeaderProber.probe_file(model);
+            danywhere_core::catalog::model_of_variant(
+                probe.architecture.as_deref()?,
+                probe.variant.as_deref()?,
+            )
+        })
+}
+
 /// Names the marker of the file `model` among the helper's preparations
 /// ([`super::marker_path`]): its name, for whoever looks into the folder, and
 /// a checksum of its path, since two files may share a name (two
@@ -135,6 +153,34 @@ mod tests {
 
         std::fs::write(&file, b"no model at all").unwrap();
         assert_eq!(own.family(&file), Some(FileFamily::default()));
+    }
+
+    #[test]
+    fn a_file_is_the_catalogs_model_by_its_name_or_by_its_headers_word() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = |name: &str, variant: &str| {
+            let path = folder.path().join(name);
+            let keys = [
+                ("general.architecture", "parakeet"),
+                ("stt.variant", variant),
+            ];
+            std::fs::write(&path, gguf(&keys)).unwrap();
+            path
+        };
+        for (path, model) in [
+            (
+                file("parakeet-unified-en-0.6b-Q4_K_M.gguf", "anything"),
+                Some("parakeet-unified-en-0.6b"),
+            ),
+            (
+                file("mine.gguf", "unified-en-0.6b"),
+                Some("parakeet-unified-en-0.6b"),
+            ),
+            (file("other.gguf", "nobodys-0.6b"), None),
+        ] {
+            assert_eq!(model_of(&path), model, "{path:?}");
+        }
+        assert_eq!(model_of(Path::new("/nowhere/gone.gguf")), None);
     }
 
     #[test]

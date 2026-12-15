@@ -540,6 +540,17 @@ pub fn model_with_file(file_name: &str) -> Option<&'static str> {
     MODELS_BY_FILE.get(file_name).copied().flatten()
 }
 
+/// DanyWhere: the catalog's own id of the model whose file names itself the
+/// `variant` of `architecture` in its header (`stt.variant`,
+/// `general.architecture`), whatever the file is called. The variant is the
+/// catalog's id, or that without the family's name (`unified-en-0.6b`).
+pub fn model_of_variant(architecture: &str, variant: &str) -> Option<&'static str> {
+    let with_family = format!("{architecture}-{variant}");
+    transcription_models()
+        .map(|model| model.id.as_str())
+        .find(|id| *id == variant || *id == with_family)
+}
+
 /// DanyWhere: the architecture (`parakeet`, `whisper`) of the catalog's
 /// model `catalog_id`, as the engine reports it for the loaded model.
 pub fn architecture(catalog_id: &str) -> Option<&'static str> {
@@ -635,6 +646,22 @@ mod tests {
         for unknown in ["", "my-own.gguf", "lang-id-voxlingua107-ecapa-F16.gguf"] {
             assert_eq!(model_with_file(unknown), None, "{unknown}");
         }
+    }
+
+    #[test]
+    fn a_files_own_word_for_its_variant_names_the_model() {
+        for (variant, model) in [
+            (
+                "nemotron-3.5-asr-streaming-0.6b",
+                Some("nemotron-3.5-asr-streaming-0.6b"),
+            ),
+            ("unified-en-0.6b", Some("parakeet-unified-en-0.6b")),
+            ("nobodys-0.6b", None),
+            ("", None),
+        ] {
+            assert_eq!(model_of_variant("parakeet", variant), model, "{variant}");
+        }
+        assert_eq!(model_of_variant("canary", "unified-en-0.6b"), None);
     }
 
     #[test]

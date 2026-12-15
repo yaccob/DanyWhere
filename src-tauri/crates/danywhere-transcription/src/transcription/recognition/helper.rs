@@ -72,6 +72,10 @@ impl TranscriptionManager {
         if recognition.engine_for(wish, catalog_id, &spec.path, pinned) != Engine::Sharplight {
             return None;
         }
+        // DanyWhere: the model this file is, also in another quantization or
+        // under another name: what was measured of it holds for this file.
+        let catalog_id =
+            catalog_id.or_else(|| crate::speech_prepare::own_files::model_of(&spec.path));
         // Only one engine holds a model: the worker's has gone before the
         // helper loads.
         self.worker.unload().wait();
