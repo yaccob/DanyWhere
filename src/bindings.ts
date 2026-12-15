@@ -1728,6 +1728,13 @@ async deleteModel(modelId: string) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: who dictates with speech model `model_id` (the defaults and
+ * the profiles with it as their own), so that deleting it can name them.
+ */
+async speechModelUsers(modelId: string) : Promise<ModelUsers> {
+    return await TAURI_INVOKE("speech_model_users", { modelId });
+},
 async getRetiredModels() : Promise<RetiredModel[]> {
     return await TAURI_INVOKE("get_retired_models");
 },
@@ -4000,6 +4007,21 @@ export type ModelSource =
  */
 "Local"
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
+/**
+ * Who dictates with a speech model: the defaults, and every profile that
+ * holds it as its own speech model. A profile that follows the defaults'
+ * speech model isn't named: the defaults stand for it.
+ */
+export type ModelUsers = { 
+/**
+ * The defaults' speech model is this one.
+ */
+defaults: boolean; 
+/**
+ * The shown names of the profiles with it as their own speech model,
+ * in the order of the profiles, also where it equals the defaults'.
+ */
+profiles: string[] }
 /**
  * Question 3, without a subscription: what to do next.
  */

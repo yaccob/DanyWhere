@@ -833,6 +833,10 @@
       },
       "deleteAsk": "删除{{name}}？这将释放 {{size}}。",
       "deleteAskActive": "删除{{name}}？在您选择其他模型之前，DanyWhere 无法转录。",
+      "deleteAskUsedBy": "删除{{name}}？它是以下各项的语音模型：{{users}}。这将释放 {{size}}。",
+      "deleteAskUsedByActive": "删除{{name}}？它是以下各项的语音模型：{{users}}。在您选择其他模型之前，DanyWhere 无法转录。",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}}未删除",
       "cancel": "取消",
       "deleteModel": "删除{{name}}",
       "cancelDownload": "停止下载{{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "语音模型",
       "localModel": {
         "downloaded": "{{size}}，用于此电脑上的后处理",
         "partial": "已下载部分：{{done}}，共 {{total}}",
