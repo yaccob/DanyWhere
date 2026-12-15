@@ -103,6 +103,7 @@ export const PasteMethodSetting: React.FC<PasteMethodProps> = React.memo(
       >
         <div className="flex flex-col gap-2">
           <Dropdown
+            ariaLabel={t("settings.advanced.pasteMethod.title")}
             options={pasteMethodOptions}
             selectedValue={selectedMethod}
             onSelect={(value) =>
