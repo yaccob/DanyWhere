@@ -94,7 +94,9 @@ fn read_all(budget: &mut Budget) -> Option<ClipboardSnapshot> {
         log::info!("The clipboard changed while it was read");
         return None;
     }
-    one_item(plan.saved.len(), kept)
+    // Every format counts as offered, those left out too: a clipboard of
+    // formats DanyWhere can't save isn't an empty one.
+    one_item(formats.len(), kept)
 }
 
 /// The enhanced metafile on the clipboard as its bytes. Call with the
@@ -394,6 +396,21 @@ mod tests {
         let snapshot = round_trip("an empty clipboard");
         assert!(snapshot.is_empty());
         assert_eq!(crate::clipboard_probe::is_empty(), Ok(true));
+    }
+
+    // A private format's handle means something to its program only; a
+    // clipboard holding nothing else keeps the dictation after the paste.
+    #[test]
+    fn a_clipboard_of_formats_left_out_isn_t_taken_for_empty() {
+        if !on_a_ci_runner() {
+            return;
+        }
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        copy(&[(
+            super::super::windows_formats::CF_PRIVATEFIRST,
+            vec![1, 2, 3],
+        )]);
+        assert_eq!(capture_general(), None);
     }
 
     #[test]
