@@ -15,6 +15,8 @@
 //!   not affected by secure input (modifier-only bindings need no fallback)
 //! - dynamically shadows the Cancel binding while recording, so Escape and
 //!   other keyed cancellation shortcuts remain available under secure input
+//! - DanyWhere: shadows the end and instruction shortcuts while recording too
+//!   ([`SecureInputHost::shadows`]), so a recording ends as it always does
 //! - exposes a count-only keyboard diagnostic for the debug window. Only
 //!   event *kinds* are counted — key identity is never logged or returned.
 
@@ -35,6 +37,10 @@ use danywhere_core::settings::{KeyboardImplementation, ShortcutBinding};
 pub trait SecureInputHost: danywhere_core::settings_access::SettingsAccess + Send + Sync {
     /// Whether the app has set up its shortcuts (`initialize_shortcuts`).
     fn shortcuts_initialized(&self) -> bool;
+    /// The shortcuts to have registered through Carbon now, those of the
+    /// profile that applies, with the end and instruction shortcuts while
+    /// `recording`; without the cancel shortcut.
+    fn shadows(&self, recording: bool) -> Vec<ShortcutBinding>;
     /// Registers `binding` through Carbon.
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
     /// Unregisters `binding` from Carbon.
@@ -213,6 +219,18 @@ mod imp {
                 cancel_requested: AtomicBool::new(false),
                 monitor_started: AtomicBool::new(false),
             }
+        }
+
+        /// Another app holds Secure Input, for longer than a moment.
+        #[cfg(test)]
+        pub fn hold_for_test(&self) {
+            self.sustained.store(true, Ordering::SeqCst);
+        }
+
+        /// A recording runs, or no longer does.
+        #[cfg(test)]
+        pub fn record_for_test(&self, recording: bool) {
+            self.cancel_requested.store(recording, Ordering::SeqCst);
         }
 
         pub fn is_sustained(&self) -> bool {
@@ -491,32 +509,22 @@ mod imp {
         let mut immune = 0usize;
         let mut wanted: Vec<(String, ShortcutBinding, bool)> = Vec::new();
         if eligible {
-            // DanyWhere: the start and hold shortcuts (`start_keys`) too, as
-            // they are registered.
-            let dictation = danywhere_core::start_keys::bindings_to_register(
-                &settings.start_keys,
-                &settings.hold_keys,
-            );
-            let all = settings
-                .bindings
-                .iter()
-                .map(|(id, binding)| (id.clone(), binding.clone()))
-                .chain(
-                    dictation
-                        .into_iter()
-                        .map(|binding| (binding.id.clone(), binding)),
-                );
-            for (id, binding) in all {
-                if id == "cancel" && !state.cancel_requested.load(Ordering::SeqCst) {
-                    continue;
-                }
-
+            // DanyWhere: what the app has registered now, of the profile that
+            // applies, and while recording the end and instruction shortcuts
+            // too, without which only a cancel could end it (2026-12-15).
+            let recording = state.cancel_requested.load(Ordering::SeqCst);
+            let cancel = settings.bindings.get("cancel").filter(|_| recording);
+            let all = state
+                .host
+                .shadows(recording)
+                .into_iter()
+                .chain(cancel.cloned());
+            for binding in all {
+                let id = binding.id.clone();
                 match plan_fallback_binding(&id, &binding) {
                     ShadowPlan::Immune => immune += 1,
-                    ShadowPlan::Uncovered => next.uncovered.push(id.clone()),
-                    ShadowPlan::Shadow { shadow, degraded } => {
-                        wanted.push((id.clone(), shadow, degraded))
-                    }
+                    ShadowPlan::Uncovered => next.uncovered.push(id),
+                    ShadowPlan::Shadow { shadow, degraded } => wanted.push((id, shadow, degraded)),
                 }
             }
         }
@@ -685,6 +693,131 @@ mod imp {
         })
         .await
         .map_err(|e| format!("Diagnostic task failed: {e}"))?
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod fallback_tests {
+    use super::imp::SecureInputState;
+    use super::*;
+    use crate::platform_host::testing::FakeHost;
+    use danywhere_core::settings::{get_default_settings, SettingsFile};
+    use danywhere_core::settings_access::SettingsAccess;
+    use std::sync::Mutex;
+
+    fn binding(id: &str, keys: &str) -> ShortcutBinding {
+        ShortcutBinding {
+            id: id.to_string(),
+            name: String::new(),
+            description: String::new(),
+            default_binding: keys.to_string(),
+            current_binding: keys.to_string(),
+        }
+    }
+
+    /// The app: a start and a hold shortcut always, two end shortcuts while
+    /// recording; Carbon refuses the binding `refused`.
+    struct App {
+        settings: FakeHost,
+        refused: &'static str,
+        calls: Arc<Mutex<Vec<String>>>,
+    }
+
+    impl SettingsAccess for App {
+        fn settings_file(&self) -> Box<dyn SettingsFile + '_> {
+            self.settings.settings_file()
+        }
+    }
+
+    impl SecureInputHost for App {
+        fn shortcuts_initialized(&self) -> bool {
+            true
+        }
+        fn shadows(&self, recording: bool) -> Vec<ShortcutBinding> {
+            let mut wanted = vec![
+                binding("start_key:front", "ctrl+space"),
+                binding("hold_key:space", "space"),
+            ];
+            if recording {
+                wanted.push(binding("end_key:return", "return"));
+                wanted.push(binding("end_key:space", "space"));
+            }
+            wanted
+        }
+        fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
+            if binding.id == self.refused {
+                return Err("refused".to_string());
+            }
+            let call = format!("+{} {}", binding.id, binding.current_binding);
+            self.calls.lock().unwrap().push(call);
+            Ok(())
+        }
+        fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
+            self.calls.lock().unwrap().push(format!("-{}", binding.id));
+            Ok(())
+        }
+        fn publish(&self, _status: SecureInputStatus) {}
+        fn refresh_tray(&self) {}
+    }
+
+    /// The monitor's state while another app holds Secure Input, and what it
+    /// registers.
+    fn held(refused: &'static str) -> (Arc<SecureInputState>, Arc<Mutex<Vec<String>>>) {
+        let mut settings = get_default_settings();
+        settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let state = Arc::new(SecureInputState::new(Box::new(App {
+            settings: FakeHost::with_settings(&settings),
+            refused,
+            calls: calls.clone(),
+        })));
+        state.hold_for_test();
+        (state, calls)
+    }
+
+    fn taken(calls: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
+        std::mem::take(&mut *calls.lock().unwrap())
+    }
+
+    #[test]
+    fn the_end_shortcuts_come_through_carbon_while_recording_and_go_with_it() {
+        let (state, calls) = held("hold_key:space");
+        imp::reconcile_fallback(&state);
+        assert_eq!(taken(&calls), ["+start_key:front ctrl+space"]);
+
+        state.record_for_test(true);
+        imp::reconcile_fallback(&state);
+        let mut during = taken(&calls);
+        during.sort();
+        assert_eq!(
+            during,
+            [
+                "+cancel escape",
+                "+end_key:return return",
+                "+end_key:space space",
+            ],
+            "the start shortcut stays registered, untouched"
+        );
+
+        // Return and Space type again at once.
+        state.record_for_test(false);
+        imp::reconcile_fallback(&state);
+        let mut after = taken(&calls);
+        after.sort();
+        assert_eq!(after, ["-cancel", "-end_key:return", "-end_key:space"]);
+    }
+
+    #[test]
+    fn an_end_shortcut_carbon_refuses_counts_as_uncovered() {
+        let (state, _) = held("end_key:return");
+        state.record_for_test(true);
+        imp::reconcile_fallback(&state);
+        let status = imp::status(&state);
+        assert_eq!(status.uncovered_bindings, ["end_key:return"]);
+        assert!(status
+            .covered_bindings
+            .contains(&"end_key:space".to_string()));
+        assert!(state.warning_active());
     }
 }
 

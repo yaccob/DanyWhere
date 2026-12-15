@@ -15,7 +15,11 @@
 //! those of the profile that applies now
 //! (F3: after an application switch during the recording, the new
 //! profile's), without those that have exactly a start or hold shortcut's
-//! combination: that one's press during a recording is theirs.
+//! combination: that one's press during a recording is theirs. Where that
+//! start or hold shortcut isn't registered itself
+//! (`key_combo::registration`), they are, so the press still counts. While
+//! macOS Secure Input silences handy-keys, its fallback registers the same
+//! shortcuts through the system's ([`shadows`]).
 //!
 //! DanyWhere keeps what it registered in one table and re-registers only
 //! what differs from what should be registered now ([`desired`],
@@ -31,6 +35,8 @@ use std::sync::Mutex;
 use tauri::AppHandle;
 
 use super::backend::{register_all, unregister_all, ShortcutBackend};
+use danywhere_core::append_text::KeyPlatform;
+use danywhere_core::key_combo::registration::key_registration;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
 
 /// What is registered, by binding id.
@@ -42,15 +48,35 @@ pub type Registered = BTreeMap<String, ShortcutBinding>;
 /// (`register_cancel_shortcut`); `service_available` is
 /// `delivery::INSERT_SERVICE_AVAILABLE` (see `backend::registers_binding`).
 pub fn desired(settings_now: &AppSettings, recording: bool, service_available: bool) -> Registered {
-    desired_on(
+    desired_through(
         settings_now,
         recording,
         service_available,
-        !END_KEYS_WHILE_RECORDING,
+        KeyPlatform::current(),
+        settings_now.keyboard_implementation,
     )
 }
 
-/// [`desired`] on Linux (`linux`) or elsewhere. During a recording, the end
+/// What the Secure Input fallback registers through macOS's system
+/// shortcuts (Carbon) while Secure Input silences handy-keys: the shortcuts
+/// wanted now, of the profile that applies with `frontmost` in front, worked
+/// out for that way ([`desired_through`]).
+pub fn shadows(
+    settings: &AppSettings,
+    frontmost: Option<&str>,
+    recording: bool,
+    service_available: bool,
+) -> Registered {
+    desired_through(
+        &danywhere_core::app_profiles::settings_now(settings, frontmost),
+        recording,
+        service_available,
+        KeyPlatform::Macos,
+        KeyboardImplementation::Tauri,
+    )
+}
+
+/// [`desired`] on `platform` through `implementation`. During a recording, the end
 /// shortcuts and then the instruction shortcuts, while those are taken
 /// (`instruction_keys::taken`: the profile may post-process, set up or
 /// not), last those again with each hold shortcut's
@@ -58,20 +84,33 @@ pub fn desired(settings_now: &AppSettings, recording: bool, service_available: b
 /// recording (`instruction_keys::bindings_while_holding_on`); none on
 /// Linux, where an instruction shortcut works only through a start or hold
 /// shortcut with its combination, registered all along (user, 2026-11-28).
-pub fn desired_on(
+pub fn desired_through(
     settings_now: &AppSettings,
     recording: bool,
     service_available: bool,
-    linux: bool,
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
 ) -> Registered {
     // The bindings the backends register at their start, as they do.
     let mut wanted: Registered = super::backend::start_bindings(settings_now, service_available)
         .into_iter()
         .map(|binding| (binding.id.clone(), binding))
         .collect();
-    if recording && !linux {
+    if recording && platform != KeyPlatform::Linux {
+        // A start or hold shortcut that isn't registered on this way
+        // (`key_combo::registration`) takes no press, so an end or
+        // instruction shortcut with its combination is registered itself.
         let mut taken: Vec<(String, String)> = wanted
             .values()
+            .filter(|binding| {
+                key_registration(
+                    &binding.id,
+                    &binding.current_binding,
+                    platform,
+                    implementation,
+                )
+                .registers()
+            })
             .chain(settings_now.bindings.get(CANCEL))
             .map(|binding| (binding.id.clone(), keys_of(binding)))
             .collect();
@@ -125,11 +164,6 @@ pub fn desired_on(
 
 /// The cancel shortcut's binding id.
 const CANCEL: &str = "cancel";
-
-/// Whether end shortcuts are registered during a recording. Not on Linux,
-/// where shortcuts registered only while recording are unstable (Handy keeps
-/// Escape off there for the same reason).
-const END_KEYS_WHILE_RECORDING: bool = !cfg!(target_os = "linux");
 
 /// A binding's key combination, for comparing.
 fn keys_of(binding: &ShortcutBinding) -> String {
@@ -465,6 +499,22 @@ mod tests {
     use super::*;
     use danywhere_core::end_keys::EndKey;
     use danywhere_core::profiles::ensure_profiles;
+
+    /// Whether end shortcuts are registered during a recording here.
+    const END_KEYS_WHILE_RECORDING: bool = !cfg!(target_os = "linux");
+
+    /// [`desired_through`] on Linux through the system shortcuts or on
+    /// macOS through handy-keys, the factory choices.
+    fn desired_on(s: &AppSettings, recording: bool, service: bool, linux: bool) -> Registered {
+        let platform = if linux {
+            KeyPlatform::Linux
+        } else {
+            KeyPlatform::Macos
+        };
+        let implementation = KeyboardImplementation::factory_on(platform);
+        desired_through(s, recording, service, platform, implementation)
+    }
+
     /// A new installation's settings with the two built-in ends these tests
     /// are written against (`end_keys::with_builtin_ends`): macOS has other
     /// factory ends since 2026-11-24.
@@ -849,6 +899,110 @@ mod tests {
             recording.contains_key("end_key:send"),
             END_KEYS_WHILE_RECORDING
         );
+    }
+
+    // ---- Where a start or hold shortcut isn't registered (2026-12-15) ----
+    //
+    // A browser held macOS Secure Input, and none of the user's end
+    // shortcuts ended the recording: three of the four are hold shortcuts
+    // too, which the system shortcuts don't take.
+
+    /// The user's lists: each end but one is a hold shortcut as well, and
+    /// none has Ctrl, Alt or ⌘.
+    fn ends_that_are_holds_too() -> AppSettings {
+        let key = |id: &str, shortcut: &str| EndKey {
+            id: id.to_string(),
+            shortcut: shortcut.to_string(),
+            ..Default::default()
+        };
+        let mut s = with_start_key(factory(), "ctrl+space");
+        s.hold_keys = vec![
+            key("with_ctrl", "ctrl+space"),
+            key("space", "space"),
+            key("shift_space", "shift+space"),
+            key("return", "return"),
+        ];
+        s.end_keys = vec![
+            key("space", "space"),
+            key("shift_space", "shift+space"),
+            key("return", "return"),
+            key("shift_return", "shift+return"),
+        ];
+        s.instruction_keys.clear();
+        s
+    }
+
+    /// The end shortcuts `wanted` registers themselves, by combination.
+    fn own_ends(wanted: &Registered) -> Vec<&str> {
+        let mut found: Vec<&str> = wanted
+            .values()
+            .filter(|b| danywhere_core::end_keys::end_id_of(&b.id).is_some())
+            .map(|b| b.current_binding.as_str())
+            .collect();
+        found.sort();
+        found
+    }
+
+    const ALL_FOUR: [&str; 4] = ["return", "shift+return", "shift+space", "space"];
+
+    #[test]
+    fn under_secure_input_every_end_shortcut_is_taken_during_a_recording_only() {
+        let s = ends_that_are_holds_too();
+        assert_eq!(own_ends(&shadows(&s, None, true, true)), ALL_FOUR);
+        assert!(own_ends(&shadows(&s, None, false, true)).is_empty());
+    }
+
+    #[test]
+    fn an_end_on_a_registered_hold_shortcut_stays_that_ones_press() {
+        // handy-keys takes the hold shortcuts, so their press is the end's.
+        let mut s = ends_that_are_holds_too();
+        assert_eq!(
+            own_ends(&desired_on(&s, true, true, false)),
+            ["shift+return"]
+        );
+        // The system shortcuts take ⌃Space.
+        s.end_keys.push(send_key("ctrl+space"));
+        let wanted = shadows(&s, None, true, true);
+        assert_eq!(own_ends(&wanted), ALL_FOUR);
+        assert!(wanted.contains_key("start_key:start"));
+    }
+
+    #[test]
+    fn on_windows_an_end_on_a_hold_shortcut_left_unregistered_is_taken_itself() {
+        // Windows leaves a hold shortcut without Ctrl, Alt or Win alone.
+        let wanted = desired_through(
+            &ends_that_are_holds_too(),
+            true,
+            true,
+            KeyPlatform::Windows,
+            KeyboardImplementation::HandyKeys,
+        );
+        assert_eq!(own_ends(&wanted), ALL_FOUR);
+    }
+
+    #[test]
+    fn under_secure_input_the_shortcuts_of_the_profile_in_front_are_taken() {
+        let s = two_profiles();
+        let there = shadows(&s, Some("com.microsoft.VSCode"), true, true);
+        assert_eq!(
+            keys(&there, "start_key:start").as_deref(),
+            Some("option+space")
+        );
+        assert_eq!(keys(&there, "end_key:send").as_deref(), Some("ctrl+enter"));
+        let here = shadows(&s, Some("com.apple.TextEdit"), true, true);
+        assert_eq!(
+            keys(&here, "start_key:start").as_deref(),
+            Some("ctrl+space")
+        );
+        assert!(!here.contains_key("end_key:send"));
+    }
+
+    #[test]
+    fn under_secure_input_the_instruction_shortcut_is_taken_too() {
+        let s = with_instruction_key(danywhere_core::settings::PostProcessMode::WithInstructionKey);
+        let wanted = shadows(&s, None, true, true);
+        assert_eq!(keys(&wanted, "instruction_key:tab").as_deref(), Some("tab"));
+        assert!(!shadows(&s, None, false, true).contains_key("instruction_key:tab"));
     }
 
     // ---- Instruction shortcuts (variant b, 2026-11-26) ----
