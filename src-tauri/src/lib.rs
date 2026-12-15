@@ -800,6 +800,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::unload_model_manually,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
+            commands::collected_context::get_collected_context,
+            commands::collected_context::remove_collected_piece,
+            commands::collected_context::remove_all_collected_context,
             commands::history::toggle_history_entry_saved,
             commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
@@ -855,6 +858,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::DictationPlaceChanged,
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
+            app_events::CollectedContextChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

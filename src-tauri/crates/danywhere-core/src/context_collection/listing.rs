@@ -1,0 +1,162 @@
+//! DanyWhere: the collected context as the settings show it, and the
+//! changes the settings make to it.
+//!
+//! The page asks for the list ([`listing`]): every piece, the newest first,
+//! with its whole text, which goes to the window only then. Every change
+//! made through this module ([`add`], [`remove_piece`], [`remove_all`])
+//! tells the window through the port [`EventSink`] that the collection
+//! changed ([`CoreEvent::CollectedContextChanged`]), with the number of
+//! pieces and characters only, and a call that changes nothing tells
+//! nothing. Neither the event nor an error holds a text or a window title.
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use super::{
+    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, NewPiece, Removed, Tally,
+    Unreadable,
+};
+use crate::events::{CoreEvent, EventSink};
+
+/// One piece as the settings list it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct ListedPiece {
+    pub id: String,
+    /// The whole text, exactly as it was taken.
+    pub text: String,
+    pub app_name: Option<String>,
+    pub window_title: Option<String>,
+    /// When it was taken, in milliseconds since the Unix epoch.
+    pub taken_at_ms: i64,
+    /// The text's length in characters.
+    pub chars: u32,
+}
+
+/// Without the text or the window's title.
+impl std::fmt::Debug for ListedPiece {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ListedPiece")
+            .field("id", &self.id)
+            .field("app_name", &self.app_name)
+            .field(
+                "window_title_chars",
+                &self.window_title.as_deref().map(chars_of),
+            )
+            .field("taken_at_ms", &self.taken_at_ms)
+            .field("chars", &self.chars)
+            .finish()
+    }
+}
+
+/// How many pieces the collection holds, with how many characters: what
+/// the event says, and the line above the list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct ContextTally {
+    pub pieces: u32,
+    pub chars: u32,
+}
+
+impl From<Tally> for ContextTally {
+    fn from(tally: Tally) -> Self {
+        Self {
+            pieces: saturating(tally.pieces),
+            chars: saturating(tally.chars),
+        }
+    }
+}
+
+/// The collection as the settings show it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct CollectedContext {
+    /// The newest first.
+    pub pieces: Vec<ListedPiece>,
+    pub tally: ContextTally,
+    /// Why the file couldn't be used, or that a file set aside by this run
+    /// or an earlier one is still there.
+    pub unreadable: Option<Unreadable>,
+}
+
+/// The collection as the settings show it; `None` (no collection in this
+/// run) shows as a file that can't be opened.
+pub fn listing(collection: Option<&ContextCollection>) -> CollectedContext {
+    let Some(collection) = collection else {
+        return CollectedContext {
+            unreadable: Some(Unreadable::Blocked),
+            ..CollectedContext::default()
+        };
+    };
+    let pieces = collection.pieces();
+    CollectedContext {
+        pieces: pieces.iter().rev().map(listed).collect(),
+        tally: tally_of(&pieces),
+        unreadable: collection.unreadable(),
+    }
+}
+
+/// Adds a piece as [`ContextCollection::add`] does, and tells the window
+/// when it was added.
+pub fn add(
+    collection: &ContextCollection,
+    new: NewPiece,
+    taken_at_ms: i64,
+    events: &dyn EventSink,
+) -> Result<Added, CollectionError> {
+    let added = collection.add(new, taken_at_ms)?;
+    if let Added::Piece { left, .. } = &added {
+        tell(events, *left);
+    }
+    Ok(added)
+}
+
+/// Removes the piece with the id `id`, tells the window when it went, and
+/// returns the collection as it is now.
+pub fn remove_piece(
+    collection: &ContextCollection,
+    id: &str,
+    events: &dyn EventSink,
+) -> Result<CollectedContext, CollectionError> {
+    if let Removed::Pieces { left, .. } = collection.remove(id)? {
+        tell(events, left);
+    }
+    Ok(listing(Some(collection)))
+}
+
+/// Removes everything collected ([`ContextCollection::clear`]), tells the
+/// window when anything went, and returns the collection as it is now.
+pub fn remove_all(
+    collection: &ContextCollection,
+    events: &dyn EventSink,
+) -> Result<CollectedContext, CollectionError> {
+    let cleared = collection.clear()?;
+    let shown = listing(Some(collection));
+    if cleared.changed() {
+        events.send(CoreEvent::CollectedContextChanged(shown.tally));
+    }
+    Ok(shown)
+}
+
+fn tell(events: &dyn EventSink, left: Tally) {
+    events.send(CoreEvent::CollectedContextChanged(left.into()));
+}
+
+fn tally_of(pieces: &[CollectedPiece]) -> ContextTally {
+    super::tally_of(pieces).into()
+}
+
+fn saturating(count: usize) -> u32 {
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
+fn listed(piece: &CollectedPiece) -> ListedPiece {
+    ListedPiece {
+        id: piece.id.clone(),
+        text: piece.text.clone(),
+        app_name: piece.app_name.clone(),
+        window_title: piece.window_title.clone(),
+        taken_at_ms: piece.taken_at_ms,
+        chars: saturating(chars_of(&piece.text)),
+    }
+}
+
+#[cfg(test)]
+mod tests;
