@@ -64,8 +64,7 @@ use specta::Type;
 
 use super::TranscriptionManager;
 use crate::engine_supervisor::{
-    run_deadline, CancelMark, Decoded, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
-    Unloading,
+    run_deadline, CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
 };
 
 /// How long a load may take that nothing says the helper is prepared for:
@@ -96,50 +95,6 @@ const PREPARED_LOAD_LIMIT: Duration = Duration::from_secs(20);
 /// recording comes as one: whatever the engine that holds the model takes no
 /// more of is cut ([`TranscriptionManager::whole_limits`]).
 const MAX_RUN_SAMPLES: usize = 16_000 * 60 * 9;
-
-/// The transcription worker's side of a model: what the manager asks of the
-/// [`EngineSupervisor`] to load, hold, let go of and run it. A trait so that
-/// the way back from Sharplight (the worker loads the model and runs the same
-/// audio) is tested without a worker process; the app's is the supervisor
-/// itself, each call passed on unchanged.
-pub(super) trait WorkerEngine: Send + Sync {
-    /// [`EngineSupervisor::load`].
-    fn load(&self, spec: LoadSpec) -> Result<LoadedInfo, EngineError>;
-    /// [`EngineSupervisor::loaded`].
-    fn loaded(&self) -> Option<LoadedInfo>;
-    /// [`EngineSupervisor::unload`].
-    fn unload(&self) -> Unloading;
-    /// [`EngineSupervisor::transcribe_since`].
-    fn transcribe_since(
-        &self,
-        mark: CancelMark,
-        pcm: Vec<f32>,
-        run: RunOptions,
-    ) -> Result<Decoded, EngineError>;
-}
-
-impl WorkerEngine for EngineSupervisor {
-    fn load(&self, spec: LoadSpec) -> Result<LoadedInfo, EngineError> {
-        EngineSupervisor::load(self, spec)
-    }
-
-    fn loaded(&self) -> Option<LoadedInfo> {
-        EngineSupervisor::loaded(self)
-    }
-
-    fn unload(&self) -> Unloading {
-        EngineSupervisor::unload(self)
-    }
-
-    fn transcribe_since(
-        &self,
-        mark: CancelMark,
-        pcm: Vec<f32>,
-        run: RunOptions,
-    ) -> Result<Decoded, EngineError> {
-        EngineSupervisor::transcribe_since(self, mark, pcm, run)
-    }
-}
 
 /// A model in the helper: what it reads as while it is loaded there, and what
 /// the worker loads when a run sends it back.
@@ -1070,10 +1025,9 @@ mod tests {
     use tempfile::TempDir;
 
     use super::super::testing::{manager, manager_with_recognition, manager_with_server, Fakes};
+    use super::super::worker::WorkerEngine;
     use super::super::TranscriptionManager;
-    use super::{
-        lock, RecognitionState, WorkerEngine, LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT,
-    };
+    use super::{lock, RecognitionState, LOAD_LIMIT, MAX_RUN_SAMPLES, PREPARED_LOAD_LIMIT};
     use crate::engine_supervisor::{
         CancelMark, Decoded, EngineError, LoadSpec, LoadedInfo, Unloading,
     };

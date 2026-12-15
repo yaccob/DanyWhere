@@ -1,8 +1,7 @@
 use crate::engine_supervisor::{
-    CancelMark, Decoded, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec,
-    LoadedInfo,
+    CancelMark, Decoded, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
 };
-use crate::engine_types::{Accelerator, RunOptions, StreamUpdate, Task};
+use crate::engine_types::{Accelerator, RunOptions, Task};
 use crate::language_detection::identifier::{
     Identifiers, LanguageIdentifier, TranscribeCppIdentifier,
 };
@@ -37,7 +36,7 @@ use serde::Serialize;
 use specta::Type;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -57,14 +56,16 @@ mod recognition;
 // DanyWhere: a model without files on this computer, which only the server
 // in use holds (`danywhere_core::server_dictation`).
 mod without_files;
+// DanyWhere: the transcription worker (transcribe.cpp), everything the manager
+// has of it alone.
+mod worker;
 
 use danywhere_core::events::{StreamPhase, StreamWorkKind};
 pub use job::ChunkControl;
 // DanyWhere: a file through the live path without a window (`--stream-file`).
 pub use live::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 pub use recognition::RecognitionState;
-
-const STREAM_PERF_LOG_INTERVAL: Duration = Duration::from_secs(5);
+pub use worker::{describe_compute_devices, report_compute_devices};
 
 pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(message) = payload.downcast_ref::<&str>() {
@@ -319,9 +320,9 @@ pub struct TranscriptionManager {
     /// recovery from crashes and hangs.
     engine: EngineSupervisor,
     /// DanyWhere: the same engine as what loads, holds, lets go and runs
-    /// the model in the worker (`recognition::WorkerEngine`); a test puts a
+    /// the model in the worker (`worker::WorkerEngine`); a test puts a
     /// fake in its place.
-    worker: Arc<dyn recognition::WorkerEngine>,
+    worker: Arc<dyn worker::WorkerEngine>,
     /// DanyWhere: what Sharplight holds instead of the worker
     /// (`recognition`).
     sharplight: Arc<recognition::SharplightSide>,
@@ -1766,110 +1767,6 @@ fn emit_stream_text(
     });
 }
 
-fn lock_perf(perf: &Mutex<StreamPerf>) -> MutexGuard<'_, StreamPerf> {
-    perf.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-struct StreamPerf {
-    feed_count: u64,
-    emit_count: u64,
-    streamed_samples: u64,
-    stream_compute_elapsed: Duration,
-    last_log: Instant,
-    latest_revision: i32,
-    latest_input_received_ms: i64,
-    latest_audio_committed_ms: i64,
-    latest_buffered_ms: i64,
-}
-
-impl StreamPerf {
-    fn new() -> Self {
-        Self {
-            feed_count: 0,
-            emit_count: 0,
-            streamed_samples: 0,
-            stream_compute_elapsed: Duration::ZERO,
-            last_log: Instant::now(),
-            latest_revision: 0,
-            latest_input_received_ms: 0,
-            latest_audio_committed_ms: 0,
-            latest_buffered_ms: 0,
-        }
-    }
-
-    fn record_feed(&mut self, samples: usize) {
-        self.feed_count += 1;
-        self.streamed_samples += samples as u64;
-    }
-
-    fn record_compute(&mut self, elapsed: Duration) {
-        self.stream_compute_elapsed += elapsed;
-    }
-
-    fn record_update(&mut self, update: &StreamUpdate) {
-        self.latest_revision = update.revision;
-        self.latest_input_received_ms = update.input_received_ms;
-        self.latest_audio_committed_ms = update.audio_committed_ms;
-        self.latest_buffered_ms = update.buffered_ms;
-    }
-
-    fn record_emit(&mut self) {
-        self.emit_count += 1;
-    }
-
-    fn maybe_log(&mut self) {
-        if self.last_log.elapsed() < STREAM_PERF_LOG_INTERVAL {
-            return;
-        }
-
-        let audio_secs = self.audio_secs();
-        let compute_secs = self.compute_secs();
-        debug!(
-            "Live preview perf: {:.2}s streamed audio, {:.2}s model compute ({:.2}x real-time), \
-             input_received={:.2}s, committed_audio={:.2}s, buffered={}ms, revision={}, \
-             {} frames fed, {} updates emitted",
-            audio_secs,
-            compute_secs,
-            real_time_factor(audio_secs, compute_secs),
-            self.latest_input_received_ms as f64 / 1000.0,
-            self.latest_audio_committed_ms as f64 / 1000.0,
-            self.latest_buffered_ms,
-            self.latest_revision,
-            self.feed_count,
-            self.emit_count,
-        );
-        self.last_log = Instant::now();
-    }
-
-    fn log_finalized(&self, chars: usize) {
-        let audio_secs = self.audio_secs();
-        let compute_secs = self.compute_secs();
-        info!(
-            "Live preview finalized in {:.2}s model compute for {:.2}s streamed audio ({:.2}x real-time): \
-             input_received={:.2}s, committed_audio={:.2}s, buffered={}ms, revision={}, \
-             {} frames fed, {} updates emitted, {} chars",
-            compute_secs,
-            audio_secs,
-            real_time_factor(audio_secs, compute_secs),
-            self.latest_input_received_ms as f64 / 1000.0,
-            self.latest_audio_committed_ms as f64 / 1000.0,
-            self.latest_buffered_ms,
-            self.latest_revision,
-            self.feed_count,
-            self.emit_count,
-            chars
-        );
-    }
-
-    fn audio_secs(&self) -> f64 {
-        self.streamed_samples as f64 / 16_000.0
-    }
-
-    fn compute_secs(&self) -> f64 {
-        self.stream_compute_elapsed.as_secs_f64()
-    }
-}
-
 fn real_time_factor(audio_secs: f64, compute_secs: f64) -> f64 {
     if compute_secs > 0.0 {
         audio_secs / compute_secs
@@ -2213,58 +2110,6 @@ fn drain_until_finalize(rx: mpsc::Receiver<StreamCmd>) {
     }
 }
 
-/// Log the compute devices transcribe-cpp registers.
-///
-/// Devices are listed by a transcription worker process (see
-/// [`crate::engine_supervisor`]), so GPU driver initialization never runs in
-/// the app process. Listing opens the GPU, which on macOS loads ggml's Metal
-/// library and compiles it when the system shader cache does not hold it yet
-/// (the first launch after an install or update), so the app calls this from
-/// a background thread instead of its startup path.
-pub fn report_compute_devices(tm: &TranscriptionManager) {
-    if transcribe_gpu_disabled_for_host() {
-        warn!(
-            "Windows x64 build is running under emulation on an ARM64 host; \
-             disabling transcribe.cpp GPU acceleration and using CPU"
-        );
-    }
-    match transcribe_compute_devices(&tm.engine) {
-        Ok(devices) => info!(
-            "transcribe-cpp initialized with {} compute device(s): [{}]",
-            devices.len(),
-            devices
-                .iter()
-                .map(|d| format!("{} ({})", d.name, d.kind))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        Err(e) => warn!("transcribe-cpp compute devices are unavailable: {}", e),
-    }
-}
-
-/// Human-readable list of the transcribe-cpp compute devices, for the
-/// `--list-devices` flag. The reported `index` is the value to pass to
-/// `--device-index`. Errors if the devices could not be listed.
-pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>> {
-    Ok(transcribe_compute_devices(&tm.engine)?
-        .into_iter()
-        .map(|d| {
-            let idx = d
-                .index
-                .map(|i| i.to_string())
-                .unwrap_or_else(|| "-".to_string());
-            let vram_mb = d.memory_total / (1024 * 1024);
-            format!(
-                "index={} kind={} name={} vram={}MB",
-                idx,
-                d.kind,
-                d.label(),
-                vram_mb
-            )
-        })
-        .collect())
-}
-
 /// Map the accelerator setting to where the worker loads a model
 /// ([`Accelerator`]).
 ///
@@ -2313,14 +2158,6 @@ fn effective_transcribe_accelerator(
     } else {
         setting
     }
-}
-
-/// The compute devices the latest worker listed. On a host without GPU
-/// access every worker is CPU-only, so it lists no GPU.
-fn transcribe_compute_devices(engine: &EngineSupervisor) -> Result<Vec<DeviceInfo>> {
-    engine
-        .devices()
-        .ok_or_else(|| anyhow::anyhow!("compute devices could not be listed (see the log for why)"))
 }
 
 /// What "Hardware Acceleration" offers: "Auto" and "CPU", and only "CPU"
