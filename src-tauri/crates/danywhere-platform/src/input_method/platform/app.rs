@@ -706,6 +706,10 @@ mod tests {
         /// has seen the one that reported first (`wait_active_other_than`):
         /// the order of the round, without a race against the clock.
         reports_next: Option<String>,
+        /// The sum of the waits the input method asked this link for, so a
+        /// test checks how long it meant to wait, not how long the machine
+        /// took.
+        asked: Duration,
         answer: Result<InsertAnswer, LinkError>,
         /// What `read_selection` answers.
         selection: Result<SelectionAnswer, LinkError>,
@@ -724,6 +728,7 @@ mod tests {
                     active: connected.then(|| "com.apple.TextEdit".to_string()),
                     active_after: None,
                     reports_next: None,
+                    asked: Duration::ZERO,
                     no_client_without_field: false,
                     answer: Ok(InsertAnswer::Inserted {
                         client: Some("com.apple.TextEdit".into()),
@@ -741,6 +746,10 @@ mod tests {
 
         fn log(&self) -> Vec<String> {
             self.state.lock().unwrap().log.clone()
+        }
+
+        fn asked(&self) -> Duration {
+            self.state.lock().unwrap().asked
         }
 
         fn answer_with(&self, answer: Result<InsertAnswer, LinkError>) {
@@ -761,6 +770,7 @@ mod tests {
             if self.connected() {
                 return true;
             }
+            self.state.lock().unwrap().asked += timeout;
             std::thread::sleep(timeout);
             false
         }
@@ -793,6 +803,7 @@ mod tests {
                     true
                 }
                 _ => {
+                    self.state.lock().unwrap().asked += timeout;
                     std::thread::sleep(timeout);
                     false
                 }
@@ -801,11 +812,11 @@ mod tests {
 
         fn wait_active_other_than(&self, own: &str, timeout: Duration) -> bool {
             let started = Instant::now();
-            self.state
-                .lock()
-                .unwrap()
-                .log
-                .push("wait for a text field".into());
+            {
+                let mut state = self.state.lock().unwrap();
+                state.log.push("wait for a text field".into());
+                state.asked += timeout;
+            }
             loop {
                 {
                     let mut state = self.state.lock().unwrap();
@@ -863,6 +874,7 @@ mod tests {
                 state.answer.clone()
             };
             if answer == Err(LinkError::Timeout) {
+                self.state.lock().unwrap().asked += timeout;
                 std::thread::sleep(timeout);
             }
             answer
@@ -1576,7 +1588,9 @@ mod tests {
         assert_eq!(s.im.insert("x", false), Err(InsertFailure::NotConnected));
         let took = started.elapsed();
         assert!(took >= short().link, "{took:?}");
-        assert!(took < short().link + Duration::from_millis(150), "{took:?}");
+        // Not how long the machine took: how long it meant to wait.
+        let asked = s.link.asked();
+        assert!(asked <= short().link, "asked to wait {asked:?}");
     }
 
     #[test]
@@ -1645,10 +1659,10 @@ mod tests {
             took >= short().total - Duration::from_millis(20),
             "{took:?}"
         );
-        assert!(
-            took < short().total + Duration::from_millis(150),
-            "{took:?}"
-        );
+        // Every wait is cut to what is left of `total`; the answer's least
+        // time, `min_answer`, fits into it here.
+        let asked = s.link.asked();
+        assert!(asked <= short().total, "asked to wait {asked:?}");
     }
 
     // --- installing ---
