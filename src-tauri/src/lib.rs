@@ -839,6 +839,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::LocalModelActivityChanged,
             app_events::ShowSettingsPage,
             app_events::DictationPlaceChanged,
+            app_events::WaitingKeysChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

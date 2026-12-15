@@ -1,0 +1,187 @@
+//! How many typed keys wait for a dictation's text, as the overlay shows it
+//! beside its other marks: when the keyboard library is asked and when the
+//! overlay is told ([`Forwarding`], which drives the [`Keeper`] as well).
+//!
+//! The library counts events, not keys: a key's press, each of its
+//! autorepeats and its release are one each, and a modifier on its own is
+//! never held (a held press carries its modifiers). It says nothing about
+//! which event is which, so a press and its release count as one key
+//! ([`keys_of`]). A held key that repeats counts as about half its repeats;
+//! the library would have to count presses itself to say more.
+
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use super::{Keeper, KeeperAction, TICK};
+use crate::surface::Surface;
+use crate::transcription_coordinator::RecordingPhase;
+
+/// The keyboard library's count, as the overlay's number needs it: how many
+/// events it holds now; `None` when it doesn't answer.
+pub trait HeldEvents: Send + Sync {
+    fn held_events(&self) -> Option<usize>;
+}
+
+/// How often the library is asked while a dictation holds: a key shows
+/// within this and the time an answer takes.
+pub const ASK_EVERY: Duration = Duration::from_millis(100);
+
+/// How long the app waits for the library's answer before it counts as none.
+pub const ANSWER_WAIT: Duration = Duration::from_millis(100);
+
+/// The keys a person typed, by the library's `events`.
+pub fn keys_of(events: usize) -> u32 {
+    u32::try_from(events.div_ceil(2)).unwrap_or(u32::MAX)
+}
+
+/// One question to the library, good for the holding it was asked in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ask(u64);
+
+/// "Forward typed keys" for one app: the [`Keeper`], and the number of
+/// waiting keys the overlay shows. Logic only; the app's side runs the
+/// actions on the library and asks it when [`Forwarding::tick`] says so.
+#[derive(Debug, Default)]
+pub struct Forwarding {
+    keeper: Keeper,
+    /// The number the overlay was told last.
+    shown: u32,
+    /// Counts each start and end of holding, so an answer from an earlier
+    /// holding is never shown.
+    holding_no: u64,
+    last_refresh: Option<Instant>,
+}
+
+impl Forwarding {
+    /// The coordinator reported `phase`; `applies` says whether the
+    /// setting holds this dictation's keys (asked at its start only).
+    pub fn on_phase(
+        &mut self,
+        phase: RecordingPhase,
+        applies: impl FnOnce() -> bool,
+        now: Instant,
+        surface: &dyn Surface,
+    ) -> KeeperAction {
+        let action = match phase {
+            RecordingPhase::Started if applies() => {
+                // The overlay starts every recording without a number; one
+                // that starts while keys still wait hears it again.
+                self.shown = 0;
+                self.keeper.on_started(now)
+            }
+            RecordingPhase::Started | RecordingPhase::Locked => KeeperAction::Nothing,
+            RecordingPhase::Stopped => self.keeper.on_stopped(),
+            RecordingPhase::Cancelled => self.keeper.on_cancelled(),
+        };
+        self.after(action, now, surface)
+    }
+
+    /// The dictation's pipeline finished.
+    pub fn on_finished(&mut self, surface: &dyn Surface) -> KeeperAction {
+        let action = self.keeper.on_finished();
+        self.after(action, Instant::now(), surface)
+    }
+
+    /// A paste thread started.
+    pub fn on_delivery_begins(&mut self) {
+        self.keeper.on_delivery_begins();
+    }
+
+    /// A paste thread ended.
+    pub fn on_delivery_ends(&mut self, surface: &dyn Surface) -> KeeperAction {
+        let action = self.keeper.on_delivery_ends();
+        self.after(action, Instant::now(), surface)
+    }
+
+    /// The clock: what to do to the library now, and whether to ask it.
+    /// While holding it asks every turn and refreshes every [`TICK`]; else
+    /// it does what the [`Keeper`]'s clock did.
+    pub fn tick(&mut self, now: Instant) -> (KeeperAction, Option<Ask>) {
+        if !self.holding() {
+            return (self.keeper.tick(now), None);
+        }
+        let refresh_due = self
+            .last_refresh
+            .is_none_or(|last| now.saturating_duration_since(last) >= TICK);
+        let action = if refresh_due {
+            self.last_refresh = Some(now);
+            self.keeper.tick(now)
+        } else {
+            KeeperAction::Nothing
+        };
+        (action, Some(Ask(self.holding_no)))
+    }
+
+    /// The library answered `ask` with `events` held (`None`: no answer).
+    /// An answer to an earlier holding, or after the end, is dropped.
+    pub fn answer(&mut self, ask: Ask, events: Option<usize>, surface: &dyn Surface) {
+        if ask.0 != self.holding_no || !self.holding() {
+            return;
+        }
+        self.show(events.map_or(0, keys_of), surface);
+    }
+
+    /// How long the clock may sleep now.
+    pub fn next_tick(&self) -> Duration {
+        if self.holding() {
+            ASK_EVERY
+        } else {
+            TICK
+        }
+    }
+
+    /// Whether the library holds keys now.
+    pub fn holding(&self) -> bool {
+        self.keeper.holding()
+    }
+
+    /// A start or an end of holding begins a new count, from none.
+    fn after(&mut self, action: KeeperAction, now: Instant, surface: &dyn Surface) -> KeeperAction {
+        match action {
+            KeeperAction::Close => {
+                self.holding_no += 1;
+                self.last_refresh = Some(now);
+                self.show(0, surface);
+            }
+            KeeperAction::ReleaseAll => {
+                self.holding_no += 1;
+                self.last_refresh = None;
+                self.show(0, surface);
+            }
+            KeeperAction::Nothing | KeeperAction::Mark | KeeperAction::Refresh => {}
+        }
+        action
+    }
+
+    /// Tells the overlay `keys` when that isn't what it shows.
+    fn show(&mut self, keys: u32, surface: &dyn Surface) {
+        if keys != self.shown {
+            self.shown = keys;
+            surface.set_waiting_keys(keys);
+        }
+    }
+
+    /// One turn of the clock on `forwarding`: its action, and the library
+    /// asked outside the lock (it may take a while to answer), with what it
+    /// said told to `surface`. Returns the action for the app to run.
+    pub fn poll(
+        forwarding: &Mutex<Self>,
+        library: &dyn HeldEvents,
+        surface: &dyn Surface,
+        now: Instant,
+    ) -> KeeperAction {
+        let (action, ask) = lock(forwarding).tick(now);
+        if let Some(ask) = ask {
+            let events = library.held_events();
+            lock(forwarding).answer(ask, events, surface);
+        }
+        action
+    }
+}
+
+fn lock(forwarding: &Mutex<Forwarding>) -> std::sync::MutexGuard<'_, Forwarding> {
+    forwarding.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[cfg(test)]
+mod tests;

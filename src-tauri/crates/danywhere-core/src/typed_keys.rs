@@ -19,7 +19,13 @@
 //!   while the dictation runs and lets everything out once it is over;
 //! - [`paste_around_typed`]: what was typed before the end key goes between
 //!   the dictation's text and what the end key appends, the rest after;
-//! - [`availability`]: where the setting can work at all.
+//! - [`availability`]: where the setting can work at all;
+//! - [`Forwarding`]: the [`Keeper`] with how many keys wait, which the
+//!   overlay shows (`waiting`).
+
+mod waiting;
+
+pub use waiting::{keys_of, Ask, Forwarding, HeldEvents, ANSWER_WAIT, ASK_EVERY};
 
 use std::time::{Duration, Instant};
 

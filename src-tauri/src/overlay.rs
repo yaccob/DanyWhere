@@ -1024,6 +1024,23 @@ pub fn set_dictation_context(app_handle: &AppHandle, sends: bool) {
     }
 }
 
+/// DanyWhere: how many keys typed during the dictation in progress wait for
+/// its text ("Forward typed keys"), shown beside its speech bubble; 0 shows
+/// none. A typed event; only the overlay listens.
+pub fn set_waiting_keys(app_handle: &AppHandle, keys: u32) {
+    use tauri_specta::Event;
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
+        return;
+    }
+    let event = crate::app_events::WaitingKeysChanged { keys };
+    if let Err(e) = event.emit(app_handle) {
+        debug!("Failed to send WaitingKeysChanged: {e}");
+    }
+}
+
 /// DanyWhere: the dictation in progress went on to a spoken instruction
 /// (`dictation_flow::instruction`), as the overlay shows it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
