@@ -1454,6 +1454,7 @@ dependencies = [
  "isolang",
  "log",
  "objc2-core-audio",
+ "objc2-core-foundation",
  "once_cell",
  "regex",
  "rodio",
