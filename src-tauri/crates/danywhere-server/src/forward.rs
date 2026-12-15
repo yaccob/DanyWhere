@@ -655,7 +655,7 @@ mod tests {
     // ---- OpenRouter: the way a job says ----
     //
     // As the app asks OpenRouter itself
-    // (`post_process_signin::commands::openrouter_request_fields`,
+    // (`post_process_signin::openrouter_account::openrouter_request_fields`,
     // `openrouter_tier::refine_failure`). Every test here has the stub in
     // the place of OpenRouter's whole site, so the key info is asked there
     // too and nothing reaches OpenRouter itself.

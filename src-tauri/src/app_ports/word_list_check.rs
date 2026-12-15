@@ -1,7 +1,7 @@
 //! DanyWhere: the app's side of the word list check's port
 //! (`word_list_check::AskProvider`, layer rework, strand W6): a request
 //! goes out through `llm_client`, with the fields the provider's sign-in
-//! adds (`post_process_signin::commands::openrouter_request_fields`).
+//! adds (`post_process_signin::openrouter_account::openrouter_request_fields`).
 
 use crate::llm_client::{Completion, ReasoningRequest};
 use danywhere_core::settings::AppSettings;
@@ -19,7 +19,7 @@ impl AskProvider for LlmProvider {
         let reasoning = ReasoningRequest {
             disable_by_default: request.skip_reasoning,
             effort: None,
-            extra_fields: crate::post_process_signin::commands::openrouter_request_fields(
+            extra_fields: crate::post_process_signin::openrouter_account::openrouter_request_fields(
                 settings,
                 &request.provider.id,
             ),

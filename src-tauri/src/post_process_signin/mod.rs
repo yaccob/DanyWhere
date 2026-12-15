@@ -5,15 +5,22 @@
 //!
 //! The modules use only `std` and crates the app already has, and no
 //! `crate::` paths, so they can be tested in a crate of their own; only
-//! `commands` and `openrouter_tier` (OpenRouter's tier asked again by
+//! `app_side` and `openrouter_tier` (OpenRouter's tier asked again by
 //! itself), which tie them to the app, use the app's modules.
 
+pub(crate) mod app_side;
 pub mod chatgpt;
-pub mod commands;
+pub(crate) mod chatgpt_account;
+pub(crate) mod completion;
 pub mod loopback;
 pub mod openrouter;
+pub(crate) mod openrouter_account;
 pub mod openrouter_tier;
 pub mod session;
+pub(crate) mod sign_ins;
+#[cfg(test)]
+mod test_support;
+pub(crate) mod token_client;
 pub mod vault;
 
 /// One way to sign in through the browser. Implemented by OpenRouter and

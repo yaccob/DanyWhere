@@ -469,7 +469,7 @@ fn a_job_for_openrouter_says_the_way_of_the_profiles_sign_in() {
         assert_eq!(job.openrouter_way, Some(way), "{name}");
         // What the server builds from the way is what this computer would
         // have added to its own request, field for field.
-        let from_here = crate::post_process_signin::commands::openrouter_request_fields(
+        let from_here = crate::post_process_signin::openrouter_account::openrouter_request_fields(
             &settings,
             "openrouter",
         );
@@ -493,7 +493,7 @@ fn a_dictation_this_computer_would_send_with_the_data_policy_says_so_to_the_serv
     let settings = openrouter_settings(&url, Some(openrouter_connection(true, false, true)));
     assert_eq!(
         serde_json::Value::Object(
-            crate::post_process_signin::commands::openrouter_request_fields(
+            crate::post_process_signin::openrouter_account::openrouter_request_fields(
                 &settings,
                 "openrouter"
             )

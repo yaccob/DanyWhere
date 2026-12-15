@@ -1177,12 +1177,12 @@ pub fn run(cli_args: CliArgs) {
             app.manage(coordinator_effects::app_coordinator(app_handle.clone()));
             // DanyWhere: the browser sign-in in progress, and ChatGPT's
             // session for the requests through its plan.
-            app.manage(post_process_signin::commands::SignIns::default());
-            app.manage(post_process_signin::commands::SignInApp(
+            app.manage(post_process_signin::sign_ins::SignIns::default());
+            app.manage(post_process_signin::app_side::SignInApp(
                 std::sync::Arc::new(app_ports::AppSide::of(&app_handle)),
             ));
             post_process_signin::session::install(
-                std::sync::Arc::new(post_process_signin::commands::AppSessionStore::new(
+                std::sync::Arc::new(post_process_signin::app_side::AppSessionStore::new(
                     app_handle.clone(),
                 )),
                 post_process_signin::chatgpt::TOKEN.to_string(),
@@ -1192,7 +1192,7 @@ pub fn run(cli_args: CliArgs) {
             post_process_signin::openrouter_tier::start(app_handle.clone());
             // DanyWhere: a connection stored by an earlier version loses the
             // free models that are no longer asked.
-            post_process_signin::commands::drop_retired_free_models_at_start(&app_handle);
+            post_process_signin::app_side::drop_retired_free_models_at_start(&app_handle);
             // DanyWhere: the sign-in to a Sharplight server from the app and
             // the key pasted for it, both in the sign-in file; a key that
             // settings of an earlier build held moves there first.

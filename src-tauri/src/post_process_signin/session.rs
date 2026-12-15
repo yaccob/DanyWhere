@@ -30,7 +30,7 @@ pub trait SessionStore: Send + Sync {
 }
 
 /// The one lock around reading, refreshing and saving the session; signing
-/// out takes it too (`commands::sign_out_chatgpt`), so no refresh saves a
+/// out takes it too (`chatgpt_account::sign_out_chatgpt`), so no refresh saves a
 /// session after it.
 pub(super) fn refresh_lock() -> &'static futures_util::lock::Mutex<()> {
     static LOCK: OnceLock<futures_util::lock::Mutex<()>> = OnceLock::new();
@@ -160,7 +160,7 @@ pub async fn current() -> Result<ChatGptSession, String> {
     let Some((store, token_url)) = installed() else {
         return Err(NO_SESSION.to_string());
     };
-    let client = super::commands::token_client()?;
+    let client = super::token_client::token_client()?;
     fresh_session(store.as_ref(), &client, &token_url, unix_now()).await
 }
 

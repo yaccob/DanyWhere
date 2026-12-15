@@ -24,8 +24,8 @@ use danywhere_transcription::sharplight_client::{BearerFault, BearerSource};
 use super::offer::{self, Discovery, Offer, OfferedProvider};
 use super::provider::{self, ProviderError, ProviderFlow};
 use super::session::{Session, SignInStore, SignedIn};
-use crate::post_process_signin::commands::CallbackPage;
 use crate::post_process_signin::loopback::{self, PendingSignIn, SignInError};
+use crate::post_process_signin::sign_ins::CallbackPage;
 use crate::post_process_signin::vault::ServerSignInStored;
 use crate::post_process_signin::SignInCode;
 

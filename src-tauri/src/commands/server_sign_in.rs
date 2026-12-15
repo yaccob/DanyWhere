@@ -5,7 +5,7 @@
 
 use tauri::AppHandle;
 
-use crate::post_process_signin::commands::CallbackPage;
+use crate::post_process_signin::sign_ins::CallbackPage;
 use crate::server_signin::app::{host, sign_ins};
 use crate::server_signin::commands::{ServerSignInState, SIGN_IN_TIMEOUT};
 

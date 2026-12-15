@@ -6,10 +6,9 @@ use crate::app_ports::AppSide;
 use tauri::{AppHandle, State};
 
 use crate::app_setup_probe::NetworkProbe;
-use crate::post_process_signin::commands as sign_in;
-use crate::post_process_signin::commands::{
-    CallbackPage, DisconnectOutcome, SignInIntent, SignInStarted, SignIns,
-};
+use crate::post_process_signin::app_side as sign_in;
+use crate::post_process_signin::chatgpt_account::DisconnectOutcome;
+use crate::post_process_signin::sign_ins::{CallbackPage, SignInIntent, SignInStarted, SignIns};
 use danywhere_core::events::SignInProvider;
 use danywhere_core::post_process_setup::{
     apply_setup_choice, check_key, run_sample, status, FailureDto, KeyCheck, OpenRouterConnection,
@@ -62,7 +61,7 @@ pub fn apply_post_process_choice(app: AppHandle, choice: SetupChoice) -> Result<
     danywhere_core::profile_effects::apply(&AppSide::of(&app), &before, &after);
     // Review of 2026-11-27, N2: a ChatGPT session this way replaced is
     // ended at OpenAI and here.
-    crate::post_process_signin::commands::end_left_behind_chatgpt(&app);
+    crate::post_process_signin::app_side::end_left_behind_chatgpt(&app);
     Ok(())
 }
 
