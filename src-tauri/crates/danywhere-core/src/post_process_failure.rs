@@ -1079,6 +1079,94 @@ mod tests {
         }
     }
 
+    /// What Sharplight's OpenAI endpoints answer to a model that can't run
+    /// (the form of its error answers, as `context_length_exceeded`'s).
+    const LOCAL_500_MEMORY: &str = r#"API request failed with status 500 Internal Server Error: {"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
+
+    // The notice says what the helper said, where "status 500" said
+    // nothing to the person.
+    #[test]
+    fn the_local_model_s_error_answer_names_its_message() {
+        let reason = classify_provider_error(LOCAL, LOCAL_500_MEMORY, false);
+        assert_eq!(
+            reason,
+            FailureReason::Other("Insufficient Memory".to_string())
+        );
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = LOCAL.to_string();
+        let detail = detail_of(&PostProcessFailure::new(&settings, reason));
+        assert_eq!(detail["reason"], json!("other"));
+        assert_eq!(detail["error"], json!("Insufficient Memory"));
+        // Any 5xx, also a message without the envelope.
+        assert_eq!(
+            classify_provider_error(
+                LOCAL,
+                r#"API request failed with status 503 Service Unavailable: {"message":"The model is loading"}"#,
+                false
+            ),
+            FailureReason::Other("The model is loading".to_string())
+        );
+    }
+
+    #[test]
+    fn the_local_model_s_error_answer_without_a_message_stays_its_status() {
+        for (error, status) in [
+            (
+                "API request failed with status 500 Internal Server Error: ",
+                500,
+            ),
+            (
+                "API request failed with status 503 Service Unavailable: {}",
+                503,
+            ),
+            (
+                r#"API request failed with status 502 Bad Gateway: {"error":{"message":"  "}}"#,
+                502,
+            ),
+            (SERVER_500, 500),
+        ] {
+            assert_eq!(
+                classify_provider_error(LOCAL, error, false),
+                FailureReason::Status(status),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
+    fn another_provider_s_error_answer_keeps_its_status() {
+        for provider in ["openai", "openrouter", "custom", "anthropic"] {
+            assert_eq!(
+                classify_provider_error(provider, LOCAL_500_MEMORY, true),
+                FailureReason::Status(500),
+                "{provider}"
+            );
+        }
+    }
+
+    // The message goes into the notice as `FailureReason::other` takes any
+    // raw error: `redact_secrets` removes an account's id and OpenRouter's
+    // keys, nothing else, and the rest is cut to `MAX_ERROR_CHARS`.
+    #[test]
+    fn the_local_model_s_long_message_is_shortened_and_cleaned() {
+        let message = format!(
+            "Cannot map /home/someone/.local/share/DanyWhere/models/llm/gemma.gguf for someone@example.org (sk-or-v1-abc): {}",
+            "x".repeat(300)
+        );
+        let error = format!(
+            "API request failed with status 500 Internal Server Error: {}",
+            serde_json::json!({ "error": { "message": message } })
+        );
+        let FailureReason::Other(shown) = classify_provider_error(LOCAL, &error, false) else {
+            panic!("no message: {error}");
+        };
+        assert_eq!(shown.chars().count(), MAX_ERROR_CHARS, "{shown}");
+        assert!(shown.ends_with('…'), "{shown}");
+        assert!(shown.starts_with("Cannot map /home/someone/"), "{shown}");
+        assert!(!shown.contains("sk-or-v1-abc"), "{shown}");
+        assert!(shown.contains("sk-or-[REDACTED]"), "{shown}");
+    }
+
     #[test]
     fn the_notice_names_the_dictation_too_long_for_the_local_model() {
         // The name `src/lib/postProcessFailure.ts` reads.
