@@ -424,7 +424,7 @@ async fn the_tab_of_a_try_that_signed_in_says_so_when_it_is_reloaded() {
 
     // Reload, with the same code and state.
     let body = old_tab(&auth_url).await;
-    assert!(body.contains("You are signed in already."), "{body}");
+    assert!(body.contains("This sign-in is done."), "{body}");
     no_more_events(&mut events).await;
     assert_eq!(lines(&seen).len(), exchanged, "nothing asked again");
     assert_eq!(stored(&host), 1);
@@ -493,5 +493,58 @@ async fn the_tab_of_a_try_whose_exchange_failed_says_it_has_ended() {
     assert!(!next_event(&mut events).await.ok);
     let body = old_tab(&auth_url).await;
     assert!(body.contains("This sign-in has ended."), "{body}");
+    no_more_events(&mut events).await;
+}
+
+#[tokio::test]
+async fn a_try_replaced_while_its_code_is_exchanged_stores_nothing_and_its_tab_says_so() {
+    let sign_ins = SignIns::default();
+    let (host, mut events) = fake_host(None, false);
+    let newer: Arc<Mutex<Option<String>>> = Arc::default();
+    let base_of_fake: Arc<Mutex<String>> = Arc::default();
+    // The fake's exchange starts the newer try while the first one waits
+    // for its answer.
+    let handler: Handler = {
+        let (sign_ins, host) = (sign_ins.clone(), host.clone());
+        let (newer, base_of_fake) = (newer.clone(), base_of_fake.clone());
+        let openrouter = openrouter_handler(true, "200 OK");
+        Arc::new(move |seen: &Seen| {
+            if seen.line == "POST /api/v1/auth/keys" {
+                let mut newer = newer.lock().unwrap();
+                if newer.is_none() {
+                    let base = base_of_fake.lock().unwrap().clone();
+                    *newer = Some(start_openrouter(&sign_ins, &host, &base, WAIT));
+                }
+            }
+            openrouter(seen)
+        })
+    };
+    let (base, seen) = serve(handler).await;
+    *base_of_fake.lock().unwrap() = base.clone();
+
+    let first = start_openrouter(&sign_ins, &host, &base, WAIT);
+    play_browser(&first, "callback_url", &[("code", "c1")])
+        .await
+        .unwrap();
+    // The first try's port is kept once it is over.
+    let body = old_tab(&first).await;
+    assert!(body.contains("Go on in the newer tab."), "{body}");
+    assert_eq!(stored(&host), 0);
+    no_more_events(&mut events).await;
+    assert_eq!(sign_ins.in_progress(), Some(SignInProvider::Openrouter));
+
+    let newer = newer.lock().unwrap().clone().expect("the newer try began");
+    play_browser(&newer, "callback_url", &[("code", "c2")])
+        .await
+        .unwrap();
+    assert!(next_event(&mut events).await.ok);
+    assert_eq!(stored(&host), 1);
+    assert_eq!(
+        lines(&seen)
+            .iter()
+            .filter(|line| *line == "POST /api/v1/auth/keys")
+            .count(),
+        2
+    );
     no_more_events(&mut events).await;
 }

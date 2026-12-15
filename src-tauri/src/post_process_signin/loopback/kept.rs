@@ -8,11 +8,18 @@
 //! A kept port reads only the request's head, to answer it, and never looks
 //! into it: it takes no code, hands nothing on and changes nothing; only the
 //! newest try's own wait does. The page carries no code, state or address,
-//! and the log only says that an old page was answered.
+//! and the log only says that an old page was answered. A connection has
+//! [`CONNECTION_TIMEOUT`] in all, at most [`MAX_OPEN`] are answered at once,
+//! and the list's lock is never held while connections are taken, so that a
+//! flood of them holds up no sign-in.
 
-use super::{page_html_in, read_head, respond, CONNECTION_TIMEOUT, POLL_INTERVAL};
+#[cfg(test)]
+use super::MAX_OPEN;
+use super::{
+    accept_some, page_html_in, read_head, respond, Late, LatePage, OpenConnections,
+    CONNECTION_TIMEOUT,
+};
 use std::collections::VecDeque;
-use std::io::ErrorKind;
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::thread;
@@ -25,6 +32,9 @@ pub const KEPT_FOR: Duration = Duration::from_secs(10 * 60);
 /// The most ports kept at once, per runner of sign-ins; the oldest goes
 /// first. A person tries a sign-in a few times at most.
 pub const MAX_KEPT: usize = 4;
+
+/// How often the thread that answers looks at the kept ports.
+const KEPT_POLL: Duration = Duration::from_millis(200);
 
 /// Where the time of the kept ports comes from: the system's in the app, a
 /// test's own in tests.
@@ -58,7 +68,9 @@ pub enum TryEnded {
 pub struct OldTabTexts {
     /// "This page belongs to an earlier try. Go on in the newer tab."
     pub replaced: String,
-    /// "You are signed in already. You can close this window."
+    /// "This sign-in is done. You can close this window." It is set when
+    /// the try ends and may be read after a sign-out, so it doesn't say
+    /// that the person is signed in.
     pub signed_in: String,
     /// "This sign-in has ended. Start it again in DanyWhere."
     pub ended: String,
@@ -81,14 +93,16 @@ impl OldTabTexts {
 
 /// A try's listeners after its wait: still bound to the try's port, and
 /// answering nobody until [`KeptPorts::keep`] takes them. Dropping it closes
-/// the port.
+/// the port. A callback on a connection the wait accepted and didn't take
+/// gets the page [`KeptPorts::keep`] gives it.
 pub struct Leftover {
     listeners: Vec<TcpListener>,
+    late: Arc<LatePage>,
 }
 
 impl Leftover {
-    pub(super) fn new(listeners: Vec<TcpListener>) -> Leftover {
-        Leftover { listeners }
+    pub(super) fn new(listeners: Vec<TcpListener>, late: Arc<LatePage>) -> Leftover {
+        Leftover { listeners, late }
     }
 
     /// The addresses the port is bound to.
@@ -98,6 +112,13 @@ impl Leftover {
             .iter()
             .filter_map(|listener| listener.local_addr().ok())
             .collect()
+    }
+}
+
+impl Drop for Leftover {
+    fn drop(&mut self) {
+        // Not kept: a late callback gets the failure page, never "done".
+        self.late.set(Late::Gone);
     }
 }
 
@@ -112,6 +133,8 @@ pub struct KeptPorts {
 struct Shared {
     clock: Arc<dyn Clock>,
     list: Mutex<List>,
+    /// The connections being answered.
+    open: OpenConnections,
 }
 
 #[derive(Default)]
@@ -122,7 +145,8 @@ struct List {
 }
 
 struct Kept {
-    listeners: Vec<TcpListener>,
+    /// Shared with the thread that answers for the time of one look.
+    listeners: Arc<Vec<TcpListener>>,
     until: Instant,
     page: Arc<str>,
 }
@@ -162,6 +186,7 @@ impl KeptPorts {
             shared: Arc::new(Shared {
                 clock,
                 list: Mutex::new(List::default()),
+                open: OpenConnections::default(),
             }),
         }
     }
@@ -169,11 +194,14 @@ impl KeptPorts {
     /// Keeps `leftover`'s port for [`KEPT_FOR`], answering every request on
     /// it with `texts`' page for `ended`. Past [`MAX_KEPT`] the oldest port
     /// closes. Where the port can't be answered, it closes as before.
-    pub fn keep(&self, leftover: Leftover, ended: TryEnded, texts: &OldTabTexts) {
-        if leftover.listeners.is_empty() {
+    pub fn keep(&self, mut leftover: Leftover, ended: TryEnded, texts: &OldTabTexts) {
+        let page: Arc<str> = Arc::from(texts.page(ended));
+        leftover.late.set(Late::Page(page.clone()));
+        let listeners = std::mem::take(&mut leftover.listeners);
+        if listeners.is_empty() {
             return;
         }
-        for listener in &leftover.listeners {
+        for listener in &listeners {
             if let Err(error) = listener.set_nonblocking(true) {
                 log::warn!("Cannot keep the port of an earlier sign-in: {error}");
                 return;
@@ -183,9 +211,9 @@ impl KeptPorts {
         let mut list = self.shared.lock();
         list.close_ended(now);
         list.kept.push_back(Kept {
-            listeners: leftover.listeners,
+            listeners: Arc::new(listeners),
             until: now + KEPT_FOR,
-            page: Arc::from(texts.page(ended)),
+            page,
         });
         while list.kept.len() > MAX_KEPT {
             list.kept.pop_front();
@@ -214,6 +242,12 @@ impl KeptPorts {
         self.shared.lock().close_ended(now);
     }
 
+    /// How many connections are being answered.
+    #[cfg(test)]
+    pub fn open_connections(&self) -> usize {
+        self.shared.open.count()
+    }
+
     /// How many ports are kept.
     #[cfg(test)]
     pub fn count(&self) -> usize {
@@ -229,59 +263,46 @@ fn serve(shared: Weak<Shared>) {
                 return;
             };
             let now = shared.clock.now();
-            let mut list = shared.lock();
-            list.close_ended(now);
-            if list.kept.is_empty() {
-                list.serving = false;
-                return;
-            }
-            for kept in &list.kept {
-                for listener in &kept.listeners {
-                    accept_all(listener, &kept.page);
+            let ports: Vec<(Arc<Vec<TcpListener>>, Arc<str>)> = {
+                let mut list = shared.lock();
+                list.close_ended(now);
+                if list.kept.is_empty() {
+                    list.serving = false;
+                    return;
+                }
+                list.kept
+                    .iter()
+                    .map(|kept| (kept.listeners.clone(), kept.page.clone()))
+                    .collect()
+            };
+            // Outside the lock: a sign-in that keeps its port meanwhile
+            // doesn't wait for this look.
+            for (listeners, page) in &ports {
+                for listener in listeners.iter() {
+                    // A listener that fails is tried again next time.
+                    let _ = accept_some(listener, &shared.open, "sign-in-old-tab", |stream| {
+                        let page = page.clone();
+                        move || answer(stream, &page, CONNECTION_TIMEOUT)
+                    });
                 }
             }
         }
-        thread::sleep(POLL_INTERVAL);
-    }
-}
-
-/// Answers every connection waiting on `listener` with `page`, each in a
-/// thread of its own.
-fn accept_all(listener: &TcpListener, page: &Arc<str>) {
-    loop {
-        match listener.accept() {
-            Ok((stream, _)) => {
-                let page = page.clone();
-                let _ = thread::Builder::new()
-                    .name("sign-in-old-tab".to_string())
-                    .spawn(move || answer(stream, &page));
-            }
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    ErrorKind::Interrupted
-                        | ErrorKind::ConnectionAborted
-                        | ErrorKind::ConnectionReset
-                ) => {}
-            // WouldBlock: nobody waits. Anything else: tried again next time.
-            Err(_) => return,
-        }
+        thread::sleep(KEPT_POLL);
     }
 }
 
 /// Reads the request's head without looking into it and answers with
-/// `page`.
-fn answer(mut stream: TcpStream, page: &str) {
+/// `page`, all within `limit` from now.
+fn answer(mut stream: TcpStream, page: &str, limit: Duration) {
+    let deadline = Instant::now() + limit;
     let _ = stream.set_nonblocking(false);
-    let _ = stream.set_read_timeout(Some(CONNECTION_TIMEOUT));
-    let _ = stream.set_write_timeout(Some(CONNECTION_TIMEOUT));
-    let head = read_head(&mut stream);
+    let head = read_head(&mut stream, deadline);
     if head.is_empty() {
         // A browser's speculative connection that sent nothing.
         return;
     }
     drop(head);
-    respond(&mut stream, "200 OK", page);
+    respond(&mut stream, "200 OK", page, deadline);
     log::info!("Answered the page of an earlier sign-in");
 }
 

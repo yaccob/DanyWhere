@@ -2700,7 +2700,7 @@
   },
   "signInBrowser": {
     "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
-    "signedIn": "Už jste přihlášeni. Toto okno můžete zavřít.",
+    "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
     "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
   },
   "wrongPackage": {

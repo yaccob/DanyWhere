@@ -2700,7 +2700,7 @@
   },
   "signInBrowser": {
     "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
-    "signedIn": "Anda sudah masuk. Anda dapat menutup jendela ini.",
+    "signedIn": "Proses masuk ini sudah selesai. Anda dapat menutup jendela ini.",
     "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
   },
   "wrongPackage": {

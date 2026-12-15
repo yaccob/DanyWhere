@@ -2700,7 +2700,7 @@
   },
   "signInBrowser": {
     "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
-    "signedIn": "Du er allerede logget ind. Du kan lukke dette vindue.",
+    "signedIn": "Dette login er gennemført. Du kan lukke dette vindue.",
     "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
   },
   "wrongPackage": {

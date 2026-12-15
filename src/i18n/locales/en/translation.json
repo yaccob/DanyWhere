@@ -2700,7 +2700,7 @@
   },
   "signInBrowser": {
     "replaced": "This page belongs to an earlier try. Go on in the newer tab.",
-    "signedIn": "You are signed in already. You can close this window.",
+    "signedIn": "This sign-in is done. You can close this window.",
     "ended": "This sign-in has ended. Start it again in DanyWhere."
   },
   "wrongPackage": {

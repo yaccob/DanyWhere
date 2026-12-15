@@ -2700,7 +2700,7 @@
   },
   "signInBrowser": {
     "replaced": "Cette page appartient à une tentative précédente. Continuez dans l'onglet le plus récent.",
-    "signedIn": "Vous êtes déjà connecté. Vous pouvez fermer cette fenêtre.",
+    "signedIn": "Cette connexion a abouti. Vous pouvez fermer cette fenêtre.",
     "ended": "Cette connexion est terminée. Recommencez-la dans DanyWhere."
   },
   "wrongPackage": {

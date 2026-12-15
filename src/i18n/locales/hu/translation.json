@@ -2700,7 +2700,7 @@
   },
   "signInBrowser": {
     "replaced": "Ez az oldal egy korábbi próbálkozáshoz tartozik. Folytassa az újabb lapon.",
-    "signedIn": "Már be van jelentkezve. Bezárhatja ezt az ablakot.",
+    "signedIn": "Ez a bejelentkezés megtörtént. Bezárhatja ezt az ablakot.",
     "ended": "Ez a bejelentkezés véget ért. Indítsa újra a DanyWhere-ben."
   },
   "wrongPackage": {

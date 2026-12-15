@@ -289,3 +289,195 @@ fn a_connection_that_sends_nothing_holds_up_no_other_tab() {
     assert_eq!(get(port, "/callback").unwrap().0, 200);
     assert!(started.elapsed() < Duration::from_secs(2));
 }
+
+// --- one deadline per connection, a bounded flood, the page of the moment ---
+
+/// A client on `address` that sends one byte every 100 ms for three
+/// seconds, so that no single read waits long.
+fn trickle(address: SocketAddr) -> thread::JoinHandle<()> {
+    thread::spawn(move || {
+        let Ok(mut stream) = TcpStream::connect(address) else {
+            return;
+        };
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(3) {
+            if stream.write_all(b"G").is_err() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+    })
+}
+
+/// A connection accepted on a listener of its own, with its client.
+fn trickling_connection() -> (TcpStream, thread::JoinHandle<()>) {
+    let listener = TcpListener::bind(v4(0)).unwrap();
+    let client = trickle(listener.local_addr().unwrap());
+    let (stream, _) = listener.accept().unwrap();
+    (stream, client)
+}
+
+#[test]
+fn a_kept_ports_connection_that_sends_a_byte_now_and_then_ends_at_its_one_deadline() {
+    let (stream, client) = trickling_connection();
+    let started = Instant::now();
+    answer(stream, "page", Duration::from_millis(400));
+    let elapsed = started.elapsed();
+    assert!(elapsed < Duration::from_millis(1500), "{elapsed:?}");
+    client.join().unwrap();
+}
+
+#[test]
+fn a_callback_connection_that_sends_a_byte_now_and_then_ends_at_its_one_deadline() {
+    let (stream, client) = trickling_connection();
+    let (sender, _verdicts) = std::sync::mpsc::channel();
+    let expected = super::super::Expected::new(
+        "/callback",
+        "state".to_string(),
+        CallbackPage {
+            success: "Connected.".to_string(),
+            failure: "Failed.".to_string(),
+        },
+    );
+    let started = Instant::now();
+    super::super::answer(stream, &expected, &sender, Duration::from_millis(400));
+    let elapsed = started.elapsed();
+    assert!(elapsed < Duration::from_millis(1500), "{elapsed:?}");
+    client.join().unwrap();
+}
+
+#[test]
+fn a_flood_of_connections_is_answered_a_few_at_a_time() {
+    let kept = KeptPorts::default();
+    let (leftover, port, _) = cancelled_try(CallbackHost::Ip127);
+    kept.keep(leftover, TryEnded::Replaced, &texts());
+    let idle: Vec<TcpStream> = (0..3 * MAX_OPEN)
+        .map(|_| TcpStream::connect(v4(port)).unwrap())
+        .collect();
+    thread::sleep(Duration::from_millis(800));
+    let open = kept.open_connections();
+    assert!(open > 0 && open <= MAX_OPEN, "{open}");
+    drop(idle);
+    assert_eq!(get(port, "/callback").unwrap().0, 200);
+}
+
+/// The status and body of the answer on `stream`.
+fn answer_on(mut stream: TcpStream) -> (u16, String) {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut answer = Vec::new();
+    let _ = stream.read_to_end(&mut answer);
+    let answer = String::from_utf8_lossy(&answer).into_owned();
+    let status = answer
+        .split(' ')
+        .nth(1)
+        .and_then(|code| code.parse().ok())
+        .unwrap_or(0);
+    let body = answer
+        .split_once("\r\n\r\n")
+        .map(|(_, body)| body.to_string())
+        .unwrap_or_default();
+    (status, body)
+}
+
+/// A try whose tab connected while it waited and sends its callback only
+/// after the try was cancelled: the connection, the try's port and state,
+/// and its leftover.
+fn connected_then_cancelled() -> (TcpStream, String, Leftover) {
+    let pending = PendingSignIn::start(
+        &Flow(CallbackHost::Ip127),
+        CallbackPage {
+            success: "Connected.".to_string(),
+            failure: "Failed.".to_string(),
+        },
+    )
+    .expect("listener starts");
+    let url = reqwest::Url::parse(pending.auth_url()).unwrap();
+    let state = url
+        .query_pairs()
+        .find(|(name, _)| name == "state")
+        .map(|(_, value)| value.into_owned())
+        .unwrap();
+    let port = reqwest::Url::parse(pending.redirect_uri())
+        .unwrap()
+        .port()
+        .unwrap();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let waiting = {
+        let cancel = cancel.clone();
+        thread::spawn(move || pending.wait_keeping(Duration::from_secs(10), &cancel))
+    };
+    let early = TcpStream::connect(v4(port)).unwrap();
+    // The wait accepts the connection, which says nothing yet.
+    thread::sleep(Duration::from_millis(300));
+    cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+    let (waited, leftover) = waiting.join().unwrap();
+    assert_eq!(waited.unwrap_err(), super::super::SignInError::Cancelled);
+    (early, state, leftover)
+}
+
+#[test]
+fn a_tab_connected_before_its_try_ended_gets_the_page_of_how_it_ended() {
+    let (mut early, state, leftover) = connected_then_cancelled();
+    let kept = KeptPorts::default();
+    kept.keep(leftover, TryEnded::Replaced, &texts());
+    write!(
+        early,
+        "GET /callback?code=valid-looking&state={state} HTTP/1.1\r\nHost: x\r\n\r\n"
+    )
+    .unwrap();
+    let (status, body) = answer_on(early);
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        body.contains("Earlier try: go on in the newer tab."),
+        "{body}"
+    );
+    assert!(!body.contains("Connected."), "{body}");
+}
+
+#[test]
+fn a_tab_connected_before_its_try_ended_is_not_told_done_when_the_port_is_not_kept() {
+    let (mut early, state, leftover) = connected_then_cancelled();
+    drop(leftover);
+    write!(
+        early,
+        "GET /callback?code=valid-looking&state={state} HTTP/1.1\r\nHost: x\r\n\r\n"
+    )
+    .unwrap();
+    let (_, body) = answer_on(early);
+    assert!(!body.contains("Connected."), "{body}");
+}
+
+#[test]
+fn the_pages_after_the_callback_have_the_apps_language_and_direction() {
+    for (params, text) in [("code=c", "Connected."), ("error=access_denied", "Failed.")] {
+        let pending = PendingSignIn::start(
+            &Flow(CallbackHost::Ip127),
+            CallbackPage {
+                success: "Connected.".to_string(),
+                failure: "Failed.".to_string(),
+            },
+        )
+        .expect("listener starts")
+        .in_language("ar", true);
+        let url = reqwest::Url::parse(pending.auth_url()).unwrap();
+        let state = url
+            .query_pairs()
+            .find(|(name, _)| name == "state")
+            .map(|(_, value)| value.into_owned())
+            .unwrap();
+        let port = reqwest::Url::parse(pending.redirect_uri())
+            .unwrap()
+            .port()
+            .unwrap();
+        let waiting = thread::spawn(move || {
+            pending.wait_keeping(Duration::from_secs(10), &AtomicBool::new(false))
+        });
+        let (status, body) = get(port, &format!("/callback?{params}&state={state}")).unwrap();
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("<html lang=\"ar\" dir=\"rtl\">"), "{body}");
+        assert!(body.contains(text), "{body}");
+        let _ = waiting.join().unwrap();
+    }
+}
