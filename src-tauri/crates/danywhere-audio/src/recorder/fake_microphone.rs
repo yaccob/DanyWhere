@@ -121,6 +121,11 @@ impl FakeLevel {
         self.sets_fail.store(true, Ordering::Release);
     }
 
+    /// Sets work again.
+    pub fn let_sets_through(&self) {
+        self.sets_fail.store(false, Ordering::Release);
+    }
+
     pub fn levels(&self, device: &str) -> Option<Vec<f32>> {
         self.levels.lock().unwrap().get(device).cloned()
     }
@@ -176,17 +181,14 @@ impl input_level::InputLevel for FakeLevel {
 }
 
 impl input_level::RaiseNote for FakeLevel {
-    fn load(&self) -> Option<input_level::Raised> {
+    fn load(&self) -> Vec<input_level::Raised> {
         self.note()
-            .and_then(|text| input_level::Raised::from_text(&text))
+            .map(|text| input_level::notes_from_text(&text))
+            .unwrap_or_default()
     }
 
-    fn save(&self, raised: &input_level::Raised) {
-        *self.note.lock().unwrap() = Some(raised.to_text());
-    }
-
-    fn clear(&self) {
-        *self.note.lock().unwrap() = None;
+    fn save(&self, all: &[input_level::Raised]) {
+        *self.note.lock().unwrap() = (!all.is_empty()).then(|| input_level::notes_text(all));
     }
 }
 

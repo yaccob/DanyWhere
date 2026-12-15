@@ -4,7 +4,9 @@
 
 use super::*;
 use crate::recorder::fake_microphone::{FakeLevel, LevelCall};
-use crate::recorder::input_level::{raised_levels, still_ours, Raised, RAISED_LEVEL};
+use crate::recorder::input_level::{
+    notes_from_text, notes_text, raised_levels, still_ours, LevelKeeper, Raised, RAISED_LEVEL,
+};
 
 /// The id of the fake microphone as its recorder reports it, the system
 /// default's.
@@ -84,6 +86,28 @@ fn a_note_reads_back_as_it_was_written() {
     }
 }
 
+#[test]
+fn a_note_of_several_devices_reads_back_as_it_was_written() {
+    let notes = vec![
+        Raised {
+            device: "usb-7".to_string(),
+            before: vec![0.27],
+            set: vec![0.75],
+        },
+        Raised {
+            device: "built-in".to_string(),
+            before: vec![0.1, 0.2],
+            set: vec![0.75, 0.75],
+        },
+    ];
+    assert_eq!(notes_from_text(&notes_text(&notes)), notes);
+    assert_eq!(notes_from_text(&notes[0].to_text()), vec![notes[0].clone()]);
+    assert_eq!(notes_text(&[]), "");
+    assert_eq!(notes_from_text(""), vec![]);
+    let one_broken = format!("device=x\nbefore=low\nset=0.75\n\n{}", notes[1].to_text());
+    assert_eq!(notes_from_text(&one_broken), vec![notes[1].clone()]);
+}
+
 // Criterion 1: off, and on above the level.
 
 #[test]
@@ -137,6 +161,7 @@ fn a_level_of_27_is_back_after_a_cancel() {
     let level = FakeLevel::with(MIC, &[0.27]);
     let rm = manager(&mic, &level);
     start_raised(&rm);
+    assert_eq!(level.levels(MIC), Some(vec![0.75]), "raised before");
     rm.cancel_recording();
     rm.settle_input_level();
     assert_eq!(level.levels(MIC), Some(vec![0.27]));
@@ -279,6 +304,68 @@ fn a_note_whose_device_is_away_at_the_start_waits_for_it() {
     level.change(MIC, &[0.75]);
     start_raised(&rm);
     stop(&rm, &mic);
+    assert_eq!(level.levels(MIC), Some(vec![0.27]));
+    assert_eq!(level.note(), None);
+}
+
+#[test]
+fn a_device_unplugged_while_raised_keeps_its_note_through_another_devices_raise() {
+    let level = FakeLevel::with("usb-7", &[0.27]);
+    level.change("built-in", &[0.3]);
+    let mut keeper = LevelKeeper::new(&level.host());
+    keeper.recover();
+    keeper.raise("usb-7");
+    assert_eq!(level.levels("usb-7"), Some(vec![0.75]));
+    // The headset goes while the dictation runs; it ends without it.
+    level.unplug("usb-7");
+    keeper.put_back();
+    // The next dictations record from the built-in microphone.
+    keeper.raise("built-in");
+    assert_eq!(level.levels("built-in"), Some(vec![0.75]));
+    keeper.put_back();
+    assert_eq!(level.levels("built-in"), Some(vec![0.3]));
+    drop(keeper);
+
+    // The headset is back, as raised as it went, and the app starts again.
+    level.change("usb-7", &[0.75]);
+    let mut again = LevelKeeper::new(&level.host());
+    again.recover();
+    assert_eq!(level.levels("usb-7"), Some(vec![0.27]));
+    assert_eq!(level.levels("built-in"), Some(vec![0.3]));
+    assert_eq!(level.note(), None);
+}
+
+#[test]
+fn a_device_back_before_the_next_raise_gets_its_level_back_then() {
+    let level = FakeLevel::with("usb-7", &[0.27]);
+    level.change("built-in", &[0.3]);
+    let mut keeper = LevelKeeper::new(&level.host());
+    keeper.raise("usb-7");
+    level.unplug("usb-7");
+    keeper.put_back();
+    level.change("usb-7", &[0.75]);
+    keeper.raise("built-in");
+    assert_eq!(level.levels("usb-7"), Some(vec![0.27]));
+    keeper.put_back();
+    assert_eq!(level.levels("built-in"), Some(vec![0.3]));
+    assert_eq!(level.note(), None);
+}
+
+#[test]
+fn a_put_back_that_fails_keeps_the_note_for_the_next_start() {
+    let mic = fake_microphone::mic();
+    let level = FakeLevel::with(MIC, &[0.27]);
+    let rm = manager(&mic, &level);
+    start_raised(&rm);
+    level.fail_sets();
+    stop(&rm, &mic);
+    assert_eq!(level.levels(MIC), Some(vec![0.75]));
+    assert_eq!(level.note(), Some(left_raised().to_text()), "kept");
+    drop(rm);
+
+    level.let_sets_through();
+    let again = manager(&mic, &level);
+    again.settle_input_level();
     assert_eq!(level.levels(MIC), Some(vec![0.27]));
     assert_eq!(level.note(), None);
 }

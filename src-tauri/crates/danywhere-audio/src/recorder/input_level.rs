@@ -52,13 +52,16 @@ pub trait InputLevel: Send + Sync {
     fn set(&self, device: &str, levels: &[f32]) -> bool;
 }
 
-/// Where a raised level is noted while it lasts, so that the next start
-/// puts it back after a crash: a small file in the app's data folder
-/// ([`NoteFile`]).
+/// Where raised levels are noted while they last, so that the next start
+/// puts them back after a crash: a small file in the app's data folder
+/// ([`NoteFile`]). It holds one entry per device whose level is still
+/// DanyWhere's: the one a recording raised now, and those of devices that
+/// were away or refused the put-back, until they are back.
 pub trait RaiseNote: Send + Sync {
-    fn load(&self) -> Option<Raised>;
-    fn save(&self, raised: &Raised);
-    fn clear(&self);
+    fn load(&self) -> Vec<Raised>;
+    /// Writes `all` in place of what was noted; nothing left removes the
+    /// note.
+    fn save(&self, all: &[Raised]);
 }
 
 /// A level DanyWhere raised: the device, its levels before and the levels
@@ -103,6 +106,25 @@ impl Raised {
         };
         (!raised.before.is_empty() && raised.before.len() == raised.set.len()).then_some(raised)
     }
+}
+
+/// The note's text of several raised levels: each entry's
+/// [`Raised::to_text`], an empty line between them.
+pub fn notes_text(notes: &[Raised]) -> String {
+    notes
+        .iter()
+        .map(Raised::to_text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The raised levels of a note's text, those that read as a whole; an
+/// entry that doesn't is left out.
+pub fn notes_from_text(text: &str) -> Vec<Raised> {
+    text.split("\n\n")
+        .filter(|entry| !entry.trim().is_empty())
+        .filter_map(Raised::from_text)
+        .collect()
 }
 
 fn levels_text(levels: &[f32]) -> String {
@@ -150,8 +172,13 @@ pub fn still_ours(now: &[f32], set: &[f32]) -> bool {
 pub struct LevelKeeper {
     level: Arc<dyn InputLevel>,
     note: Arc<dyn RaiseNote>,
-    /// What this run raised and hasn't put back yet.
+    /// What this run raised for the recording now and hasn't put back yet.
     raised: Option<Raised>,
+    /// Levels still DanyWhere's whose device was away or refused the
+    /// put-back, by this run or one before; noted beside `raised`.
+    waiting: Vec<Raised>,
+    /// Whether `waiting` holds the note a run before left.
+    loaded: bool,
 }
 
 impl LevelKeeper {
@@ -160,6 +187,8 @@ impl LevelKeeper {
             level: Arc::clone(&host.level),
             note: Arc::clone(&host.note),
             raised: None,
+            waiting: Vec::new(),
+            loaded: false,
         }
     }
 
@@ -172,9 +201,13 @@ impl LevelKeeper {
                 return;
             }
             self.put_back();
-        } else {
-            // A note a run before left: its device was away at the start.
-            self.recover();
+        }
+        // Levels left raised on devices that were away or refused: back
+        // first, where they can go now.
+        self.recover();
+        if self.waiting.iter().any(|waiting| waiting.device == device) {
+            info!("The input level of the microphone {device} is still due back from before; it isn't raised again");
+            return;
         }
         let Some(before) = self.level.read(device) else {
             info!("The microphone {device} has no input level that can be set; it is left alone");
@@ -183,59 +216,101 @@ impl LevelKeeper {
         let Some(wanted) = raised_levels(&before) else {
             return;
         };
-        let mut raised = Raised {
+        self.raised = Some(Raised {
             device: device.to_string(),
             before,
             set: wanted,
-        };
+        });
         // Noted before it is set, so a crash right after the set leaves
         // the note.
-        self.note.save(&raised);
+        self.save_note();
+        let Some(mut raised) = self.raised.take() else {
+            return;
+        };
         if !self.level.set(device, &raised.set) {
             warn!("The input level of the microphone {device} can't be set; it is left alone");
-            self.note.clear();
+            self.save_note();
             return;
         }
         // What the device made of it, rounded to its steps.
-        if let Some(now) = self.level.read(device) {
-            if now != raised.set && still_ours(&now, &raised.set) {
-                raised.set = now;
-                self.note.save(&raised);
-            }
-        }
+        let rounded = self
+            .level
+            .read(device)
+            .filter(|now| *now != raised.set && still_ours(now, &raised.set));
         info!(
             "Raised the input level of the microphone {device} from {:?} to {:?}",
-            raised.before, raised.set
+            raised.before,
+            rounded.as_ref().unwrap_or(&raised.set)
         );
-        self.raised = Some(raised);
+        if let Some(now) = rounded {
+            raised.set = now;
+            self.raised = Some(raised);
+            self.save_note();
+        } else {
+            self.raised = Some(raised);
+        }
     }
 
     /// The recording ended, however: puts back what [`raise`](Self::raise)
-    /// set, if the device still has it.
+    /// set, if the device still has it. A device that is away, or refuses,
+    /// keeps its entry in the note until it is back.
     pub fn put_back(&mut self) {
         if let Some(raised) = self.raised.take() {
-            self.give_back(&raised);
+            if !self.give_back(&raised) {
+                self.waiting.push(raised);
+            }
+            self.save_note();
         }
     }
 
-    /// At the start: puts back what a run that ended without its put-back
-    /// had raised, by its note, if the device still has it.
+    /// At the start, and before each raise: puts back what was left raised,
+    /// by a run that ended without its put-back or on a device that was
+    /// away, where the device is there and still has what was set.
     pub fn recover(&mut self) {
-        if let Some(raised) = self.note.load() {
-            info!("A microphone level raised by an earlier run is due back");
-            self.give_back(&raised);
+        if !self.loaded {
+            self.loaded = true;
+            let noted = self.note.load();
+            if !noted.is_empty() {
+                info!("A microphone level raised by an earlier run is due back");
+            }
+            for raised in noted {
+                if !self.waiting.contains(&raised) {
+                    self.waiting.push(raised);
+                }
+            }
+        }
+        if self.waiting.is_empty() {
+            return;
+        }
+        let waiting = std::mem::take(&mut self.waiting);
+        let count = waiting.len();
+        self.waiting = waiting
+            .into_iter()
+            .filter(|raised| !self.give_back(raised))
+            .collect();
+        if self.waiting.len() != count {
+            self.save_note();
         }
     }
 
-    /// Puts `raised` back where the device still has what was set, and
-    /// drops its note; a device that isn't there keeps the note for the
-    /// next start or raise.
-    fn give_back(&self, raised: &Raised) {
+    /// Writes what is still DanyWhere's into the note.
+    fn save_note(&self) {
+        let mut all = self.waiting.clone();
+        all.extend(self.raised.clone());
+        self.note.save(&all);
+    }
+
+    /// Puts `raised` back where the device still has what was set; whether
+    /// it is done with: back, or changed by somebody else. A device that
+    /// isn't there, or refuses the set, isn't done with.
+    fn give_back(&self, raised: &Raised) -> bool {
         let device = &raised.device;
         match self.level.read(device) {
             None => {
-                info!("The microphone {device} is away; its level goes back once it is there again");
-                return;
+                info!(
+                    "The microphone {device} is away; its level goes back once it is there again"
+                );
+                false
             }
             Some(now) if still_ours(&now, &raised.set) => {
                 if self.level.set(device, &raised.before) {
@@ -243,15 +318,19 @@ impl LevelKeeper {
                         "Put the input level of the microphone {device} back to {:?}",
                         raised.before
                     );
+                    true
                 } else {
-                    warn!("The input level of the microphone {device} couldn't be put back");
+                    warn!("The input level of the microphone {device} couldn't be put back; it is tried again later");
+                    false
                 }
             }
-            Some(now) => info!(
-                "The input level of the microphone {device} was changed to {now:?} meanwhile; it stays"
-            ),
+            Some(now) => {
+                info!(
+                    "The input level of the microphone {device} was changed to {now:?} meanwhile; it stays"
+                );
+                true
+            }
         }
-        self.note.clear();
     }
 }
 
@@ -277,33 +356,41 @@ impl InputLevelHost {
 /// once the level is back.
 pub struct NoteFile(pub PathBuf);
 
-impl RaiseNote for NoteFile {
-    fn load(&self) -> Option<Raised> {
-        let text = std::fs::read_to_string(&self.0).ok()?;
-        let raised = Raised::from_text(&text);
-        if raised.is_none() {
-            warn!("The note of a raised microphone level doesn't read; it is dropped");
-            self.clear();
+impl NoteFile {
+    fn remove(&self) {
+        match std::fs::remove_file(&self.0) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => warn!("Can't remove the note of a raised microphone level: {error}"),
         }
-        raised
+    }
+}
+
+impl RaiseNote for NoteFile {
+    fn load(&self) -> Vec<Raised> {
+        let Ok(text) = std::fs::read_to_string(&self.0) else {
+            return Vec::new();
+        };
+        let noted = notes_from_text(&text);
+        if noted.is_empty() && !text.trim().is_empty() {
+            warn!("The note of a raised microphone level doesn't read; it is dropped");
+            self.remove();
+        }
+        noted
     }
 
-    fn save(&self, raised: &Raised) {
+    fn save(&self, all: &[Raised]) {
+        if all.is_empty() {
+            self.remove();
+            return;
+        }
         let temporary = self.0.with_extension("partial");
-        let written = std::fs::write(&temporary, raised.to_text())
+        let written = std::fs::write(&temporary, notes_text(all))
             .and_then(|()| std::fs::rename(&temporary, &self.0));
         if let Err(error) = written {
             warn!(
                 "Can't note the raised microphone level ({error}); a crash would leave it raised"
             );
-        }
-    }
-
-    fn clear(&self) {
-        match std::fs::remove_file(&self.0) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => warn!("Can't remove the note of a raised microphone level: {error}"),
         }
     }
 }
