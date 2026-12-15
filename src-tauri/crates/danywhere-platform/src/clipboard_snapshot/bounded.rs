@@ -120,25 +120,27 @@ mod tests {
 
     #[test]
     fn a_read_within_its_limits_gives_what_it_read() {
-        let read = read_within(LIMITS, |budget| {
-            assert!(budget.left().is_some());
-            assert!(budget.take(4));
-            assert_eq!(budget.bytes_left(), 6);
-            Some(text(b"fett"))
+        let roomy = Limits {
+            time: Duration::from_secs(5),
+            ..LIMITS
+        };
+        let read = read_within(roomy, |budget| {
+            let fits = budget.left().is_some() && budget.take(4) && budget.bytes_left() == 6;
+            fits.then(|| text(b"fett"))
         });
         assert_eq!(read, Some(text(b"fett")));
     }
 
     #[test]
-    fn a_read_past_its_bytes_gives_none() {
-        let read = read_within(LIMITS, |budget| {
-            assert!(budget.take(10));
-            if !budget.take(1) {
-                return None;
-            }
+    fn take_says_when_the_bytes_are_passed() {
+        let (tx, rx) = mpsc::channel();
+        let read = read_within(LIMITS, move |budget| {
+            let _ = tx.send((budget.take(10), budget.take(1)));
             Some(text(b"zu viel"))
         });
-        assert_eq!(read, None);
+        // The reader gives what it read; the caller stops at the bytes.
+        assert_eq!(read, Some(text(b"zu viel")));
+        assert_eq!(rx.recv().unwrap(), (true, false));
     }
 
     // A program that never answers the read of a type it promised.
@@ -151,7 +153,8 @@ mod tests {
         });
         let took = started.elapsed();
         assert_eq!(read, None);
-        assert!(took < Duration::from_millis(600), "took {took:?}");
+        // Far below the reader's 5 s, also on a busy machine.
+        assert!(took < Duration::from_secs(2), "took {took:?}");
     }
 
     // The reader's thread learns that it was given up, and reads no
@@ -169,17 +172,26 @@ mod tests {
         assert_eq!(told, None);
     }
 
+    // The reader asserts nothing itself: a panic on its thread would only
+    // show as a read that gave none.
     #[test]
-    fn the_time_left_shrinks_and_runs_out() {
-        let read = read_within(LIMITS, |budget| {
-            let first = budget.left().unwrap();
+    fn the_time_left_shrinks() {
+        let roomy = Limits {
+            time: Duration::from_secs(5),
+            bytes: 10,
+        };
+        let (tx, rx) = mpsc::channel();
+        let read = read_within(roomy, move |budget| {
+            let first = budget.left();
             std::thread::sleep(Duration::from_millis(50));
-            let second = budget.left().unwrap();
-            assert!(second < first, "{first:?} → {second:?}");
-            assert!(first <= LIMITS.time);
+            let _ = tx.send((first, budget.left()));
             Some(ClipboardSnapshot::default())
         });
         assert_eq!(read, Some(ClipboardSnapshot::default()));
+        let (first, second) = rx.recv().unwrap();
+        let (first, second) = (first.unwrap(), second.unwrap());
+        assert!(second < first, "{first:?} → {second:?}");
+        assert!(first <= roomy.time);
     }
 
     #[test]

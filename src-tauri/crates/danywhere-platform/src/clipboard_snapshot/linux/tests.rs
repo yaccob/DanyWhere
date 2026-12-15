@@ -152,7 +152,9 @@ mod x11 {
         let snapshot = capture().unwrap_or_else(|| panic!("{label}: nothing saved"));
         let saved_in = started.elapsed();
 
+        let started = Instant::now();
         x11::serve(dictation_offers(DICTATION, true)).unwrap();
+        let written_in = started.elapsed();
         assert_eq!(
             xclip_out("UTF8_STRING").as_deref(),
             Some(DICTATION.as_bytes()),
@@ -168,7 +170,9 @@ mod x11 {
         write_back(&snapshot);
         let put_back_in = started.elapsed();
         let after = board();
-        println!("{label}: saved in {saved_in:?}, put back in {put_back_in:?}");
+        println!(
+            "{label}: saved in {saved_in:?}, dictation written in {written_in:?}, put back in {put_back_in:?}"
+        );
         assert_eq!(
             after.iter().map(|(t, _)| t).collect::<Vec<_>>(),
             before.iter().map(|(t, _)| t).collect::<Vec<_>>(),
@@ -510,7 +514,9 @@ mod wayland {
         let snapshot = capture().unwrap_or_else(|| panic!("{label}: nothing saved"));
         let saved_in = started.elapsed();
 
+        let started = Instant::now();
         wayland::serve(dictation_offers(DICTATION, true)).unwrap();
+        let written_in = started.elapsed();
         assert_eq!(
             wl_out("text/plain;charset=utf-8").as_deref(),
             Some(DICTATION.as_bytes()),
@@ -530,7 +536,9 @@ mod wayland {
         }
         let put_back_in = started.elapsed();
         let after = board();
-        println!("{label}: saved in {saved_in:?}, put back in {put_back_in:?}");
+        println!(
+            "{label}: saved in {saved_in:?}, dictation written in {written_in:?}, put back in {put_back_in:?}"
+        );
         assert_eq!(
             after.iter().map(|(t, _)| t).collect::<Vec<_>>(),
             before.iter().map(|(t, _)| t).collect::<Vec<_>>(),
