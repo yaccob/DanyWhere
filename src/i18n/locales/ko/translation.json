@@ -833,6 +833,10 @@
       },
       "deleteAsk": "{{name}}을(를) 삭제할까요? {{size}}가 확보됩니다.",
       "deleteAskActive": "{{name}}을(를) 삭제할까요? 다른 모델을 선택하기 전에는 DanyWhere가 전사할 수 없습니다.",
+      "deleteAskUsedBy": "{{name}}을(를) 삭제할까요? 다음의 음성 모델입니다: {{users}}. {{size}}가 확보됩니다.",
+      "deleteAskUsedByActive": "{{name}}을(를) 삭제할까요? 다음의 음성 모델입니다: {{users}}. 다른 모델을 선택하기 전에는 DanyWhere가 전사할 수 없습니다.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}}을(를) 삭제하지 못했습니다",
       "cancel": "취소",
       "deleteModel": "{{name}} 삭제",
       "cancelDownload": "{{name}} 다운로드 중지",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "음성 모델",
       "localModel": {
         "downloaded": "{{size}}, 이 컴퓨터의 후처리용",
         "partial": "일부 다운로드됨: {{total}} 중 {{done}}",

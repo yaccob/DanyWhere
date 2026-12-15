@@ -833,6 +833,10 @@
       },
       "deleteAsk": "要刪除 {{name}} 嗎？這會釋出 {{size}} 的空間。",
       "deleteAskActive": "要刪除 {{name}} 嗎？在您選擇其他模型之前，DanyWhere 無法進行轉錄。",
+      "deleteAskUsedBy": "要刪除 {{name}} 嗎？它是以下各項的語音模型：{{users}}。這會釋出 {{size}} 的空間。",
+      "deleteAskUsedByActive": "要刪除 {{name}} 嗎？它是以下各項的語音模型：{{users}}。在您選擇其他模型之前，DanyWhere 無法進行轉錄。",
+      "usedByProfile": "「{{name}}」",
+      "deleteFailed": "{{name}} 未刪除",
       "cancel": "取消",
       "deleteModel": "刪除 {{name}}",
       "cancelDownload": "停止下載 {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "語音模型",
       "localModel": {
         "downloaded": "{{size}}，用於這台電腦上的後處理",
         "partial": "已下載部分：{{done}}，共 {{total}}",

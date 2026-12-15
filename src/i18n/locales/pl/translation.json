@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Usunąć {{name}}? Zwolni to {{size}}.",
       "deleteAskActive": "Usunąć {{name}}? DanyWhere nie będzie mogło transkrybować, dopóki nie wybierzesz innego modelu.",
+      "deleteAskUsedBy": "Usunąć {{name}}? To model mowy w: {{users}}. Zwolni to {{size}}.",
+      "deleteAskUsedByActive": "Usunąć {{name}}? To model mowy w: {{users}}. DanyWhere nie będzie mogło transkrybować, dopóki nie wybierzesz innego modelu.",
+      "usedByProfile": "„{{name}}”",
+      "deleteFailed": "Nie usunięto {{name}}",
       "cancel": "Anuluj",
       "deleteModel": "Usuń {{name}}",
       "cancelDownload": "Zatrzymaj pobieranie {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modele mowy",
       "localModel": {
         "downloaded": "{{size}}, do postprocesu na tym komputerze",
         "partial": "Pobrano częściowo: {{done}} z {{total}}",

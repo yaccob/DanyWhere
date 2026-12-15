@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Voleu suprimir {{name}}? S'alliberen {{size}}.",
       "deleteAskActive": "Voleu suprimir {{name}}? El DanyWhere no podrà transcriure fins que en trieu un altre.",
+      "deleteAskUsedBy": "Voleu suprimir {{name}}? És el model de veu a: {{users}}. S'alliberen {{size}}.",
+      "deleteAskUsedByActive": "Voleu suprimir {{name}}? És el model de veu a: {{users}}. El DanyWhere no podrà transcriure fins que en trieu un altre.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "No s'ha suprimit {{name}}",
       "cancel": "Cancel·la",
       "deleteModel": "Suprimeix {{name}}",
       "cancelDownload": "Atura la baixada de {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Models de veu",
       "localModel": {
         "downloaded": "{{size}}, per al postprocessament en aquest ordinador",
         "partial": "Baixat en part: {{done}} de {{total}}",

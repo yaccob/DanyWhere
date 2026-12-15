@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Да се изтрие ли {{name}}? Освобождава {{size}}.",
       "deleteAskActive": "Да се изтрие ли {{name}}? DanyWhere не може да транскрибира, докато не изберете друг.",
+      "deleteAskUsedBy": "Да се изтрие ли {{name}}? Това е моделът за реч в: {{users}}. Освобождава {{size}}.",
+      "deleteAskUsedByActive": "Да се изтрие ли {{name}}? Това е моделът за реч в: {{users}}. DanyWhere не може да транскрибира, докато не изберете друг.",
+      "usedByProfile": "„{{name}}“",
+      "deleteFailed": "{{name}} не е изтрит",
       "cancel": "Отказ",
       "deleteModel": "Изтрий {{name}}",
       "cancelDownload": "Спри изтеглянето на {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Модели за реч",
       "localModel": {
         "downloaded": "{{size}}, за постобработка на този компютър",
         "partial": "Изтеглен частично: {{done}} от {{total}}",

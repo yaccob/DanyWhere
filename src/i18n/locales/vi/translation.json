@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Xóa {{name}}? Việc này giải phóng {{size}}.",
       "deleteAskActive": "Xóa {{name}}? DanyWhere không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
+      "deleteAskUsedBy": "Xóa {{name}}? Đây là mô hình giọng nói trong: {{users}}. Việc này giải phóng {{size}}.",
+      "deleteAskUsedByActive": "Xóa {{name}}? Đây là mô hình giọng nói trong: {{users}}. DanyWhere không thể chuyển đổi giọng nói cho đến khi bạn chọn mô hình khác.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "Chưa xóa được {{name}}",
       "cancel": "Hủy",
       "deleteModel": "Xóa {{name}}",
       "cancelDownload": "Dừng tải xuống {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Mô hình giọng nói",
       "localModel": {
         "downloaded": "{{size}}, cho xử lý sau trên máy tính này",
         "partial": "Đã tải một phần: {{done}} trên {{total}}",

@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Видалити {{name}}? Це звільнить {{size}}.",
       "deleteAskActive": "Видалити {{name}}? DanyWhere не зможе транскрибувати, доки ви не оберете іншу модель.",
+      "deleteAskUsedBy": "Видалити {{name}}? Це модель розпізнавання мовлення в: {{users}}. Це звільнить {{size}}.",
+      "deleteAskUsedByActive": "Видалити {{name}}? Це модель розпізнавання мовлення в: {{users}}. DanyWhere не зможе транскрибувати, доки ви не оберете іншу модель.",
+      "usedByProfile": "«{{name}}»",
+      "deleteFailed": "{{name}} не видалено",
       "cancel": "Скасувати",
       "deleteModel": "Видалити {{name}}",
       "cancelDownload": "Зупинити завантаження {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Моделі розпізнавання мовлення",
       "localModel": {
         "downloaded": "{{size}}, для постобробки на цьому комп’ютері",
         "partial": "Завантажено частково: {{done}} з {{total}}",

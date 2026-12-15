@@ -251,6 +251,14 @@ pub async fn delete_model(
     .map_err(|e| format!("Failed to delete model: {}", e))?
 }
 
+/// DanyWhere: who dictates with speech model `model_id` (the defaults and
+/// the profiles with it as their own), so that deleting it can name them.
+#[tauri::command]
+#[specta::specta]
+pub fn speech_model_users(app: AppHandle, model_id: String) -> model_removal::ModelUsers {
+    model_removal::speech_model_users(&get_settings(&app), &model_id)
+}
+
 /// DanyWhere: deletes the speech models `ids` the way the model list's
 /// delete does (`model_removal::delete_model`), one after the other; a model
 /// that can't be deleted is logged and the others still go. Blocks while a

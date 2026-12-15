@@ -833,6 +833,10 @@
       },
       "deleteAsk": "{{name}} हटाएं? इससे {{size}} जगह खाली होगी.",
       "deleteAskActive": "{{name}} हटाएं? दूसरा मॉडल चुनने तक DanyWhere ट्रांसक्राइब नहीं कर पाएगा.",
+      "deleteAskUsedBy": "{{name}} हटाएं? यह इनका स्पीच मॉडल है: {{users}}। इससे {{size}} जगह खाली होगी।",
+      "deleteAskUsedByActive": "{{name}} हटाएं? यह इनका स्पीच मॉडल है: {{users}}। दूसरा मॉडल चुनने तक DanyWhere ट्रांसक्राइब नहीं कर पाएगा।",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} हटाया नहीं गया",
       "cancel": "रद्द करें",
       "deleteModel": "{{name}} हटाएं",
       "cancelDownload": "{{name}} का डाउनलोड रोकें",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "स्पीच मॉडल",
       "localModel": {
         "downloaded": "{{size}}, इसी कंप्यूटर पर पोस्ट-प्रोसेसिंग के लिए",
         "partial": "आंशिक रूप से डाउनलोड: {{total}} में से {{done}}",

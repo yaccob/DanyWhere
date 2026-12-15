@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Smazat {{name}}? Uvolní se {{size}}.",
       "deleteAskActive": "Smazat {{name}}? DanyWhere nebude moci přepisovat, dokud nevyberete jiný model.",
+      "deleteAskUsedBy": "Smazat {{name}}? Je to model řeči v: {{users}}. Uvolní se {{size}}.",
+      "deleteAskUsedByActive": "Smazat {{name}}? Je to model řeči v: {{users}}. DanyWhere nebude moci přepisovat, dokud nevyberete jiný model.",
+      "usedByProfile": "„{{name}}“",
+      "deleteFailed": "{{name}} nebyl smazán",
       "cancel": "Zrušit",
       "deleteModel": "Smazat {{name}}",
       "cancelDownload": "Zastavit stahování {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Modely řeči",
       "localModel": {
         "downloaded": "{{size}}, pro následné zpracování na tomto počítači",
         "partial": "Částečně staženo: {{done}} z {{total}}",
