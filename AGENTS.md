@@ -219,6 +219,7 @@ The program `danywhere-server --config <file> [--listen <address:port>]`: it hol
 - `bindings.ts` - Auto-generated Tauri type bindings (via tauri-specta)
 - `overlay/` - Recording overlay window entry point and its UI
 - `lib/notices.ts` - Maps each notice code to its text
+- `lib/models/modelFacts.ts` - a speech model's description in the app's language, made of its facts (languages, accuracy grade A as the one rule for "very accurate", live preview, translation) out of the sentences `speechModels.facts` in the locale files; `lib/models/ownDescriptions.ts` holds the few own texts, and `getTranslatedModelDescription` in `lib/utils/modelTranslation.ts` gives the same text to the model table, the dropdown and onboarding; the catalog's English never shows
 - `stores/noticeStore.ts` - The one place notices are handled: what's active and what's on screen
 - `components/notices/NoticePanel.tsx` - The one place notices are drawn, as a toast or the full list
 - `lib/types/events.ts` - Types of the events the backend sends

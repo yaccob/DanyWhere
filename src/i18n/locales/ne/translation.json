@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28 भाषामा लाइभ प्रिभ्यू। शुद्धता भाषाअनुसार धेरै फरक पर्छ।"
+    },
+    "facts": {
+      "onlyLanguage": "केवल {{language}}।",
+      "namedLanguages": "भाषाहरू: {{languages}}।",
+      "languageCount_zero": "{{n}} भाषा।",
+      "languageCount_one": "{{n}} भाषा।",
+      "languageCount_two": "{{n}} भाषा।",
+      "languageCount_few": "{{n}} भाषा।",
+      "languageCount_many": "{{n}} भाषा।",
+      "languageCount_other": "{{n}} भाषा।",
+      "veryAccurate": "धेरै शुद्ध।",
+      "veryAccurateIn": "धेरै शुद्ध: {{languages}}।",
+      "veryAccurateInCount_zero": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_one": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_two": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_few": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_many": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "veryAccurateInCount_other": "तीमध्ये {{n}} मा धेरै शुद्ध।",
+      "livePreview": "लाइभ प्रिभ्यू।",
+      "translates": "अंग्रेजीमा अनुवाद गर्छ।",
+      "speechModel": "डिक्टेसनका लागि स्पिच मोडेल।"
     }
   },
   "languagePicker": {

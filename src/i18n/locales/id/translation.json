@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Pratinjau langsung dalam 28 bahasa. Akurasinya sangat bervariasi menurut bahasa."
+    },
+    "facts": {
+      "onlyLanguage": "Hanya bahasa {{language}}.",
+      "namedLanguages": "Bahasa: {{languages}}.",
+      "languageCount_zero": "{{n}} bahasa.",
+      "languageCount_one": "{{n}} bahasa.",
+      "languageCount_two": "{{n}} bahasa.",
+      "languageCount_few": "{{n}} bahasa.",
+      "languageCount_many": "{{n}} bahasa.",
+      "languageCount_other": "{{n}} bahasa.",
+      "veryAccurate": "Sangat akurat.",
+      "veryAccurateIn": "Sangat akurat dalam bahasa {{languages}}.",
+      "veryAccurateInCount_zero": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_one": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_two": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_few": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_many": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_other": "Sangat akurat dalam {{n}} di antaranya.",
+      "livePreview": "Pratinjau langsung.",
+      "translates": "Menerjemahkan ke bahasa Inggris.",
+      "speechModel": "Model ucapan untuk dikte."
     }
   },
   "languagePicker": {

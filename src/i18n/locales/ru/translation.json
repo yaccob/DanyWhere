@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Предпросмотр на 28 языках. Точность сильно зависит от языка."
+    },
+    "facts": {
+      "onlyLanguage": "Только {{language}}.",
+      "namedLanguages": "Языки: {{languages}}.",
+      "languageCount_zero": "{{n}} языков.",
+      "languageCount_one": "{{n}} язык.",
+      "languageCount_two": "{{n}} языка.",
+      "languageCount_few": "{{n}} языка.",
+      "languageCount_many": "{{n}} языков.",
+      "languageCount_other": "{{n}} языка.",
+      "veryAccurate": "Очень точная.",
+      "veryAccurateIn": "Очень точная: {{languages}}.",
+      "veryAccurateInCount_zero": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_one": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_two": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_few": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_many": "Очень точная в {{n}} из них.",
+      "veryAccurateInCount_other": "Очень точная в {{n}} из них.",
+      "livePreview": "Предпросмотр.",
+      "translates": "Переводит на английский.",
+      "speechModel": "Модель распознавания речи для диктовки."
     }
   },
   "languagePicker": {

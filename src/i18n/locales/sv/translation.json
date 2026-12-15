@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Liveförhandsvisning på 28 språk. Noggrannheten varierar mycket mellan språken."
+    },
+    "facts": {
+      "onlyLanguage": "Endast {{language}}.",
+      "namedLanguages": "Språk: {{languages}}.",
+      "languageCount_zero": "{{n}} språk.",
+      "languageCount_one": "{{n}} språk.",
+      "languageCount_two": "{{n}} språk.",
+      "languageCount_few": "{{n}} språk.",
+      "languageCount_many": "{{n}} språk.",
+      "languageCount_other": "{{n}} språk.",
+      "veryAccurate": "Mycket noggrann.",
+      "veryAccurateIn": "Mycket noggrann på {{languages}}.",
+      "veryAccurateInCount_zero": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_one": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_two": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_few": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_many": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_other": "Mycket noggrann på {{n}} av dem.",
+      "livePreview": "Liveförhandsvisning.",
+      "translates": "Översätter till engelska.",
+      "speechModel": "Talmodell för diktering."
     }
   },
   "languagePicker": {

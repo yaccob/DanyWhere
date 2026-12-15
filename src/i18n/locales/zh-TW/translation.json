@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "支援 28 種語言的即時預覽。準確度因語言而異，差別很大。"
+    },
+    "facts": {
+      "onlyLanguage": "僅支援{{language}}。",
+      "namedLanguages": "支援{{languages}}。",
+      "languageCount_zero": "支援 {{n}} 種語言。",
+      "languageCount_one": "支援 {{n}} 種語言。",
+      "languageCount_two": "支援 {{n}} 種語言。",
+      "languageCount_few": "支援 {{n}} 種語言。",
+      "languageCount_many": "支援 {{n}} 種語言。",
+      "languageCount_other": "支援 {{n}} 種語言。",
+      "veryAccurate": "準確度很高。",
+      "veryAccurateIn": "{{languages}}準確度很高。",
+      "veryAccurateInCount_zero": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_one": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_two": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_few": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_many": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_other": "其中 {{n}} 種準確度很高。",
+      "livePreview": "即時預覽。",
+      "translates": "可翻譯成英文。",
+      "speechModel": "用於聽寫的語音模型。"
     }
   },
   "languagePicker": {

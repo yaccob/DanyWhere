@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "תצוגה חיה ב־28 שפות. הדיוק משתנה מאוד משפה לשפה."
+    },
+    "facts": {
+      "onlyLanguage": "{{language}} בלבד.",
+      "namedLanguages": "שפות: {{languages}}.",
+      "languageCount_zero": "{{n}} שפות.",
+      "languageCount_one": "{{n}} שפה.",
+      "languageCount_two": "{{n}} שפות.",
+      "languageCount_few": "{{n}} שפות.",
+      "languageCount_many": "{{n}} שפות.",
+      "languageCount_other": "{{n}} שפות.",
+      "veryAccurate": "מדויק מאוד.",
+      "veryAccurateIn": "מדויק מאוד: {{languages}}.",
+      "veryAccurateInCount_zero": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_one": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_two": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_few": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_many": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_other": "מדויק מאוד ב־{{n}} מהן.",
+      "livePreview": "תצוגה חיה.",
+      "translates": "מתרגם לאנגלית.",
+      "speechModel": "מודל דיבור להכתבה."
     }
   },
   "languagePicker": {

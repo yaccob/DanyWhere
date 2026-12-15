@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Перегляд наживо 28 мовами. Точність дуже залежить від мови."
+    },
+    "facts": {
+      "onlyLanguage": "Лише {{language}}.",
+      "namedLanguages": "Мови: {{languages}}.",
+      "languageCount_zero": "{{n}} мов.",
+      "languageCount_one": "{{n}} мова.",
+      "languageCount_two": "{{n}} мови.",
+      "languageCount_few": "{{n}} мови.",
+      "languageCount_many": "{{n}} мов.",
+      "languageCount_other": "{{n}} мови.",
+      "veryAccurate": "Дуже точна.",
+      "veryAccurateIn": "Дуже точна: {{languages}}.",
+      "veryAccurateInCount_zero": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_one": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_two": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_few": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_many": "Дуже точна в {{n}} з них.",
+      "veryAccurateInCount_other": "Дуже точна в {{n}} з них.",
+      "livePreview": "Перегляд наживо.",
+      "translates": "Перекладає англійською.",
+      "speechModel": "Модель розпізнавання мовлення для диктування."
     }
   },
   "languagePicker": {

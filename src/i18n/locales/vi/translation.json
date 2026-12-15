@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Xem trước trực tiếp bằng 28 ngôn ngữ. Độ chính xác thay đổi nhiều tùy theo ngôn ngữ."
+    },
+    "facts": {
+      "onlyLanguage": "Chỉ {{language}}.",
+      "namedLanguages": "Ngôn ngữ: {{languages}}.",
+      "languageCount_zero": "{{n}} ngôn ngữ.",
+      "languageCount_one": "{{n}} ngôn ngữ.",
+      "languageCount_two": "{{n}} ngôn ngữ.",
+      "languageCount_few": "{{n}} ngôn ngữ.",
+      "languageCount_many": "{{n}} ngôn ngữ.",
+      "languageCount_other": "{{n}} ngôn ngữ.",
+      "veryAccurate": "Rất chính xác.",
+      "veryAccurateIn": "Rất chính xác với {{languages}}.",
+      "veryAccurateInCount_zero": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_one": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_two": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_few": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_many": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_other": "Rất chính xác với {{n}} trong số đó.",
+      "livePreview": "Xem trước trực tiếp.",
+      "translates": "Dịch sang tiếng Anh.",
+      "speechModel": "Mô hình giọng nói để đọc chính tả."
     }
   },
   "languagePicker": {

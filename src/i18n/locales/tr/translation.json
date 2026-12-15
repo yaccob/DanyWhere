@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28 dilde canlı önizleme. Doğruluk dile göre büyük ölçüde değişir."
+    },
+    "facts": {
+      "onlyLanguage": "Yalnızca {{language}}.",
+      "namedLanguages": "Diller: {{languages}}.",
+      "languageCount_zero": "{{n}} dil.",
+      "languageCount_one": "{{n}} dil.",
+      "languageCount_two": "{{n}} dil.",
+      "languageCount_few": "{{n}} dil.",
+      "languageCount_many": "{{n}} dil.",
+      "languageCount_other": "{{n}} dil.",
+      "veryAccurate": "Doğruluğu çok yüksek.",
+      "veryAccurateIn": "Doğruluğu çok yüksek: {{languages}}.",
+      "veryAccurateInCount_zero": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_one": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_two": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_few": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_many": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_other": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "livePreview": "Canlı önizleme.",
+      "translates": "İngilizceye çevirir.",
+      "speechModel": "Dikte için konuşma modeli."
     }
   },
   "languagePicker": {

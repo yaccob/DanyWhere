@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Vista prèvia en directe en 28 llengües. La precisió varia molt segons la llengua."
+    },
+    "facts": {
+      "onlyLanguage": "Només {{language}}.",
+      "namedLanguages": "Llengües: {{languages}}.",
+      "languageCount_zero": "{{n}} llengües.",
+      "languageCount_one": "{{n}} llengua.",
+      "languageCount_two": "{{n}} llengües.",
+      "languageCount_few": "{{n}} llengües.",
+      "languageCount_many": "{{n}} de llengües.",
+      "languageCount_other": "{{n}} llengües.",
+      "veryAccurate": "Molt precís.",
+      "veryAccurateIn": "Molt precís en {{languages}}.",
+      "veryAccurateInCount_zero": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_one": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_two": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_few": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_many": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_other": "Molt precís en {{n}} d'elles.",
+      "livePreview": "Vista prèvia en directe.",
+      "translates": "Tradueix a l'anglès.",
+      "speechModel": "Model de veu per dictar."
     }
   },
   "languagePicker": {

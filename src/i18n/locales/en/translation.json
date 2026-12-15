@@ -426,6 +426,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Live preview in 28 languages. Accuracy varies widely by language."
+    },
+    "facts": {
+      "onlyLanguage": "{{language}} only.",
+      "namedLanguages": "{{languages}}.",
+      "languageCount_zero": "{{n}} languages.",
+      "languageCount_one": "{{n}} language.",
+      "languageCount_two": "{{n}} languages.",
+      "languageCount_few": "{{n}} languages.",
+      "languageCount_many": "{{n}} languages.",
+      "languageCount_other": "{{n}} languages.",
+      "veryAccurate": "Very accurate.",
+      "veryAccurateIn": "Very accurate in {{languages}}.",
+      "veryAccurateInCount_zero": "Very accurate in {{n}} of them.",
+      "veryAccurateInCount_one": "Very accurate in {{n}} of them.",
+      "veryAccurateInCount_two": "Very accurate in {{n}} of them.",
+      "veryAccurateInCount_few": "Very accurate in {{n}} of them.",
+      "veryAccurateInCount_many": "Very accurate in {{n}} of them.",
+      "veryAccurateInCount_other": "Very accurate in {{n}} of them.",
+      "livePreview": "Live preview.",
+      "translates": "Translates into English.",
+      "speechModel": "Speech model for dictation."
     }
   },
   "languagePicker": {
