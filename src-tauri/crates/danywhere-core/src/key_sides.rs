@@ -541,6 +541,37 @@ mod tests {
         assert!(!same_press("option", "option+space"));
     }
 
+    /// The cases the window's copy of both rules is checked against too
+    /// (`src/lib/keyPress.test.ts`).
+    #[test]
+    fn every_shared_case_is_the_same_press_as_the_window_expects() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("key_sides_cases.json")).expect("the table");
+        let cases = table["cases"].as_array().expect("its cases");
+        assert!(cases.len() > 50, "too few cases: {}", cases.len());
+        for case in cases {
+            let text = |field: &str| case[field].as_str().expect(field).to_string();
+            let flag = |field: &str| case[field].as_bool().expect(field);
+            let (a, b) = (text("a"), text("b"));
+            assert_eq!(same_press(&a, &b), flag("same_press"), "same_press: {case}");
+            assert_eq!(
+                same_press(&b, &a),
+                flag("same_press"),
+                "same_press, b first: {case}"
+            );
+            assert_eq!(
+                identical_press(&a, &b),
+                flag("identical_press"),
+                "identical_press: {case}"
+            );
+            assert_eq!(
+                identical_press(&b, &a),
+                flag("identical_press"),
+                "identical_press, b first: {case}"
+            );
+        }
+    }
+
     // ---- The stored settings -----------------------------------------------
 
     fn binding(id: &str, keys: &str) -> ShortcutBinding {
