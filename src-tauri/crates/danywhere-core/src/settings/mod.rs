@@ -276,11 +276,10 @@ pub struct AppSettings {
     pub recognition_through_sharplight: bool,
     /// DanyWhere: the helper on Sharplight recognizes a recording's speech
     /// with Whisper too (`recognition::WHISPER_MODELS`), its word lists
-    /// included. A switch of its own, off as it comes on every computer
-    /// (`recognition::on_from_the_factory`): tried on Macs with Apple
-    /// silicon, Whisper Large v3 Turbo left out part of a long dictation
-    /// through Sharplight, and it was measured to be slower on an M1 Pro. A
-    /// store without it gets that value too.
+    /// included. A switch of its own, on as it comes where Sharplight's
+    /// recognition has run (`recognition::on_from_the_factory`) and off
+    /// elsewhere; a store without it gets that value, and one from before it
+    /// came on is switched once (`whisper_on_applied`).
     #[serde(default)]
     pub whisper_through_sharplight: bool,
     /// DanyWhere: whether stage C's one-time switch of
@@ -291,6 +290,16 @@ pub struct AppSettings {
     /// made, since its factory value is already Sharplight's.
     #[serde(default)]
     pub recognition_stage_c_applied: bool,
+    /// DanyWhere: whether the one-time switch of
+    /// `whisper_through_sharplight` has been made. Until the setting came on
+    /// as it comes, every store held the old factory value, off, which is no
+    /// choice: a store without this mark has it switched on once where
+    /// Sharplight's recognition has run (`recognition::on_from_the_factory`),
+    /// but not where `recognition_through_sharplight` is off, a choice
+    /// against Sharplight. Whoever switches it off afterwards keeps it off. A
+    /// new installation has it made.
+    #[serde(default)]
+    pub whisper_on_applied: bool,
     /// DanyWhere: the worker `danywhere-speech-worker` on Sharplight's C API
     /// holds the speech models instead of the helper `danywhere-live-host`
     /// where this build has one (`speech_program`), from the app's next

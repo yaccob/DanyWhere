@@ -310,7 +310,8 @@ pub(super) fn apply_settings_migrations_with(
     // (`recognition::on_from_the_factory`). No release knew either of them
     // before that rule, so a store without one never chose: it gets this
     // computer's factory value, each setting by itself. A stored value is a
-    // choice and stays, off as well as on.
+    // choice and stays, off as well as on, but for the two switches below,
+    // each made once where "off" was the old factory value.
     {
         use crate::recognition::{on_from_the_factory, Switch};
         if settings_value
@@ -338,6 +339,24 @@ pub(super) fn apply_settings_migrations_with(
             settings.recognition_through_sharplight = true;
         }
         settings.recognition_stage_c_applied = true;
+        updated = true;
+    }
+
+    // DanyWhere: the same for Whisper's setting, which was off as it came on
+    // every computer until the helper kept Whisper's whole text. So "off" in
+    // a store without this mark is the old factory value on Apple silicon
+    // too, and is switched on once where the setting now comes on. Not for
+    // whoever switched Sharplight's recognition off: that is a choice against
+    // Sharplight. This has to follow stage C's switch above, after which
+    // "off" there is a choice on every computer.
+    if settings_value.get("whisper_on_applied").is_none() {
+        use crate::recognition::{on_from_the_factory, Switch};
+        if settings.recognition_through_sharplight
+            && on_from_the_factory(Switch::Whisper, facts.computer())
+        {
+            settings.whisper_through_sharplight = true;
+        }
+        settings.whisper_on_applied = true;
         updated = true;
     }
 

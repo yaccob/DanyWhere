@@ -18,11 +18,10 @@ const whisperReason = (state: RecognitionState) => state.whisper_unavailable;
  * "Transcribe with Sharplight". With it Sharplight turns a recording into
  * text for the two Whisper models of the app's list too, with the word lists
  * as the model's prompt (`danywhere_core::recognition::WHISPER_MODELS`). A
- * switch of its own: measured on an M1 Pro, Sharplight takes a little longer
- * with Whisper than transcribe.cpp, which someone may want to take back
- * without giving up the other models. On Windows and Linux nobody has tried
- * it yet; there it is off as DanyWhere comes, and the row says so to who
- * switches it on. */
+ * switch of its own: on an M1 Pro, Sharplight takes a little longer with
+ * Whisper than transcribe.cpp, which someone may want to take back without
+ * giving up the other models. On as DanyWhere comes where Sharplight's
+ * recognition has run (`danywhere_core::recognition::on_from_the_factory`). */
 export const WhisperThroughSharplight: React.FC<WhisperThroughSharplightProps> =
   React.memo((props) => (
     <SharplightSwitch
