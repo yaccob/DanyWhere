@@ -1978,7 +1978,13 @@
         "title": "Hậu xử lý bằng",
         "active": "đang bật",
         "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói",
-        "withInstruction": "Kèm hướng dẫn…"
+        "withInstruction": "Kèm hướng dẫn…",
+        "withAppProfile": "Với hồ sơ “{{profile}}” (cho {{app}})",
+        "withAppProfileHint": "Hậu xử lý phiên bản này như một bản đọc chính tả vào {{app}} sẽ được hậu xử lý hôm nay. Kết quả được thêm thành phiên bản mới.",
+        "appProfileOff": "Hồ sơ này không bao giờ hậu xử lý.",
+        "appProfileNoProvider": "Hồ sơ này không có nhà cung cấp để hậu xử lý.",
+        "appProfileNoModel": "Hồ sơ này không có mô hình để hậu xử lý.",
+        "appProfileNoPrompt": "Hồ sơ này không có lời nhắc nào đang bật."
       },
       "instructionField": {
         "label": "Hướng dẫn của bạn cho lần hậu xử lý này",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Quản lý mức sử dụng",
         "changeSetup": "Đổi thiết lập",
         "signInAgain": "Đăng nhập lại"
-      }
+      },
+      "profileGone": "Hồ sơ của ứng dụng của mục này đã bị xóa trong lúc đó; không có gì được gửi.",
+      "inProfile": "Hồ sơ: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Đã sao chép – cần khởi động lại",
     "appMissedShortcut": "{{app}} đã mở sẵn khi DanyWhere thiết lập phím tắt đọc chính tả, nên chỉ nhận ra phím tắt sau khi khởi động lại. Văn bản đang ở trong bảng nhớ tạm.",

@@ -1978,7 +1978,13 @@
         "title": "后处理使用",
         "active": "启用",
         "withoutSpokenInstruction": "不含语音指令",
-        "withInstruction": "附带指令…"
+        "withInstruction": "附带指令…",
+        "withAppProfile": "使用配置文件“{{profile}}”（用于 {{app}}）",
+        "withAppProfileHint": "按今天在 {{app}} 中听写会得到的后处理方式处理此版本。结果作为新版本添加。",
+        "appProfileOff": "此配置文件从不进行后处理。",
+        "appProfileNoProvider": "此配置文件没有用于后处理的提供商。",
+        "appProfileNoModel": "此配置文件没有用于后处理的模型。",
+        "appProfileNoPrompt": "此配置文件没有启用的提示词。"
       },
       "instructionField": {
         "label": "本次后处理的指令",
@@ -2463,7 +2469,9 @@
         "manageUsage": "管理用量",
         "changeSetup": "更改设置",
         "signInAgain": "重新登录"
-      }
+      },
+      "profileGone": "此条目所属应用的配置文件已在此期间被删除；未发送任何内容。",
+      "inProfile": "配置文件：“{{profile}}”。"
     },
     "appMissedShortcutTitle": "已复制 – 请重启该应用",
     "appMissedShortcut": "DanyWhere 设置听写快捷键时 {{app}} 已经打开，因此要重启后才能识别该快捷键。文本已在剪贴板中。",

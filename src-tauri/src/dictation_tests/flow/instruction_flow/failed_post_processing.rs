@@ -52,7 +52,7 @@ fn reasons() -> Vec<FailureReason> {
 }
 
 /// Whether `reason` is one [`reasons`] lists: every reason but the two of
-/// `got_nothing_back`.
+/// `got_nothing_back`, and the one only History's wand meets.
 fn tested(reason: &FailureReason) -> bool {
     match reason {
         FailureReason::NotSetUp
@@ -82,6 +82,8 @@ fn tested(reason: &FailureReason) -> bool {
         | FailureReason::Other(_)
         | FailureReason::Unknown => true,
         FailureReason::EmptyReply | FailureReason::ImplausibleReply => false,
+        // History's wand alone: a dictation never fails so.
+        FailureReason::ProfileGone => false,
     }
 }
 

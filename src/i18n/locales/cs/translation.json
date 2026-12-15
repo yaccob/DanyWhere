@@ -1978,7 +1978,13 @@
         "title": "Následně zpracovat pomocí",
         "active": "aktivní",
         "withoutSpokenInstruction": "Bez mluveného pokynu",
-        "withInstruction": "S pokynem…"
+        "withInstruction": "S pokynem…",
+        "withAppProfile": "S profilem „{{profile}}“ (pro {{app}})",
+        "withAppProfileHint": "Následně zpracuje tuto verzi tak, jak by se dnes následně zpracovalo diktování do {{app}}. Výsledek se přidá jako nová verze.",
+        "appProfileOff": "Tento profil nikdy následně nezpracovává.",
+        "appProfileNoProvider": "Tento profil nemá poskytovatele pro následné zpracování.",
+        "appProfileNoModel": "Tento profil nemá model pro následné zpracování.",
+        "appProfileNoPrompt": "Tento profil nemá žádný aktivní prompt."
       },
       "instructionField": {
         "label": "Váš pokyn pro toto následné zpracování",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Spravovat využití",
         "changeSetup": "Změnit nastavení",
         "signInAgain": "Přihlásit se znovu"
-      }
+      },
+      "profileGone": "Profil aplikace tohoto záznamu byl mezitím smazán; nic nebylo odesláno.",
+      "inProfile": "Profil: „{{profile}}“."
     },
     "appMissedShortcutTitle": "Zkopírováno – nutný restart",
     "appMissedShortcut": "{{app}} už byla otevřená, když DanyWhere nastavil zkratku diktování, takže ji rozpozná až po restartu. Text je ve schránce.",

@@ -1978,7 +1978,13 @@
         "title": "後処理に使う",
         "active": "有効",
         "withoutSpokenInstruction": "音声指示なし",
-        "withInstruction": "指示付きで…"
+        "withInstruction": "指示付きで…",
+        "withAppProfile": "プロファイル「{{profile}}」で（{{app}} 用）",
+        "withAppProfileHint": "このバージョンを、今日 {{app}} への音声入力が後処理されるのと同じように後処理します。結果は新しいバージョンとして追加されます。",
+        "appProfileOff": "このプロファイルは後処理しません。",
+        "appProfileNoProvider": "このプロファイルには後処理のプロバイダーがありません。",
+        "appProfileNoModel": "このプロファイルには後処理のモデルがありません。",
+        "appProfileNoPrompt": "このプロファイルには有効なプロンプトがありません。"
       },
       "instructionField": {
         "label": "この後処理への指示",
@@ -2463,7 +2469,9 @@
         "manageUsage": "利用状況を管理",
         "changeSetup": "設定を変更",
         "signInAgain": "もう一度ログイン"
-      }
+      },
+      "profileGone": "この項目のアプリのプロファイルはその間に削除されました。何も送信されていません。",
+      "inProfile": "プロファイル:「{{profile}}」。"
     },
     "appMissedShortcutTitle": "コピー済み – アプリを再起動",
     "appMissedShortcut": "DanyWhere が音声入力のショートカットを設定したとき {{app}} はすでに開いていたため、再起動するまでショートカットを認識しません。テキストはクリップボードにあります。",

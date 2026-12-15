@@ -1978,7 +1978,13 @@
         "title": "후처리에 사용",
         "active": "활성",
         "withoutSpokenInstruction": "음성 지시 없이",
-        "withInstruction": "지시와 함께…"
+        "withInstruction": "지시와 함께…",
+        "withAppProfile": "‘{{profile}}’ 프로필로 ({{app}}용)",
+        "withAppProfileHint": "오늘 {{app}}에 받아쓰기한 내용이 후처리되는 방식으로 이 버전을 후처리합니다. 결과는 새 버전으로 추가됩니다.",
+        "appProfileOff": "이 프로필은 후처리하지 않습니다.",
+        "appProfileNoProvider": "이 프로필에는 후처리용 제공자가 없습니다.",
+        "appProfileNoModel": "이 프로필에는 후처리용 모델이 없습니다.",
+        "appProfileNoPrompt": "이 프로필에는 활성 프롬프트가 없습니다."
       },
       "instructionField": {
         "label": "이번 후처리에 쓸 지시",
@@ -2463,7 +2469,9 @@
         "manageUsage": "사용량 관리",
         "changeSetup": "설정 변경",
         "signInAgain": "다시 로그인"
-      }
+      },
+      "profileGone": "그사이 이 항목 앱의 프로필이 삭제되었습니다. 아무것도 보내지 않았습니다.",
+      "inProfile": "프로필: ‘{{profile}}’."
     },
     "appMissedShortcutTitle": "복사됨 – 앱을 다시 시작하세요",
     "appMissedShortcut": "DanyWhere가 받아쓰기 단축키를 설정할 때 {{app}}이(가) 이미 열려 있어서, 다시 시작한 후에야 단축키를 인식합니다. 텍스트는 클립보드에 있습니다.",

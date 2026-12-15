@@ -172,6 +172,26 @@ pub fn reprocess_history_entry(
     );
 }
 
+/// DanyWhere: queues the entry to be post-processed again, version
+/// `version` (`None`: the top), as a dictation into its application would be
+/// today: with the profile that application has, which History's menu named
+/// `profile_id` (`entry_app_profile`). The result goes on top; nothing is
+/// sent when that profile is gone by then. Its progress and outcome arrive
+/// as `TranscriptionJob` events.
+#[tauri::command]
+#[specta::specta]
+pub fn post_process_history_entry_in_app_profile(
+    app: AppHandle,
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+    version: Option<u32>,
+    profile_id: String,
+) {
+    // DanyWhere: a Sharplight server is asked first where its offer is old.
+    crate::chosen_server::about_to_use(&app);
+    jobs.post_process_in_app_profile(id, version, profile_id);
+}
+
 /// Stops the entry's background transcription: a queued one is dropped, a
 /// running one stops after the chunk it is on. The entry keeps the text it
 /// had before.

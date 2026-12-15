@@ -1978,7 +1978,13 @@
         "title": "Pós-processar com",
         "active": "ativo",
         "withoutSpokenInstruction": "Sem a instrução falada",
-        "withInstruction": "Com uma instrução…"
+        "withInstruction": "Com uma instrução…",
+        "withAppProfile": "Com o perfil “{{profile}}” (para {{app}})",
+        "withAppProfileHint": "Pós-processa esta versão como um ditado em {{app}} seria pós-processado hoje. O resultado é adicionado como nova versão.",
+        "appProfileOff": "Este perfil nunca pós-processa.",
+        "appProfileNoProvider": "Este perfil não tem fornecedor para o pós-processamento.",
+        "appProfileNoModel": "Este perfil não tem modelo para o pós-processamento.",
+        "appProfileNoPrompt": "Este perfil não tem nenhum prompt ativo."
       },
       "instructionField": {
         "label": "Sua instrução para este pós-processamento",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Gerenciar uso",
         "changeSetup": "Alterar configuração",
         "signInAgain": "Entrar de novo"
-      }
+      },
+      "profileGone": "Entretanto, o perfil da aplicação da entrada foi eliminado; nada foi enviado.",
+      "inProfile": "Perfil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Copiado – reinicie o app",
     "appMissedShortcut": "{{app}} já estava aberto quando o DanyWhere configurou o atalho de ditado, por isso só o reconhece depois de reiniciado. O texto está na área de transferência.",

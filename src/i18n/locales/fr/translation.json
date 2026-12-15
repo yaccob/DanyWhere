@@ -1978,7 +1978,13 @@
         "title": "Post-traiter avec",
         "active": "active",
         "withoutSpokenInstruction": "Sans l'instruction orale",
-        "withInstruction": "Avec une instruction…"
+        "withInstruction": "Avec une instruction…",
+        "withAppProfile": "Avec le profil « {{profile}} » (pour {{app}})",
+        "withAppProfileHint": "Post-traite cette version comme une dictée dans {{app}} serait post-traitée aujourd'hui. Le résultat est ajouté comme nouvelle version.",
+        "appProfileOff": "Ce profil ne post-traite jamais.",
+        "appProfileNoProvider": "Ce profil n'a pas de fournisseur pour le post-traitement.",
+        "appProfileNoModel": "Ce profil n'a pas de modèle pour le post-traitement.",
+        "appProfileNoPrompt": "Ce profil n'a aucun prompt actif."
       },
       "instructionField": {
         "label": "Votre instruction pour ce post-traitement",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Gérer l'utilisation",
         "changeSetup": "Modifier la configuration",
         "signInAgain": "Se reconnecter"
-      }
+      },
+      "profileGone": "Le profil de l'application de l'entrée a été supprimé entre-temps ; rien n'a été envoyé.",
+      "inProfile": "Profil : « {{profile}} »."
     },
     "appMissedShortcutTitle": "Copié – redémarrez l'app",
     "appMissedShortcut": "{{app}} était déjà ouverte quand DanyWhere a configuré le raccourci de dictée ; elle ne le reconnaîtra qu'après un redémarrage. Le texte est dans le presse-papiers.",

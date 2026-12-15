@@ -1978,7 +1978,13 @@
         "title": "Utófeldolgozás ezzel:",
         "active": "aktív",
         "withoutSpokenInstruction": "A szóbeli utasítás nélkül",
-        "withInstruction": "Utasítással…"
+        "withInstruction": "Utasítással…",
+        "withAppProfile": "A(z) „{{profile}}” profillal ({{app}} alkalmazáshoz)",
+        "withAppProfileHint": "Úgy utófeldolgozza ezt a verziót, ahogy ma egy diktálás utófeldolgozása történne a(z) {{app}} alkalmazásban. Az eredmény új verzióként kerül hozzá.",
+        "appProfileOff": "Ez a profil soha nem végez utófeldolgozást.",
+        "appProfileNoProvider": "Ennek a profilnak nincs szolgáltatója az utófeldolgozáshoz.",
+        "appProfileNoModel": "Ennek a profilnak nincs modellje az utófeldolgozáshoz.",
+        "appProfileNoPrompt": "Ennek a profilnak nincs aktív promptja."
       },
       "instructionField": {
         "label": "Az Ön utasítása ehhez az utófeldolgozáshoz",
@@ -2463,7 +2469,9 @@
         "manageUsage": "Használat kezelése",
         "changeSetup": "Beállítás módosítása",
         "signInAgain": "Bejelentkezés"
-      }
+      },
+      "profileGone": "A bejegyzés alkalmazásának profilját időközben törölték; semmi sem lett elküldve.",
+      "inProfile": "Profil: „{{profile}}”."
     },
     "appMissedShortcutTitle": "Másolva – indítsa újra az appot",
     "appMissedShortcut": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beállította a diktálás billentyűparancsát, ezért csak újraindítás után ismeri. A szövege a vágólapon van.",
