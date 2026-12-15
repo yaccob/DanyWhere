@@ -37,7 +37,7 @@ import { useOnboardingStore } from "../onboardingStore";
 import { useDownloadWords } from "../DownloadStatus";
 import { languageName } from "@/lib/constants/languages";
 import type { CatalogModel, ModelRow, PickRole } from "@/lib/models/catalog";
-import { ownDescription } from "@/lib/models/ownDescriptions";
+import { catalogModelDescription } from "@/lib/utils/modelTranslation";
 import type { useOnboardingModels } from "../useOnboardingModels";
 import { moveModels } from "./modelTransitions";
 import "./modelTransitions.css";
@@ -136,7 +136,7 @@ export const Model: React.FC<ModelProps> = ({
   const entriesFor = (rows: ModelRow[]): TableModel[] =>
     rows.flatMap((row) => {
       const info = models.infoFor(row.model);
-      return info ? [{ ...toTableModel(info, t), id: row.model.id }] : [];
+      return info ? [{ ...toTableModel(info, t, ui), id: row.model.id }] : [];
     });
 
   const capabilityName = (c: Capability) => t(`modelTable.tags.${c}`);
@@ -313,7 +313,7 @@ export const Model: React.FC<ModelProps> = ({
           {!(dense && showsDownload(id)) && (
             <span {...vt(id, "d")} className="mt-[2px] text-ink-2">
               {role === "extra"
-                ? (ownDescription(row.model.id, t) ?? row.model.description)
+                ? catalogModelDescription(row.model, t, ui)
                 : t(`onboarding.model.lines.${ROLE_KEYS[role]}`)}
             </span>
           )}
