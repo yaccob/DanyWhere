@@ -2625,6 +2625,19 @@
       "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
       "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile"
+    },
+    "keyLock": {
+      "insert": "Inserisci",
+      "ends": "Bloccati: {{keys}}. Termina con {{start}}.",
+      "endsOnly": "Bloccati: {{keys}}.",
+      "holds": "Al momento non funziona tenere premuto: {{keys}}",
+      "elevated": "La finestra in primo piano è eseguita come amministratore.",
+      "elevatedStep": "Lì i tuoi tasti non arrivano a DanyWhere. Fai clic in un'altra finestra.",
+      "textField": "Probabilmente blocca {{name}}: fai clic lì in un campo di testo.",
+      "terminalMenu": "Nel menu Terminale, disattiva «Input da tastiera sicuro».",
+      "itermMenu": "Nel menu iTerm2, disattiva «Secure Keyboard Entry».",
+      "passwordManager": "Sblocca {{name}} o chiudi la sua finestra.",
+      "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
     }
   },
   "secureInput": {
@@ -2635,6 +2648,9 @@
     "recorderBlockedWithCulprit": "{{name}} potrebbe bloccare le modifiche alle scorciatoie",
     "recorderBlockedNoCulprit": "macOS sta bloccando temporaneamente le modifiche alle scorciatoie",
     "learnMore": "Come risolvere",
+    "affected": "Interessati: {{keys}}",
+    "hold": "tieni premuto {{keys}}",
+    "clickTextField": "Fai clic in un normale campo di testo di {{name}}.",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
   }

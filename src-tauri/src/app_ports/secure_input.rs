@@ -25,6 +25,14 @@ pub fn status(app: &AppHandle) -> SecureInputStatus {
     danywhere_platform::secure_input::status(&app.state::<SecureInput>())
 }
 
+/// The binding ids that don't get through now; none before the monitor
+/// started.
+pub fn uncovered(app: &AppHandle) -> Vec<String> {
+    app.try_state::<SecureInput>()
+        .map(|monitor| danywhere_platform::secure_input::status(&monitor).uncovered_bindings)
+        .unwrap_or_default()
+}
+
 /// [`danywhere_platform::secure_input::note_recorder_blocked`] of the app's monitor.
 pub fn note_recorder_blocked(app: &AppHandle) {
     danywhere_platform::secure_input::note_recorder_blocked(&app.state::<SecureInput>());
@@ -85,7 +93,8 @@ impl SecureInputHost for AppSide {
             .unregister(binding)
     }
 
-    fn publish(&self, status: SecureInputStatus) {
+    fn publish(&self, status: SecureInputStatus, recording: bool) {
+        super::key_lock::keys_changed(&self.0, &status, recording);
         self.0.send(CoreEvent::SecureInput(status));
     }
 

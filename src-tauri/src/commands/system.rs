@@ -54,6 +54,14 @@ pub fn get_secure_input_status(app: AppHandle) -> danywhere_core::events::Secure
     crate::app_ports::secure_input::status(&app)
 }
 
+/// DanyWhere: which shortcuts the app that holds the keys stops, and what
+/// helps.
+#[tauri::command]
+#[specta::specta]
+pub fn get_key_lock(app: AppHandle) -> danywhere_core::key_lock::KeyLock {
+    crate::app_ports::key_lock::lock(&app)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn run_keyboard_diagnostic(

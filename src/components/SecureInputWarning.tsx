@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { BookOpen, TriangleAlert, X } from "lucide-react";
-import { commands, type SecureInputStatus } from "@/bindings";
+import { commands, type KeyLock, type SecureInputStatus } from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
+import { useOsType } from "@/hooks/useOsType";
+import { combinationNamer, keyLockStep } from "@/lib/keyLock";
 import { MANUAL_PAGES } from "@/lib/manual";
 
 /**
@@ -15,11 +17,15 @@ import { MANUAL_PAGES } from "@/lib/manual";
  * emits `secure-input-changed` on state transitions; `sustained` filters out
  * the normal momentary activation from focusing a password field.
  * DanyWhere: the remedies are a chapter of its own manual
- * (`MANUAL_PAGES.secureInput`), which "How to fix" shows.
+ * (`MANUAL_PAGES.secureInput`), which "How to fix" shows; under the message
+ * stand the affected shortcuts and the step that most likely helps
+ * (`danywhere_core::key_lock`).
  */
 const SecureInputWarning: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const osType = useOsType();
   const [status, setStatus] = useState<SecureInputStatus | null>(null);
+  const [lock, setLock] = useState<KeyLock | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const showManualPage = useShowManualPage();
 
@@ -63,9 +69,36 @@ const SecureInputWarning: React.FC = () => {
     }
   }, [impacted]);
 
+  // Every status can come with other shortcuts or another app.
+  useEffect(() => {
+    if (!impacted) return;
+    let current = true;
+    commands
+      .getKeyLock()
+      .then((next) => current && setLock(next))
+      .catch((e) => console.warn("Failed to fetch the affected keys:", e));
+    return () => {
+      current = false;
+    };
+  }, [impacted, status]);
+
   if (!impacted || dismissed) {
     return null;
   }
+
+  const nameOf = combinationNamer(osType, t, i18n.language);
+  const affected = lock && [
+    ...lock.holds.map((keys) => t("secureInput.hold", { keys: nameOf(keys) })),
+    ...[...lock.ends, ...lock.others].map(nameOf),
+  ];
+  const details = lock && [
+    ...(affected && affected.length > 0
+      ? [t("secureInput.affected", { keys: affected.join(", ") })]
+      : []),
+    lock.remedy === "text_field"
+      ? t("secureInput.clickTextField", { name: lock.holder ?? "" })
+      : keyLockStep(lock, t),
+  ];
 
   const affectedCount = new Set([
     ...status.uncovered_bindings,
@@ -92,9 +125,14 @@ const SecureInputWarning: React.FC = () => {
     <div className="w-full rounded-lg border border-transparent bg-warning-wash px-3 py-2.5">
       <div className="flex items-center gap-3">
         <TriangleAlert className="h-5 w-5 shrink-0 text-warning" />
-        <p className="min-w-0 flex-1 text-sm font-medium leading-5">
-          {message}
-        </p>
+        <div className="min-w-0 flex-1 text-sm leading-5">
+          <p className="font-medium">{message}</p>
+          {details?.map((line) => (
+            <p key={line} data-key-lock className="text-ink-2">
+              {line}
+            </p>
+          ))}
+        </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={() => showManualPage(MANUAL_PAGES.secureInput)}

@@ -33,7 +33,14 @@ DanyWhere te avisa donde su otra vía no basta:
 - un atajo con la tecla fn (Globo) no reacciona en absoluto;
 - cuando configuras un atajo nuevo, DanyWhere no puede ver las teclas que pulsas y lo rechaza.
 
-Entonces, una barra amarilla arriba en la ventana de configuración dice cuántos atajos están afectados, por ejemplo **Terminal puede estar bloqueando 2 atajos**, o **macOS está bloqueando temporalmente 2 atajos** cuando macOS no dice qué app tiene activado Secure Input. El icono de la bandeja muestra un símbolo de advertencia, y el menú de la bandeja muestra **⚠ Atajos bloqueados por Secure Input**. **Cómo solucionarlo**, en la barra, abre esta página; su × oculta la barra hasta la próxima vez.
+Entonces, una barra amarilla arriba en la ventana de configuración dice cuántos atajos están afectados, por ejemplo **Terminal puede estar bloqueando 2 atajos**, o **macOS está bloqueando temporalmente 2 atajos** cuando macOS no dice qué app tiene activado Secure Input. El icono de la bandeja muestra un símbolo de advertencia, y el menú de la bandeja muestra **⚠ Atajos bloqueados por Secure Input**. **Cómo solucionarlo**, en la barra, abre esta página; su × oculta la barra hasta la próxima vez. Debajo del mensaje, la barra nombra los atajos afectados y el paso que probablemente ayuda.
+
+Durante una grabación, el overlay te dice cuándo no llegan las teclas:
+
+- Cuando no llega un atajo de fin, porque usa la tecla fn o porque otra app lo ha ocupado, el overlay lo nombra y dice cómo terminar la grabación de todos modos: pulsa otra vez tu atajo de inicio o haz clic en **Insertar** en el overlay. Ambos insertan solo el texto, sin nada detrás, añadan lo que añadan tus atajos de fin.
+- Cuando solo falla un atajo de mantener, el overlay lo dice durante unos segundos, una vez cada que se activa Secure Input. Tus atajos de fin funcionan como siempre.
+
+Debajo aparece la app que probablemente tiene activado Secure Input, con el paso que lo desactiva.
 
 En cuanto Secure Input termina, DanyWhere lo nota en menos de un segundo: la barra y el símbolo desaparecen, y todos los atajos funcionan como antes. No hace falta reiniciar DanyWhere.
 
@@ -45,7 +52,7 @@ Sigue estos pasos hasta que la barra desaparezca:
 
 1. Mira la barra. Si nombra una app, empieza por esa app.
 
-2. Quita el foco de cualquier campo de contraseña: haz clic en otro campo o cierra la ventana que pide una contraseña, como un diálogo de inicio de sesión en el navegador.
+2. Quita el foco de cualquier campo de contraseña: haz clic en otro campo o cierra la ventana que pide una contraseña, como un diálogo de inicio de sesión en el navegador. Un navegador puede dejar Secure Input activado aunque ya hayas iniciado sesión y el campo de contraseña haya desaparecido: haz clic una vez allí en un campo de texto normal.
 
 3. En **Terminal**, abre el menú **Terminal** y desmarca **Entrada de teclado segura**. En **iTerm2**, abre el menú **iTerm2** y desmarca **Secure Keyboard Entry**.
 
@@ -60,6 +67,10 @@ Con Secure Input desactivado, puedes volver a configurar atajos.
 :::note
 La app que nombra la barra es una pista, no una prueba. macOS no tiene una forma fiable de saber qué app tiene activado Secure Input: a veces indica la app que abrió la que de verdad lo tiene, la ventana de inicio de sesión o una app que ya se ha cerrado.
 :::
+
+## En Windows: una ventana que se ejecuta como administrador
+
+Windows no tiene Secure Input, pero oculta las teclas que escribes en una ventana ejecutada como administrador a toda app que no lo esté, también a DanyWhere. Mientras una ventana así está en primer plano, ningún atajo de DanyWhere reacciona. Si eso ocurre durante una grabación, el overlay dice **La ventana en primer plano se ejecuta como administrador.** Haz clic en otra ventana y tus atajos vuelven a funcionar, o haz clic en **Insertar** en el overlay para terminar la grabación.
 
 ## Un atajo con fn nunca reacciona
 

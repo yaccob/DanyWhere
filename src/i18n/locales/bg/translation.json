@@ -2625,6 +2625,19 @@
       "ownApp": "Нищо не е добавено: не от самия DanyWhere",
       "noAccessibility": "Нищо не е добавено: разрешете DanyWhere в Достъпност",
       "unavailable": "Добавянето на маркиран текст още не е налично тук"
+    },
+    "keyLock": {
+      "insert": "Вмъкване",
+      "ends": "Блокирани: {{keys}}. Завършете с {{start}}.",
+      "endsOnly": "Блокирани: {{keys}}.",
+      "holds": "Задържането в момента не работи с: {{keys}}",
+      "elevated": "Прозорецът отпред работи като администратор.",
+      "elevatedStep": "Там клавишите ви не стигат до DanyWhere. Щракнете в друг прозорец.",
+      "textField": "Вероятно блокира {{name}}: щракнете там в текстово поле.",
+      "terminalMenu": "В менюто Terminal изключете „Secure Keyboard Entry“.",
+      "itermMenu": "В менюто iTerm2 изключете „Secure Keyboard Entry“.",
+      "passwordManager": "Отключете {{name}} или затворете прозореца му.",
+      "lockScreen": "Заключете екрана (⌃⌘Q) и го отключете с паролата си."
     }
   },
   "secureInput": {
@@ -2635,6 +2648,9 @@
     "recorderBlockedWithCulprit": "{{name}} може да блокира промените на бързите клавиши",
     "recorderBlockedNoCulprit": "macOS временно блокира промените на бързите клавиши",
     "learnMore": "Как да поправите това",
+    "affected": "Засегнати: {{keys}}",
+    "hold": "задържане на {{keys}}",
+    "clickTextField": "Щракнете в обикновено текстово поле в {{name}}.",
     "recorderBlocked": "В момента не могат да се записват бързи клавиши — Secure Input на macOS блокира клавишните събития. Първо отстранете предупреждението за Secure Input.",
     "dismiss": "Отхвърляне"
   }

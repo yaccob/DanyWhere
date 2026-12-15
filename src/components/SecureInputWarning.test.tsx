@@ -4,7 +4,7 @@
 // can show that page, the same chapter of the manual's website.
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
-import type { SecureInputStatus } from "@/bindings";
+import type { KeyLock, SecureInputStatus } from "@/bindings";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { mockCommand } from "@/test/bindings-mock";
@@ -76,6 +76,56 @@ describe("the Secure Input bar's How to fix", () => {
 
     expect(openedInBrowser()).toEqual([
       "https://yaccob.github.io/DanyWhere/de/troubleshooting/secure-input/",
+    ]);
+  });
+});
+
+// DanyWhere: which shortcuts it stops and the step that helps (user,
+// 2026-12-15, sidecar qa/2026-12-15_1350_auftrag-gesperrte-tasten-deutlich-sagen.md).
+describe("the Secure Input bar's second line", () => {
+  const CHROME: KeyLock = {
+    holder: "Google Chrome",
+    remedy: "text_field",
+    ends: [],
+    holds: ["space", "shift+space"],
+    others: ["fn+v"],
+    end_with: "ctrl+space",
+  };
+  const details = () =>
+    [...document.querySelectorAll("[data-key-lock]")].map(
+      (line) => line.textContent,
+    );
+
+  test("names the shortcuts and the step that helps", async () => {
+    mockCommand("getKeyLock", async () => CHROME);
+    await renderBar();
+    expect(details()).toEqual([
+      "Affected: hold Space, hold ⇧ Space, fn V",
+      "Click an ordinary text field in Google Chrome.",
+    ]);
+  });
+
+  test("names the step alone while no shortcut is stopped", async () => {
+    mockCommand("getKeyLock", async () => ({
+      ...CHROME,
+      holder: "Terminal",
+      remedy: "terminal_menu" as const,
+      holds: [],
+      others: [],
+    }));
+    await renderBar();
+    expect(details()).toEqual([
+      "In the Terminal menu, turn off Secure Keyboard Entry.",
+    ]);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getKeyLock", async () => CHROME);
+    await renderBar();
+    expect(details()).toEqual([
+      "Betroffen: Leertaste halten, ⇧ Leertaste halten, fn V",
+      "Klick in Google Chrome in ein normales Textfeld.",
     ]);
   });
 });

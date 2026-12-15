@@ -369,7 +369,7 @@ pub fn cut_came(session: u64) {
 /// The selection of the application in front, read now on request for the
 /// collected context (`danywhere_core::selection_request`): through
 /// Accessibility only, never with a key press or the clipboard. Blocks the
-/// calling thread for up to [`on_request::ANSWER_LIMIT`] (2.5 s) when the
+/// calling thread for up to [`on_request::ANSWER_LIMIT`] (2.3 s) when the
 /// application doesn't answer, so it belongs on a thread of its own, never
 /// the main thread. Only macOS reads; Windows and Linux answer
 /// "unavailable".

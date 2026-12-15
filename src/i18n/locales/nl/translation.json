@@ -2625,6 +2625,19 @@
       "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
       "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet"
+    },
+    "keyLock": {
+      "insert": "Invoegen",
+      "ends": "Geblokkeerd: {{keys}}. Stop met {{start}}.",
+      "endsOnly": "Geblokkeerd: {{keys}}.",
+      "holds": "Ingedrukt houden werkt nu niet met: {{keys}}",
+      "elevated": "Het voorste venster draait als administrator.",
+      "elevatedStep": "Je toetsen komen daar niet bij DanyWhere aan. Klik in een ander venster.",
+      "textField": "Waarschijnlijk blokkeert {{name}}: klik daar in een tekstveld.",
+      "terminalMenu": "Zet in het menu Terminal ‘Beveilig toetsenbordinvoer’ uit.",
+      "itermMenu": "Zet in het menu iTerm2 ‘Secure Keyboard Entry’ uit.",
+      "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
+      "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
     }
   },
   "secureInput": {
@@ -2635,6 +2648,9 @@
     "recorderBlockedWithCulprit": "{{name}} blokkeert mogelijk wijzigingen aan sneltoetsen",
     "recorderBlockedNoCulprit": "macOS blokkeert tijdelijk wijzigingen aan sneltoetsen",
     "learnMore": "Hoe je dit oplost",
+    "affected": "Betroffen: {{keys}}",
+    "hold": "{{keys}} ingedrukt houden",
+    "clickTextField": "Klik in {{name}} in een gewoon tekstveld.",
     "recorderBlocked": "Sneltoetsen kunnen nu niet worden opgenomen — Secure Input van macOS blokkeert toetsgebeurtenissen. Los eerst de Secure Input-waarschuwing op.",
     "dismiss": "Sluiten"
   }
