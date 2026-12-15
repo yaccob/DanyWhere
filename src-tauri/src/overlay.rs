@@ -1077,6 +1077,27 @@ pub fn set_waiting_keys(app_handle: &AppHandle, keys: u32) {
     }
 }
 
+/// DanyWhere: the collected context in the pill of the dictation in
+/// progress (`danywhere_core::collected_pill`), beside its speech bubble;
+/// `None` shows none. A typed event of numbers only; only the overlay
+/// listens.
+pub fn set_dictation_pieces(
+    app_handle: &AppHandle,
+    pieces: Option<danywhere_core::collected_pill::DictationPieces>,
+) {
+    use tauri_specta::Event;
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
+        return;
+    }
+    let event = crate::app_events::DictationPiecesChanged { shown: pieces };
+    if let Err(e) = event.emit(app_handle) {
+        log::debug!("Failed to send DictationPiecesChanged: {e}");
+    }
+}
+
 /// DanyWhere: whether the overlay has a [`KeyLockHint`] to show, so its
 /// window has the room.
 static KEY_LOCK_HINT_SHOWN: AtomicBool = AtomicBool::new(false);

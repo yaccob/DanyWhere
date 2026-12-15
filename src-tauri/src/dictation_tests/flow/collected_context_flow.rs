@@ -454,6 +454,10 @@ impl CollectedPieces for Unreadable {
     fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
         Err("the collection's lock was poisoned".to_string())
     }
+
+    fn tally(&self) -> Result<danywhere_core::context_collection::Tally, String> {
+        Err("the collection's lock was poisoned".to_string())
+    }
 }
 
 #[test]
@@ -532,6 +536,8 @@ fn instruction_alone(
             settings: AppSettings::default(),
             use_streaming_overlay: false,
             sends_context: false,
+            // Every shortcut of the test has the same boxes (`with_boxes`).
+            sends_collected: snapshot.end.send_collected_context,
         },
     ));
     assert!(ports.wait_for(
@@ -589,6 +595,44 @@ fn an_instruction_alone_carries_the_pieces_in_its_own_frame() {
     );
     assert_eq!(with, expected);
     assert_eq!(kept(&ports, 1), two_pieces());
+    // The pill: plain from the cut on, and what the end took.
+    assert_eq!(
+        ports.collected_told(),
+        vec![(1, true, None), (1, true, Some(collection.tally()))]
+    );
+}
+
+// ---- The pill ---------------------------------------------------------------
+
+#[test]
+fn the_pill_keeps_what_each_dictation_took_and_whether_it_goes_along() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    let taken = collection.tally();
+    assert_eq!(taken.pieces, 2);
+    for send_collected in [false, true] {
+        let settings = with_boxes(post_process_settings(""), true, send_collected);
+        let (ports, _) = two_dictations(settings, &collection);
+        // The first isn't post-processed: crossed out; the second as its
+        // end's box says.
+        assert_eq!(
+            ports.collected_told(),
+            vec![(1, false, Some(taken)), (1, send_collected, Some(taken))],
+            "collected {send_collected}"
+        );
+    }
+}
+
+#[test]
+fn a_collection_that_cannot_be_counted_leaves_the_pill_empty_and_the_dictation_goes_on() {
+    let settings = with_boxes(post_process_settings(""), false, true);
+    let (ports, request) = two_dictations(settings, &Unreadable);
+    assert!(request.contains("hello"), "{request}");
+    let nothing = danywhere_core::context_collection::Tally::default();
+    assert_eq!(
+        ports.collected_told(),
+        vec![(1, false, Some(nothing)), (1, true, Some(nothing))]
+    );
 }
 
 // ---- What the log and the notices hold ------------------------------------

@@ -177,6 +177,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, sends_context: bool)
             settings: danywhere_core::settings::AppSettings::default(),
             use_streaming_overlay: false,
             sends_context,
+            sends_collected: false,
         },
     ));
     assert!(ports.wait_for(

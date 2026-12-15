@@ -535,3 +535,175 @@ describe("the collected context's notice", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// DanyWhere: the collected context in a dictation's pill
+// (`collected_pill.rs`): a paperclip with how many pieces and their length,
+// plain while they go along, crossed out while they stay behind; nothing
+// without pieces. The backend sends the number live while the recording
+// runs and keeps it from its end on; the pill shows what it is told.
+describe("the collected context in a dictation's pill", () => {
+  const clip = () => document.querySelector<HTMLElement>(".sclip");
+  const card = () => document.querySelector<HTMLElement>(".scard");
+  const pieces = async (
+    shown: { pieces: number; chars: number; goes: boolean } | null,
+  ) => {
+    await act(async () => {
+      emitEvent("dictationPiecesChanged", { shown });
+    });
+    await settle();
+  };
+  const waiting = async (keys: number) => {
+    await act(async () => {
+      emitEvent("waitingKeysChanged", { keys });
+    });
+    await settle();
+  };
+
+  test("shows the paperclip, the number and the length while they go along", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 2, chars: 1234, goes: true });
+    expect(clip()).not.toBeNull();
+    expect(clip()!.classList.contains("off")).toBe(false);
+    expect(clip()!.querySelector("svg")).not.toBeNull();
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Collected context (2 pieces, 1.2K characters) goes along",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("is crossed out while they stay behind", async () => {
+    await recording(false, null);
+    await pieces({ pieces: 1, chars: 5, goes: false });
+    expect(clip()!.classList.contains("off")).toBe(true);
+    expect(clip()!.textContent).toBe("1· 5");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Collected context (1 piece, 5 characters) doesn't go along",
+    );
+  });
+
+  test("says one character in the singular, and a short length by its number", async () => {
+    await recording(false, null);
+    await pieces({ pieces: 3, chars: 1, goes: false });
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Collected context (3 pieces, 1 character) doesn't go along",
+    );
+    await pieces({ pieces: 1, chars: 2, goes: true });
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Collected context (1 piece, 2 characters) goes along",
+    );
+  });
+
+  test("changes while the recording runs, and when the end changes", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 1, chars: 40, goes: true });
+    await pieces({ pieces: 2, chars: 8_040, goes: true });
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 8K");
+    // The end it takes doesn't send them.
+    await pieces({ pieces: 2, chars: 8_040, goes: false });
+    expect(clip()!.classList.contains("off")).toBe(true);
+    // All removed.
+    await pieces(null);
+    expect(clip()).toBeNull();
+  });
+
+  test("stays at what the dictation took while it is transcribed and post-processed", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 3, chars: 1_200_000, goes: true });
+    await send("show-overlay", "transcribing");
+    expect(clip()!.textContent).toBe("3· 1.2M");
+    await send("show-overlay", "processing");
+    expect(clip()!.textContent).toBe("3· 1.2M");
+  });
+
+  test("shows in the Live look and while a spoken instruction is recorded", async () => {
+    await recording(false, null, "streaming");
+    await pieces({ pieces: 12, chars: 900, goes: true });
+    expect(
+      document.querySelector(".scard .sbase .sclip .sclip-count")!.textContent,
+    ).toBe("12");
+    await send("overlay-dictation-instruction", {
+      textReady: false,
+      heard: null,
+    });
+    expect(
+      document.querySelector(".sinstr .sclip .sclip-count")!.textContent,
+    ).toBe("12");
+  });
+
+  test("keeps what it was told for the next recording before it shows", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 1, chars: 40, goes: true });
+    await send("show-overlay", "transcribing");
+    // The next recording's start tells its own number, then the pill shows.
+    await pieces({ pieces: 2, chars: 80, goes: false });
+    await send("show-overlay", "recording");
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.classList.contains("off")).toBe(true);
+  });
+
+  test("stands after the selected text's glyph and before the waiting keys", async () => {
+    await recording(true, { chars: 342, truncated: false });
+    await pieces({ pieces: 2, chars: 100, goes: true });
+    await waiting(3);
+    expect(document.querySelector(".ssel")!.nextElementSibling).toBe(clip());
+    expect(clip()!.nextElementSibling).toBe(document.querySelector(".skeys"));
+    // Each says its own: the selection goes along as context, plain too.
+    expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
+      false,
+    );
+  });
+
+  test("crossed out beside a selection that goes along", async () => {
+    await recording(true, { chars: 342, truncated: false });
+    await pieces({ pieces: 2, chars: 100, goes: false });
+    expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
+      false,
+    );
+    expect(clip()!.classList.contains("off")).toBe(true);
+  });
+
+  test("widens the pill by its room, and without pieces the pill is today's", async () => {
+    await recording(true, null);
+    const today = card()!.style.width;
+    await pieces({ pieces: 2, chars: 100, goes: true });
+    expect(parseFloat(card()!.style.width)).toBeGreaterThan(parseFloat(today));
+    await pieces(null);
+    expect(card()!.style.width).toBe(today);
+  });
+
+  test("shows nothing, and leaves no gap, without pieces", async () => {
+    await recording(false, null);
+    await pieces(null);
+    expect(clip()).toBeNull();
+    expect(document.querySelector(".sprofile")).toBeNull();
+    expect(card()!.style.width).toBe("");
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await recording(false, null);
+    await pieces({ pieces: 2, chars: 1234, goes: false });
+    expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1234");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "Kontextablage (2 Texte, 1234 Zeichen) geht nicht mit",
+    );
+  });
+
+  test("keeps its order right to left, in Arabic", async () => {
+    await switchTestLanguage("ar");
+    await recording(true, null);
+    await pieces({ pieces: 2, chars: 1234, goes: true });
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expect(document.querySelector(".sctx")!.nextElementSibling).toBe(clip());
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "السياق المجمّع (2 نصان، 1.2\u00a0ألف حرفًا) يُرسل",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});

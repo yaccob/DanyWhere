@@ -511,11 +511,19 @@ impl ContextCollection {
 pub trait CollectedPieces: Send + Sync {
     /// The pieces as a request carries them, oldest first.
     fn context_pieces(&self) -> Result<Vec<ContextPiece>, String>;
+    /// How many pieces there are, with how many characters: numbers only,
+    /// for the pill of a dictation (`collected_pill`), without reading a
+    /// text out.
+    fn tally(&self) -> Result<Tally, String>;
 }
 
 impl CollectedPieces for ContextCollection {
     fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
         Ok(ContextCollection::context_pieces(self))
+    }
+
+    fn tally(&self) -> Result<Tally, String> {
+        Ok(ContextCollection::tally(self))
     }
 }
 
@@ -526,6 +534,10 @@ pub struct NoCollection;
 impl CollectedPieces for NoCollection {
     fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
         Ok(Vec::new())
+    }
+
+    fn tally(&self) -> Result<Tally, String> {
+        Ok(Tally::default())
     }
 }
 
