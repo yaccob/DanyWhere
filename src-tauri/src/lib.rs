@@ -1131,6 +1131,10 @@ pub fn run(cli_args: CliArgs) {
             )]
             let main_window = win_builder.build()?;
 
+            // DanyWhere: the smallest inner size, which `fit_main_window`
+            // keeps the window at when it fits it into a screen.
+            #[allow(unused_mut)]
+            let mut min_size = app_ports::main_window::MAIN_WINDOW_SIZE;
             // macOS draws the title bar inside the inner size; grow the window to fit it.
             #[cfg(target_os = "macos")]
             {
@@ -1141,8 +1145,10 @@ pub fn run(cli_args: CliArgs) {
                     let _ = main_window.set_min_size(Some(size));
                     let _ = main_window.set_size(size);
                     let _ = main_window.center();
+                    min_size = (width, height + bar);
                 }
             }
+            app.manage(app_ports::main_window::MainWindowMinSize(min_size.0, min_size.1));
 
             // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
             // A settings window has no use for them, and pressing F6 while
