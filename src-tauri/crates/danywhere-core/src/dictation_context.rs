@@ -758,6 +758,11 @@ pub struct ContextBlock {
     /// DanyWhere: what the word list replaced in the dictation, as the
     /// block's hint has it; empty without earlier dictations.
     pub word_replacements: Vec<WordReplacement>,
+    /// DanyWhere: the collected context (`collected_context`), in its
+    /// order: it goes into the message after the transcript, and its
+    /// explanation after `system` or `legacy`, which don't hold it. Empty
+    /// without any; set by `collected_context::with_pieces`.
+    pub pieces: Vec<crate::collected_context::ContextPiece>,
 }
 
 impl ContextBlock {
@@ -989,6 +994,7 @@ fn earlier_block(
         selected_text: None,
         earlier: texts.to_vec(),
         word_replacements: replacements.to_vec(),
+        pieces: Vec::new(),
     })
 }
 
@@ -1066,6 +1072,7 @@ fn with_selection_of(
         selected_text: Some(selection.text.clone()),
         earlier,
         word_replacements,
+        pieces: Vec::new(),
     })
 }
 
@@ -1911,6 +1918,7 @@ mod tests {
             selected_text: None,
             earlier: Vec::new(),
             word_replacements: Vec::new(),
+            pieces: Vec::new(),
         }
     }
 

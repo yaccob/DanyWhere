@@ -19,6 +19,7 @@ pub mod audio_stream;
 pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;
+pub mod collected_context;
 pub mod decode_policy;
 pub mod delivery;
 pub mod dictation_context;

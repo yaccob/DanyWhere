@@ -16,6 +16,7 @@
 use std::future::Future;
 use std::time::Duration;
 
+use danywhere_core::collected_context::{self, ContextPiece};
 use danywhere_core::dictation_context::{prompt_with_context, ContextBlock};
 use danywhere_core::history_versions::SentRequest;
 use danywhere_core::llm_timeouts::{self, RequestSize};
@@ -160,49 +161,65 @@ fn build_system_prompt(prompt_template: &str) -> String {
 /// selected text, if one goes along (`selected_text`), opens the user's
 /// message in its tags, before the transcript; a rework gets the rework's
 /// frame (`prompt_frame::frame_text`). `framing` carries the spoken
-/// instruction as `prompt_frame::instruction_framing` chose.
+/// instruction as `prompt_frame::instruction_framing` chose. The collected
+/// context `pieces`, if any, follows the transcript in its tags, and its
+/// explanation the context (`collected_context`); without them the
+/// request is what it was.
 pub fn structured_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
     selection: Option<RequestSelection<'_>>,
+    pieces: &[ContextPiece],
     transcription: &str,
     framing: InstructionFraming,
 ) -> (String, String) {
     if prompt_frame::uses_output_placeholder(prompt) {
         let context = context.map(prompt_frame::defuse_spoken_instruction);
+        let context = collected_context::context_with_explanation(context.as_deref(), pieces);
         return (
-            prompt_frame::with_spoken_instruction(
+            prompt_frame::with_spoken_instruction_carrying(
                 &build_system_prompt(&prompt_with_context(prompt, context.as_deref())),
                 spoken_instruction,
+                InstructionFraming::Block,
+                !pieces.is_empty(),
             ),
-            transcript_with_selection(selection, transcription),
+            transcript_with_selection(selection, pieces, transcription),
         );
     }
-    prompt_frame::framed_request(
+    prompt_frame::framed_request_carrying(
         prompt,
         context,
         spoken_instruction,
         selection,
+        pieces,
         transcription,
         framing,
     )
 }
 
 /// DanyWhere: for a prompt with `${output}`, the transcript as material,
-/// after the selected text in its tags when one goes along.
+/// after the selected text in its tags when one goes along, and the
+/// collected context in its tags after it (`collected_context`); with
+/// pieces, neither the selection nor the transcript can open or close
+/// theirs.
 fn transcript_with_selection(
     selection: Option<RequestSelection<'_>>,
+    pieces: &[ContextPiece],
     transcription: &str,
 ) -> String {
     let transcription = prompt_frame::defuse_material(transcription);
-    match selection {
+    let part = match selection {
         Some(selection) => format!(
             "{}\n\n{transcription}",
             prompt_frame::tagged_selection(selection.text)
         ),
         None => transcription,
+    };
+    if pieces.is_empty() {
+        return part;
     }
+    collected_context::with_pieces_after(collected_context::defuse_pieces_tags(&part), pieces)
 }
 
 /// DanyWhere: the one message for a provider without structured output. A
@@ -214,34 +231,40 @@ fn transcript_with_selection(
 /// the end of a prompt with `${output}`. Neither the transcript nor the
 /// context can fake a spoken instruction. The selected text, if one goes
 /// along, comes in its tags right before the transcript, also in place of
-/// `${output}`; a rework gets the rework's frame. `framing` as in
-/// [`structured_request`].
+/// `${output}`; a rework gets the rework's frame. `framing` and `pieces`
+/// as in [`structured_request`]: with `${output}` the pieces follow the
+/// transcript in its place, and their explanation the context.
 pub fn single_message_request(
     prompt: &str,
     context: Option<&str>,
     spoken_instruction: Option<&str>,
     selection: Option<RequestSelection<'_>>,
+    pieces: &[ContextPiece],
     transcription: &str,
     framing: InstructionFraming,
 ) -> String {
     if prompt_frame::uses_output_placeholder(prompt) {
         let context = context.map(prompt_frame::defuse_spoken_instruction);
-        return prompt_frame::with_spoken_instruction(
+        let context = collected_context::context_with_explanation(context.as_deref(), pieces);
+        return prompt_frame::with_spoken_instruction_carrying(
             &prompt_with_context(
                 &prompt.replace(
                     prompt_frame::OUTPUT_PLACEHOLDER,
-                    &transcript_with_selection(selection, transcription),
+                    &transcript_with_selection(selection, pieces, transcription),
                 ),
                 context.as_deref(),
             ),
             spoken_instruction,
+            InstructionFraming::Block,
+            !pieces.is_empty(),
         );
     }
-    prompt_frame::framed_message_as(
+    prompt_frame::framed_message_carrying(
         prompt,
         context,
         spoken_instruction,
         selection,
+        pieces,
         transcription,
         framing,
     )
@@ -371,10 +394,11 @@ pub async fn run<M: Model>(request: &Request<'_>, model: &M) -> Outcome {
     Outcome::Done(Done {
         text,
         request: sent,
-        prompt: prompt_frame::with_spoken_instruction_as(
+        prompt: prompt_frame::with_spoken_instruction_carrying(
             request.instructions,
             instruction,
             framing,
+            context.is_some_and(|block| !block.pieces.is_empty()),
         ),
         effort_refused,
     })
@@ -453,6 +477,19 @@ async fn asked<M: Model>(
     debug!("Starting LLM post-processing with provider '{provider_id}'");
     // DanyWhere: the selected text that goes along, if any (`selected_text`).
     let selection = context.and_then(ContextBlock::request_selection);
+    // DanyWhere: the collected context that goes along, if any: its
+    // number and length in the log, never its text.
+    let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());
+    if !pieces.is_empty() {
+        info!(
+            "Post-processing with {} piece(s) of collected context, {} characters",
+            pieces.len(),
+            pieces
+                .iter()
+                .map(|piece| piece.text.chars().count())
+                .sum::<usize>()
+        );
+    }
     // DanyWhere: how the spoken instruction goes, the same for every
     // provider (303 a).
     let framing =
@@ -477,6 +514,7 @@ async fn asked<M: Model>(
             context.map(|c| c.system.as_str()),
             spoken_instruction,
             selection,
+            pieces,
             transcription,
             framing,
         );
@@ -540,6 +578,7 @@ async fn asked<M: Model>(
         context.map(|c| c.legacy.as_str()),
         spoken_instruction,
         selection,
+        pieces,
         transcription,
         framing,
     );
@@ -626,10 +665,9 @@ impl JobValues {
     /// for them.
     pub fn of(job: &Job) -> Self {
         let instructions = instructions_of(job);
-        let context = job
-            .context
-            .as_ref()
-            .and_then(|context| context.block(&instructions));
+        let context = job.context.as_ref().and_then(|context| {
+            context.block_for(&instructions, &job.text, job.instruction.as_deref())
+        });
         Self {
             instructions,
             misheard: job.misheard.iter().map(WordListMatch::from).collect(),
@@ -694,6 +732,9 @@ mod tests {
     use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
     use std::collections::VecDeque;
     use std::sync::Mutex;
+
+    mod collected;
+    mod unchanged;
 
     /// What a model was asked.
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1290,6 +1331,7 @@ mod tests {
                     text: "der markierte Satz".to_string(),
                     used: SelectionUse::Context,
                 }),
+                pieces: Vec::new(),
             }),
             effort: None,
             openrouter_way: None,
