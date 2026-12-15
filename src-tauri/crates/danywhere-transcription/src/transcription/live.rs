@@ -7,7 +7,6 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use log::{debug, error, info};
-use transcribe_cpp::StreamOptions;
 
 use super::chunked::{ChunkSetup, ChunkedDecode, PendingSetup};
 use super::{
@@ -283,14 +282,14 @@ impl<'a> StreamSession<'a> {
 
         // Run the stream in the engine's worker process. Feeds are queued
         // without waiting; a crashed or hung worker makes finalize report no
-        // result, and the caller falls back to batch transcription.
-        // StreamOptions::default() uses CommitPolicy::Auto and lets the
-        // family pick its own streaming strategy (no family-specific ext).
-        let stream = match tm.engine.start_stream(
-            setup.run_options.clone(),
-            StreamOptions::default(),
-            on_progress,
-        ) {
+        // result, and the caller falls back to batch transcription. The
+        // worker streams with transcribe.cpp's stream options as they come:
+        // its own commit policy, and the family picks its own streaming
+        // strategy (no family-specific ext).
+        let stream = match tm
+            .engine
+            .start_stream(setup.run_options.clone(), on_progress)
+        {
             Ok(stream) => stream,
             Err(e) => {
                 error!("Failed to begin stream: {}", e);

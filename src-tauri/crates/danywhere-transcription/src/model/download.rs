@@ -1,7 +1,7 @@
 //! Shared direct-HTTP model download transport.
 //!
 //! Both legacy URL models and Hugging Face mirror fallbacks use this module;
-//! source-specific orchestration and finalization remain in the parent module.
+//! source-specific orchestration and finalization are in `fetch.rs` beside it.
 
 use super::{ModelManager, ProgressTarget};
 use anyhow::Result;

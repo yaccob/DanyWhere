@@ -11,7 +11,7 @@
 //!
 //! A worker that will only use the CPU is started CPU-only, so it never
 //! registers a GPU backend. One rule decides: the spec it loads asks for
-//! [`Backend::Cpu`] (the user's choice, or a fallback after a GPU failure),
+//! [`Accelerator::Cpu`] (the user's choice, or a fallback after a GPU failure),
 //! or the host must not use the GPU at all.
 
 use super::protocol::{
@@ -19,6 +19,8 @@ use super::protocol::{
 };
 use super::worker::LOG_LINE_PREFIX;
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV, WORKER_FLAG};
+use crate::engine_types::{Accelerator, RunOptions, StreamText, StreamUpdate, Transcript};
+use danywhere_core::speech_capabilities::{CapabilityCheck, CatalogCheck};
 use danywhere_core::transcription_result::CutShort;
 use log::{debug, error, info, warn, Level};
 use std::collections::VecDeque;
@@ -31,7 +33,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
-use transcribe_cpp::{Backend, RunOptions, StreamOptions, StreamText, StreamUpdate, Transcript};
 
 /// Spawn, backend init and device listing. Listing first opens the GPU,
 /// which on macOS compiles ggml's Metal library when the system shader cache
@@ -118,7 +119,7 @@ fn ms_to_samples(ms: i64) -> usize {
 #[derive(Debug, Clone)]
 pub struct LoadSpec {
     pub path: PathBuf,
-    pub backend: Backend,
+    pub backend: Accelerator,
     pub device: DeviceSelector,
 }
 
@@ -130,13 +131,13 @@ impl LoadSpec {
     }
 
     fn cpu_only(&self) -> bool {
-        self.backend == Backend::Cpu
+        self.backend == Accelerator::Cpu
     }
 
     fn cpu(&self) -> Self {
         Self {
             path: self.path.clone(),
-            backend: Backend::Cpu,
+            backend: Accelerator::Cpu,
             device: DeviceSelector::Auto,
         }
     }
@@ -221,7 +222,6 @@ enum Command {
     StreamBegin {
         active: ActiveStream,
         run: RunOptions,
-        stream: StreamOptions,
         reply: Reply<Result<(), EngineError>>,
     },
     Feed {
@@ -366,7 +366,16 @@ impl EngineSupervisor {
     /// Start the owner thread. No worker runs until something needs one.
     /// Without `gpu_allowed`, every worker is CPU-only, so no GPU driver is
     /// ever loaded.
+    ///
+    /// DanyWhere: what a loaded model can do is settled by the catalog
+    /// ([`CatalogCheck`]).
     pub fn new(gpu_allowed: bool) -> Self {
+        Self::with_capability_check(gpu_allowed, Arc::new(CatalogCheck))
+    }
+
+    /// DanyWhere: [`new`](Self::new), with `check` settling what each
+    /// loaded model can do from what the worker reports.
+    pub fn with_capability_check(gpu_allowed: bool, check: Arc<dyn CapabilityCheck>) -> Self {
         #[cfg(all(unix, not(test)))]
         record_launched_exe();
         let (commands, queue) = mpsc::channel();
@@ -376,6 +385,7 @@ impl EngineSupervisor {
         });
         let owner = Owner {
             shared: Arc::clone(&shared),
+            check,
             worker: None,
             spec: None,
             stream: None,
@@ -473,11 +483,11 @@ impl EngineSupervisor {
 
     /// Begin a live stream on the loaded model. `on_progress` runs on the
     /// owner thread after every feed, so it must not block or call back into
-    /// the supervisor.
+    /// the supervisor. DanyWhere: the worker streams with transcribe.cpp's
+    /// stream options as they come.
     pub fn start_stream(
         &self,
         run: RunOptions,
-        stream: StreamOptions,
         on_progress: impl FnMut(StreamProgress) + Send + 'static,
     ) -> Result<StreamHandle, EngineError> {
         let id = self.shared.next_id();
@@ -494,7 +504,6 @@ impl EngineSupervisor {
                 pending_ms: 0,
             },
             run,
-            stream,
             reply,
         })
         .unwrap_or_else(|| Err(engine_stopped()))?;
@@ -682,6 +691,8 @@ struct ActiveStream {
 
 struct Owner {
     shared: Arc<Shared>,
+    /// DanyWhere: settles what a loaded model can do.
+    check: Arc<dyn CapabilityCheck>,
     /// The single worker slot.
     worker: Option<Worker>,
     /// The model the app asked for. Outlives its worker: after a crash,
@@ -717,13 +728,8 @@ impl Owner {
                 } => {
                     let _ = reply.send(self.transcribe(&pcm, &run, epoch));
                 }
-                Command::StreamBegin {
-                    active,
-                    run,
-                    stream,
-                    reply,
-                } => {
-                    let _ = reply.send(self.stream_begin(active, &run, &stream));
+                Command::StreamBegin { active, run, reply } => {
+                    let _ = reply.send(self.stream_begin(active, &run));
                 }
                 Command::Feed { id, pcm } => self.feed(id, &pcm),
                 Command::Finalize {
@@ -794,7 +800,7 @@ impl Owner {
     fn start_worker(&self, spec: &LoadSpec) -> Result<(Worker, LoadedInfo), Failure> {
         let cpu_only = self.cpu_only_worker(spec);
         let mut worker = self.shared.hello(cpu_only, !cpu_only)?;
-        let info = worker.load(spec)?;
+        let info = worker.load(spec, self.check.as_ref())?;
         Ok((worker, info))
     }
 
@@ -1020,22 +1026,14 @@ impl Owner {
         }
     }
 
-    fn stream_begin(
-        &mut self,
-        active: ActiveStream,
-        run: &RunOptions,
-        stream: &StreamOptions,
-    ) -> Result<(), EngineError> {
+    fn stream_begin(&mut self, active: ActiveStream, run: &RunOptions) -> Result<(), EngineError> {
         self.end_stream();
         if self.shared.cancelled_since(active.epoch) {
             return Err(EngineError::Cancelled);
         }
         self.ensure_worker()?;
         let worker = self.worker.as_mut().expect("worker was just ensured");
-        let request = Request::StreamBegin {
-            run: run.clone(),
-            stream: stream.clone(),
-        };
+        let request = Request::StreamBegin { run: run.clone() };
         match worker.call(&request, None, CALL_FLOOR) {
             Ok(Response::Ok) => {
                 self.stream = Some(active);
@@ -1173,6 +1171,14 @@ impl Owner {
             }
         }
     }
+}
+
+/// DanyWhere: a loaded model as the worker reported it, with what it can
+/// do settled by `check` (the catalog knows better than the engine's guess
+/// from the file).
+fn settled(mut info: LoadedInfo, check: &dyn CapabilityCheck) -> LoadedInfo {
+    info.capabilities = check.settle(&info.variant, info.capabilities);
+    info
 }
 
 fn pending_ms(update: &StreamUpdate) -> i64 {
@@ -1318,16 +1324,20 @@ impl Worker {
         Ok(worker)
     }
 
-    fn load(&mut self, spec: &LoadSpec) -> Result<LoadedInfo, Failure> {
+    fn load(
+        &mut self,
+        spec: &LoadSpec,
+        check: &dyn CapabilityCheck,
+    ) -> Result<LoadedInfo, Failure> {
         let request = Request::Load {
             path: spec.path.clone(),
             backend: spec.backend,
             device: spec.device.clone(),
         };
         match self.call(&request, None, LOAD_TIMEOUT)? {
-            Response::Loaded(mut info) => {
+            Response::Loaded(info) => {
                 // DanyWhere: the catalog knows better than the engine's guess.
-                super::capabilities::reconcile_capabilities(&info.variant, &mut info.capabilities);
+                let info = settled(info, check);
                 self.info = Some(info.clone());
                 Ok(info)
             }
@@ -1585,6 +1595,62 @@ fn worker_log_record(line: &str) -> (Level, String, String) {
 #[cfg(test)]
 mod unit_tests {
     use super::*;
+    use crate::engine_types::Capabilities;
+
+    /// A check that says every model streams and translates, whatever the
+    /// worker reported, and keeps the variant it was asked about.
+    struct EverythingCheck(Mutex<Vec<String>>);
+
+    impl CapabilityCheck for EverythingCheck {
+        fn settle(&self, variant: &str, mut reported: Capabilities) -> Capabilities {
+            lock(&self.0).push(variant.to_string());
+            reported.supports_streaming = true;
+            reported.supports_translate = true;
+            reported
+        }
+    }
+
+    fn reported(variant: &str) -> LoadedInfo {
+        LoadedInfo {
+            arch: "whisper".to_string(),
+            variant: variant.to_string(),
+            backend: "metal".to_string(),
+            device: "Apple M1".to_string(),
+            on_gpu: true,
+            capabilities: Capabilities {
+                languages: vec!["de".to_string()],
+                supports_translate: false,
+                supports_streaming: false,
+                supports_language_detect: true,
+            },
+            supports_initial_prompt: true,
+            supports_long_form: true,
+            supports_vocabulary: true,
+        }
+    }
+
+    #[test]
+    fn a_loaded_model_can_do_what_the_check_settles_and_nothing_else_changes() {
+        let check = EverythingCheck(Mutex::new(Vec::new()));
+        let info = settled(reported("some-variant"), &check);
+        assert_eq!(*lock(&check.0), vec!["some-variant".to_string()]);
+        assert!(info.capabilities.supports_streaming);
+        assert!(info.capabilities.supports_translate);
+        assert!(info.capabilities.supports_language_detect);
+        assert_eq!(info.capabilities.languages, vec!["de".to_string()]);
+        assert_eq!(info.variant, "some-variant");
+        assert!(info.on_gpu && info.supports_long_form && info.supports_vocabulary);
+    }
+
+    #[test]
+    fn the_catalog_settles_a_loaded_model_by_default() {
+        // The engine claims translation for the legacy Whisper Turbo .bin;
+        // the catalog knows it doesn't (`CatalogCheck`).
+        let mut claimed = reported("whisper-large-v3-turbo");
+        claimed.capabilities.supports_translate = true;
+        let info = settled(claimed, &CatalogCheck);
+        assert!(!info.capabilities.supports_translate);
+    }
 
     #[test]
     fn deadlines_scale_with_the_audio_above_a_floor() {
@@ -1698,7 +1764,7 @@ mod tests {
     fn spec() -> LoadSpec {
         LoadSpec {
             path: env_path("DANYWHERE_TEST_MODEL"),
-            backend: Backend::Auto,
+            backend: Accelerator::Auto,
             device: DeviceSelector::Auto,
         }
     }
@@ -1739,8 +1805,7 @@ mod tests {
         engine: &EngineSupervisor,
         pcm: &[f32],
     ) -> Result<Option<Finalized>, EngineError> {
-        let stream =
-            engine.start_stream(RunOptions::default(), StreamOptions::default(), |_| {})?;
+        let stream = engine.start_stream(RunOptions::default(), |_| {})?;
         feed_paced(&stream, pcm);
         stream.finalize(false)
     }
@@ -1874,9 +1939,7 @@ mod tests {
         set_fault(Some("hang@finalize"), false);
         let engine = EngineSupervisor::new(true);
         engine.load(spec()).unwrap();
-        let stream = engine
-            .start_stream(RunOptions::default(), StreamOptions::default(), |_| {})
-            .unwrap();
+        let stream = engine.start_stream(RunOptions::default(), |_| {}).unwrap();
         feed_paced(&stream, &pcm);
         let finalize = thread::spawn(move || stream.finalize(false));
         wait_in_flight(&engine, "stream finalize");
@@ -1901,9 +1964,7 @@ mod tests {
         set_fault(Some("hang@feed"), false);
         let engine = EngineSupervisor::new(true);
         engine.load(spec()).unwrap();
-        let stream = engine
-            .start_stream(RunOptions::default(), StreamOptions::default(), |_| {})
-            .unwrap();
+        let stream = engine.start_stream(RunOptions::default(), |_| {}).unwrap();
         feed_paced(&stream, &pcm);
         wait_in_flight(&engine, "stream feed");
         let t = Instant::now();
@@ -2077,7 +2138,7 @@ mod tests {
         let engine = EngineSupervisor::new(true);
         let info = engine
             .load(LoadSpec {
-                backend: Backend::Cpu,
+                backend: Accelerator::Cpu,
                 ..spec()
             })
             .unwrap();
