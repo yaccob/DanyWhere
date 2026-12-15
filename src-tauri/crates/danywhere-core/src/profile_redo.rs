@@ -208,6 +208,30 @@ pub fn redo_from_with_instruction(
     RedoFrom::Nothing
 }
 
+/// DanyWhere: `from`, or the transcription where only the switch for the
+/// word list check (`word_list_llm_check`) can change the text of the
+/// dictation `made`: the switch differs in the profile with `target`, the
+/// dictation isn't post-processed there (`target_post_processes`; a
+/// post-processing gets the candidates as a hint, switch or not), and its
+/// transcript had a candidate after a model without vocabulary
+/// ([`MadeWith::misheard`]). The check runs on the transcript as heard, so
+/// it is transcribed again; in every other case `from` stays.
+pub fn with_word_list_check(
+    from: RedoFrom,
+    made: &MadeWith,
+    target: &ProfileValues,
+    target_post_processes: bool,
+) -> RedoFrom {
+    let switch_matters = made.values.word_list_llm_check != target.word_list_llm_check
+        && !target_post_processes
+        && made.misheard;
+    if switch_matters {
+        RedoFrom::Transcription
+    } else {
+        from
+    }
+}
+
 /// DanyWhere: whether a dictation post-processes in the profile with
 /// `values`, after an instruction key (`instruction_key`) or without one,
 /// ending with `end` there, whose box "Post-process" counts
@@ -363,6 +387,18 @@ pub struct MadeWith {
     pub end: EndKey,
     /// Whether an instruction key was pressed during its recording.
     pub instruction_key: bool,
+    /// DanyWhere: whether its transcript, as its speech model wrote it, had
+    /// a word that resembles a word list's term after a model that didn't
+    /// take the lists as vocabulary (`word_list_check::Names::misheard`),
+    /// so that the switch for the word list check could change its text.
+    pub misheard: bool,
+}
+
+impl MadeWith {
+    /// This with `misheard` as what its transcript had ([`Self::misheard`]).
+    pub fn with_misheard(self, misheard: bool) -> Self {
+        Self { misheard, ..self }
+    }
 }
 
 /// The last dictation. Only that one is inserted again ("Paste Last
@@ -417,11 +453,11 @@ pub struct ForInsert {
 
 /// DanyWhere: what a redo needs from the app (layer rework, strand W6): the
 /// stored settings, the application in front, the overlay and the tray,
-/// the notices, the last dictation, post-processing, History and the speech
-/// model. Each method does one thing the redo did inline before, so the
+/// the notices, the last dictation, post-processing, the word list check
+/// (`word_list_check::CheckNames`), History and the speech model. Each method does one thing the redo did inline before, so the
 /// decisions stay here. The app's side is `app_redo::AppRedo`; tests put
 /// [`testing::FakeRedo`] in its place.
-pub trait RedoPorts {
+pub trait RedoPorts: crate::word_list_check::CheckNames {
     /// The settings as stored now.
     fn stored_settings(&self) -> AppSettings;
     /// The application in front (`app_profiles::FrontmostApp`).
@@ -516,6 +552,9 @@ struct RedoTarget<'a> {
     values: &'a ProfileValues,
     end: &'a EndKey,
     instruction_key: bool,
+    /// Whether the dictation's transcript had a candidate of the word list
+    /// check ([`MadeWith::misheard`]).
+    misheard: bool,
 }
 
 /// Looks at inserting `entry` into the application in front now: redoes it
@@ -554,6 +593,7 @@ pub fn for_insert(
         instruction_key,
     );
     let target_post_processes = post_processes_in(&target_values, instruction_key, &target_end);
+    let from = with_word_list_check(from, &made, &target_values, target_post_processes);
     let plan = plan(from, entry, target_post_processes);
     if plan != RedoPlan::Keep {
         info!(
@@ -575,6 +615,7 @@ pub fn for_insert(
         values: &target_values,
         end: &target_end,
         instruction_key,
+        misheard: made.misheard,
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
     Some(ForInsert {
@@ -633,12 +674,13 @@ fn run(
     // stored ones.
     let target_settings =
         || crate::app_profiles::with_values(&ports.stored_settings(), Some(target.values));
-    let redone = || MadeWith {
+    let redone = |misheard: bool| MadeWith {
         entry_id: entry.id,
         profile_id: target.id.to_string(),
         values: target.values.clone(),
         end: target.end.clone(),
         instruction_key: target.instruction_key,
+        misheard,
     };
     match plan {
         RedoPlan::Keep => (None, None),
@@ -656,7 +698,8 @@ fn run(
                 target.id,
             ) {
                 Ok(text) => {
-                    ports.remember(redone());
+                    // Its transcript stays the one it had.
+                    ports.remember(redone(target.misheard));
                     (Some(text), None)
                 }
                 Err(failure) => {
@@ -683,8 +726,12 @@ fn run(
                 target.end,
                 show,
             ) {
-                Ok((text, failure)) => {
-                    ports.remember(redone());
+                Ok(TranscribedAgain {
+                    text,
+                    failure,
+                    misheard,
+                }) => {
+                    ports.remember(redone(misheard));
                     (Some(text), failure)
                 }
                 Err(e) => {
@@ -799,11 +846,24 @@ fn post_process_again(
     Ok(text)
 }
 
+/// What transcribing an entry again for another profile gave.
+struct TranscribedAgain {
+    /// The text to insert.
+    text: String,
+    /// Why its post-processing failed, if it did.
+    failure: Option<PostProcessFailure>,
+    /// Whether the new transcript had a candidate of the word list check
+    /// ([`MadeWith::misheard`]).
+    misheard: bool,
+}
+
 /// Transcribes the entry's recording again with `settings`, the target
-/// profile's (loading its model), post-processes the result if
-/// `post_process` (with context if `with_context`, and with the prompt of
-/// `end`, the end it takes there), and stores both as "Transcribe Again"
-/// does. Returns the text and why the post-processing failed, if it did.
+/// profile's (loading its model), treats the word lists' names in it as a
+/// dictation does (`word_list_check::Names`: the check where it is wanted,
+/// else the candidates as post-processing's hint), post-processes the
+/// result if `post_process` (with context if `with_context`, and with the
+/// prompt of `end`, the end it takes there), and stores both as
+/// "Transcribe Again" does.
 fn transcribe_again(
     ports: &dyn RedoPorts,
     settings: &AppSettings,
@@ -811,25 +871,58 @@ fn transcribe_again(
     (post_process, with_context): (bool, bool),
     end: &EndKey,
     show: &dyn Fn(Working),
-) -> anyhow::Result<(String, Option<PostProcessFailure>)> {
+) -> anyhow::Result<TranscribedAgain> {
     let samples = ports.recording_samples(entry)?;
     if samples.is_empty() {
         anyhow::bail!("the recording has no audio");
     }
-    let transcription = ports.transcribe(samples, settings)?;
-    if transcription.text.trim().is_empty() {
+    let Transcription {
+        text,
+        language,
+        mut word_replacements,
+        model_id,
+        takes_vocabulary,
+        server,
+    } = ports.transcribe(samples, settings)?;
+    if text.trim().is_empty() {
         anyhow::bail!("the recording contains no speech for this profile");
     }
+    let names = crate::word_list_check::Names::of(settings, &text, takes_vocabulary, post_process);
+    if names.checks {
+        // The check shows as post-processing does, as in a dictation.
+        show(Working::PostProcessing);
+    }
+    // A redo can't be cancelled: it runs while the text is inserted.
+    let Some(text) = crate::word_list_check::settle_waiting(
+        ports,
+        settings,
+        &names,
+        text,
+        &mut word_replacements,
+        &|| false,
+    ) else {
+        anyhow::bail!("the word list check was cancelled");
+    };
+    let transcription = Transcription {
+        text,
+        language,
+        word_replacements,
+        model_id,
+        takes_vocabulary,
+        server,
+    };
     if post_process {
         show(Working::PostProcessing);
     }
-    // DanyWhere: with the language the new transcription names.
+    // DanyWhere: with the language the new transcription names, and its
+    // possibly misheard names as a dictation's.
     let query = redo_query(
         entry,
         &transcription.text,
         transcription.word_replacements.clone(),
         with_context,
     )
+    .with_misheard(names.candidates.clone())
     .with_dictation_language(
         transcription
             .language
@@ -890,7 +983,11 @@ fn transcribe_again(
             warn!("Failed to mark the entry's selection as sent: {e}");
         }
     }
-    Ok((processed.final_text, processed.post_process_failure))
+    Ok(TranscribedAgain {
+        text: processed.final_text,
+        failure: processed.post_process_failure,
+        misheard: names.misheard(),
+    })
 }
 
 /// A [`RedoPorts`] for tests.

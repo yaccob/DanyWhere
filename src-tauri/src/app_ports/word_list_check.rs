@@ -1,11 +1,13 @@
 //! DanyWhere: the app's side of the word list check's port
 //! (`word_list_check::AskProvider`, layer rework, strand W6): a request
 //! goes out through `llm_client`, with the fields the provider's sign-in
-//! adds (`post_process_signin::openrouter_account::openrouter_request_fields`).
+//! adds (`post_process_signin::openrouter_account::openrouter_request_fields`);
+//! and the check as "Transcribe Again" and the redo ask it.
 
 use crate::llm_client::{Completion, ReasoningRequest};
 use danywhere_core::settings::AppSettings;
-use danywhere_core::word_list_check::{AskProvider, CheckRequest};
+use danywhere_core::transcript_text::WordListMatch;
+use danywhere_core::word_list_check::{AskProvider, CheckAnswer, CheckNames, CheckRequest};
 
 /// The provider, asked with `llm_client`.
 pub struct LlmProvider;
@@ -54,6 +56,25 @@ impl AskProvider for LlmProvider {
             let Completion { content, .. } = completion;
             Ok(content)
         }
+    }
+}
+
+/// The check as "Transcribe Again" and the redo for another application's
+/// profile ask it (`word_list_check::CheckNames`): with the same provider
+/// as a dictation's check (`AppPorts`' `CheckWordList`).
+impl CheckNames for crate::app_ports::AppSide {
+    fn check_names<'a>(
+        &'a self,
+        settings: &'a AppSettings,
+        text: &'a str,
+        candidates: &'a [WordListMatch],
+    ) -> CheckAnswer<'a> {
+        Box::pin(danywhere_core::word_list_check::check(
+            &LlmProvider,
+            settings,
+            text,
+            candidates,
+        ))
     }
 }
 
