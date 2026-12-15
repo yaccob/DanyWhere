@@ -24,6 +24,7 @@ import {
   recordingPill,
   selectionCount,
   selectionGlyph,
+  waitingKeysCount,
   workingPill,
 } from "@/lib/overlayProfile";
 import type {
@@ -158,6 +159,11 @@ const RecordingOverlay: React.FC = () => {
   const [instruction, setInstruction] = useState<DictationInstruction | null>(
     null,
   );
+  // DanyWhere: "Forward Typed Keys": how many keys typed meanwhile wait for
+  // this dictation's text (`typed_keys::Forwarding`); 0: none, no sign.
+  const [waitingKeys, setWaitingKeys] = useState(0);
+  const [waitingCountWidth, setWaitingCountWidth] = useState(0);
+  const waitingProbeRef = useRef<HTMLSpanElement>(null);
   const [instructionLabelWidth, setInstructionLabelWidth] = useState(0);
   const instructionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: measured widths of the profile's name and the working label,
@@ -223,6 +229,10 @@ const RecordingOverlay: React.FC = () => {
         (event) => setInstruction(event.payload),
       );
 
+      const unlistenWaitingKeys = await events.waitingKeysChanged.listen(
+        (event) => setWaitingKeys(event.payload.keys),
+      );
+
       const unlistenInsertKeys = await listen<{ keys: string | null }>(
         "overlay-ready",
         (event) => setInsertKeys(event.payload.keys),
@@ -237,8 +247,9 @@ const RecordingOverlay: React.FC = () => {
         // them would overwrite that event and leave the overlay stuck arming.
         if (overlayState === "recording" || overlayState === "streaming") {
           setCaptureReady(false);
-          // A new recording starts with its text.
+          // A new recording starts with its text, and no keys wait yet.
           setInstruction(null);
+          setWaitingKeys(0);
           smoothedLevelsRef.current = Array(16).fill(0);
           setLevels(Array(WAVE_BARS).fill(0));
           setStreamText(NO_TEXT);
@@ -356,6 +367,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenDictationContext();
         unlistenDictationSelection();
         unlistenInstruction();
+        unlistenWaitingKeys();
         unlistenInsertKeys();
         unlistenShow();
         unlistenHide();
@@ -454,10 +466,12 @@ const RecordingOverlay: React.FC = () => {
         i18n.language,
       )
     : "";
+  const waitingText = waitingKeysCount(waitingKeys, i18n.language);
   const segmentShown =
     dictationProfile !== null ||
     dictationContextGlyph !== null ||
-    dictationSelectionGlyph !== null;
+    dictationSelectionGlyph !== null ||
+    waitingText !== "";
 
   // Like the notice: a pill that shows a profile gets a measured width.
   useLayoutEffect(() => {
@@ -470,7 +484,18 @@ const RecordingOverlay: React.FC = () => {
     const count = selectionProbeRef.current;
     if (count)
       setSelectionCountWidth(Math.ceil(count.getBoundingClientRect().width));
-  }, [probedName, segmentShown, workLabel, selectionText, isVisible, state]);
+    const waiting = waitingProbeRef.current;
+    if (waiting)
+      setWaitingCountWidth(Math.ceil(waiting.getBoundingClientRect().width));
+  }, [
+    probedName,
+    segmentShown,
+    workLabel,
+    selectionText,
+    waitingText,
+    isVisible,
+    state,
+  ]);
 
   // DanyWhere: the instruction's label, measured for the pill's width.
   const instructionLabel = t("overlay.instruction");
@@ -542,6 +567,7 @@ const RecordingOverlay: React.FC = () => {
     glyph: dictationGlyph !== null,
     context: dictationContextGlyph !== null,
     selection: dictationSelectionGlyph !== null ? selectionCountWidth : null,
+    waiting: waitingText !== "" ? waitingCountWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
   // the bubble while it sends context, then the selected text's glyph and
@@ -582,6 +608,29 @@ const RecordingOverlay: React.FC = () => {
             )}
           </span>
         )}
+        {waitingText && (
+          <span className="skeys">
+            <svg className="skeys-glyph" viewBox="0 0 16 16" aria-hidden="true">
+              <rect
+                x="1.5"
+                y="4"
+                width="13"
+                height="8.5"
+                rx="1.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M4 6.6h1M7.5 6.6h1M11 6.6h1M4 8.4h1M7.5 8.4h1M11 8.4h1M5.5 10.3h5"
+                stroke="currentColor"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="skeys-count">{waitingText}</span>
+          </span>
+        )}
       </span>
     );
   // DanyWhere: the instruction's label, measured for the pill's width in
@@ -609,6 +658,15 @@ const RecordingOverlay: React.FC = () => {
       {dictationSelection && (
         <span ref={selectionProbeRef} className="sprobe" aria-hidden="true">
           {selectionText}
+        </span>
+      )}
+      {waitingText && (
+        <span
+          ref={waitingProbeRef}
+          className="sprobe skeys-probe"
+          aria-hidden="true"
+        >
+          {waitingText}
         </span>
       )}
     </>

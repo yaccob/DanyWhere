@@ -2383,7 +2383,8 @@ showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
-transcriptionJob: TranscriptionJob
+transcriptionJob: TranscriptionJob,
+waitingKeysChanged: WaitingKeysChanged
 }>({
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
@@ -2397,7 +2398,8 @@ showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 transcriptionCompleteEvent: "transcription-complete-event",
-transcriptionJob: "transcription-job"
+transcriptionJob: "transcription-job",
+waitingKeysChanged: "waiting-keys-changed"
 })
 
 /** user-defined constants **/
@@ -5636,6 +5638,13 @@ request?: SentRequest | null;
  * column when `None`, so stacks stored without it read the same.
  */
 server?: StepServer | null }
+/**
+ * DanyWhere: how many keys typed during the dictation in progress wait for
+ * its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);
+ * the overlay shows the number beside its marks, and nothing at 0. Sent
+ * only when the number changed.
+ */
+export type WaitingKeysChanged = { keys: number }
 /**
  * What the settings show about window titles on this computer.
  */

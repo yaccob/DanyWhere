@@ -15,6 +15,7 @@ import {
   recordingPill,
   selectionCount,
   selectionGlyph,
+  waitingKeysCount,
   workingLayout,
   workingPill,
 } from "./overlayProfile";
@@ -500,6 +501,94 @@ const cases: Array<[string, () => void]> = [
       assert.match(cssRule(".ssel-glyph"), /width: 14px;/);
       assert.match(cssRule(".ssel-count"), /margin-inline-start: 3px;/);
       assert.match(cssRule(".ssel-count"), /font-size: 12px;/);
+    },
+  ],
+  // DanyWhere: "Forward Typed Keys": the keyboard sign and the number of
+  // keys that wait, after the bubble.
+  [
+    "the waiting keys read as their number, 99+ above 99, nothing at 0",
+    () => {
+      assert.strictEqual(waitingKeysCount(0, "en"), "");
+      assert.strictEqual(waitingKeysCount(1, "en"), "1");
+      assert.strictEqual(waitingKeysCount(12, "en"), "12");
+      assert.strictEqual(waitingKeysCount(99, "en"), "99");
+      assert.strictEqual(waitingKeysCount(100, "en"), "99+");
+      assert.strictEqual(waitingKeysCount(5000, "de"), "99+");
+      assert.strictEqual(waitingKeysCount(12, "he"), "12");
+      assert.strictEqual(waitingKeysCount(12, "no-such-language-tag-!"), "12");
+    },
+  ],
+  [
+    "the waiting keys widen the pill by the sign, its gaps and the number",
+    () => {
+      const bubble = { named: false, glyph: false, context: true };
+      const plain = { named: false, glyph: false, context: false };
+      // "12" is about 14px wide in 12px tabular figures.
+      const keys = 14;
+      // 20 row padding, 44 sides, 68 waveform, 8 separator, 20 bubble: 160,
+      // the resting pill's 172 at least; 23 and the number more with keys.
+      assert.strictEqual(recordingPill(0, bubble).width, PILL.rest);
+      assert.strictEqual(
+        recordingPill(0, { ...bubble, waiting: keys }).width,
+        160 + 23 + keys,
+      );
+      // Alone after the separator: 132, 8, and 23 and the number.
+      assert.strictEqual(
+        recordingPill(0, { ...plain, waiting: keys }).width,
+        132 + 8 + 23 + keys,
+      );
+      assert.strictEqual(
+        recordingPill(0, { ...bubble, waiting: keys }, true).width -
+          recordingPill(0, bubble, true).width,
+        23 + keys,
+      );
+      // 20, 44, 16 and the label, 8 separator, 20 bubble: 196, the working
+      // pill's 216 at least.
+      assert.strictEqual(workingPill(LABEL, 0, bubble).width, PILL.work);
+      assert.strictEqual(
+        workingPill(LABEL, 0, { ...bubble, waiting: keys }).width,
+        196 + 23 + keys,
+      );
+      // The instruction pill gets a segment for the keys alone.
+      assert.strictEqual(
+        instructionPill(60, 0, { ...plain, waiting: keys }).width -
+          instructionPill(60, 0, plain).width,
+        8 + 23 + keys,
+      );
+    },
+  ],
+  [
+    "a recording or working pill with every mark and 99+ keys stays in its window",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        waiting: 22,
+      };
+      for (const name of [0, 60, 300]) {
+        assert.ok(fits(recordingPill(name, all).width, OVERLAY_WINDOW.session));
+        assert.ok(
+          fits(recordingPill(name, all, true).width, OVERLAY_WINDOW.live),
+        );
+        assert.ok(
+          fits(workingPill(LABEL, name, all).width, OVERLAY_WINDOW.session),
+        );
+      }
+      // One profile: the instruction pill with the bubble and 99+ keys.
+      const one = { named: false, glyph: false, context: true, waiting: 22 };
+      assert.ok(
+        fits(instructionPill(60, 0, one).width, OVERLAY_WINDOW.session),
+      );
+    },
+  ],
+  [
+    "the waiting keys' widths match the stylesheet",
+    () => {
+      assert.match(cssRule(".skeys"), /margin-inline-end: 6px;/);
+      assert.match(cssRule(".skeys-glyph"), /width: 14px;/);
+      assert.match(cssRule(".skeys-count"), /margin-inline-start: 3px;/);
     },
   ],
 ];
