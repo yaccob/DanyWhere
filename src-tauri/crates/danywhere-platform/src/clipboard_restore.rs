@@ -11,8 +11,9 @@
 //! [`PICKUP_WINDOW`], unless something else was put on the clipboard
 //! meanwhile: the user copied, or DanyWhere left the dictation there on
 //! purpose. The clipboard's change count tells (`PlatformHost::
-//! clipboard_change_count`); where the platform has none (Linux), the paste
-//! puts the old content back itself, after its fixed delay, as before.
+//! clipboard_change_count`); where the platform has none (GNOME on
+//! Wayland), the paste puts the old content back itself, after its fixed
+//! delay, as before.
 //!
 //! Why not the receipt-sequenced paste (`paste_tx`, "Reliable Paste" in
 //! Debug), which hears when the clipboard is read? It came from Handy as a
