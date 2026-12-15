@@ -114,6 +114,11 @@ struct Script {
     answers: HashMap<String, Vec<Answer>>,
     seen: Vec<Request>,
     live: Vec<LiveSeen>,
+    /// The bytes that came in of bodies sent in chunks, whole or not.
+    arrived: usize,
+    /// The next body sent in chunks ends with its connection once this many
+    /// bytes of it are there.
+    hang_up_after: Option<usize>,
 }
 
 /// The stub, listening on a port of its own until the test ends.
@@ -153,6 +158,18 @@ impl Stub {
         self.lock().seen.clone()
     }
 
+    /// The bytes that came in so far of bodies sent in chunks, of requests
+    /// that are still under way too.
+    pub fn arrived(&self) -> usize {
+        self.lock().arrived
+    }
+
+    /// The connection of the next body sent in chunks ends in the middle of
+    /// it, once `bytes` of it are there.
+    pub fn hang_up_after(&self, bytes: usize) {
+        self.lock().hang_up_after = Some(bytes);
+    }
+
     /// What each WebSocket got so far, in the order they opened.
     pub fn live(&self) -> Vec<LiveSeen> {
         self.lock().live.clone()
@@ -172,7 +189,7 @@ impl Stub {
 }
 
 fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
-    let Some(request) = read_request(&mut stream) else {
+    let Some(request) = read_request(&mut stream, script) else {
         return;
     };
     let path = request
@@ -220,7 +237,7 @@ fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
     let _ = stream.flush();
 }
 
-fn read_request(stream: &mut TcpStream) -> Option<Request> {
+fn read_request(stream: &mut TcpStream, script: &Mutex<Script>) -> Option<Request> {
     let mut data = Vec::new();
     let mut buffer = [0u8; 8192];
     let head_end = loop {
@@ -242,6 +259,18 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
         .filter_map(|line| line.split_once(':'))
         .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_string()))
         .collect();
+    if headers
+        .get("transfer-encoding")
+        .is_some_and(|value| value.eq_ignore_ascii_case("chunked"))
+    {
+        let body = read_chunks(stream, data.split_off(head_end), script)?;
+        return Some(Request {
+            method,
+            path,
+            headers,
+            body,
+        });
+    }
     let length: usize = headers
         .get("content-length")
         .and_then(|value| value.parse().ok())
@@ -259,6 +288,45 @@ fn read_request(stream: &mut TcpStream) -> Option<Request> {
         headers,
         body: data[head_end..].to_vec(),
     })
+}
+
+/// A body sent in chunks, of which `data` came with the head; `None` when the
+/// connection ends before the body does.
+fn read_chunks(
+    stream: &mut TcpStream,
+    mut data: Vec<u8>,
+    script: &Mutex<Script>,
+) -> Option<Vec<u8>> {
+    let mut body = Vec::new();
+    let mut buffer = [0u8; 8192];
+    loop {
+        while let Some(line) = find(&data, b"\r\n") {
+            let size = std::str::from_utf8(&data[..line]).ok()?;
+            let size = usize::from_str_radix(size.trim(), 16).ok()?;
+            if data.len() < line + 2 + size + 2 {
+                break;
+            }
+            if size == 0 {
+                return Some(body);
+            }
+            body.extend_from_slice(&data[line + 2..line + 2 + size]);
+            data.drain(..line + 2 + size + 2);
+            let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
+            script.arrived += size;
+            if script
+                .hang_up_after
+                .is_some_and(|after| body.len() >= after)
+            {
+                script.hang_up_after = None;
+                return None;
+            }
+        }
+        let read = stream.read(&mut buffer).ok()?;
+        if read == 0 {
+            return None;
+        }
+        data.extend_from_slice(&buffer[..read]);
+    }
 }
 
 /// A WebSocket after the handshake for `key`: keeps what comes in and sends

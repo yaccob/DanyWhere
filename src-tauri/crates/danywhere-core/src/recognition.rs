@@ -650,6 +650,19 @@ pub enum RunError {
     Unreachable { reason: String, sent: bool },
 }
 
+/// A run whose audio is handed over while it is still being spoken
+/// ([`RunEngine::begin_run`]). Dropping it before its finish drops the run:
+/// the engine then runs nothing of it.
+pub trait RunAhead: Send {
+    /// Takes the next samples (16 kHz mono). Never waits.
+    fn feed(&mut self, pcm: &[f32]);
+
+    /// The audio is whole: waits for its text as [`RunEngine::run`] does,
+    /// `limit` at most. Whoever began it still has the audio and runs it
+    /// whole when this gives no text.
+    fn finish(self: Box<Self>, request: &RunRequest, limit: Duration) -> Result<RunText, RunError>;
+}
+
 /// A speech engine in a process of its own that runs whole recordings.
 pub trait RunEngine: Send + Sync {
     /// `Load`: starts the engine's process unless it runs, has it load the
@@ -674,6 +687,16 @@ pub trait RunEngine: Send + Sync {
     /// Whether the engine keeps failing: asking it again would only make a
     /// dictation wait for nothing. It says so until the app ends.
     fn failing(&self) -> bool;
+
+    /// A run on the model the engine holds whose audio isn't all spoken yet,
+    /// `longest` samples at most: for an engine behind a connection, which
+    /// then has the audio when it ends instead of getting it only then.
+    /// Never waits. `None`, the default, where the engine takes a run's
+    /// audio only whole.
+    fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
+        let _ = longest;
+        None
+    }
 
     /// `StreamBegin` on the model the engine holds, for a model whose own
     /// stream writes the text ([`OWN_STREAM_IN_HELPER`]): `updates` gets
@@ -816,7 +839,8 @@ impl SharplightRecognition {
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::{
-        Computer, LoadRequest, Loaded, RecognitionHost, RunEngine, RunError, RunRequest, RunText,
+        Computer, LoadRequest, Loaded, RecognitionHost, RunAhead, RunEngine, RunError, RunRequest,
+        RunText,
     };
     use crate::speech_engine::testing::RecordingEngine;
     use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest, StreamSink};
@@ -837,6 +861,32 @@ pub mod testing {
         load_answers: VecDeque<Result<Loaded, String>>,
         run_answers: VecDeque<Result<RunText, RunError>>,
         failing: bool,
+        /// Whether it takes a run's audio while it is spoken, what it was
+        /// handed so, and what the next of them answer at their finish.
+        takes_runs_ahead: bool,
+        ahead: Vec<AheadSeen>,
+        ahead_answers: VecDeque<Result<RunText, RunError>>,
+    }
+
+    /// What became of a run whose audio came while it was spoken.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub enum AheadEnd {
+        /// Nothing yet.
+        Open,
+        /// It was finished with this request.
+        Finished(RunRequest),
+        /// It was dropped without a finish.
+        Dropped,
+    }
+
+    /// A run whose audio came while it was spoken.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct AheadSeen {
+        /// The samples it was begun for at most.
+        pub longest: usize,
+        /// The samples it got.
+        pub samples: usize,
+        pub end: AheadEnd,
     }
 
     /// A run engine that keeps what it was asked and answers what a test
@@ -848,6 +898,9 @@ pub mod testing {
     impl RecordingRuns {
         /// What a run answers unless a test said otherwise.
         pub const TEXT: &'static str = "from Sharplight";
+        /// What a run answers whose audio came while it was spoken, unless a
+        /// test said otherwise.
+        pub const AHEAD_TEXT: &'static str = "sent while spoken";
 
         fn seen(&self) -> MutexGuard<'_, Seen> {
             self.0.lock().unwrap_or_else(PoisonError::into_inner)
@@ -893,6 +946,55 @@ pub mod testing {
         pub fn fail(&self) {
             self.seen().failing = true;
         }
+
+        /// From now on the engine takes a run's audio while it is spoken.
+        pub fn take_runs_ahead(&self) {
+            self.seen().takes_runs_ahead = true;
+        }
+
+        /// Every run whose audio came while it was spoken, in order.
+        pub fn ahead(&self) -> Vec<AheadSeen> {
+            self.seen().ahead.clone()
+        }
+
+        /// The next finish of such a run not answered yet answers `answer`.
+        pub fn answer_ahead(&self, answer: Result<RunText, RunError>) {
+            self.seen().ahead_answers.push_back(answer);
+        }
+    }
+
+    /// One of a [`RecordingRuns`]' runs whose audio comes while it is
+    /// spoken, by its place among them.
+    struct RecordingAhead(RecordingRuns, usize);
+
+    impl RunAhead for RecordingAhead {
+        fn feed(&mut self, pcm: &[f32]) {
+            self.0.seen().ahead[self.1].samples += pcm.len();
+        }
+
+        fn finish(
+            self: Box<Self>,
+            request: &RunRequest,
+            _limit: Duration,
+        ) -> Result<RunText, RunError> {
+            let mut seen = self.0.seen();
+            seen.ahead[self.1].end = AheadEnd::Finished(request.clone());
+            seen.ahead_answers.pop_front().unwrap_or_else(|| {
+                Ok(RunText {
+                    text: RecordingRuns::AHEAD_TEXT.to_string(),
+                    language: None,
+                })
+            })
+        }
+    }
+
+    impl Drop for RecordingAhead {
+        fn drop(&mut self) {
+            let mut seen = self.0.seen();
+            if seen.ahead[self.1].end == AheadEnd::Open {
+                seen.ahead[self.1].end = AheadEnd::Dropped;
+            }
+        }
     }
 
     impl RunEngine for RecordingRuns {
@@ -936,6 +1038,19 @@ pub mod testing {
 
         fn failing(&self) -> bool {
             self.seen().failing
+        }
+
+        fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
+            let mut seen = self.seen();
+            if !seen.takes_runs_ahead {
+                return None;
+            }
+            seen.ahead.push(AheadSeen {
+                longest,
+                samples: 0,
+                end: AheadEnd::Open,
+            });
+            Some(Box::new(RecordingAhead(self.clone(), seen.ahead.len() - 1)))
         }
 
         fn begin_stream(

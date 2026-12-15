@@ -28,6 +28,9 @@
 //! - a failure names the server's status and its error code, never its
 //!   message, which may hold words of the recording.
 //!
+//! The piece being spoken may go out before it ends, as one request whose
+//! body grows with the recording (`spoken.rs`).
+//!
 //! A recording's live words come over a WebSocket of their own per
 //! recording ([`SharplightStreams`], `live.rs`).
 //!
@@ -40,7 +43,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use danywhere_core::post_process_place::ServerOffer;
-use danywhere_core::recognition::{LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText};
+use danywhere_core::recognition::{
+    LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
+};
 use danywhere_core::server_protocol::{Limits, OfferedModel, Refused};
 use danywhere_core::sharplight_server::{
     post_process_offer_of, vocabulary_prompt, wait_after_busy, Endpoint, ListedModel,
@@ -55,6 +60,7 @@ use tokio::sync::watch;
 use crate::server_client::{Down, Hello, LinkState, ServerState};
 
 mod live;
+mod spoken;
 #[cfg(test)]
 mod stub;
 #[cfg(test)]
@@ -1192,6 +1198,18 @@ impl RunEngine for SharplightRuns {
     fn failing(&self) -> bool {
         self.0.client.failing()
     }
+
+    fn begin_run(&self, longest: usize) -> Option<Box<dyn RunAhead>> {
+        let model = self.held()?;
+        let target = self.0.client.target()?;
+        Some(Box::new(spoken::SpokenPiece::begin(
+            &self.0.client,
+            model,
+            target,
+            longest,
+            self.0.cancels.clone(),
+        )))
+    }
 }
 
 /// How long a run waits before it tries once more to connect.
@@ -1206,33 +1224,10 @@ struct Piece {
 
 impl Piece {
     fn of(model: &MapModel, request: &RunRequest, pcm: &[f32]) -> Self {
-        let mut fields: Vec<(&str, String)> = vec![
-            ("model", model.name.clone()),
-            ("response_format", "verbose_json".to_string()),
-        ];
-        if let Some(language) = request
-            .language
-            .as_deref()
-            .filter(|language| !language.is_empty())
-        {
-            fields.push(("language", language.to_string()));
-        }
-        if model.takes_prompt {
-            if let Some(prompt) = vocabulary_prompt(&request.vocabulary) {
-                fields.push(("prompt", prompt));
-            }
-        }
-        let boundary = format!(
-            "danywhere-piece-{:x}-{:x}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|time| time.as_nanos())
-                .unwrap_or_default(),
-            pcm.len()
-        );
+        let boundary = boundary_for(pcm.len());
         Self {
             translate: request.translate && model.translates,
-            body: multipart(&boundary, &fields, &wav_of(pcm)),
+            body: multipart(&boundary, &fields_of(model, request), &wav_of(pcm)),
             boundary,
         }
     }
@@ -1261,13 +1256,7 @@ impl Piece {
         // Once per piece: a token holds for minutes at least. Until it is
         // there, nothing has gone out.
         unsent.store(true, Ordering::SeqCst);
-        let bearer = target.bearer().await.map_err(|fault| match fault {
-            BearerFault::Unreachable => RunError::Unreachable {
-                reason: "the sign-in gives no token (unreachable)".to_string(),
-                sent: false,
-            },
-            other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
-        })?;
+        let bearer = token_of(target).await?;
         unsent.store(false, Ordering::SeqCst);
         let mut connected_again = false;
         let mut asked_again = false;
@@ -1301,8 +1290,7 @@ impl Piece {
                     response
                 }
             };
-            let status = response.status();
-            if status.as_u16() == 429 && !asked_again {
+            if response.status().as_u16() == 429 && !asked_again {
                 asked_again = true;
                 let seconds = response
                     .headers()
@@ -1312,30 +1300,81 @@ impl Piece {
                 tokio::time::sleep(wait_after_busy(seconds)).await;
                 continue;
             }
-            if !status.is_success() {
-                let code = response
-                    .json::<ErrorBody>()
-                    .await
-                    .ok()
-                    .and_then(|body| body.error.code)
-                    .filter(|code| is_code(code));
-                return Err(RunError::Failed(match code {
-                    Some(code) => format!(
-                        "the Sharplight server answered {} ({code})",
-                        status.as_u16()
-                    ),
-                    None => format!("the Sharplight server answered {}", status.as_u16()),
-                }));
-            }
-            let text: Transcript = response.json().await.map_err(|_| {
-                RunError::Failed("the Sharplight server's answer holds no text".to_string())
-            })?;
-            return Ok(RunText {
-                text: text.text,
-                language: text.language.filter(|language| !language.is_empty()),
-            });
+            return text_of(response).await;
         }
     }
+}
+
+/// The form's text fields for a piece `model` runs as `request` says.
+fn fields_of(model: &MapModel, request: &RunRequest) -> Vec<(&'static str, String)> {
+    let mut fields = vec![
+        ("model", model.name.clone()),
+        ("response_format", "verbose_json".to_string()),
+    ];
+    if let Some(language) = request
+        .language
+        .as_deref()
+        .filter(|language| !language.is_empty())
+    {
+        fields.push(("language", language.to_string()));
+    }
+    if model.takes_prompt {
+        if let Some(prompt) = vocabulary_prompt(&request.vocabulary) {
+            fields.push(("prompt", prompt));
+        }
+    }
+    fields
+}
+
+/// A boundary of its own for the form of a piece of `samples`.
+fn boundary_for(samples: usize) -> String {
+    format!(
+        "danywhere-piece-{:x}-{:x}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|time| time.as_nanos())
+            .unwrap_or_default(),
+        samples
+    )
+}
+
+/// The token a piece goes to `target` with.
+async fn token_of(target: &SharplightTarget) -> Result<Option<String>, RunError> {
+    target.bearer().await.map_err(|fault| match fault {
+        BearerFault::Unreachable => RunError::Unreachable {
+            reason: "the sign-in gives no token (unreachable)".to_string(),
+            sent: false,
+        },
+        other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
+    })
+}
+
+/// The text of a piece from the server's answer, or the answer's status and
+/// error code.
+async fn text_of(response: reqwest::Response) -> Result<RunText, RunError> {
+    let status = response.status();
+    if !status.is_success() {
+        let code = response
+            .json::<ErrorBody>()
+            .await
+            .ok()
+            .and_then(|body| body.error.code)
+            .filter(|code| is_code(code));
+        return Err(RunError::Failed(match code {
+            Some(code) => format!(
+                "the Sharplight server answered {} ({code})",
+                status.as_u16()
+            ),
+            None => format!("the Sharplight server answered {}", status.as_u16()),
+        }));
+    }
+    let text: Transcript = response.json().await.map_err(|_| {
+        RunError::Failed("the Sharplight server's answer holds no text".to_string())
+    })?;
+    Ok(RunText {
+        text: text.text,
+        language: text.language.filter(|language| !language.is_empty()),
+    })
 }
 
 /// What failed on the way, without anything of the request.
@@ -1383,9 +1422,26 @@ struct ErrorDetail {
 
 /// `pcm` (16 kHz mono) as a WAV file of 16-bit samples.
 fn wav_of(pcm: &[f32]) -> Vec<u8> {
+    let mut wav = wav_head(pcm.len());
+    wav.extend_from_slice(&samples_of(pcm));
+    wav
+}
+
+/// `pcm` as the 16-bit samples of a WAV file.
+fn samples_of(pcm: &[f32]) -> Vec<u8> {
+    pcm.iter()
+        .flat_map(|sample| {
+            let scaled = (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)).round() as i16;
+            scaled.to_le_bytes()
+        })
+        .collect()
+}
+
+/// The head of a WAV file of `samples` 16-bit samples (16 kHz mono).
+fn wav_head(samples: usize) -> Vec<u8> {
     const RATE: u32 = 16_000;
-    let data = (pcm.len() * 2) as u32;
-    let mut wav = Vec::with_capacity(44 + pcm.len() * 2);
+    let data = (samples * 2) as u32;
+    let mut wav = Vec::with_capacity(44);
     wav.extend_from_slice(b"RIFF");
     wav.extend_from_slice(&(36 + data).to_le_bytes());
     wav.extend_from_slice(b"WAVEfmt ");
@@ -1398,10 +1454,6 @@ fn wav_of(pcm: &[f32]) -> Vec<u8> {
     wav.extend_from_slice(&16u16.to_le_bytes());
     wav.extend_from_slice(b"data");
     wav.extend_from_slice(&data.to_le_bytes());
-    for sample in pcm {
-        let scaled = (sample.clamp(-1.0, 1.0) * f32::from(i16::MAX)).round() as i16;
-        wav.extend_from_slice(&scaled.to_le_bytes());
-    }
     wav
 }
 
@@ -1409,18 +1461,29 @@ fn wav_of(pcm: &[f32]) -> Vec<u8> {
 fn multipart(boundary: &str, fields: &[(&str, String)], file: &[u8]) -> Vec<u8> {
     let mut body = Vec::with_capacity(file.len() + 512);
     for (name, value) in fields {
-        body.extend_from_slice(
-            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
-                .as_bytes(),
-        );
+        body.extend_from_slice(form_field(boundary, name, value).as_bytes());
     }
-    body.extend_from_slice(
-        format!(
-            "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"piece.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
-        )
-        .as_bytes(),
-    );
+    body.extend_from_slice(&file_head(boundary));
     body.extend_from_slice(file);
-    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    body.extend_from_slice(b"\r\n");
+    body.extend_from_slice(end_of_form(boundary).as_bytes());
     body
+}
+
+/// A text field of a form.
+fn form_field(boundary: &str, name: &str, value: &str) -> String {
+    format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+}
+
+/// What stands before the WAV's bytes in a form; a line's end follows them.
+fn file_head(boundary: &str) -> Vec<u8> {
+    format!(
+        "--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"piece.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
+    )
+    .into_bytes()
+}
+
+/// A form's last line.
+fn end_of_form(boundary: &str) -> String {
+    format!("--{boundary}--\r\n")
 }
