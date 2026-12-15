@@ -1,5 +1,7 @@
 {
-  description = "DanyWhere - free, open-source speech-to-text that inserts your dictation in any app; speech recognition runs offline";
+  # Speech recognition runs in the helper danywhere-live-host (src-live-host/), which this flake doesn't build: the
+  # package recognizes no speech on its computer and dictates through a server.
+  description = "DanyWhere - free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -176,7 +178,7 @@
             '';
 
             meta = {
-              description = "Free, open-source speech-to-text that inserts your dictation in any app; speech recognition runs offline";
+              description = "Free, open-source speech-to-text that inserts your dictation in any app; this package needs a server for speech recognition";
               homepage = "https://github.com/yaccob/DanyWhere";
               license = lib.licenses.mit;
               # cargo-tauri.hook installs the deb's usr/ tree, whose binary is
