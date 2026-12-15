@@ -31,6 +31,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { emitTauriEvent } from "@/test/tauri-mock";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 
@@ -372,7 +373,7 @@ describe("the download of the preview's model, in the row", () => {
     await press(downloadButton()!);
     await backendSends("model-download-progress", progressAt(42));
     expect(visibleText()).toContain("Downloading 42% of 716 MB");
-    expect(downloadButton()).toBeNull();
+    expectSame(downloadButton(), null);
     expect(rawTextIn()).toEqual([]);
 
     const stop = shownButton(STOP);
@@ -380,7 +381,7 @@ describe("the download of the preview's model, in the row", () => {
     await press(stop!);
     expect(callsOf("cancelDownload")).toEqual([[PREVIEW_MODEL]]);
     expect(visibleText().includes("Downloading 42%")).toBe(false);
-    expect(shownButton(STOP)).toBeNull();
+    expectSame(shownButton(STOP), null);
     // Stopped: the model is still missing, so the offer is back.
     expect(downloadButton()).not.toBeNull();
   });
@@ -391,7 +392,7 @@ describe("the download of the preview's model, in the row", () => {
     await press(downloadButton()!);
     await backendSends("model-verification-started", PREVIEW_MODEL);
     expect(visibleText()).toContain("Checking the download…");
-    expect(downloadButton()).toBeNull();
+    expectSame(downloadButton(), null);
   });
 
   test("shows a download of the model that was started elsewhere", async () => {
@@ -403,7 +404,7 @@ describe("the download of the preview's model, in the row", () => {
     });
     await renderAdvanced();
     expect(visibleText()).toContain("Downloading 10% of 716 MB");
-    expect(downloadButton()).toBeNull();
+    expectSame(downloadButton(), null);
     expect(shownButton(STOP)).not.toBeNull();
     expect(downloads()).toEqual([]);
   });
@@ -413,8 +414,8 @@ describe("the download of the preview's model, in the row", () => {
     await renderAdvanced({ defaults: { live_preview_beside_model: true } });
     await press(downloadButton()!);
     await model.arrives("not_prepared");
-    expect(downloadButton()).toBeNull();
-    expect(shownButton(STOP)).toBeNull();
+    expectSame(downloadButton(), null);
+    expectSame(shownButton(STOP), null);
     expect(visibleText()).toContain(PREPARING);
     expect(visibleText().includes(NEEDS_MODEL)).toBe(false);
   });
@@ -424,7 +425,7 @@ describe("the download of the preview's model, in the row", () => {
     await renderAdvanced();
     await press(downloadButton()!);
     await model.arrives("not_prepared");
-    expect(downloadButton()).toBeNull();
+    expectSame(downloadButton(), null);
     for (const reason of [NEEDS_MODEL, PREPARING, PROGRESS]) {
       expect(visibleText().includes(reason)).toBe(false);
     }
@@ -468,7 +469,7 @@ describe("the download of the preview's model, in the row", () => {
       const page = await renderAdvanced({
         defaults: { live_preview_beside_model: true },
       });
-      expect(downloadButton()).toBeNull();
+      expectSame(downloadButton(), null);
       expect(visibleText().includes("Download (")).toBe(false);
       page.unmount();
     }

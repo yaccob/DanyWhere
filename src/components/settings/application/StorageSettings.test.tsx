@@ -27,6 +27,7 @@ import {
   smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { LocalModelStatus, SetupStatus } from "@/bindings";
+import { expectSame } from "@/test/same";
 
 const button = (name: string | RegExp) =>
   screen.queryByRole("button", { name });
@@ -88,7 +89,7 @@ describe("Storage: the model on this computer", () => {
   test("while it downloads: no Delete", async () => {
     await renderStorage(localModel({ downloading: true, partial_bytes: GiB }));
     expect(visibleText()).toContain("Downloading …");
-    expect(button("Delete Gemma 4 12B")).toBeNull();
+    expectSame(button("Delete Gemma 4 12B"), null);
   });
 
   test("nothing downloaded: not listed", async () => {
@@ -175,7 +176,7 @@ describe("Storage: several local models", () => {
       largeModel({ downloading: true, partial_bytes: GiB }),
     ]);
     expect(visibleText()).toContain("Qwen 3 14B Downloading …");
-    expect(button("Delete Qwen 3 14B")).toBeNull();
+    expectSame(button("Delete Qwen 3 14B"), null);
     expect(button("Delete Gemma 4 12B")).not.toBeNull();
   });
 

@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import React, { useState } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Dropdown, type DropdownOption } from "./Dropdown";
+import { expectSame } from "@/test/same";
 
 const COLOURS: DropdownOption[] = [
   { value: "red", label: "Red" },
@@ -118,19 +119,20 @@ describe("the field", () => {
     expect(green.getAttribute("aria-posinset")).toBe("2");
     expect(green.getAttribute("aria-setsize")).toBe("5");
     // The name is the label; what is written under it describes it.
-    expect(
+    expectSame(
       screen.getByRole("option", {
         name: "Green",
         description: "Like grass",
       }),
-    ).toBe(green);
+      green,
+    );
   });
 
   test("a disabled field doesn't open by keys", async () => {
     render(<Field options={COLOURS} initial="red" disabled />);
     await key("ArrowDown");
     await key("Enter");
-    expect(list()).toBeNull();
+    expectSame(list(), null);
   });
 });
 
@@ -216,9 +218,9 @@ describe("keys while it is open", () => {
     await key("ArrowDown");
     await key("Enter");
     expect(chosen).toEqual(["green"]);
-    expect(list()).toBeNull();
+    expectSame(list(), null);
     expect(field().textContent).toBe("Green");
-    expect(document.activeElement === field()).toBe(true);
+    expectSame(document.activeElement, field());
   });
 
   test("Space chooses the option too", async () => {
@@ -226,7 +228,7 @@ describe("keys while it is open", () => {
     await key("ArrowDown");
     await key("End");
     await key(" ");
-    expect(list()).toBeNull();
+    expectSame(list(), null);
     expect(field().textContent).toBe("Brown");
   });
 
@@ -235,7 +237,7 @@ describe("keys while it is open", () => {
     await key("ArrowDown");
     await key("End");
     await key("ArrowUp", { altKey: true });
-    expect(list()).toBeNull();
+    expectSame(list(), null);
     expect(field().textContent).toBe("Brown");
   });
 
@@ -253,10 +255,10 @@ describe("keys while it is open", () => {
     await act(async () => {
       fireEvent.keyDown(window, { key: "Escape" });
     });
-    expect(list()).toBeNull();
+    expectSame(list(), null);
     expect(chosen).toEqual([]);
     expect(field().textContent).toBe("Red");
-    expect(document.activeElement === field()).toBe(true);
+    expectSame(document.activeElement, field());
   });
 
   test("Tab closes it without a choice and isn't held back", async () => {
@@ -275,7 +277,7 @@ describe("keys while it is open", () => {
       held = !fireEvent.keyDown(field(), { key: "Tab" });
     });
     expect(held).toBe(false);
-    expect(list()).toBeNull();
+    expectSame(list(), null);
     expect(chosen).toEqual([]);
   });
 
@@ -299,7 +301,7 @@ describe("keys while it is open", () => {
     // A browser on macOS doesn't give a clicked button the focus.
     render(<Field options={COLOURS} initial="red" />);
     await click(field());
-    expect(document.activeElement === field()).toBe(true);
+    expectSame(document.activeElement, field());
     await key("ArrowDown");
     expect(active()).toBe("Green");
   });
@@ -308,9 +310,9 @@ describe("keys while it is open", () => {
     render(<Field options={COLOURS} initial="red" />);
     await click(field());
     await click(screen.getByRole("option", { name: "Black" }));
-    expect(list()).toBeNull();
+    expectSame(list(), null);
     expect(field().textContent).toBe("Black");
-    expect(document.activeElement === field()).toBe(true);
+    expectSame(document.activeElement, field());
   });
 
   test("Enter on an option that can't be chosen does nothing", async () => {

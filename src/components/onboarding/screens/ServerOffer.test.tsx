@@ -17,6 +17,7 @@ import { settingsWith } from "@/test/fixtures";
 import { SUPPORTED_LANGUAGES, switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const CONSOLE = "https://account.danywhere.net";
 const EMAIL = "anna@example.com";
@@ -177,7 +178,7 @@ describe("the offer to dictate on DanyWhere's server", () => {
     await renderOffer({
       offer: { models: 0, size_mb: 0, speech_here: "yes" },
     });
-    expect(box()).toBeNull();
+    expectSame(box(), null);
     expect(visibleText()).not.toContain(WHEN);
   });
 
@@ -262,7 +263,7 @@ describe("the offer to dictate on DanyWhere's server", () => {
     await signIn();
     says({ signIn: notLetIn() });
     await waitFor(() => expect(visibleText()).toContain(ALMOST));
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
   });
 
   test("let in, it chooses the server's model and Continue ends the offer", async () => {
