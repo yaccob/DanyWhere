@@ -34,6 +34,14 @@ pub mod linux_targets;
 #[cfg_attr(not(windows), allow(dead_code))]
 pub mod windows_formats;
 
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{
+    capture_general, change_count, clear as clear_general, is_empty, whole_clipboard,
+    write_back_general, write_dictation_general,
+};
+
 /// One type of one item with its data.
 pub type TypedData = (String, Vec<u8>);
 
