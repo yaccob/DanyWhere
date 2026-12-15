@@ -591,13 +591,20 @@ fn language_menu(
         }
     }
 
-    let named = |code: &String| (code.clone(), danywhere_core::languages::language_name(code));
+    // Named and ordered in the app's language, as the settings window does.
+    let locale = settings.app_language.as_str();
+    let named = |code: &String| {
+        (
+            code.clone(),
+            danywhere_core::languages::language_name_in(code, locale),
+        )
+    };
     let mut others: Vec<(String, String)> = codes
         .iter()
         .filter(|code| !main.contains(code))
         .map(named)
         .collect();
-    others.sort_by(|a, b| a.1.cmp(&b.1));
+    danywhere_core::languages::sort_by_name(locale, &mut others);
 
     if usize::from(auto_enabled) + main.len() + others.len() < 2 {
         return None;
@@ -758,16 +765,27 @@ fn word_list_submenu(
     Ok(submenu)
 }
 
+/// The language submenu's title's part in brackets: the language in use,
+/// or "Auto".
+fn active_language_label(
+    strings: &danywhere_core::tray_i18n::TrayStrings,
+    menu: &LanguageMenu,
+    locale: &str,
+) -> String {
+    if menu.active == "auto" {
+        strings.auto_language.clone()
+    } else {
+        danywhere_core::languages::language_name_in(&menu.active, locale)
+    }
+}
+
 fn language_submenu(
     app: &AppHandle,
     strings: &danywhere_core::tray_i18n::TrayStrings,
     menu: &LanguageMenu,
+    locale: &str,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
-    let active_label = if menu.active == "auto" {
-        strings.auto_language.clone()
-    } else {
-        danywhere_core::languages::language_name(&menu.active)
-    };
+    let active_label = active_language_label(strings, menu, locale);
     let submenu = Submenu::with_id(
         app,
         "language_submenu",
@@ -1054,7 +1072,10 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
             position += 1;
         }
         if let Some(language) = &inputs.language {
-            menu.insert(&language_submenu(app, &strings, language)?, position)?;
+            menu.insert(
+                &language_submenu(app, &strings, language, &inputs.locale)?,
+                position,
+            )?;
             position += 1;
         }
         // Below the model and language: the words the model is given.
@@ -1178,14 +1199,15 @@ pub fn copy_last_transcript(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::{
-        get_icon_path, icon_path_for, language_menu, last_transcript_text, load_tray_icon,
-        place_label, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired,
-        WordListMenu,
+        active_language_label, get_icon_path, icon_path_for, language_menu, last_transcript_text,
+        load_tray_icon, place_label, profile_menu, word_list_menu, AppTheme, MenuInputs,
+        ProfileMenu, TrayDesired, WordListMenu,
     };
     use danywhere_core::dictation_place::DictationPlace;
     use danywhere_core::history_entry::HistoryEntry;
     use danywhere_core::model_spec::{ModelInfo, ModelSource};
     use danywhere_core::settings::{get_default_settings, AppSettings};
+    use danywhere_core::tray_i18n::get_tray_translations;
     use danywhere_core::tray_state::TrayIconState;
 
     fn codes(list: &str) -> Vec<String> {
@@ -1266,6 +1288,65 @@ mod tests {
             .expect("menu");
         assert_eq!(menu.active, "en");
         assert!(!menu.auto_enabled);
+    }
+
+    fn in_app_language(settings: AppSettings, locale: &str) -> AppSettings {
+        AppSettings {
+            app_language: locale.to_string(),
+            ..settings
+        }
+    }
+
+    fn names(list: &[(String, String)]) -> Vec<&str> {
+        list.iter().map(|(_, name)| name.as_str()).collect()
+    }
+
+    #[test]
+    fn language_menu_names_languages_in_the_app_language() {
+        let menu = language_menu(
+            &in_app_language(settings("auto", "fr en"), "de"),
+            &model("en de fr ja hu", true),
+            true,
+        )
+        .expect("menu");
+        assert_eq!(names(&menu.main), ["Französisch", "Englisch"]);
+        // By the German names: Deutsch, Japanisch, Ungarisch.
+        assert_eq!(names(&menu.others), ["Deutsch", "Japanisch", "Ungarisch"]);
+        assert_eq!(entries(&menu.others), ["de", "ja", "hu"]);
+    }
+
+    #[test]
+    fn language_menu_in_traditional_chinese() {
+        let menu = language_menu(
+            &in_app_language(settings("ja", "yue"), "zh-TW"),
+            &model("en ja yue", true),
+            true,
+        )
+        .expect("menu");
+        assert_eq!(names(&menu.main), ["粵語", "日文"]);
+        assert_eq!(names(&menu.others), ["英文"]);
+    }
+
+    #[test]
+    fn the_language_line_names_the_active_language_in_the_app_language() {
+        let menu = language_menu(
+            &in_app_language(settings("fr", "fr en"), "de"),
+            &model("en fr", true),
+            true,
+        )
+        .expect("menu");
+        let strings = get_tray_translations(Some("de".to_string()));
+        assert_eq!(active_language_label(&strings, &menu, "de"), "Französisch");
+        let auto = language_menu(
+            &in_app_language(settings("auto", "fr en"), "de"),
+            &model("en fr", true),
+            true,
+        )
+        .expect("menu");
+        assert_eq!(
+            active_language_label(&strings, &auto, "de"),
+            strings.auto_language
+        );
     }
 
     #[test]
