@@ -833,6 +833,10 @@
       },
       "deleteAsk": "{{name}} मेटाउने? {{size}} खाली हुन्छ।",
       "deleteAskActive": "{{name}} मेटाउने? अर्को मोडेल नछान्दासम्म DanyWhere ले ट्रान्सक्राइब गर्न सक्दैन।",
+      "deleteAskUsedBy": "{{name}} मेटाउने? यो यिनीहरूको स्पिच मोडेल हो: {{users}}। {{size}} खाली हुन्छ।",
+      "deleteAskUsedByActive": "{{name}} मेटाउने? यो यिनीहरूको स्पिच मोडेल हो: {{users}}। अर्को मोडेल नछान्दासम्म DanyWhere ले ट्रान्सक्राइब गर्न सक्दैन।",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} मेटिएन",
       "cancel": "रद्द गर्नुहोस्",
       "deleteModel": "{{name}} मेटाउनुहोस्",
       "cancelDownload": "{{name}} को डाउनलोड रोक्नुहोस्",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "स्पिच मोडेलहरू",
       "localModel": {
         "downloaded": "{{size}}, यही कम्प्युटरमा पोस्ट-प्रोसेसिङका लागि",
         "partial": "आंशिक रूपमा डाउनलोड: {{total}} मध्ये {{done}}",

@@ -833,6 +833,10 @@
       },
       "deleteAsk": "{{name}} törlése? {{size}} szabadul fel.",
       "deleteAskActive": "Törli a(z) {{name}} modellt? A DanyWhere addig nem tud átírni, amíg nem választ egy másikat.",
+      "deleteAskUsedBy": "{{name}} törlése? Ez a beszédmodell itt: {{users}}. {{size}} szabadul fel.",
+      "deleteAskUsedByActive": "Törli a(z) {{name}} modellt? Ez a beszédmodell itt: {{users}}. A DanyWhere addig nem tud átírni, amíg nem választ egy másikat.",
+      "usedByProfile": "„{{name}}”",
+      "deleteFailed": "A(z) {{name}} törlése nem sikerült",
       "cancel": "Mégsem",
       "deleteModel": "Törlés: {{name}}",
       "cancelDownload": "Letöltés leállítása: {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Beszédmodellek",
       "localModel": {
         "downloaded": "{{size}}, utófeldolgozáshoz ezen a számítógépen",
         "partial": "Részben letöltve: {{done}} / {{total}}",

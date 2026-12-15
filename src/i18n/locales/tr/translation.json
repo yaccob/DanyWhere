@@ -833,6 +833,10 @@
       },
       "deleteAsk": "{{name}} silinsin mi? {{size}} yer açılır.",
       "deleteAskActive": "{{name}} silinsin mi? Başka bir model seçene kadar DanyWhere transkripsiyon yapamaz.",
+      "deleteAskUsedBy": "{{name}} silinsin mi? Şunların konuşma modeli: {{users}}. {{size}} yer açılır.",
+      "deleteAskUsedByActive": "{{name}} silinsin mi? Şunların konuşma modeli: {{users}}. Başka bir model seçene kadar DanyWhere transkripsiyon yapamaz.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} Silinmedi",
       "cancel": "İptal",
       "deleteModel": "{{name}} modelini sil",
       "cancelDownload": "{{name}} indirmesini durdur",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Konuşma Modelleri",
       "localModel": {
         "downloaded": "{{size}}, bu bilgisayarda son işlem için",
         "partial": "Kısmen indirildi: {{total}} içinden {{done}}",

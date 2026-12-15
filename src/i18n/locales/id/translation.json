@@ -833,6 +833,10 @@
       },
       "deleteAsk": "Hapus {{name}}? Ini membebaskan {{size}}.",
       "deleteAskActive": "Hapus {{name}}? DanyWhere tidak dapat mentranskripsi sampai Anda memilih model lain.",
+      "deleteAskUsedBy": "Hapus {{name}}? Ini model ucapan di: {{users}}. Ini membebaskan {{size}}.",
+      "deleteAskUsedByActive": "Hapus {{name}}? Ini model ucapan di: {{users}}. DanyWhere tidak dapat mentranskripsi sampai Anda memilih model lain.",
+      "usedByProfile": "“{{name}}”",
+      "deleteFailed": "{{name}} Tidak Terhapus",
       "cancel": "Batal",
       "deleteModel": "Hapus {{name}}",
       "cancelDownload": "Hentikan unduhan {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "Model Ucapan",
       "localModel": {
         "downloaded": "{{size}}, untuk pascaproses di komputer ini",
         "partial": "Terunduh sebagian: {{done}} dari {{total}}",

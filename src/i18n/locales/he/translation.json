@@ -833,6 +833,10 @@
       },
       "deleteAsk": "למחוק את {{name}}? זה ישחרר {{size}}.",
       "deleteAskActive": "למחוק את {{name}}? DanyWhere לא יוכל לתמלל עד שתבחר מודל אחר.",
+      "deleteAskUsedBy": "למחוק את {{name}}? זה מודל הדיבור ב: {{users}}. זה ישחרר {{size}}.",
+      "deleteAskUsedByActive": "למחוק את {{name}}? זה מודל הדיבור ב: {{users}}. DanyWhere לא יוכל לתמלל עד שתבחר מודל אחר.",
+      "usedByProfile": "״{{name}}״",
+      "deleteFailed": "{{name}} לא נמחק",
       "cancel": "ביטול",
       "deleteModel": "מחק את {{name}}",
       "cancelDownload": "הפסק להוריד את {{name}}",
@@ -1236,6 +1240,7 @@
       }
     },
     "storage": {
+      "speechModels": "מודלי דיבור",
       "localModel": {
         "downloaded": "{{size}}, לעיבוד משלים במחשב הזה",
         "partial": "הורד חלקית: {{done}} מתוך {{total}}",
