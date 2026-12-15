@@ -535,6 +535,19 @@ mod tests {
         EndChoice::AfterInstructionKey(Box::new(EndChoice::Key(id.to_string())))
     }
 
+    /// The way out while another app holds the keys (`key_lock`): nothing
+    /// after the text, and post-processing as the profile says.
+    #[test]
+    fn the_end_that_only_inserts_appends_nothing_whatever_the_ends_do() {
+        use crate::settings::PostProcessMode::{Always, WithInstructionKey};
+        for (mode, post_processes) in [(WithInstructionKey, false), (Always, true)] {
+            let only = ended(&in_mode(mode), EndChoice::InsertOnly);
+            assert_eq!(only.end.id, crate::end_keys::INSERT_ONLY_ID);
+            assert_eq!(only.end.append_text, "");
+            assert_eq!(only.post_process, post_processes);
+        }
+    }
+
     #[test]
     fn with_the_instruction_key_mode_only_an_instruction_key_post_processes() {
         use crate::end_keys::{PLAIN_ID, POST_PROCESS_ID};

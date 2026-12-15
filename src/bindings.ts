@@ -1397,6 +1397,13 @@ async stopHandyKeysRecording() : Promise<Result<null, string>> {
 async getSecureInputStatus() : Promise<SecureInputStatus> {
     return await TAURI_INVOKE("get_secure_input_status");
 },
+/**
+ * DanyWhere: which shortcuts the app that holds the keys stops, and what
+ * helps.
+ */
+async getKeyLock() : Promise<KeyLock> {
+    return await TAURI_INVOKE("get_key_lock");
+},
 async runKeyboardDiagnostic(durationSecs: number | null) : Promise<Result<KeyboardDiagnosticReport, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("run_keyboard_diagnostic", { durationSecs }) };
@@ -1423,6 +1430,13 @@ async showMainWindowCommand() : Promise<Result<null, string>> {
 },
 async cancelOperation() : Promise<void> {
     await TAURI_INVOKE("cancel_operation");
+},
+/**
+ * DanyWhere: the overlay's "Insert" while another app holds the keys: the
+ * recording ends and its text goes in, with nothing after it.
+ */
+async endRecordingInsertingOnly() : Promise<void> {
+    await TAURI_INVOKE("end_recording_inserting_only");
 },
 async isPortable() : Promise<boolean> {
     return await TAURI_INVOKE("is_portable");
@@ -2383,6 +2397,7 @@ dictationInProgressChanged: DictationInProgressChanged,
 dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
+keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
@@ -2399,6 +2414,7 @@ dictationInProgressChanged: "dictation-in-progress-changed",
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
+keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
@@ -3732,6 +3748,78 @@ export type KeyConflictChoice =
  * Keep the stored key and import the profile.
  */
 "keep"
+/**
+ * The keys that don't reach DanyWhere now, and what helps.
+ */
+export type KeyLock = { 
+/**
+ * The app that probably holds them; none when it ended or macOS names
+ * none.
+ */
+holder: string | null; remedy: KeyLockRemedy; 
+/**
+ * The combinations of the end shortcuts that don't get through.
+ */
+ends: string[]; 
+/**
+ * Those of the hold shortcuts.
+ */
+holds: string[]; 
+/**
+ * Those of every other shortcut, which the settings window names.
+ */
+others: string[]; 
+/**
+ * The start shortcut that ends the recording meanwhile, inserting only.
+ */
+end_with: string | null }
+/**
+ * What the overlay says now.
+ */
+export type KeyLockHint = 
+/**
+ * End shortcuts don't get through: shown as long as that is so.
+ */
+({ kind: "ends" } & KeyLock) | 
+/**
+ * Only hold shortcuts don't: shown for a moment, once per lock.
+ */
+({ kind: "holds" } & KeyLock) | 
+/**
+ * The window in front runs as administrator and takes every key
+ * (Windows): shown as long as that is so.
+ */
+{ kind: "elevated" }
+/**
+ * DanyWhere: what the overlay says while another app holds the keys
+ * (`danywhere_core::key_lock`); none: nothing any more.
+ */
+export type KeyLockHintChanged = { hint: KeyLockHint | null }
+/**
+ * What most likely lets go of the keys.
+ */
+export type KeyLockRemedy = 
+/**
+ * Click an ordinary text field in the app, away from its password field.
+ */
+"text_field" | 
+/**
+ * Terminal's menu item "Secure Keyboard Entry".
+ */
+"terminal_menu" | 
+/**
+ * iTerm2's menu item of the same name, English in every language.
+ */
+"iterm_menu" | 
+/**
+ * Unlock the password manager or close its window.
+ */
+"password_manager" | 
+/**
+ * Lock the screen and unlock it with the password: the login window, or
+ * no app macOS can name.
+ */
+"lock_screen"
 export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
  * Counts only — key identity is deliberately never captured.

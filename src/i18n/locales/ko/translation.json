@@ -2526,7 +2526,20 @@
     "textReady": "텍스트 변환 완료",
     "selectionGoesAlong": "선택한 텍스트({{length}})를 컨텍스트로 보냅니다",
     "selectionStays": "선택한 텍스트({{length}})는 보내지 않습니다",
-    "loadingLocalModel": "로컬 모델 로딩 중..."
+    "loadingLocalModel": "로컬 모델 로딩 중...",
+    "keyLock": {
+      "insert": "삽입",
+      "ends": "차단됨: {{keys}}. {{start}}(으)로 끝내세요.",
+      "endsOnly": "차단됨: {{keys}}.",
+      "holds": "지금은 길게 누르기가 작동하지 않음: {{keys}}",
+      "elevated": "앞에 있는 창이 관리자 권한으로 실행 중입니다.",
+      "elevatedStep": "그곳에서는 키 입력이 DanyWhere에 전달되지 않습니다. 다른 창을 클릭하세요.",
+      "textField": "{{name}}이(가) 차단 중일 수 있습니다. 그 앱의 텍스트 필드를 클릭하세요.",
+      "terminalMenu": "터미널 메뉴에서 ‘보안 키보드 엔트리’를 끄세요.",
+      "itermMenu": "iTerm2 메뉴에서 ‘Secure Keyboard Entry’를 끄세요.",
+      "passwordManager": "{{name}}의 잠금을 해제하거나 창을 닫으세요.",
+      "lockScreen": "화면을 잠그고(⌃⌘Q) 암호로 잠금을 해제하세요."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",
@@ -2536,6 +2549,9 @@
     "recorderBlockedWithCulprit": "{{name}}이(가) 단축키 변경을 차단하고 있을 수 있습니다",
     "recorderBlockedNoCulprit": "macOS가 단축키 변경을 일시적으로 차단하고 있습니다",
     "learnMore": "해결 방법",
+    "affected": "영향을 받는 단축키: {{keys}}",
+    "hold": "{{keys}} 길게 누르기",
+    "clickTextField": "{{name}}의 일반 텍스트 필드를 클릭하세요.",
     "recorderBlocked": "지금은 단축키를 등록할 수 없습니다. macOS Secure Input이 키 이벤트를 차단하고 있습니다. Secure Input 경고를 먼저 해결하세요.",
     "dismiss": "닫기"
   }

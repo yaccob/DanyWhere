@@ -2526,7 +2526,20 @@
     "textReady": "Text přepsán",
     "selectionGoesAlong": "Označený text ({{length}}) se pošle jako kontext",
     "selectionStays": "Označený text ({{length}}) se nepošle",
-    "loadingLocalModel": "Načítání místního modelu..."
+    "loadingLocalModel": "Načítání místního modelu...",
+    "keyLock": {
+      "insert": "Vložit",
+      "ends": "Blokováno: {{keys}}. Ukončete pomocí {{start}}.",
+      "endsOnly": "Blokováno: {{keys}}.",
+      "holds": "Podržení teď nefunguje s: {{keys}}",
+      "elevated": "Okno v popředí běží jako správce.",
+      "elevatedStep": "Vaše klávesy se tam k DanyWhere nedostanou. Klikněte do jiného okna.",
+      "textField": "Pravděpodobně blokuje {{name}}: klikněte tam do textového pole.",
+      "terminalMenu": "V nabídce Terminál vypněte „Zabezpečit vstup z klávesnice“.",
+      "itermMenu": "V nabídce iTerm2 vypněte „Secure Keyboard Entry“.",
+      "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
+      "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
@@ -2536,6 +2549,9 @@
     "recorderBlockedWithCulprit": "{{name}} může blokovat změny zkratek",
     "recorderBlockedNoCulprit": "macOS dočasně blokuje změny zkratek",
     "learnMore": "Jak to vyřešit",
+    "affected": "Týká se: {{keys}}",
+    "hold": "podržet {{keys}}",
+    "clickTextField": "Klikněte do běžného textového pole v {{name}}.",
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
   }

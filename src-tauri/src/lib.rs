@@ -712,10 +712,12 @@ pub fn run(cli_args: CliArgs) {
             commands::shortcuts::start_handy_keys_recording,
             commands::shortcuts::stop_handy_keys_recording,
             commands::system::get_secure_input_status,
+            commands::system::get_key_lock,
             commands::system::run_keyboard_diagnostic,
             commands::app_settings::trigger_update_check,
             commands::app_settings::show_main_window_command,
             commands::cancel_operation,
+            commands::end_recording_inserting_only,
             commands::is_portable,
             commands::is_update_checks_locked,
             commands::get_app_dir_path,
@@ -842,6 +844,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::DictationPlaceChanged,
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
+            app_events::KeyLockHintChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -985,6 +988,7 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the dictation between its recording's end and its
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
+        .manage(app_ports::key_lock::KeyLockNotices::default())
         .setup(move |app| {
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say

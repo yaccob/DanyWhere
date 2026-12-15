@@ -2526,7 +2526,20 @@
     "textReady": "Metin yazıya döküldü",
     "selectionGoesAlong": "Seçili metin ({{length}}) bağlam olarak gönderilir",
     "selectionStays": "Seçili metin ({{length}}) gönderilmez",
-    "loadingLocalModel": "Yerel model yükleniyor..."
+    "loadingLocalModel": "Yerel model yükleniyor...",
+    "keyLock": {
+      "insert": "Ekle",
+      "ends": "Engellendi: {{keys}}. {{start}} ile bitirin.",
+      "endsOnly": "Engellendi: {{keys}}.",
+      "holds": "Basılı tutma şu anda şunlarla çalışmıyor: {{keys}}",
+      "elevated": "Öndeki pencere yönetici olarak çalışıyor.",
+      "elevatedStep": "Tuşlarınız orada DanyWhere'e ulaşmıyor. Başka bir pencereye tıklayın.",
+      "textField": "Muhtemelen {{name}} engelliyor: orada bir metin alanına tıklayın.",
+      "terminalMenu": "Terminal menüsünde “Güvenli Klavye Girişi” seçeneğini kapatın.",
+      "itermMenu": "iTerm2 menüsünde “Secure Keyboard Entry” seçeneğini kapatın.",
+      "passwordManager": "{{name}} kilidini açın veya penceresini kapatın.",
+      "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",
@@ -2536,6 +2549,9 @@
     "recorderBlockedWithCulprit": "{{name}} kısayol değişikliklerini engelliyor olabilir",
     "recorderBlockedNoCulprit": "macOS geçici olarak kısayol değişikliklerini engelliyor",
     "learnMore": "Bu nasıl düzeltilir",
+    "affected": "Etkilenenler: {{keys}}",
+    "hold": "{{keys}} basılı tut",
+    "clickTextField": "{{name}} içinde normal bir metin alanına tıklayın.",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
   }

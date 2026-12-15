@@ -2526,7 +2526,20 @@
     "textReady": "تم تفريغ النص",
     "selectionGoesAlong": "النص المحدد ({{length}}) يُرسل كسياق",
     "selectionStays": "النص المحدد ({{length}}) لا يُرسل",
-    "loadingLocalModel": "جارٍ تحميل النموذج المحلي..."
+    "loadingLocalModel": "جارٍ تحميل النموذج المحلي...",
+    "keyLock": {
+      "insert": "إدراج",
+      "ends": "محظور: {{keys}}. أنهِ باستخدام {{start}}.",
+      "endsOnly": "محظور: {{keys}}.",
+      "holds": "الضغط المطوّل لا يعمل الآن مع: {{keys}}",
+      "elevated": "النافذة الأمامية تعمل بصلاحيات المسؤول.",
+      "elevatedStep": "لا تصل مفاتيحك هناك إلى DanyWhere. انقر على نافذة أخرى.",
+      "textField": "من المحتمل أن {{name}} يحظرها: انقر هناك على حقل نصي.",
+      "terminalMenu": "في قائمة Terminal، أوقف «إدخال آمن للوحة المفاتيح».",
+      "itermMenu": "في قائمة iTerm2، أوقف «Secure Keyboard Entry».",
+      "passwordManager": "افتح قفل {{name}} أو أغلق نافذته.",
+      "lockScreen": "اقفل الشاشة (⌃⌘Q) وافتحها بكلمة المرور."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",
@@ -2536,6 +2549,9 @@
     "recorderBlockedWithCulprit": "قد يمنع {{name}} تغيير الاختصارات",
     "recorderBlockedNoCulprit": "يمنع macOS مؤقتًا تغيير الاختصارات",
     "learnMore": "كيفية الإصلاح",
+    "affected": "المتأثرة: {{keys}}",
+    "hold": "الضغط المطوّل على {{keys}}",
+    "clickTextField": "انقر على حقل نصي عادي في {{name}}.",
     "recorderBlocked": "لا يمكن تسجيل الاختصارات الآن — يحجب Secure Input في macOS أحداث المفاتيح. عالج تحذير Secure Input أولاً.",
     "dismiss": "تجاهل"
   }

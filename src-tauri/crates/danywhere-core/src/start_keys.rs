@@ -229,6 +229,10 @@ pub struct Roles {
     /// The instruction shortcut with exactly its combination, while
     /// instruction shortcuts are taken (`instruction_keys::taken`).
     pub instruction: Option<String>,
+    /// An end shortcut doesn't get through now and this is a start
+    /// shortcut's press: without an end of its own it ends a recording all
+    /// the same, inserting only (`key_lock::way_out`). The app fills it in.
+    pub way_out: bool,
 }
 
 /// The combination of the start or hold shortcut a registered binding id
@@ -287,6 +291,7 @@ pub fn roles_for(values: &ProfileValues, keys: &str, instruction_taken: bool) ->
             .iter()
             .find(|key| instruction_taken && same(&key.shortcut))
             .map(|key| key.id.clone()),
+        way_out: false,
     }
 }
 
@@ -1295,6 +1300,7 @@ mod tests {
             hold: hold.map(str::to_string),
             end: end.map(str::to_string),
             instruction: None,
+            way_out: false,
         }
     }
 
@@ -1693,6 +1699,16 @@ mod tests {
         let gone = EndChoice::Key("gone".into());
         assert_eq!(resolve(&v, &gone, "hold_key:h2").id, "hold:h2");
         assert_eq!(resolve(&v, &gone, "start_key:s").id, "e1");
+        // The way out inserts and nothing more, whatever the keys append.
+        let only = resolve(&v, &EndChoice::InsertOnly, "start_key:s");
+        assert_eq!(only.id, crate::end_keys::INSERT_ONLY_ID);
+        assert_eq!(only.append_text, "");
+        assert!(!only.post_processes && only.prompt_id.is_empty());
+        assert_eq!(
+            crate::end_keys::find_end(&v, crate::end_keys::INSERT_ONLY_ID).map(|end| end.id),
+            Some(crate::end_keys::INSERT_ONLY_ID.to_string()),
+            "redoing it finds its end"
+        );
         let gone_hold = EndChoice::Held("gone".into());
         assert_eq!(resolve(&v, &gone_hold, "hold_key:gone").id, "e1");
     }
