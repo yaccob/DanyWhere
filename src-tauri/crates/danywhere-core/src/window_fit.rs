@@ -138,5 +138,21 @@ fn slide(wanted: f64, length: f64, free_start: f64, free_length: f64) -> f64 {
     wanted.clamp(free_start, last)
 }
 
+/// How the main window stands just before it is shown: whether the person
+/// is looking at it (visible and not minimized before it was shown), and,
+/// once a minimized window was given back, whether it is maximized or full
+/// screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowState {
+    pub looked_at: bool,
+    pub maximized: bool,
+    pub full_screen: bool,
+}
+
+/// Whether the window is fitted (`fit`) before it is shown.
+pub fn fits_before_showing(state: WindowState) -> bool {
+    !state.looked_at
+}
+
 #[cfg(test)]
 mod tests;

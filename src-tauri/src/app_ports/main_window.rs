@@ -151,14 +151,41 @@ fn screen_in_space(work_area: &PhysicalRect<i32, u32>, scale: f64, physical: boo
     }
 }
 
+/// What the system tells of the borders it doesn't draw: on Windows the
+/// outer rectangle (`GetWindowRect`, tao's outer place and size) holds
+/// invisible borders to grip for resizing, about 7 pixels left, right and
+/// below at 100 %, which may lie under the taskbar or beside the screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum InvisibleBorders {
+    /// The system has none (macOS, Linux).
+    None,
+    /// The outer rectangle and the visible one inside it (DWM's extended
+    /// frame bounds), each as left, top, right and bottom in physical pixels.
+    Measured { outer: [i32; 4], visible: [i32; 4] },
+    /// The system has them, but couldn't say how wide they are.
+    Unmeasured,
+}
+
+/// The invisible part of the outer rectangle on each side, in the rule's
+/// space.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+struct Margins {
+    left: f64,
+    top: f64,
+    right: f64,
+    bottom: f64,
+}
+
 /// What the window is now, in the rule's space: its outer place (`None` where
-/// the system doesn't tell it, as on Wayland), its outer size, and the frame
-/// around its inner size in logical pixels.
+/// the system doesn't tell it, as on Wayland), its outer size, the frame
+/// around its inner size in logical pixels, and the invisible borders of its
+/// outer rectangle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct WindowNow {
     place: Option<(f64, f64)>,
     outer: (f64, f64),
     frame_logical: (f64, f64),
+    invisible: Margins,
 }
 
 fn window_in_space(
@@ -167,7 +194,9 @@ fn window_in_space(
     inner: PhysicalSize<u32>,
     scale: f64,
     physical: bool,
+    borders: InvisibleBorders,
 ) -> WindowNow {
+    let _ = borders;
     let scale = if scale > 0.0 { scale } else { 1.0 };
     let divisor = if physical { 1.0 } else { scale };
     WindowNow {
@@ -177,6 +206,7 @@ fn window_in_space(
             outer.width.saturating_sub(inner.width) as f64 / scale,
             outer.height.saturating_sub(inner.height) as f64 / scale,
         ),
+        invisible: Margins::default(),
     }
 }
 
@@ -257,6 +287,7 @@ fn fit_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
         inner,
         scale,
         PHYSICAL_SPACE,
+        InvisibleBorders::None,
     );
     let min = app
         .try_state::<MainWindowMinSize>()
@@ -325,6 +356,7 @@ mod tests {
             PhysicalSize::new(720, 600),
             1.0,
             true,
+            InvisibleBorders::None,
         );
         let fitting = fitting(now, MAIN_WINDOW_SIZE, &screens, 0);
         assert_eq!(
@@ -345,6 +377,7 @@ mod tests {
             PhysicalSize::new(720, 600),
             1.0,
             true,
+            InvisibleBorders::None,
         );
         assert_eq!(
             fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
@@ -369,6 +402,7 @@ mod tests {
             PhysicalSize::new(1440, 1256),
             2.0,
             false,
+            InvisibleBorders::None,
         );
         assert_eq!(
             fitting(now, (720.0, 628.0), &screens, 0),
@@ -390,6 +424,7 @@ mod tests {
             PhysicalSize::new(1080, 941),
             1.5,
             true,
+            InvisibleBorders::None,
         );
         assert_eq!(now.frame_logical, (16.0, 39.333333333333336));
         let fitting = fitting(now, MAIN_WINDOW_SIZE, &screens, 0);
@@ -411,6 +446,7 @@ mod tests {
             PhysicalSize::new(1200, 900),
             1.0,
             false,
+            InvisibleBorders::None,
         );
         assert_eq!(
             fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
@@ -429,11 +465,174 @@ mod tests {
             PhysicalSize::new(720, 600),
             1.0,
             true,
+            InvisibleBorders::None,
         );
         assert_eq!(
             fitting(now, MAIN_WINDOW_SIZE, &[], 0),
             Fitting {
                 place: None,
+                inner: None
+            }
+        );
+    }
+
+    /// A window on Windows as tao and DWM tell it: its outer place and size,
+    /// its inner size and the visible rectangle inside the outer one (left,
+    /// top, right, bottom), all in physical pixels.
+    fn windows_window(
+        outer: (i32, i32, u32, u32),
+        inner: (u32, u32),
+        scale: f64,
+        borders: Option<[i32; 4]>,
+    ) -> WindowNow {
+        let (x, y, width, height) = outer;
+        window_in_space(
+            Some(PhysicalPosition::new(x, y)),
+            PhysicalSize::new(width, height),
+            PhysicalSize::new(inner.0, inner.1),
+            scale,
+            true,
+            match borders {
+                Some(visible) => InvisibleBorders::Measured {
+                    outer: [x, y, x + width as i32, y + height as i32],
+                    visible,
+                },
+                None => InvisibleBorders::Unmeasured,
+            },
+        )
+    }
+
+    const UNCHANGED: Fitting = Fitting {
+        place: None,
+        inner: None,
+    };
+
+    #[test]
+    fn window_snapped_to_the_left_half_at_100_percent_is_not_touched() {
+        // 1920 × 1080, a taskbar of 48: Win+Left puts the outer rectangle at
+        // x -7 and 7 pixels below the free part; what shows is the half.
+        let screens = [screen_in_space(&work_area(0, 0, 1920, 1032), 1.0, true)];
+        let now = windows_window(
+            (-7, 0, 974, 1039),
+            (958, 1000),
+            1.0,
+            Some([0, 0, 960, 1032]),
+        );
+        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+    }
+
+    #[test]
+    fn window_at_the_left_edge_at_100_percent_is_not_touched() {
+        let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
+        let now = windows_window(
+            (-7, 50, 736, 639),
+            (720, 600),
+            1.0,
+            Some([0, 50, 722, 682]),
+        );
+        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+    }
+
+    #[test]
+    fn window_really_under_the_taskbar_at_100_percent_shows_above_it() {
+        // The report's window: what shows ends at y 761, the taskbar starts
+        // at 720; only the invisible border may stay under it.
+        let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
+        let now = windows_window(
+            (130, 129, 736, 639),
+            (720, 600),
+            1.0,
+            Some([137, 129, 859, 761]),
+        );
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            Fitting {
+                place: Some((130.0, 88.0)),
+                inner: None
+            }
+        );
+    }
+
+    #[test]
+    fn window_snapped_to_the_left_half_at_150_percent_is_not_touched() {
+        // 1920 × 1080 at 150 %, a taskbar of 72: the borders are 11 pixels.
+        let screens = [screen_in_space(&work_area(0, 0, 1920, 1008), 1.5, true)];
+        let now = windows_window(
+            (-11, 0, 982, 1019),
+            (958, 960),
+            1.5,
+            Some([0, 0, 960, 1008]),
+        );
+        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+    }
+
+    #[test]
+    fn window_at_the_left_edge_at_150_percent_is_not_touched() {
+        let screens = [screen_in_space(&work_area(0, 0, 1920, 1008), 1.5, true)];
+        let now = windows_window(
+            (-11, 20, 1104, 958),
+            (1080, 900),
+            1.5,
+            Some([0, 20, 1082, 967]),
+        );
+        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+    }
+
+    #[test]
+    fn window_really_under_the_taskbar_at_150_percent_shows_above_it() {
+        let screens = [screen_in_space(&work_area(0, 0, 1920, 1008), 1.5, true)];
+        let now = windows_window(
+            (200, 150, 1104, 958),
+            (1080, 900),
+            1.5,
+            Some([211, 150, 1293, 1097]),
+        );
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            Fitting {
+                place: Some((200.0, 61.0)),
+                inner: None
+            }
+        );
+    }
+
+    #[test]
+    fn window_too_tall_is_made_smaller_by_what_shows() {
+        // What shows is 893 high in a free part of 720: it becomes 720, the
+        // outer rectangle 727 with the border below, the inner 727 − 39.
+        let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
+        let now = windows_window(
+            (100, 0, 900, 900),
+            (884, 861),
+            1.0,
+            Some([107, 0, 993, 893]),
+        );
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            Fitting {
+                place: None,
+                inner: Some((884.0, 688.0))
+            }
+        );
+    }
+
+    #[test]
+    fn window_snapped_while_dwm_tells_nothing_is_not_touched() {
+        // Without DWM's word the borders are taken as half the frame's
+        // width, left, right and below: the overhang of a snapped window.
+        let screens = [screen_in_space(&work_area(0, 0, 1920, 1032), 1.0, true)];
+        let now = windows_window((-7, 0, 974, 1039), (958, 1000), 1.0, None);
+        assert_eq!(fitting(now, MAIN_WINDOW_SIZE, &screens, 0), UNCHANGED);
+    }
+
+    #[test]
+    fn window_under_the_taskbar_while_dwm_tells_nothing_still_moves() {
+        let screens = [screen_in_space(&work_area(0, 0, 1024, 720), 1.0, true)];
+        let now = windows_window((130, 129, 736, 639), (720, 600), 1.0, None);
+        assert_eq!(
+            fitting(now, MAIN_WINDOW_SIZE, &screens, 0),
+            Fitting {
+                place: Some((130.0, 89.0)),
                 inner: None
             }
         );

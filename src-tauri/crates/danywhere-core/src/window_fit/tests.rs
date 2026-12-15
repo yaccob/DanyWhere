@@ -269,3 +269,41 @@ fn window_that_doesnt_fit_comes_out_inside_whenever_its_smallest_size_does() {
         }
     }
 }
+
+fn state(looked_at: bool, maximized: bool, full_screen: bool) -> WindowState {
+    WindowState {
+        looked_at,
+        maximized,
+        full_screen,
+    }
+}
+
+#[test]
+fn window_maximized_and_hidden_in_the_tray_is_not_fitted() {
+    // On Windows its outer rectangle reaches past the free part on every
+    // side; fitting it would set its size and place, which ends maximized.
+    assert!(!fits_before_showing(state(false, true, false)));
+}
+
+#[test]
+fn window_full_screen_is_not_fitted() {
+    assert!(!fits_before_showing(state(false, false, true)));
+    assert!(!fits_before_showing(state(false, true, true)));
+}
+
+#[test]
+fn window_minimized_and_given_back_maximized_is_not_fitted() {
+    assert!(!fits_before_showing(state(false, true, false)));
+}
+
+#[test]
+fn window_minimized_or_hidden_and_given_back_restored_is_fitted() {
+    assert!(fits_before_showing(state(false, false, false)));
+}
+
+#[test]
+fn window_looked_at_is_never_fitted() {
+    assert!(!fits_before_showing(state(true, false, false)));
+    assert!(!fits_before_showing(state(true, true, false)));
+    assert!(!fits_before_showing(state(true, false, true)));
+}
