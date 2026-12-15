@@ -3,7 +3,8 @@
 //! Last Dictation" service on macOS), reading the selection and the window
 //! title of the application in front, Accessibility and Secure Input, and
 //! what the operating system says about its languages, its memory and the
-//! hosts its proxy settings exempt.
+//! hosts its proxy settings exempt; and the user's transcription hook, run
+//! as a process (`transcription_hook`).
 //!
 //! The backend has three layers: the core (`danywhere-core`), the adapters
 //! (this crate among them) and the app. This crate depends on the core and on
@@ -36,6 +37,7 @@ pub mod system_proxy;
 pub mod title_query;
 #[cfg(target_os = "linux")]
 mod tool_lookup;
+pub mod transcription_hook;
 pub mod utils;
 pub mod webkit_renderer;
 pub mod window_capture;

@@ -5,7 +5,9 @@
 //! the others; the adapters (platform, audio, models, LLMs, storage) depend on
 //! the core; the app (commands, windows, tray, wiring) depends on everything
 //! below it. The core reaches the outside world only through ports (traits)
-//! that the layers above implement.
+//! that the layers above implement: it starts no process and opens no file
+//! or socket itself (the user's transcription hook runs in
+//! `danywhere-platform`, a profile's file is read in `danywhere-storage`).
 //!
 //! Test helpers of this crate (fakes, `testing` modules) are compiled with
 //! `cfg(any(test, feature = "test-support"))`; other crates' tests turn the
@@ -156,7 +158,6 @@ pub mod test_audio;
 pub mod text_selection;
 pub mod transcript_text;
 pub mod transcription_coordinator;
-pub mod transcription_hook;
 pub mod transcription_result;
 pub mod tray_i18n;
 pub mod tray_state;

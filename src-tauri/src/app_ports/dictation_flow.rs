@@ -346,7 +346,7 @@ impl Deliver for AppPorts {
 
     fn apply_hook(&self, text: String) -> impl std::future::Future<Output = String> + Send {
         let data_dir = self.app.state::<AppPaths>().data_dir().ok();
-        danywhere_core::transcription_hook::apply(data_dir, text)
+        danywhere_platform::transcription_hook::apply(data_dir, text)
     }
 
     fn paste(
