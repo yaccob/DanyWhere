@@ -61,6 +61,7 @@ pub mod history_versions;
 pub mod insertion;
 pub mod instruction_keys;
 pub mod key_combo;
+pub mod key_lock;
 pub mod key_sides;
 pub mod language_decision;
 pub mod language_guess;
@@ -70,6 +71,9 @@ pub mod live_preview;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
+// The one logger of the core's tests.
+#[cfg(test)]
+mod log_capture;
 // DanyWhere: the local models for post-processing as data (catalog file,
 // measurements) and the rule that ranks them (2026-12-04).
 pub mod local_models;

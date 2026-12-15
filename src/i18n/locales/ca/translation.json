@@ -2531,7 +2531,20 @@
     "textReady": "Text transcrit",
     "selectionGoesAlong": "El text seleccionat ({{length}}) s'envia com a context",
     "selectionStays": "El text seleccionat ({{length}}) no s'envia",
-    "loadingLocalModel": "S'està carregant el model local..."
+    "loadingLocalModel": "S'està carregant el model local...",
+    "keyLock": {
+      "insert": "Insereix",
+      "ends": "Blocades: {{keys}}. Acaba amb {{start}}.",
+      "endsOnly": "Blocades: {{keys}}.",
+      "holds": "Ara no funciona mantenir premut: {{keys}}",
+      "elevated": "La finestra del davant s'executa com a administrador.",
+      "elevatedStep": "Allà les teves tecles no arriben a DanyWhere. Fes clic en una altra finestra.",
+      "textField": "Probablement ho bloca {{name}}: fes-hi clic en un camp de text.",
+      "terminalMenu": "Al menú Terminal, desactiva «Entrada de teclat segura».",
+      "itermMenu": "Al menú iTerm2, desactiva «Secure Keyboard Entry».",
+      "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
+      "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",
@@ -2541,6 +2554,9 @@
     "recorderBlockedWithCulprit": "{{name}} pot estar blocant els canvis de dreceres",
     "recorderBlockedNoCulprit": "El macOS està blocant temporalment els canvis de dreceres",
     "learnMore": "Com es resol",
+    "affected": "Afectades: {{keys}}",
+    "hold": "mantenir {{keys}}",
+    "clickTextField": "Fes clic en un camp de text normal de {{name}}.",
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
   }

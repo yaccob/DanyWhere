@@ -864,6 +864,7 @@ mod tests {
             send_context: true,
             post_processes: false,
             prompt_id: String::new(),
+            send_collected_context: true,
         });
         s.bindings
             .get_mut("copy_last_transcript")

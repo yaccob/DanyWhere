@@ -426,7 +426,9 @@ impl Jobs {
 /// app's runs `actions::process_transcription_output_with` with its
 /// providers (`app_managers`); a test answers by itself (layer rework, step
 /// 1e-a). Called on the job thread; it returns once the answer is there.
-pub trait JobPostProcessing: Send + Sync {
+/// DanyWhere: it also asks the word list check
+/// (`word_list_check::CheckNames`), with the same provider.
+pub trait JobPostProcessing: danywhere_core::word_list_check::CheckNames + Send + Sync {
     /// `transcription` after post-processing with `settings`, if
     /// `post_process` asks for it; `context` says which earlier entries go
     /// along, `prompt_ids` which prompts of the library run instead of the
@@ -789,10 +791,10 @@ impl TranscriptionJobManager {
                 Transcription {
                     text,
                     language,
-                    word_replacements,
+                    mut word_replacements,
                     model_id,
+                    takes_vocabulary,
                     server,
-                    ..
                 },
             instruction,
         }) = hear_again(
@@ -828,9 +830,34 @@ impl TranscriptionJobManager {
             instruction.as_deref(),
         );
 
-        if post_process {
+        // DanyWhere: the word lists' names as a dictation treats them: the
+        // check where it is wanted, else the candidates as post-processing's
+        // hint (`word_list_check::Names`); a transcribed file gets neither.
+        let names = if entry.source_name.is_some() {
+            danywhere_core::word_list_check::Names::none()
+        } else {
+            danywhere_core::word_list_check::Names::of(
+                &stored,
+                &text,
+                takes_vocabulary,
+                post_process,
+            )
+        };
+        // The check shows as post-processing does, as in a dictation.
+        if post_process || names.checks {
             self.emit(entry.id, TranscriptionJobStatus::PostProcessing);
         }
+        let Some(text) = danywhere_core::word_list_check::settle_waiting(
+            &*self.host.post_processing,
+            &stored,
+            &names,
+            text,
+            &mut word_replacements,
+            &|| cancelled.load(Ordering::Acquire),
+        ) else {
+            // As a cancel during post-processing: the entry stays as it was.
+            return Ok(JobEnd::Cancelled);
+        };
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context (`dictation_context`),
         // and the selection it was dictated with (`selected_text`).
@@ -843,11 +870,19 @@ impl TranscriptionJobManager {
             &text,
             instruction.as_deref(),
         )
+        .with_misheard(names.candidates)
         .with_dictation_language(
             language
                 .as_ref()
                 .and_then(|decision| decision.language.clone()),
-        );
+        )
+        // DanyWhere: and the collected context the entry keeps, which
+        // stays with it.
+        .with_pieces(if post_process {
+            hm.entry_pieces_or_none(entry.id)
+        } else {
+            Vec::new()
+        });
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = if post_process {
             request_instruction_for(
@@ -954,7 +989,10 @@ impl TranscriptionJobManager {
         }
         // DanyWhere: the entries made before it in the same window go along
         // as context when it was dictated with context, and its selection.
-        let context_query = post_process_again_query(entry, transcript, replacements, instruction);
+        // DanyWhere: and the collected context the entry keeps, whatever
+        // the collection holds now.
+        let context_query = post_process_again_query(entry, transcript, replacements, instruction)
+            .with_pieces(hm.entry_pieces_or_none(entry.id));
         let settings = self.stored_settings();
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = request_instruction_for(
@@ -1113,3 +1151,8 @@ mod tests;
 /// and fakes for the rest.
 #[cfg(test)]
 mod without_the_app_tests;
+
+/// DanyWhere: the word lists' names when "Transcribe Again" transcribes an
+/// entry of a dictation (`word_list_check::Names`).
+#[cfg(test)]
+mod names_tests;

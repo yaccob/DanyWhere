@@ -1,0 +1,605 @@
+//! DanyWhere: the word lists' names when History's "Transcribe Again"
+//! transcribes an entry of a dictation (`word_list_check::Names`): the
+//! check where it is wanted, else the candidates as post-processing's hint,
+//! as a dictation treats them; a transcribed file gets neither. The jobs run
+//! without the app, over a real History and a transcription manager whose
+//! speech helper is a fake.
+
+use super::*;
+use crate::transcription::testing::manager_with_recognition;
+use danywhere_core::catalog::CATALOG;
+use danywhere_core::dictation_context::WordReplacement;
+use danywhere_core::events::testing::RecordingSink;
+use danywhere_core::history_versions::VersionAuthor;
+use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
+use danywhere_core::recognition::{Loaded, RunText, SharplightRecognition};
+use danywhere_core::settings::RecordingStorageLimit;
+use danywhere_core::transcript_text::WordListMatch;
+use danywhere_core::word_list_check::testing::{
+    check_settings, pair, way_cases, FakeProvider, FIRST_CONFIRMED, HEARD, HEARD_HINT,
+};
+use danywhere_core::word_list_check::{CheckAnswer, CheckNames};
+use std::sync::Weak;
+use std::time::Instant;
+use tempfile::TempDir;
+use TranscriptionJobStatus::{Finished, PostProcessing, Queued, Running};
+
+/// Parakeet Ultra, which takes no vocabulary.
+const ULTRA: &str = "handy-computer/parakeet-ultra-gguf/";
+/// Whisper, which takes the word lists when it decodes.
+const TURBO: &str = "handy-computer/whisper-large-v3-turbo-gguf/";
+
+/// The catalog's model whose id begins with `prefix`.
+fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
+    CATALOG
+        .iter()
+        .find(|descriptor| descriptor.id.starts_with(prefix))
+        .cloned()
+        .unwrap_or_else(|| panic!("the catalog has {prefix}"))
+}
+
+/// What a post-processing was given: the text, whether it
+/// post-processes, the possibly misheard words and the word replacements.
+type Given = (String, bool, Vec<WordListMatch>, Vec<WordReplacement>);
+
+/// A post-processing that answers "POLISHED" where it post-processes, and
+/// keeps what it was given; the word list check asks `provider` through
+/// `word_list_check::check`, and cancels the job first when told to.
+struct Post {
+    provider: FakeProvider,
+    /// What each call was given.
+    given: Mutex<Vec<Given>>,
+    /// Cancels this job of these jobs while the check is asked.
+    cancel_at_check: Mutex<Option<(Weak<TranscriptionJobManager>, i64)>>,
+}
+
+impl Post {
+    fn asking(provider: FakeProvider) -> Arc<Self> {
+        Arc::new(Self {
+            provider,
+            given: Mutex::default(),
+            cancel_at_check: Mutex::default(),
+        })
+    }
+
+    fn given(&self) -> Vec<Given> {
+        self.given.lock().unwrap().clone()
+    }
+}
+
+impl CheckNames for Post {
+    fn check_names<'a>(
+        &'a self,
+        settings: &'a AppSettings,
+        text: &'a str,
+        candidates: &'a [WordListMatch],
+    ) -> CheckAnswer<'a> {
+        if let Some((jobs, entry_id)) = self.cancel_at_check.lock().unwrap().take() {
+            // While the provider is asked.
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(300));
+                jobs.upgrade().expect("the jobs").cancel(entry_id);
+            });
+        }
+        Box::pin(danywhere_core::word_list_check::check(
+            &self.provider,
+            settings,
+            text,
+            candidates,
+        ))
+    }
+}
+
+impl JobPostProcessing for Post {
+    fn post_process(
+        &self,
+        _settings: &AppSettings,
+        transcription: &str,
+        post_process: bool,
+        context: &ContextQuery,
+        _prompt_ids: Option<&[String]>,
+        _spoken_instruction: Option<&str>,
+    ) -> ProcessedTranscription {
+        self.given.lock().unwrap().push((
+            transcription.to_string(),
+            post_process,
+            context.misheard.clone(),
+            context.word_replacements.clone(),
+        ));
+        let text = post_process.then(|| "POLISHED".to_string());
+        ProcessedTranscription {
+            final_text: text.clone().unwrap_or_else(|| transcription.to_string()),
+            post_processed_text: text.clone(),
+            post_process_prompt: text.as_ref().map(|_| "Fix it.".to_string()),
+            post_process_prompt_name: text.as_ref().map(|_| "Fix".to_string()),
+            post_process_details: Default::default(),
+            post_process_failure: None,
+            post_process_effort_refused_by: None,
+            post_process_server_fallback: false,
+            context_entry_ids: Vec::new(),
+            selection_sent: None,
+            context_outcome: None,
+            pieces_sent: Vec::new(),
+        }
+    }
+}
+
+/// What the entry was made as.
+#[derive(Clone, Copy, PartialEq)]
+enum Made {
+    /// A dictation, post-processed as it says.
+    Dictation { post_processed: bool },
+    /// A transcribed file.
+    File,
+}
+
+/// Jobs without the app over one entry with a second of audio.
+struct Built {
+    jobs: Arc<TranscriptionJobManager>,
+    history: Arc<HistoryManager>,
+    entry_id: i64,
+    events: Arc<RecordingSink>,
+    post: Arc<Post>,
+    _data: TempDir,
+}
+
+/// Jobs with `settings` stored, over an entry `made` as it says, whose
+/// recording the speech model hears as `heard`; the model takes the word
+/// lists as vocabulary (Whisper) or not (Parakeet Ultra), and the check's
+/// provider is `post`'s.
+fn built(
+    mut settings: AppSettings,
+    made: Made,
+    heard: &str,
+    takes_vocabulary: bool,
+    post: Arc<Post>,
+) -> Built {
+    let data = tempfile::tempdir().unwrap();
+    let model = descriptor(if takes_vocabulary { TURBO } else { ULTRA });
+    let models = data.path().join("models");
+    std::fs::create_dir_all(&models).unwrap();
+    std::fs::write(
+        models.join(&model.default_file().expect("a default file").filename),
+        b"a model file",
+    )
+    .unwrap();
+    settings.selected_model = model.id.clone();
+    settings.selected_language = "de".to_string();
+
+    let runs = RecordingRuns::default();
+    runs.answer_load(Ok(Loaded {
+        provider: "fake".to_string(),
+        device: "a test".to_string(),
+        takes_vocabulary,
+        ..Default::default()
+    }));
+    runs.answer_run(Ok(RunText {
+        text: heard.to_string(),
+        language: None,
+    }));
+    let recognition = Arc::new(SharplightRecognition::new(
+        Arc::new(runs),
+        Arc::new(FakeHost::default()),
+    ));
+    let (transcription, fakes) = manager_with_recognition(data.path(), &settings, recognition);
+
+    let history = Arc::new(
+        HistoryManager::open(
+            &data.path().join("history"),
+            Arc::new(RecordingSink::default()),
+            Arc::new(|| RecordingStorageLimit::Unlimited),
+        )
+        .expect("open history"),
+    );
+    let file_name = "handy-1.opus".to_string();
+    danywhere_storage::recording::save_recording(
+        history.recordings_dir().join(&file_name),
+        &(0..16_000)
+            .map(|i| 0.4 * (i as f32 * 0.05).sin())
+            .collect::<Vec<f32>>(),
+    )
+    .unwrap();
+    let entry = match made {
+        Made::Dictation { post_processed } => history.save_entry(
+            file_name,
+            "old words".to_string(),
+            post_processed,
+            None,
+            Default::default(),
+        ),
+        Made::File => history.save_file_entry(file_name, "talk.wav".to_string()),
+    }
+    .expect("save");
+    let events = Arc::new(RecordingSink::default());
+    let jobs = TranscriptionJobManager::new(JobHost {
+        history: Arc::clone(&history),
+        transcription: Arc::new(transcription),
+        settings: fakes.settings.clone(),
+        events: events.clone(),
+        surface: fakes.surface.clone(),
+        notices: fakes.notices.clone(),
+        post_processing: post.clone(),
+    });
+    Built {
+        jobs,
+        history,
+        entry_id: entry.id,
+        events,
+        post,
+        _data: data,
+    }
+}
+
+impl Built {
+    /// Runs "Transcribe Again" to its end (at most 30 s); the job's
+    /// states without its progress in percent.
+    fn transcribe_again(&self) -> Vec<TranscriptionJobStatus> {
+        self.jobs.retry(self.entry_id);
+        self.states_until_done()
+    }
+
+    fn states_until_done(&self) -> Vec<TranscriptionJobStatus> {
+        let mut states = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
+            for event in self.events.take() {
+                if let CoreEvent::TranscriptionJob { entry_id, status } = event {
+                    if entry_id == self.entry_id && !matches!(status, Running { .. }) {
+                        states.push(status);
+                    }
+                }
+            }
+            if states
+                .last()
+                .is_some_and(|state| !matches!(state, Queued | PostProcessing))
+            {
+                return states;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("the job didn't end: {states:?}");
+    }
+
+    fn entry(&self) -> HistoryEntry {
+        danywhere_core::runtime::block_on(self.history.get_entry_by_id(self.entry_id))
+            .expect("read")
+            .expect("the entry")
+    }
+
+    /// The newest transcription of the entry.
+    fn transcript(&self) -> String {
+        self.entry()
+            .versions
+            .iter()
+            .rev()
+            .find(|version| version.made_by(VersionAuthor::Transcription))
+            .expect("a transcription")
+            .text
+            .clone()
+    }
+
+    fn replacements(&self) -> Vec<WordReplacement> {
+        self.entry().window_context.word_replacements
+    }
+
+    /// How often the provider was asked.
+    fn asked(&self) -> usize {
+        self.post.provider.asked().len()
+    }
+}
+
+fn replacement(original: &str, replacement: &str) -> WordReplacement {
+    WordReplacement {
+        original: original.to_string(),
+        replacement: replacement.to_string(),
+    }
+}
+
+const DICTATION: Made = Made::Dictation {
+    post_processed: false,
+};
+
+fn answering(answer: &str) -> Arc<Post> {
+    Post::asking(FakeProvider::answering(vec![Ok(Some(answer.to_string()))]))
+}
+
+#[test]
+fn transcribing_again_replaces_what_the_check_confirms_and_stores_it() {
+    let built = built(
+        check_settings("http://localhost", true),
+        DICTATION,
+        HEARD,
+        false,
+        answering(FIRST_CONFIRMED),
+    );
+
+    // While it checks, the job says what it says while post-processing.
+    assert_eq!(
+        built.transcribe_again(),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(built.transcript(), "DanyWhere zeigt das Bild.");
+    assert_eq!(
+        built.replacements(),
+        vec![replacement("Deniware", "DanyWhere")]
+    );
+    let asked = built.post.provider.asked();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert_eq!(
+        asked[0].user,
+        danywhere_core::word_list_check::user_content(
+            HEARD,
+            &[pair("Deniware", "DanyWhere"), pair("Bild", "Build")]
+        )
+    );
+    // Not post-processed: the checked text went on as it is.
+    assert_eq!(
+        built.post.given(),
+        vec![(
+            "DanyWhere zeigt das Bild.".to_string(),
+            false,
+            vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")],
+            vec![replacement("Deniware", "DanyWhere")],
+        )]
+    );
+}
+
+#[test]
+fn a_check_that_confirms_none_fails_or_cant_be_read_keeps_the_text_as_heard() {
+    let cases = [
+        (
+            "none confirmed",
+            vec![Ok(Some("{\"replace\": []}".to_string()))],
+            1,
+        ),
+        (
+            // Asked once more in one message, as post-processing does.
+            "the provider fails",
+            vec![
+                Err("the provider can't be reached".to_string()),
+                Err("the provider can't be reached".to_string()),
+            ],
+            2,
+        ),
+        (
+            "an answer that can't be read",
+            vec![Ok(Some("Deniware means DanyWhere".to_string()))],
+            1,
+        ),
+    ];
+    for (case, answers, asks) in cases {
+        let built = built(
+            check_settings("http://localhost", true),
+            DICTATION,
+            HEARD,
+            false,
+            Post::asking(FakeProvider::answering(answers)),
+        );
+        assert_eq!(
+            built.transcribe_again(),
+            vec![Queued, PostProcessing, Finished],
+            "{case}"
+        );
+        assert_eq!(built.transcript(), HEARD, "{case}");
+        assert!(built.replacements().is_empty(), "{case}");
+        assert_eq!(built.asked(), asks, "{case}");
+    }
+}
+
+/// The provider never answers: the check gives up at its limit, the
+/// shortest post-processing takes (5 s), and the text stays as heard.
+#[test]
+fn a_provider_that_never_answers_keeps_the_text_as_heard_after_its_limit() {
+    let mut settings = check_settings("http://localhost", true);
+    settings.post_process_timeout_secs = danywhere_core::llm_timeouts::MIN_SECS;
+    let built = built(
+        settings,
+        DICTATION,
+        HEARD,
+        false,
+        Post::asking(FakeProvider::silent()),
+    );
+    let started = Instant::now();
+    assert_eq!(
+        built.transcribe_again(),
+        vec![Queued, PostProcessing, Finished]
+    );
+    let waited = started.elapsed();
+
+    assert_eq!(built.transcript(), HEARD);
+    assert!(built.replacements().is_empty());
+    assert_eq!(built.asked(), 1);
+    assert!(
+        waited >= Duration::from_secs(5) && waited < Duration::from_secs(8),
+        "the job took {waited:?}"
+    );
+}
+
+#[test]
+fn the_provider_is_not_asked_where_the_check_isnt_wanted_or_has_nothing_to_check() {
+    let ready = || check_settings("http://localhost", true);
+    let cases: Vec<(&str, AppSettings, &str, bool)> = vec![
+        (
+            "the switch off",
+            AppSettings {
+                word_list_llm_check: false,
+                ..ready()
+            },
+            HEARD,
+            false,
+        ),
+        (
+            "post-processing never",
+            AppSettings {
+                post_process_mode: PostProcessMode::Never,
+                ..ready()
+            },
+            HEARD,
+            false,
+        ),
+        (
+            "post-processing not set up",
+            {
+                let mut settings = ready();
+                settings.post_process_api_keys.clear();
+                settings
+            },
+            HEARD,
+            false,
+        ),
+        ("a model with vocabulary", ready(), HEARD, true),
+        (
+            "no word list",
+            AppSettings {
+                custom_words: Vec::new(),
+                ..ready()
+            },
+            HEARD,
+            false,
+        ),
+        ("no candidate", ready(), "Das zeigt ein Foto.", false),
+    ];
+    for (case, settings, heard, takes_vocabulary) in cases {
+        let built = built(
+            settings,
+            DICTATION,
+            heard,
+            takes_vocabulary,
+            answering(FIRST_CONFIRMED),
+        );
+        assert_eq!(built.transcribe_again(), vec![Queued, Finished], "{case}");
+        assert_eq!(built.transcript(), heard, "{case}");
+        assert!(built.replacements().is_empty(), "{case}");
+        assert_eq!(built.asked(), 0, "{case}");
+    }
+}
+
+/// Post-processed again: no check, the candidates go along as the hint,
+/// which reads word for word as a dictation's.
+#[test]
+fn post_processing_gets_the_candidates_as_the_hint_and_no_check() {
+    let settings = check_settings("http://localhost", true);
+    let built = built(
+        settings.clone(),
+        Made::Dictation {
+            post_processed: true,
+        },
+        HEARD,
+        false,
+        answering(FIRST_CONFIRMED),
+    );
+    assert_eq!(
+        built.transcribe_again(),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(built.asked(), 0);
+    let given = built.post.given();
+    assert_eq!(given.len(), 1);
+    let (text, post_process, misheard, _) = &given[0];
+    assert_eq!((text.as_str(), *post_process), (HEARD, true));
+    assert_eq!(
+        misheard,
+        &vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")]
+    );
+    let hint = danywhere_core::prompt_frame::with_known_terms("", &settings, misheard);
+    assert!(hint.ends_with(HEARD_HINT), "{hint}");
+    assert_eq!(built.transcript(), HEARD);
+}
+
+/// A transcribed file: no provider is asked and no hint goes along, also
+/// where it is post-processed.
+#[test]
+fn a_files_entry_gets_neither_the_check_nor_the_hint() {
+    let built = built(
+        check_settings("http://localhost", true),
+        Made::File,
+        HEARD,
+        false,
+        answering(FIRST_CONFIRMED),
+    );
+    assert_eq!(built.transcribe_again(), vec![Queued, Finished]);
+    assert_eq!(built.transcript(), HEARD);
+    assert_eq!(built.asked(), 0);
+    assert!(built
+        .post
+        .given()
+        .iter()
+        .all(|(_, _, misheard, _)| misheard.is_empty()));
+
+    let built = built_file_post_processed();
+    built.jobs.reprocess(
+        built.entry_id,
+        ReprocessMode::TranscribeAndPostProcess,
+        None,
+    );
+    assert_eq!(
+        built.states_until_done(),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(built.asked(), 0);
+    let given = built.post.given();
+    assert_eq!(given.len(), 1);
+    assert!(given[0].1, "post-processed");
+    assert!(given[0].2.is_empty(), "no hint: {given:?}");
+}
+
+fn built_file_post_processed() -> Built {
+    built(
+        check_settings("http://localhost", true),
+        Made::File,
+        HEARD,
+        false,
+        answering(FIRST_CONFIRMED),
+    )
+}
+
+/// A cancel while the provider is asked ends the job as a cancel during
+/// post-processing does: the entry stays as it was, byte for byte.
+#[test]
+fn a_cancel_during_the_check_leaves_the_entry_as_it_was() {
+    let built = built(
+        check_settings("http://localhost", true),
+        DICTATION,
+        HEARD,
+        false,
+        Post::asking(FakeProvider::silent()),
+    );
+    *built.post.cancel_at_check.lock().unwrap() =
+        Some((Arc::downgrade(&built.jobs), built.entry_id));
+    let before = serde_json::to_string(&built.entry()).unwrap();
+    let started = Instant::now();
+
+    assert_eq!(
+        built.transcribe_again(),
+        vec![Queued, PostProcessing, Finished]
+    );
+
+    assert!(
+        started.elapsed() < Duration::from_secs(4),
+        "{:?}",
+        started.elapsed()
+    );
+    assert_eq!(built.asked(), 1, "the check was under way");
+    assert!(built.post.given().is_empty(), "nothing followed the check");
+    assert_eq!(serde_json::to_string(&built.entry()).unwrap(), before);
+}
+
+/// The table every way to a transcript runs through
+/// (`word_list_check::testing::way_cases`).
+#[test]
+fn transcribing_again_gives_the_text_every_way_gives() {
+    for case in way_cases() {
+        let built = built(
+            case.settings("http://localhost"),
+            Made::Dictation {
+                post_processed: case.post_processed(),
+            },
+            case.heard,
+            case.takes_vocabulary,
+            Post::asking(FakeProvider::answering(case.answers())),
+        );
+        built.transcribe_again();
+        assert_eq!(built.transcript(), case.text, "{}", case.name);
+        assert_eq!(built.asked() > 0, case.asked, "{}", case.name);
+    }
+}

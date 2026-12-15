@@ -268,6 +268,13 @@ pub struct WaitingKeysChanged {
     pub keys: u32,
 }
 
+/// DanyWhere: what the overlay says while another app holds the keys
+/// (`danywhere_core::key_lock`); none: nothing any more.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct KeyLockHintChanged {
+    pub hint: Option<danywhere_core::key_lock::KeyLockHint>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct RecordingStateEvent {
     pub phase: RecordingPhase,

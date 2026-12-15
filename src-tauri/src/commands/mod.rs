@@ -39,6 +39,18 @@ pub fn cancel_operation(app: AppHandle) {
     cancel_current_operation(&app);
 }
 
+/// DanyWhere: the overlay's "Insert" while another app holds the keys: the
+/// recording ends and its text goes in, with nothing after it.
+#[tauri::command]
+#[specta::specta]
+pub fn end_recording_inserting_only(app: AppHandle) {
+    if let Some(coordinator) =
+        app.try_state::<danywhere_core::transcription_coordinator::TranscriptionCoordinator>()
+    {
+        coordinator.finish_recording_as(Some(danywhere_core::end_keys::EndChoice::InsertOnly));
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn is_portable() -> bool {

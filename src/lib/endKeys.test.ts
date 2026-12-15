@@ -71,6 +71,7 @@ const end = (id: string, shortcut: string, name = ""): EndKey => ({
   send_context: false,
   post_processes: false,
   prompt_id: "",
+  send_collected_context: true,
 });
 
 /** Out of the box: both ends nameless, with the start shortcuts' keys. */
@@ -130,7 +131,7 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "a new end has the captured combination, an id none has and no own name",
+    "a new end has the captured combination, an id none has, no own name and the collected context on",
     () => {
       // Hold and instruction shortcuts have the same shape, with ids of
       // their own.
@@ -143,6 +144,7 @@ const cases: Array<[string, () => void]> = [
         send_context: false,
         post_processes: false,
         prompt_id: "",
+        send_collected_context: true,
       });
       const first = newEndKey(factory, "ctrl+enter", 1000);
       assert.deepEqual(first, {
@@ -153,6 +155,7 @@ const cases: Array<[string, () => void]> = [
         send_context: false,
         post_processes: false,
         prompt_id: "",
+        send_collected_context: true,
       });
       const second = newEndKey([...factory, first], "ctrl+alt+enter", 1000);
       assert.equal(second.id, "end_1000_2");

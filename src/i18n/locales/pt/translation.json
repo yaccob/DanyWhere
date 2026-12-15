@@ -2531,7 +2531,20 @@
     "textReady": "Texto transcrito",
     "selectionGoesAlong": "O texto selecionado ({{length}}) vai junto como contexto",
     "selectionStays": "O texto selecionado ({{length}}) não vai junto",
-    "loadingLocalModel": "Carregando modelo local..."
+    "loadingLocalModel": "Carregando modelo local...",
+    "keyLock": {
+      "insert": "Inserir",
+      "ends": "Bloqueados: {{keys}}. Termine com {{start}}.",
+      "endsOnly": "Bloqueados: {{keys}}.",
+      "holds": "Manter pressionado não funciona agora com: {{keys}}",
+      "elevated": "A janela em primeiro plano está sendo executada como administrador.",
+      "elevatedStep": "Lá as suas teclas não chegam ao DanyWhere. Clique em outra janela.",
+      "textField": "Provavelmente bloqueado por {{name}}: clique lá em um campo de texto.",
+      "terminalMenu": "No menu Terminal, desative “Entrada de Teclado Segura”.",
+      "itermMenu": "No menu iTerm2, desative “Secure Keyboard Entry”.",
+      "passwordManager": "Desbloqueie {{name}} ou feche a janela dele.",
+      "lockScreen": "Bloqueie a tela (⌃⌘Q) e desbloqueie-a com a senha."
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",
@@ -2541,6 +2554,9 @@
     "recorderBlockedWithCulprit": "{{name}} pode estar bloqueando alterações nos atalhos",
     "recorderBlockedNoCulprit": "O macOS está bloqueando temporariamente alterações nos atalhos",
     "learnMore": "Como resolver isso",
+    "affected": "Afetados: {{keys}}",
+    "hold": "manter {{keys}}",
+    "clickTextField": "Clique em um campo de texto comum em {{name}}.",
     "recorderBlocked": "Não é possível gravar atalhos agora — o Secure Input do macOS está bloqueando os eventos de tecla. Resolva primeiro o aviso do Secure Input.",
     "dismiss": "Dispensar"
   }
