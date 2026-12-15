@@ -1205,12 +1205,12 @@ mod tests {
                 ("recognition-whisper-small".to_string(), Switch::Whisper),
             ]
         );
-        // DanyWhere: the same on Windows and Linux on x64 and on Linux on
-        // ARM64 since 357 c.
+        // DanyWhere: the same on Windows and Linux since 357 c.
         for (os, arch) in [
             ("windows", "x86_64"),
             ("linux", "x86_64"),
             ("linux", "aarch64"),
+            ("windows", "aarch64"),
         ] {
             assert_eq!(
                 recognition_to_prepare(Computer { os, arch }),
@@ -1218,20 +1218,6 @@ mod tests {
                 "{os} {arch}"
             );
         }
-        // On Windows on ARM64 Nemotron 3.5's beside Whisper's.
-        let windows_arm = Computer {
-            os: "windows",
-            arch: "aarch64",
-        };
-        let measured: Vec<String> = recognition_to_prepare(windows_arm)
-            .into_iter()
-            .filter(|(_, switch)| *switch == Switch::Measured)
-            .map(|(model, _)| model.key)
-            .collect();
-        assert_eq!(
-            measured,
-            vec!["recognition-nemotron-3.5-asr-streaming-0.6b".to_string()]
-        );
         // Elsewhere only Whisper's, which wait for Whisper's setting alone.
         let intel_mac = Computer {
             os: "macos",

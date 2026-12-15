@@ -2,8 +2,8 @@
 //   bun scripts/ci/app-transcribe-check.test.ts
 //
 // scripts/ci/app-transcribe-check.py against a stand-in for the app: a small
-// program that answers `--list-models --json` and `--transcribe-file … --json`
-// the way DanyWhere does (src-tauri/src/headless.rs) and can be told to go
+// program that answers `--list-models --json`, `--transcribe-file … --json` and
+// `--stream-file … --json` the way DanyWhere does (src-tauri/src/headless.rs) and can be told to go
 // wrong in the ways a package can. Nothing is installed, loaded or recognized.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -28,7 +28,7 @@ const SPOKEN =
   "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.";
 
 /** The stand-in. `FAKE_FAULT` is `<engine>:<fault>` and applies to that
- * engine's run alone; `FAKE_MODELS_DIR` is the folder it takes for its
+ * engine's runs alone, a fault that begins with `stream-` to its streams; `FAKE_MODELS_DIR` is the folder it takes for its
  * models folder; every call's arguments go to `FAKE_CALLS`, one JSON line
  * each, with whether `FAKE_WRAPPED` was set. */
 const FAKE_APP = `#!/usr/bin/env python3
@@ -69,6 +69,21 @@ if fault == "exit-1":
     sys.exit(1)
 if fault == "no-json":
     print("model=x engine=worker")
+    sys.exit(0)
+if "--stream-file" in args:
+    spoken = "${SPOKEN}"
+    print(json.dumps({
+        "model": args[args.index("--model") + 1],
+        "language": "auto",
+        "engine": "worker" if fault == "stream-fallback" else engine,
+        "streamed_by": [None if fault == "stream-none" else engine],
+        "audio_secs": 11.0,
+        "load_ms": 1300,
+        "after_last_frame_ms": [60],
+        "best_after_last_frame_ms": 60,
+        "first_text_after_audio_s": [2.1],
+        "text": "Thank you for watching." if fault == "stream-wrong-text" else spoken,
+    }))
     sys.exit(0)
 result = {
     "model": args[args.index("--model") + 1],
@@ -174,6 +189,8 @@ const flat = (usual: Record<string, string>) =>
   Object.entries(usual).flatMap(([name, value]) => [name, value]);
 const transcriptions = (run: Run) =>
   run.calls.filter((call) => call.args.includes("--transcribe-file"));
+const streams = (run: Run) =>
+  run.calls.filter((call) => call.args.includes("--stream-file"));
 
 const tests: [string, () => void][] = [];
 const test = (name: string, body: () => void) => tests.push([name, body]);
@@ -310,6 +327,72 @@ test("only the engines named run", () => {
   assert.equal(transcriptions(run).length, 1);
 });
 
+test("without --stream no recording is streamed", () => {
+  const run = check();
+  assert.equal(streams(run).length, 0);
+  assert.equal(run.report.streams, undefined);
+});
+
+test("with --stream every engine streams the recording too, after its run", () => {
+  const run = check({ args: (usual) => [...flat(usual), "--stream"] });
+  assert.equal(run.code, 0, run.out);
+  assert.deepEqual(
+    run.calls.slice(1).map((call) => [call.args[0], call.args[5]]),
+    [
+      ["--transcribe-file", "worker"],
+      ["--stream-file", "worker"],
+      ["--transcribe-file", "sharplight"],
+      ["--stream-file", "sharplight"],
+    ],
+  );
+  for (const engine of ["worker", "sharplight"]) {
+    const result = run.report.streams[engine];
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.streamed_by, [engine]);
+    assert.equal(result.after_last_frame_ms, 60);
+    assert.deepEqual(result.first_text_after_audio_s, [2.1]);
+    assert.equal(result.word_error, 0);
+  }
+  assert.match(run.out, /sharplight, its stream.*60 ms after the last frame/);
+});
+
+test("a stream that wrote no text of its own fails, although the text is right", () => {
+  const run = check({
+    fault: "sharplight:stream-none",
+    args: (usual) => [...flat(usual), "--stream"],
+  });
+  assert.equal(run.code, 1, run.out);
+  assert.equal(run.report.engines.sharplight.ok, true);
+  assert.equal(run.report.streams.sharplight.ok, false);
+  assert.equal(run.report.streams.worker.ok, true);
+  assert.match(run.out, /no stream of sharplight's wrote the text/);
+});
+
+test("a stream with other words or on another engine fails", () => {
+  for (const fault of ["stream-wrong-text", "stream-fallback"]) {
+    const run = check({
+      fault: `sharplight:${fault}`,
+      args: (usual) => [...flat(usual), "--stream"],
+    });
+    assert.equal(run.code, 1, run.out);
+    assert.equal(run.report.engines.sharplight.ok, true);
+    assert.equal(run.report.streams.sharplight.ok, false);
+  }
+});
+
+test("--repeat has the app transcribe the recording that often; a stream runs once", () => {
+  const run = check({
+    args: (usual) => [...flat(usual), "--repeat", "3", "--stream"],
+  });
+  assert.equal(run.code, 0, run.out);
+  for (const call of transcriptions(run)) {
+    assert.deepEqual(call.args.slice(-2), ["--repeat", "3"]);
+  }
+  for (const call of streams(run)) {
+    assert.ok(!call.args.includes("--repeat"), call.args.join(" "));
+  }
+});
+
 // xvfb-run, which the Linux audit starts the app with, writes what the app
 // sends to standard error into its standard output: the log's lines, which
 // begin with a bracket, then stand before the answer.
@@ -360,6 +443,7 @@ test("bad input ends with 2 and never starts the app", () => {
     missing("--model-file"),
     missing("--app"),
     (usual: Record<string, string>) => [...flat(usual), "--engines", "gpu"],
+    (usual: Record<string, string>) => [...flat(usual), "--repeat", "0"],
     (usual: Record<string, string>) => flat(usual).slice(2),
   ]) {
     const run = check({ args });

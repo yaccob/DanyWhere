@@ -3,7 +3,7 @@
 # checks each file's checksum: the live preview's model and one recording. A file that is there with the right
 # checksum is kept.
 #
-#   scripts/ci/live-host-speech-fetch.sh <dir>
+#   scripts/ci/live-host-speech-fetch.sh <dir> [<file>…]      every file, or only those named
 #
 #   nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf  Nemotron Streaming 3.5 as DanyWhere offers it, the preview's model
 #       (PREVIEW_MODEL_ID in src-tauri/crates/danywhere-core/src/live_preview.rs), from DanyWhere's mirror; the
@@ -13,6 +13,8 @@
 set -euo pipefail
 
 dir=${1:?target directory}
+shift
+only=" $* "
 # From standard input: given a file name with a backslash (a Windows path), sha256sum puts a backslash before the checksum.
 sha256() {
   if command -v sha256sum > /dev/null 2>&1; then sha256sum < "$1" | cut -d' ' -f1; else shasum -a 256 < "$1" | cut -d' ' -f1; fi
@@ -21,6 +23,7 @@ sha256() {
 mkdir -p "$dir"
 while read -r want name url; do
   [ -n "$want" ] || continue
+  case "$only" in "  " | *" $name "*) ;; *) continue ;; esac
   if [ -f "$dir/$name" ] && [ "$(sha256 "$dir/$name")" = "$want" ]; then
     echo "$name: already here, checksum as pinned"
     continue
