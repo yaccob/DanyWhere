@@ -22,6 +22,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
 import { ipcCalls } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const FACTORY = "https://api.danywhere.net/v1";
 const CONSOLE = "https://account.danywhere.net";
@@ -342,7 +343,7 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     });
     await renderServer();
     expect(visibleText()).toContain(textOf("not_unlocked"));
-    expect(maybeButton(OPEN_CONSOLE)).toBeNull();
+    expectSame(maybeButton(OPEN_CONSOLE), null);
   });
 
   test("an expired sign-in is said, with the buttons to sign in again", async () => {
@@ -379,13 +380,13 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     await press(button(REMOVE_KEY));
     expect(keyWrites()).toEqual([""]);
     expect(keyField().placeholder).toBe("");
-    expect(maybeButton(REMOVE_KEY)).toBeNull();
+    expectSame(maybeButton(REMOVE_KEY), null);
   });
 
   test("without a stored key there is nothing to remove", async () => {
     signIn();
     await renderServer();
-    expect(maybeButton(REMOVE_KEY)).toBeNull();
+    expectSame(maybeButton(REMOVE_KEY), null);
   });
 
   test("a key the settings still hold never shows", async () => {
@@ -406,7 +407,7 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     expect(visibleText()).not.toContain(OR_KEY);
     expect(keyField().value).toBe("dw-3f9a1c77e2b04d58");
     expect(keyField().placeholder).toBe("");
-    expect(maybeButton(REMOVE_KEY)).toBeNull();
+    expectSame(maybeButton(REMOVE_KEY), null);
   });
 
   test("in German", async () => {

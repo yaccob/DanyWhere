@@ -25,6 +25,7 @@ import {
 } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 const PRIVATE = "profile_1795300000002";
@@ -198,7 +199,7 @@ describe("a setting this device doesn't show", () => {
     await render(page, profiles, IN_WORK);
 
     expect(visibleText()).toBe("");
-    expect(screen.queryByRole("button", { name: CHAIN_COUPLE })).toBeNull();
+    expectSame(screen.queryByRole("button", { name: CHAIN_COUPLE }), null);
   });
 
   test("gets no profiles under the default", async () => {
@@ -281,7 +282,7 @@ describe("the profiles under a default", () => {
     await press(items[1]);
 
     expect(callsOf("holdProfileValue")).toEqual([[NEUTEST, "done_sound"]]);
-    expect(screen.queryByRole("menu")).toBeNull();
+    expectSame(screen.queryByRole("menu"), null);
   });
 
   test("Escape closes the menu and gives the focus back to its button", async () => {
@@ -292,8 +293,8 @@ describe("the profiles under a default", () => {
     expect(screen.getByRole("menu")).toBeTruthy();
     await pressKeys("Escape");
 
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expectSame(screen.queryByRole("menu"), null);
+    expectSame(document.activeElement, trigger);
     expect(callsOf("holdProfileValue")).toEqual([]);
   });
 
@@ -326,7 +327,7 @@ describe("the profiles under a default", () => {
       DEFAULTS_SCOPE,
     );
 
-    expect(screen.queryByRole("button", { name: DEVIATE })).toBeNull();
+    expectSame(screen.queryByRole("button", { name: DEVIATE }), null);
   });
 
   test("a wrapper that stands for a control elsewhere offers it in words", async () => {

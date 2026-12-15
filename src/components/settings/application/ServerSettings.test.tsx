@@ -43,6 +43,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { STORED_SECRET } from "@/lib/storedSecret";
+import { expectSame, expectSameList } from "@/test/same";
 
 const TITLE = "DanyWhere Server";
 const ABOUT =
@@ -306,7 +307,7 @@ describe("the page Server", () => {
     expect(keyField().value).toBe("");
     expect(addressField().placeholder).toBe("ws://server:8443");
     // No server is set: nothing of a link, an offer or the models.
-    expect(stateLine()).toBeNull();
+    expectSame(stateLine(), null);
     expect(rowsOf(OFFERS)).toBeNull();
     expect(rowsOf(MODELS)).toBeNull();
     expect(page).not.toContain(UNENCRYPTED);
@@ -335,9 +336,7 @@ describe("the page Server", () => {
 
     await press(screen.getByRole("button", { name: "Hide Access Key" }));
     expect(keyField().type).toBe("password");
-    expect(screen.queryByRole("button", { name: "Hide Access Key" })).toBe(
-      null,
-    );
+    expectSame(screen.queryByRole("button", { name: "Hide Access Key" }), null);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -533,7 +532,7 @@ describe("the page Server", () => {
     await backend(state("off"));
     await renderServer({ server_enabled: false });
     expect(theSwitch().checked).toBe(false);
-    expect(stateLine()).toBeNull();
+    expectSame(stateLine(), null);
   });
 
   test("with a server set, it says where the link stands", async () => {
@@ -723,7 +722,7 @@ describe("the page Server", () => {
       return ok(null);
     });
     await renderServer();
-    expect(stateLine()).toBeNull();
+    expectSame(stateLine(), null);
     const before = asked();
     const beforeModels = askedModels();
 
@@ -787,7 +786,7 @@ describe("the page Server", () => {
       throw new Error("no such command");
     });
     await renderServer(SET);
-    expect(stateLine()).toBeNull();
+    expectSame(stateLine(), null);
     expect(rowsOf(OFFERS)).toBeNull();
     expect(rowsOf(MODELS)).toBeNull();
     expect(addressField().value).toBe(ADDRESS);
@@ -884,8 +883,8 @@ describe("the page Server in the settings window", () => {
     expect(page).toContain("Hardware Acceleration");
     expect(page).toContain("Keep Mic Open Between Transcriptions");
     expect(page).not.toContain(TITLE);
-    expect(screen.queryByLabelText("Address")).toBeNull();
-    expect(screen.queryByLabelText("Access Key")).toBeNull();
+    expectSame(screen.queryByLabelText("Address"), null);
+    expectSame(screen.queryByLabelText("Access Key"), null);
     // The post-processing on the server went to the page Server too.
     expect(page).not.toContain(POST_PROCESSING);
     expect(screen.queryAllByRole("group", { name: WHO }).length).toBe(0);
@@ -1124,9 +1123,9 @@ describe("Post-Processing on the Server, on the page Server", () => {
     expect(picked(FALLBACK).textContent).toContain(PROFILE_PROVIDER);
     // A locked choice doesn't open.
     await press(picked(WHO));
-    expect(entries(WHO)).toEqual([]);
+    expectSameList(entries(WHO), []);
     await press(picked(FALLBACK));
-    expect(entries(FALLBACK)).toEqual([]);
+    expectSameList(entries(FALLBACK), []);
     // The page says where the link stands right above; the group has no
     // sentence of its own, and "no server is set" would be wrong here.
     expect(stateText()).toBe(OFF);
@@ -1705,7 +1704,7 @@ describe("a Sharplight server, on the page Server", () => {
   test("the type's choice is named by its label for a screen reader", async () => {
     await backend(state("connecting"));
     await renderServer(CHOSEN);
-    expect(screen.getByRole("combobox", { name: KIND })).toBe(picked(KIND));
+    expectSame(screen.getByRole("combobox", { name: KIND }), picked(KIND));
   });
 
   test("and back to a DanyWhere server", async () => {
@@ -1723,7 +1722,7 @@ describe("a Sharplight server, on the page Server", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: SHARPLIGHT }),
     ).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 2, name: TITLE })).toBe(null);
+    expectSame(screen.queryByRole("heading", { level: 2, name: TITLE }), null);
     expect(page).toContain(ABOUT_SHARPLIGHT);
     expect(page).toContain(WHERE_FROM_SHARPLIGHT);
     expect(page).not.toContain(ABOUT);
@@ -1824,7 +1823,7 @@ describe("a Sharplight server, on the page Server", () => {
       await backend(state("unknown_key"));
       signedIn({ account: ACCOUNT, problem: "not_unlocked" });
       await renderServer(CHOSEN);
-      expect(stateLine()).toBeNull();
+      expectSame(stateLine(), null);
       expect(visibleText()).toContain(NOT_UNLOCKED);
       expect(visibleText()).not.toContain(UNKNOWN_KEY);
     });

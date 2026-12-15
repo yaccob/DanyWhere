@@ -39,6 +39,7 @@ import type {
 } from "@/bindings";
 import type { SettingsSpec } from "@/test/fixtures";
 import { useLocalModelStore } from "@/stores/localModelStore";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 
@@ -487,7 +488,7 @@ describe("the offer by computer and language", () => {
     await settle();
     expect(offer.suggested).toBe("gemma-4-e4b");
     expect(menuButton("Gemma 4 12B")).toBeDefined();
-    expect(menuButton("Gemma 4 E4B")).toBeUndefined();
+    expectSame(menuButton("Gemma 4 E4B"), undefined);
   });
 
   test("in German", async () => {

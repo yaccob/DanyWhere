@@ -39,6 +39,7 @@ import {
 } from "@/test/postProcessSetupFixtures";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 // The provider a profile's post-processing asks reads "the provider set in
 // the profile" in these texts, in German "Im Profil eingestellter Anbieter"
@@ -248,8 +249,9 @@ const aWhile = () =>
 describe("Post-Processing on the Server: who post-processes", () => {
   test("both choices are named by their labels for a screen reader", async () => {
     await renderGroup(connected([GEMMA]));
-    expect(screen.getByRole("combobox", { name: WHO })).toBe(chosen(WHO));
-    expect(screen.getByRole("combobox", { name: FALLBACK })).toBe(
+    expectSame(screen.getByRole("combobox", { name: WHO }), chosen(WHO));
+    expectSame(
+      screen.getByRole("combobox", { name: FALLBACK }),
       chosen(FALLBACK),
     );
   });

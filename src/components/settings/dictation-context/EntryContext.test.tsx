@@ -27,6 +27,7 @@ import { formatDateTime } from "@/utils/dateFormat";
 import { switchTestLanguage } from "@/test/i18n";
 import { press } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const context = (
   app_name: string | null,
@@ -132,7 +133,7 @@ describe("the window line", () => {
   test("an app without an id is named and can't be clicked", () => {
     line(context("Signal", null, null));
     expect(visibleText()).toContain("Signal");
-    expect(document.querySelector("button")).toBeNull();
+    expectSame(document.querySelector("button"), null);
   });
 
   test("is not there without an app", () => {
@@ -277,7 +278,7 @@ describe("the selected text under an entry", () => {
   test("is not there without a selection", () => {
     info(null);
     expect(visibleText()).not.toContain("Selected text");
-    expect(document.querySelector("[aria-expanded]")).toBeNull();
+    expectSame(document.querySelector("[aria-expanded]"), null);
   });
 
   test("says it in the app's language", async () => {

@@ -13,6 +13,7 @@ import { settingsWith } from "@/test/fixtures";
 import { press, renderPage } from "@/test/render";
 import { mockIpc, setOsType, type TestOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -66,8 +67,8 @@ describe("the one-time guide at start", () => {
     expect(guideShown()).toBe(true);
     expect(visibleText()).toContain(STEPS);
     // A screen of its own: no step dashes, no Back.
-    expect(screen.queryByRole("img", { name: /^Step \d+ of \d+$/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expectSame(screen.queryByRole("img", { name: /^Step \d+ of \d+$/ }), null);
+    expectSame(screen.queryByRole("button", { name: "Back" }), null);
     // The window may start hidden.
     expect(callsOf("showMainWindowCommand").length).toBe(1);
     expect(rawTextIn()).toEqual([]);
