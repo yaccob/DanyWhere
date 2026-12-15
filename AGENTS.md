@@ -157,7 +157,7 @@ What the app and the program `danywhere-server` both need to post-process with a
 #### Platform adapter (`src-tauri/crates/danywhere-platform/src/`)
 
 - `accessibility.rs`, `secure_input.rs` - the Accessibility permission and Secure Input
-- `hotkey_time.rs` - when the key of a system shortcut (macOS, Carbon) really moved: its events wait for the main thread, so a handler of ours before the library's notes each event's time (`HotkeyClock`, managed by the app), and a tap stays a tap (`event_age`, for the `at` of `handle_shortcut_event`)
+- `hotkey_time.rs` - when the key of a system shortcut (macOS, Carbon) really moved: its events wait for the main thread, and only AppKit's event behind Carbon's knows the time, so a tap stays a tap (`event_age`, for the `at` of `handle_shortcut_event`); tested on the main thread in `tests/hotkey_time.rs`
 - `clipboard.rs`, `input.rs`, `paste_tx/`, `insert_service.rs`, `input_method/` - inserting text: clipboard and key presses, the receipt-sequenced paste, the "Insert Last Dictation" service and DanyWhere's input method on macOS
 - `selected_text.rs`, `title_query.rs`, `window_capture.rs`, `primary_selection.rs` - the selection and the window title of the application in front
 - `system_languages.rs`, `system_memory.rs`, `system_proxy.rs` - what the system says about its languages, its memory and the hosts its proxy settings exempt; `utils.rs` - small platform helpers (the GTK display backend on Linux, the window in front running as administrator on Windows); `platform_host.rs` - the port the app implements for this crate

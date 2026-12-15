@@ -37,6 +37,12 @@ sys-locale = "0.3"
 # killed after its time limit.
 tokio = { workspace = true, features = ["process", "io-util", "time", "macros"] }
 
+# `hotkey_time` on macOS: AppKit's events need the main thread, which the
+# test harness keeps to itself.
+[[test]]
+name = "hotkey_time"
+harness = false
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
