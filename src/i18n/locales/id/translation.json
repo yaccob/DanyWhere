@@ -176,7 +176,7 @@
       "server": {
         "name": "Di server DanyWhere",
         "line": "Tidak ada yang perlu diunduh. Rekaman Anda dikirim ke server DanyWhere, yang mengirimkan teksnya kembali.",
-        "testers": "Masuk dengan Google. Kami menerima penguji secara manual.",
+        "testers": "Masuk dengan Google. Dengan undangan, Anda langsung diterima; tanpa undangan, kami harus menerima Anda terlebih dahulu.",
         "missing": "Server DanyWhere belum bisa menulis {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Lanjutkan sambil menunggu",
       "almost": {
         "title": "Hampir selesai",
-        "byHand": "Kami menerima setiap penguji secara manual.",
+        "byHand": "Kami harus menerima akun ini terlebih dahulu.",
         "until": "Sampai saat itu, DanyWhere tidak dapat menggunakan server.",
+        "invited": "Punya undangan? Keluarlah di atas, lalu gunakan akun {{provider}} yang dituju undangan itu.",
         "console": "Masuklah sekali di {{site}} dengan akun {{provider}} yang sama, agar kami dapat melihat Anda.",
         "open": "Buka {{site}}",
         "wait": "Tunggu kami. DanyWhere memeriksa setiap menit dan berlanjut sendiri.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Server Sharplight",
           "about": "Sebuah server Sharplight mentranskripsi sebagai pengganti komputer ini dan menampilkan kata-kata saat Anda mendikte, dengan model ucapan yang ditawarkannya. Jika server tidak menjawab, komputer ini melakukannya seperti sebelumnya, dan sebuah pemberitahuan mengabarkannya.",
-          "whereFrom": "Secara bawaan, alamatnya adalah server Sharplight milik DanyWhere. Masuklah di bawah; setelah itu orang yang menjalankan server akan membuka akun Anda. Server tanpa fitur masuk menerima kunci akses dari orang yang menjalankannya.",
+          "whereFrom": "Secara bawaan, alamatnya adalah server Sharplight milik DanyWhere. Masuklah di bawah: dengan undangan, Anda langsung diterima; tanpa undangan, orang yang menjalankan server harus membuka akun Anda terlebih dahulu. Server tanpa fitur masuk menerima kunci akses dari orang yang menjalankannya.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Terhubung ke {{server}}.",
           "invalidAddress": "Ini bukan alamat. Bentuknya seperti https://server/v1.",

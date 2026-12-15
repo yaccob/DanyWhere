@@ -176,7 +176,7 @@
       "server": {
         "name": "No servidor do DanyWhere",
         "line": "Nada para baixar. Suas gravações vão para o servidor do DanyWhere, que devolve o texto.",
-        "testers": "Entre com Google. Liberamos os testadores manualmente.",
+        "testers": "Entre com Google. Com um convite, você entra na hora; sem ele, primeiro precisamos liberar você.",
         "missing": "O servidor do DanyWhere ainda não escreve em {{languages}}."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Continuar enquanto isso",
       "almost": {
         "title": "Quase lá",
-        "byHand": "Liberamos cada testador manualmente.",
+        "byHand": "Primeiro precisamos liberar esta conta.",
         "until": "Até lá, o DanyWhere não pode usar o servidor.",
+        "invited": "Tem um convite? Então saia acima e use a conta do {{provider}} para a qual o convite vale.",
         "console": "Entre uma vez em {{site}} com a mesma conta do {{provider}}, para que possamos ver você.",
         "open": "Abrir {{site}}",
         "wait": "Aguarde a gente. O DanyWhere verifica a cada minuto e continua sozinho.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Servidor Sharplight",
           "about": "Um servidor Sharplight transcreve no lugar deste computador e mostra as palavras enquanto você dita, com os modelos de fala que ele oferece. Quando ele não responde, este computador faz isso como antes, e um aviso informa.",
-          "whereFrom": "Por padrão, o endereço é o do servidor Sharplight do próprio DanyWhere. Entre abaixo; depois, quem mantém o servidor libera a sua conta. Para um servidor sem opção de entrar, você precisa de uma chave de acesso de quem o mantém.",
+          "whereFrom": "Por padrão, o endereço é o do servidor Sharplight do próprio DanyWhere. Entre abaixo: com um convite, você entra na hora; sem ele, quem mantém o servidor precisa primeiro liberar a sua conta. Para um servidor sem opção de entrar, você precisa de uma chave de acesso de quem o mantém.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Conectado a {{server}}.",
           "invalidAddress": "Isto não é um endereço. Ele tem a forma https://server/v1.",

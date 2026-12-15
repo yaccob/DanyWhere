@@ -176,7 +176,7 @@
       "server": {
         "name": "Auf dem Server von DanyWhere",
         "line": "Nichts herunterzuladen. Deine Aufnahmen gehen an den Server von DanyWhere, der den Text zurückschickt.",
-        "testers": "Anmeldung mit Google. Tester schalten wir von Hand frei.",
+        "testers": "Anmeldung mit Google. Mit einer Einladung bist du sofort drin, ohne müssen wir dich erst freischalten.",
         "missing": "Der Server von DanyWhere schreibt {{languages}} noch nicht."
       },
       "local": {
@@ -198,8 +198,9 @@
       "continueMeanwhile": "Inzwischen weitermachen",
       "almost": {
         "title": "Fast geschafft",
-        "byHand": "Wir schalten jeden Tester von Hand frei.",
+        "byHand": "Dieses Konto müssen wir erst freischalten.",
         "until": "Bis dahin kann DanyWhere den Server nicht nutzen.",
+        "invited": "Bist du eingeladen? Dann melde dich oben ab und nimm das {{provider}}-Konto, für das die Einladung gilt.",
         "console": "Melde dich einmal auf {{site}} mit demselben {{provider}}-Konto an, damit wir dich sehen.",
         "open": "{{site}} öffnen",
         "wait": "Warte auf uns. DanyWhere prüft jede Minute und macht von selbst weiter.",
@@ -972,7 +973,7 @@
         "sharplight": {
           "title": "Sharplight Server",
           "about": "Ein Sharplight Server transkribiert statt dieses Computers und zeigt die Worte, während du diktierst, mit den Sprachmodellen, die er anbietet. Antwortet er nicht, macht es dieser Computer wie bisher, und ein Hinweis sagt es.",
-          "whereFrom": "Ab Werk ist die Adresse die des Sharplight Servers von DanyWhere. Melde dich unten an; wer den Server betreibt, schaltet dann dein Konto frei. Bei einem Server ohne Anmeldung brauchst du einen Zugangsschlüssel von dem, der ihn betreibt.",
+          "whereFrom": "Ab Werk ist die Adresse die des Sharplight Servers von DanyWhere. Melde dich unten an: Mit einer Einladung bist du sofort drin, sonst muss dich erst freischalten, wer den Server betreibt. Bei einem Server ohne Anmeldung brauchst du einen Zugangsschlüssel von dem, der ihn betreibt.",
           "addressPlaceholder": "https://server/v1",
           "connected": "Verbunden mit {{server}}.",
           "invalidAddress": "Das ist keine Adresse. Sie sieht aus wie https://server/v1.",
