@@ -288,9 +288,18 @@ mod tests {
     fn only_macos_with_accessibility_and_handy_keys_can_hold_keys() {
         use Availability::*;
         use KeyboardImplementation::{HandyKeys, Tauri};
-        assert_eq!(availability(KeyPlatform::Macos, HandyKeys, false), Available);
-        assert_eq!(availability(KeyPlatform::Macos, HandyKeys, true), NeedsAccessibility);
-        assert_eq!(availability(KeyPlatform::Macos, Tauri, false), NeedsKeyboardLibrary);
+        assert_eq!(
+            availability(KeyPlatform::Macos, HandyKeys, false),
+            Available
+        );
+        assert_eq!(
+            availability(KeyPlatform::Macos, HandyKeys, true),
+            NeedsAccessibility
+        );
+        assert_eq!(
+            availability(KeyPlatform::Macos, Tauri, false),
+            NeedsKeyboardLibrary
+        );
         assert_eq!(
             availability(KeyPlatform::Macos, KeyboardImplementation::None, false),
             NeedsKeyboardLibrary
@@ -355,7 +364,10 @@ mod tests {
             self.before_end
         }
         fn release_before_end(&self) {
-            self.log.lock().unwrap().push("typed before the end key".into());
+            self.log
+                .lock()
+                .unwrap()
+                .push("typed before the end key".into());
         }
         fn delivery_begins(&self) {}
         fn delivery_ends(&self) {}
@@ -369,7 +381,9 @@ mod tests {
             "Hallo Bernhard".to_string(),
             append,
             move |text, append| {
-                log.lock().unwrap().push(format!("paste {text:?} + {append:?}"));
+                log.lock()
+                    .unwrap()
+                    .push(format!("paste {text:?} + {append:?}"));
                 Ok(())
             },
             move |append| {
@@ -441,7 +455,11 @@ mod tests {
         assert_eq!(k.on_stopped(), KeeperAction::Mark);
         assert_eq!(k.tick(at(t, 4)), KeeperAction::Refresh, "transcribing");
         k.on_delivery_begins();
-        assert_eq!(k.on_finished(), KeeperAction::Nothing, "the paste still runs");
+        assert_eq!(
+            k.on_finished(),
+            KeeperAction::Nothing,
+            "the paste still runs"
+        );
         assert_eq!(k.tick(at(t, 6)), KeeperAction::Refresh, "pasting");
         assert_eq!(k.on_delivery_ends(), KeeperAction::ReleaseAll);
         assert!(!k.holding());
@@ -476,7 +494,11 @@ mod tests {
         k.on_started(t);
         assert_eq!(k.on_cancelled(), KeeperAction::ReleaseAll);
         assert!(!k.holding());
-        assert_eq!(k.on_cancelled(), KeeperAction::Nothing, "nothing held any more");
+        assert_eq!(
+            k.on_cancelled(),
+            KeeperAction::Nothing,
+            "nothing held any more"
+        );
     }
 
     #[test]
@@ -484,7 +506,10 @@ mod tests {
         let t = Instant::now();
         let mut k = Keeper::default();
         k.on_started(t);
-        assert_eq!(k.tick(t + MOST - Duration::from_secs(1)), KeeperAction::Refresh);
+        assert_eq!(
+            k.tick(t + MOST - Duration::from_secs(1)),
+            KeeperAction::Refresh
+        );
         // From then on the library's own hold time lets go.
         assert_eq!(k.tick(t + MOST), KeeperAction::Nothing);
     }

@@ -743,7 +743,10 @@ pub(super) fn start(
     register(&state);
     app.manage(state);
     // DanyWhere: "Forward typed keys" holds keys through this manager.
-    if app.try_state::<Arc<super::typed_keys::AppTypedKeys>>().is_none() {
+    if app
+        .try_state::<Arc<super::typed_keys::AppTypedKeys>>()
+        .is_none()
+    {
         app.manage(super::typed_keys::AppTypedKeys::start(app));
     }
     info!("handy-keys shortcuts initialized");
