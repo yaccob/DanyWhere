@@ -15,6 +15,9 @@
 //! (`reader`, `macos`, `linux`), History's columns are in danywhere-storage's
 //! `selection_history`.
 
+// Only macOS reads on request; elsewhere its logic runs in tests alone.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod on_request;
 mod reader;
 mod without_accessibility;
 
@@ -363,6 +366,39 @@ pub fn cut_came(session: u64) {
     let _ = session;
 }
 
+/// The selection of the application in front, read now on request for the
+/// collected context (`danywhere_core::selection_request`): through
+/// Accessibility only, never with a key press or the clipboard. Blocks the
+/// calling thread for up to [`on_request::ANSWER_LIMIT`] (2.3 s) when the
+/// application doesn't answer, so it belongs on a thread of its own, never
+/// the main thread. Only macOS reads; Windows and Linux answer
+/// "unavailable".
+pub struct RequestedSelection;
+
+impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelection {
+    fn read_now(
+        &self,
+        excluded: &[String],
+        accessibility_granted: bool,
+    ) -> danywhere_core::selection_request::SelectionAnswer {
+        #[cfg(target_os = "macos")]
+        {
+            on_request::read_within(
+                macos::MacPlatform::new,
+                std::process::id() as i32,
+                excluded.to_vec(),
+                accessibility_granted,
+                on_request::ANSWER_LIMIT,
+            )
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (excluded, accessibility_granted);
+            danywhere_core::selection_request::NoSelectionReading.read_now(&[], false)
+        }
+    }
+}
+
 /// Forgets the read of the recording in progress: Escape, or a start that
 /// failed, so no late ⌘C comes.
 pub fn discard() {
@@ -694,5 +730,35 @@ mod tests {
             // This system: as its name says.
             assert_eq!(wanted(&sending), cfg!(target_os = "macos"));
         });
+    }
+}
+
+/// By hand, on a Mac where DanyWhere's test binary has Accessibility
+/// (grant it to the terminal that runs this): reads the selection of the
+/// application in front, five seconds after the start, and prints the
+/// answer without the text:
+/// `cargo test -p danywhere-platform --lib read_front_app_by_hand -- --ignored --nocapture`
+#[cfg(all(test, target_os = "macos"))]
+mod by_hand {
+    use danywhere_core::selection_request::{SelectionAnswer, SelectionOnRequest};
+
+    #[test]
+    #[ignore = "reads the application in front; needs Accessibility"]
+    fn read_front_app_by_hand() {
+        eprintln!("Select text in another application now; reading in 5 s.");
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let started = std::time::Instant::now();
+        let answer = super::RequestedSelection.read_now(&[], true);
+        eprintln!("answered after {:?}", started.elapsed());
+        match answer {
+            SelectionAnswer::Text(piece) => eprintln!(
+                "text: {} characters from {:?} ({:?}), window title of {:?} characters",
+                piece.text.chars().count(),
+                piece.app_name,
+                piece.app_id,
+                piece.window_title.as_deref().map(|t| t.chars().count())
+            ),
+            SelectionAnswer::None(reason) => eprintln!("no text: {reason:?}"),
+        }
     }
 }

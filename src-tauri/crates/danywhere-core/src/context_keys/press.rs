@@ -1,0 +1,264 @@
+//! DanyWhere: what a press of a shortcut of the collected context does, and
+//! the thread its presses run on, one after the other.
+//!
+//! "Add Selected Text" reads the selection through the port
+//! (`selection_request::SelectionOnRequest`, behind
+//! [`ContextKeyHost::read_selection`]) and adds it as one more piece; the
+//! two others remove. Each press ends with one notice
+//! ([`CollectedNotice`]): in the overlay for a short while, unless a
+//! dictation's session has it, which a press never disturbs. The window and
+//! the menu bar hear of a change through `CollectedContextChanged`
+//! (`context_collection::listing`).
+//!
+//! A press runs on the thread of [`ContextKeys`]: a second press while the
+//! first still reads waits for it, none is lost and their order holds. A
+//! press neither starts nor ends a dictation, and a dictation takes the
+//! pieces there are when its recording ends.
+//!
+//! No notice, log line or error holds a piece's text or a window's title.
+
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use super::ContextKey;
+use crate::context_collection::listing;
+use crate::context_collection::{Added, ContextCollection, Removed};
+use crate::events::EventSink;
+use crate::selection_request::{NoSelection, SelectionAnswer};
+
+/// How long a press's notice stays in the overlay.
+pub const NOTICE_TIME: Duration = Duration::from_millis(2500);
+
+/// Why nothing was taken, as the overlay says it (`NoSelection`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum NotTaken {
+    NothingSelected,
+    NotGivenAway,
+    ExcludedApp,
+    SecretField,
+    OwnApp,
+    NoAccessibility,
+    Unavailable,
+}
+
+impl From<NoSelection> for NotTaken {
+    fn from(reason: NoSelection) -> Self {
+        match reason {
+            NoSelection::NothingSelected => Self::NothingSelected,
+            NoSelection::NotGivenAway => Self::NotGivenAway,
+            NoSelection::ExcludedApp => Self::ExcludedApp,
+            NoSelection::SecretField => Self::SecretField,
+            NoSelection::OwnApp => Self::OwnApp,
+            NoSelection::NoAccessibility => Self::NoAccessibility,
+            NoSelection::Unavailable => Self::Unavailable,
+        }
+    }
+}
+
+/// What a press came to, as the overlay says it: the application and the
+/// length of a piece, never its text or its window's title.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CollectedNotice {
+    /// A piece of `chars` characters from `app` was added; `pieces` there
+    /// are now.
+    Added {
+        app: Option<String>,
+        chars: u32,
+        pieces: u32,
+    },
+    /// The newest piece, of `chars` characters from `app`, was removed;
+    /// `pieces` are left (0: the collection is empty).
+    Removed {
+        app: Option<String>,
+        chars: u32,
+        pieces: u32,
+    },
+    /// Every piece was removed, `pieces` of them; the collection is empty.
+    RemovedAll { pieces: u32 },
+    /// There was nothing to remove: the collection is empty.
+    Empty,
+    /// Nothing was taken, for this reason; the collection is unchanged.
+    NotTaken { reason: NotTaken },
+    /// The collection couldn't be written: nothing was added.
+    NotAdded,
+    /// The collection couldn't be written: nothing was removed.
+    NotRemoved,
+}
+
+/// What a press needs of the app: the collection, the selection, the time,
+/// and where it tells what happened.
+pub trait ContextKeyHost: Send + Sync {
+    /// The app's collection; `None` in a run without one.
+    fn collection(&self) -> Option<Arc<ContextCollection>>;
+    /// The selection of the application in front, read now (blocks for up
+    /// to `selection_request::ANSWER_LIMIT_MS`).
+    fn read_selection(&self) -> SelectionAnswer;
+    /// Now, in milliseconds since the Unix epoch.
+    fn now_ms(&self) -> i64;
+    /// Where the window and the menu bar hear of a change.
+    fn events(&self) -> &dyn EventSink;
+    /// Whether a dictation's session has the overlay now.
+    fn overlay_busy(&self) -> bool;
+    /// Shows `notice` in the overlay for `duration`.
+    fn show_collected_notice(&self, notice: &CollectedNotice, duration: Duration);
+}
+
+/// Runs one press of `key` with `host` and returns its notice, which it
+/// has shown unless a dictation's session has the overlay.
+pub fn press(key: ContextKey, host: &dyn ContextKeyHost) -> CollectedNotice {
+    let notice = match host.collection() {
+        Some(collection) => change(key, &collection, host),
+        None => failed(key),
+    };
+    log::info!("Collected context: {key:?} {}", summary(&notice));
+    if !host.overlay_busy() {
+        host.show_collected_notice(&notice, NOTICE_TIME);
+    }
+    notice
+}
+
+/// What `key` does to `collection`.
+fn change(
+    key: ContextKey,
+    collection: &ContextCollection,
+    host: &dyn ContextKeyHost,
+) -> CollectedNotice {
+    match key {
+        ContextKey::Add => {
+            let piece = match host.read_selection() {
+                SelectionAnswer::Text(piece) => piece,
+                SelectionAnswer::None(reason) => {
+                    return CollectedNotice::NotTaken {
+                        reason: reason.into(),
+                    }
+                }
+            };
+            match listing::add(collection, piece, host.now_ms(), host.events()) {
+                Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
+                    app: piece.app_name,
+                    chars: count(piece.chars),
+                    pieces: count(left.pieces),
+                },
+                Ok(Added::Blank { .. }) => CollectedNotice::NotTaken {
+                    reason: NotTaken::NothingSelected,
+                },
+                Err(error) => {
+                    log::warn!("Collected context: nothing added: {error}");
+                    CollectedNotice::NotAdded
+                }
+            }
+        }
+        ContextKey::RemoveNewest => match listing::remove_newest(collection, host.events()) {
+            Ok(Removed::Pieces { removed, left }) => match removed.into_iter().next() {
+                Some(piece) => CollectedNotice::Removed {
+                    app: piece.app_name,
+                    chars: count(piece.chars),
+                    pieces: count(left.pieces),
+                },
+                None => CollectedNotice::Empty,
+            },
+            Ok(Removed::Nothing { .. }) => CollectedNotice::Empty,
+            Err(error) => {
+                log::warn!("Collected context: nothing removed: {error}");
+                CollectedNotice::NotRemoved
+            }
+        },
+        ContextKey::RemoveAll => {
+            let before = collection.tally();
+            if before.pieces == 0 {
+                return CollectedNotice::Empty;
+            }
+            match listing::remove_all(collection, host.events()) {
+                Ok(_) => CollectedNotice::RemovedAll {
+                    pieces: count(before.pieces),
+                },
+                Err(error) => {
+                    log::warn!("Collected context: nothing removed: {error}");
+                    CollectedNotice::NotRemoved
+                }
+            }
+        }
+    }
+}
+
+/// A press in a run without a collection.
+fn failed(key: ContextKey) -> CollectedNotice {
+    match key {
+        ContextKey::Add => CollectedNotice::NotAdded,
+        ContextKey::RemoveNewest | ContextKey::RemoveAll => CollectedNotice::NotRemoved,
+    }
+}
+
+/// The notice for the log: its kind and numbers, never an application's
+/// name (an excluded one stays unnamed).
+fn summary(notice: &CollectedNotice) -> String {
+    match notice {
+        CollectedNotice::Added { chars, pieces, .. } => {
+            format!("added {chars} characters, {pieces} pieces now")
+        }
+        CollectedNotice::Removed { chars, pieces, .. } => {
+            format!("removed {chars} characters, {pieces} pieces left")
+        }
+        CollectedNotice::RemovedAll { pieces } => format!("removed all {pieces} pieces"),
+        CollectedNotice::Empty => "nothing to remove".to_string(),
+        CollectedNotice::NotTaken { reason } => format!("nothing taken: {reason:?}"),
+        CollectedNotice::NotAdded => "nothing added: not written".to_string(),
+        CollectedNotice::NotRemoved => "nothing removed: not written".to_string(),
+    }
+}
+
+fn count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+enum Job {
+    Press(ContextKey),
+    Flush(mpsc::Sender<()>),
+}
+
+/// The thread the presses run on, one after the other, in their order.
+pub struct ContextKeys {
+    jobs: mpsc::Sender<Job>,
+}
+
+impl ContextKeys {
+    /// Starts the thread, which runs the presses with `host` until this is
+    /// dropped.
+    pub fn start(host: Arc<dyn ContextKeyHost>) -> Self {
+        let (jobs, inbox) = mpsc::channel::<Job>();
+        let _ = std::thread::Builder::new()
+            .name("collected-context-keys".to_string())
+            .spawn(move || {
+                for job in inbox {
+                    match job {
+                        Job::Press(key) => {
+                            press(key, host.as_ref());
+                        }
+                        Job::Flush(done) => {
+                            let _ = done.send(());
+                        }
+                    }
+                }
+            });
+        Self { jobs }
+    }
+
+    /// Queues a press of `key`; returns at once.
+    pub fn press(&self, key: ContextKey) {
+        if self.jobs.send(Job::Press(key)).is_err() {
+            log::warn!("Collected context: the shortcuts' thread is gone; {key:?} not run");
+        }
+    }
+
+    /// Waits until every press queued before has run, at most `limit`;
+    /// whether they had.
+    pub fn flush(&self, limit: Duration) -> bool {
+        let (done, finished) = mpsc::channel();
+        self.jobs.send(Job::Flush(done)).is_ok() && finished.recv_timeout(limit).is_ok()
+    }
+}

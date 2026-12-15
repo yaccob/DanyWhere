@@ -2034,6 +2034,37 @@ async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<R
 async getDictationInProgress() : Promise<DictationInProgress | null> {
     return await TAURI_INVOKE("get_dictation_in_progress");
 },
+/**
+ * Every piece, the newest first, with the tally and why the file couldn't
+ * be used, if it couldn't.
+ */
+async getCollectedContext() : Promise<CollectedContext> {
+    return await TAURI_INVOKE("get_collected_context");
+},
+/**
+ * Removes the piece with the id `id` (one that is gone changes nothing)
+ * and returns the collection as it is now.
+ */
+async removeCollectedPiece(id: string) : Promise<Result<CollectedContext, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_collected_piece", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes every piece, every file set aside and a file that couldn't be
+ * opened, and returns the collection as it is now.
+ */
+async removeAllCollectedContext() : Promise<Result<CollectedContext, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_all_collected_context") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("toggle_history_entry_saved", { id }) };
@@ -2411,7 +2442,10 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+collectedContextChanged: CollectedContextChanged,
+collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
+dictationPiecesChanged: DictationPiecesChanged,
 dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
 historyUpdatePayload: HistoryUpdatePayload,
@@ -2428,7 +2462,10 @@ transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
 waitingKeysChanged: WaitingKeysChanged
 }>({
+collectedContextChanged: "collected-context-changed",
+collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
+dictationPiecesChanged: "dictation-pieces-changed",
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
 historyUpdatePayload: "history-update-payload",
@@ -2966,6 +3003,69 @@ export type ChineseScript =
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 /**
+ * The collection as the settings show it.
+ */
+export type CollectedContext = { 
+/**
+ * The newest first.
+ */
+pieces: ListedPiece[]; tally: ContextTally; 
+/**
+ * Why the file couldn't be used, or that a file set aside by this run
+ * or an earlier one is still there.
+ */
+unreadable: Unreadable | null }
+/**
+ * DanyWhere: the collected context changed
+ * (`danywhere_core::context_collection::listing`): how many pieces it
+ * holds now, with how many characters, and never a text. The settings'
+ * group asks for the list again
+ * (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
+ */
+export type CollectedContextChanged = { pieces: number; chars: number }
+/**
+ * DanyWhere: what a shortcut of the collected context did
+ * (`danywhere_core::context_keys`), for the overlay's notice
+ * (`src/overlay/CollectedNotice.tsx`): an application and lengths, never
+ * a text or a window's title.
+ */
+export type CollectedContextNotice = { notice: CollectedNotice }
+/**
+ * What a press came to, as the overlay says it: the application and the
+ * length of a piece, never its text or its window's title.
+ */
+export type CollectedNotice = 
+/**
+ * A piece of `chars` characters from `app` was added; `pieces` there
+ * are now.
+ */
+{ kind: "added"; app: string | null; chars: number; pieces: number } | 
+/**
+ * The newest piece, of `chars` characters from `app`, was removed;
+ * `pieces` are left (0: the collection is empty).
+ */
+{ kind: "removed"; app: string | null; chars: number; pieces: number } | 
+/**
+ * Every piece was removed, `pieces` of them; the collection is empty.
+ */
+{ kind: "removed_all"; pieces: number } | 
+/**
+ * There was nothing to remove: the collection is empty.
+ */
+{ kind: "empty" } | 
+/**
+ * Nothing was taken, for this reason; the collection is unchanged.
+ */
+{ kind: "not_taken"; reason: NotTaken } | 
+/**
+ * The collection couldn't be written: nothing was added.
+ */
+{ kind: "not_added" } | 
+/**
+ * The collection couldn't be written: nothing was removed.
+ */
+{ kind: "not_removed" }
+/**
  * Which earlier dictations count as made in the same place as the current
  * one.
  */
@@ -2979,6 +3079,11 @@ export type ContextScope =
  * The same app, whatever its window's title, also without one.
  */
 "app"
+/**
+ * How many pieces the collection holds, with how many characters: what
+ * the event says, and the line above the list.
+ */
+export type ContextTally = { pieces: number; chars: number }
 export type CustomSounds = { start: boolean; stop: boolean }
 /**
  * How a dictation's text got where it went (`dictation_flow::deliver_dictation`).
@@ -3081,6 +3186,29 @@ export type DictationInProgressChanged = {
  * `None`: none is in progress.
  */
 dictation: DictationInProgress | null }
+/**
+ * The collected context as a dictation's pill shows it.
+ */
+export type DictationPieces = { 
+/**
+ * How many pieces; never 0 (no pieces: nothing shows).
+ */
+pieces: number; 
+/**
+ * Their length in characters, all together.
+ */
+chars: number; 
+/**
+ * They go along with the dictation's post-processing.
+ */
+goes: boolean }
+/**
+ * DanyWhere: the collected context in the pill of the dictation in
+ * progress (`danywhere_core::collected_pill`): how many pieces, their
+ * length and whether they go along; `None`: no pieces, nothing shows.
+ * Numbers only. Only the overlay listens.
+ */
+export type DictationPiecesChanged = { shown: DictationPieces | null }
 /**
  * Where a dictation with the selected model is transcribed now.
  */
@@ -3919,6 +4047,22 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 /**
+ * One piece as the settings list it.
+ */
+export type ListedPiece = { id: string; 
+/**
+ * The whole text, exactly as it was taken.
+ */
+text: string; app_name: string | null; window_title: string | null; 
+/**
+ * When it was taken, in milliseconds since the Unix epoch.
+ */
+taken_at_ms: number; 
+/**
+ * The text's length in characters.
+ */
+chars: number }
+/**
  * What the local model is doing.
  */
 export type LocalModelActivity = 
@@ -4147,6 +4291,10 @@ export type NextStep =
  * A language model on this computer.
  */
 "this_computer"
+/**
+ * Why nothing was taken, as the overlay says it (`NoSelection`).
+ */
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable"
 /**
  * A model on this computer with its note.
  */
@@ -5736,6 +5884,13 @@ export type TransferErrorCode = "profile_not_found" |
  */
 "io" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
+/**
+ * Why the collection's file couldn't be used, for the settings to say: a
+ * file was set aside, at this start ([`Opened::SetAside`]) or an earlier
+ * one, and is still there, or it blocks every change ([`Opened::Blocked`]).
+ * [`ContextCollection::clear`] ends either.
+ */
+export type Unreadable = "set_aside" | "blocked"
 /**
  * Who made a version, or one step of it.
  */

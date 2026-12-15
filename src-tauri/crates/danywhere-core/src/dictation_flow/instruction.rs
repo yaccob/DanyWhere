@@ -408,6 +408,10 @@ pub struct Cut<'a> {
     /// instruction key's values: its pills show whether the selection goes
     /// along (`selected_text`).
     pub sends_context: bool,
+    /// DanyWhere: the collected pieces go along if it ends now, with the
+    /// instruction key's values: its pill's paperclip
+    /// ([`sends_collected_at_the_cut`]).
+    pub sends_collected: bool,
 }
 
 /// Cuts the running recording for a spoken instruction, as
@@ -446,6 +450,7 @@ where
     // DanyWhere: whether the selection goes along now, as the end would
     // send it if the key ended the dictation; the stop decides again.
     ports.sends_context(cut.sends_context);
+    ports.collected_context(cut.session, cut.sends_collected, None);
     // An instruction is always post-processed, also when the start planned
     // no post-processing (the mode "only with an instruction key"): a model
     // on this computer loads while the instruction is spoken, not after it.
@@ -482,6 +487,15 @@ pub fn sends_context_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
     crate::dictation_snapshot::wants_post_processing(values, true, false)
         && crate::instruction_keys::instruction_end(values, key_id)
             .is_some_and(|end| end.send_context)
+}
+
+/// DanyWhere: whether a dictation with `values` sends the collected pieces
+/// when the instruction key `key_id` it was cut with ends it, as
+/// [`sends_context_at_the_cut`] says it of context.
+pub fn sends_collected_at_the_cut(values: &ProfileValues, key_id: &str) -> bool {
+    crate::dictation_snapshot::wants_post_processing(values, true, false)
+        && crate::instruction_keys::instruction_end(values, key_id)
+            .is_some_and(|end| end.send_collected_context)
 }
 
 /// The waiting instruction of the recording `binding_id` of `session` (the

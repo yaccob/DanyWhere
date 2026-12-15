@@ -111,7 +111,15 @@ export const defaultValues = (): Values => ({
   chinese_script: "as_transcribed",
   bindings: {
     paste_last_transcript: binding("paste_last_transcript", "ctrl+shift+v"),
-    copy_last_transcript: binding("copy_last_transcript", "ctrl+shift+c"),
+    // "End Without Inserting": no combination out of the box since ⌃⇧C
+    // adds the selection to the collected context.
+    copy_last_transcript: binding("copy_last_transcript", ""),
+    add_collected_context: binding("add_collected_context", "ctrl+shift+c"),
+    remove_newest_collected_context: binding(
+      "remove_newest_collected_context",
+      "ctrl+shift+backspace",
+    ),
+    remove_all_collected_context: binding("remove_all_collected_context", ""),
     cycle_word_list: binding("cycle_word_list", "ctrl+shift+l"),
     toggle_profile_auto: binding("toggle_profile_auto", "ctrl+shift+a"),
     cancel: binding("cancel", "escape"),

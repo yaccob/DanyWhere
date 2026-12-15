@@ -93,7 +93,7 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "context"
+        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "context" | "collected"
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else {
@@ -983,6 +983,25 @@ pub fn show_word_list_notice(
     show_timed_state(app_handle, "word_list", duration);
 }
 
+/// DanyWhere: what a shortcut of the collected context did
+/// (`danywhere_core::context_keys`), for `duration`, like the word list
+/// notice; the caller skips it while a dictation runs. The notice names an
+/// application and lengths, never a text or a window's title.
+pub fn show_collected_notice(
+    app_handle: &AppHandle,
+    notice: &danywhere_core::context_keys::CollectedNotice,
+    duration: std::time::Duration,
+) {
+    // Sent before the state, so the overlay has the notice when it renders.
+    let event = crate::app_events::CollectedContextNotice {
+        notice: notice.clone(),
+    };
+    if let Err(error) = tauri_specta::Event::emit(&event, app_handle) {
+        log::warn!("Failed to send the collected context's notice: {error}");
+    }
+    show_timed_state(app_handle, "collected", duration);
+}
+
 /// DanyWhere: shows a profile for `duration`, as the glyph of choosing the
 /// profile by application and the profile's name, like the word list notice:
 /// after a switch in the sidebar or the tray, and after the switch's shortcut
@@ -1055,6 +1074,27 @@ pub fn set_waiting_keys(app_handle: &AppHandle, keys: u32) {
     let event = crate::app_events::WaitingKeysChanged { keys };
     if let Err(e) = event.emit(app_handle) {
         log::debug!("Failed to send WaitingKeysChanged: {e}");
+    }
+}
+
+/// DanyWhere: the collected context in the pill of the dictation in
+/// progress (`danywhere_core::collected_pill`), beside its speech bubble;
+/// `None` shows none. A typed event of numbers only; only the overlay
+/// listens.
+pub fn set_dictation_pieces(
+    app_handle: &AppHandle,
+    pieces: Option<danywhere_core::collected_pill::DictationPieces>,
+) {
+    use tauri_specta::Event;
+    if !crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+    {
+        return;
+    }
+    let event = crate::app_events::DictationPiecesChanged { shown: pieces };
+    if let Err(e) = event.emit(app_handle) {
+        log::debug!("Failed to send DictationPiecesChanged: {e}");
     }
 }
 

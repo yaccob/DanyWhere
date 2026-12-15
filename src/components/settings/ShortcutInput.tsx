@@ -116,7 +116,11 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
     `settings.general.shortcut.bindings.${shortcutId}.description`,
     binding.description,
   );
-  const currentKeys = formatKeyCombination(binding.current_binding, osType, t);
+  // DanyWhere: a shortcut may have no combination ("Remove All Pieces",
+  // "End Without Inserting" out of the box).
+  const currentKeys = binding.current_binding.trim()
+    ? formatKeyCombination(binding.current_binding, osType, t)
+    : t("settings.general.shortcut.noKeys");
 
   return (
     <SettingContainer
