@@ -18,6 +18,7 @@ import { PostProcessingSettings } from "./PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
+import { STORED_SECRET } from "@/lib/storedSecret";
 import { press, renderPage, settle } from "@/test/render";
 import {
   isVisible,
@@ -697,5 +698,71 @@ describe("a model on this computer by its name in the profiles' lines", () => {
     expect(text).toContain("Default: Gemma 4 12B");
     expect(text).not.toContain("gemma-4-12b");
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// The settings the window gets hold a mark in place of a stored key
+// (`danywhere_core::settings::secrets`): the field shows it as dots, and
+// only what the person typed is ever written.
+describe("a stored API key the window knows only as a mark", () => {
+  const MARK = `${STORED_SECRET}a1b2c3d4e5f60718`;
+  const keyField = () =>
+    document.querySelector<HTMLInputElement>('input[type="password"]')!;
+  const keyWrites = () =>
+    callsOf("setProfileEntry")
+      .filter(([, field]) => field === "post_process_api_keys")
+      .map(([, , provider, key]) => [provider, key]);
+
+  const renderOwnKey = () =>
+    renderWith(
+      {
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["post_process_provider_id", "post_process_api_keys"],
+            values: {
+              post_process_provider_id: "groq",
+              post_process_api_keys: { groq: MARK },
+            },
+          },
+        ],
+      },
+      { kind: "profile", id: WORK },
+    );
+
+  const leave = async (input: HTMLInputElement) => {
+    await act(async () => {
+      fireEvent.blur(input);
+    });
+    await settle();
+  };
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      fireEvent.change(input, { target: { value } });
+    });
+
+  test("left as it is, nothing is written", async () => {
+    answerStatus(notReady());
+    await renderOwnKey();
+    expect(keyField().value).toBe(MARK);
+    await leave(keyField());
+    expect(keyWrites()).toEqual([]);
+  });
+
+  test("a key typed after the dots is that key alone", async () => {
+    answerStatus(notReady());
+    await renderOwnKey();
+    await type(keyField(), `${MARK}gsk-new`);
+    await leave(keyField());
+    expect(keyWrites()).toEqual([["groq", "gsk-new"]]);
+  });
+
+  test("emptied, the key goes", async () => {
+    answerStatus(notReady());
+    await renderOwnKey();
+    await type(keyField(), "");
+    await leave(keyField());
+    expect(keyWrites()).toEqual([["groq", ""]]);
   });
 });

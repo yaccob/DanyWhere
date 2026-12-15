@@ -36,6 +36,7 @@ impl Folder {
         Options {
             passive,
             clock: Arc::new(move || *now.lock().unwrap()),
+            ..Options::default()
         }
     }
 
@@ -420,6 +421,144 @@ fn the_file_and_its_backups_are_for_the_user_only() {
     assert_eq!(backups.len(), 1);
     assert_eq!(mode_of(&backups[0]), 0o600);
     assert_eq!(mode_of(&folder.dir.path().join(BACKUP_FOLDER)), 0o700);
+}
+
+/// A file system that knows no rights (a USB stick, a network drive):
+/// every change of rights fails.
+struct NoRights;
+
+impl FileRights for NoRights {
+    fn restrict(&self, _path: &Path, _kind: Kind) -> std::io::Result<bool> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "this file system knows no rights",
+        ))
+    }
+}
+
+/// What an earlier version left: the file, a backup and a file set aside
+/// readable by everybody, and the backups' folder open to everybody.
+#[cfg(unix)]
+fn leave_open_files(folder: &Folder) -> (PathBuf, PathBuf) {
+    folder.run_storing(settings("model-a"));
+    let backup = folder.open().backups().remove(0);
+    let set_aside = folder
+        .dir
+        .path()
+        .join("settings_store.unreadable-20261201-101010.json");
+    std::fs::write(&set_aside, b"not JSON at all").unwrap();
+    for file in [folder.file(), backup.clone(), set_aside.clone()] {
+        set_mode(&file, 0o644);
+    }
+    set_mode(&folder.dir.path().join(BACKUP_FOLDER), 0o755);
+    (backup, set_aside)
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_set_aside_is_for_the_user_only() {
+    let folder = Folder::new();
+    std::fs::write(folder.file(), b"not JSON at all").unwrap();
+    set_mode(&folder.file(), 0o644);
+
+    let disk = folder.open();
+
+    let set_aside = folder.set_aside();
+    assert_eq!(set_aside.len(), 1);
+    assert_eq!(mode_of(&set_aside[0]), 0o600);
+    drop(disk);
+}
+
+#[cfg(unix)]
+#[test]
+fn the_files_an_earlier_version_left_open_are_closed_at_the_start() {
+    let folder = Folder::new();
+    let (backup, set_aside) = leave_open_files(&folder);
+
+    let disk = folder.open();
+
+    assert_eq!(mode_of(&folder.file()), 0o600, "the file, before any write");
+    assert_eq!(mode_of(&backup), 0o600, "the backup");
+    assert_eq!(mode_of(&set_aside), 0o600, "the file set aside");
+    assert_eq!(mode_of(&folder.dir.path().join(BACKUP_FOLDER)), 0o700);
+    assert_eq!(disk.read(), Some(settings("model-a")));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_passive_run_leaves_the_rights_alone() {
+    let folder = Folder::new();
+    let (backup, _) = leave_open_files(&folder);
+
+    let _disk = folder.open_passive();
+
+    assert_eq!(mode_of(&folder.file()), 0o644);
+    assert_eq!(mode_of(&backup), 0o644);
+}
+
+#[cfg(unix)]
+#[test]
+fn every_write_and_backup_is_for_the_user_only_after_an_open_file() {
+    let folder = Folder::new();
+    leave_open_files(&folder);
+    let disk = folder.open();
+    folder.advance(BACKUP_EVERY_HOURS + 1);
+    disk.write(settings("model-b"));
+    disk.finish().unwrap();
+
+    assert_eq!(mode_of(&folder.file()), 0o600);
+    for backup in disk.backups() {
+        assert_eq!(mode_of(&backup), 0o600, "{}", backup.display());
+    }
+}
+
+#[test]
+fn a_file_system_without_rights_still_saves() {
+    let folder = Folder::new();
+    folder.run_storing(settings("model-a"));
+    #[cfg(unix)]
+    set_mode(&folder.file(), 0o644);
+    std::fs::write(
+        folder
+            .dir
+            .path()
+            .join("settings_store.unreadable-20261201-101010.json"),
+        b"x",
+    )
+    .unwrap();
+
+    let disk = SettingsDisk::open_with(
+        folder.file(),
+        Options {
+            rights: Arc::new(NoRights),
+            ..folder.options(false)
+        },
+    );
+    assert_eq!(disk.opened(), &Opened::Read);
+    disk.write(settings("model-b"));
+
+    assert_eq!(disk.flush(), Ok(()));
+    assert_eq!(folder.stored(), settings("model-b"));
+    assert_eq!(disk.finish(), Ok(()));
+}
+
+#[test]
+fn a_file_system_without_rights_still_sets_an_unreadable_file_aside() {
+    let folder = Folder::new();
+    std::fs::write(folder.file(), b"not JSON at all").unwrap();
+
+    let disk = SettingsDisk::open_with(
+        folder.file(),
+        Options {
+            rights: Arc::new(NoRights),
+            ..folder.options(false)
+        },
+    );
+
+    assert!(matches!(disk.opened(), Opened::Reset { .. }));
+    disk.write(settings("model-b"));
+    assert_eq!(disk.flush(), Ok(()));
+    assert_eq!(folder.stored(), settings("model-b"));
 }
 
 #[test]

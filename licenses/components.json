@@ -1024,11 +1024,6 @@
         "license": "MIT"
       },
       {
-        "name": "http-range",
-        "version": "0.1.5",
-        "license": "MIT"
-      },
-      {
         "name": "httparse",
         "version": "1.10.1",
         "license": "MIT OR Apache-2.0"

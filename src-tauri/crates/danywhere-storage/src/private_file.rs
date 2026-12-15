@@ -47,6 +47,91 @@ pub(crate) fn set_aside(path: &Path, now: NaiveDateTime) -> std::io::Result<Path
     Ok(target)
 }
 
+/// Every file [`set_aside`] made of `path`, of any run
+/// (`<stem>.unreadable-<stamp>[-<count>]<extension>` beside it). A folder
+/// that isn't there holds none; a folder of such a name is left out.
+pub(crate) fn set_aside_files(path: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let (stem, extension) = name_parts(path);
+    let prefix = format!("{stem}.unreadable-");
+    let entries = match std::fs::read_dir(folder_of(path)) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let stamp_and_count = name
+            .strip_prefix(&prefix)
+            .and_then(|rest| rest.strip_suffix(&extension));
+        let is_stamp = stamp_and_count.is_some_and(|middle| {
+            !middle.is_empty() && middle.chars().all(|c| c.is_ascii_digit() || c == '-')
+        });
+        if is_stamp && entry.file_type()?.is_file() {
+            files.push(entry.path());
+        }
+    }
+    Ok(files)
+}
+
+/// What a path is, for [`FileRights::restrict`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    File,
+    Folder,
+}
+
+/// Who may read a file of the app's data folder: the system's rights, or
+/// a test's stand-in for a file system without them.
+pub trait FileRights: Send + Sync {
+    /// Makes `path` readable and writable by its owner only (`0600`, a
+    /// folder `0700`) where others may reach it now; says whether it
+    /// changed anything.
+    fn restrict(&self, path: &Path, kind: Kind) -> std::io::Result<bool>;
+}
+
+/// The system's rights.
+pub struct SystemRights;
+
+/// On Windows the app's data folder lies in the user's profile, whose
+/// rights (the user, SYSTEM and the administrators) every file in it
+/// inherits; other users can't read it, so nothing is changed there.
+impl FileRights for SystemRights {
+    #[cfg(unix)]
+    fn restrict(&self, path: &Path, kind: Kind) -> std::io::Result<bool> {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::symlink_metadata(path)?.permissions().mode();
+        if mode & 0o077 == 0 {
+            return Ok(false);
+        }
+        let private = match kind {
+            Kind::File => 0o600,
+            Kind::Folder => 0o700,
+        };
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(private))?;
+        Ok(true)
+    }
+
+    #[cfg(not(unix))]
+    fn restrict(&self, _path: &Path, _kind: Kind) -> std::io::Result<bool> {
+        Ok(false)
+    }
+}
+
+/// Creates the file at `path`, which must not exist, readable and
+/// writable by the user only from the start.
+pub(crate) fn create_private(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
+}
+
 pub(crate) fn temporary_for(path: &Path) -> PathBuf {
     let name = path
         .file_name()
@@ -82,15 +167,7 @@ pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()>
     create_private_folder(folder)?;
     let temporary = temporary_for(path);
     let _ = std::fs::remove_file(&temporary);
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let written = options
-        .open(&temporary)
+    let written = create_private(&temporary)
         .and_then(|mut file| {
             file.write_all(bytes)?;
             file.sync_all()
@@ -141,4 +218,67 @@ fn sync_folder(folder: &Path) {
     }
     #[cfg(not(unix))]
     let _ = folder;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    fn mode_of(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[cfg(unix)]
+    fn set_mode(path: &Path, mode: u32) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    /// The temporary file is the one a write fills: it is for the user from
+    /// its creation on, before a byte is in it.
+    #[cfg(unix)]
+    #[test]
+    fn the_temporary_file_is_for_the_user_from_its_creation() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let temporary = dir.path().join(".settings_store.json.1.tmp");
+        let file = create_private(&temporary).unwrap();
+        assert_eq!(mode_of(&temporary), 0o600);
+        drop(file);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_system_closes_what_others_may_reach_and_says_so() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let file = dir.path().join("settings_store.json");
+        std::fs::write(&file, b"{}").unwrap();
+        set_mode(&file, 0o664);
+        let folder = dir.path().join("settings-backups");
+        std::fs::create_dir(&folder).unwrap();
+        set_mode(&folder, 0o755);
+
+        assert!(SystemRights.restrict(&file, Kind::File).unwrap());
+        assert!(SystemRights.restrict(&folder, Kind::Folder).unwrap());
+        assert_eq!(mode_of(&file), 0o600);
+        assert_eq!(mode_of(&folder), 0o700);
+        assert!(
+            !SystemRights.restrict(&file, Kind::File).unwrap(),
+            "nothing to do"
+        );
+    }
+
+    /// A file the user made only less open stays as it is.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_closed_further_stays_as_it_is() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let file = dir.path().join("settings_store.json");
+        std::fs::write(&file, b"{}").unwrap();
+        set_mode(&file, 0o400);
+
+        assert!(!SystemRights.restrict(&file, Kind::File).unwrap());
+        assert_eq!(mode_of(&file), 0o400);
+    }
 }
