@@ -39,6 +39,7 @@ fn pressed(run: &Running, own: &OwnKeys, shortcut: Shortcut, combination: &str) 
                 INSTRUCT,
                 is_pressed,
                 Duration::from_millis(400),
+                Instant::now(),
             ),
             Shortcut::End | Shortcut::Cancel => {}
         }
