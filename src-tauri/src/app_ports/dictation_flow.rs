@@ -543,6 +543,20 @@ impl Report for AppPorts {
         danywhere_core::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
     }
 
+    fn collected_context(
+        &self,
+        session: u64,
+        goes: bool,
+        taken: Option<danywhere_core::context_collection::Tally>,
+    ) {
+        super::dictation_state(&self.app).collected_pill().decide(
+            &AppSide::of(&self.app),
+            session,
+            goes,
+            taken,
+        );
+    }
+
     fn sound_after_dictation(&self, end: DictationEnd) {
         crate::app_delivery::play_sound_after_dictation(&self.app, &self.settings, end);
     }
@@ -722,6 +736,7 @@ pub fn begin_instruction(
     let values = ProfileValues::from_settings(&settings);
     let session = crate::actions::current_recording_session(app);
     let sends_context = instruction::sends_context_at_the_cut(&values, instruction_key_id);
+    let sends_collected = instruction::sends_collected_at_the_cut(&values, instruction_key_id);
     let cut = instruction::begin(
         &ports,
         super::dictation_state(app).instruction(),
@@ -735,6 +750,7 @@ pub fn begin_instruction(
             ),
             settings,
             sends_context,
+            sends_collected,
         },
     );
     // DanyWhere: a copy with ⌘C put off at the start comes now, while the
