@@ -40,6 +40,7 @@ use danywhere_core::profiles::ProfileValues;
 use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::settings::{AppSettings, RecordingStorageLimit};
 use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
+use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::transcription_result::Transcription;
 use danywhere_core::tray_state::TrayIconState;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
@@ -199,6 +200,10 @@ pub struct Script {
     /// `actions::process_transcription_through` gives back for every
     /// failure. `None`: post-processing runs for real.
     pub post_process_fails: Option<danywhere_core::post_process_failure::PostProcessFailure>,
+    /// DanyWhere: holds the paste thread until a test opens it, and the
+    /// task doesn't wait for it: the dictation's task ends while its text
+    /// still goes in, as in the app.
+    pub hold_paste: Option<Gate>,
 }
 
 /// DanyWhere: what was known of a dictation at one point of its end: the
@@ -290,6 +295,7 @@ impl Default for Script {
             app_in_front: None,
             server_session: None,
             post_process_fails: None,
+            hold_paste: None,
         }
     }
 }
@@ -435,6 +441,12 @@ pub struct Fake {
     raised_twice: Mutex<Vec<Vec<Notice>>>,
     history: HistoryManager,
     _dir: tempfile::TempDir,
+    /// DanyWhere: the coordinator the flow tells of its end, as the app's
+    /// session does ([`FakePorts::tell`]); weak, as its thread owns these
+    /// ports.
+    coordinator: Mutex<std::sync::Weak<TranscriptionCoordinator>>,
+    /// DanyWhere: a paste thread held by `Script::hold_paste`.
+    held_paste: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
 
 impl Drop for Fake {
@@ -504,7 +516,27 @@ impl FakePorts {
             raised_twice: Mutex::new(Vec::new()),
             history,
             _dir: dir,
+            coordinator: Mutex::new(std::sync::Weak::new()),
+            held_paste: Mutex::new(None),
         }))
+    }
+
+    /// DanyWhere: the flow tells `coordinator` of its end from now on, as
+    /// the app's session does.
+    pub fn tell(&self, coordinator: &Arc<TranscriptionCoordinator>) {
+        *self.0.coordinator.lock().unwrap() = Arc::downgrade(coordinator);
+    }
+
+    fn coordinator(&self) -> Option<Arc<TranscriptionCoordinator>> {
+        self.0.coordinator.lock().unwrap().upgrade()
+    }
+
+    /// DanyWhere: waits for the paste thread `Script::hold_paste` held,
+    /// once its gate is open.
+    pub fn join_paste(&self) {
+        if let Some(held) = self.0.held_paste.lock().unwrap().take() {
+            held.join().expect("the paste thread panicked");
+        }
     }
 
     /// Each note the dictation kept next to its recording until its entry
@@ -1398,6 +1430,14 @@ impl Session for FakePorts {
             return Err(std::io::Error::other("no thread for the test"));
         }
         self.cancel_if(CancelAt::PasteThread);
+        if let Some(gate) = self.script().hold_paste.clone() {
+            let held = std::thread::spawn(move || {
+                gate.pass();
+                run();
+            });
+            *self.0.held_paste.lock().unwrap() = Some(held);
+            return Ok(());
+        }
         std::thread::spawn(run)
             .join()
             .map_err(|_| std::io::Error::other("the paste thread panicked"))
@@ -1405,6 +1445,9 @@ impl Session for FakePorts {
 
     fn finished(&self) {
         self.record(Event::Finished);
+        if let Some(coordinator) = self.coordinator() {
+            coordinator.notify_processing_finished();
+        }
         let _ = self.0.finished.0.lock().unwrap().send(());
     }
 

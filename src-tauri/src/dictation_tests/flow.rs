@@ -3730,3 +3730,7 @@ mod in_progress_flow;
 // DanyWhere: the word lists' names alike on every way to a transcript
 // (`word_list_check::Names`).
 mod names_flow;
+
+// DanyWhere: the coordinator as the one place that knows how far a
+// dictation is, with the flow telling it (`flow/one_state_flow.rs`).
+mod one_state_flow;
