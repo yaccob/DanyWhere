@@ -254,16 +254,11 @@ pub struct AppSettings {
     /// in `apply_settings_migrations`.
     #[serde(default)]
     pub chinese_script: ChineseScript,
+    /// "Auto" or "CPU", for the transcription worker and the Sharplight
+    /// helper alike. The particular card a build before 358 b stored
+    /// beside it (`transcribe_gpu_device`) is no longer read or written.
     #[serde(default)]
     pub transcribe_accelerator: TranscribeAcceleratorSetting,
-    /// Stable transcribe.cpp device selector. This is derived from the backend's
-    /// `device_id` when available (or its name for backends such as Metal),
-    /// never from the process-local device registry index.
-    #[serde(
-        default = "default_transcribe_gpu_device",
-        deserialize_with = "deserialize_transcribe_gpu_device"
-    )]
-    pub transcribe_gpu_device: Option<String>,
     /// DanyWhere: the helper on Sharplight recognizes a recording's speech
     /// where the table says it does that as well (`recognition`); the
     /// transcription worker does everywhere else, and wherever the helper

@@ -108,7 +108,6 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("extra_recording_buffer_ms", AppPage::Debug),
     ("lazy_stream_close", AppPage::Debug),
     ("transcribe_accelerator", AppPage::Debug),
-    ("transcribe_gpu_device", AppPage::Debug),
     // DanyWhere: which engine recognizes a recording (`recognition`).
     ("recognition_through_sharplight", AppPage::Debug),
     ("whisper_through_sharplight", AppPage::Debug),
