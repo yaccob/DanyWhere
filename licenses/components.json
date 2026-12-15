@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "072c3062d2c71e0febd20893caaecdbfe526086c25e0f9af3246ae9b003b0524"
+    "sha256": "0a6532df39ddbadcf45199ab0a383d8311cafba207287164e70051362bd89693"
   },
   "cargo": {
     "targets": [
@@ -1021,11 +1021,6 @@
       {
         "name": "http-body-util",
         "version": "0.1.3",
-        "license": "MIT"
-      },
-      {
-        "name": "http-range",
-        "version": "0.1.5",
         "license": "MIT"
       },
       {
@@ -2246,11 +2241,6 @@
       {
         "name": "tauri-plugin-single-instance",
         "version": "2.4.0",
-        "license": "Apache-2.0 OR MIT"
-      },
-      {
-        "name": "tauri-plugin-store",
-        "version": "2.4.2",
         "license": "Apache-2.0 OR MIT"
       },
       {
