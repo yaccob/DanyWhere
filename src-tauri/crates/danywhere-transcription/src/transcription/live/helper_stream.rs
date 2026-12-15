@@ -14,8 +14,9 @@ use danywhere_core::speech_engine::{SpeechStream, StreamRequest, StreamUpdate};
 use log::{info, warn};
 
 use super::super::run_setup::RunSetup;
+use super::super::stream::emit_stream_text;
 use super::super::text::PreviewScript;
-use super::super::{emit_stream_text, TranscriptionManager};
+use super::super::TranscriptionManager;
 use crate::engine_supervisor::{run_deadline, CancelMark, EngineError, LoadedInfo};
 
 /// The text the overlay shows: what the stream confirmed, then what is

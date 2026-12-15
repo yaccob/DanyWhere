@@ -9,8 +9,9 @@ use log::{debug, info};
 
 use super::chunked::{ChunkSetup, ChunkedDecode};
 use super::run_setup::RunSetup;
+use super::stream::LiveEnd;
 use super::text::{echoes_vocabulary, finish_text};
-use super::{policy, without_files, LiveEnd, TranscriptionManager};
+use super::{policy, without_files, TranscriptionManager};
 use crate::engine_supervisor::{CancelMark, Decoded, EngineError, LoadedInfo};
 use crate::engine_types::RunOptions;
 use danywhere_audio::audio_toolkit::chunking;

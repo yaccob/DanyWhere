@@ -16,8 +16,9 @@ use log::{debug, error, info, warn};
 
 use super::batch::real_time_factor;
 use super::run_setup::RunSetup;
+use super::stream::emit_stream_text;
 use super::text::PreviewScript;
-use super::{emit_stream_text, transcribe_gpu_disabled_for_host, TranscriptionManager};
+use super::{transcribe_gpu_disabled_for_host, TranscriptionManager};
 use crate::engine_supervisor::{
     CancelMark, Decoded, DeviceInfo, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
     StreamHandle, StreamProgress, Unloading,

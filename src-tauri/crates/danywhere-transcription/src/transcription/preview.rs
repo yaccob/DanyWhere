@@ -13,7 +13,8 @@ use danywhere_core::live_preview::{
 use danywhere_core::settings::AppSettings;
 use log::{debug, info};
 
-use super::{emit_stream_text, TranscriptionManager};
+use super::stream::emit_stream_text;
+use super::TranscriptionManager;
 
 impl TranscriptionManager {
     /// Where the preview of a dictation with `settings` comes from, as far
