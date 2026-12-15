@@ -366,13 +366,13 @@ impl TranscriptionManager {
 
         // DanyWhere: a model that fell back while the speech helper rested
         // goes back to it once the rest is over, and one the helper holds
-        // where it rests now goes to the CPU (`recognition`).
+        // where it rests now goes elsewhere (`recognition`).
         if !self.job_active() {
             if self.helper_is_due() {
                 info!("The speech helper's rest is over: the model is loaded there again");
                 self.reload_model_on_next_use();
             } else if self.helper_rests_where_it_holds() {
-                info!("The speech helper hung on the GPU: the model is loaded on the CPU");
+                info!("The speech helper hung where it holds the model: it is loaded elsewhere");
                 self.reload_model_on_next_use();
             }
         }

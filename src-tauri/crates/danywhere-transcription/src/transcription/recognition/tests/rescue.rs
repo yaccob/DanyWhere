@@ -400,6 +400,28 @@ fn a_model_held_on_the_gpu_the_helper_rests_on_goes_to_the_cpu_at_its_next_use()
     assert!(!test.manager.initiate_model_load(&id(ULTRA), false));
 }
 
+/// With the CPU chosen, a run hung there and was cancelled.
+#[test]
+fn a_model_held_on_the_cpu_the_helper_rests_on_goes_to_the_worker_at_its_next_use() {
+    let mut settings = settings(true);
+    settings.transcribe_accelerator = danywhere_core::settings::TranscribeAcceleratorSetting::Cpu;
+    let test = setup_with(settings);
+    test.runs.answer_load(Ok(on("cpu")));
+    test.manager.load_model(&id(ULTRA)).unwrap();
+    test.runs.rest(true, true);
+
+    // Without the worker there is no other place for it.
+    test.manager.without_worker.store(true, Ordering::Relaxed);
+    assert!(!test.manager.initiate_model_load(&id(ULTRA), false));
+
+    test.manager.without_worker.store(false, Ordering::Relaxed);
+    assert!(test.manager.initiate_model_load(&id(ULTRA), false));
+    assert!(wait_until(
+        || test.manager.holding_engine() == Some(Engine::Worker)
+    ));
+    assert_eq!(test.runs.loads().len(), 1);
+}
+
 /// A file job writes one transcript with one model held in one place.
 #[test]
 fn a_model_a_file_job_holds_goes_back_only_after_it() {

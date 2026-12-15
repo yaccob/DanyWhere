@@ -21,6 +21,8 @@
 //!   A run gets the limit of `danywhere_core::helper_rescue::run_limit`.
 //! - **A cancel is no failure.** It ends the helper's process as it ends the
 //!   worker, the run reports that it was cancelled, and nothing runs it again.
+//!   One that comes after half of a run's limit says that the run hung: the
+//!   helper rests there, and the next dictation's model is loaded elsewhere.
 //! - **Whisper keeps what the worker gives it.** Its runs in the helper carry
 //!   the word lists (the helper makes the model's prompt of them), the wish
 //!   to translate where the model does, and a second try at what looks
