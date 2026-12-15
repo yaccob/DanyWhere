@@ -18,13 +18,11 @@ use std::ptr::NonNull;
 use std::sync::{mpsc, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
 
+use crate::clipboard_snapshot::{self, Board, ClipboardSnapshot, LIMITS};
 use crate::platform_host::Host;
 use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
-use objc2_app_kit::{
-    NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting, NSWorkspace,
-};
-use objc2_foundation::{NSArray, NSData, NSString};
+use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSWorkspace};
+use objc2_foundation::NSString;
 
 use super::reader::{FrontApp, SelectionPlatform, PASTE_LOCK_WAIT, POLL};
 use danywhere_core::text_selection::TextRange;
@@ -73,9 +71,6 @@ const RIGHT_ARROW: u16 = 124;
 const ANSI_C: u16 = 8;
 /// How long the main thread may take to resolve the layout's C.
 const KEYCODE_WAIT: Duration = Duration::from_millis(300);
-/// A clipboard holding more than this isn't saved for a copy, so no copy
-/// comes (the plan's limit for large contents).
-const CLIPBOARD_LIMIT: usize = 32 * 1024 * 1024;
 /// The mark password managers put on a copied password (nspasteboard.org).
 /// Such a clipboard isn't saved for a copy, so no copy comes: put back, it
 /// would have a new change count, and the password manager, which clears
@@ -387,8 +382,11 @@ fn resolve_copy_key() -> u16 {
     })
 }
 
-/// What the clipboard held: every item with every type's data.
-pub(super) type SavedClipboard = Vec<Vec<(Retained<NSString>, Retained<NSData>)>>;
+/// What the clipboard held: every item with every type's data, read and
+/// written back as a paste does (`clipboard_snapshot`). A clipboard past
+/// its limits (32 MiB, or a provider that doesn't answer within 750 ms)
+/// isn't saved for a copy, so no copy comes.
+pub(super) type SavedClipboard = ClipboardSnapshot;
 
 /// macOS as `reader` uses it.
 #[derive(Default)]
@@ -573,50 +571,15 @@ impl SelectionPlatform for MacPlatform {
     }
 
     fn save_clipboard(&self) -> Option<SavedClipboard> {
-        let board = NSPasteboard::generalPasteboard();
-        let mut total = 0usize;
-        let mut saved = Vec::new();
-        for item in board
-            .pasteboardItems()
-            .map(|items| items.to_vec())
-            .unwrap_or_default()
-        {
-            let mut kept = Vec::new();
-            for kind in item.types().to_vec() {
-                if kind.to_string() == CONCEALED_TYPE {
-                    return None;
-                }
-                let Some(data) = item.dataForType(&kind) else {
-                    continue;
-                };
-                total += data.len();
-                if total > CLIPBOARD_LIMIT {
-                    return None;
-                }
-                kept.push((kind, data));
-            }
-            saved.push(kept);
+        let saved = clipboard_snapshot::capture(&Board::General, LIMITS)?;
+        if saved.has_type(CONCEALED_TYPE) {
+            return None;
         }
         Some(saved)
     }
 
     fn restore_clipboard(&self, saved: SavedClipboard) {
-        let board = NSPasteboard::generalPasteboard();
-        board.clearContents();
-        if saved.is_empty() {
-            return;
-        }
-        let items: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = saved
-            .into_iter()
-            .map(|kept| {
-                let item = NSPasteboardItem::new();
-                for (kind, data) in kept {
-                    item.setData_forType(&data, &kind);
-                }
-                ProtocolObject::from_retained(item)
-            })
-            .collect();
-        if !board.writeObjects(&NSArray::from_retained_slice(&items)) {
+        if clipboard_snapshot::write_back_general(&saved).is_err() {
             log::warn!("Selection: could not put the clipboard back after ⌘C");
         }
     }
