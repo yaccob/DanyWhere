@@ -689,7 +689,10 @@ describe("the line Sent after a check of the word lists' names over a server", (
   const checkOf = (failed: FailedRequest[]) =>
     lineOf(failed, {
       post_process_requested: false,
-      dictation: record({ post_process_failure: null, failed_requests: failed }),
+      dictation: record({
+        post_process_failure: null,
+        failed_requests: failed,
+      }),
     });
 
   test("the server's own model checked the names", () => {

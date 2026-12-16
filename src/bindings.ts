@@ -3088,9 +3088,12 @@ export type CheckAsks =
 { kind: "provider"; provider_id: string } | 
 /**
  * The server in use, by its name; `own_service`: DanyWhere's own
- * (`dictation_place::own_service`), which the page names as such.
+ * (`dictation_place::own_service`), which the page names as such;
+ * `provider_id`: the profile's provider the server hands the
+ * dictation on to, with the profile's key, by its id in the settings;
+ * `None` for a model of the server's own.
  */
-{ kind: "server"; name: string; own_service: boolean } | 
+{ kind: "server"; name: string; own_service: boolean; provider_id: string | null } | 
 /**
  * The scope never post-processes: nothing goes to a model.
  */

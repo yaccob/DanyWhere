@@ -534,9 +534,16 @@ pub fn update(
         &SETTINGS_CHANGE,
         || load(file),
         |settings| store(file, settings),
-        |settings| match file.window_marks() {
-            Some(marks) => secrets::change_keeping_secrets(settings, marks, change),
-            None => change(settings),
+        |settings| {
+            let before = settings.clone();
+            match file.window_marks() {
+                Some(marks) => secrets::change_keeping_secrets(settings, marks, change)?,
+                None => change(settings)?,
+            }
+            // A choice of the server's post-processing belongs to the server
+            // it was made on.
+            crate::server_post_process_choice::follow_server(&before, settings);
+            Ok(())
         },
     )
 }

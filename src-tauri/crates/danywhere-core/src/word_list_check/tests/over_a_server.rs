@@ -1,5 +1,5 @@
 //! The check over the language model of the server in use (user,
-//! 2026-12-15, on 134): whom it asks ([`whom`]), the job it hands the
+//! 2026-12-15): whom it asks ([`whom`]), the job it hands the
 //! server ([`check_on_server`]), and what History keeps of it.
 
 use super::*;
@@ -77,6 +77,7 @@ fn somebody_new_on_the_service_has_the_services_model_check_the_names() {
         CheckAsks::Server {
             name: SERVICE.to_string(),
             own_service: true,
+            provider_id: None,
         }
     );
 }
@@ -177,14 +178,29 @@ fn a_server_without_a_language_model_is_asked_nothing() {
 
 #[test]
 fn a_server_that_was_to_post_process_and_cant_lets_the_provider_in_only_with_the_way_back() {
-    // The server doesn't offer the model the setting names; the person
-    // keeps the text then, so nothing goes to the provider.
+    // The server wrote the transcript and doesn't offer the model the
+    // setting names; the person keeps the text then, so nothing goes to
+    // the provider.
     let settings = service_with_provider();
-    assert_eq!(whom(&settings, &heard_here(false)), Whom::Missing);
+    assert_eq!(whom(&settings, &heard_there(false)), Whom::Missing);
     let mut way_back = settings.clone();
     way_back.server_post_processing_fallback = ServerFallback::ProfileProvider;
     assert_eq!(
-        whom(&way_back, &heard_here(false)),
+        whom(&way_back, &heard_there(false)),
+        Whom::Asks(Asker::Provider)
+    );
+    // Transcribed here, the server chosen by the person: the same.
+    let mut chosen = settings.clone();
+    chosen.server_post_processing_chosen = true;
+    assert_eq!(whom(&chosen, &heard_here(false)), Whom::Missing);
+    // Transcribed here, the model filled in by the app: the server wasn't
+    // to check it, and the provider is asked as with the server able to.
+    assert_eq!(
+        whom(&settings, &heard_here(false)),
+        whom(&settings, &heard_here(true))
+    );
+    assert_eq!(
+        whom(&settings, &heard_here(false)),
         Whom::Asks(Asker::Provider)
     );
 }
@@ -213,6 +229,7 @@ fn a_danywhere_server_with_a_model_of_its_own_checks_what_it_transcribed() {
                 models: vec![OfferedLlm {
                     id: "qwen-3.5-9b".to_string(),
                 }],
+                knows: PostProcessOffer::known_requirements(),
                 ..PostProcessOffer::default()
             },
         }),
@@ -285,6 +302,7 @@ fn the_services_model_corrects_what_it_confirms() {
         JobModel::Own {
             id: GEMMA.to_string(),
         },
+        None,
         limit,
         HEARD,
         &found,
@@ -359,6 +377,7 @@ fn no_candidate_hands_the_server_no_job() {
         JobModel::Own {
             id: GEMMA.to_string(),
         },
+        None,
         Duration::from_secs(60),
         "hello",
         &[],
@@ -399,6 +418,7 @@ fn whatever_the_server_does_wrong_leaves_the_text_and_says_how_far_it_got() {
             JobModel::Own {
                 id: GEMMA.to_string(),
             },
+            None,
             Duration::from_secs(60),
             HEARD,
             &found,
@@ -428,6 +448,7 @@ fn a_server_that_never_answers_ends_the_check_at_its_limit() {
         JobModel::Own {
             id: GEMMA.to_string(),
         },
+        None,
         Duration::from_millis(300),
         HEARD,
         &found,
@@ -581,9 +602,10 @@ fn a_server_that_wrote_a_part_or_showed_the_preview_did_not_hear_the_transcript(
 fn forwarding_to_openrouter() -> (AppSettings, Asker) {
     let mut settings = check_settings("http://localhost", true);
     settings.post_process_provider_id = "openrouter".to_string();
-    settings
-        .post_process_models
-        .insert("openrouter".to_string(), "openrouter/free-model".to_string());
+    settings.post_process_models.insert(
+        "openrouter".to_string(),
+        "openrouter/free-model".to_string(),
+    );
     settings
         .post_process_api_keys
         .insert("openrouter".to_string(), "test-key".to_string());
@@ -632,7 +654,10 @@ fn a_check_handed_on_to_openrouter_says_its_way_as_post_processing_does() {
     assert!(job.says_its_way_to("openrouter"));
     // The rest is what it was: the text, the pairs, the model.
     assert_eq!(job.text, HEARD);
-    assert_eq!(job.name_check.as_ref().map(|check| check.candidates.len()), Some(2));
+    assert_eq!(
+        job.name_check.as_ref().map(|check| check.candidates.len()),
+        Some(2)
+    );
     assert!(job.prompts.is_empty() && job.known_terms.is_empty() && job.context.is_none());
 }
 
@@ -661,7 +686,11 @@ fn a_job_the_server_refused_reached_no_provider() {
             Reached::Yes,
             crate::post_process_failure::FailureReason::KeyRefused.reached(),
         ),
-        (Err(ServerJobError::TimedOut), Reached::Maybe, Reached::Maybe),
+        (
+            Err(ServerJobError::TimedOut),
+            Reached::Maybe,
+            Reached::Maybe,
+        ),
         (
             Err(ServerJobError::Lost { sent: true }),
             Reached::Maybe,
@@ -749,7 +778,10 @@ fn the_service_out_of_reach_leaves_the_check_where_it_would_go_with_the_service_
         offer: None,
         heard_there: false,
     };
-    assert_eq!(whom(&settings, &heard_here(true)), Whom::Asks(Asker::Provider));
+    assert_eq!(
+        whom(&settings, &heard_here(true)),
+        Whom::Asks(Asker::Provider)
+    );
     assert_eq!(whom(&settings, &out_of_reach), Whom::Asks(Asker::Provider));
     // Chosen by the person for post-processing, who keeps the text where
     // the server can't: nothing goes to another provider.

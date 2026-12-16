@@ -593,6 +593,7 @@ mod tests {
                 forwards: vec!["openai".to_string(), "anthropic".to_string()],
                 queue: 8,
                 request_bytes: 262_144,
+                knows: PostProcessOffer::known_requirements(),
             }
         );
     }
@@ -699,6 +700,7 @@ mod tests {
             forwards: vec!["openai".to_string(), "anthropic".to_string()],
             queue: 3,
             request_bytes: 2048,
+            knows: PostProcessOffer::known_requirements(),
         };
         assert_eq!(queue.offer(), offer);
         let pool = host_pool(&config).expect("the speech model's file is there");

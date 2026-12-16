@@ -314,7 +314,7 @@ fn the_redo_gives_the_text_every_way_gives() {
 }
 
 /// History's line "Sent" names whom the redo's check asked: the provider,
-/// or the server in use (user, 2026-12-15, on 134).
+/// or the server in use (user, 2026-12-15).
 #[test]
 fn the_redo_keeps_whom_its_word_list_check_asked() {
     use crate::failed_request::RequestKind;

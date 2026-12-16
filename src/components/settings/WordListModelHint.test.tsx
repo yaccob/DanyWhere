@@ -7,7 +7,7 @@
 // v3 Turbo, which takes them, and without a provider a way to set one up.
 // Whom the check asks the backend's rule says (`get_word_list_check_asks`):
 // the scope's provider, or the language model of the server in use (user,
-// 2026-12-15, on 134); each test answers for it.
+// 2026-12-15); each test answers for it.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { act, cleanup, screen } from "@testing-library/react";
 import React, { useState } from "react";
@@ -73,11 +73,13 @@ const ASKS_SERVICE: CheckAsks = {
   kind: "server",
   name: "api.danywhere.net",
   own_service: true,
+  provider_id: null,
 };
 const ASKS_OFFICE: CheckAsks = {
   kind: "server",
   name: "Office",
   own_service: false,
+  provider_id: null,
 };
 const ASKS_NOBODY: CheckAsks = { kind: "missing" };
 const NOT_WHILE_NEVER =
@@ -391,7 +393,7 @@ describe("the line with a model of the DanyWhere server's own", () => {
   });
 });
 
-// User, 2026-12-15, on 134: the check asks the language model of the server
+// User, 2026-12-15: the check asks the language model of the server
 // that transcribes the dictation (or post-processes it), where the backend's
 // rule names it.
 describe("the check over the server's language model", () => {
@@ -430,10 +432,7 @@ describe("the check over the server's language model", () => {
   test("a server that hands the dictation on names the provider behind it", async () => {
     // The page said only the server's language model, although the server
     // passes the dictation and the key on to the profile's provider.
-    const forwards = {
-      ...ASKS_OFFICE,
-      provider_id: "openai",
-    } as CheckAsks;
+    const forwards: CheckAsks = { ...ASKS_OFFICE, provider_id: "openai" };
     await openAdvanced(
       { defaults: { selected_model: CANARY.id, ...READY } },
       [CANARY, TURBO],

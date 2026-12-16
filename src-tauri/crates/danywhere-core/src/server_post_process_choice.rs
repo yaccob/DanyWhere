@@ -46,6 +46,43 @@ pub fn set_by_person(settings: &mut AppSettings, value: ServerPostProcessing) {
     settings.server_post_processing_chosen = true;
 }
 
+/// Whether the person chose `server_post_processing` themselves for the
+/// server the settings use now ([`set_by_person`]): a choice belongs to the
+/// server it was made on, and [`follow_server`] forgets it once the
+/// settings name another one.
+pub fn chosen_by_person(settings: &AppSettings) -> bool {
+    settings.server_post_processing_chosen
+}
+
+/// The server the settings use, as far as a choice for it goes: its kind
+/// and its address, written the same however it was typed.
+fn server_of(settings: &AppSettings) -> (crate::sharplight_server::ServerKind, String) {
+    let address = match settings.server_kind {
+        crate::sharplight_server::ServerKind::Sharplight => &settings.sharplight_address,
+        crate::sharplight_server::ServerKind::Danywhere => &settings.server_address,
+    };
+    (
+        settings.server_kind,
+        address.trim().trim_end_matches('/').to_lowercase(),
+    )
+}
+
+/// After a change of the settings from `before` to `after`: where the
+/// change names another server (another kind, another address: a sign-in
+/// to another server), the person's choice for the old one no longer
+/// counts there ([`chosen_by_person`]), and the app may fill the setting
+/// again for the new one ([`model_to_choose`]). A choice made in the same
+/// change is the new server's and stays. The switch "Use Server", a key or
+/// a sign-in to the same server keep it. Called by every change of the
+/// settings (`settings::update`), so a settings file loses nothing that
+/// wasn't changed.
+pub fn follow_server(before: &AppSettings, after: &mut AppSettings) {
+    let chosen_now = after.server_post_processing_chosen && !before.server_post_processing_chosen;
+    if server_of(before) != server_of(after) && !chosen_now {
+        after.server_post_processing_chosen = false;
+    }
+}
+
 /// The model the app chooses for post-processing now, by its id in the
 /// server's offer, or `None` to leave the setting as it is. Only while the
 /// settings use a Sharplight server (`sharplight_in_use`) and its link is
@@ -57,7 +94,7 @@ pub fn model_to_choose(settings: &AppSettings, offer: Option<&PostProcessOffer>)
     crate::sharplight_server::sharplight_in_use(settings)?;
     let offer = offer?;
     let fillable = match &settings.server_post_processing {
-        ServerPostProcessing::Off => !settings.server_post_processing_chosen,
+        ServerPostProcessing::Off => !chosen_by_person(settings),
         ServerPostProcessing::Model { id } => !offer.models.iter().any(|model| &model.id == id),
         ServerPostProcessing::Forward => false,
     };
@@ -385,7 +422,14 @@ mod tests {
 
     #[test]
     fn a_choice_made_with_the_change_of_server_is_the_new_servers() {
-        let file = turned_off_by_the_person();
+        // Never chosen before: the choice that comes with the new address
+        // is the new server's.
+        let file = MemoryFile::default();
+        crate::settings::update(&file, |settings| {
+            *settings = on_the_server();
+            Ok(())
+        })
+        .expect("stored");
         crate::settings::update(&file, |settings| {
             settings.sharplight_address = "https://sharplight.example/v1".to_string();
             set_by_person(settings, ServerPostProcessing::Off);
