@@ -44,6 +44,7 @@ impl danywhere_core::word_list_check::CheckNames for FakePostProcessing {
     fn check_names<'a>(
         &'a self,
         _settings: &'a AppSettings,
+        _asker: &'a danywhere_core::word_list_check::Asker,
         _text: &'a str,
         _candidates: &'a [danywhere_core::transcript_text::WordListMatch],
     ) -> danywhere_core::word_list_check::CheckAnswer<'a> {
@@ -60,15 +61,21 @@ impl danywhere_core::word_list_check::CheckNames for WaitingPostProcessing {
     fn check_names<'a>(
         &'a self,
         settings: &'a AppSettings,
+        asker: &'a danywhere_core::word_list_check::Asker,
         text: &'a str,
         candidates: &'a [danywhere_core::transcript_text::WordListMatch],
     ) -> danywhere_core::word_list_check::CheckAnswer<'a> {
         danywhere_core::word_list_check::CheckNames::check_names(
             &*self.answers,
             settings,
+            asker,
             text,
             candidates,
         )
+    }
+
+    fn server_offer(&self) -> Option<danywhere_core::post_process_place::ServerOffer> {
+        danywhere_core::word_list_check::CheckNames::server_offer(&*self.answers)
     }
 }
 

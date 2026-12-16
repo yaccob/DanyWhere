@@ -495,6 +495,81 @@ mod tests {
         }
     }
 
+    /// The word list check over the service (user, 2026-12-15, on 134): a
+    /// job that checks the names asks the server's chat the check's own
+    /// question, with the transcript and the candidates alone, and the
+    /// check reads the confirmed numbers out of the answer; a refused
+    /// token keeps the text as heard.
+    #[test]
+    fn a_check_of_the_names_asks_the_servers_chat_the_checks_question() {
+        use danywhere_core::word_list_check::testing::{pair, FIRST_CONFIRMED, HEARD};
+        use danywhere_core::word_list_check::{
+            answer_schema, check_on_server, user_content, SYSTEM_PROMPT,
+        };
+        let found = vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")];
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::completion(FIRST_CONFIRMED));
+        let server = Fixed(access_to(&stub));
+        let confirmed = block_on(check_on_server(&server, gemma(), LIMIT, HEARD, &found));
+        assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
+        let asked = stub.exchange().asked();
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        assert_eq!(asked[0].path, "/v1/chat/completions");
+        let body = asked[0].json();
+        assert_eq!(body["model"], "gemma-4-12b");
+        assert_eq!(
+            body["response_format"]["json_schema"]["schema"],
+            answer_schema()
+        );
+        assert_eq!(body["messages"][0]["content"], SYSTEM_PROMPT);
+        assert_eq!(body["messages"][1]["content"], user_content(HEARD, &found));
+        assert_eq!(body["messages"].as_array().map(Vec::len), Some(2));
+
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::status(
+            401,
+            r#"{"error":{"message":"invalid token","code":"x"}}"#,
+        ));
+        let refused = block_on(check_on_server(
+            &Fixed(access_to(&stub)),
+            gemma(),
+            LIMIT,
+            HEARD,
+            &found,
+        ));
+        assert_eq!(
+            refused.map_err(|failed| failed.reached),
+            Err(danywhere_core::failed_request::Reached::Yes)
+        );
+    }
+
+    /// The server at a fixed access, as the core's post-processing asks it.
+    struct Fixed(ChatAccess);
+
+    impl ServerPostProcess for Fixed {
+        fn offer(&self) -> Option<ServerOffer> {
+            None
+        }
+
+        fn offer_within(
+            &self,
+            _wait: Duration,
+        ) -> Pin<Box<dyn Future<Output = Option<ServerOffer>> + Send + '_>> {
+            Box::pin(async { None })
+        }
+
+        fn run(
+            &self,
+            model: JobModel,
+            job: Job,
+            limit: Duration,
+        ) -> Pin<Box<dyn Future<Output = Result<JobDone, ServerJobError>> + Send + '_>> {
+            Box::pin(async move { run_at(&self.0, &model, &job, limit).await })
+        }
+
+        fn warm(&self, _model: JobModel, _job: Job) {}
+    }
+
     #[test]
     fn a_server_that_isnt_reached_got_nothing() {
         let access = ChatAccess {

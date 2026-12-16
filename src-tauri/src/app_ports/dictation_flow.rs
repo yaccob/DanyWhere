@@ -219,17 +219,33 @@ impl CheckWordList for AppPorts {
     fn check_word_list(
         &self,
         settings: &AppSettings,
+        asker: &danywhere_core::word_list_check::Asker,
         text: &str,
         candidates: &[WordListMatch],
     ) -> impl std::future::Future<
         Output = Result<Vec<WordListMatch>, danywhere_core::word_list_check::CheckFailed>,
     > + Send {
-        danywhere_core::word_list_check::check(
-            &crate::app_ports::word_list_check::LlmProvider,
-            settings,
-            text,
-            candidates,
-        )
+        // DanyWhere: the server the settings choose, where the check asks
+        // it (`word_list_check::whom`), over the way its post-processing
+        // takes; a run without a window has none.
+        let server = crate::app_ports::word_list_check::server_for(&self.app, settings, asker);
+        async move {
+            danywhere_core::word_list_check::check_by(
+                &crate::app_ports::word_list_check::LlmProvider,
+                server
+                    .as_ref()
+                    .map(crate::chosen_server::PostProcessServer::port),
+                settings,
+                asker,
+                text,
+                candidates,
+            )
+            .await
+        }
+    }
+
+    fn check_server_offer(&self) -> Option<danywhere_core::post_process_place::ServerOffer> {
+        crate::app_ports::word_list_check::server_offer(&self.app, &self.settings)
     }
 }
 
