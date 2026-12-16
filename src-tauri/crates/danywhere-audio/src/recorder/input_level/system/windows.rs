@@ -1,6 +1,6 @@
 //! DanyWhere: a microphone's input level through the capture endpoint's
-//! `IAudioEndpointVolume`, as the output's mute (`set_mute`) reaches the
-//! render endpoint: the endpoint by its id (what the recorder's id
+//! `IAudioEndpointVolume`, as the output's mute (`output_mute::system`)
+//! reaches the render endpoint: the endpoint by its id (what the recorder's id
 //! `wasapi:<endpoint id>` names, `IMMDeviceEnumerator::GetDevice`), each
 //! channel's scalar volume, 0.0 to 1.0 as the sound settings show it.
 

@@ -1,5 +1,5 @@
 //! DanyWhere: a microphone's input level through Core Audio, as the
-//! output's mute (`core_audio_mute`): the device by its UID (what the
+//! output's mute (`output_mute::system`): the device by its UID (what the
 //! recorder's id `coreaudio:<UID>` names), its `kAudioDevicePropertyVolumeScalar`
 //! in the input scope: the main element where the device has one that can
 //! be set, else each channel's (elements 1, 2, …). A device with neither
@@ -20,8 +20,9 @@ use objc2_core_foundation::CFString;
 /// Channels past this are not looked for.
 const MOST_CHANNELS: u32 = 32;
 
-/// The device whose UID is `uid`, if there is one.
-fn device_of(uid: &str) -> Option<AudioObjectID> {
+/// The device whose UID is `uid`, if there is one (also the output
+/// whose mute `output_mute` gives back).
+pub(crate) fn device_of(uid: &str) -> Option<AudioObjectID> {
     let address = AudioObjectPropertyAddress {
         mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
         mScope: kAudioObjectPropertyScopeGlobal,

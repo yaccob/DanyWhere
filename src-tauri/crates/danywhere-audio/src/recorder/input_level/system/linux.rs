@@ -1,6 +1,6 @@
 //! DanyWhere: a microphone's input level on Linux, through the programs
-//! "Mute While Recording" uses for the output (`set_mute`): `pactl` for a
-//! PulseAudio source, also on PipeWire through its pulse server, and
+//! "Mute While Recording" uses for the output (`output_mute::system`):
+//! `pactl` for a PulseAudio source, also on PipeWire through its pulse server, and
 //! `amixer` for an ALSA card. A computer without them, or a source or card
 //! without a volume, has no level. `LC_ALL=C` keeps their answers in the
 //! form `super` parses.

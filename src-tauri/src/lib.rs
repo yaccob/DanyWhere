@@ -199,6 +199,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             app_managers::surface(app_handle),
             app_managers::microphone(app_handle),
             app_managers::input_level(app_handle),
+            app_managers::output_mute(app_handle),
         )
         .expect("Failed to initialize recording manager"),
     );
@@ -259,6 +260,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
+    // DanyWhere: also where the process ends without `RunEvent::Exit`.
+    app_managers::put_back_at_cleanup(app_handle, recording_manager.clone());
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(speech_helper);
@@ -331,6 +334,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // (#1660) — see signal_handle.rs.
     #[cfg(unix)]
     signal_handle::setup_signal_handler(app_handle.clone());
+    // DanyWhere: a signal that ends the app ends it as its Quit does, so
+    // the sound a recording muted comes back.
+    #[cfg(unix)]
+    signal_handle::end_on_signals(app_handle.clone());
 
     // The macOS activation policy for a start-hidden launch is applied before
     // the event loop runs (see `app_ports::main_window::apply_startup_activation_policy`), not here:
@@ -1355,12 +1362,12 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
             local_llm::shutdown();
-            // DanyWhere: a microphone level a recording raised goes back
-            // before the process ends.
+            // DanyWhere: an output a recording muted and a microphone
+            // level it raised go back before the process ends.
             if let Some(recorder) =
                 app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
             {
-                recorder.put_input_level_back_now();
+                recorder.put_back_at_exit();
             }
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
