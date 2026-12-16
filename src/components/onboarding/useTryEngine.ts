@@ -253,13 +253,15 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
   // DanyWhere: holding practises the first hold shortcut, tapping the first
   // start shortcut, out of the box both on the same keys (qa
   // 2026-11-26_1810).
-  const { shortcut, capture } = usePracticeShortcut(os, {
+  const { shortcut, capture, captureId } = usePracticeShortcut(os, {
     onDone: () => field.current?.focus({ preventScroll: true }),
     preview,
   });
 
   return {
     shortcut,
+    captureId,
+    preview,
     lessons,
     todo,
     take,

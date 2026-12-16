@@ -77,6 +77,7 @@ pub mod key_combo;
 pub mod key_hints;
 pub mod key_lock;
 pub mod key_sides;
+pub mod key_test;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;

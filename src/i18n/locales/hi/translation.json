@@ -334,6 +334,24 @@
       "waitingLine": "DanyWhere का सर्वर अभी आपको अंदर नहीं आने देता।",
       "waitingFinish": "अभी समाप्त करें। जब आप बोलकर लिखवा सकेंगे, DanyWhere आपको बता देगा।"
     },
+    "keyTest": {
+      "heard": "पहुँच गया: {{time}} तक दबाए रखा",
+      "overlayOff": "ओवरले बंद है, इसलिए बोलते समय स्क्रीन के किनारे पर कुछ नहीं दिखता। इसे सेटिंग › ऐडवांस › ओवरले में चालू करें।",
+      "unheard": "आपकी कुंजियाँ यहाँ इस विंडो तक पहुँचीं, लेकिन DanyWhere तक नहीं।",
+      "wontArrive": "ये कुंजियाँ DanyWhere तक नहीं पहुँचेंगी।",
+      "chooseOther": "दूसरी कुंजियाँ चुनें",
+      "nothing": "अभी तक कुछ नहीं पहुँचा?",
+      "nothingSeen": "यहाँ सिर्फ़ <keys/> पहुँचा। सभी कुंजियाँ एक साथ दबाए रखें, या दूसरी चुनें।",
+      "nothingNone": "यह विंडो सामने रहते हुए कुंजियाँ दबाएँ, या दूसरी चुनें।",
+      "desktop": "यहाँ शॉर्टकट DanyWhere नहीं, आपका डेस्कटॉप बाँटता है।",
+      "desktopCommand": "अपने डेस्कटॉप की सेटिंग में ऐसा शॉर्टकट जोड़ें जो यह चलाए:",
+      "copy": "कॉपी करें",
+      "copied": "कॉपी हो गया",
+      "desktopGnome": "<b>GNOME:</b> Settings › Keyboard › View and Customize Shortcuts › Custom Shortcuts",
+      "desktopKde": "<b>KDE Plasma:</b> System Settings › Keyboard › Shortcuts › Add New › Command or Script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> कॉन्फ़िगरेशन फ़ाइल में <code>exec</code> और कमांड वाली एक लाइन",
+      "desktopTaps": "हर दबाव एक डिक्टेशन शुरू या बंद करता है। इस तरह टैप करना काम करता है, दबाए रखना नहीं।"
+    },
     "names": {
       "say": "अब अपना नाम बोलो: <keys/> दबाए रखो और कहो “मेरा नाम … है”",
       "sayAgain": "एक बार और: <keys/> दबाए रखो और अपना नाम बोलो।",

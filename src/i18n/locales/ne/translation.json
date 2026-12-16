@@ -334,6 +334,24 @@
       "waitingLine": "DanyWhere को सर्भरले तपाईंलाई अझै भित्र आउन दिँदैन।",
       "waitingFinish": "अहिले सक्नुहोस्। तपाईं बोलेर लेखाउन सक्ने भएपछि DanyWhere ले तपाईंलाई बताउँछ।"
     },
+    "keyTest": {
+      "heard": "पुग्यो: {{time}} थिचिराखियो",
+      "overlayOff": "ओभरले बन्द छ, त्यसैले बोल्दा स्क्रिनको किनारामा केही देखिँदैन। यसलाई सेटिङहरू › उन्नत › ओभरलेमा खोल्नुहोस्।",
+      "unheard": "तपाईंका कुञ्जीहरू यहाँ यो विन्डोसम्म पुगे, तर DanyWhere सम्म पुगेनन्।",
+      "wontArrive": "यी कुञ्जीहरू DanyWhere सम्म पुग्दैनन्।",
+      "chooseOther": "अर्को कुञ्जी छान्नुहोस्",
+      "nothing": "अहिलेसम्म केही पुगेन?",
+      "nothingSeen": "यहाँ <keys/> मात्र पुग्यो। सबै कुञ्जी एकैसाथ थिचिराख्नुहोस्, वा अरू छान्नुहोस्।",
+      "nothingNone": "यो विन्डो अगाडि हुँदा कुञ्जीहरू थिच्नुहोस्, वा अरू छान्नुहोस्।",
+      "desktop": "यहाँ सर्टकटहरू DanyWhere ले होइन, तपाईंको डेस्कटपले बाँड्छ।",
+      "desktopCommand": "आफ्नो डेस्कटपको सेटिङमा यो चलाउने सर्टकट थप्नुहोस्:",
+      "copy": "प्रतिलिपि गर्नुहोस्",
+      "copied": "प्रतिलिपि भयो",
+      "desktopGnome": "<b>GNOME:</b> Settings › Keyboard › View and Customize Shortcuts › Custom Shortcuts",
+      "desktopKde": "<b>KDE Plasma:</b> System Settings › Keyboard › Shortcuts › Add New › Command or Script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> कन्फिगरेसन फाइलमा <code>exec</code> र आदेश भएको एउटा लाइन",
+      "desktopTaps": "हरेक थिचाइले डिक्टेसन सुरु वा बन्द गर्छ। यसरी ट्याप गर्न मिल्छ, थिचिराख्न मिल्दैन।"
+    },
     "names": {
       "say": "अब आफ्नो नाम भन: <keys/> थिचिराख र भन “मेरो नाम … हो”",
       "sayAgain": "फेरि एकपटक: <keys/> थिचिराख र आफ्नो नाम भन।",

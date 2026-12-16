@@ -334,6 +334,24 @@
       "waitingLine": "DanyWheres server lukker dig ikke ind endnu.",
       "waitingFinish": "Afslut nu. DanyWhere giver dig besked, når du kan diktere."
     },
+    "keyTest": {
+      "heard": "Ankommet: holdt i {{time}}",
+      "overlayOff": "Overlayet er slået fra, så der vises intet ved skærmkanten, mens du dikterer. Slå det til under Indstillinger › Avanceret › Overlay.",
+      "unheard": "Dine taster nåede hertil i vinduet, men ikke til DanyWhere.",
+      "wontArrive": "Disse taster når ikke frem til DanyWhere.",
+      "chooseOther": "Vælg andre taster",
+      "nothing": "Er der ikke kommet noget endnu?",
+      "nothingSeen": "Kun <keys/> nåede hertil. Hold alle tasterne nede på én gang, eller vælg andre.",
+      "nothingNone": "Tryk på tasterne, mens dette vindue er forrest, eller vælg andre.",
+      "desktop": "Her er det dit skrivebord, der uddeler genvejene, ikke DanyWhere.",
+      "desktopCommand": "Tilføj en genvej i dit skrivebords indstillinger, der kører:",
+      "copy": "Kopiér",
+      "copied": "Kopieret",
+      "desktopGnome": "<b>GNOME:</b> Indstillinger › Tastatur › Vis og tilpas genveje › Brugertilpassede genveje",
+      "desktopKde": "<b>KDE Plasma:</b> Systemindstillinger › Tastatur › Genveje › Tilføj ny › Kommando eller script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> en linje med <code>exec</code> og kommandoen i konfigurationsfilen",
+      "desktopTaps": "Hvert tryk starter eller stopper en diktering. Et kort tryk virker sådan, at holde nede gør ikke."
+    },
     "names": {
       "say": "Sig nu dit navn: hold <keys/> nede og sig “Jeg hedder …”",
       "sayAgain": "En gang til: hold <keys/> nede og sig dit navn.",

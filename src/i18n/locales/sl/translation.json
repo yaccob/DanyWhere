@@ -334,6 +334,24 @@
       "waitingLine": "Strežnik DanyWhere vas še ne spusti noter.",
       "waitingFinish": "Zdaj končajte. DanyWhere vam bo sporočil, ko boste lahko narekovali."
     },
+    "keyTest": {
+      "heard": "Prispelo: držano {{time}}",
+      "overlayOff": "Prekrivni prikaz je izklopljen, zato se med nareko ob robu zaslona nič ne prikaže. Vklopite ga v Nastavitve › Napredno › Prekrivni prikaz.",
+      "unheard": "Vaše tipke so prispele sem v okno, ne pa do DanyWhere.",
+      "wontArrive": "Te tipke ne bodo prispele do DanyWhere.",
+      "chooseOther": "Izberite druge tipke",
+      "nothing": "Ni še nič prispelo?",
+      "nothingSeen": "Sem je prispelo samo <keys/>. Držite vse tipke hkrati ali izberite druge.",
+      "nothingNone": "Pritisnite tipke, ko je to okno spredaj, ali izberite druge.",
+      "desktop": "Tu bližnjice razdeljuje vaše namizje, ne DanyWhere.",
+      "desktopCommand": "V nastavitvah namizja dodajte bližnjico, ki zažene:",
+      "copy": "Kopiraj",
+      "copied": "Kopirano",
+      "desktopGnome": "<b>GNOME:</b> Nastavitve › Tipkovnica › Ogled in prilagajanje bližnjic › Bližnjice po meri",
+      "desktopKde": "<b>KDE Plasma:</b> Sistemske nastavitve › Tipkovnica › Bližnjice › Dodaj novo › Ukaz ali skript",
+      "desktopConfig": "<b>Sway, Hyprland:</b> vrstica z <code>exec</code> in ukazom v nastavitveni datoteki",
+      "desktopTaps": "Vsak pritisk začne ali konča nareko. Tako deluje tap, držanje ne."
+    },
     "names": {
       "say": "Zdaj povej svoje ime: drži <keys/> in reci »Ime mi je …«",
       "sayAgain": "Še enkrat: drži <keys/> in povej svoje ime.",

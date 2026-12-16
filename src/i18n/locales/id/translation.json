@@ -334,6 +334,24 @@
       "waitingLine": "Server DanyWhere belum mengizinkan Anda masuk.",
       "waitingFinish": "Selesaikan sekarang. DanyWhere akan memberi tahu Anda saat Anda bisa mendikte."
     },
+    "keyTest": {
+      "heard": "Sampai: ditahan {{time}}",
+      "overlayOff": "Overlay mati, jadi tidak ada yang muncul di tepi layar saat kamu mendikte. Nyalakan di Pengaturan › Lanjutan › Overlay.",
+      "unheard": "Tombolmu sampai di jendela ini, tapi tidak sampai ke DanyWhere.",
+      "wontArrive": "Tombol ini tidak akan sampai ke DanyWhere.",
+      "chooseOther": "Pilih tombol lain",
+      "nothing": "Belum ada yang sampai?",
+      "nothingSeen": "Hanya <keys/> yang sampai di sini. Tahan semua tombol sekaligus, atau pilih yang lain.",
+      "nothingNone": "Tekan tombolnya saat jendela ini di depan, atau pilih yang lain.",
+      "desktop": "Di sini desktopmu yang membagikan pintasan, bukan DanyWhere.",
+      "desktopCommand": "Di pengaturan desktopmu, tambahkan pintasan yang menjalankan:",
+      "copy": "Salin",
+      "copied": "Disalin",
+      "desktopGnome": "<b>GNOME:</b> Pengaturan › Papan Ketik › Lihat dan Atur Pintasan › Pintasan Khusus",
+      "desktopKde": "<b>KDE Plasma:</b> Pengaturan Sistem › Papan Ketik › Pintasan › Tambah Baru › Perintah atau Skrip",
+      "desktopConfig": "<b>Sway, Hyprland:</b> satu baris dengan <code>exec</code> dan perintahnya di berkas konfigurasi",
+      "desktopTaps": "Setiap tekan memulai atau mengakhiri dikte. Mengetuk bisa dengan cara ini, menahan tidak."
+    },
     "names": {
       "say": "Sekarang sebutkan namamu: tahan <keys/> dan katakan “Nama saya …”",
       "sayAgain": "Sekali lagi: tahan <keys/> dan sebutkan namamu.",

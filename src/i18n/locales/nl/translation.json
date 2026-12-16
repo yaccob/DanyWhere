@@ -334,6 +334,24 @@
       "waitingLine": "De server van DanyWhere laat je nog niet toe.",
       "waitingFinish": "Rond nu af. DanyWhere laat het je weten zodra je kunt dicteren."
     },
+    "keyTest": {
+      "heard": "Aangekomen: {{time}} vastgehouden",
+      "overlayOff": "De overlay staat uit, dus tijdens het dicteren verschijnt er niets aan de rand van het scherm. Zet hem aan via Instellingen › Geavanceerd › Overlay.",
+      "unheard": "Je toetsen kwamen hier in het venster aan, maar niet bij DanyWhere.",
+      "wontArrive": "Deze toetsen komen niet bij DanyWhere aan.",
+      "chooseOther": "Andere toetsen kiezen",
+      "nothing": "Nog niets aangekomen?",
+      "nothingSeen": "Hier kwam alleen <keys/> aan. Houd alle toetsen tegelijk ingedrukt, of kies andere.",
+      "nothingNone": "Druk op de toetsen terwijl dit venster vooraan staat, of kies andere.",
+      "desktop": "Hier deelt je desktop de sneltoetsen uit, niet DanyWhere.",
+      "desktopCommand": "Voeg in de instellingen van je desktop een sneltoets toe die uitvoert:",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "desktopGnome": "<b>GNOME:</b> Instellingen › Toetsenbord › Sneltoetsen bekijken en aanpassen › Aangepaste sneltoetsen",
+      "desktopKde": "<b>KDE Plasma:</b> Systeeminstellingen › Toetsenbord › Sneltoetsen › Nieuwe toevoegen › Opdracht of script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> een regel met <code>exec</code> en de opdracht in het configuratiebestand",
+      "desktopTaps": "Elke druk start of stopt een dictaat. Tikken werkt zo, vasthouden niet."
+    },
     "names": {
       "say": "Zeg nu je naam: houd <keys/> ingedrukt en zeg ‘Ik heet …’",
       "sayAgain": "Nog een keer: houd <keys/> ingedrukt en zeg je naam.",

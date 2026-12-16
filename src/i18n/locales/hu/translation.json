@@ -334,6 +334,24 @@
       "waitingLine": "A DanyWhere szervere még nem engedi be Önt.",
       "waitingFinish": "Fejezze be most. A DanyWhere szól, amikor már diktálhat."
     },
+    "keyTest": {
+      "heard": "Megérkezett: {{time}} nyomva tartva",
+      "overlayOff": "A felvételjelző ki van kapcsolva, így diktálás közben semmi sem látszik a képernyő szélén. Kapcsolja be itt: Beállítások › Haladó › Felvételjelző.",
+      "unheard": "A billentyűi ide, az ablakba megérkeztek, de a DanyWhere-hez nem.",
+      "wontArrive": "Ezek a billentyűk nem jutnak el a DanyWhere-hez.",
+      "chooseOther": "Más billentyűk választása",
+      "nothing": "Még semmi sem érkezett meg?",
+      "nothingSeen": "Ide csak <keys/> érkezett meg. Tartsa lenyomva egyszerre az összes billentyűt, vagy válasszon másokat.",
+      "nothingNone": "Nyomja meg a billentyűket, amíg ez az ablak van elöl, vagy válasszon másokat.",
+      "desktop": "Itt a munkaasztala osztja ki a billentyűparancsokat, nem a DanyWhere.",
+      "desktopCommand": "A munkaasztal beállításaiban adjon hozzá egy billentyűparancsot, amely ezt futtatja:",
+      "copy": "Másolás",
+      "copied": "Másolva",
+      "desktopGnome": "<b>GNOME:</b> Beállítások › Billentyűzet › Billentyűparancsok megtekintése és testreszabása › Egyéni billentyűparancsok",
+      "desktopKde": "<b>KDE Plasma:</b> Rendszerbeállítások › Billentyűzet › Gyorsbillentyűk › Új hozzáadása › Parancs vagy szkript",
+      "desktopConfig": "<b>Sway, Hyprland:</b> egy sor <code>exec</code> szóval és a paranccsal a konfigurációs fájlban",
+      "desktopTaps": "Minden lenyomás elindít vagy befejez egy diktálást. Így a koppintás működik, a nyomva tartás nem."
+    },
     "names": {
       "say": "Most mondd ki a neved: tartsd lenyomva a(z) <keys/> billentyűt, és mondd: „A nevem …”",
       "sayAgain": "Még egyszer: tartsd lenyomva a(z) <keys/> billentyűt, és mondd ki a neved.",

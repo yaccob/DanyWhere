@@ -334,6 +334,24 @@
       "waitingLine": "DanyWhere 的伺服器還沒有核准您。",
       "waitingFinish": "現在就可以完成。可以口述時，DanyWhere 會通知您。"
     },
+    "keyTest": {
+      "heard": "已收到：按住了 {{time}}",
+      "overlayOff": "懸浮窗已關閉，所以聽寫時螢幕邊緣不會顯示任何內容。可在 設定 › 進階 › 懸浮窗 中開啟。",
+      "unheard": "你的按鍵到達了這個視窗，但沒有到達 DanyWhere。",
+      "wontArrive": "這些按鍵無法到達 DanyWhere。",
+      "chooseOther": "選擇其他按鍵",
+      "nothing": "還沒收到任何東西？",
+      "nothingSeen": "這裡只收到了 <keys/>。請同時按住所有按鍵，或選擇其他按鍵。",
+      "nothingNone": "請在此視窗位於最前面時按下按鍵，或選擇其他按鍵。",
+      "desktop": "這裡由你的桌面分配快捷鍵，而不是 DanyWhere。",
+      "desktopCommand": "在桌面的設定中，新增一個執行以下指令的快捷鍵：",
+      "copy": "複製",
+      "copied": "已複製",
+      "desktopGnome": "<b>GNOME：</b>設定 › 鍵盤 › 檢視及自訂快捷鍵 › 自訂快捷鍵",
+      "desktopKde": "<b>KDE Plasma：</b>系統設定 › 鍵盤 › 快捷鍵 › 新增 › 指令或腳本",
+      "desktopConfig": "<b>Sway、Hyprland：</b>在設定檔中寫一行含 <code>exec</code> 和該指令的內容",
+      "desktopTaps": "每按一次就開始或結束一次聽寫。這種方式可以輕按，不能按住。"
+    },
     "names": {
       "say": "現在說出你的名字：按住 <keys/>，說「我叫……」",
       "sayAgain": "再一次：按住 <keys/>，說出你的名字。",

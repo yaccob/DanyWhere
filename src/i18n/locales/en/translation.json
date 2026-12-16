@@ -334,6 +334,24 @@
       "waitingLine": "DanyWhere's server doesn't let you in yet.",
       "waitingFinish": "Finish now. DanyWhere tells you when you can dictate."
     },
+    "keyTest": {
+      "heard": "Arrived: held for {{time}}",
+      "overlayOff": "The overlay is off, so nothing shows at the edge of the screen while you dictate. Switch it on in Settings › Advanced › Overlay.",
+      "unheard": "Your keys arrived here in the window, but not at DanyWhere.",
+      "wontArrive": "These keys won't reach DanyWhere.",
+      "chooseOther": "Choose other keys",
+      "nothing": "Nothing has arrived yet?",
+      "nothingSeen": "Only <keys/> arrived here. Hold all the keys at once, or choose other keys.",
+      "nothingNone": "Press the keys while this window is in front, or choose other keys.",
+      "desktop": "Here your desktop hands out the shortcuts, not DanyWhere.",
+      "desktopCommand": "In your desktop's settings, add a shortcut that runs:",
+      "copy": "Copy",
+      "copied": "Copied",
+      "desktopGnome": "<b>GNOME:</b> Settings › Keyboard › View and Customize Shortcuts › Custom Shortcuts",
+      "desktopKde": "<b>KDE Plasma:</b> System Settings › Keyboard › Shortcuts › Add New › Command or Script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> a line with <code>exec</code> and the command in the configuration file",
+      "desktopTaps": "Each press starts or ends a dictation. Tapping works this way, holding doesn't."
+    },
     "names": {
       "say": "Now say your name: hold <keys/> and say “My name is …”",
       "sayAgain": "Once more: hold <keys/> and say your name.",

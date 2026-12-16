@@ -334,6 +334,24 @@
       "waitingLine": "El servidor del DanyWhere encara no us deixa entrar.",
       "waitingFinish": "Acabeu ara. El DanyWhere us avisarà quan pugueu dictar."
     },
+    "keyTest": {
+      "heard": "Ha arribat: mantingut {{time}}",
+      "overlayOff": "La finestra superposada està desactivada, així que no es veu res a la vora de la pantalla mentre dicteu. Activeu-la a Configuració › Avançat › Finestra superposada.",
+      "unheard": "Les vostres tecles han arribat aquí a la finestra, però no a DanyWhere.",
+      "wontArrive": "Aquestes tecles no arribaran a DanyWhere.",
+      "chooseOther": "Trieu altres tecles",
+      "nothing": "Encara no ha arribat res?",
+      "nothingSeen": "Aquí només ha arribat <keys/>. Manteniu totes les tecles alhora, o trieu-ne d'altres.",
+      "nothingNone": "Premeu les tecles amb aquesta finestra al davant, o trieu-ne d'altres.",
+      "desktop": "Aquí és el vostre escriptori qui reparteix les dreceres, no DanyWhere.",
+      "desktopCommand": "A la configuració del vostre escriptori, afegiu una drecera que executi:",
+      "copy": "Copia",
+      "copied": "Copiat",
+      "desktopGnome": "<b>GNOME:</b> Paràmetres › Teclat › Visualitza i personalitza les dreceres › Dreceres personalitzades",
+      "desktopKde": "<b>KDE Plasma:</b> Arranjament del sistema › Teclat › Dreceres › Afegeix nova › Ordre o script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> una línia amb <code>exec</code> i l'ordre al fitxer de configuració",
+      "desktopTaps": "Cada pulsació inicia o acaba un dictat. Així funciona tocar, no mantenir."
+    },
     "names": {
       "say": "Ara digues el teu nom: mantén <keys/> i digues «Em dic …»",
       "sayAgain": "Un altre cop: mantén <keys/> i digues el teu nom.",

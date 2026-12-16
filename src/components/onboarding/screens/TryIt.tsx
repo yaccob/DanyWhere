@@ -32,6 +32,8 @@ import {
 } from "../firstTerms";
 import { setSetupTerms, useAccountName, useTermsWay } from "../useFirstTerms";
 import { NameTools } from "./NameExercise";
+import { useKeyTest } from "../useKeyTest";
+import { HeardLine, useKeyProblem } from "./KeyTest";
 import "./tryit.css";
 
 type Mood = "point" | "listen" | "cheer" | "oops" | "ready" | "windup";
@@ -54,13 +56,16 @@ const FADE_FROM = 0.7;
 /** The bubble's content. A new `id` fades in; the same `id` stays mounted.
  * DanyWhere: `tools`, the names exercise's controls, stand under the line
  * outside the bubble's live region. */
-type Say =
+type Say = (
   | {
       shape: "instruction";
       id: string;
       line: React.ReactNode;
       mood: Mood;
       tools?: React.ReactNode;
+      /** DanyWhere: the key test's problem beside the instruction, tinted
+       * as a problem (`KeyTest.tsx`). */
+      tint?: "problem";
     }
   | {
       shape: "outcome" | "problem";
@@ -69,7 +74,12 @@ type Say =
       sub: React.ReactNode;
       mood: Mood;
       tools?: React.ReactNode;
-    };
+    }
+) & {
+  /** DanyWhere: what the key test says under the line: the time the keys
+   * were held, or why they didn't arrive. */
+  note?: React.ReactNode;
+};
 
 /**
  * Animates to its content's size. Wrapped text is narrowed as far as it goes
@@ -233,7 +243,7 @@ export const TryIt: React.FC<TryItProps> = ({
   const termsWay = useTermsWay();
   const exercise = namesDue(termsWay, !e.todo, names);
   const suggestion = useAccountName(exercise);
-  const { refreshAudioDevices } = useSettings();
+  const { refreshAudioDevices, getSetting } = useSettings();
 
   // The mic list isn't loaded until onboarding ends; load it for the picker.
   const silent = e.result.kind === "silent";
@@ -403,6 +413,34 @@ export const TryIt: React.FC<TryItProps> = ({
   const captureHint = captureHintKey(partial);
   const keysLabel = keycapLabel(e.shortcut, os, t);
 
+  /* ---------- DanyWhere: the key test ---------- */
+
+  // DanyWhere: waiting for the server, Finish goes on without a take.
+  const waits = !!waiting && stage === "try";
+  // Asked only while a way is still to do, and nothing else is going on.
+  const testing = !!e.todo && stage === "try" && !waits && !capturing;
+  const keyTest = useKeyTest({
+    os,
+    shortcut: e.shortcut || null,
+    bindingId: e.captureId,
+    waits: !testing,
+    preview: e.preview,
+  });
+  const keyProblem = useKeyProblem({
+    view: keyTest.view,
+    heard: keyTest.heard,
+    reason: keyTest.reason,
+    os,
+    onChooseKeys: () => void e.capture.start(),
+  });
+  // On Linux the overlay is off out of the box where it would be an
+  // ordinary window (`overlay_look::is_ordinary_window`).
+  const overlayOff = os === "linux" && getSetting("overlay_style") === "none";
+  const heardNote =
+    keyTest.view.kind === "heard" ? (
+      <HeardLine heldMs={keyTest.view.heldMs} overlayOff={overlayOff} />
+    ) : null;
+
   /* ---------- what the glove says ---------- */
 
   /* ---------- DanyWhere: the names exercise ---------- */
@@ -439,7 +477,7 @@ export const TryIt: React.FC<TryItProps> = ({
     />
   );
 
-  const say = ((): Say => {
+  const said = ((): Say => {
     if (moving && how === "auto")
       return {
         shape: "instruction",
@@ -447,7 +485,9 @@ export const TryIt: React.FC<TryItProps> = ({
         line: t("onboarding.try.giveFive"),
         mood: "cheer",
       };
-    const instruction = (key: string): Say => ({
+    const instruction = (
+      key: string,
+    ): Extract<Say, { shape: "instruction" }> => ({
       shape: "instruction",
       id: key,
       line: (
@@ -564,6 +604,32 @@ export const TryIt: React.FC<TryItProps> = ({
           mood: "oops",
         };
     }
+    // DanyWhere: keys that didn't arrive, beside the instruction.
+    if (testing && keyProblem?.alone)
+      return {
+        shape: "problem",
+        id: keyProblem.id,
+        line: keyProblem.line,
+        sub: keyProblem.sub,
+        mood: "oops",
+        tools: <div className="try-key-tools">{keyProblem.tools}</div>,
+      };
+    if (testing && keyProblem && e.todo)
+      return {
+        ...instruction(
+          e.todo === "hold" ? "onboarding.try.hold" : "onboarding.try.tapNext",
+        ),
+        id: keyProblem.id,
+        mood: "oops",
+        tint: "problem",
+        note: (
+          <span className="try-key-test" data-key-test="problem">
+            <span className="try-key-problem">{keyProblem.line}</span>
+            {keyProblem.sub && <span>{keyProblem.sub}</span>}
+          </span>
+        ),
+        tools: <div className="try-key-tools">{keyProblem.tools}</div>,
+      };
     // DanyWhere: the names exercise, once both ways are done.
     if (exercise && termsWay && termsWay.help !== "nothing") {
       switch (names.stage) {
@@ -637,6 +703,13 @@ export const TryIt: React.FC<TryItProps> = ({
     );
   })();
 
+  // DanyWhere: the time the keys were held stays under the line until the
+  // next take, but not over the names exercise's controls.
+  const say: Say =
+    said.note || said.tools || !heardNote || moving
+      ? said
+      : { ...said, note: heardNote };
+
   // Hide the tip on a new line, a take, or capture.
   useEffect(() => setTip(null), [say.id, e.phase, capturing]);
 
@@ -654,8 +727,6 @@ export const TryIt: React.FC<TryItProps> = ({
   ) : (
     ""
   );
-  // DanyWhere: waiting for the server, Finish goes on without a take.
-  const waits = !!waiting && stage === "try";
   const primary = after ? (
     <Button variant="primary" size="lg" onClick={onDone}>
       {t("onboarding.done.finish")}
@@ -854,8 +925,14 @@ export const TryIt: React.FC<TryItProps> = ({
               <div
                 ref={bubble}
                 className={`try-bubble ${stage === "five" || stage === "fly" ? "try-leaving" : ""}`}
-                data-shape={say.shape}
-                data-names={say.tools ? names.stage : undefined}
+                data-shape={
+                  say.shape === "instruction" && say.tint ? say.tint : say.shape
+                }
+                data-names={
+                  say.tools && !say.id.startsWith("key")
+                    ? names.stage
+                    : undefined
+                }
               >
                 <EasedSize wide={!!say.tools}>
                   <div
@@ -874,6 +951,11 @@ export const TryIt: React.FC<TryItProps> = ({
                           className={`try-say-sub ${say.id === "ask" ? "try-ask" : ""}`}
                         >
                           {say.sub}
+                        </div>
+                      )}
+                      {say.note && (
+                        <div key={`note:${say.id}`} className="try-say-note">
+                          {say.note}
                         </div>
                       )}
                     </div>

@@ -334,6 +334,24 @@
       "waitingLine": "El servidor de DanyWhere todavía no te da acceso.",
       "waitingFinish": "Termina ahora. DanyWhere te avisará cuando puedas dictar."
     },
+    "keyTest": {
+      "heard": "Llegó: mantenido {{time}}",
+      "overlayOff": "La superposición está desactivada, así que no se ve nada en el borde de la pantalla mientras dictas. Actívala en Configuración › Avanzado › Superposición.",
+      "unheard": "Tus teclas llegaron aquí a la ventana, pero no a DanyWhere.",
+      "wontArrive": "Estas teclas no llegarán a DanyWhere.",
+      "chooseOther": "Elegir otras teclas",
+      "nothing": "¿Todavía no ha llegado nada?",
+      "nothingSeen": "Aquí solo llegó <keys/>. Mantén todas las teclas a la vez, o elige otras.",
+      "nothingNone": "Pulsa las teclas con esta ventana delante, o elige otras.",
+      "desktop": "Aquí es tu escritorio quien reparte los atajos, no DanyWhere.",
+      "desktopCommand": "En la configuración de tu escritorio, añade un atajo que ejecute:",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "desktopGnome": "<b>GNOME:</b> Configuración › Teclado › Ver y personalizar atajos › Atajo personalizado",
+      "desktopKde": "<b>KDE Plasma:</b> Preferencias del sistema › Teclado › Atajos de teclado › Añadir nuevo › Orden o guion",
+      "desktopConfig": "<b>Sway, Hyprland:</b> una línea con <code>exec</code> y el comando en el archivo de configuración",
+      "desktopTaps": "Cada pulsación inicia o termina un dictado. Así funciona tocar, no mantener."
+    },
     "names": {
       "say": "Ahora di tu nombre: mantén <keys/> y di «Me llamo …»",
       "sayAgain": "Otra vez: mantén <keys/> y di tu nombre.",
