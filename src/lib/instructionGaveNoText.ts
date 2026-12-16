@@ -49,7 +49,9 @@ export const instructionGaveNoText = (
   }
   const nothing = t("errors.instructionGaveNoTextNothing");
   if (said === null || os === "windows") return nothing;
-  const action = t("settings.general.shortcut.bindings.add_collected_context.name");
+  const action = t(
+    "settings.general.shortcut.bindings.add_collected_context.name",
+  );
   const howTo = said.key
     ? t("errors.instructionGaveNoTextAddPiece", {
         key: formatKeyCombination(said.key, os as OSType, t),

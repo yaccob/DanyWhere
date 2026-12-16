@@ -163,7 +163,6 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   const { t } = useTranslation();
   const osType = useOsType();
   const { getSetting } = useSettings();
-  // Where the selected text goes along, which differs by system.
   // "Send Context" sends earlier dictations only: a dictation no longer
   // looks at what is selected (user, 2026-12-16).
   const contextHint = t("settings.endKeys.sendContextHint");

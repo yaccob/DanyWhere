@@ -20,8 +20,8 @@
 !$release = "Die Anweisungs-\ntaste loslassen"
 !$transcribeInstruction = "Das Sprachmodell transkribiert die Anweisung"
 !$post = "Nachbearbeitung: die aktiven Prompts\ndes Profils, dann die Anweisung"
-!$noteEmpty = "Nach der Taste nichts gesagt:\nnur die Prompts. Vor ihr kein\nText: nur die Anweisung,\noder an der Markierung."
-!$deliver = "„Anhängen“ des Endes, eingefügt\n(eine überarbeitete Markierung meist ersetzt),\nim „Verlauf“ mit der Anweisung gespeichert"
+!$noteEmpty = "Nach der Taste nichts gesagt:\nnur die Prompts. Vor ihr kein\nText: die Anweisung an deinen\nBausteinen, oder allein."
+!$deliver = "„Anhängen“ des Endes, eingefügt,\nim „Verlauf“ mit der Anweisung gespeichert"
 !include style.iuml
 !include spoken-instruction.iuml
 @enduml
