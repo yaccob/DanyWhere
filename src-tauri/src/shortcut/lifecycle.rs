@@ -896,17 +896,14 @@ mod tests {
             .with_start_key("fn+space")
             .having_registered(&[
                 binding("start_key:start", "fn+space"),
-                binding("cycle_word_list", "ctrl+shift+l"),
+                binding("cycle_profile", "ctrl+shift+l"),
             ]);
         let result = switch(&host, "tauri").expect("switched");
         let lines = host.lines();
 
         // The old backend gives up what it had registered.
         let unregistered = at(&lines, "handy_keys: unregister start_key:start fn+space");
-        at(
-            &lines,
-            "handy_keys: unregister cycle_word_list ctrl+shift+l",
-        );
+        at(&lines, "handy_keys: unregister cycle_profile ctrl+shift+l");
         // Then the new one is stored, the Carbon shadows go, and it registers.
         let stored = at(&lines, "write tauri");
         let fallback = at(&lines, "reconcile fallback");
@@ -945,16 +942,14 @@ mod tests {
     fn a_shortcut_the_new_backend_refuses_is_not_noted_and_the_switch_succeeds() {
         let mut host = FakeHost::new(KeyboardImplementation::HandyKeys);
         host.refuse
-            .push((KeyboardImplementation::Tauri, "cycle_word_list".to_string()));
+            .push((KeyboardImplementation::Tauri, "cycle_profile".to_string()));
         let result = switch(&host, "tauri").expect("switched");
         assert!(result.success);
         assert!(host
             .lines()
             .iter()
-            .any(|l| l.starts_with("tauri: register cycle_word_list")));
-        assert!(!host
-            .registered_ids()
-            .contains(&"cycle_word_list".to_string()));
+            .any(|l| l.starts_with("tauri: register cycle_profile")));
+        assert!(!host.registered_ids().contains(&"cycle_profile".to_string()));
         assert!(host
             .registered_ids()
             .contains(&"start_key:start".to_string()));
@@ -1087,12 +1082,12 @@ mod tests {
     fn switching_to_none_unregisters_everything_and_registers_nothing() {
         let host = FakeHost::new(KeyboardImplementation::Tauri).having_registered(&[
             binding("transcribe", "ctrl+space"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ]);
         let result = switch(&host, "none").expect("switched");
         let lines = host.lines();
         at(&lines, "tauri: unregister transcribe ctrl+space");
-        at(&lines, "tauri: unregister cycle_word_list ctrl+shift+l");
+        at(&lines, "tauri: unregister cycle_profile ctrl+shift+l");
         at(&lines, "write none");
         assert!(starting_with(&lines, "none:").is_empty(), "{lines:#?}");
         assert!(starting_with(&lines, "note").is_empty(), "{lines:#?}");

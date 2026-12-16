@@ -157,6 +157,8 @@ pub fn migrate(
         return false;
     }
     let mut flat = ProfileValues::from_settings(settings);
+    // With the whole app's shortcuts, which the profile values leave out.
+    flat.bindings = settings.bindings.clone();
     give_away(&mut flat, platform);
     settings.bindings = flat.bindings;
     let Some(defaults) = settings.default_values.as_mut() else {
@@ -171,14 +173,6 @@ pub fn migrate(
         crate::profile_layers::own_where_different(profile, &defaults, "bindings");
     }
     true
-}
-
-/// [`migrate`] for one profile's values read from a file to import, where
-/// they lack the bindings.
-pub fn prepare_import(values: &mut ProfileValues, platform: KeyPlatform) {
-    if !values.bindings.contains_key(ADD_BINDING) {
-        give_away(values, platform);
-    }
 }
 
 /// One layer's step of [`migrate`].

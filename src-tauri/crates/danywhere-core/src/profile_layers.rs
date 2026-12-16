@@ -778,8 +778,37 @@ fn commit<T>(
 
 /// Checks and normalizes `field` of `values` after a change (`entry`: the
 /// one entry that changed), as the field's own change command does. Other
-/// strands add their fields' checks here.
+/// strands add their fields' checks here. The whole app's shortcuts
+/// (`app_keys`) are no layer's: a change of one here is refused
+/// (`app-key:<id>`), and the layer's shortcuts are checked against them
+/// as against its own.
 fn validate(
+    settings: &AppSettings,
+    values: &mut ProfileValues,
+    field: &str,
+    entry: Option<&str>,
+) -> Result<(), String> {
+    if field == "bindings" {
+        let id = match entry {
+            Some(id) => crate::app_keys::is_app_binding(id).then_some(id),
+            None => values
+                .bindings
+                .keys()
+                .map(String::as_str)
+                .find(|id| crate::app_keys::is_app_binding(id)),
+        };
+        if let Some(id) = id {
+            return Err(format!("app-key:{id}"));
+        }
+    }
+    let lent = crate::app_keys::lend(values, settings);
+    let checked = validate_layer(settings, values, field, entry);
+    crate::app_keys::take_back(values, lent);
+    checked
+}
+
+/// [`validate`] with the whole app's shortcuts lent to `values`.
+fn validate_layer(
     settings: &AppSettings,
     values: &mut ProfileValues,
     field: &str,
@@ -2257,23 +2286,23 @@ mod tests {
     // ---- Strand D: shortcuts and end shortcuts entry by entry ------------
 
     #[test]
-    fn a_profile_holds_its_own_shortcut_and_follows_the_others() {
+    fn a_profile_holds_its_own_shortcut_and_follows_the_defaults_otherwise() {
         let mut s = migrated();
-        let mut own = defaults(&s).bindings["copy_last_transcript"].clone();
+        let mut own = defaults(&s).bindings["cancel"].clone();
         own.current_binding = "option+f12".to_string();
         set_entry(
             &mut s,
             &profile_scope("privat"),
             "bindings",
-            "copy_last_transcript",
+            "cancel",
             json!(own),
         )
         .unwrap();
         assert_eq!(
             entries_of(profile(&s, "privat"), "bindings").map(|e| e.own.clone()),
-            Some(set(&["copy_last_transcript"]))
+            Some(set(&["cancel"]))
         );
-        // Another shortcut of the defaults changes: Privat follows it there.
+        // The defaults' changes: Privat keeps its own, Arbeit follows.
         let mut cancel = defaults(&s).bindings["cancel"].clone();
         cancel.current_binding = "option+f11".to_string();
         set_entry(
@@ -2284,20 +2313,22 @@ mod tests {
             json!(cancel),
         )
         .unwrap();
-        let privat = &profile(&s, "privat").values.bindings;
-        assert_eq!(privat["cancel"].current_binding, "option+f11");
-        assert_eq!(privat["copy_last_transcript"].current_binding, "option+f12");
-        // A key combination another shortcut of the layer has is refused.
-        let mut taken = defaults(&s).bindings["copy_last_transcript"].clone();
-        taken.current_binding = "option+f11".to_string();
-        assert!(set_entry(
-            &mut s,
-            &Scope::Defaults,
-            "bindings",
-            "copy_last_transcript",
-            json!(taken)
-        )
-        .is_err());
+        assert_eq!(
+            profile(&s, "privat").values.bindings["cancel"].current_binding,
+            "option+f12"
+        );
+        assert_eq!(
+            profile(&s, "arbeit").values.bindings["cancel"].current_binding,
+            "option+f11"
+        );
+        // A key combination one of the whole app's shortcuts has is
+        // refused (`app_keys`).
+        let mut taken = defaults(&s).bindings["cancel"].clone();
+        taken.current_binding = s.bindings["paste_last_transcript"].current_binding.clone();
+        assert_eq!(
+            set_entry(&mut s, &Scope::Defaults, "bindings", "cancel", json!(taken)),
+            Err("conflict:paste_last_transcript".to_string())
+        );
     }
 
     #[test]
@@ -2318,14 +2349,14 @@ mod tests {
             prompt_id: String::new(),
             send_collected_context: true,
         }];
-        let mut on_tab = defaults(&s).bindings["copy_last_transcript"].clone();
+        let mut on_tab = defaults(&s).bindings["cancel"].clone();
         on_tab.current_binding = "tab".to_string();
         assert_eq!(
             set_entry(
                 &mut s,
                 &Scope::Defaults,
                 "bindings",
-                "copy_last_transcript",
+                "cancel",
                 json!(on_tab)
             ),
             Err("conflict:instruction_key:tab".to_string())

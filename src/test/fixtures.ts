@@ -99,6 +99,24 @@ export const modelInfo = (
   ...extra,
 });
 
+/** The shortcuts of the whole app as DanyWhere ships them: kept once, in
+ * the settings in use, in no profile and not in the defaults
+ * (`danywhere_core::app_keys`). */
+export const appBindings = (): Record<string, unknown> => ({
+  paste_last_transcript: binding("paste_last_transcript", "ctrl+shift+v"),
+  // "End Without Inserting": no combination out of the box since ⌃⇧C
+  // adds the selection to the collected context.
+  copy_last_transcript: binding("copy_last_transcript", ""),
+  cycle_profile: binding("cycle_profile", "ctrl+shift+l"),
+  toggle_profile_auto: binding("toggle_profile_auto", "ctrl+shift+a"),
+  add_collected_context: binding("add_collected_context", "ctrl+shift+c"),
+  remove_newest_collected_context: binding(
+    "remove_newest_collected_context",
+    "ctrl+shift+backspace",
+  ),
+  remove_all_collected_context: binding("remove_all_collected_context", ""),
+});
+
 /** The defaults' values as DanyWhere ships them, as far as the pages read
  * them: one start shortcut, two hold shortcuts, the instruction shortcut ⇥,
  * an end with each hold shortcut's combination, post-processing with an
@@ -109,19 +127,8 @@ export const defaultValues = (): Values => ({
   spoken_languages: [],
   translate_to_english: false,
   chinese_script: "as_transcribed",
+  // The shortcuts of the whole app are no profile value (`appBindings`).
   bindings: {
-    paste_last_transcript: binding("paste_last_transcript", "ctrl+shift+v"),
-    // "End Without Inserting": no combination out of the box since ⌃⇧C
-    // adds the selection to the collected context.
-    copy_last_transcript: binding("copy_last_transcript", ""),
-    add_collected_context: binding("add_collected_context", "ctrl+shift+c"),
-    remove_newest_collected_context: binding(
-      "remove_newest_collected_context",
-      "ctrl+shift+backspace",
-    ),
-    remove_all_collected_context: binding("remove_all_collected_context", ""),
-    cycle_word_list: binding("cycle_word_list", "ctrl+shift+l"),
-    toggle_profile_auto: binding("toggle_profile_auto", "ctrl+shift+a"),
     cancel: binding("cancel", "escape"),
   },
   // Out of the box (qa 2026-11-26_1810, question 6 a and "Schnittstelle
@@ -230,6 +237,13 @@ export const settingsWith = (spec: SettingsSpec = {}): AppSettings => {
     post_process_prompts: [],
     profile_auto_by_app: true,
     ...spec.app,
+    // The whole app's shortcuts beside the profile's in use, as
+    // `get_app_settings` gives them; `app.bindings` changes some of them.
+    bindings: {
+      ...(inUse.bindings as Record<string, unknown>),
+      ...appBindings(),
+      ...(spec.app?.bindings as Record<string, unknown> | undefined),
+    },
     profiles,
     active_profile_id: active?.id ?? "default",
     default_values: defaults,

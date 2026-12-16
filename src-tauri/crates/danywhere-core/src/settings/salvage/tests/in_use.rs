@@ -103,7 +103,18 @@ fn every_value_unreadable_in_either_copy_reaches_neither_the_defaults_nor_other_
                         let second = &loaded.profiles[1];
                         let fine = match copies {
                             // The other copy is read: nothing is lost.
-                            Copies::Profile | Copies::Flat => as_json(&loaded) == expected,
+                            Copies::Profile => as_json(&loaded) == expected,
+                            // Only the whole app's shortcuts have no other
+                            // copy than the flat one.
+                            Copies::Flat if field == "bindings" => {
+                                let mut expected = expected.clone();
+                                super::with_factory_app_keys(
+                                    &mut expected,
+                                    &as_json(&get_default_settings_for(&super::facts())),
+                                );
+                                as_json(&loaded) == as_json(&load(&expected))
+                            }
+                            Copies::Flat => as_json(&loaded) == expected,
                             // Neither: it follows the person's defaults again.
                             Copies::Both => {
                                 let values = serde_json::to_value(&second.values).expect("values");
@@ -342,4 +353,59 @@ fn the_whole_dictation_context_unreadable_takes_what_is_in_use() {
         ])
     );
     assert_eq!(as_json(&loaded), as_json(&load(&base)));
+}
+
+/// The whole app's shortcuts stand in the flat bindings alone: a fault in
+/// one of the profile's shortcuts, in either copy, leaves them as the
+/// person set them.
+#[test]
+fn a_fault_in_a_profiles_shortcut_keeps_the_whole_apps_shortcuts() {
+    for copies in [Copies::Profile, Copies::Flat] {
+        let base = in_use_store();
+        assert_eq!(
+            base["bindings"]["cycle_profile"]["current_binding"],
+            "ctrl+alt+shift+f9"
+        );
+        let broken = broken_in(&base, "bindings", copies, |bindings| {
+            bindings["cancel"] = json!([["from-the-future-4711"]]);
+        });
+        let loaded = load(&broken);
+        assert_eq!(
+            loaded.bindings["cycle_profile"].current_binding, "ctrl+alt+shift+f9",
+            "{copies:?}"
+        );
+        for id in crate::app_keys::APP_BINDINGS {
+            assert!(loaded.bindings.contains_key(id), "{copies:?}: {id}");
+            for profile in &loaded.profiles {
+                assert!(
+                    !profile.values.bindings.contains_key(id),
+                    "{copies:?}: {id}"
+                );
+            }
+        }
+        assert_eq!(as_json(&loaded), as_json(&load(&base)), "{copies:?}");
+    }
+}
+
+/// One of the whole app's shortcuts that can't be read takes the factory's
+/// and costs no other.
+#[test]
+fn a_fault_in_one_of_the_whole_apps_shortcuts_costs_that_one_only() {
+    let base = in_use_store();
+    let mut broken = base.clone();
+    broken["bindings"]["paste_last_transcript"] = json!([["from-the-future-4711"]]);
+    let loaded = load(&broken);
+    let factory = get_default_settings_for(&facts());
+    assert_eq!(
+        loaded.bindings["paste_last_transcript"].current_binding,
+        factory.bindings["paste_last_transcript"].current_binding
+    );
+    assert_eq!(
+        loaded.bindings["cycle_profile"].current_binding,
+        "ctrl+alt+shift+f9"
+    );
+    assert_eq!(
+        serde_json::to_value(&loaded.profiles).expect("profiles"),
+        serde_json::to_value(&load(&base).profiles).expect("profiles")
+    );
 }
