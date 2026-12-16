@@ -3,12 +3,15 @@
 //! on `127.0.0.1`.
 //!
 //! What it takes to start one and to know that it is ready: its command
-//! line ([`arguments`]) and its variables ([`environment`]), a free port and
-//! a key of its own for each start, the wait until it answers its health
-//! path ([`start`]), and the process behind a trait ([`Launcher`],
-//! [`Process`]), so that tests start a stand-in. The helper ends by itself
-//! when its standard input closes, so it never outlives the program that
-//! started it.
+//! line ([`arguments`]) and its variables ([`environment`]), neither of
+//! which holds its key or its port, since every account on the computer can
+//! read them; a key of its own for each start, handed over as the first
+//! line of its standard input ([`hand_over`]); the port it took itself and
+//! names on its standard output ([`PORT_LINE`]); the wait until it answers
+//! the question with the key there ([`start`]); and the process behind a
+//! trait ([`Launcher`], [`Process`]), so that tests start a stand-in. The
+//! helper ends by itself when its standard input closes, so it never
+//! outlives the program that started it.
 //!
 //! Who holds the helper, and for how long, is the caller's: the app keeps
 //! one for the local model and stops it for another model or a preparation
@@ -25,12 +28,27 @@ use std::time::Duration;
 /// The Sharplight helper's file name (`.exe` on Windows).
 pub const SHARPLIGHT_HOST: &str = "danywhere-llm-host";
 
-/// The path that answers 200 once the model is loaded: the helper loads the
-/// model before it listens, so its `/health/live` answering means ready.
-/// (Since Sharplight 0.5 `/health/ready` answers 200 only while the model is
-/// resident, so after the helper's idle unload it says 503 although the next
-/// request loads the model again.)
-pub const HEALTH_PATH: &str = "/health/live";
+/// The question that says the helper is ready: it answers 200 only when
+/// asked with its key as a bearer token (`src-llm-host/Server.cs`,
+/// `Readiness`), and it listens only once the model is loaded. A program
+/// that answers without knowing the key is not the helper. (Sharplight's
+/// `/health/live` asks for no key; since Sharplight 0.5 `/health/ready`
+/// answers 200 only while the model is resident.)
+pub const READY_PATH: &str = "/danywhere/ready";
+
+/// How the helper's line on its standard output begins that names the port
+/// it took (`--listen http://127.0.0.1:0`): this, then the port. Nothing
+/// else on that output counts, and nobody but the process that was started
+/// writes to its pipe.
+pub const PORT_LINE: &str = "danywhere-llm-host port ";
+
+/// The port a line of the helper's standard output names ([`PORT_LINE`]);
+/// `None` for any other line, and for a port that is none (0 or not a
+/// number).
+pub fn port_of_line(line: &str) -> Option<u16> {
+    let port = line.strip_prefix(PORT_LINE)?.trim().parse::<u16>().ok()?;
+    (port != 0).then_some(port)
+}
 
 /// Context for frame, prompts, context block, dictation and answer: the
 /// user's own prompt is about 1300 tokens, a full context block about 1300.
@@ -65,12 +83,22 @@ pub const SERVER_SLOTS: u32 = 2;
 pub const SHARPLIGHT_HOME_VAR: &str = "SHARPLIGHT_HOME";
 
 /// How to start one server.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct LaunchSpec {
     pub binary: PathBuf,
     pub model: PathBuf,
-    pub port: u16,
+    /// The key of this start, which the launcher hands the helper over its
+    /// standard input ([`hand_over`]) and nowhere else.
     pub api_key: String,
+}
+
+impl std::fmt::Debug for LaunchSpec {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LaunchSpec")
+            .field("binary", &self.binary)
+            .field("model", &self.model)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Where a running server answers.
@@ -91,7 +119,10 @@ impl std::fmt::Debug for Endpoint {
 
 /// The helper's arguments for `spec` (its contract, sidecar note
 /// `2026-12-01_0914_sharplight-einbinden`): only this computer can reach it,
-/// with a key; the context, one slot, the KV cache in 8 bits; it never
+/// on a port it takes itself (port 0, named on its output, [`PORT_LINE`]),
+/// with a key it reads from its input (never an argument: every account on
+/// the computer can read those); the context, one slot, the KV cache in 8
+/// bits; it never
 /// unloads the model by itself (`--idle-timeout 0`: the app ends it after
 /// [`IDLE_UNLOAD`] and so knows at every moment whether the model is
 /// loaded) and ends when its standard input closes.
@@ -122,8 +153,7 @@ fn arguments_with(spec: &LaunchSpec, idle: Option<Duration>, slots: u32) -> Vec<
     let mut args = Vec::new();
     for (flag, value) in [
         ("--model", spec.model.to_string_lossy().into_owned()),
-        ("--listen", format!("http://127.0.0.1:{}", spec.port)),
-        ("--api-key", spec.api_key.clone()),
+        ("--listen", LISTEN.to_string()),
     ] {
         args.push(flag.to_string());
         args.push(value);
@@ -193,10 +223,55 @@ pub fn apply_environment(
     std::fs::create_dir_all(sharplight_home)
 }
 
-/// A port on `127.0.0.1` that is free now.
-fn free_port() -> io::Result<u16> {
-    let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
-    Ok(listener.local_addr()?.port())
+/// Where the helper listens: on this computer only, on a port it takes
+/// itself. A port the app chose and let go of could be taken by another
+/// program before the helper binds it.
+const LISTEN: &str = "http://127.0.0.1:0";
+
+/// What a helper's launcher does right after the spawn, for the app and for
+/// the program `danywhere-server` alike: hands the helper `key` as the
+/// first line of its standard input, which stays open as the helper's
+/// lifeline, and reads its standard output to the end on a thread of its
+/// own, for the port it names ([`PORT_LINE`]) and so that the helper never
+/// waits for a full pipe. The child must have been spawned with both piped.
+///
+/// A key that can't be written (the helper ended at once) is no error here:
+/// the wait for the helper finds it ended. `Err` only when no thread could
+/// be started; the caller then ends the child.
+pub fn hand_over(child: &mut std::process::Child, key: &str) -> io::Result<NamedPort> {
+    use std::io::Write;
+    if let Some(input) = child.stdin.as_mut() {
+        let _ = input
+            .write_all(format!("{key}\n").as_bytes())
+            .and_then(|()| input.flush());
+    }
+    let named = NamedPort::default();
+    if let Some(output) = child.stdout.take() {
+        let port = named.clone();
+        std::thread::Builder::new()
+            .name("llm-helper-port".to_string())
+            .spawn(move || {
+                each_line(io::BufReader::new(output), |line| {
+                    if let Some(said) = port_of_line(line) {
+                        // The first port named counts.
+                        let _ = port.0.set(said);
+                    }
+                    true
+                });
+            })?;
+    }
+    Ok(named)
+}
+
+/// The port a helper named on its standard output, once it has
+/// ([`hand_over`]).
+#[derive(Clone, Default)]
+pub struct NamedPort(Arc<std::sync::OnceLock<u16>>);
+
+impl NamedPort {
+    pub fn get(&self) -> Option<u16> {
+        self.0.get().copied()
+    }
 }
 
 /// A new key for one start: 32 random bytes as hex.
@@ -214,17 +289,18 @@ pub const OUT_OF_MEMORY: &str = "out of memory";
 /// How long a helper that ended is given to have its last lines read.
 const LAST_LINES_WITHIN: Duration = Duration::from_millis(500);
 
-/// How often the health path is asked while the model loads.
+/// How often the helper is looked at while the model loads.
 const HEALTH_POLL: Duration = Duration::from_millis(200);
 
-/// Waits until the server at `port` answers [`HEALTH_PATH`] with 200.
-/// Fails when `process` ends or `timeout` passes.
-async fn wait_healthy(
-    port: u16,
+/// Waits until `process` has named its port and answers [`READY_PATH`]
+/// there with 200 when asked with `key`; gives the port. Fails when
+/// `process` ends or `timeout` passes, whether it named no port or never
+/// answered there: either way it did not answer.
+async fn wait_ready(
     process: &mut dyn Process,
+    key: &str,
     timeout: Duration,
-) -> Result<(), String> {
-    let url = format!("http://127.0.0.1:{port}{HEALTH_PATH}");
+) -> Result<u16, String> {
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(2))
@@ -247,9 +323,12 @@ async fn wait_healthy(
                 ended
             });
         }
-        if let Ok(response) = client.get(&url).send().await {
-            if response.status().is_success() {
-                return Ok(());
+        if let Some(port) = process.port() {
+            let url = format!("http://127.0.0.1:{port}{READY_PATH}");
+            if let Ok(response) = client.get(&url).bearer_auth(key).send().await {
+                if response.status().is_success() {
+                    return Ok(port);
+                }
             }
         }
         if started.elapsed() >= timeout {
@@ -268,6 +347,9 @@ pub trait Process: Send {
     fn is_running(&mut self) -> bool;
     /// Ends it and waits for it.
     fn stop(&mut self);
+    /// The port it said it listens on ([`PORT_LINE`]), once it has; only
+    /// this process's own word counts.
+    fn port(&mut self) -> Option<u16>;
     /// How it ended, as the system says it (`exit status: 134`, `exit
     /// code: 0xc0000135`), once it has; `None` while it runs or where
     /// nothing is known.
@@ -329,13 +411,14 @@ impl Launcher for ProcessLauncher {
         let mut command = std::process::Command::new(&spec.binary);
         command
             .args(arguments(spec))
-            // Its own lines go to standard error; ASP.NET's to standard
-            // output.
-            .stdout(std::process::Stdio::null())
+            // Its own lines go to standard error, the port it took to
+            // standard output.
+            .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped());
         apply_environment(&mut command, &self.sharplight_home)?;
-        // The helper ends when its input closes: the pipe stays open as
-        // long as the child is held, and closes with DanyWhere.
+        // The key is the input's first line; then the helper ends when its
+        // input closes: the pipe stays open as long as the child is held,
+        // and closes with DanyWhere.
         command.stdin(std::process::Stdio::piped());
         #[cfg(windows)]
         {
@@ -345,6 +428,14 @@ impl Launcher for ProcessLauncher {
             command.creation_flags(CREATE_NO_WINDOW);
         }
         let mut child = command.spawn()?;
+        let named_port = match hand_over(&mut child, &spec.api_key) {
+            Ok(named) => named,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        };
         let out_of_memory = Arc::new(AtomicBool::new(false));
         let mut output_read = None;
         if let Some(output) = child.stderr.take() {
@@ -371,6 +462,7 @@ impl Launcher for ProcessLauncher {
             pid_file,
             out_of_memory,
             output_read,
+            named_port,
         }))
     }
 }
@@ -421,6 +513,8 @@ struct ChildProcess {
     out_of_memory: Arc<AtomicBool>,
     /// Ends once its output has been read to the end.
     output_read: Option<std::sync::mpsc::Receiver<()>>,
+    /// The port it named.
+    named_port: NamedPort,
 }
 
 impl Process for ChildProcess {
@@ -434,6 +528,10 @@ impl Process for ChildProcess {
             .ok()
             .flatten()
             .map(|status| status.to_string())
+    }
+
+    fn port(&mut self) -> Option<u16> {
+        self.named_port.get()
     }
 
     fn ran_out_of_memory(&mut self) -> bool {
@@ -508,16 +606,17 @@ pub fn end_stale(pid_file: &Path) {
     let _ = pid;
 }
 
-/// A helper that was started and has answered its health path.
+/// A helper that was started and has answered the question with its key.
 pub struct Started {
     pub process: Box<dyn Process>,
     /// Where it answers, with the key of this start.
     pub endpoint: Endpoint,
 }
 
-/// Starts the helper `binary` with `model`, on a free port and with a new
-/// key, and waits until it answers its health path; stops it when it
-/// doesn't within `health_timeout`, or ends before.
+/// Starts the helper `binary` with `model` and a new key, and waits until
+/// it has named its port and answers the question with the key there
+/// ([`READY_PATH`]); stops it when it doesn't within `health_timeout`, or
+/// ends before.
 ///
 /// Why it failed goes to the log here, as the system said it: the error
 /// holds our own words and the system's, never a person's or a provider's,
@@ -545,30 +644,28 @@ async fn start_unlogged(
     let spec = LaunchSpec {
         binary: binary.to_path_buf(),
         model: model.to_path_buf(),
-        port: free_port().map_err(|error| format!("No free port: {error}"))?,
         api_key: new_api_key()?,
     };
-    log::info!(
-        "Starting the local model's server on port {} with {}",
-        spec.port,
-        model.display()
-    );
+    log::info!("Starting the local model's server with {}", model.display());
     let started = std::time::Instant::now();
     let mut process = launcher
         .launch(&spec)
         .map_err(|error| format!("The local model's server did not start: {error}"))?;
-    if let Err(error) = wait_healthy(spec.port, process.as_mut(), health_timeout).await {
-        process.stop();
-        return Err(error);
-    }
+    let port = match wait_ready(process.as_mut(), &spec.api_key, health_timeout).await {
+        Ok(port) => port,
+        Err(error) => {
+            process.stop();
+            return Err(error);
+        }
+    };
     log::info!(
-        "The local model's server is ready after {:?}",
+        "The local model's server is ready on port {port} after {:?}",
         started.elapsed()
     );
     Ok(Started {
         process,
         endpoint: Endpoint {
-            base_url: format!("http://127.0.0.1:{}/v1", spec.port),
+            base_url: format!("http://127.0.0.1:{port}/v1"),
             api_key: spec.api_key,
         },
     })
@@ -591,7 +688,6 @@ mod tests {
         LaunchSpec {
             binary: PathBuf::from(HOST),
             model: PathBuf::from("/Users/a/Library/Application Support/x/models/llm/m.gguf"),
-            port: 54321,
             api_key: "k3y".to_string(),
         }
     }
@@ -604,14 +700,103 @@ mod tests {
     }
 
     #[test]
-    fn the_server_listens_only_on_this_computer_with_a_key() {
-        let args = arguments(&spec());
-        assert_eq!(
-            value_after(&args, "--listen"),
-            Some("http://127.0.0.1:54321")
+    fn the_server_listens_only_on_this_computer_on_a_port_it_takes_itself() {
+        for args in [arguments(&spec()), server_arguments(&spec())] {
+            assert_eq!(value_after(&args, "--listen"), Some("http://127.0.0.1:0"));
+            assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
+            assert!(!args.iter().any(|arg| arg.contains("k3y")), "{args:?}");
+            assert!(!args.iter().any(|arg| arg == "--api-key"), "{args:?}");
+        }
+    }
+
+    #[test]
+    fn only_the_helper_s_port_line_names_a_port() {
+        assert_eq!(port_of_line("danywhere-llm-host port 54321"), Some(54321));
+        assert_eq!(port_of_line("danywhere-llm-host port 54321\r"), Some(54321));
+        for line in [
+            "",
+            "danywhere-llm-host port 0",
+            "danywhere-llm-host port",
+            "danywhere-llm-host port 70000",
+            "danywhere-llm-host port -1",
+            "danywhere-llm-host port 54321 and more",
+            "danywhere-llm-host: serving 'm' on http://127.0.0.1:54321",
+            "info: Now listening on: http://127.0.0.1:54321",
+            " danywhere-llm-host port 54321",
+        ] {
+            assert_eq!(port_of_line(line), None, "{line}");
+        }
+    }
+
+    /// The helper writes the port line and answers the readiness question
+    /// as these constants say (`src-llm-host/Readiness.cs`).
+    #[test]
+    fn the_port_line_and_the_readiness_question_are_the_helper_s() {
+        let helper = include_str!("../../../../src-llm-host/Readiness.cs");
+        assert!(
+            helper.contains(&format!("PortLinePrefix = \"{PORT_LINE}\";")),
+            "the port line"
         );
-        assert_eq!(value_after(&args, "--api-key"), Some("k3y"));
-        assert!(!args.iter().any(|arg| arg.contains("0.0.0.0")));
+        assert!(
+            helper.contains(&format!("Path = \"{READY_PATH}\";")),
+            "the readiness question"
+        );
+    }
+
+    /// The key goes over the helper's input as one line, and its standard
+    /// output names the port; lines before it, and after, don't matter.
+    #[cfg(unix)]
+    #[test]
+    fn the_key_goes_in_as_a_line_and_the_port_comes_out_as_one() {
+        use std::process::{Command, Stdio};
+        let mut child = Command::new("sh")
+            .args([
+                "-c",
+                "IFS= read -r key; echo 'Microsoft.AspNetCore: hello'; \
+                 echo \"danywhere-llm-host port 4$key\"; \
+                 echo 'danywhere-llm-host port 5'; cat > /dev/null",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let named = hand_over(&mut child, "321").unwrap();
+        let waited = std::time::Instant::now();
+        while named.get().is_none() && waited.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(named.get(), Some(4321));
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(named.get(), Some(4321), "the first port named counts");
+        assert!(
+            matches!(child.try_wait(), Ok(None)),
+            "its input stays open after the key"
+        );
+        drop(child.stdin.take());
+        let ended = child.wait().unwrap();
+        assert!(ended.success(), "it ends with its input");
+    }
+
+    /// A helper that knows another key (a program on a port the app was
+    /// told by somebody else) is not ready, however long it is asked.
+    #[tokio::test]
+    async fn a_helper_that_refuses_the_key_is_not_ready() {
+        let launcher = FakeLauncher::new(Behaviour::KnowsAnotherKey);
+        let error = start(
+            &launcher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(700),
+        )
+        .await
+        .err()
+        .expect("it never answered the question with the key");
+        assert!(error.contains("did not answer within"), "{error}");
+        assert!(!launcher.health_paths().is_empty(), "it was asked");
+        assert!(
+            !launcher.alive()[0].load(Ordering::SeqCst),
+            "it was stopped"
+        );
     }
 
     #[test]
@@ -1049,14 +1234,15 @@ mod tests {
         assert_eq!(spec.model, PathBuf::from("/m/a.gguf"));
         assert_eq!(
             started.endpoint.base_url,
-            format!("http://127.0.0.1:{}/v1", spec.port)
+            format!("http://127.0.0.1:{}/v1", launcher.ports()[0])
         );
         assert_eq!(started.endpoint.api_key, spec.api_key);
         assert!(started.endpoint.api_key.len() >= 32);
-        // Asked until it answered 200, on the path that means ready.
+        // Asked until it answered 200, on the path that means ready, with
+        // the key.
         let asked = launcher.health_paths();
         assert_eq!(asked.len(), 3, "{asked:?}");
-        assert!(asked.iter().all(|path| path == HEALTH_PATH), "{asked:?}");
+        assert!(asked.iter().all(|path| path == READY_PATH), "{asked:?}");
         // The key of a start is in no text made of its endpoint.
         assert!(!format!("{:?}", started.endpoint).contains(&spec.api_key));
     }
@@ -1074,6 +1260,201 @@ mod tests {
         .err()
         .expect("it ended");
         assert!(error.contains("ended"), "{error}");
+    }
+
+    /// A stand-in helper that writes its arguments, its variables and the
+    /// first line of its input beside it, and then runs until its input
+    /// closes, never naming a port.
+    #[cfg(unix)]
+    fn recording_helper(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("danywhere-llm-host");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\n\
+             here=\"$SHARPLIGHT_HOME/..\"\n\
+             env > \"$here/env.part\" && mv \"$here/env.part\" \"$here/env\"\n\
+             printf '%s\\n' \"$@\" > \"$here/args.part\" && mv \"$here/args.part\" \"$here/args\"\n\
+             IFS= read -r key\n\
+             printf '%s' \"$key\" > \"$here/key.part\" && mv \"$here/key.part\" \"$here/key\"\n\
+             cat > /dev/null\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    /// Another account on this computer can read a program's arguments
+    /// (`ps`) and its variables (`/proc/<pid>/environ` as root, `ps e`):
+    /// neither holds the key, which comes over the helper's input, nor a
+    /// port the app chose, which another program could take first.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_started_helper_s_arguments_hold_neither_key_nor_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper(dir.path());
+        let _ = start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(1500),
+        )
+        .await;
+        let read = |name: &str| std::fs::read_to_string(dir.path().join(name));
+        let args = read("args").expect("the helper ran");
+        let args: Vec<&str> = args.lines().collect();
+        let key = read("key").expect("the helper read a line of its input");
+        assert_eq!(key.len(), 64, "the key, as hex");
+        assert!(key.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        assert!(!args.iter().any(|arg| arg.contains(&key)), "{args:?}");
+        assert!(!args.contains(&"--api-key"), "{args:?}");
+        assert!(!read("env").unwrap().contains(&key));
+        // The helper takes a free port itself.
+        assert_eq!(
+            value_after_str(&args, "--listen"),
+            Some("http://127.0.0.1:0")
+        );
+    }
+
+    #[cfg(unix)]
+    fn value_after_str<'a>(args: &[&'a str], flag: &str) -> Option<&'a str> {
+        args.iter()
+            .position(|arg| *arg == flag)
+            .and_then(|at| args.get(at + 1))
+            .copied()
+    }
+
+    /// Starts the helper and, beside it, a stranger: a program of another
+    /// account that took the port the helper's arguments name (or, where
+    /// they name none, any port) and answers 200 to whatever it is asked.
+    #[cfg(unix)]
+    struct StrangerBeside {
+        helper: ProcessLauncher,
+        stranger: std::sync::Mutex<Option<crate::http_stub::HttpStub>>,
+    }
+
+    #[cfg(unix)]
+    impl Launcher for StrangerBeside {
+        fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
+            let args = arguments(spec);
+            let port = value_after(&args, "--listen")
+                .and_then(|listen| listen.rsplit(':').next())
+                .and_then(|port| port.parse::<u16>().ok())
+                .unwrap_or(0);
+            let exchange = crate::http_stub::Exchange::default();
+            for _ in 0..100 {
+                exchange.reply(crate::http_stub::Reply::status(200, "{}"));
+            }
+            *self.stranger.lock().unwrap() = Some(crate::http_stub::HttpStub::on(port, exchange)?);
+            self.helper.launch(spec)
+        }
+    }
+
+    /// The app chose a free port, let go of it and started the helper: in
+    /// between another program could take it, and its 200 meant ready. Now
+    /// only the port the started process names counts, and only once the
+    /// question with the key is answered there.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stranger_who_answers_200_on_a_port_is_not_taken_for_the_helper() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = StrangerBeside {
+            helper: ProcessLauncher {
+                log_dir: dir.path().join("logs"),
+                sharplight_home: dir.path().join("sharplight"),
+            },
+            stranger: std::sync::Mutex::new(None),
+        };
+        let binary = recording_helper(dir.path());
+        let result = start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(1500),
+        )
+        .await;
+        let error = result.err().expect("the stranger is no helper");
+        assert!(error.contains("did not answer within"), "{error}");
+    }
+
+    /// A helper that runs and never names its port fails as one that never
+    /// answers: the same error, after the same time, and it is stopped.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_helper_that_never_names_its_port_fails_as_one_that_never_answers() {
+        let limit = Duration::from_millis(1200);
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper(dir.path());
+        let began = std::time::Instant::now();
+        let silent = start(&launcher, &binary, Path::new("/m/a.gguf"), limit)
+            .await
+            .err()
+            .expect("it never named its port");
+        let silent_took = began.elapsed();
+        let hanging = FakeLauncher::new(Behaviour::Hangs);
+        let began = std::time::Instant::now();
+        let hung = start(&hanging, Path::new(HOST), Path::new("/m/a.gguf"), limit)
+            .await
+            .err()
+            .expect("it never answered");
+        let hung_took = began.elapsed();
+        assert_eq!(silent, hung);
+        assert!(silent.contains("did not answer within"), "{silent}");
+        for took in [silent_took, hung_took] {
+            assert!(took >= limit, "{took:?}");
+            assert!(took < limit + Duration::from_millis(800), "{took:?}");
+        }
+        assert!(!launcher.pid_file().exists(), "the helper was stopped");
+    }
+
+    /// The key of a start stands in no line of the app's log, nor in the
+    /// helper's file, nor in a launch's `Debug`.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn no_log_holds_the_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper(dir.path());
+        let (_, lines) = logged_during(start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(800),
+        ))
+        .await;
+        let key = std::fs::read_to_string(dir.path().join("key")).expect("a key was handed over");
+        assert!(!key.is_empty());
+        assert!(!lines.is_empty());
+        assert!(!lines.iter().any(|line| line.contains(&key)), "{lines:?}");
+        let file = std::fs::read_to_string(launcher.log_file()).unwrap_or_default();
+        assert!(!file.contains(&key));
+        // A stand-in's start that loads: its lines and its launch's text.
+        let fake = FakeLauncher::new(Behaviour::LoadsAfter(1));
+        let (started, lines) = logged_during(start(
+            &fake,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        let started = started.expect("it loads");
+        let key = &started.endpoint.api_key;
+        assert!(
+            !lines.iter().any(|line| line.contains(key.as_str())),
+            "{lines:?}"
+        );
+        assert!(!format!("{:?}", fake.specs()[0]).contains(key.as_str()));
     }
 
     /// A launch the system refuses, as a virus scanner refuses one.
