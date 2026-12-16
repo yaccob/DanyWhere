@@ -975,8 +975,8 @@ pub mod text;
 pub use disabled::{AfterUse, MarkedDisabled, AFTER_USE};
 pub use roles::Moved;
 pub use text::{
-    dictation_parts, dictation_text, join_as, join_parts, spoken_text, Outcome, PartKind,
-    SpokenPart, TextPart, TextPieces, BETWEEN_PARTS,
+    as_last_text, dictation_parts, dictation_text, join_as, join_parts, spoken_text, Outcome,
+    PartKind, SpokenPart, TextPart, TextPieces, BETWEEN_PARTS,
 };
 
 #[cfg(test)]

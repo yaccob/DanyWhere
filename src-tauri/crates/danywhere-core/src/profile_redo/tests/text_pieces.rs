@@ -20,6 +20,7 @@ fn paragraph_before() -> EntryTextPieces {
             ..Default::default()
         }],
         spoken_from_ms: 1000,
+        last_text: false,
     }
 }
 
@@ -290,6 +291,7 @@ fn piece_between() -> EntryTextPieces {
             ..Default::default()
         }],
         spoken_from_ms: 1_000,
+        last_text: false,
     }
 }
 
@@ -377,4 +379,34 @@ fn transcribed_again_and_post_processed_the_step_counts_the_pieces_its_request_c
         })
         .collect();
     assert_eq!(counted, [1]);
+}
+
+/// An entry whose pieces went as the text worked on last, with an
+/// instruction alone, sends them so again when it is redone; an entry
+/// from before, which doesn't say so, as the text it was.
+#[test]
+fn pieces_that_went_as_the_text_worked_on_last_go_so_again() {
+    use crate::context_collection::{PartKind, TextPart};
+    let settings = choosing_mail(formal);
+    let e = entry(vec![
+        transcription(""),
+        test_version("Liebe Frau Berger.", VersionAuthor::Ai),
+    ]);
+    let mut ports = ports_for(&settings, &e);
+    ports.entry_text_pieces.last_text = true;
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(
+        ports.text_parts(),
+        [vec![TextPart {
+            kind: PartKind::LastText {
+                app: Some("Mail".to_string()),
+            },
+            text: PARAGRAPH.to_string(),
+        }]]
+    );
+    let ports = ports_for(&settings, &e);
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert!(ports.text_parts()[0]
+        .iter()
+        .all(|part| matches!(part.kind, PartKind::Piece { .. })));
 }

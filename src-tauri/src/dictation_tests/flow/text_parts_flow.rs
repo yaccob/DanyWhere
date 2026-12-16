@@ -84,6 +84,7 @@ fn form_of(settings: &AppSettings) -> String {
         replaced: &[],
         earlier: &[],
         parts: &parts,
+        last_text: &[],
         pieces: &[],
         instruction: None,
     };

@@ -51,15 +51,26 @@ fn his_two_tries_the_second_works_on_the_whole_piece_again() {
     assert_eq!(pasted(&ports.take_events()), [TRANSLATED]);
     assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
 
-    // The second, without collecting anything anew.
+    // The second, without collecting anything anew: the whole mail once
+    // more, now as the text worked on last, which the instruction uses
+    // only where it needs a text (`llm_request::names::LAST_TEXT`).
     let (ports, second) = try_once(&collection);
-    assert_eq!(second, first, "the same request: the whole mail, once more");
+    assert!(first.contains("name=\"text\" role=\"text\""), "{first}");
+    assert!(!first.contains("last_text"), "{first}");
+    assert!(
+        second.contains("name=\"last_text\" role=\"reference\""),
+        "{second}"
+    );
+    assert!(!second.contains("name=\"text\""), "{second}");
+    assert!(second.contains(MAIL), "{second}");
     assert_eq!(pasted(&ports.take_events()), [TRANSLATED]);
     assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
-    // History keeps the piece with the second entry too.
+    // History keeps the piece with the second entry too, as the text
+    // worked on last, and counts no text piece used on its step.
     let entry = &ports.entries()[0];
     let kept = ports.history().entry_text_pieces(entry.id).unwrap();
     assert_eq!(kept.text_with(""), MAIL);
+    assert!(kept.last_text);
 
     // After a restart it is still there, still disabled.
     let (again, _) = danywhere_storage::context_file::open(dir.path());

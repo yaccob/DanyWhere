@@ -2242,6 +2242,7 @@ fn form_of(
         replaced: block.map_or(&[], |block| block.word_replacements.as_slice()),
         earlier: block.map_or(&[], |block| block.earlier.as_slice()),
         parts: &parts,
+        last_text: &[],
         pieces: &pieces,
         instruction: said,
     };

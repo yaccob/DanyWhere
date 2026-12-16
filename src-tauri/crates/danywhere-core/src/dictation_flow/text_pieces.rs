@@ -135,8 +135,11 @@ pub(super) fn pieces_outcome(
 
 /// DanyWhere: a spoken instruction alone, with nothing said before its key
 /// and no new text piece, works on the disabled text, all of it in its
-/// order, as it did the last time, where the rule says so (`AFTER_USE`):
-/// the snapshot takes it as its text pieces. They stay as they are
+/// order, where the rule says so (`AFTER_USE`): the snapshot takes it as
+/// its text pieces, as the text worked on last
+/// (`TextPieces::as_last_text`), which the request carries apart from a
+/// text to work on and the command uses only where it needs an existing
+/// text (`llm_request::names::LAST_TEXT`). They stay as they are
 /// whatever becomes of the dictation: it reserved none of them.
 /// `said_before`: whether something was said before the instruction's key
 /// (`HeardBefore::said`); `instruction_heard`: whether an instruction was
@@ -157,7 +160,9 @@ pub(super) fn with_disabled_for_instruction(
             "The spoken instruction alone works on the {} text pieces disabled",
             snapshot.disabled_text_pieces.pieces().len()
         );
-        snapshot.text_pieces = std::mem::take(&mut snapshot.disabled_text_pieces);
+        // As the text worked on last, which the instruction uses only
+        // where it needs an existing text (`llm_request::names::LAST_TEXT`).
+        snapshot.text_pieces = std::mem::take(&mut snapshot.disabled_text_pieces).as_last_text();
     }
 }
 
@@ -177,7 +182,9 @@ pub(super) fn settle(
         processed.final_text = spoken.to_string();
         return true;
     }
-    if processed.post_processed_text.is_some() {
+    // History's "text pieces used" only where they went as the text: the
+    // text worked on last may have had nothing to do with the result.
+    if processed.post_processed_text.is_some() && !taken.are_last_text() {
         processed.post_process_details.text_pieces =
             u32::try_from(taken.pieces().len()).unwrap_or(u32::MAX);
     }

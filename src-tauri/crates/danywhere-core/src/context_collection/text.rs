@@ -36,6 +36,9 @@ impl std::fmt::Debug for SpokenPart {
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct TextPieces {
     pieces: Vec<CollectedPiece>,
+    /// Whether they are the text worked on last, which a spoken
+    /// instruction alone takes along ([`PartKind::LastText`]).
+    last_text: bool,
 }
 
 /// Without the texts.
@@ -48,7 +51,24 @@ impl std::fmt::Debug for TextPieces {
 impl TextPieces {
     /// These pieces, in this order.
     pub fn of(pieces: Vec<CollectedPiece>) -> Self {
-        Self { pieces }
+        Self {
+            pieces,
+            last_text: false,
+        }
+    }
+
+    /// These pieces as the text worked on last, which a spoken instruction
+    /// alone takes along: their parts are [`PartKind::LastText`].
+    pub fn as_last_text(self) -> Self {
+        Self {
+            last_text: true,
+            ..self
+        }
+    }
+
+    /// Whether they go as the text worked on last ([`Self::as_last_text`]).
+    pub fn are_last_text(&self) -> bool {
+        self.last_text
     }
 
     /// Whether there are none.
@@ -78,8 +98,28 @@ impl TextPieces {
         if self.pieces.is_empty() {
             return Vec::new();
         }
-        dictation_parts(&self.pieces, spoken)
+        let parts = dictation_parts(&self.pieces, spoken);
+        if self.last_text {
+            as_last_text(parts)
+        } else {
+            parts
+        }
     }
+}
+
+/// `parts` with each text piece as one worked on last
+/// ([`PartKind::LastText`]).
+pub fn as_last_text(parts: Vec<TextPart>) -> Vec<TextPart> {
+    parts
+        .into_iter()
+        .map(|part| match part.kind {
+            PartKind::Piece { app } => TextPart {
+                kind: PartKind::LastText { app },
+                text: part.text,
+            },
+            _ => part,
+        })
+        .collect()
 }
 
 /// What was spoken in `parts`, as one transcript: each part's text without
@@ -134,6 +174,13 @@ pub enum PartKind {
     Spoken,
     /// A text piece, with the application it came from.
     Piece { app: Option<String> },
+    /// A text piece the person worked on last, disabled after its use,
+    /// which a spoken instruction alone takes along again
+    /// (`AFTER_USE`, `TextPieces::as_last_text`): it goes as the section
+    /// `last_text` (`llm_request::names::LAST_TEXT`), which the command
+    /// uses only where it needs an existing text. A job that carries one
+    /// requires a server that knows it (`server_protocol::LAST_TEXT`).
+    LastText { app: Option<String> },
 }
 
 /// One part of a dictation's text, its white space at both ends gone.
@@ -161,11 +208,31 @@ impl TextPart {
         crate::llm_request::Part {
             kind: match &self.kind {
                 PartKind::Spoken => crate::llm_request::PartKind::Spoken,
-                PartKind::Piece { app } => crate::llm_request::PartKind::Selected {
-                    app: app.as_deref(),
-                },
+                PartKind::Piece { app } | PartKind::LastText { app } => {
+                    crate::llm_request::PartKind::Selected {
+                        app: app.as_deref(),
+                    }
+                }
             },
             text: &self.text,
+        }
+    }
+
+    /// Whether it is a text piece worked on last ([`PartKind::LastText`]).
+    pub fn is_last_text(&self) -> bool {
+        matches!(self.kind, PartKind::LastText { .. })
+    }
+
+    /// This part as a text piece of the dictation's text: a piece worked on
+    /// last becomes an ordinary one, for whoever doesn't know the
+    /// difference (`server_protocol::LAST_TEXT`).
+    pub fn as_piece(self) -> Self {
+        match self.kind {
+            PartKind::LastText { app } => Self {
+                kind: PartKind::Piece { app },
+                text: self.text,
+            },
+            _ => self,
         }
     }
 }
@@ -307,10 +374,12 @@ fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
                 return None;
             }
             let (separator, inside) = match &part.kind {
-                PartKind::Piece { .. } if open && fits_in_a_sentence(part_text) => {
+                PartKind::Piece { .. } | PartKind::LastText { .. }
+                    if open && fits_in_a_sentence(part_text) =>
+                {
                     (IN_A_SENTENCE, true)
                 }
-                PartKind::Piece { .. } => (BETWEEN_PARTS, false),
+                PartKind::Piece { .. } | PartKind::LastText { .. } => (BETWEEN_PARTS, false),
                 PartKind::Spoken if open => (IN_A_SENTENCE, true),
                 PartKind::Spoken => (BETWEEN_PARTS, false),
             };
@@ -319,7 +388,7 @@ fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
             open = match &part.kind {
                 PartKind::Spoken => !ends_a_sentence(part_text),
                 // A piece in a sentence leaves it open; a passage ends it.
-                PartKind::Piece { .. } => inside,
+                PartKind::Piece { .. } | PartKind::LastText { .. } => inside,
             };
             Some(separator)
         })
@@ -338,15 +407,14 @@ impl ContextCollection {
     /// The text pieces a dictation that ended now would take, in their
     /// order: those not disabled.
     pub fn text_pieces(&self) -> TextPieces {
-        TextPieces {
-            pieces: self
-                .lock()
+        TextPieces::of(
+            self.lock()
                 .pieces
                 .iter()
                 .filter(|piece| piece.role == Role::Text && !piece.disabled)
                 .cloned()
                 .collect(),
-        }
+        )
     }
 }
 

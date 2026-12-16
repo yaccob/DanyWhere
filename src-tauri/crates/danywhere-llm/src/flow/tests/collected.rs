@@ -91,6 +91,7 @@ fn expected(
         replaced: &[],
         earlier,
         parts,
+        last_text: &[],
         pieces,
         instruction: said,
     };

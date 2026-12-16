@@ -484,6 +484,7 @@ mod tests {
                 replaced: &[],
                 earlier,
                 parts: &parts,
+                last_text: &[],
                 pieces: &[],
                 instruction: None,
             };
@@ -500,6 +501,7 @@ mod tests {
             replaced: &[],
             earlier: &earlier,
             parts: &parts,
+            last_text: &[],
             pieces: &[],
             instruction: Some("Mach das kürzer."),
         };
