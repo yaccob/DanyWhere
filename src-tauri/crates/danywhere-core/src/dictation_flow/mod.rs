@@ -58,6 +58,8 @@ pub mod missing_selection;
 pub mod nothing_back;
 pub mod ports;
 // DanyWhere: the text pieces a dictation took, until it is over.
+mod into_field;
+mod spoken_parts;
 mod text_pieces;
 use text_pieces::pieces_outcome;
 mod way;
@@ -355,6 +357,8 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
         // Read now: by the time transcribing ends, another take may
         // have replaced it.
         input_silent,
+        // DanyWhere: where its text pieces lie in it.
+        timeline,
         ..
     }) = ports.stop_recording(&binding_id)
     {
@@ -375,7 +379,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
 
         // DanyWhere: History's instruction field waits for this text.
         if ports.field_waiting() {
-            finish_into_field(&ports, samples, &snapshot, input_silent, stop_time);
+            into_field::finish_into_field(&ports, samples, &snapshot, input_silent, stop_time);
             return;
         }
 
@@ -406,10 +410,23 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
             let transcription_time = Instant::now();
             // DanyWhere: the end's model, also when the start's was
             // still loading at the end of the recording.
-            let transcription_result = ports.transcribe(
+            // DanyWhere: cut where text pieces were collected while it ran,
+            // each part by itself (`spoken_parts`); without such a piece,
+            // one run as before.
+            let planned = spoken_parts::plan(
+                &snapshot.text_pieces,
+                snapshot.recording_began_ms,
+                &samples,
+                &timeline,
+            );
+            let (transcription_result, spoken) = spoken_parts::transcribe(
+                &ports,
                 samples,
+                &planned,
+                snapshot.recording_began_ms,
                 &snapshot.settings,
-                snapshot.transcribed_with_end_values,
+                (snapshot.transcribed_with_end_values, true),
+                &|| ports.cancelled(),
             );
 
             // Await the saved and verified recording
@@ -437,6 +454,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                             recorded,
                             wav_saved,
                             transcription,
+                            spoken,
                             pieces,
                             instruction: None,
                             input_silent,
@@ -470,55 +488,6 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
         end_cancelled(&ports);
         if !ports.cancelled() {
             ports.complete(TranscriptionOutcome::Empty, 0, stop_time);
-        }
-    }
-}
-
-/// DanyWhere: ends a dictation History's instruction field waits for
-/// (`field_dictation`): its transcript goes there as heard, and nowhere
-/// else: no post-processing, no "Append" text, no paste, no History entry,
-/// and its recording isn't kept. Nothing heard, or a failed transcription,
-/// tells the field that nothing came. Nothing takes its selection.
-fn finish_into_field<P: DictationPorts>(
-    ports: &P,
-    samples: Vec<f32>,
-    snapshot: &DictationSnapshot,
-    input_silent: bool,
-    stop_time: Instant,
-) {
-    ports.discard_selection();
-    let sample_count = samples.len();
-    if samples.is_empty() {
-        ports.cancel_stream();
-        ports.deliver_to_field(None);
-        finish_without_text(ports, input_silent, 0, stop_time);
-        return;
-    }
-    let transcribed = ports.transcribe(
-        samples,
-        &snapshot.settings,
-        snapshot.transcribed_with_end_values,
-    );
-    ports.release_model();
-    if ports.cancelled() {
-        end_cancelled(ports);
-        return;
-    }
-    match transcribed {
-        Ok(transcription) if !transcription.text.trim().is_empty() => {
-            ports.deliver_to_field(Some(transcription.text.trim().to_string()));
-            ports.overlay(Overlay::Hide);
-            ports.complete(TranscriptionOutcome::Typed, sample_count, stop_time);
-        }
-        Ok(_) => {
-            ports.deliver_to_field(None);
-            finish_without_text(ports, input_silent, sample_count, stop_time);
-        }
-        Err(err) => {
-            warn!("The dictation into the instruction field failed: {err}");
-            ports.deliver_to_field(None);
-            ports.overlay(Overlay::Hide);
-            ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
         }
     }
 }
@@ -566,6 +535,9 @@ struct Transcribed {
     /// DanyWhere: if not, why; its entry is kept without it.
     wav_saved: Result<(), String>,
     transcription: Transcription,
+    /// DanyWhere: what was spoken in the parts its text pieces cut it
+    /// into, and where they lie (`spoken_parts`).
+    spoken: spoken_parts::Spoken,
     /// DanyWhere: the text pieces it reserved.
     pieces: Arc<PiecesHeld>,
     /// DanyWhere: the spoken instruction as heard, with its audio for
@@ -601,6 +573,7 @@ async fn finish_transcribed<P: DictationPorts>(
                 takes_vocabulary,
                 server,
             },
+        mut spoken,
         pieces,
         instruction,
         input_silent,
@@ -689,12 +662,18 @@ async fn finish_transcribed<P: DictationPorts>(
             &transcription,
             &names.candidates,
         );
+        // DanyWhere: what it confirmed, for each spoken part.
+        let confirmed = std::sync::Mutex::new(None);
         let checked = async {
             let checked = asked.await;
             *reached
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) =
                 crate::word_list_check::reached_by(&checked);
+            *confirmed
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                checked.as_ref().ok().cloned();
             checked
         };
         let settled =
@@ -722,7 +701,24 @@ async fn finish_transcribed<P: DictationPorts>(
         }
         ports.show_in_progress(&recorded.with_text(&text, stage_after_check));
         crate::word_list_check::add_replaced(&mut word_replacements, replaced);
-        text
+        // DanyWhere: the parts as checked: the same confirmed names in each.
+        let confirmed = confirmed
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        spoken.checked(&text, |part| match &confirmed {
+            Some(confirmed) => {
+                crate::word_list_check::apply(&snapshot.settings, part, Ok(confirmed.clone())).0
+            }
+            None => part.to_string(),
+        });
+        // DanyWhere: a recording cut for its pieces keeps its checked
+        // parts as its transcript, so that History knows where in it each
+        // piece stands (`EntryTextPiece::text_place`).
+        if spoken.parts.len() > 1 {
+            crate::context_collection::spoken_text(&spoken.parts)
+        } else {
+            text
+        }
     } else {
         transcription
     };
@@ -742,13 +738,15 @@ async fn finish_transcribed<P: DictationPorts>(
     }
 
     // DanyWhere: the dictation's text: its text pieces and what was spoken,
-    // in the order of the time of collecting (`context_collection::text`);
-    // without text pieces, what was spoken exactly. It goes where the
-    // transcript went before: into post-processing's request, through the
-    // hook and in. The word lists, their check and the text replacements
-    // above treated what was spoken alone, and History keeps that as the
-    // transcript, with the pieces beside it.
-    let dictation_text = snapshot.text_of(&transcription);
+    // in the parts the pieces collected while it ran cut it into
+    // (`spoken_parts`), in the order of the time of collecting
+    // (`context_collection::text`); without text pieces, what was spoken
+    // exactly. It goes where the transcript went before: into
+    // post-processing's request, through the hook and in. The word lists,
+    // their check and the text replacements above treated what was spoken
+    // alone, and History keeps that as the transcript, its parts joined
+    // with a space, with the pieces and their places beside it.
+    let dictation_text = snapshot.text_of(&spoken.parts);
 
     // DanyWhere: what the speaker said after the instruction key; heard as
     // nothing, the profile's prompts alone run.
@@ -883,6 +881,17 @@ async fn finish_transcribed<P: DictationPorts>(
     // 2026-12-05, finding 24).
     let mut saved_entry_id: Option<i64> = None;
     let mut history_notice: Option<Notice> = None;
+    // DanyWhere: its text pieces as History keeps them, each at its cut in
+    // the recording and its place in the transcript.
+    let kept_text_pieces = (!snapshot.text_pieces.is_empty()).then(|| {
+        crate::history_entry::EntryTextPieces::of(
+            &snapshot.text_pieces,
+            snapshot.recording_began_ms,
+            &spoken.places,
+            &spoken.parts,
+            &transcription,
+        )
+    });
     {
         // DanyWhere: with the spoken instruction's text and audio, if
         // any (`HistoryManager::save_entry_with_instruction`).
@@ -969,14 +978,8 @@ async fn finish_transcribed<P: DictationPorts>(
                     warn!("Failed to store the dictation's collected context: {err}");
                 }
                 // DanyWhere: and its text pieces, beside the transcript.
-                if !snapshot.text_pieces.is_empty() {
-                    if let Err(err) = ports.record_entry_text_pieces(
-                        entry.id,
-                        &crate::history_entry::EntryTextPieces::of(
-                            &snapshot.text_pieces,
-                            snapshot.recording_began_ms,
-                        ),
-                    ) {
+                if let Some(kept) = &kept_text_pieces {
+                    if let Err(err) = ports.record_entry_text_pieces(entry.id, kept) {
                         warn!("Failed to store the dictation's text pieces: {err}");
                     }
                 }
@@ -1823,16 +1826,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             {
                 ports.not_set_up_told();
             }
-            // DanyWhere: what was spoken went in without the text pieces,
-            // which stay collected; the failure's notice says so.
-            let notice = match post_process_failure.as_ref().filter(|_| pieces_kept) {
-                Some(failure) => Some(failure.notice_with_pieces_kept(
-                    NoticeCode::PostProcessFailed,
-                    NoticeSource::Dictation,
-                    false,
-                )),
-                None => notice,
-            };
+            let kept = post_process_failure.as_ref().filter(|_| pieces_kept);
+            let notice = kept.map(text_pieces::notice_of_kept).or(notice);
             (TranscriptionOutcome::Typed, notice)
         }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (

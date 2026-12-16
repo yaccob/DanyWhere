@@ -210,6 +210,10 @@ pub struct Script {
     /// was needed (the way from the sign-in to the first dictation,
     /// `first_dictation_tests`). `None`: the script answers.
     pub speech: Option<Arc<dyn Speech>>,
+    /// DanyWhere: hears what is in the samples a run gets, in place of
+    /// `transcription`: a recording cut for its text pieces is heard part
+    /// by part (`spoken_parts`). `None`: the script answers.
+    pub ear: Option<fn(&[f32]) -> String>,
     /// DanyWhere: the server the post-processing asks, as the app hands it
     /// over (`chosen_server::PostProcessServer::port`), in place of
     /// `server_session`.
@@ -272,6 +276,7 @@ impl Default for Script {
                 samples: samples(),
                 input_silent: false,
                 speech: true,
+                timeline: Default::default(),
             }),
             recording_check_fails: false,
             recording_fault: None,
@@ -321,6 +326,7 @@ impl Default for Script {
             post_process_fails: None,
             hold_paste: None,
             speech: None,
+            ear: None,
             server_port: None,
         }
     }
@@ -344,6 +350,12 @@ pub enum Event {
     /// The text section of a cut recording went to transcription.
     TranscribeTextSection {
         samples: usize,
+    },
+    /// DanyWhere: the parts of a recording cut for its text pieces went to
+    /// transcription, each by itself (`Transcribe::transcribe_parts`).
+    TranscribeParts {
+        samples: Vec<usize>,
+        load_end_model: bool,
     },
     /// A spoken instruction went to transcription.
     TranscribeInstruction {
@@ -911,6 +923,16 @@ impl Transcribe for FakePorts {
         if let Some(gate) = gate {
             gate.pass();
         }
+        if let Some(ear) = self.script().ear {
+            return Ok(Transcription {
+                text: ear(&samples),
+                language: None,
+                word_replacements: Vec::new(),
+                model_id: Some(MODEL.to_string()),
+                takes_vocabulary: true,
+                server: None,
+            });
+        }
         // Not under the script's lock: it takes its time.
         let speech = self.script().speech.clone();
         if let Some(speech) = speech {
@@ -940,6 +962,36 @@ impl Transcribe for FakePorts {
                 script.server.clone(),
             )),
         }
+    }
+
+    fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Vec<Transcription>> {
+        self.note_settings(settings);
+        self.record(Event::TranscribeParts {
+            samples: parts.iter().map(Vec::len).collect(),
+            load_end_model,
+        });
+        self.cancel_if(CancelAt::Transcribing);
+        let script = self.script();
+        let ear = script.ear.expect("a test that cuts hears with an ear");
+        if let Err(error) = &script.transcription {
+            return Err(anyhow::anyhow!(error.clone()));
+        }
+        Ok(parts
+            .iter()
+            .map(|part| Transcription {
+                text: ear(part),
+                language: None,
+                word_replacements: Vec::new(),
+                model_id: Some(MODEL.to_string()),
+                takes_vocabulary: true,
+                server: None,
+            })
+            .collect())
     }
 
     fn split_recording(&self, _binding_id: &str) -> Option<Recording> {

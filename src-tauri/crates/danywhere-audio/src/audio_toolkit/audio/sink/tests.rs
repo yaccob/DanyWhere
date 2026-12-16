@@ -12,7 +12,15 @@ struct ScriptedVad {
     hangover: Arc<Mutex<Option<usize>>>,
     resets: Arc<Mutex<usize>>,
     last_voiced: bool,
+    /// What the frame a voice sets in with hands back before it: the
+    /// detector's prefill.
+    prefill: Vec<f32>,
 }
+
+/// DanyWhere: a frame starting with this is the one a voice sets in with,
+/// handed back with [`PREFILL`] samples of near silence before it.
+const ONSET: f32 = 7.0;
+const PREFILL: usize = 3_000;
 
 /// DanyWhere: a frame starting with this is kept as the hangover after
 /// speech, without a voice of its own.
@@ -21,6 +29,11 @@ const HANGOVER: f32 = 9.0;
 impl VoiceActivityDetector for ScriptedVad {
     fn push_frame<'a>(&'a mut self, frame: &'a [f32]) -> anyhow::Result<VadFrame<'a>> {
         self.last_voiced = frame[0] != 0.0 && frame[0] != HANGOVER;
+        if frame[0] == ONSET {
+            self.prefill = vec![0.000_1; PREFILL];
+            self.prefill.extend_from_slice(frame);
+            return Ok(VadFrame::Speech(&self.prefill));
+        }
         Ok(if frame[0] != 0.0 {
             VadFrame::Speech(frame)
         } else {
@@ -259,6 +272,7 @@ fn a_split_before_any_audio_is_empty_and_not_silent() {
             samples: Vec::new(),
             input_silent: false,
             heard_speech: false,
+            timeline: Default::default(),
         }
     );
     h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
@@ -338,4 +352,116 @@ fn a_recording_never_cut_finishes_as_before() {
     let both = [[1.0; FRAME], [2.0; FRAME]].concat();
     assert_eq!(*h.fed.lock().unwrap(), both);
     assert_eq!(h.sink.finish().samples, both);
+}
+
+// DanyWhere: where a text piece's press lies in the samples kept, which
+// leave out what the detector didn't keep (`piece_cuts`).
+
+#[test]
+fn the_timeline_says_how_many_samples_were_kept_by_each_moment_pauses_left_out() {
+    let mut h = harness(VadPolicy::Offline);
+    let before = super::now_ms();
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    // Three frames the detector leaves out: the place doesn't move on.
+    for _ in 0..3 {
+        h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    }
+    // The clock counts milliseconds: the press lies between two of them.
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    let in_the_pause = super::now_ms();
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[3.0; FRAME], FRAME));
+    let captured = h.sink.finish();
+    assert_eq!(captured.samples.len(), 3 * FRAME);
+    assert_eq!(captured.timeline.place_at(before - 1), 0);
+    // A press in the pause: right after the first frame, whatever the time.
+    assert_eq!(captured.timeline.place_at(in_the_pause), FRAME);
+    assert!(captured.timeline.place_at(super::now_ms()) >= 2 * FRAME);
+}
+
+#[test]
+fn after_a_cut_the_second_section_has_a_timeline_of_its_own() {
+    let mut h = harness(VadPolicy::Disabled);
+    let sections = h.sink.sections();
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    let first = sections.split().expect("the recording is cut");
+    // A press after its last frame stands behind all of it.
+    assert_eq!(first.timeline.place_at(super::now_ms()), 2 * FRAME);
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    let second = h.sink.finish();
+    assert_eq!(second.timeline.place_at(super::now_ms()), FRAME);
+}
+
+#[test]
+fn a_press_after_the_last_frame_stands_behind_all_the_recording_kept() {
+    let mut h = harness(VadPolicy::Offline);
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    let captured = h.sink.finish();
+    assert_eq!(captured.timeline.place_at(super::now_ms()), 2 * FRAME);
+}
+
+#[test]
+fn the_timeline_says_which_samples_a_voice_was_heard_in_not_the_hangover() {
+    let mut h = harness(VadPolicy::Offline);
+    // Voice, the hangover after it, a frame left out, voice again.
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[HANGOVER; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    let captured = h.sink.finish();
+    assert_eq!(captured.samples.len(), 3 * FRAME);
+    let heard: Vec<bool> = (0..3)
+        .map(|frame| {
+            captured
+                .timeline
+                .voice_in(&captured.samples, frame * FRAME..(frame + 1) * FRAME)
+        })
+        .collect();
+    assert_eq!(heard, [true, false, true]);
+    // Without a detector any sound is a voice, digital silence none.
+    let mut h = harness(VadPolicy::Disabled);
+    h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.5; FRAME], FRAME));
+    let captured = h.sink.finish();
+    let heard: Vec<bool> = (0..2)
+        .map(|frame| {
+            captured
+                .timeline
+                .voice_in(&captured.samples, frame * FRAME..(frame + 1) * FRAME)
+        })
+        .collect();
+    assert_eq!(heard, [false, true]);
+}
+
+#[test]
+fn where_a_voice_sets_in_only_the_frames_that_set_it_off_count_as_voice_not_the_prefill() {
+    let mut h = harness(VadPolicy::Offline);
+    let mut frame = [1.0; FRAME];
+    frame[0] = ONSET;
+    h.sink.process_chunk(chunk(&frame, FRAME));
+    let captured = h.sink.finish();
+    let len = captured.samples.len();
+    assert_eq!(len, PREFILL + FRAME);
+    let onset = crate::audio_toolkit::vad::frames_for_duration_ms(
+        crate::audio_toolkit::vad::VAD_ONSET_MS,
+        FRAME,
+    ) * FRAME;
+    let voice = |range| captured.timeline.voice_in(&captured.samples, range);
+    assert!(!voice(0..len - onset), "the prefill before the onset");
+    assert!(voice(len - onset..len));
+}
+
+#[test]
+fn without_a_detector_only_a_sound_as_loud_as_a_voice_counts_as_one() {
+    let mut h = harness(VadPolicy::Disabled);
+    h.sink.process_chunk(chunk(&[0.001; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.5; FRAME], FRAME));
+    let captured = h.sink.finish();
+    let voice = |range| captured.timeline.voice_in(&captured.samples, range);
+    assert!(!voice(0..FRAME), "room noise");
+    assert!(voice(FRAME..2 * FRAME));
 }

@@ -528,9 +528,8 @@ fn a_dictation_into_the_field_that_hears_nothing_tells_it_so() {
     let silent = FakePorts::new(Script {
         field_waiting: true,
         recording: Some(Recording {
-            samples: Vec::new(),
             input_silent: true,
-            speech: false,
+            ..Recording::default()
         }),
         ..Script::default()
     });
@@ -1523,9 +1522,7 @@ fn an_empty_recording_types_nothing_and_keeps_nothing() {
     for recording in [
         None,
         Some(Recording {
-            samples: Vec::new(),
-            input_silent: false,
-            speech: false,
+            ..Recording::default()
         }),
     ] {
         let ports = FakePorts::new(Script {
@@ -1555,6 +1552,7 @@ fn a_silent_microphone_says_so_instead_of_typing_nothing() {
             samples: vec![0.0; SAMPLES],
             input_silent: true,
             speech: false,
+            timeline: Default::default(),
         }),
         transcription: Ok(String::new()),
         ..Script::default()
@@ -1572,9 +1570,8 @@ fn a_silent_microphone_says_so_instead_of_typing_nothing() {
     // A muted microphone that took nothing at all.
     let ports = FakePorts::new(Script {
         recording: Some(Recording {
-            samples: Vec::new(),
             input_silent: true,
-            speech: false,
+            ..Recording::default()
         }),
         ..Script::default()
     });
@@ -3439,6 +3436,7 @@ fn every_end_of_a_dictation_restores_the_input_source_once_after_its_last_insert
             samples: vec![0.0; SAMPLES],
             input_silent: true,
             speech: false,
+            timeline: Default::default(),
         }),
         transcription: Ok(String::new()),
         ..Script::default()
@@ -3474,9 +3472,7 @@ fn every_end_of_a_dictation_restores_the_input_source_once_after_its_last_insert
             "an empty recording".to_string(),
             Script {
                 recording: Some(Recording {
-                    samples: Vec::new(),
-                    input_silent: false,
-                    speech: false,
+                    ..Recording::default()
                 }),
                 ..Script::default()
             },

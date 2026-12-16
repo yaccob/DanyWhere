@@ -41,14 +41,18 @@ fn pieces() -> EntryTextPieces {
                 app: Some("Mail \"Posteingang\"".to_string()),
                 taken_at_ms: 1_797_000_000_000,
                 piece_id: Some("piece_1797000000000".to_string()),
-                recording_offset_ms: None,
+                recording_place: None,
+                text_place: None,
+                text_checksum: None,
             },
             EntryTextPiece {
                 text: "Grüße aus Łódź 🌊".to_string(),
                 app: None,
                 taken_at_ms: 1_797_000_030_000,
                 piece_id: Some("piece_1797000030000".to_string()),
-                recording_offset_ms: Some(20_000),
+                recording_place: Some(20_000),
+                text_place: Some(19),
+                text_checksum: Some(-4_051_271_356_512_337_163),
             },
         ],
         spoken_from_ms: 1_797_000_010_000,
@@ -70,10 +74,11 @@ fn an_entrys_text_pieces_come_back_as_they_went_in_and_the_transcript_stays() {
     let conn = history.get_connection().unwrap();
     let entry = HistoryManager::entry_with_conn(&conn, id).expect("the entry");
     assert_eq!(entry.transcription_text, "und zwei Sätze dazu");
-    // The text as the dictation put it in.
+    // The text as the dictation put it in: the short piece after an open
+    // sentence stays in it (`context_collection::join_parts`).
     assert_eq!(
         pieces().text_with("und zwei Sätze dazu"),
-        "Liebe Frau Berger,\r\n  danke für Ihre Mail.\n\nund zwei Sätze dazu\n\nGrüße aus Łódź 🌊"
+        "Liebe Frau Berger,\r\n  danke für Ihre Mail.\n\nund zwei Sätze dazu Grüße aus Łódź 🌊"
     );
 }
 
@@ -157,7 +162,8 @@ fn a_table_made_before_its_ids_and_places_gets_them_and_keeps_its_rows() {
     assert_eq!(kept.pieces.len(), 1);
     assert_eq!(kept.pieces[0].text, "Absatz");
     assert_eq!(kept.pieces[0].piece_id, None);
-    assert_eq!(kept.pieces[0].recording_offset_ms, None);
+    assert_eq!(kept.pieces[0].recording_place, None);
+    assert_eq!(kept.pieces[0].text_place, None);
     // And keeps what new rows carry.
     history.record_entry_text_pieces(id, &pieces()).unwrap();
     assert_eq!(history.entry_text_pieces(id).unwrap(), pieces());

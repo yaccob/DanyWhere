@@ -5,7 +5,7 @@
 //! was spoken goes in alone. Without text pieces nothing changes.
 
 use super::*;
-use crate::history_entry::{EntryTextPiece, EntryTextPieces};
+use crate::history_entry::{transcript_checksum, EntryTextPiece, EntryTextPieces};
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 
 const PARAGRAPH: &str = "Der Vertrag läuft bis März.";
@@ -204,4 +204,97 @@ fn transcribed_again_and_post_processed_the_step_counts_the_pieces_its_request_c
         })
         .collect();
     assert_eq!(counted, [1]);
+}
+
+/// The words of [`two_phrases`]: each value a stretch of it has names one.
+fn ear(samples: &[f32]) -> String {
+    let mut words: Vec<&str> = Vec::new();
+    for sample in samples {
+        let word = match (sample * 10.0).round() as i32 {
+            1 => "Ich schicke dir",
+            2 => "morgen zurück.",
+            _ => continue,
+        };
+        if words.last() != Some(&word) {
+            words.push(word);
+        }
+    }
+    words.join(" ")
+}
+
+/// "Ich schicke dir" for two seconds, "morgen zurück." for half a second.
+fn two_phrases() -> Vec<f32> {
+    let mut samples = vec![0.1; 32_000];
+    samples.extend([0.2; 8_000]);
+    samples
+}
+
+/// "den Vertrag" added at the cut between the two phrases.
+fn piece_between() -> EntryTextPieces {
+    EntryTextPieces {
+        pieces: vec![EntryTextPiece {
+            text: "den Vertrag".to_string(),
+            app: Some("Mail".to_string()),
+            taken_at_ms: 4_000,
+            recording_place: Some(32_000),
+            text_place: Some(15),
+            text_checksum: Some(transcript_checksum("Ich schicke dir morgen zurück.")),
+            ..Default::default()
+        }],
+        spoken_from_ms: 1_000,
+    }
+}
+
+#[test]
+fn post_processed_again_a_piece_collected_during_the_recording_stands_where_it_was_spoken() {
+    let settings = choosing_mail(formal);
+    let e = entry(vec![
+        transcription("Ich schicke dir morgen zurück."),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let mut ports = ports_for(&settings, &e);
+    ports.entry_text_pieces = piece_between();
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(
+        post_processed_texts(&ports),
+        ["Ich schicke dir den Vertrag morgen zurück."]
+    );
+}
+
+#[test]
+fn transcribed_again_the_recording_is_cut_where_its_dictation_cut_it() {
+    let settings = choosing_mail(|mail| {
+        mail.selected_model = "whisper".to_string();
+    });
+    let e = entry(vec![
+        transcription("Ich schicke dir morgen zurück."),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let mut ports = ports_for(&settings, &e);
+    ports.entry_text_pieces = piece_between();
+    ports.recording = two_phrases();
+    ports.ear = Some(ear);
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    let calls = ports.take();
+    let runs = calls
+        .iter()
+        .filter(|call| matches!(call, RedoCall::Transcribe(_)))
+        .count();
+    assert_eq!(runs, 2, "each part by itself: {calls:?}");
+    let sent: Vec<&String> = calls
+        .iter()
+        .filter_map(|call| match call {
+            RedoCall::PostProcess { transcription, .. } => Some(transcription),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        sent,
+        [&"Ich schicke dir den Vertrag morgen zurück.".to_string()]
+    );
+    // History knows where the piece stands in the new transcript.
+    let kept = ports.kept_text_pieces();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].pieces[0].text_place, Some(15));
+    assert_eq!(kept[0].pieces[0].recording_place, Some(32_000));
 }

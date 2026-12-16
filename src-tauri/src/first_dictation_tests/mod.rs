@@ -497,6 +497,7 @@ impl App {
                 samples,
                 input_silent: false,
                 speech: true,
+                timeline: Default::default(),
             }),
             speech: Some(Arc::new(AppSpeech {
                 manager: manager.clone(),

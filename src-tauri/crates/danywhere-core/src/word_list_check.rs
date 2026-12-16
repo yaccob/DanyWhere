@@ -328,16 +328,49 @@ pub fn settle_waiting(
     cancelled: &dyn Fn() -> bool,
     sent: &mut Option<crate::failed_request::FailedRequest>,
 ) -> Option<String> {
+    settle_waiting_in_parts(
+        port,
+        settings,
+        names,
+        text,
+        &mut [],
+        replacements,
+        cancelled,
+        sent,
+    )
+}
+
+/// DanyWhere: [`settle_waiting`] for a transcript heard in `parts`, a
+/// recording cut for its text pieces (`piece_cuts`): the names the check
+/// confirmed in the whole are replaced in each part as [`apply`] replaces
+/// them, as a dictation does, and the transcript is the checked parts
+/// (`context_collection::spoken_text`). With one part or none, as
+/// [`settle_waiting`].
+#[allow(clippy::too_many_arguments)]
+pub fn settle_waiting_in_parts(
+    port: &dyn CheckNames,
+    settings: &AppSettings,
+    names: &Names,
+    text: String,
+    parts: &mut [crate::context_collection::SpokenPart],
+    replacements: &mut Vec<WordReplacement>,
+    cancelled: &dyn Fn() -> bool,
+    sent: &mut Option<crate::failed_request::FailedRequest>,
+) -> Option<String> {
     let Some(asker) = &names.asks else {
         return Some(text);
     };
     let reached = std::sync::Mutex::new(CheckReach::from(Reached::Maybe));
+    let confirmed = std::sync::Mutex::new(None);
     let asked = port.check_names(settings, asker, &text, &names.candidates);
     let checked = async {
         let checked = asked.await;
         *reached
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = reached_by(&checked);
+        *confirmed
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = checked.as_ref().ok().cloned();
         checked
     };
     let settled = crate::runtime::block_on(settle(settings, &text, checked, cancelled));
@@ -350,7 +383,18 @@ pub fn settle_waiting(
     );
     let (checked, replaced) = settled?;
     add_replaced(replacements, replaced);
-    Some(checked)
+    if parts.len() < 2 {
+        return Some(checked);
+    }
+    if let Some(confirmed) = confirmed
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    {
+        for part in parts.iter_mut() {
+            part.text = apply(settings, &part.text, Ok(confirmed.clone())).0;
+        }
+    }
+    Some(crate::context_collection::spoken_text(parts))
 }
 
 /// `text` on one line: a line break becomes a space, so a candidate can't

@@ -938,3 +938,104 @@ fn an_older_transcript_post_processed_again_gets_its_text_pieces_too() {
         "Der Vertrag läuft bis März.\n\nhallo neu"
     );
 }
+
+// ---- "Transcribe Again" cuts where its dictation cut for a text piece ------
+
+/// Two seconds of speech, 0.3 s of a pause the sink kept of a longer one,
+/// two seconds of speech: 68 800 samples.
+fn two_sentences() -> Vec<f32> {
+    let mut seed: u32 = 11;
+    let mut samples = Vec::new();
+    for (ms, loud) in [(2_000, true), (300, false), (2_000, true)] {
+        for _ in 0..ms * 16 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let unit = f32::from((seed >> 16) as u16) / f32::from(u16::MAX) - 0.5;
+            samples.push(unit * if loud { 0.6 } else { 0.004 });
+        }
+    }
+    samples
+}
+
+#[test]
+fn transcribing_again_cuts_at_the_place_of_the_piece_after_a_long_pause_too() {
+    let dir = tempfile::tempdir().unwrap();
+    danywhere_storage::recording::save_opus_file(dir.path().join("handy-1.opus"), &two_sentences())
+        .unwrap();
+    let entry = test_entry(vec![HistoryVersion::transcription("old words")]);
+    // Pressed ten seconds after the recording began, after a long silence
+    // the recording left out: its dictation cut 2.1 s into what was kept,
+    // in the pause, and History keeps that cut.
+    let pieces = danywhere_core::history_entry::EntryTextPieces {
+        pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+            text: "den Vertrag".to_string(),
+            taken_at_ms: 1_000 + 10_000,
+            recording_place: Some(2_100 * 16),
+            ..Default::default()
+        }],
+        spoken_from_ms: 1_000,
+    };
+    let mut calls = Vec::new();
+    let again = hear_again_in_parts(
+        &entry,
+        dir.path(),
+        &pieces,
+        &mut |samples, part| {
+            calls.push((part, samples.len()));
+            Ok(Some(heard(samples.len(), part)))
+        },
+        &|| false,
+    )
+    .expect("hear again")
+    .expect("not cancelled");
+    // Two runs, cut at the very sample History keeps, every sample once.
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    let first = calls[0].1;
+    assert_eq!(first, 2_100 * 16, "{calls:?}");
+    let total: usize = calls.iter().map(|(_, len)| len).sum();
+    assert_eq!(total, 2_000 * 16 + 300 * 16 + 2_000 * 16);
+    assert_eq!(again.parts.len(), 2);
+    // The fake's words end no sentence: the short piece stays in it.
+    let text = pieces.text_with_parts(&again.parts);
+    assert_eq!(
+        text,
+        format!("Text of {first} den Vertrag Text of {}", total - first)
+    );
+    // History's transcript: what was spoken, the parts in one.
+    assert_eq!(
+        again.text.text,
+        format!("Text of {first} Text of {}", total - first)
+    );
+}
+
+#[test]
+fn transcribing_again_without_a_piece_inside_hears_the_recording_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let entry = entry_with_audio(dir.path(), None);
+    let pieces = danywhere_core::history_entry::EntryTextPieces {
+        pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+            text: "vorher".to_string(),
+            taken_at_ms: 500,
+            ..Default::default()
+        }],
+        spoken_from_ms: 1_000,
+    };
+    let mut calls = Vec::new();
+    let again = hear_again_in_parts(
+        &entry,
+        dir.path(),
+        &pieces,
+        &mut |samples, part| {
+            calls.push((part, samples.len()));
+            Ok(Some(heard(samples.len(), part)))
+        },
+        &|| false,
+    )
+    .expect("hear again")
+    .expect("not cancelled");
+    assert_eq!(calls, vec![(Part::Text, 16_000)]);
+    assert_eq!(again.parts.len(), 1);
+    assert_eq!(
+        pieces.text_with_parts(&again.parts),
+        "vorher\n\nText of 16000"
+    );
+}

@@ -81,6 +81,14 @@ pub struct FakeRedo {
     /// DanyWhere: the text pieces every entry's dictation put in with what
     /// was spoken ([`RedoPorts::entry_text_pieces`]).
     pub entry_text_pieces: crate::history_entry::EntryTextPieces,
+    /// DanyWhere: the entry's recording (16 samples of silence as it
+    /// comes), and what transcribing again hears in a run of it in place of
+    /// [`Self::heard`].
+    pub recording: Vec<f32>,
+    pub ear: Option<fn(&[f32]) -> String>,
+    /// DanyWhere: the text pieces stored again with an entry's new
+    /// transcript, in order.
+    kept_text_pieces: Mutex<Vec<crate::history_entry::EntryTextPieces>>,
     /// DanyWhere: whether the model that transcribes again takes the word
     /// lists as vocabulary.
     pub heard_takes_vocabulary: bool,
@@ -123,6 +131,15 @@ pub struct FakeRedo {
 }
 
 impl FakeRedo {
+    /// The text pieces stored again with an entry's new transcript, in
+    /// order (`RedoPorts::record_entry_text_pieces`).
+    pub fn kept_text_pieces(&self) -> Vec<crate::history_entry::EntryTextPieces> {
+        self.kept_text_pieces
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     /// The session each post-processing was to tell the way back to
     /// (`RedoPorts::post_process`), in order.
     pub fn way_backs(&self) -> Vec<Option<u64>> {
@@ -150,6 +167,9 @@ impl FakeRedo {
             context_outcome: None,
             entry_pieces: Vec::new(),
             entry_text_pieces: Default::default(),
+            recording: vec![0.0; 16],
+            ear: None,
+            kept_text_pieces: Mutex::new(Vec::new()),
             heard_takes_vocabulary: false,
             provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
             server: crate::post_process_place::testing::FakeServer::default(),
@@ -436,13 +456,25 @@ impl RedoPorts for FakeRedo {
         self.entry_text_pieces.clone()
     }
 
+    fn record_entry_text_pieces(
+        &self,
+        _entry_id: i64,
+        pieces: &crate::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.kept_text_pieces
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(pieces.clone());
+        Ok(())
+    }
+
     fn recording_samples(&self, _entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
-        Ok(vec![0.0; 16])
+        Ok(self.recording.clone())
     }
 
     fn transcribe(
         &self,
-        _samples: Vec<f32>,
+        samples: Vec<f32>,
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
         self.push(RedoCall::Transcribe(settings.selected_model.clone()));
@@ -457,7 +489,9 @@ impl RedoPorts for FakeRedo {
             ));
         }
         Ok(Transcription {
-            text: self.heard.clone(),
+            text: self
+                .ear
+                .map_or_else(|| self.heard.clone(), |ear| ear(&samples)),
             language: self.heard_language.clone().map(|language| {
                 crate::language_decision::LanguageDecision {
                     language: Some(language),

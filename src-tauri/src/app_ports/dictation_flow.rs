@@ -113,6 +113,7 @@ impl Transcribe for AppPorts {
             samples,
             input_silent: self.rm.last_input_silent(),
             speech: self.rm.last_heard_speech(),
+            timeline: self.rm.last_timeline(),
         })
     }
 
@@ -145,6 +146,7 @@ impl Transcribe for AppPorts {
             samples: first.samples,
             input_silent: first.input_silent,
             speech: first.speech,
+            timeline: first.timeline,
         })
     }
 
@@ -169,6 +171,20 @@ impl Transcribe for AppPorts {
                 .load_wanted_model_after_current(&settings.selected_model, true);
         }
         self.tm.transcribe_batch(samples, settings)
+    }
+
+    fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Vec<Transcription>> {
+        let _runs = self.tm.runs_of_dictation(self.session);
+        if load_end_model {
+            self.tm
+                .load_wanted_model_after_current(&settings.selected_model, true);
+        }
+        self.tm.transcribe_parts(parts, settings)
     }
 
     fn release_model(&self) {

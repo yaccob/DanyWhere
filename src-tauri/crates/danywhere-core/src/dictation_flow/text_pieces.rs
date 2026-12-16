@@ -6,6 +6,19 @@ use std::sync::Arc;
 
 use super::ports::Deliver;
 use crate::dictation_record::DeliveryWay;
+use crate::notices::{Notice, NoticeCode, NoticeSource};
+use crate::post_process_failure::PostProcessFailure;
+
+/// DanyWhere: the notice after a post-processing that failed (`failure`)
+/// once what was spoken went in without the text pieces, which stay
+/// collected; it says so.
+pub(super) fn notice_of_kept(failure: &PostProcessFailure) -> Notice {
+    failure.notice_with_pieces_kept(
+        NoticeCode::PostProcessFailed,
+        NoticeSource::Dictation,
+        false,
+    )
+}
 
 /// DanyWhere: the text pieces a dictation reserved when its recording
 /// ended (`ContextCollection::take_at_end`), until it is over: shared by
