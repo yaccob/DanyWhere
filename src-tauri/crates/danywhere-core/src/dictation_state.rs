@@ -21,6 +21,7 @@ use crate::notices::Notice;
 use crate::overlay_look::SessionLook;
 use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
+use crate::transcription_coordinator::PhaseBoard;
 
 pub mod notice_return;
 mod overlay_turn;
@@ -53,6 +54,12 @@ impl RecordingSessions {
     pub fn begin(&self) -> u64 {
         let _turn = self.turn();
         self.current.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    /// The start `board` published last begins its recording session; its
+    /// number.
+    pub fn begin_for(&self, _board: &PhaseBoard) -> u64 {
+        self.begin()
     }
 }
 

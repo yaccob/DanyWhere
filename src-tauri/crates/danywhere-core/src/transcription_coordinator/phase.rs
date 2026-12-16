@@ -134,6 +134,13 @@ impl PhaseBoard {
     pub(super) fn set(&self, phase: DictationPhase) {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = phase;
     }
+
+    /// Publishes `phase` as the coordinator would, for tests that play a
+    /// dictation without one.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn publish(&self, phase: DictationPhase) {
+        self.set(phase);
+    }
 }
 
 #[cfg(test)]

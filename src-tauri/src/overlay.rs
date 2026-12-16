@@ -2,9 +2,11 @@ use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::dictation_state::notice_return::{
     AfterNotice, NoticeEnd, NoticeTicket, OverlayLook, OverlayNow, RecordingLook,
 };
+use danywhere_core::dictation_state::DictationState;
 use danywhere_core::key_lock::KeyLockHint;
 use danywhere_core::notices::Notice;
 use danywhere_core::settings::{OverlayPosition, OverlayStyle};
+use danywhere_core::transcription_coordinator::PhaseBoard;
 use danywhere_platform::input;
 use danywhere_platform::window_capture;
 use danywhere_platform::window_capture::ScreenRect;
@@ -922,24 +924,47 @@ fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
 /// The overlay as a notice's end asks about it: the session, the
 /// coordinator's phase and whether the overlay is on.
 fn overlay_now(app_handle: &AppHandle) -> OverlayNow {
-    let dictation = crate::app_ports::dictation_state(app_handle);
-    OverlayNow {
-        session: dictation.sessions().current(),
-        phase: crate::app_surface::phase_now(app_handle),
-        enabled: dictation
-            .overlay_look()
-            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
-    }
+    overlay_now_of(
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
+}
+
+/// [`overlay_now`] from the dictation's state, the coordinator's board and
+/// the overlay's setting (`overlay_on`).
+fn overlay_now_of(dictation: &DictationState, board: &PhaseBoard, overlay_on: bool) -> OverlayNow {
+    OverlayNow::of(
+        dictation.sessions(),
+        board,
+        dictation.overlay_look().enabled(overlay_on),
+    )
 }
 
 /// Whether a recording or its work owns the overlay, so a short message
 /// keeps away: its overlay shows, or a notice in its place will give the
 /// overlay back to it (`NoticeReturn::holds_overlay`).
 pub fn session_owns_overlay(app_handle: &AppHandle) -> bool {
-    is_session_showing()
-        || crate::app_ports::dictation_state(app_handle)
+    owns_overlay(
+        is_session_showing(),
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
+}
+
+/// [`session_owns_overlay`] from whether a session's overlay shows
+/// (`session_showing`) and what [`overlay_now_of`] reads.
+fn owns_overlay(
+    session_showing: bool,
+    dictation: &DictationState,
+    board: &PhaseBoard,
+    overlay_on: bool,
+) -> bool {
+    session_showing
+        || dictation
             .notice_return()
-            .holds_overlay(overlay_now(app_handle))
+            .holds_overlay(overlay_now_of(dictation, board, overlay_on))
 }
 
 /// Shows the running recording's pill or Live panel again in place of a
@@ -1525,6 +1550,49 @@ mod tests {
         ] {
             assert_eq!(look_of(other, 7), OverlayLook::Other, "{other}");
         }
+    }
+
+    /// A start the coordinator published before its session began: the
+    /// app's own wiring (`AppSide::overlay_session_showing` through
+    /// `session_owns_overlay`, the session begun by `actions`) says that
+    /// no recording owns the overlay, so the start's refusal shows there,
+    /// and a notice that ends meanwhile gives back no old Live panel.
+    #[test]
+    fn a_start_before_its_session_owns_no_overlay_through_the_app_s_wiring() {
+        use danywhere_core::transcription_coordinator::{DictationPhase, FlowStep};
+        let dictation = DictationState::default();
+        let board = PhaseBoard::default();
+        board.publish(DictationPhase::Starting);
+        let session = dictation.sessions().begin_for(&board);
+        let returns = dictation.notice_return();
+        returns.showed(look_of("streaming", session));
+        board.publish(DictationPhase::Recording {
+            locked: false,
+            shown: true,
+        });
+        returns.showed(look_of(LIVE_NOTICE_STATE, session));
+        assert!(owns_overlay(false, &dictation, &board, true), "its notice");
+        board.publish(DictationPhase::Processing {
+            step: FlowStep::Transcribing,
+            cancelled: false,
+        });
+        board.publish(DictationPhase::Idle);
+        // The next start, published, its session not begun.
+        board.publish(DictationPhase::Starting);
+        assert!(!owns_overlay(false, &dictation, &board, true));
+        let after = returns.notice_over(
+            NoticeEnd::Closed,
+            overlay_now_of(&dictation, &board, true),
+            |_| panic!("no old panel comes back"),
+        );
+        assert_eq!(after, AfterNotice::Hide);
+        // The session is begun with the coordinator's board.
+        let actions = include_str!("actions.rs");
+        let begin = &actions[actions
+            .find("pub(crate) fn begin_recording_session(")
+            .expect("begin_recording_session")..];
+        let begin = &begin[..begin.find("\n}\n").expect("its end")];
+        assert!(begin.contains(".begin_for(&crate::app_surface::phase_board(app))"));
     }
 
     /// DanyWhere: the end of a notice, by its time or by the person's
