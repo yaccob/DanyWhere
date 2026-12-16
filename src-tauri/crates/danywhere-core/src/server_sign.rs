@@ -276,18 +276,16 @@ fn reaches_server(
 /// server's (`SharplightRuns::run`) and a DanyWhere server's (`ServerRuns`'
 /// `run`), before anything goes out.
 ///
-/// - **Not reached**: nothing goes out.
 /// - **A Sharplight server** gets nothing while its link found it away for
-///   any reason (busy, the key or the token refused, a person not let in),
-///   nor where the sign-in has ended: a run asks for its token first and
-///   gets none.
+///   any reason (not reached, busy, the key or the token refused, a person
+///   not let in), nor where the sign-in has ended: a run asks for its token
+///   first and gets none.
 /// - **A DanyWhere server** that refuses the key or the session opens none,
-///   and a run would wait for one in vain. A busy one is asked again, and a
-///   session may open in time.
+///   and a run would wait for one in vain. A busy one is asked again, and
+///   one not reached is dialled again while the run waits three seconds for
+///   a session (right after sleep or a change of the network the server
+///   often gets the dictation after all): a session may open in time.
 pub fn run_hands_audio(kind: ServerKind, down: Option<ServerDown>, sign_in_ended: bool) -> bool {
-    if down == Some(ServerDown::Unreachable) {
-        return false;
-    }
     match kind {
         ServerKind::Sharplight => !sign_in_ended && down.is_none(),
         ServerKind::Danywhere => {
@@ -896,7 +894,8 @@ mod tests {
 
     /// A DanyWhere server that refuses the key or the session opens none,
     /// and a run waits for one in vain: the audio stays here. A busy one is
-    /// asked again, and a session may open in time.
+    /// asked again, and one not reached is dialled again: a session may
+    /// open in time.
     #[test]
     fn server_sign_is_none_where_a_danywhere_server_opens_no_session_for_the_run() {
         let settings = crate::settings::get_default_settings();
@@ -906,6 +905,10 @@ mod tests {
             (ServerDown::Unauthorized, false),
             (ServerDown::Refused, false),
             (ServerDown::Busy, true),
+            // Away for a moment (right after sleep, a change of the
+            // network): the run waits three seconds and dials again, and
+            // the server often gets the dictation after all.
+            (ServerDown::Unreachable, true),
         ] {
             let link = FakeLink::default();
             link.down_for(why);
