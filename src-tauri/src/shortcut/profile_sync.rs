@@ -642,7 +642,12 @@ pub(crate) fn changed_in_order(
 /// `previous`, everything that applies now is registered, and where `id`
 /// couldn't be, `previous` goes back into the settings, the window is told
 /// (`SettingsChanged`) and the shortcuts follow it again.
-pub fn changed(app: &AppHandle, id: String, previous: Option<ShortcutBinding>) -> ChangeOutcome {
+pub fn changed(
+    app: &AppHandle,
+    id: String,
+    tried: String,
+    previous: Option<ShortcutBinding>,
+) -> ChangeOutcome {
     let (resumed, putting_back) = (app.clone(), app.clone());
     changed_in_order(
         &app_work(app),
@@ -656,10 +661,7 @@ pub fn changed(app: &AppHandle, id: String, previous: Option<ShortcutBinding>) -
         move |following, e| {
             log::error!("change_binding: {id} couldn't be registered, put back as it was: {e}");
             let put = crate::settings_store::update_settings(&putting_back, |settings| {
-                match previous {
-                    Some(old) => settings.bindings.insert(id.clone(), old),
-                    None => settings.bindings.remove(&id),
-                };
+                put_back_change(settings, &id, &tried, previous);
                 Ok(())
             });
             if let Err(e) = put {
@@ -672,6 +674,22 @@ pub fn changed(app: &AppHandle, id: String, previous: Option<ShortcutBinding>) -
             pass(&putting_back, following);
         },
     )
+}
+
+/// Puts `previous` back as the shortcut `id` in `settings`, after its
+/// change to `tried` couldn't be registered. Whether it did.
+fn put_back_change(
+    settings: &mut AppSettings,
+    id: &str,
+    tried: &str,
+    previous: Option<ShortcutBinding>,
+) -> bool {
+    let _ = tried;
+    match previous {
+        Some(old) => settings.bindings.insert(id.to_string(), old),
+        None => settings.bindings.remove(id),
+    };
+    true
 }
 
 /// After recording a shortcut: everything that should be registered is,
@@ -785,6 +803,47 @@ fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
 
 #[cfg(test)]
 mod tests {
+    /// DanyWhere: a change whose keys couldn't be registered goes back
+    /// only while the stored keys are still those tried: a newer choice
+    /// made meanwhile stays.
+    #[test]
+    fn putting_a_change_back_never_overwrites_a_newer_choice() {
+        let with = |keys: &str| {
+            let mut settings = danywhere_core::settings::get_default_settings();
+            let mut binding = settings.bindings["cancel"].clone();
+            binding.current_binding = keys.to_string();
+            settings.bindings.insert("cancel".to_string(), binding);
+            settings
+        };
+        let previous = with("escape").bindings["cancel"].clone();
+
+        let mut tried_still = with("f13");
+        assert!(super::put_back_change(
+            &mut tried_still,
+            "cancel",
+            "f13",
+            Some(previous.clone())
+        ));
+        assert_eq!(tried_still.bindings["cancel"], previous);
+
+        let mut newer = with("f14");
+        assert!(!super::put_back_change(
+            &mut newer,
+            "cancel",
+            "f13",
+            Some(previous.clone())
+        ));
+        assert_eq!(newer.bindings["cancel"].current_binding, "f14");
+
+        // One that had no binding before goes only while it is the tried.
+        let mut gone = with("f14");
+        assert!(!super::put_back_change(&mut gone, "cancel", "f13", None));
+        assert!(gone.bindings.contains_key("cancel"));
+        let mut tried = with("F13 ");
+        assert!(super::put_back_change(&mut tried, "cancel", "f13", None));
+        assert!(!tried.bindings.contains_key("cancel"));
+    }
+
     use super::*;
     use danywhere_core::end_keys::EndKey;
     use danywhere_core::profiles::ensure_profiles;

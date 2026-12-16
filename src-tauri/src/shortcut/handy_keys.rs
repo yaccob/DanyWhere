@@ -608,7 +608,7 @@ fn manager_answer(
 
 /// DanyWhere: how an error of [`manager_answer`] begins where handy-keys'
 /// thread didn't answer in time.
-const NO_ANSWER: &str = "handy-keys didn't answer: ";
+pub(crate) const NO_ANSWER: &str = "handy-keys didn't answer: ";
 
 /// DanyWhere: has handy-keys' thread register `hotkey_string` as
 /// `binding_id`, waiting at most `limit` for its answer. A registration
@@ -774,14 +774,20 @@ impl HandyKeysState {
     /// DanyWhere: tells the manager thread without waiting for it, so the
     /// coordinator's thread never waits on the keyboard's.
     fn tell(&self, command: ManagerCommand) {
-        match self.command_sender.lock() {
-            Ok(sender) => {
-                if sender.send(command).is_err() {
-                    warn!("handy-keys manager thread is gone");
-                }
+        tell_through(&self.command_sender, command);
+    }
+}
+
+/// DanyWhere: sends `command` to handy-keys' thread through `sender`
+/// without waiting for its answer ([`HandyKeysState::tell`]).
+fn tell_through(sender: &Mutex<Sender<ManagerCommand>>, command: ManagerCommand) {
+    match sender.lock() {
+        Ok(sender) => {
+            if sender.send(command).is_err() {
+                warn!("handy-keys manager thread is gone");
             }
-            Err(_) => warn!("Failed to lock command_sender"),
         }
+        Err(_) => warn!("Failed to lock command_sender"),
     }
 }
 
@@ -992,6 +998,33 @@ mod tests {
         drop(sender);
         thread.join().unwrap();
         assert!(registered.lock().unwrap().is_empty());
+    }
+
+    /// DanyWhere: telling handy-keys' thread something (tap-through paused
+    /// at a recording's start and end, the hold time) never waits for a
+    /// registration that waits for that thread's answer.
+    #[test]
+    fn telling_doesnt_wait_for_a_registration_waited_for() {
+        let (sender, _registered, thread) = late_manager(Duration::from_millis(600));
+        let sender = std::sync::Arc::new(sender);
+        let registering = {
+            let sender = sender.clone();
+            thread::spawn(move || {
+                register_through(&sender, "cancel", "escape", None, Duration::from_secs(5))
+            })
+        };
+        // The registration is sent and waits for its answer.
+        thread::sleep(Duration::from_millis(100));
+        let began = std::time::Instant::now();
+        tell_through(&sender, ManagerCommand::SetTapThroughPaused(true));
+        let took = began.elapsed();
+        assert!(
+            took < Duration::from_millis(200),
+            "telling waited {took:?} for the registration"
+        );
+        assert_eq!(registering.join().unwrap(), Ok(()));
+        drop(std::sync::Arc::into_inner(sender));
+        thread.join().unwrap();
     }
 
     /// Every quoted name in the parser of the core's copy of a handy-keys
