@@ -73,17 +73,13 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
-    /// Writing a script and starting it from several test threads at once
-    /// can fail with "text file busy"; the tests here take turns.
-    static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
     /// A data dir whose hook is the shell script `body`.
     fn with_hook(body: &str) -> tempfile::TempDir {
         let dir = tempfile::tempdir().expect("a temp dir");
         let hooks = dir.path().join("hooks");
         std::fs::create_dir(&hooks).expect("the hooks folder");
         let hook = hooks.join("transcription");
-        std::fs::write(&hook, format!("#!/bin/sh\n{body}\n")).expect("the hook");
+        danywhere_core::test_program::write(&hook, &format!("#!/bin/sh\n{body}\n"));
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755))
             .expect("an executable hook");
         dir
@@ -118,14 +114,12 @@ mod tests {
 
     #[tokio::test]
     async fn the_hooks_output_replaces_the_text_without_one_trailing_newline() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook("tr a-z A-Z; echo; echo");
         assert_eq!(apply(dir_of(&dir), "hello".to_string()).await, "HELLO\n");
     }
 
     #[tokio::test]
     async fn an_empty_text_never_reaches_the_hook() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook(r#"touch "$(dirname "$0")/ran"; echo replaced"#);
         assert_eq!(apply(dir_of(&dir), String::new()).await, "");
         assert!(!dir.path().join("hooks").join("ran").exists());
@@ -133,7 +127,6 @@ mod tests {
 
     #[tokio::test]
     async fn a_hook_that_fails_leaves_the_text() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook("echo replaced; echo why >&2; exit 3");
         assert_eq!(apply(dir_of(&dir), "hello".to_string()).await, "hello");
     }
@@ -143,7 +136,6 @@ mod tests {
     /// (`log_without_words`).
     #[tokio::test]
     async fn a_failing_hook_s_output_stays_out_of_the_log() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         danywhere_core::log_capture::start();
         let before = danywhere_core::log_capture::mine().len();
         let dir = with_hook("cat >&2; exit 3");
@@ -165,7 +157,6 @@ mod tests {
 
     #[tokio::test]
     async fn a_hook_that_cannot_start_leaves_the_text() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook("echo replaced");
         let hook = dir.path().join("hooks").join("transcription");
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o644))
@@ -175,7 +166,6 @@ mod tests {
 
     #[tokio::test]
     async fn a_hook_that_ignores_its_input_still_gives_its_output() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook("echo replaced");
         let long = "x".repeat(1024 * 1024);
         assert_eq!(apply(dir_of(&dir), long).await, "replaced");
@@ -183,7 +173,6 @@ mod tests {
 
     #[tokio::test]
     async fn a_text_larger_than_a_pipe_goes_through_whole() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook("cat");
         let long = "y".repeat(1024 * 1024);
         assert_eq!(apply(dir_of(&dir), long.clone()).await, long);
@@ -193,7 +182,6 @@ mod tests {
     /// waits, so the 30 s pass at once; the hook's `sleep` is real time.
     #[tokio::test(start_paused = true)]
     async fn a_hook_that_hangs_is_killed_after_30_seconds_and_leaves_the_text() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook(r#"sleep 1; touch "$(dirname "$0")/finished"; echo replaced"#);
         let started = tokio::time::Instant::now();
         assert_eq!(apply(dir_of(&dir), "hello".to_string()).await, "hello");
@@ -209,7 +197,6 @@ mod tests {
 
     #[tokio::test]
     async fn dropping_the_future_kills_the_hook() {
-        let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook(
             r#"touch "$(dirname "$0")/started"; sleep 1; touch "$(dirname "$0")/finished"; echo replaced"#,
         );
