@@ -604,13 +604,11 @@ impl Speech for AppSpeech {
 
     fn why_server_needed(&self, model: &str) -> ServerNeeded {
         let address = self.inner.settings().sharplight_address;
-        danywhere_core::server_dictation::without_files(
+        danywhere_core::server_dictation::why_not_written(
             self.manager.server_link(),
             self.inner.sign_ins.credential_for(&address),
             model,
         )
-        .and_then(Result::err)
-        .unwrap_or(ServerNeeded::Unknown)
     }
 }
 

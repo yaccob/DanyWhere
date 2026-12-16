@@ -85,7 +85,9 @@ pub async fn send_chat_completion_with_schema(
         .await;
     }
     // DanyWhere: the local model's own server, started when needed; its
-    // address and key replace the stored ones (`local_llm::resolve`).
+    // address and key replace the stored ones (`local_llm::resolve`). It
+    // isn't unloaded while the request runs, however long it takes.
+    let _runs = crate::local_llm::request_runs(provider);
     let (resolved, api_key) =
         crate::local_llm::resolve(provider, &api_key, model, crate::local_llm::Asker::Request)
             .await?;
@@ -347,6 +349,7 @@ pub async fn send_warmup_with_schema(
     }
     // DanyWhere: for the local model this starts its server; nobody waits
     // for a warm-up's answer (`local_llm::Asker`).
+    let _runs = crate::local_llm::request_runs(provider);
     let (resolved, api_key) =
         crate::local_llm::resolve(provider, api_key, model, crate::local_llm::Asker::WarmUp)
             .await?;

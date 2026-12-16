@@ -527,3 +527,70 @@ fn a_server_back_after_the_link_fell_silent_writes_the_next_dictation() {
         "only the dictation's start asks"
     );
 }
+
+/// A look found the server busy (503, 429) or refusing the key (401, 403)
+/// while the server holds the model, whose files are here, and a dictation
+/// starts before the link asks again: what the overlay's sign and the tray's
+/// line say is what the run does. They say "this computer", and no piece
+/// reaches the server.
+#[test]
+fn a_look_that_found_the_server_busy_or_refusing_sends_no_piece_and_says_so() {
+    use danywhere_core::dictation_place::{self, DictationPlace, SelectedModel};
+    use danywhere_core::server_dictation::ServerCredential;
+    use danywhere_core::sharplight_server::ServerKind;
+    for status in [503, 429, 401, 403] {
+        let (with, stub) = started_after_a_kept_offer(Server::Answers, false);
+        let stub = stub.unwrap();
+        with.test.manager.load_model(&id(ULTRA)).unwrap();
+        assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+        stub.answer(
+            "/v1/models",
+            vec![Answer::json(status, r#"{"error":{"code":"x"}}"#)],
+        );
+        with.client.look(true);
+        assert!(
+            wait_until(|| with.client.last_down().is_some()),
+            "{status}: the look found the server away"
+        );
+        let mut settings = with.test.settings.clone();
+        settings.server_kind = ServerKind::Sharplight;
+        settings.sharplight_address = stub.base();
+        let model = id(ULTRA);
+        let selected = SelectedModel {
+            id: &model,
+            name: "Parakeet Ultra",
+            files_here: true,
+        };
+        let sign = danywhere_core::server_sign::of(
+            &settings,
+            Some(&with.client),
+            &selected,
+            ServerCredential::AccessKey,
+            &with.test.manager.holder(),
+            None,
+        );
+        let place = dictation_place::of_kept(
+            &settings,
+            Some(&with.client),
+            &selected,
+            ServerCredential::AccessKey,
+            with.test.manager.kept_back(),
+        );
+
+        let dictated = with.dictate(rhythm().models_limit / 2, Duration::ZERO);
+
+        let pieces = stub.seen_at("/v1/audio/transcriptions").len();
+        assert_eq!(sign, None, "{status}: the overlay shows no cloud");
+        assert!(
+            matches!(place, Some(DictationPlace::LocalServerDown { .. })),
+            "{status}: the line says this computer, not {place:?}"
+        );
+        assert_eq!(pieces, 0, "{status}: no piece reached the server");
+        assert_eq!(
+            dictated.text.as_deref(),
+            Ok(RecordingRuns::TEXT),
+            "{status}: this computer writes the text"
+        );
+        assert!(dictated.lost <= ROOM, "{status}: lost {:?}", dictated.lost);
+    }
+}

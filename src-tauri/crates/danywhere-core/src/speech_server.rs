@@ -53,13 +53,19 @@ pub trait ServerLink: Send + Sync {
     /// Why no session is open as the link last found it, a failure that a
     /// dictation's start set aside included ([`down`](Self::down) leaves
     /// that out until the link asked again): for what shows where a
-    /// dictation goes, which doesn't change at each start. While a session
-    /// is open, why the server refused a dictation's last piece, where the
-    /// link keeps that (a Sharplight server's: busy, a page in between, a
-    /// token refused, for a while): what the person reads, though the next
-    /// dictation still goes to the server ([`down`](Self::down) is `None`).
+    /// dictation goes, which doesn't change at each start.
     fn last_down(&self) -> Option<ServerDown> {
         self.down()
+    }
+
+    /// While the server answers, why it refused a dictation's last piece,
+    /// where the link keeps that (a Sharplight server's: busy, a page in
+    /// between, a token refused, until the next dictation begins at most):
+    /// what the end of that dictation and its notice say. Never what shows
+    /// where the next dictation goes, which asks the server first all the
+    /// same.
+    fn refused_piece(&self) -> Option<ServerDown> {
+        None
     }
 
     /// Calls `told` each time the link finds the server unreachable from
@@ -68,7 +74,7 @@ pub trait ServerLink: Send + Sync {
     /// the person still speaks. Never for a failure a dictation's start set
     /// aside, nor for an ask a look made or one the link made by itself. A
     /// link without asks of its own, a DanyWhere server's, tells nothing.
-    fn when_unreachable(&self, told: Arc<dyn Fn() + Send + Sync>) {
+    fn when_away(&self, told: Arc<dyn Fn() + Send + Sync>) {
         let _ = told;
     }
 
@@ -182,11 +188,11 @@ impl ServerRecognition {
     /// Why the server didn't take a dictation just now, as the link knows
     /// it and in the words a dictation without the model's files reads
     /// (`server_dictation::why`), a refused piece's reason included
-    /// ([`ServerLink::last_down`]): `Unknown` where the link knows it
+    /// ([`ServerLink::refused_piece`]): `Unknown` where the link knows it
     /// answering and nothing more (it failed a run, or doesn't offer the
     /// model).
     pub fn reason(&self) -> ServerNeeded {
-        match self.link.last_down() {
+        match self.link.last_down().or_else(|| self.link.refused_piece()) {
             Some(down) => why(Blocked::Down(down), (self.credential)()),
             None => ServerNeeded::Unknown,
         }
@@ -519,7 +525,7 @@ pub mod testing {
         }
 
         /// The session stays open, and the server refused a dictation's
-        /// last piece for `why` ([`ServerLink::last_down`]); `None`: a piece
+        /// last piece for `why` ([`ServerLink::refused_piece`]); `None`: a piece
         /// went through since.
         pub fn piece_refused(&self, why: Option<ServerDown>) {
             self.0
@@ -558,12 +564,9 @@ pub mod testing {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).down
         }
 
-        fn last_down(&self) -> Option<ServerDown> {
+        fn refused_piece(&self) -> Option<ServerDown> {
             let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            match known.offer {
-                Some(_) => known.piece_refused,
-                None => known.down,
-            }
+            known.offer.as_ref().and(known.piece_refused)
         }
     }
 
