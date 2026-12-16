@@ -636,7 +636,9 @@
         "systemShortcuts": "Không được gán ở đây: thiếu Ctrl, Alt hoặc ⌘/Win, các phím tắt hệ thống mà DanyWhere dùng để nghe ở đây sẽ lấy mất phím này khỏi việc gõ. Hãy thêm một trong số chúng.",
         "remedyMac": "Hoặc cấp cho DanyWhere quyền “Trợ năng”.",
         "remedyLinux": "Hoặc chọn “Đọc bàn phím trực tiếp” trong “Triển khai bàn phím” ở Cài đặt ứng dụng › Trợ năng.",
-        "notYetHere": "Chưa được gán trên Windows và Linux: cho đến khi việc chuyển một lần nhấn nhanh tới ứng dụng được kiểm tra ở đó, một phím không có Ctrl, Alt hoặc Win/Super sẽ bị mất cho việc gõ. Hãy thêm một trong số chúng."
+        "notYetHere": "Chưa được gán trên Windows và Linux: cho đến khi việc chuyển một lần nhấn nhanh tới ứng dụng được kiểm tra ở đó, một phím không có Ctrl, Alt hoặc Win/Super sẽ bị mất cho việc gõ. Hãy thêm một trong số chúng.",
+        "fnNotReported": "Bàn phím không báo phím Fn cho Windows.",
+        "takenElsewhere": "Một chương trình khác đã dùng các phím này."
       },
       "refName": "Phím tắt bắt đầu {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "Trong menu iTerm2, hãy tắt “Secure Keyboard Entry”.",
       "passwordManager": "Mở khóa {{name}} hoặc đóng cửa sổ của ứng dụng đó.",
       "lockScreen": "Khóa màn hình (⌃⌘Q) rồi mở khóa bằng mật khẩu."
+    },
+    "keyHint": {
+      "tooShort": "Quá ngắn – hãy giữ để đọc chính tả",
+      "elevated": "DanyWhere không nghe được phím của bạn ở đây: chương trình này chạy với quyền quản trị viên."
     }
   },
   "secureInput": {

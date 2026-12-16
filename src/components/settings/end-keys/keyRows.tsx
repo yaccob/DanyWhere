@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Check, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
+import { useTakenElsewhere } from "@/hooks/useKeyChoiceProblem";
 import { keyProblems, type KeyLists } from "@/lib/keyProblems";
 import type { KeyKind } from "@/lib/startKeys";
 import { InfoTooltip } from "../../ui/InfoTooltip";
@@ -139,8 +140,26 @@ export const useRowProblems = (kind: KeyKind) => {
     end: getSetting("end_keys") ?? [],
   };
   const implementation = getSetting("keyboard_implementation");
+  // DanyWhere: keys another program has, where the system says so: its
+  // shortcuts listen (Linux, macOS without Accessibility).
+  const ownList = kind === "start" || kind === "hold";
+  const taken = useTakenElsewhere(
+    kind === "start" ? "start_key" : "hold_key",
+    ownList ? lists[kind] : [],
+    ownList && implementation === "tauri" && os !== "windows",
+  );
   return (entry: { id: string; shortcut: string }): ShownProblem[] =>
-    describe(keyProblems(kind, entry, lists, os, implementation));
+    describe([
+      ...keyProblems(kind, entry, lists, os, implementation),
+      ...(taken.has(entry.id)
+        ? [
+            {
+              code: `key-taken-elsewhere:${entry.id}`,
+              level: "warning" as const,
+            },
+          ]
+        : []),
+    ]);
 };
 
 /** The info button of `useCardDescription`. Beside a `SettingsGroup`'s

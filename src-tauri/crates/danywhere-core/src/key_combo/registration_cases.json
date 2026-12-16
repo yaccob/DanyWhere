@@ -1,5 +1,5 @@
 {
-  "about": "How a start or hold shortcut registers on each system (key_combo::registration in the core, src/lib/keyRegistration.ts on the settings page); both tests read this table. kind: the list the entry is in; also_start: a start shortcut has the same combination, so it registers as that one.",
+  "about": "How a start or hold shortcut registers on each system (key_combo::registration in the core, src/lib/keyRegistration.ts on the settings page); both tests read this table. Windows hears no Fn at all, so a combination with it is fn_not_reported there, whatever the implementation. kind: the list the entry is in; also_start: a start shortcut has the same combination, so it registers as that one.",
   "cases": [
     {
       "kind": "hold",
@@ -95,7 +95,7 @@
       "platform": "windows",
       "implementation": "tauri",
       "also_start": false,
-      "expected": "needs_modifier_on_system_shortcuts"
+      "expected": "fn_not_reported"
     },
     {
       "kind": "hold",
@@ -406,6 +406,54 @@
       "combination": "ctrl",
       "platform": "linux",
       "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "start",
+      "combination": "fn+f5",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "fn_not_reported"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+fn+space",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "fn_not_reported"
+    },
+    {
+      "kind": "hold",
+      "combination": "fn",
+      "platform": "windows",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "fn_not_reported"
+    },
+    {
+      "kind": "start",
+      "combination": "ctrl+function+space",
+      "platform": "windows",
+      "implementation": "tauri",
+      "also_start": false,
+      "expected": "fn_not_reported"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+fn+space",
+      "platform": "linux",
+      "implementation": "handy_keys",
+      "also_start": false,
+      "expected": "plain"
+    },
+    {
+      "kind": "hold",
+      "combination": "ctrl+fn+space",
+      "platform": "macos",
+      "implementation": "tauri",
       "also_start": false,
       "expected": "plain"
     }

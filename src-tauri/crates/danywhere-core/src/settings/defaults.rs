@@ -751,6 +751,8 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_offer_seen: true,
         server_only_offer_seen: true,
         remove_models_on_server: false,
+        too_short_hold_told: 0,
+        elevated_programs_told: Vec::new(),
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),
         long_form_chunking: default_long_form_chunking(),

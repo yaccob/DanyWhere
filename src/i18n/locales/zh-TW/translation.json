@@ -636,7 +636,9 @@
         "systemShortcuts": "此處未佔用：沒有 Ctrl、Alt 或 ⌘/Win 時，DanyWhere 在此使用的系統快捷鍵會讓這個鍵無法用於輸入。請加入其中一個。",
         "remedyMac": "或授予 DanyWhere「輔助使用」權限。",
         "remedyLinux": "或在 應用程式設定 › 輔助使用 的「鍵盤實作」中選擇「直接讀取鍵盤」。",
-        "notYetHere": "在 Windows 和 Linux 上暫不佔用：在那裡確認能把短暫輕按傳給應用程式之前，沒有 Ctrl、Alt 或 Win/Super 的鍵會無法用於輸入。請加入其中一個。"
+        "notYetHere": "在 Windows 和 Linux 上暫不佔用：在那裡確認能把短暫輕按傳給應用程式之前，沒有 Ctrl、Alt 或 Win/Super 的鍵會無法用於輸入。請加入其中一個。",
+        "fnNotReported": "鍵盤不會把 Fn 回報給 Windows。",
+        "takenElsewhere": "另一個程式已在使用這些按鍵。"
       },
       "refName": "開始快捷鍵 {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "在 iTerm2 選單中關閉「Secure Keyboard Entry」。",
       "passwordManager": "請解鎖 {{name}} 或關閉其視窗。",
       "lockScreen": "鎖定螢幕（⌃⌘Q），再用密碼解鎖。"
+    },
+    "keyHint": {
+      "tooShort": "太短了 – 按住才能聽寫",
+      "elevated": "DanyWhere 在這裡聽不到你的按鍵：此程式以系統管理員身分執行。"
     }
   },
   "secureInput": {

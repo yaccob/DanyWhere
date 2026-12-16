@@ -636,7 +636,9 @@
         "systemShortcuts": "Hier nicht belegt: Ohne Strg, Alt oder ⌘/Win würden die System-Tastenkürzel, über die DanyWhere hier hört, diese Taste dem Schreiben wegnehmen. Füge eine davon hinzu.",
         "remedyMac": "Oder gib DanyWhere die Berechtigung „Bedienungshilfen“.",
         "remedyLinux": "Oder wähle „Tastatur direkt lesen“ unter „Tastatur-Implementierung“ in App-Einstellungen › Bedienungshilfen.",
-        "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen eines kurzen Antippens dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu."
+        "notYetHere": "Unter Windows und Linux noch nicht belegt: Bis das Weiterreichen eines kurzen Antippens dort geprüft ist, ginge eine Taste ohne Strg, Alt oder Win/Super dem Schreiben verloren. Füge eine davon hinzu.",
+        "fnNotReported": "Die Tastatur meldet Fn nicht an Windows.",
+        "takenElsewhere": "Diese Tasten nutzt schon ein anderes Programm."
       },
       "refName": "Starttaste {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "Schalte im Menü „iTerm2“ die Option „Secure Keyboard Entry“ aus.",
       "passwordManager": "Entsperr {{name}} oder schließ sein Fenster.",
       "lockScreen": "Sperr den Bildschirm (⌃⌘Q) und entsperr ihn mit dem Passwort."
+    },
+    "keyHint": {
+      "tooShort": "Zu kurz – zum Diktieren gedrückt halten",
+      "elevated": "Hier hört DanyWhere deine Tasten nicht: Dieses Programm läuft als Administrator."
     }
   },
   "secureInput": {
