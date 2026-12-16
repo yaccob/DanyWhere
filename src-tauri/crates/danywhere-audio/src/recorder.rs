@@ -1,3 +1,4 @@
+use crate::audio_toolkit::audio::arrival_gaps::ArrivalGap;
 use crate::audio_toolkit::audio::{
     AudioFrameCallback, LevelCallback, MicrophoneDevice, RecordingSections,
 };
@@ -44,6 +45,23 @@ fn padded_if_short(samples: Vec<f32>) -> Vec<f32> {
         padded
     } else {
         samples
+    }
+}
+
+/// DanyWhere: one line per place a recording is missing audio, with where
+/// and how much; never a word of it. handy-recorder's own line before it
+/// says that the platform reported an xrun (macOS, Windows, ALSA), or
+/// nothing (PulseAudio, PipeWire).
+fn log_arrival_gaps(gaps: &[ArrivalGap], received: Duration) {
+    for gap in gaps {
+        warn!(
+            "the recording is missing about {} ms of audio after {:.2} s of its {:.2} s: \
+             everything after it arrived that much later, so the platform or the \
+             recorder lost it there",
+            gap.missing.as_millis(),
+            gap.after.as_secs_f64(),
+            received.as_secs_f64()
+        );
     }
 }
 
@@ -436,6 +454,9 @@ pub struct AudioRecordingManager {
     /// DanyWhere: when how many samples of the last stopped recording were
     /// kept (`last_timeline`).
     last_timeline: Arc<Mutex<danywhere_core::piece_cuts::Timeline>>,
+    /// DanyWhere: where the last stopped recording is missing audio
+    /// (`last_arrival_gaps`).
+    last_arrival_gaps: Arc<Mutex<Vec<ArrivalGap>>>,
     /// DanyWhere: how the last stopped recording broke off before it was
     /// stopped, if it did (`last_recording_fault`).
     last_fault: Arc<Mutex<Option<RecordingFault>>>,
@@ -539,6 +560,7 @@ impl AudioRecordingManager {
             last_input_silent: Arc::new(AtomicBool::new(false)),
             last_heard_speech: Arc::new(AtomicBool::new(false)),
             last_timeline: Arc::new(Mutex::new(Default::default())),
+            last_arrival_gaps: Arc::new(Mutex::new(Vec::new())),
             last_fault: Arc::new(Mutex::new(None)),
             opened_for: Arc::new(Mutex::new(None)),
             sections: Arc::new(Mutex::new(None)),
@@ -1127,6 +1149,8 @@ impl AudioRecordingManager {
                 self.last_heard_speech
                     .store(captured.heard_speech, Ordering::Release);
                 *self.last_timeline.lock().unwrap() = captured.timeline;
+                log_arrival_gaps(&captured.arrival_gaps, captured.received);
+                *self.last_arrival_gaps.lock().unwrap() = captured.arrival_gaps;
                 captured.samples
             }
             Err(e) => {
@@ -1135,6 +1159,7 @@ impl AudioRecordingManager {
                 self.last_input_silent.store(false, Ordering::Release);
                 self.last_heard_speech.store(false, Ordering::Release);
                 *self.last_timeline.lock().unwrap() = Default::default();
+                self.last_arrival_gaps.lock().unwrap().clear();
                 *self.last_fault.lock().unwrap() = Some(RecordingFault::StopFailed);
                 if e.kind() != ErrorKind::NotRecording {
                     microphone.failed.store(true, Ordering::Release);
@@ -1399,6 +1424,14 @@ impl AudioRecordingManager {
     /// the stop, as `last_input_silent` is.
     pub fn last_timeline(&self) -> danywhere_core::piece_cuts::Timeline {
         self.last_timeline.lock().unwrap().clone()
+    }
+
+    /// DanyWhere: where the recording `stop_recording` handed over last is
+    /// missing audio the platform lost before the recorder got it, and how
+    /// much (`arrival_gaps`). Read right after the stop, as
+    /// `last_input_silent` is.
+    pub fn last_arrival_gaps(&self) -> Vec<ArrivalGap> {
+        self.last_arrival_gaps.lock().unwrap().clone()
     }
 
     /// DanyWhere: how the last stopped recording broke off before it was
