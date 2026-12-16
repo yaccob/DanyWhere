@@ -142,12 +142,9 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 recording: dictated,
                 transcription,
             },
-            instruction: instruction::transcribe_instruction(
-                ports,
-                said,
-                &snapshot.settings,
-                snapshot.transcribed_with_end_values,
-            ),
+            // Loaded whatever the text section's runs left: a fallback to
+            // the whole recording may have let go of the model.
+            instruction: instruction::transcribe_instruction(ports, said, &snapshot.settings, true),
         }
     } else {
         // `None` inside: cancelled once the text was there, before the

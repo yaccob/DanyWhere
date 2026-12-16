@@ -1287,6 +1287,17 @@ fn with_an_instruction_the_model_is_let_go_of_only_after_the_instruction() {
         })
         .collect();
     assert_eq!(order, ["parts", "instruction", "release"]);
+    // The instruction loads the model, whatever the parts left.
+    assert!(
+        events.iter().any(|event| matches!(
+            event,
+            Event::TranscribeInstruction {
+                load_end_model: true,
+                ..
+            }
+        )),
+        "{events:?}"
+    );
     drop(dir);
 }
 

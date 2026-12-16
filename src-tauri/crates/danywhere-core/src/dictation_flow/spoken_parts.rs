@@ -192,21 +192,28 @@ pub(super) fn transcribe<P: Transcribe + ?Sized>(
                  recording is, its text pieces behind it"
             );
             let (_, sent) = crate::sent_recording::RecordingSent::split(error);
-            let places = crate::heard_again::behind(&planned.places, samples.len());
-            let first_from = piece_cuts::parts_at(samples.len(), began_ms, &places)
+            // The cuts stay for "Transcribe Again"; what was spoken is one
+            // part that begins after them, so the pieces stand behind it.
+            let behind = crate::heard_again::behind(&planned.places, samples.len());
+            let first_from = piece_cuts::parts_at(samples.len(), began_ms, &behind)
                 .first()
                 .map_or(began_ms, |part| part.from_ms);
             let whole = ports
                 .transcribe_instruction(samples, settings, true)
                 .map(|mut heard| {
-                    heard.server = crate::sent_recording::either(heard.server.take(), sent);
+                    if sent.is_some() {
+                        heard.server = crate::sent_recording::either(heard.server.take(), sent);
+                    }
                     heard
                 });
             let text = whole
                 .as_ref()
                 .map(|heard| heard.text.clone())
                 .unwrap_or_default();
-            (whole, Spoken::whole(&text, first_from, places))
+            (
+                whole,
+                Spoken::whole(&text, first_from, planned.places.clone()),
+            )
         }
     };
     if release {

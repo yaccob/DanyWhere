@@ -338,7 +338,9 @@ fn where_the_parts_fail_the_whole_recording_is_run_and_the_piece_goes_behind() {
         "w31 w32 w33"
     );
     assert!(!spoken.is_cut());
-    assert_eq!(spoken.places[0].place, Some(samples.len()), "behind");
+    // The cut stays for "Transcribe Again"; in the text the piece is
+    // behind.
+    assert_eq!(spoken.places, planned.places);
     assert_eq!(*ear.asked.lock().unwrap(), ["whole", "release"]);
     assert_eq!(
         pieces_at(&[BEGAN + 1_000]).text_with(&spoken.parts),

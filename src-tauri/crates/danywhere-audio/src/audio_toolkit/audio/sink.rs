@@ -328,10 +328,12 @@ impl Sink for CaptureSink {
             // DanyWhere: without a detector, any sound counts as speech.
             current.heard_speech |= current.heard_sound;
             Self::emit(current, live, real);
+            // Nobody judged it: a voice by its level, as the cut asks where
+            // nothing was noted, not every noise of the room.
             let kept = kept_before..current.samples.len();
-            current
-                .timeline
-                .note_kept(kept, !chunk.is_digital_silence());
+            let voiced =
+                danywhere_core::piece_cuts::as_loud_as_a_voice(&current.samples[kept.clone()]);
+            current.timeline.note_kept(kept, voiced);
             return;
         }
 
@@ -361,8 +363,18 @@ impl Sink for CaptureSink {
             None => self.vad.detector.last_frame_voiced().unwrap_or(true),
         };
         current.heard_speech |= voiced_now;
+        // Where the voice sets in, the detector hands back its prefill
+        // with it: only the frames that set it off count as voice, the
+        // pause before them stays one.
         let kept = kept_before..current.samples.len();
-        current.timeline.note_kept(kept, voiced_now);
+        let frame = chunk.samples.len().max(1);
+        let onset = crate::audio_toolkit::vad::frames_for_duration_ms(
+            crate::audio_toolkit::vad::VAD_ONSET_MS,
+            frame,
+        ) * frame;
+        let voice_from = kept.end.saturating_sub(onset.max(frame)).max(kept.start);
+        current.timeline.note_kept(kept.start..voice_from, false);
+        current.timeline.note_kept(voice_from..kept.end, voiced_now);
     }
 }
 

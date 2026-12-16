@@ -113,7 +113,7 @@ fn with_text_pieces(
     pieces: &danywhere_core::history_entry::EntryTextPieces,
 ) -> String {
     if takes_text_pieces(entry, version) {
-        pieces.text_with_in(input, &entry.transcription_text)
+        pieces.text_with(input)
     } else {
         input.to_string()
     }
@@ -1348,7 +1348,7 @@ impl TranscriptionJobManager {
         // DanyWhere: the parts of its text, each by itself, where the
         // pieces go in with what was spoken.
         let text_parts = if takes_text_pieces(entry, work.version) {
-            text_pieces.parts_with_in(spoken, &entry.transcription_text)
+            text_pieces.parts_with(spoken)
         } else {
             Vec::new()
         };

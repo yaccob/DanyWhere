@@ -20,8 +20,9 @@ pub struct HeardAgain {
     pub transcription: Transcription,
     /// What was spoken, part by part; one part for a recording not cut.
     pub parts: Vec<SpokenPart>,
-    /// Where each of the entry's pieces stands now, in their order: where
-    /// the dictation had it, or behind what was spoken after a failure.
+    /// Where each of the entry's pieces stands in the recording, in their
+    /// order: where the dictation cut it, also after a failure, whose one
+    /// part puts them behind what was spoken in its text.
     pub places: Vec<PiecePlace>,
 }
 
@@ -37,8 +38,9 @@ pub fn hear(
 ) -> anyhow::Result<Option<HeardAgain>> {
     let places = pieces.places(samples.len());
     let planned = piece_cuts::parts_at(samples.len(), pieces.spoken_from_ms, &places);
+    let mut sent = None;
     if planned.len() > 1 {
-        let mut runs = Vec::with_capacity(planned.len());
+        let mut runs: Vec<Transcription> = Vec::with_capacity(planned.len());
         let mut failed = None;
         for part in &planned {
             match transcribe(piece_cuts::padded(samples[part.samples.clone()].to_vec())) {
@@ -67,23 +69,37 @@ pub fn hear(
                 }));
             }
             Some(error) if cancelled() => return Err(error),
-            Some(error) => log::warn!(
-                "A part of the recording wasn't heard again ({error}); the whole recording \
-                 is, its text pieces behind it"
-            ),
+            Some(error) => {
+                log::warn!(
+                    "A part of the recording wasn't heard again ({error}); the whole \
+                     recording is, its text pieces behind it"
+                );
+                // What a server got of the parts counts for the whole run.
+                let (_, failed) = crate::sent_recording::RecordingSent::split(error);
+                sent = runs
+                    .iter_mut()
+                    .map(|run| run.server.take())
+                    .fold(failed, crate::sent_recording::either);
+            }
         }
     }
-    let places = if planned.len() > 1 {
+    // After a failure the cuts stay, for the next time it is heard again;
+    // what was spoken is one part that begins after them, so that the
+    // pieces stand behind it in its text.
+    let first_of = if planned.len() > 1 {
         behind(&places, samples.len())
     } else {
-        places
+        places.clone()
     };
-    let from_ms = piece_cuts::parts_at(samples.len(), pieces.spoken_from_ms, &places)
+    let from_ms = piece_cuts::parts_at(samples.len(), pieces.spoken_from_ms, &first_of)
         .first()
         .map_or(pieces.spoken_from_ms, |part| part.from_ms);
-    let Some(transcription) = transcribe(samples)? else {
+    let Some(mut transcription) = transcribe(samples)? else {
         return Ok(None);
     };
+    if sent.is_some() {
+        transcription.server = crate::sent_recording::either(transcription.server.take(), sent);
+    }
     Ok(Some(HeardAgain {
         parts: vec![SpokenPart {
             text: transcription.text.clone(),
@@ -95,7 +111,8 @@ pub fn hear(
 }
 
 /// `places` with every piece that stood inside a recording of `len`
-/// samples moved behind it; those before what was spoken stay.
+/// samples moved behind it; those before what was spoken stay. For the
+/// moment what was spoken counts as begun where it is one part.
 pub fn behind(places: &[PiecePlace], len: usize) -> Vec<PiecePlace> {
     places
         .iter()

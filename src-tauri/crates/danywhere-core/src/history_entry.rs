@@ -171,6 +171,21 @@ pub struct EntryTextPiece {
     /// ([`EntryTextPieces::spoken_parts`]); `None` for a piece added before
     /// the recording began, and where it isn't known.
     pub text_place: Option<i64>,
+    /// The checksum of the transcript `text_place` counts in
+    /// ([`transcript_checksum`]): a transcript changed since (by hand, a
+    /// version deleted, one heard again) has the piece as without a place.
+    pub text_checksum: Option<i64>,
+}
+
+/// The checksum a piece's `text_place` keeps of its transcript: FNV-1a over
+/// its UTF-8, the same in every build.
+pub fn transcript_checksum(transcript: &str) -> i64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in transcript.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    i64::from_ne_bytes(hash.to_ne_bytes())
 }
 
 /// Without the text.
@@ -183,6 +198,7 @@ impl std::fmt::Debug for EntryTextPiece {
             .field("piece_id", &self.piece_id)
             .field("recording_place", &self.recording_place)
             .field("text_place", &self.text_place)
+            .field("text_checksum", &self.text_checksum)
             .finish()
     }
 }
@@ -224,6 +240,7 @@ impl EntryTextPieces {
                     piece_id: Some(piece.id.clone()),
                     recording_place: None,
                     text_place: None,
+                    text_checksum: None,
                 })
                 .collect(),
             spoken_from_ms,
@@ -263,6 +280,7 @@ impl EntryTextPieces {
                 };
                 i64::try_from(chars).ok()
             });
+            piece.text_checksum = piece.text_place.map(|_| transcript_checksum(transcript));
         }
         self
     }
@@ -290,17 +308,24 @@ impl EntryTextPieces {
     /// parts its dictation had (`text_place`), for what puts the entry's
     /// text in without hearing it again ("Insert Last Dictation", "Copy
     /// Last", post-processing it again, the redo for another profile) and
-    /// for a request that names each part. A piece without a place in it
-    /// stands before what was spoken where it did in the recording, else
-    /// behind it.
+    /// for a request that names each part. A piece without a place in it,
+    /// or with one kept for another transcript (`text_checksum`: corrected
+    /// by hand, a version deleted), stands before what was spoken where it
+    /// did in the recording, else behind it.
     pub fn spoken_parts(&self, transcript: &str) -> Vec<crate::context_collection::SpokenPart> {
         let chars: Vec<char> = transcript.chars().collect();
+        let checksum = transcript_checksum(transcript);
         let places: Vec<crate::piece_cuts::PiecePlace> = self
             .pieces
             .iter()
             .map(|piece| crate::piece_cuts::PiecePlace {
                 taken_at_ms: piece.taken_at_ms,
-                place: match (piece.text_place, piece.recording_place) {
+                place: match (
+                    piece
+                        .text_place
+                        .filter(|_| piece.text_checksum == Some(checksum)),
+                    piece.recording_place,
+                ) {
                     (Some(place), _) => Some(usize::try_from(place).unwrap_or(0)),
                     (None, Some(0)) => Some(0),
                     (None, _) if piece.taken_at_ms < self.spoken_from_ms => None,
@@ -353,23 +378,6 @@ impl EntryTextPieces {
         self.text_with_parts(&self.spoken_parts(transcript))
     }
 
-    /// The entry's text with `text` as what was spoken, `transcript` being
-    /// the entry's transcript: [`text_with`](Self::text_with) where `text`
-    /// is the transcript, whose places the pieces know; another text (an
-    /// older version, one the person changed) has each piece collected
-    /// during the recording behind it, one before anything was spoken
-    /// before it.
-    pub fn text_with_in(&self, text: &str, transcript: &str) -> String {
-        if text == transcript {
-            return self.text_with(text);
-        }
-        let mut unplaced = self.clone();
-        for piece in &mut unplaced.pieces {
-            piece.text_place = None;
-        }
-        unplaced.text_with(text)
-    }
-
     /// The parts of the entry's text with `transcript`, its transcript, in
     /// their order ([`spoken_parts`](Self::spoken_parts),
     /// `context_collection::dictation_parts`), each by itself for a request
@@ -380,23 +388,6 @@ impl EntryTextPieces {
             return Vec::new();
         }
         self.parts_of(&self.spoken_parts(transcript))
-    }
-
-    /// The parts of [`text_with_in`](Self::text_with_in), each by itself;
-    /// none without pieces.
-    pub fn parts_with_in(
-        &self,
-        text: &str,
-        transcript: &str,
-    ) -> Vec<crate::context_collection::TextPart> {
-        if text == transcript {
-            return self.parts_with(text);
-        }
-        let mut unplaced = self.clone();
-        for piece in &mut unplaced.pieces {
-            piece.text_place = None;
-        }
-        unplaced.parts_with(text)
     }
 
     /// The parts of [`EntryTextPieces::text_with_parts`], each by itself;
@@ -632,6 +623,45 @@ mod text_piece_tests {
             .collect();
         assert_eq!(spoken, ["Ich schicke dir", "den Brief", "morgen zurück."]);
         assert_eq!(kept.parts_with(&transcript).len(), 8);
+    }
+
+    #[test]
+    fn a_transcript_changed_after_the_places_were_kept_has_the_pieces_behind_it() {
+        let (kept, transcript) = cut_twice();
+        // Corrected by hand in place: the places belong to the old text.
+        let corrected = format!("Hallo, {transcript}");
+        assert_eq!(
+            kept.text_with(&corrected),
+            "Vorweg\n\nHallo, Ich schicke dir den Brief morgen zurück.\n\nden Vertrag\n\nund\n\ndas \
+             Angebot\n\nGrüße"
+        );
+        let spoken: Vec<String> = kept
+            .spoken_parts(&corrected)
+            .into_iter()
+            .map(|part| part.text)
+            .collect();
+        assert_eq!(spoken, std::slice::from_ref(&corrected));
+        // Its own transcript still has them where they were spoken.
+        assert_eq!(
+            kept.text_with(&transcript),
+            "Vorweg\n\nIch schicke dir den Vertrag den Brief und das Angebot morgen zurück.\n\nGrüße"
+        );
+    }
+
+    #[test]
+    fn places_kept_for_a_newer_transcript_don_t_cut_an_older_one() {
+        // "Transcribe Again" kept the places in its transcript; that
+        // version deleted, the older transcript counts again.
+        let (kept, _) = cut_twice();
+        let older = "Ich schick dir den Brief morgen zurück.";
+        assert_eq!(
+            kept.text_with(older),
+            "Vorweg\n\nIch schick dir den Brief morgen zurück.\n\nden Vertrag\n\nund\n\ndas \
+             Angebot\n\nGrüße"
+        );
+        // The places in the recording stay for hearing it again.
+        let places: Vec<Option<i64>> = kept.pieces.iter().map(|p| p.recording_place).collect();
+        assert_eq!(places[1], Some(30_000));
     }
 
     #[test]

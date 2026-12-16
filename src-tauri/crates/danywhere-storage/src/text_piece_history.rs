@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS entry_text_pieces (
     piece_id TEXT,
     recording_place INTEGER,
     text_place INTEGER,
+    text_checksum INTEGER,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TRIGGER IF NOT EXISTS entry_text_pieces_go_with_their_entry
@@ -44,10 +45,11 @@ END;
 
 /// The columns a table made by an earlier build of this one lacks, with
 /// their types: added where missing, read as `NULL` in its rows.
-const LATER_COLUMNS: [(&str, &str); 3] = [
+const LATER_COLUMNS: [(&str, &str); 4] = [
     ("piece_id", "TEXT"),
     ("recording_place", "INTEGER"),
     ("text_place", "INTEGER"),
+    ("text_checksum", "INTEGER"),
 ];
 
 /// Creates the table and its trigger where they are missing, and adds the
@@ -87,8 +89,8 @@ pub fn record_entry_text_pieces(
             tx.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
-                      piece_id, recording_place, text_place)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                      piece_id, recording_place, text_place, text_checksum)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 params![
                     id,
                     position as i64,
@@ -98,7 +100,8 @@ pub fn record_entry_text_pieces(
                     pieces.spoken_from_ms,
                     piece.piece_id,
                     piece.recording_place,
-                    piece.text_place
+                    piece.text_place,
+                    piece.text_checksum
                 ],
             )?;
         }
@@ -110,7 +113,8 @@ pub fn record_entry_text_pieces(
 /// The text pieces entry `id` keeps, in their order.
 pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> {
     let mut stmt = conn.prepare(
-        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place, text_place
+        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place, text_place,
+                text_checksum
          FROM entry_text_pieces WHERE entry_id = ?1 ORDER BY position",
     )?;
     let mut spoken_from_ms = 0;
@@ -124,6 +128,7 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
                     piece_id: row.get(4)?,
                     recording_place: row.get(5)?,
                     text_place: row.get(6)?,
+                    text_checksum: row.get(7)?,
                 },
                 row.get::<_, i64>(3)?,
             ))

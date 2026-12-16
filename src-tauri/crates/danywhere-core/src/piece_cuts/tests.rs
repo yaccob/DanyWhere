@@ -417,3 +417,28 @@ fn a_short_part_is_padded_as_a_short_recording_is() {
     assert_eq!(padded(vec![0.5; 16_000]).len(), 16_000);
     assert!(padded(Vec::new()).is_empty());
 }
+
+#[test]
+fn a_press_after_the_last_word_stands_behind_it_whatever_the_keys_clicked() {
+    // "word, pause, last word", the press 40 ms after it, the keys' click
+    // in the short rest before the end: no pause of 100 ms after the press.
+    let samples = stretches(&[
+        (1_000, 0.3),
+        (400, 0.002),
+        (600, 0.3),
+        (80, 0.002),
+        (30, 0.3),
+        (40, 0.002),
+    ]);
+    let mut timeline = Timeline::default();
+    timeline.note_kept(0..at(1_000), true);
+    timeline.note_kept(at(1_000)..at(1_400), false);
+    timeline.note_kept(at(1_400)..at(2_000), true);
+    timeline.note_kept(at(2_000)..samples.len(), false);
+    let piece = PiecePlace {
+        taken_at_ms: BEGAN + 2_040,
+        place: Some(at(2_040)),
+    };
+    let settled = settle(&samples, &[piece], &timeline);
+    assert_eq!(settled[0].place, Some(samples.len()));
+}

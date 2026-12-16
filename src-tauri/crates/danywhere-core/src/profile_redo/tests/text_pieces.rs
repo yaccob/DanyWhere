@@ -5,7 +5,7 @@
 //! was spoken goes in alone. Without text pieces nothing changes.
 
 use super::*;
-use crate::history_entry::{EntryTextPiece, EntryTextPieces};
+use crate::history_entry::{transcript_checksum, EntryTextPiece, EntryTextPieces};
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 
 const PARAGRAPH: &str = "Der Vertrag läuft bis März.";
@@ -286,6 +286,7 @@ fn piece_between() -> EntryTextPieces {
             taken_at_ms: 4_000,
             recording_place: Some(32_000),
             text_place: Some(15),
+            text_checksum: Some(transcript_checksum("Ich schicke dir morgen zurück.")),
             ..Default::default()
         }],
         spoken_from_ms: 1_000,

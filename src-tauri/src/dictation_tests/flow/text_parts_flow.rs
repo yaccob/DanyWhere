@@ -564,11 +564,11 @@ fn a_piece_in_a_cut_recording_stands_in_the_middle_in_the_request_the_text_and_h
     );
     // A text that isn't the transcript (an older version, one changed by
     // hand) has the piece behind it, as its text does.
-    let other = kept.parts_with_in("Ich schicke dir den Brief.", &entry.transcription_text);
+    let other = kept.parts_with("Ich schicke dir den Brief.");
     assert_eq!(other.len(), 2);
     assert_eq!(
         danywhere_core::context_collection::join_parts(&other),
-        kept.text_with_in("Ich schicke dir den Brief.", &entry.transcription_text)
+        kept.text_with("Ich schicke dir den Brief.")
     );
     drop(dir);
 }

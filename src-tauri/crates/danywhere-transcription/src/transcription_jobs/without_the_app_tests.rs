@@ -712,6 +712,7 @@ fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
                     piece_id: Some("piece_1".to_string()),
                     recording_place: None,
                     text_place: None,
+                    text_checksum: None,
                 }],
                 spoken_from_ms: 1_000,
             },
