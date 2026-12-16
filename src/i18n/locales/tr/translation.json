@@ -2443,7 +2443,7 @@
       "title": "Parçalar",
       "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
-      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Genel › Diğer Kısayollar altında bir kısayol belirleyin.",
+      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
       "tally": "{{pieces}}, {{characters}}",

@@ -462,7 +462,7 @@ fn a_profile_with_keys_of_its_own_for_each_is_named_in_the_log_and_keeps_the_res
     let mut old_values = old_work.values.clone();
     old_values.bindings.retain(|id, _| !kept_out(id));
     assert_eq!(work.values.bindings, old_values.bindings);
-    assert!(work.own_entries.get("bindings").is_none());
+    assert!(!work.own_entries.contains_key("bindings"));
 }
 
 #[test]

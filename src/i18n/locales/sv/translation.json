@@ -2443,7 +2443,7 @@
       "title": "Bitar",
       "description": "En bit är en text som du lägger till från valfri app. Den skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. Bitar går aldrig ut och finns kvar efter en omstart.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
-      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Allmänt › Övriga kortkommandon.",
+      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
       "setAside": "Dina bitar kunde inte läsas och deras fil lades åt sidan. ”Ta bort alla” raderar den.",
       "blocked": "Filen med bitarna kan inte öppnas, så ingen bit kan läggas till nu. ”Ta bort alla” raderar den.",
       "tally": "{{pieces}}, {{characters}}",

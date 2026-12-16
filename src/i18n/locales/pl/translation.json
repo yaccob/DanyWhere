@@ -2443,7 +2443,7 @@
       "title": "Kawałki",
       "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
-      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ogólne › Inne skróty.",
+      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
       "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
       "tally": "{{pieces}}, {{characters}}",

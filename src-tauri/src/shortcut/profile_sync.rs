@@ -880,10 +880,7 @@ mod tests {
                     .iter()
                     .filter(|line| {
                         line.contains(": register ")
-                            && line
-                                .split_whitespace()
-                                .nth(2)
-                                .is_some_and(|id| is_app_binding(id))
+                            && line.split_whitespace().nth(2).is_some_and(is_app_binding)
                     })
                     .count();
                 assert!(registered_first > 0, "{platform:?} {implementation:?}");
@@ -893,11 +890,7 @@ mod tests {
                 let later = &log.lines()[first.len()..];
                 let of_the_app: Vec<&String> = later
                     .iter()
-                    .filter(|line| {
-                        line.split_whitespace()
-                            .nth(2)
-                            .is_some_and(|id| is_app_binding(id))
-                    })
+                    .filter(|line| line.split_whitespace().nth(2).is_some_and(is_app_binding))
                     .collect();
                 assert_eq!(
                     of_the_app,

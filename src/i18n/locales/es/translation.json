@@ -2443,7 +2443,7 @@
       "title": "Piezas",
       "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
-      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en General › Otros atajos.",
+      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",

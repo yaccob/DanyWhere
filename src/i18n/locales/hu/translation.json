@@ -2443,7 +2443,7 @@
       "title": "Darabok",
       "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A darabok nem járnak le, és újraindítás után is megmaradnak.",
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
-      "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet az Általános › Egyéb billentyűparancsok alatt.",
+      "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "setAside": "A darabjaidat nem sikerült beolvasni, a fájljukat félretettük. Az „Összes eltávolítása” törli.",
       "blocked": "A darabok fájlja nem nyitható meg, ezért most nem lehet darabot hozzáadni. Az „Összes eltávolítása” törli.",
       "tally": "{{pieces}}, {{characters}}",

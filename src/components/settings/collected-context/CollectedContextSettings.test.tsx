@@ -24,7 +24,7 @@ const TITLE = "Pieces";
 const EMPTY =
   "No pieces yet. Select text in any app and press ⌃⇧C to add it as a piece.";
 const EMPTY_WITHOUT_KEYS =
-  "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.";
+  "No pieces yet. Add Selected Text has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.";
 const SET_ASIDE =
   "Your pieces couldn't be read and their file was set aside. Remove All deletes it.";
 const BLOCKED =

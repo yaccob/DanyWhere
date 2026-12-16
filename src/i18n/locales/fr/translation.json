@@ -2443,7 +2443,7 @@
       "title": "Morceaux",
       "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Il accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Les morceaux n'expirent jamais et restent après un redémarrage.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
-      "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Général › Autres raccourcis.",
+      "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "setAside": "Vos morceaux n'ont pas pu être lus et leur fichier a été mis de côté. « Tout retirer » le supprime.",
       "blocked": "Le fichier des morceaux ne peut pas être ouvert, donc aucun morceau ne peut être ajouté pour l'instant. « Tout retirer » le supprime.",
       "tally": "{{pieces}}, {{characters}}",

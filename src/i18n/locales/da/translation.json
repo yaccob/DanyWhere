@@ -2443,7 +2443,7 @@
       "title": "Brikker",
       "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
-      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Generelt › Andre genveje.",
+      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "setAside": "Dine brikker kunne ikke læses, og deres fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med brikkerne kan ikke åbnes, så ingen brik kan tilføjes nu. »Fjern alle« sletter den.",
       "tally": "{{pieces}}, {{characters}}",

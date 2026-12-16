@@ -2443,7 +2443,7 @@
       "title": "Potongan",
       "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
-      "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Umum › Pintasan Lain.",
+      "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "setAside": "Potongan Anda tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas potongan tidak dapat dibuka, jadi saat ini tidak ada potongan yang dapat ditambahkan. \"Hapus Semua\" menghapusnya.",
       "tally": "{{pieces}}, {{characters}}",
