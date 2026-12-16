@@ -6,9 +6,11 @@ use danywhere_core::settings::TypingTool;
 use danywhere_core::settings::{AppSettings, PasteMethod};
 use enigo::Enigo;
 use log::info;
-use std::process::Command;
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
+
+mod external_script;
+use external_script::paste_via_external_script;
 
 #[cfg(target_os = "linux")]
 use crate::utils::is_wayland;
@@ -25,9 +27,9 @@ use linux_tools::{
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
-/// `leave_on_clipboard`, the copy that reads a selection (`selected_text`,
-/// with a time limit) and a paste's restore once its window is over
-/// (`clipboard_restore`), which never run on the main thread.
+/// `leave_on_clipboard`, the copy that reads a selection and the person's
+/// copies (`selected_text`, `clipboard_copy`, both with a time limit) and a
+/// paste's restore (`clipboard_restore`), which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
 /// DanyWhere: the lock pastes hold, for the copy with ⌘C that reads a
@@ -63,7 +65,7 @@ pub(crate) fn with_enigo<T: Send + 'static>(
         .map_err(|_| "Main thread dropped the input request".to_string())?
 }
 
-fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
+pub(crate) fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
     write_text(host, text, false)
 }
 
@@ -75,6 +77,10 @@ fn write_inserted_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Resu
 }
 
 fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
+    crate::clipboard_copy::own_write(host, || write_text_now(host, text, transient))
+}
+
+fn write_text_now(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
     // DanyWhere: a dictation to insert goes through the host where it saves
     // the whole clipboard (Wayland with data-control), which marks it and
     // knows whether its offer still holds the clipboard.
@@ -84,15 +90,35 @@ fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<()
         && !(transient && crate::clipboard_snapshot::whole_clipboard())
     {
         info!("Using wl-copy for clipboard write on Wayland");
-        return write_clipboard_via_wl_copy(text);
+        return through_tool_else_host(
+            || write_clipboard_via_wl_copy(text),
+            || write_through_host(host, text, transient),
+        );
     }
 
+    write_through_host(host, text, transient)
+}
+
+fn write_through_host(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
     if transient {
         host.clipboard_write_transient_text(text)
     } else {
         host.clipboard_write_text(text)
     }
     .map_err(|e| format!("Failed to write to clipboard: {}", e))
+}
+
+/// DanyWhere: a write through a clipboard tool (wl-copy), and through the
+/// plugin where the tool fails.
+#[cfg(target_os = "linux")]
+fn through_tool_else_host(
+    tool: impl FnOnce() -> Result<(), String>,
+    host: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    tool().or_else(|e| {
+        log::warn!("{e}; writing the clipboard through the plugin instead");
+        host()
+    })
 }
 
 fn finish_clipboard_paste(
@@ -175,6 +201,10 @@ pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
 
 /// Puts back what [`save_clipboard`] found, after a paste.
 pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard) {
+    crate::clipboard_copy::own_write(host, || restore_now(host, saved));
+}
+
+fn restore_now(host: &dyn PlatformHost, saved: &SavedClipboard) {
     match saved {
         SavedClipboard::Full(snapshot) => {
             if let Err(e) = host.clipboard_restore_snapshot(snapshot) {
@@ -259,7 +289,7 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
 /// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`
 /// and the time the app in front gets to pick up the dictation
 /// (`pickup_window`), so tests need neither keys nor a second's wait.
-fn paste_via_clipboard_with(
+pub(crate) fn paste_via_clipboard_with(
     text: &str,
     host: &Host,
     paste_method: &PasteMethod,
@@ -270,7 +300,17 @@ fn paste_via_clipboard_with(
 ) -> Result<(), String> {
     // DanyWhere: while an earlier paste's restore is still pending, the
     // clipboard holds that dictation; the user's content is the pending one.
-    let saved = crate::clipboard_restore::take_saved(&**host);
+    // DanyWhere: a copy that stops waiting for this paste is what stays,
+    // also one that goes on the clipboard while it is being saved: then
+    // the copy is what goes back.
+    let copies_before = crate::clipboard_restore::copied_over(&**host);
+    let mut saved = crate::clipboard_restore::take_saved(&**host);
+    let copies = crate::clipboard_restore::copied_over(&**host);
+    if copies != copies_before {
+        info!("A copy went on the clipboard while the paste saved it; the copy goes back");
+        saved = save_clipboard(&**host);
+    }
+    let copy_came = || crate::clipboard_restore::copied_over(&**host) != copies;
 
     // Shift+Insert reads PRIMARY in many terminals and the clipboard in GUI
     // apps, so put the transcript on both. Only for Shift+Insert: Ctrl+V never
@@ -318,7 +358,7 @@ fn paste_via_clipboard_with(
     let primary_untouched = saved_primary.is_none();
     #[cfg(not(target_os = "linux"))]
     let primary_untouched = true;
-    let saved = if paste_result.is_ok() && primary_untouched {
+    let saved = if paste_result.is_ok() && primary_untouched && !copy_came() {
         let wait = crate::clipboard_restore::wait_after_keys(
             Duration::from_millis(paste_delay_after_ms),
             pickup_window,
@@ -338,7 +378,9 @@ fn paste_via_clipboard_with(
         // the case that used to silently wipe screenshots.
         // DanyWhere: the whole clipboard only where nobody wrote since the
         // dictation did (the scheduled restore asks the same).
-        if matches!(saved, SavedClipboard::Full(_)) && host.clipboard_change_count() != change_count
+        if copy_came()
+            || matches!(saved, SavedClipboard::Full(_))
+                && host.clipboard_change_count() != change_count
         {
             info!("The clipboard changed since the paste; leaving it as it is");
         } else {
@@ -349,36 +391,6 @@ fn paste_via_clipboard_with(
             crate::primary_selection::restore(saved);
         }
     })
-}
-
-/// Pastes text by invoking an external script.
-/// The script receives the text to paste as a single argument.
-fn paste_via_external_script(text: &str, script_path: &str) -> Result<(), String> {
-    info!("Pasting via external script: {}", script_path);
-
-    // Do not capture the script's stdio. Wayland clipboard helpers such as
-    // wl-copy may fork a background selection daemon that inherits those file
-    // descriptors; waiting for captured output would then block until the
-    // clipboard selection is replaced instead of returning after the script
-    // itself exits.
-    use std::process::Stdio;
-    let status = Command::new(script_path)
-        .arg(text)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map_err(|e| format!("Failed to execute external script '{}': {}", script_path, e))?;
-
-    if !status.success() {
-        return Err(format!(
-            "External script '{}' failed with exit code {:?}",
-            script_path,
-            status.code()
-        ));
-    }
-
-    Ok(())
 }
 
 /// Types text directly by simulating individual key presses.
@@ -532,10 +544,13 @@ pub fn paste_append_with_values(
 /// clipboard without pasting it, where DanyWhere doesn't paste
 /// (`delivery::delivery_for`): what a paste with method "None" does when
 /// the text is to be copied. Takes its turn with pastes, so a paste running
-/// meanwhile doesn't put its saved clipboard back over it.
+/// meanwhile doesn't put its saved clipboard back over it, nor does an
+/// earlier paste's restore still due (`clipboard_restore::forget`).
 pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    write_text_to_clipboard(host, text)
+    write_text_to_clipboard(host, text)?;
+    crate::clipboard_restore::forget(host);
+    Ok(())
 }
 
 /// DanyWhere: sends `keys`, an "Append" value's key presses, after a text
@@ -587,6 +602,10 @@ fn paste_as_configured(
         KeyWindow::BeforeThePaste => crate::own_keys_out::front_window(),
         KeyWindow::Taken(window) => window,
     };
+
+    // DanyWhere: a copy that stops waiting for this paste meanwhile is what
+    // stays (`clipboard_copy`), also over "Copy to Clipboard" below.
+    let copies = crate::clipboard_restore::copied_over(&*host);
 
     // Perform the paste operation
     match paste_method {
@@ -651,7 +670,10 @@ fn paste_as_configured(
                 .as_ref()
                 .filter(|p| !p.is_empty())
                 .ok_or("External script path is not configured")?;
-            paste_via_external_script(&text, script_path)?;
+            // What the script puts on the clipboard is DanyWhere's doing.
+            crate::clipboard_copy::own_write(&*host, || {
+                paste_via_external_script(&text, script_path)
+            })?;
         }
     }
 
@@ -669,7 +691,13 @@ fn paste_as_configured(
         &settings,
         danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
     ) {
-        write_text_to_clipboard(&*host, &text)?;
+        if crate::clipboard_restore::copied_over(&*host) == copies {
+            write_text_to_clipboard(&*host, &text)?;
+        } else {
+            info!(
+                "A copy went on the clipboard during the paste; it stays instead of the dictation"
+            );
+        }
     }
 
     Ok(())
@@ -706,6 +734,39 @@ mod tests {
         let mut settings = danywhere_core::settings::get_default_settings();
         settings.paste_method = PasteMethod::None;
         assert!(keys_after_paste_for(&append, &settings).is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_clipboard_tool_that_fails_hands_the_text_to_the_plugin() {
+        let plugin = Cell::new(0);
+        let written = through_tool_else_host(
+            || Err("wl-copy failed".into()),
+            || {
+                plugin.set(plugin.get() + 1);
+                Ok(())
+            },
+        );
+        assert_eq!(written, Ok(()));
+        assert_eq!(plugin.get(), 1, "the plugin wrote it");
+
+        // A tool that works is all there is.
+        let written = through_tool_else_host(
+            || Ok(()),
+            || {
+                plugin.set(plugin.get() + 1);
+                Ok(())
+            },
+        );
+        assert_eq!(written, Ok(()));
+        assert_eq!(plugin.get(), 1);
+
+        // Where both fail, the plugin's error says why.
+        let written = through_tool_else_host(
+            || Err("wl-copy failed".into()),
+            || Err("no clipboard".into()),
+        );
+        assert!(written.is_err());
     }
 
     #[test]

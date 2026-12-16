@@ -44,7 +44,6 @@ use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIcon;
 use tauri::{AppHandle, Manager, Theme};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 
 // DanyWhere: a value type in the core (`tray_state`), since the core and
 // the adapters ask through the `Surface` port whether a dictation runs.
@@ -1144,35 +1143,21 @@ pub fn recreate_tray_icon(app: &AppHandle) {
     }
 }
 
+/// "Copy Last Transcript" from the tray's menu: the last transcript as
+/// History shows it, without waiting for a paste under way
+/// (`app_delivery::copy_for_person`).
 pub fn copy_last_transcript(app: &AppHandle) {
     let history_manager = app.state::<Arc<HistoryManager>>();
-    let entry = match history_manager.get_latest_completed_entry() {
-        Ok(Some(entry)) => entry,
-        Ok(None) => {
-            warn!("No completed transcription history entries available for tray copy.");
-            return;
-        }
-        Err(err) => {
-            error!(
-                "Failed to fetch last completed transcription entry: {}",
-                err
-            );
-            return;
-        }
-    };
-
-    let text = last_transcript_text(&entry);
-    if text.trim().is_empty() {
-        warn!("Last completed transcription is empty; skipping tray copy.");
-        return;
+    match history_manager.get_latest_completed_entry() {
+        Ok(Some(entry)) => crate::app_delivery::copy_for_person(
+            app,
+            last_transcript_text(&entry).to_string(),
+            false,
+            "the last transcript (tray)",
+        ),
+        Ok(None) => warn!("No completed transcription history entries available for tray copy."),
+        Err(err) => error!("Failed to fetch last completed transcription entry: {err}"),
     }
-
-    if let Err(err) = app.clipboard().write_text(text) {
-        error!("Failed to copy last transcript to clipboard: {}", err);
-        return;
-    }
-
-    info!("Copied last transcript to clipboard via tray.");
 }
 
 #[cfg(test)]

@@ -283,6 +283,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         ),
     }
     app_handle.manage(tray::TrayState::new());
+    // DanyWhere: the person's copies, one after the other, each once no
+    // paste is under way (`clipboard_copy`).
+    app_handle.manage(danywhere_platform::clipboard_copy::Copies::start(
+        app_ports::platform::host(app_handle),
+    ));
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
@@ -614,6 +619,7 @@ pub fn run(cli_args: CliArgs) {
             commands::history_view::change_history_box_height_setting,
             commands::text_output::change_dictation_key_inserts_setting,
             commands::text_output::get_end_key_insertions,
+            commands::text_output::copy_to_clipboard,
             commands::text_output::change_dictation_service_when_idle_setting,
             commands::text_output::change_paste_delay_after_ms_setting,
             commands::text_output::change_reliable_paste_setting,

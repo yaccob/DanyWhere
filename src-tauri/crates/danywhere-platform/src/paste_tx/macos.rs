@@ -168,7 +168,8 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
         // The user asked for the transcript to stay on the clipboard: replace
         // the concealed promise with plain text so clipboard managers record
         // it and it survives this app exiting.
-        let _ = host.clipboard_write_text(&p.transcript);
+        let _ =
+            crate::clipboard_copy::own_write(&**host, || host.clipboard_write_text(&p.transcript));
         info!("[reliable-paste] left transcript on clipboard as plain text");
     } else {
         restore_clipboard(&**host, &p.saved);
