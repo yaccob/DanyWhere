@@ -284,9 +284,15 @@ pub fn put_on_clipboard_if_requested(
         .take(session)?;
     // On the dictation's paste thread: waits for a paste under way.
     let host = crate::app_ports::platform::host(app);
-    match danywhere_platform::clipboard_copy::copy_now(&*host, text) {
+    match danywhere_platform::clipboard_copy::copy_now(&host, text) {
         Ok(danywhere_platform::clipboard_copy::Copied::NothingToCopy) => {
             info!("The dictation is empty; nothing put on the clipboard ({reason:?}).");
+            None
+        }
+        Ok(danywhere_platform::clipboard_copy::Copied::Superseded) => {
+            info!(
+                "Something newer was copied; the dictation stays off the clipboard ({reason:?})."
+            );
             None
         }
         Ok(danywhere_platform::clipboard_copy::Copied::Written) => {
