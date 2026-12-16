@@ -26,8 +26,14 @@ const assistivePress = async (element: Element) => {
 
 const key = async (element: Element, name: string) => {
   await act(async () => {
-    fireEvent.keyDown(element, { key: name, code: name === " " ? "Space" : name });
-    fireEvent.keyUp(element, { key: name, code: name === " " ? "Space" : name });
+    fireEvent.keyDown(element, {
+      key: name,
+      code: name === " " ? "Space" : name,
+    });
+    fireEvent.keyUp(element, {
+      key: name,
+      code: name === " " ? "Space" : name,
+    });
   });
   await settle();
 };

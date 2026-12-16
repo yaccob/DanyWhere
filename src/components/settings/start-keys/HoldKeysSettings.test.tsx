@@ -20,7 +20,7 @@ import {
 import { switchTestLanguage } from "@/test/i18n";
 import { press, pressKeys, renderPage, settle } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { rawTextIn, visibleText } from "@/test/visible";
+import { rawTextIn, rowToggles, visibleText } from "@/test/visible";
 
 const START = startKey("start", "ctrl+space");
 const DIRECT = holdKey("hold_direct", "ctrl+space");
@@ -65,7 +65,7 @@ const openRow = (name: string, title = "Hold Shortcuts") =>
 
 /** The names of the hold shortcuts' rows, top to bottom. */
 const rowNames = (title = "Hold Shortcuts") =>
-  Array.from(holdCard(title).querySelectorAll("li button[aria-expanded]")).map(
+  rowToggles(holdCard(title)).map(
     (button) =>
       document.getElementById(button.getAttribute("aria-labelledby") ?? "")
         ?.textContent,
@@ -489,7 +489,7 @@ describe("Hold Shortcuts in German", () => {
     // The whole description, behind the info button next to the title.
     await press(
       within(holdCard("Haltetasten")).getByRole("button", {
-        name: "Weitere Informationen",
+        name: "Weitere Informationen Haltetasten",
         expanded: false,
       }),
     );
@@ -549,7 +549,7 @@ describe("Hold Shortcuts as compact rows", () => {
     const heading = screen.getByRole("heading", { name: "Hold Shortcuts" });
     await press(
       within(heading.parentElement as HTMLElement).getByRole("button", {
-        name: "More information",
+        name: "More information Hold Shortcuts",
         expanded: false,
       }),
     );
