@@ -139,9 +139,9 @@
       "end_keys": [
         {
           "append_text": " example1",
-          "id": "plain",
+          "id": "press",
           "name": "Example 1",
-          "post_processes": true,
+          "post_processes": false,
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
@@ -417,9 +417,9 @@
     "end_keys": [
       {
         "append_text": " example1",
-        "id": "plain",
+        "id": "press",
         "name": "Example 1",
-        "post_processes": true,
+        "post_processes": false,
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
@@ -481,6 +481,7 @@
     "model_list_timeout_secs": 16,
     "model_unload_timeout": "immediately",
     "mute_while_recording": true,
+    "not_set_up_told": true,
     "onboarding_completed": true,
     "openrouter_connection": {
       "checked_at": 3,
@@ -790,9 +791,9 @@
           "end_keys": [
             {
               "append_text": " example1",
-              "id": "plain",
+              "id": "press",
               "name": "Example 1",
-              "post_processes": true,
+              "post_processes": false,
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
@@ -1123,9 +1124,9 @@
           "end_keys": [
             {
               "append_text": " example1",
-              "id": "plain",
+              "id": "press",
               "name": "Example 1",
-              "post_processes": true,
+              "post_processes": false,
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,

@@ -127,9 +127,9 @@
       "end_keys": [
         {
           "append_text": "",
-          "id": "plain",
+          "id": "press",
           "name": "",
-          "post_processes": false,
+          "post_processes": true,
           "prompt_id": "",
           "send_collected_context": true,
           "send_context": false,
@@ -382,9 +382,9 @@
     "end_keys": [
       {
         "append_text": "",
-        "id": "plain",
+        "id": "press",
         "name": "",
-        "post_processes": false,
+        "post_processes": true,
         "prompt_id": "",
         "send_collected_context": true,
         "send_context": false,
@@ -446,6 +446,7 @@
     "model_list_timeout_secs": 15,
     "model_unload_timeout": "min5",
     "mute_while_recording": false,
+    "not_set_up_told": false,
     "onboarding_completed": false,
     "openrouter_connection": null,
     "overlay_position": "bottom",
@@ -607,7 +608,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "nmfd91",
+    "post_process_request_id": "ak0ksz",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,
