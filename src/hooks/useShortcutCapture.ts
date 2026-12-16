@@ -8,7 +8,10 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
 import { keyChoiceText } from "@/lib/keyChoice";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
-import { storeKeyRefLabel } from "@/components/settings/end-keys/keyRefLabel";
+import {
+  storeKeyRefLabel,
+  storeLayerName,
+} from "@/components/settings/end-keys/keyRefLabel";
 import {
   getKeyName,
   MODIFIERS,
@@ -28,7 +31,7 @@ const bindingErrorTitle = (
   t: ReturnType<typeof useTranslation>["t"],
   os: string,
 ): string =>
-  shortcutRefusalText(error, t, storeKeyRefLabel(t), os) ??
+  shortcutRefusalText(error, t, storeKeyRefLabel(t), os, storeLayerName(t)) ??
   t("settings.general.shortcut.errors.set", { error });
 
 /**

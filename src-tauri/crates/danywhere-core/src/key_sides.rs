@@ -156,7 +156,63 @@ pub fn identical_press(a: &str, b: &str) -> bool {
 /// The shortcuts, start, hold and end shortcuts of the settings, the
 /// defaults and every profile without their sides ([`resolve`]). Returns
 /// whether anything changed, so a store without sides is never written.
+///
+/// The whole app's shortcuts (`app_keys`) are kept in the flat values
+/// alone and fire whichever profile is in use, so they are settled against
+/// every set of values: one loses its side only where no set of values
+/// (the flat ones, the defaults, any profile) then has a shortcut one
+/// press would fire together with it, and each set of values is settled
+/// with them beside its own, as they stand, so that its own shortcuts
+/// keep a side that tells them apart from one of them. A second read
+/// finds nothing to change.
 pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
+    // Which of the whole app's shortcuts every set of values lets go of
+    // their side.
+    let app_ids: Vec<String> = settings
+        .bindings
+        .keys()
+        .filter(|id| crate::app_keys::is_app_binding(id))
+        .cloned()
+        .collect();
+    let lent_from = |bindings: &HashMap<String, ShortcutBinding>,
+                     flat: &HashMap<String, ShortcutBinding>|
+     -> Vec<String> {
+        app_ids
+            .iter()
+            .filter(|id| !bindings.contains_key(*id) && flat.contains_key(*id))
+            .cloned()
+            .collect()
+    };
+    let mut keep_side: Vec<String> = Vec::new();
+    {
+        let mut trial = Keys::copy_of_flat(settings);
+        resolve(trial.as_keys(), platform, &[]);
+        let mut sets: Vec<OwnedKeys> = vec![trial];
+        for values in settings
+            .default_values
+            .iter()
+            .chain(settings.profiles.iter().map(|profile| &profile.values))
+        {
+            let mut trial = OwnedKeys::of(values);
+            for id in lent_from(&values.bindings, &settings.bindings) {
+                trial
+                    .bindings
+                    .insert(id.clone(), settings.bindings[&id].clone());
+            }
+            resolve(trial.as_keys(), platform, &[]);
+            sets.push(trial);
+        }
+        for id in &app_ids {
+            let stored = settings.bindings[id].current_binding.trim();
+            if sets.iter().any(|set| {
+                set.bindings
+                    .get(id)
+                    .is_some_and(|binding| binding.current_binding.trim() == stored)
+            }) {
+                keep_side.push(id.clone());
+            }
+        }
+    }
     let mut changed = resolve(
         Keys {
             bindings: &mut settings.bindings,
@@ -165,12 +221,24 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
             end_keys: &mut settings.end_keys,
         },
         platform,
+        &keep_side,
     );
-    if let Some(values) = settings.default_values.as_mut() {
-        changed |= resolve(Keys::of(values), platform);
-    }
-    for profile in settings.profiles.iter_mut() {
-        changed |= resolve(Keys::of(&mut profile.values), platform);
+    let flat = settings.bindings.clone();
+    let layers = settings.default_values.iter_mut().chain(
+        settings
+            .profiles
+            .iter_mut()
+            .map(|profile| &mut profile.values),
+    );
+    for values in layers {
+        let lent = lent_from(&values.bindings, &flat);
+        for id in &lent {
+            values.bindings.insert(id.clone(), flat[id].clone());
+        }
+        changed |= resolve(Keys::of(values), platform, &lent);
+        for id in &lent {
+            values.bindings.remove(id);
+        }
     }
     changed
 }
@@ -178,7 +246,7 @@ pub fn migrate_on(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
 /// For an import: the profile's shortcuts, start, hold and end shortcuts
 /// without sides.
 pub fn prepare_import(values: &mut ProfileValues) {
-    resolve(Keys::of(values), crate::settings::system_platform());
+    resolve(Keys::of(values), crate::settings::system_platform(), &[]);
 }
 
 /// The key combinations of one set of values.
@@ -196,6 +264,44 @@ impl<'a> Keys<'a> {
             start_keys: &mut values.start_keys,
             hold_keys: &mut values.hold_keys,
             end_keys: &mut values.end_keys,
+        }
+    }
+
+    /// A copy of the flat values' key combinations, to try [`resolve`] on.
+    fn copy_of_flat(settings: &AppSettings) -> OwnedKeys {
+        OwnedKeys {
+            bindings: settings.bindings.clone(),
+            start_keys: settings.start_keys.clone(),
+            hold_keys: settings.hold_keys.clone(),
+            end_keys: settings.end_keys.clone(),
+        }
+    }
+}
+
+/// A copy of one set of key combinations, to try [`resolve`] on.
+struct OwnedKeys {
+    bindings: HashMap<String, ShortcutBinding>,
+    start_keys: Vec<StartKey>,
+    hold_keys: Vec<EndKey>,
+    end_keys: Vec<EndKey>,
+}
+
+impl OwnedKeys {
+    fn of(values: &ProfileValues) -> Self {
+        Self {
+            bindings: values.bindings.clone(),
+            start_keys: values.start_keys.clone(),
+            hold_keys: values.hold_keys.clone(),
+            end_keys: values.end_keys.clone(),
+        }
+    }
+
+    fn as_keys(&mut self) -> Keys<'_> {
+        Keys {
+            bindings: &mut self.bindings,
+            start_keys: &mut self.start_keys,
+            hold_keys: &mut self.hold_keys,
+            end_keys: &mut self.end_keys,
         }
     }
 }
@@ -243,7 +349,10 @@ struct Item {
 ///   give way, and an end shortcut without a combination ends nothing;
 /// - the others lose their sides if that leaves no two that one press fires
 ///   both; otherwise each keeps its side, as each fired on its own side.
-fn resolve(keys: Keys<'_>, platform: KeyPlatform) -> bool {
+///
+/// The shortcuts named in `fixed` keep their combination as it is; the
+/// others are settled against it.
+fn resolve(keys: Keys<'_>, platform: KeyPlatform, fixed: &[String]) -> bool {
     let Keys {
         bindings,
         start_keys,
@@ -283,7 +392,12 @@ fn resolve(keys: Keys<'_>, platform: KeyPlatform) -> bool {
             let original = keys.trim().to_string();
             let hotkey: Hotkey = original.parse().ok()?;
             hotkey.key?;
-            let target = without_sides(&original, platform).unwrap_or_else(|| original.clone());
+            let stays = matches!(&slot, Slot::Binding(id) if fixed.contains(id));
+            let target = if stays {
+                original.clone()
+            } else {
+                without_sides(&original, platform).unwrap_or_else(|| original.clone())
+            };
             Some(Item {
                 slot,
                 group: widened(hotkey, |_| true),

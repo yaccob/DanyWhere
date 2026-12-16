@@ -4200,7 +4200,13 @@ conflict_provider_id: string | null;
  * Applications of the file's profile that another profile here is
  * already used for, so the new profile doesn't get them.
  */
-dropped_apps: string[] }
+dropped_apps: string[]; 
+/**
+ * DanyWhere: the profile's start, hold, end and instruction shortcuts
+ * left out, since one of the whole app's shortcuts here has their keys
+ * (`app_keys::left_out_for_import`).
+ */
+left_out_keys: LeftOutKey[] }
 /**
  * What happened to the file's API key.
  */
@@ -4496,6 +4502,27 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+/**
+ * A shortcut of an imported profile that was left out, since one of the
+ * whole app's shortcuts here has its keys (`left_out_for_import`).
+ */
+export type LeftOutKey = { 
+/**
+ * Its list: `start`, `hold`, `end` or `instruction`.
+ */
+list: string; 
+/**
+ * Its keys.
+ */
+shortcut: string; 
+/**
+ * Its name (empty for a start shortcut, which has none).
+ */
+name: string; 
+/**
+ * The whole app's shortcut that keeps the keys.
+ */
+app_binding: string }
 /**
  * Whom the line of the tray and the footer names as getting the text,
  * beside where the speech goes (`dictation_place`).

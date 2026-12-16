@@ -164,6 +164,10 @@ pub struct ImportResult {
     /// Applications of the file's profile that another profile here is
     /// already used for, so the new profile doesn't get them.
     pub dropped_apps: Vec<String>,
+    /// DanyWhere: the profile's start, hold, end and instruction shortcuts
+    /// left out, since one of the whole app's shortcuts here has their keys
+    /// (`app_keys::left_out_for_import`).
+    pub left_out_keys: Vec<crate::app_keys::LeftOutKey>,
 }
 
 /// A profile as an export file holds it: the profile itself and the texts
@@ -530,6 +534,10 @@ pub fn apply_import(
             .post_process_api_keys
             .insert(key.provider_id, key.key);
     }
+    // DanyWhere: the whole app's shortcuts here keep their keys; the
+    // profile's shortcuts one press would fire together with one of them
+    // are left out (`app_keys`).
+    let left_out_keys = crate::app_keys::left_out_for_import(&mut profile.values, settings);
     // DanyWhere: its prompts, reused or added, never overwritten.
     let order = crate::prompt_library::import_prompts(
         settings,
@@ -548,6 +556,7 @@ pub fn apply_import(
         key: imported_key,
         conflict_provider_id: None,
         dropped_apps: dropped,
+        left_out_keys,
     }
 }
 
