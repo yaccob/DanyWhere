@@ -979,6 +979,13 @@ async fn finish_transcribed<P: DictationPorts>(
         {
             let said = nothing_back::NothingBack::of(
                 !snapshot.pieces_to_send().is_empty(),
+                processed
+                    .post_process_failure
+                    .as_ref()
+                    .is_some_and(|failure| {
+                        failure.reason
+                            == crate::post_process_failure::FailureReason::ImplausibleReply
+                    }),
                 &snapshot.settings,
             );
             log::info!("The spoken instruction alone got nothing back ({said:?}).");

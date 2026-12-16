@@ -458,18 +458,19 @@ fn an_instruction_alone_with_nothing_to_work_on_says_so_and_names_the_key_that_a
 }
 
 #[test]
-fn an_instruction_alone_whose_pieces_got_an_empty_answer_says_exactly_that() {
+fn an_instruction_alone_whose_pieces_got_an_empty_answer_or_no_text_says_exactly_that() {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_in(dir.path());
-    for answer in [NOTHING, NO_TEXT] {
+    for (answer, reason) in [
+        (NOTHING, "pieces-gave-nothing"),
+        (NO_TEXT, "pieces-no-usable-text"),
+    ] {
         let (url, requests) = llm_server(vec![("200 OK", answer)]);
         let (ports, events) =
             instruction_alone(ending_with_pieces(&url, &collection, "ctrl+shift+c"));
         assert_eq!(
             raised(&events),
-            vec![gave_no_text(serde_json::json!({
-                "reason": "pieces-gave-nothing",
-            }))],
+            vec![gave_no_text(serde_json::json!({ "reason": reason }))],
             "{events:#?}"
         );
         assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");

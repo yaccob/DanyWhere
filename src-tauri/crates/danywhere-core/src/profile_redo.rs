@@ -713,6 +713,13 @@ fn redo_for_insert(
         way_back: made.session.filter(|_| within == Within::Dictation),
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
+    // An instruction alone has no transcript a failed redo could fall back
+    // to: an empty text would go in over what is selected there. What the
+    // dictation came to stays, and nothing is said of the redo's failure.
+    let (text, post_process_failure) = match text {
+        Some(text) if text.trim().is_empty() => (None, None),
+        text => (text, post_process_failure),
+    };
     if aside {
         // The dictation's signs are back.
         ports.surface().sign_aside(None);

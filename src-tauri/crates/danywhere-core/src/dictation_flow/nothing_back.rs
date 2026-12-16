@@ -16,6 +16,8 @@ use crate::settings::AppSettings;
 pub enum NothingBack {
     /// Collected pieces went along, and the answer was empty.
     PiecesGaveNothing,
+    /// Collected pieces went along, and the answer was no usable text.
+    PiecesNoUsableText,
     /// Neither a dictation nor pieces went along. `add_key`: the
     /// combination of "Add Selected Text" in the dictation's settings, empty
     /// where it has none.
@@ -24,10 +26,16 @@ pub enum NothingBack {
 
 impl NothingBack {
     /// What an instruction alone whose request carried pieces if
-    /// `pieces_went` came to, with the dictation's `settings`.
-    pub fn of(pieces_went: bool, settings: &AppSettings) -> Self {
+    /// `pieces_went` came to, with the dictation's `settings`;
+    /// `turned_down`: an answer came, but no usable text
+    /// (`FailureReason::ImplausibleReply`).
+    pub fn of(pieces_went: bool, turned_down: bool, settings: &AppSettings) -> Self {
         if pieces_went {
-            return Self::PiecesGaveNothing;
+            return if turned_down {
+                Self::PiecesNoUsableText
+            } else {
+                Self::PiecesGaveNothing
+            };
         }
         let add_key = settings
             .bindings
@@ -42,6 +50,7 @@ impl NothingBack {
     pub fn detail(&self) -> String {
         match self {
             Self::PiecesGaveNothing => serde_json::json!({ "reason": "pieces-gave-nothing" }),
+            Self::PiecesNoUsableText => serde_json::json!({ "reason": "pieces-no-usable-text" }),
             Self::NothingToWorkOn { add_key } => serde_json::json!({
                 "reason": "nothing-to-work-on",
                 "key": add_key,
@@ -75,10 +84,21 @@ mod tests {
     #[test]
     fn pieces_that_went_along_are_named_whatever_the_key() {
         for key in [Some("ctrl+shift+c"), Some(""), None] {
-            let said = NothingBack::of(true, &with_add_key(key));
+            let said = NothingBack::of(true, false, &with_add_key(key));
             assert_eq!(said, NothingBack::PiecesGaveNothing, "{key:?}");
             assert_eq!(said.detail(), r#"{"reason":"pieces-gave-nothing"}"#);
         }
+    }
+
+    #[test]
+    fn an_answer_that_was_turned_down_is_not_called_empty() {
+        let said = NothingBack::of(true, true, &with_add_key(None));
+        assert_eq!(said.detail(), r#"{"reason":"pieces-no-usable-text"}"#);
+        // Without pieces there was nothing to work on, whatever came back.
+        assert_eq!(
+            NothingBack::of(false, true, &with_add_key(None)),
+            NothingBack::of(false, false, &with_add_key(None))
+        );
     }
 
     #[test]
@@ -90,7 +110,7 @@ mod tests {
             // A store without the binding: no key to name.
             (None, ""),
         ] {
-            let said = NothingBack::of(false, &with_add_key(key));
+            let said = NothingBack::of(false, false, &with_add_key(key));
             assert_eq!(
                 said,
                 NothingBack::NothingToWorkOn {
