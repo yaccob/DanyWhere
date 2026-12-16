@@ -78,6 +78,10 @@ Var OldMainBinaryName
 
 ; --- PORTABLE MODE ---
 Var PortableMode
+; DanyWhere: whether the program's folder was DanyWhere's (Section Install)
+Var DanyWhereWasHere
+Var DanyWhereRegistered
+Var DanyWhereUninstalledFrom
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"
@@ -410,6 +414,8 @@ Function PageLeaveReinstall
       ExecWait '$R1' $0
     ${Else}
       ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
+      ; DanyWhere: the folder this uninstalls, for the old files (Section Install)
+      StrCpy $DanyWhereUninstalledFrom $4
       ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
       ${IfThen} $UpdateMode = 1 ${|} StrCpy $R1 "$R1 /UPDATE" ${|} ; append /UPDATE
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $R1 "$R1 /P" ${|} ; append /P
@@ -734,8 +740,23 @@ Section Install
 
   ; DanyWhere: files of earlier packages that this one doesn't bring
   ; (old-files.nsh), only where a DanyWhere was in the folder before, so that
-  ; an install into a folder of someone else's keeps what lies there.
+  ; an install into a folder of someone else's keeps what lies there. A
+  ; DanyWhere was there when its program still is (an update), when the
+  ; registry names the folder as DanyWhere's (the page "uninstall first" ran
+  ; the uninstaller of a package that knew no old files, which left them and
+  ; the registry's entry), or when that page uninstalled from this very
+  ; folder (the uninstaller took the entry along with the app's data).
+  StrCpy $DanyWhereWasHere 0
   ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    StrCpy $DanyWhereWasHere 1
+  ${EndIf}
+  ReadRegStr $DanyWhereRegistered SHCTX "${MANUPRODUCTKEY}" ""
+  ${If} $DanyWhereRegistered == $INSTDIR
+  ${OrIf} $DanyWhereUninstalledFrom == $INSTDIR
+    StrCpy $DanyWhereWasHere 1
+  ${EndIf}
+  ${If} $INSTDIR != ""
+  ${AndIf} $DanyWhereWasHere = 1
     !insertmacro DANYWHERE_DELETE_OLD_FILES
   ${EndIf}
 
