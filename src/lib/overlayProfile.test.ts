@@ -282,7 +282,7 @@ const cases: Array<[string, () => void]> = [
       );
       const body = source.match(/fn overlay_dimensions[\s\S]*?\n\}/)?.[0] ?? "";
       const states = body.match(/matches!\([\s\S]*?\)\s*\{/)?.[0] ?? "";
-      for (const state of ["clipboard", "ready", "not_ready", "word_list"]) {
+      for (const state of ["clipboard", "ready", "not_ready", "one_profile"]) {
         assert.ok(states.includes(`"${state}"`), state);
       }
       assert.match(body, /\{\s*\(OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT\)/);

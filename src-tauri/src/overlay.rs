@@ -1,7 +1,7 @@
 use crate::app_events::overlay::{
     HideOverlay, MicLevel, OverlayDictationContext, OverlayDictationInstruction,
     OverlayDictationProfile, OverlayDictationSelection, OverlayNotice, OverlayReady,
-    OverlayWordList, ProfileSwitchShown, RecordingReady, ShowOverlay,
+    ProfileSwitchShown, RecordingReady, ShowOverlay,
 };
 use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::dictation_state::notice_return::{
@@ -124,7 +124,7 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "collected"
+        "clipboard" | "ready" | "not_ready" | "one_profile" | "profile" | "collected"
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else if state == KEY_HINT_STATE {
@@ -1082,23 +1082,15 @@ pub fn show_not_ready_notice(app_handle: &AppHandle, duration: std::time::Durati
     show_timed_state(app_handle, "not_ready", duration);
 }
 
-/// Shows which additional word list is now in use (`None`: only the global
-/// list) for `duration`, like the clipboard notice. The caller skips it while
-/// a recording or transcription owns the overlay.
-pub fn show_word_list_notice(
-    app_handle: &AppHandle,
-    name: Option<String>,
-    duration: std::time::Duration,
-) {
-    // Sent before the state, so the overlay has the name when it renders.
-    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = OverlayWordList { name }.emit(&overlay_window);
-    }
-    show_timed_state(app_handle, "word_list", duration);
+/// DanyWhere: says that "Switch Profile" found no other profile
+/// (`danywhere_core::app_keys`), for `duration`, like the clipboard notice.
+/// The caller skips it while a recording or transcription owns the overlay.
+pub fn show_one_profile_notice(app_handle: &AppHandle, duration: std::time::Duration) {
+    show_timed_state(app_handle, "one_profile", duration);
 }
 
 /// DanyWhere: what a shortcut of the collected context did
-/// (`danywhere_core::context_keys`), for `duration`, like the word list
+/// (`danywhere_core::context_keys`), for `duration`, like the profile
 /// notice; the caller skips it while a dictation runs. The notice names an
 /// application and lengths, never a text or a window's title.
 pub fn show_collected_notice(
@@ -1125,7 +1117,7 @@ pub fn overlay_shows(app_handle: &AppHandle) -> bool {
 }
 
 /// DanyWhere: says `hint` for its time (`danywhere_core::key_hints`), like
-/// the word list notice. The caller asked whether the overlay shows and
+/// the profile notice. The caller asked whether the overlay shows and
 /// whether a dictation has it.
 pub fn show_key_hint(app_handle: &AppHandle, hint: danywhere_core::key_hints::KeyHint) {
     // Sent before the state, so the overlay has the hint when it renders.
@@ -1138,7 +1130,7 @@ pub fn show_key_hint(app_handle: &AppHandle, hint: danywhere_core::key_hints::Ke
 }
 
 /// DanyWhere: shows a profile for `duration`, as the glyph of choosing the
-/// profile by application and the profile's name, like the word list notice:
+/// profile by application and the profile's name, like the clipboard notice:
 /// after a switch in the sidebar or the tray, and after the switch's shortcut
 /// (`app_profiles`). The caller skips it while a recording or transcription
 /// owns the overlay.
@@ -1548,7 +1540,7 @@ mod tests {
             "clipboard",
             "ready",
             "not_ready",
-            "word_list",
+            "one_profile",
             "profile",
             "collected",
         ] {

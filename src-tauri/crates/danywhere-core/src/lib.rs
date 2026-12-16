@@ -14,6 +14,7 @@
 //! feature on through their dev-dependency.
 
 pub mod accessibility_choice;
+pub mod app_keys;
 pub mod app_paths;
 pub mod app_profiles;
 pub mod append_text;
@@ -195,6 +196,10 @@ pub mod speech_server;
 pub mod start_keys;
 pub mod surface;
 pub mod test_audio;
+// DanyWhere: how a test writes a program that it starts right after, for
+// the tests of every crate.
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_program;
 pub mod text_selection;
 pub mod transcript_text;
 pub mod transcription_coordinator;

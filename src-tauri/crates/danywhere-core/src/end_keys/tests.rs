@@ -330,8 +330,10 @@ fn but_not_one_that_shares_only_some_presses_with_it() {
 
 #[test]
 fn another_shortcuts_combination_is_refused() {
-    let values = with_start_and_hold();
-    for id in ["cancel", "paste_last_transcript", "cycle_word_list"] {
+    let mut values = with_start_and_hold();
+    // With the whole app's shortcuts beside the profile's (`app_keys`).
+    values.bindings = crate::settings::get_default_settings().bindings;
+    for id in ["cancel", "paste_last_transcript", "cycle_profile"] {
         let taken = values.bindings[id].current_binding.clone();
         assert_eq!(
             crate::start_keys::check_combination(&taken, KeyList::End, &values),

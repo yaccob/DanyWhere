@@ -915,9 +915,9 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let path = dir.join("danywhere-llm-host");
         let trap = if trap_term { "trap '' TERM\n" } else { "" };
-        std::fs::write(
+        danywhere_core::test_program::write(
             &path,
-            format!(
+            &format!(
                 "#!/bin/sh\n{trap}\
                  printf '%s\\n' \"$SHARPLIGHT_HOME\" \"$@\" > \"$SHARPLIGHT_HOME/../seen\"\n\
                  echo 'prepare: loading' >&2\n\
@@ -926,8 +926,7 @@ mod tests {
                  echo '{result}'\n\
                  exit {code}\n"
             ),
-        )
-        .unwrap();
+        );
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
     }
