@@ -555,15 +555,25 @@ impl<'a> StackColumns<'a> {
 
     /// The column `versions` as stored; `None` when it is NULL or can't be
     /// read.
+    /// DanyWhere: a chain of kept steps deeper than `serde_json` reads is
+    /// read all the same (`deep`), and every chain comes back compacted
+    /// (`replaced::compact_stack`).
     fn stored(&self) -> Option<Stored> {
         let json = self.versions?;
-        match serde_json::from_str(json) {
-            Ok(stored) => Some(stored),
-            Err(e) => {
-                warn!("Ignoring the stored versions of a History entry: {e}");
-                None
-            }
+        let mut stored = match serde_json::from_str(json) {
+            Ok(stored) => stored,
+            Err(e) => match deep::read(json, &e) {
+                Some(stored) => stored,
+                None => {
+                    warn!("Ignoring the stored versions of a History entry: {e}");
+                    return None;
+                }
+            },
+        };
+        match &mut stored {
+            Stored::Whole { stack } | Stored::Above(stack) => replaced::compact_stack(stack),
         }
+        Some(stored)
     }
 
     /// The whole stack, bottom to top.
@@ -1039,6 +1049,7 @@ pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         spoken_instruction_file: None,
         selection: None,
         dictation: None,
+        recording_servers: Vec::new(),
     }
 }
 
@@ -1048,6 +1059,7 @@ pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
     HistoryVersion::made_of(text, VersionStep::new(by, None))
 }
 
+mod deep;
 #[cfg(test)]
 mod offer_cases;
 pub mod replaced;

@@ -392,6 +392,7 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
         spoken_instruction_file: None,
         selection: None,
         dictation: record_of(note, time),
+        recording_servers: Vec::new(),
     }
 }
 

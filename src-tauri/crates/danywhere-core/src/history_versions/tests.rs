@@ -1236,3 +1236,82 @@ fn a_step_with_the_instruction_keeps_the_flag_in_the_column() {
     let plain = stored_json(&[HistoryVersion::made_of("Clean.", step(Ai, 5))]).unwrap();
     assert!(!plain.contains("spoken_instruction"), "{plain}");
 }
+
+// ---- A stack deeper than serde_json reads (`deep`) ------------------------
+
+/// The column of a stack [raw, Clean.] whose post-processing keeps a
+/// chain of `depth` steps, by turns with Anthropic and on the server, each
+/// at a time of its own: what a build without `replaced::compact` stored
+/// after so many requests. Written by hand: serializing it would take as
+/// deep a stack.
+pub fn deep_column(depth: usize) -> String {
+    let mut json = String::from(
+        r#"{"stack":[{"text":"raw","steps":[{"by":"transcription","at":1,"prompt_name":null}]},{"text":"Clean.","steps":[{"by":"ai","at":5000,"prompt_name":null,"provider":"anthropic""#,
+    );
+    for level in 0..depth {
+        let way = if level % 2 == 0 {
+            r#""provider":"anthropic""#
+        } else {
+            r#""server":{"name":"trooper-frankfurt","part":"ran","sent":true}"#
+        };
+        json.push_str(&format!(
+            r#","replaced":{{"by":"ai","at":{},"prompt_name":null,{way},"added_later":true"#,
+            100 + level
+        ));
+    }
+    json.push_str(&"}".repeat(depth));
+    json.push_str("}]}]}");
+    json
+}
+
+/// The depth of `step`'s chain.
+pub fn chain_depth(step: &VersionStep) -> usize {
+    let mut depth = 0;
+    let mut next = step.replaced.as_deref();
+    while let Some(kept) = next {
+        depth += 1;
+        next = kept.replaced.as_deref();
+    }
+    depth
+}
+
+#[test]
+fn a_stack_deeper_than_serde_json_reads_is_read_with_its_texts() {
+    for depth in [130, 300, 5_000, 19_000] {
+        let json = deep_column(depth);
+        // What an older build and this one without `deep` find.
+        assert!(serde_json::from_str::<serde_json::Value>(&json).is_err());
+        let columns = StackColumns {
+            transcription: "raw",
+            versions: Some(&json),
+            ..Default::default()
+        };
+        let read = columns.versions();
+        assert_eq!(texts(&read), vec!["raw", "Clean."], "depth {depth}");
+        assert_eq!(columns.texts(), vec!["raw", "Clean."]);
+        // Each way kept once, with the first time it went.
+        let top = &read[1].steps[0];
+        assert_eq!(chain_depth(top), 2, "depth {depth}");
+        let first = top.replaced.as_deref().expect("kept");
+        assert_eq!(first.provider.as_deref(), Some("anthropic"));
+        assert_eq!(first.at, Some(100));
+        let second = first.replaced.as_deref().expect("kept");
+        assert_eq!(second.at, Some(101));
+        assert!(second.server.is_some());
+        // Stored again, an older build reads it.
+        let again = stored_json(&read).expect("json");
+        assert!(serde_json::from_str::<serde_json::Value>(&again).is_ok());
+    }
+}
+
+#[test]
+fn a_column_that_is_no_stack_is_still_ignored_however_deep() {
+    let deep = format!("{}{}", "[".repeat(10_000), "]".repeat(10_000));
+    let read = StackColumns {
+        transcription: "raw",
+        versions: Some(&deep),
+        ..Default::default()
+    }
+    .versions();
+    assert_eq!(texts(&read), vec!["raw"]);
+}
