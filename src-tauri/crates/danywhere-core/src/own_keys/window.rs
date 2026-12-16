@@ -48,6 +48,46 @@ impl FrontWindow {
     }
 }
 
+/// Where a text went in, as a key after it gets it: the window, taken right
+/// before the text went in, and whether the text's way paused since in a
+/// way the person could switch windows in (`paused`): the receipt-sequenced
+/// paste waits for the application to read the text and for its reads to
+/// go quiet, "Forward Typed Keys" pastes the keys typed meanwhile, the
+/// input method waits for its answer. Such a pause counts as a wait for
+/// the modifier keys does: the key goes out only into the same place
+/// ([`FrontWindow::still`]).
+#[derive(Debug, Clone, Default)]
+pub struct Place {
+    pub window: Option<FrontWindow>,
+    pub paused: bool,
+}
+
+impl Place {
+    /// `window`, taken right before the text went in, the key following at
+    /// once: a paste, typing or script and its short wait.
+    pub fn right_before(window: Option<FrontWindow>) -> Self {
+        Self {
+            window,
+            paused: false,
+        }
+    }
+
+    /// `window`, taken before the text went in, with a pause since in
+    /// which the person could switch windows.
+    pub fn before_a_pause(window: Option<FrontWindow>) -> Self {
+        Self {
+            window,
+            paused: true,
+        }
+    }
+}
+
+impl From<Option<FrontWindow>> for Place {
+    fn from(window: Option<FrontWindow>) -> Self {
+        Self::right_before(window)
+    }
+}
+
 /// A window with the keyboard focus as the platform holds it (macOS: an
 /// `AXUIElement`), which only the platform can compare ([`SameWindow`]).
 #[derive(Clone)]

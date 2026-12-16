@@ -51,15 +51,21 @@
 //! had no time to switch, and the paste may itself have opened a window in
 //! front, such as a list of suggestions. Taking a shortcut off for the key
 //! ([`StepAside::take_off`]) takes a few milliseconds and counts as no
-//! wait. After a wait the key goes out only where the text went in
-//! ([`FrontWindow::still`]): the caller takes the place right before its
-//! paste, typing or script and hands it over, and it must be the same right
-//! before the key ([`KeySender::front_window`]): the same application or
-//! window in front, and, where the system says, the same window with the
-//! keyboard focus; where the system doesn't say which window is in front
-//! (Wayland), the key isn't sent after a wait. A key that isn't sent ([`Unsent`]) is
-//! never sent later, and the ones after it in the same "Append" value
-//! aren't sent either: the caller tells the person.
+//! wait. A pause of the text's way counts as a wait ([`Place::paused`]):
+//! the receipt-sequenced paste's wait for the application to read the text
+//! and for its reads to go quiet, the keys "Forward Typed Keys" pastes
+//! after the text, the input method's wait for its answer. After a wait the
+//! key goes out only where the text went in ([`FrontWindow::still`]): the
+//! caller takes the place before the text goes in, right before its paste,
+//! typing, script or insertion, and hands it over ([`Place`]), and it must
+//! be the same right before the key ([`KeySender::front_window`]): the same
+//! application or window in front, and, where the system says, the same
+//! window with the keyboard focus; where the system doesn't say which window
+//! is in front (Wayland), the key isn't sent after a wait. A key that isn't
+//! sent ([`Unsent`]) is never sent later, and the ones after it in the same
+//! "Append" value aren't sent either: the caller tells the person, as a
+//! failed paste where the paste's own keys couldn't be sent
+//! ([`Why::PasteFailed`]), since the text isn't in either.
 //!
 //! The ledger is the second line of defence on the way of [`Reach::Taken`]:
 //! a key sent there that still comes back as the press of a shortcut, within
@@ -89,7 +95,7 @@ pub use send::{
     CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside, Unsent, Why,
     MODIFIER_POLL,
 };
-pub use window::{FocusedWindow, FrontWindow, SameWindow};
+pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};
 
 /// How long after the shortcuts came back a key DanyWhere sent may still
 /// come back as a shortcut's press. The key went out before they came
