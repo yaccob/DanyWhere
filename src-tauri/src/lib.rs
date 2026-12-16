@@ -65,7 +65,7 @@ use std::sync::Arc;
 use tauri::image::Image;
 
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Builder as LogBuilder, Target, TargetKind};
 
@@ -433,7 +433,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 let settings = crate::settings_store::get_settings(app);
                 if update_checks::effectively_enabled(&settings) {
                     app_ports::main_window::show_main_window(app);
-                    let _ = app.emit("check-for-updates", ());
+                    let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
             }
             "copy_last_transcript" => {
@@ -911,6 +911,10 @@ pub fn run(cli_args: CliArgs) {
             app_events::ModelDownloadCancelled,
             app_events::ModelDownloadFailed,
             app_events::SecureInputChanged,
+            app_events::ThemeChanged,
+            app_events::UserThemeChanged,
+            app_events::CheckForUpdates,
+            shortcut::handy_keys::HandyKeysEvent,
             app_events::overlay::ShowOverlay,
             app_events::overlay::HideOverlay,
             app_events::overlay::RecordingReady,

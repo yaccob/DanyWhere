@@ -1,9 +1,5 @@
-import { listen } from "@tauri-apps/api/event";
-import { commands } from "@/bindings";
+import { commands, events } from "@/bindings";
 import { applyUserTheme, keepUserThemeLast } from "./userTheme";
-
-/** What theme_file.rs sends after the file was saved or deleted. */
-const USER_THEME_CHANGED = "user-theme-changed";
 
 /**
  * DanyWhere: loads the user's theme file into this webview and keeps it
@@ -20,11 +16,12 @@ export function loadUserTheme(): void {
       .catch((error) => console.warn("Failed to load the theme file:", error));
 
   reload();
-  listen<string | null>(USER_THEME_CHANGED, (event) =>
-    applyUserTheme(document, event.payload),
-  ).catch((error) =>
-    console.warn("Failed to follow the theme file's changes:", error),
-  );
+  // What theme_file.rs sends after the file was saved or deleted.
+  events.userThemeChanged
+    .listen((event) => applyUserTheme(document, event.payload))
+    .catch((error) =>
+      console.warn("Failed to follow the theme file's changes:", error),
+    );
   window.addEventListener("focus", reload);
   new MutationObserver(() => keepUserThemeLast(document)).observe(
     document.head,

@@ -6,15 +6,10 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { callsOf, mockCommand } from "@/test/bindings-mock";
+import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
-import {
-  emitTauriEvent,
-  ipcCalls,
-  mockIpc,
-  setOsType,
-} from "@/test/tauri-mock";
+import { ipcCalls, mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { CHECK_EVERY_MS } from "./schedule";
 import UpdateChecker from "./UpdateChecker";
@@ -148,7 +143,7 @@ describe("a failed look", () => {
     looksAnswer(null, new Error(OFFLINE));
     await render();
     await act(async () => {
-      await emitTauriEvent("check-for-updates");
+      emitEvent("checkForUpdates", null);
     });
     await settle();
     expect(raisedNotices()).toEqual([

@@ -33,6 +33,7 @@ use danywhere_core::events::{
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::DownloadProgress;
 use danywhere_core::notices::Notice;
+use danywhere_core::settings::Theme;
 use danywhere_core::transcription_coordinator::RecordingPhase;
 
 /// [`EventSink::send`] on the `AppHandle` itself, for code that holds one
@@ -230,6 +231,23 @@ pub struct ModelDownloadFailed {
 /// means for the shortcuts (`SecureInputWarning.tsx`).
 #[derive(Clone, Debug, PartialEq, Serialize, Type, tauri_specta::Event)]
 pub struct SecureInputChanged(pub SecureInputStatus);
+
+/// The app's theme setting changed; the recording overlay applies it
+/// (`src/overlay/main.tsx`), since it can't see the settings window's
+/// document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ThemeChanged(pub Theme);
+
+/// The theme file's CSS after it was saved or deleted (`theme_file`),
+/// `None` for the built-in styles alone; every window applies it
+/// (`src/lib/loadUserTheme.ts`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UserThemeChanged(pub Option<String>);
+
+/// The tray's "Check for Updates": the main window checks now
+/// (`UpdateChecker.tsx`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CheckForUpdates;
 
 /// A background transcription of one History entry.
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
@@ -521,6 +539,32 @@ mod tests {
             TranscriptionCompleteEvent::NAME,
             "transcription-complete-event"
         );
+        assert_eq!(ThemeChanged::NAME, "theme-changed");
+        assert_eq!(UserThemeChanged::NAME, "user-theme-changed");
+        assert_eq!(CheckForUpdates::NAME, "check-for-updates");
+        assert_eq!(
+            crate::shortcut::handy_keys::HandyKeysEvent::NAME,
+            "handy-keys-event"
+        );
+    }
+
+    // A payload of one value is that value, as it was on the bus before;
+    // one without a value is null, as `()` was.
+    #[test]
+    fn the_theme_and_update_events_carry_what_they_did() {
+        assert_eq!(
+            serde_json::to_value(ThemeChanged(Theme::Dark)).unwrap(),
+            json!("dark")
+        );
+        assert_eq!(
+            serde_json::to_value(UserThemeChanged(None)).unwrap(),
+            json!(null)
+        );
+        assert_eq!(
+            serde_json::to_value(UserThemeChanged(Some("a {}".into()))).unwrap(),
+            json!("a {}")
+        );
+        assert_eq!(serde_json::to_value(CheckForUpdates).unwrap(), json!(null));
     }
 
     // The settings and the overlay read the model's state, which model it is

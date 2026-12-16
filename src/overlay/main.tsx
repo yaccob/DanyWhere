@@ -1,6 +1,5 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { listen } from "@tauri-apps/api/event";
 import RecordingOverlay from "./RecordingOverlay";
 import {
   applyTheme,
@@ -8,7 +7,7 @@ import {
   syncThemeFromSettings,
 } from "@/lib/utils/theme";
 import { loadUserTheme } from "@/lib/loadUserTheme";
-import type { Theme } from "@/bindings";
+import { events } from "@/bindings";
 import "@/i18n";
 
 // A separate webview from the settings window, so the overlay has to set
@@ -17,7 +16,7 @@ import "@/i18n";
 // the overlay booted first, then follow live changes.
 applyTheme(getStoredTheme());
 syncThemeFromSettings();
-listen<Theme>("theme-changed", (event) => applyTheme(event.payload));
+void events.themeChanged.listen((event) => applyTheme(event.payload));
 // DanyWhere: the user's theme file, after the built-in styles.
 loadUserTheme();
 
