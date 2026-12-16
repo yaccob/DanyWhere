@@ -369,8 +369,10 @@ const SHORT_PRESS_DE_ONLY = [
   "onboarding.try.tapNext",
   "onboarding.try.tapAgain",
   "onboarding.try.doneTap",
-  "onboarding.done.subMac",
-  "onboarding.done.subTray",
+  "onboarding.done.howBoth",
+  "onboarding.done.howNoSetup",
+  "onboarding.done.howTap",
+  "onboarding.done.howOld",
 ];
 cases.push(
   [
