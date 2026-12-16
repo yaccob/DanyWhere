@@ -233,15 +233,14 @@ fn paste_by_script_copying(meanwhile: impl FnOnce(&Host)) -> Clip {
     let dir = tempfile::tempdir().unwrap();
     let (started, end) = (dir.path().join("started"), dir.path().join("end"));
     let script = dir.path().join("paste.sh");
-    std::fs::write(
+    danywhere_core::test_program::write(
         &script,
-        format!(
+        &format!(
             "#!/bin/sh\ntouch '{}'\nwhile [ ! -e '{}' ]; do sleep 0.01; done\n",
             started.display(),
             end.display()
         ),
-    )
-    .unwrap();
+    );
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut settings = get_default_settings();
     settings.paste_method = PasteMethod::ExternalScript;

@@ -969,7 +969,7 @@ mod tests {
     fn reading_helper(dir: &Path) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let path = dir.join("danywhere-llm-host");
-        std::fs::write(
+        danywhere_core::test_program::write(
             &path,
             "#!/bin/sh\n\
              IFS= read -r key\n\
@@ -979,8 +979,7 @@ mod tests {
              echo 'danywhere-llm-host: serving' >&2\n\
              echo 'a library says anything' >&2\n\
              cat > /dev/null\n",
-        )
-        .expect("the stand-in is written");
+        );
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
             .expect("it may run");
         path

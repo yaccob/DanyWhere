@@ -9,6 +9,7 @@ import type {
   KeyLockHint,
   Notice,
   ServerSign,
+  TextSign,
   StreamPhase,
   StreamPhaseEvent,
   StreamTextEvent,
@@ -51,6 +52,16 @@ import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
 import { ServerSignGlyph } from "./ServerSign";
+import {
+  alongSentence,
+  shortName,
+  TextSignGlyph,
+  withAudioSentence,
+} from "./TextSign";
+import { asSentence, inARow } from "@/lib/whereTextGoes";
+
+/** No ➤: the text stays on this computer, until the overlay hears otherwise. */
+const NO_TEXT_SIGN: TextSign = { sent: null, with_audio: null, along: null };
 
 type OverlayState =
   | "recording"
@@ -62,7 +73,7 @@ type OverlayState =
   | "clipboard"
   | "ready"
   | "not_ready"
-  | "word_list"
+  | "one_profile"
   | "profile"
   | "collected"
   | "key_hint";
@@ -135,9 +146,6 @@ const RecordingOverlay: React.FC = () => {
   // while overflowing, so the resting first line stays crisp flush under the pill.
   const [overflowing, setOverflowing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  // The additional word list the switch shortcut just turned on; null: only
-  // the global list.
-  const [wordListName, setWordListName] = useState<string | null>(null);
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
@@ -188,6 +196,12 @@ const RecordingOverlay: React.FC = () => {
   // (`danywhere_core::server_sign`), from its start on and on every change;
   // null: this computer transcribes, no sign.
   const [serverSign, setServerSign] = useState<ServerSign | null>(null);
+  // DanyWhere: where the dictation's text goes (`danywhere_core::words_go::sign`):
+  // ➤ with the receiver's name, what the cloud and the signs of what goes
+  // along say of it; told with the cloud.
+  const [textSign, setTextSign] = useState<TextSign>(NO_TEXT_SIGN);
+  const [textNameWidth, setTextNameWidth] = useState(0);
+  const textNameProbeRef = useRef<HTMLSpanElement>(null);
   const [instructionLabelWidth, setInstructionLabelWidth] = useState(0);
   const instructionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: measured widths of the profile's name and the working label,
@@ -216,10 +230,6 @@ const RecordingOverlay: React.FC = () => {
         clearTimeout(fadeTimerRef.current);
         setNotice(event.payload);
       });
-
-      const unlistenWordList = await events.overlayWordList.listen((event) =>
-        setWordListName(event.payload.name),
-      );
 
       const unlistenCollected = await events.collectedContextNotice.listen(
         (event) => setCollected(event.payload.notice),
@@ -266,7 +276,10 @@ const RecordingOverlay: React.FC = () => {
       );
 
       const unlistenServerSign = await events.serverSignChanged.listen(
-        (event) => setServerSign(event.payload.sign),
+        (event) => {
+          setServerSign(event.payload.sign);
+          setTextSign(event.payload.text);
+        },
       );
 
       const unlistenInsertKeys = await events.overlayReady.listen((event) =>
@@ -404,7 +417,6 @@ const RecordingOverlay: React.FC = () => {
 
       return () => {
         unlistenNotice();
-        unlistenWordList();
         unlistenCollected();
         unlistenKeyHint();
         unlistenProfile();
@@ -535,7 +547,13 @@ const RecordingOverlay: React.FC = () => {
     dictationSelectionGlyph !== null ||
     dictationPiecesGlyph !== null ||
     waitingText !== "" ||
-    serverSign !== null;
+    serverSign !== null ||
+    textSign.sent !== null;
+  // The name ➤ shows behind it, measured for the pill's width.
+  const textName = textSign.sent ? shortName(textSign.sent.receiver.to, t) : "";
+  // What the signs of what goes along add: whom it goes to, or that it
+  // stays here.
+  const along = alongSentence(textSign.along, t, i18n.language);
 
   // Like the notice: a pill that shows a profile gets a measured width.
   useLayoutEffect(() => {
@@ -556,6 +574,9 @@ const RecordingOverlay: React.FC = () => {
       setPiecesCountWidth(
         Math.ceil(piecesNumber.getBoundingClientRect().width),
       );
+    const receiver = textNameProbeRef.current;
+    if (receiver)
+      setTextNameWidth(Math.ceil(receiver.getBoundingClientRect().width));
     const piecesChars = piecesLengthProbeRef.current;
     if (piecesChars)
       setPiecesLengthWidth(
@@ -569,6 +590,7 @@ const RecordingOverlay: React.FC = () => {
     waitingText,
     piecesCountText,
     piecesLengthText,
+    textName,
     isVisible,
     state,
   ]);
@@ -661,6 +683,7 @@ const RecordingOverlay: React.FC = () => {
         ? { count: piecesCountWidth, length: piecesLengthWidth }
         : null,
     server: serverSign !== null,
+    text: textSign.sent !== null ? textNameWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
   // the bubble while it sends context, then the selected text's glyph and
@@ -677,6 +700,9 @@ const RecordingOverlay: React.FC = () => {
     length,
     server,
     gaveWay,
+    text,
+    textName: textNamed,
+    textNameMax,
   }: PillLayout) => {
     const kept = (sign: GivenWay) => !gaveWay?.includes(sign);
     const profileKept = dictationProfile !== null && kept("profile");
@@ -691,18 +717,28 @@ const RecordingOverlay: React.FC = () => {
             </span>
           )}
           {dictationContextGlyph && kept("context") && (
-            <ContextGlyphIcon glyph={dictationContextGlyph} className="sctx" />
+            <ContextGlyphIcon
+              glyph={dictationContextGlyph}
+              className="sctx"
+              label={inARow([asSentence(t("overlay.contextGoesAlong")), along])}
+            />
           )}
           {dictationSelectionGlyph && kept("selection") && (
             <span
               className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
               role="img"
-              aria-label={t(
+              aria-label={
                 dictationSelectionGlyph === "selection"
-                  ? "overlay.selectionGoesAlong"
-                  : "overlay.selectionStays",
-                { length: selectionText },
-              )}
+                  ? inARow([
+                      asSentence(
+                        t("overlay.selectionGoesAlong", {
+                          length: selectionText,
+                        }),
+                      ),
+                      along,
+                    ])
+                  : t("overlay.selectionStays", { length: selectionText })
+              }
             >
               <SelectionGlyphIcon
                 glyph={dictationSelectionGlyph}
@@ -719,19 +755,25 @@ const RecordingOverlay: React.FC = () => {
             <span
               className={`sclip ${dictationPiecesGlyph === "pieces-off" ? "off" : ""}`}
               role="img"
-              aria-label={t(
-                dictationPiecesGlyph === "pieces"
-                  ? "overlay.piecesGoAlong"
-                  : "overlay.piecesStay",
-                {
-                  count: dictationPieces.pieces,
-                  // The length with its unit, in the plural its number takes.
-                  size: t("settings.collectedContext.characters", {
-                    count: dictationPieces.chars,
-                    n: piecesLengthText,
-                  }),
-                },
-              )}
+              aria-label={(() => {
+                const said = t(
+                  dictationPiecesGlyph === "pieces"
+                    ? "overlay.piecesGoAlong"
+                    : "overlay.piecesStay",
+                  {
+                    count: dictationPieces.pieces,
+                    // The length with its unit, in the plural its number
+                    // takes.
+                    size: t("settings.collectedContext.characters", {
+                      count: dictationPieces.chars,
+                      n: piecesLengthText,
+                    }),
+                  },
+                );
+                return dictationPiecesGlyph === "pieces"
+                  ? inARow([asSentence(said), along])
+                  : said;
+              })()}
             >
               <PaperclipGlyphIcon
                 glyph={dictationPiecesGlyph}
@@ -774,7 +816,22 @@ const RecordingOverlay: React.FC = () => {
               <span className="skeys-count">{waitingText}</span>
             </span>
           )}
-          {serverSign && server && <ServerSignGlyph sign={serverSign} t={t} />}
+          {serverSign && server && (
+            <ServerSignGlyph
+              sign={serverSign}
+              textToo={withAudioSentence(textSign, t)}
+              t={t}
+            />
+          )}
+          {textSign.sent && text && kept("text") && (
+            <TextSignGlyph
+              sign={textSign}
+              named={textNamed === true}
+              nameMax={textNameMax}
+              t={t}
+              language={i18n.language}
+            />
+          )}
         </span>
       )
     );
@@ -815,6 +872,15 @@ const RecordingOverlay: React.FC = () => {
       {dictationSelection && (
         <span ref={selectionProbeRef} className="sprobe" aria-hidden="true">
           {selectionText}
+        </span>
+      )}
+      {textName && (
+        <span
+          ref={textNameProbeRef}
+          className="sprobe splane-probe"
+          aria-hidden="true"
+        >
+          {textName}
         </span>
       )}
       {waitingText && (
@@ -1117,20 +1183,15 @@ const RecordingOverlay: React.FC = () => {
     );
   }
 
-  // ---- Word list notice: the switch shortcut turned another list on.
-  if (state === "word_list") {
+  // ---- DanyWhere: "Switch Profile" with no other profile to switch to
+  // (`danywhere_core::app_keys::switch_to_next`).
+  if (state === "one_profile") {
     return (
       <div
         dir={direction}
         className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
       >
-        <LabelPill
-          label={
-            wordListName
-              ? t("overlay.wordList", { name: wordListName })
-              : t("overlay.wordListGlobalOnly")
-          }
-        />
+        <LabelPill label={t("overlay.onlyOneProfile")} />
       </div>
     );
   }

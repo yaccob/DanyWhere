@@ -87,8 +87,8 @@ impl Surface for AppSide {
     fn show_not_ready_notice(&self, duration: Duration) {
         overlay::show_not_ready_notice(&self.0, duration);
     }
-    fn show_word_list_notice(&self, name: Option<String>, duration: Duration) {
-        overlay::show_word_list_notice(&self.0, name, duration);
+    fn show_one_profile_notice(&self, duration: Duration) {
+        overlay::show_one_profile_notice(&self.0, duration);
     }
     fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration) {
         overlay::show_profile_notice(&self.0, profile, duration);
@@ -103,9 +103,13 @@ impl Surface for AppSide {
         &self,
         look: &AppSettings,
         profile: Option<OverlayProfile>,
-        run: danywhere_core::server_sign::SignRun<'_>,
+        run: Option<danywhere_core::server_sign::SignRun<'_>>,
     ) {
         overlay::set_dictation_profile(&self.0, look, profile, run);
+    }
+    fn sign_aside(&self, run: Option<danywhere_core::server_sign::SignRun<'_>>) {
+        crate::app_ports::dictation_state(&self.0)
+            .sign_aside(run, &crate::dictation_place::sign_port(&self.0));
     }
     fn set_dictation_context(&self, sends: bool) {
         overlay::set_dictation_context(&self.0, sends);

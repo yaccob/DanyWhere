@@ -584,7 +584,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Atajos de inicio",
-      "otherShortcuts": "Otros atajos",
+      "appShortcuts": "Atajos de toda la aplicación",
       "shortcut": {
         "title": "Atajos de DanyWhere",
         "description": "Configura atajos de teclado para activar la grabación de voz a texto",
@@ -607,9 +607,9 @@
             "name": "Terminar sin insertar",
             "description": "Pone la última transcripción en el portapapeles en lugar de insertarla, p. ej. para apps donde no se puede insertar. Durante un dictado lo termina y pone el texto en el portapapeles cuando está listo. Sin atajo de fábrica."
           },
-          "cycle_word_list": {
-            "name": "Cambiar lista de palabras",
-            "description": "Activa la siguiente lista de palabras adicional del perfil activo; después de la última, no queda ninguna activa."
+          "cycle_profile": {
+            "name": "Cambiar de perfil",
+            "description": "Cambia al siguiente perfil en el orden de los ajustes, como elegirlo en el menú de la bandeja; después del último vuelven los valores predeterminados. Igual en todos los perfiles."
           },
           "toggle_profile_auto": {
             "name": "Elegir perfil según la aplicación",
@@ -1299,7 +1299,7 @@
         "switchModelNote": "Usa las listas de palabras mientras reconoce el habla, pero transcribe notablemente más lento.",
         "profileDescription": "Palabras que solo añade este perfil, antes de la lista de palabras. Pon aquí las palabras de un contexto y las que necesitas en todas partes en la lista de palabras de los ajustes básicos.",
         "activeTitle": "Lista adicional activa",
-        "activeDescription": "Sus palabras llegan primero al modelo, antes de las palabras adicionales y la lista de palabras, que siempre se aplican. Cámbiala con el atajo o desde el menú de la bandeja.",
+        "activeDescription": "Sus palabras llegan primero al modelo, antes de las palabras adicionales y la lista de palabras, que siempre se aplican. Cámbiala desde el menú de la bandeja.",
         "onlyGlobal": "Ninguna",
         "description": "Listas con nombre de este perfil que puedes activar además, p. ej. una por tema. Solo una a la vez.",
         "selectList": "Selecciona una lista",
@@ -2467,7 +2467,7 @@
       "title": "Piezas",
       "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
-      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en General › Otros atajos.",
+      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2740,8 +2740,7 @@
     "ready": "Listo – {{keys}} para insertar",
     "readyNoShortcut": "Listo – insértalo desde el menú Servicios",
     "notReady": "Aún no está listo",
-    "wordList": "Lista de palabras: {{name}}",
-    "wordListGlobalOnly": "Ninguna lista adicional",
+    "onlyOneProfile": "Solo un perfil",
     "cancel": "Cancelar",
     "instruction": "Instrucción",
     "instructionLine": "Instrucción: {{text}}",
@@ -2803,6 +2802,25 @@
     "keyHint": {
       "tooShort": "Demasiado corto: mantén pulsado para dictar",
       "elevated": "Aquí DanyWhere no oye tus teclas: este programa se ejecuta como administrador."
+    },
+    "contextGoesAlong": "Los dictados anteriores van como contexto",
+    "textSign": {
+      "postProcessing": "El texto va a {{recipient}} para el post procesamiento.",
+      "postProcessingService": "El texto va al servidor de DanyWhere ({{country}}) para el post procesamiento.",
+      "nameCheck": "El texto va a {{recipient}} para comprobar los nombres de tus listas de palabras.",
+      "nameCheckService": "El texto va al servidor de DanyWhere ({{country}}) para comprobar los nombres de tus listas de palabras.",
+      "via": "Pasa por {{server}}.",
+      "viaService": "Pasa por el servidor de DanyWhere ({{country}}).",
+      "fallback": "El servidor no hizo el post procesamiento, así que este ordenador pregunta al proveedor del perfil.",
+      "withAudio": {
+        "postProcessing": "El texto también va allí, para el post procesamiento.",
+        "nameCheck": "El texto también va allí, para comprobar los nombres de tus listas de palabras."
+      },
+      "along": "Destinatario: {{recipient}}.",
+      "alongVia": "Destinatario: {{recipient}}, a través de {{server}}.",
+      "alongHere": "Nada de ello sale de este ordenador.",
+      "serviceName": "servidor de DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

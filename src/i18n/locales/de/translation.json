@@ -584,7 +584,7 @@
     "general": {
       "title": "Allgemein",
       "startShortcuts": "Starttasten",
-      "otherShortcuts": "Weitere Tastenkombinationen",
+      "appShortcuts": "Tasten für die ganze App",
       "shortcut": {
         "title": "DanyWhere-Tastenkürzel",
         "description": "Tastenkürzel für die Sprachaufnahme konfigurieren",
@@ -607,9 +607,9 @@
             "name": "Beenden ohne Einfügen",
             "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist. Ab Werk ohne Tastenkombination."
           },
-          "cycle_word_list": {
-            "name": "Wortliste wechseln",
-            "description": "Schaltet die nächste zusätzliche Wortliste des aktiven Profils ein; nach der letzten ist keine mehr an."
+          "cycle_profile": {
+            "name": "Profil wechseln",
+            "description": "Wechselt zum nächsten Profil in der Reihenfolge der Einstellungen, wie die Wahl im Tray-Menü; nach dem letzten kommen wieder die Standardwerte. In jedem Profil gleich."
           },
           "toggle_profile_auto": {
             "name": "Profil nach Anwendung wählen",
@@ -1299,7 +1299,7 @@
         "switchModelNote": "Nutzt die Wortlisten schon beim Erkennen der Sprache, transkribiert aber spürbar langsamer.",
         "profileDescription": "Wörter, die nur dieses Profil hinzufügt, vor der Wortliste. Wörter für einen Zusammenhang gehören hierher, Wörter, die du überall brauchst, in die Wortliste der Grundeinstellungen.",
         "activeTitle": "Aktive zusätzliche Liste",
-        "activeDescription": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und der Wortliste, die immer gelten. Umschalten mit der Tastenkombination oder im Tray-Menü.",
+        "activeDescription": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und der Wortliste, die immer gelten. Umschalten im Tray-Menü.",
         "onlyGlobal": "Keine",
         "description": "Benannte Listen dieses Profils, die du zusätzlich einschalten kannst, z. B. eine pro Thema. Immer nur eine.",
         "selectList": "Liste auswählen",
@@ -2467,7 +2467,7 @@
       "title": "Bausteine",
       "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Er geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
-      "emptyWithoutKeys": "Noch keine Bausteine. „Markierten Text hinzufügen“ hat keine Tastenkombination; lege eine unter Allgemein › Weitere Tastenkombinationen fest.",
+      "emptyWithoutKeys": "Noch keine Bausteine. „Markierten Text hinzufügen“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "setAside": "Deine Bausteine konnten nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
       "blocked": "Die Datei der Bausteine lässt sich nicht öffnen, daher kann jetzt kein Baustein hinzugefügt werden. „Alle entfernen“ löscht sie.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2740,8 +2740,7 @@
     "ready": "Bereit – {{keys}} zum Einfügen",
     "readyNoShortcut": "Bereit – über das Dienste-Menü einfügen",
     "notReady": "Noch nicht fertig",
-    "wordList": "Wortliste: {{name}}",
-    "wordListGlobalOnly": "Keine zusätzliche Liste",
+    "onlyOneProfile": "Nur ein Profil",
     "cancel": "Abbrechen",
     "instruction": "Anweisung",
     "instructionLine": "Anweisung: {{text}}",
@@ -2803,6 +2802,25 @@
     "keyHint": {
       "tooShort": "Zu kurz – zum Diktieren gedrückt halten",
       "elevated": "Hier hört DanyWhere deine Tasten nicht: Dieses Programm läuft als Administrator."
+    },
+    "contextGoesAlong": "Frühere Diktate gehen als Kontext mit",
+    "textSign": {
+      "postProcessing": "Der Text geht zur Nachbearbeitung an {{recipient}}.",
+      "postProcessingService": "Der Text geht zur Nachbearbeitung an den Server von DanyWhere ({{country}}).",
+      "nameCheck": "Der Text geht an {{recipient}}, um die Namen deiner Wortlisten zu prüfen.",
+      "nameCheckService": "Der Text geht an den Server von DanyWhere ({{country}}), um die Namen deiner Wortlisten zu prüfen.",
+      "via": "Er geht über {{server}}.",
+      "viaService": "Er geht über den Server von DanyWhere ({{country}}).",
+      "fallback": "Der Server hat nicht nachbearbeitet, daher fragt dieser Computer den Anbieter des Profils.",
+      "withAudio": {
+        "postProcessing": "Der Text geht auch dorthin, zur Nachbearbeitung.",
+        "nameCheck": "Der Text geht auch dorthin, um die Namen deiner Wortlisten zu prüfen."
+      },
+      "along": "Empfänger: {{recipient}}.",
+      "alongVia": "Empfänger: {{recipient}}, über {{server}}.",
+      "alongHere": "Nichts davon verlässt diesen Computer.",
+      "serviceName": "Server von DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

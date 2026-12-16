@@ -898,7 +898,7 @@ mod tests {
                 .expect("system clock should be after UNIX_EPOCH")
                 .as_nanos()
         ));
-        fs::write(&script_path, "#!/bin/sh\nsleep 3 &\nexit 0\n").expect("write external script");
+        danywhere_core::test_program::write(&script_path, "#!/bin/sh\nsleep 3 &\nexit 0\n");
         let mut permissions = fs::metadata(&script_path)
             .expect("read external script metadata")
             .permissions();
@@ -1513,7 +1513,10 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             let mark = dir.path().join("pasted");
             let script = dir.path().join("paste.sh");
-            std::fs::write(&script, format!("#!/bin/sh\ntouch '{}'\n", mark.display())).unwrap();
+            danywhere_core::test_program::write(
+                &script,
+                &format!("#!/bin/sh\ntouch '{}'\n", mark.display()),
+            );
             std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
 
             let mut settings = get_default_settings();

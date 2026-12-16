@@ -31,7 +31,12 @@ pub fn settle_at_end(
     // The settings the rest of the dictation runs with
     // (`dictation_snapshot`): the sign asks about the same run.
     let settings = current.settings(stored);
-    surface.set_dictation_profile(&settings, change.shown, SignRun::Audio(&settings));
+    // Whether it post-processes is its end's to say, right after.
+    surface.set_dictation_profile(
+        &settings,
+        change.shown,
+        Some(SignRun::dictation(&settings, None)),
+    );
     if change.transcription_differs {
         transcribe_whole_with(&settings.selected_model);
     }

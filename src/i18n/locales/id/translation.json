@@ -584,7 +584,7 @@
     "general": {
       "title": "Umum",
       "startShortcuts": "Pintasan Mulai",
-      "otherShortcuts": "Pintasan Lain",
+      "appShortcuts": "Pintasan untuk seluruh aplikasi",
       "shortcut": {
         "title": "Pintasan DanyWhere",
         "description": "Atur pintasan keyboard untuk memulai perekaman ucapan-ke-teks",
@@ -607,9 +607,9 @@
             "name": "Akhiri Tanpa Menyisipkan",
             "description": "Menaruh transkripsi terbaru di papan klip alih-alih menyisipkannya, mis. untuk aplikasi yang tidak bisa disisipi. Saat dikte berlangsung, dikte diakhiri dan teks ditaruh di papan klip begitu siap. Tanpa pintasan secara bawaan."
           },
-          "cycle_word_list": {
-            "name": "Ganti Daftar Kata",
-            "description": "Mengaktifkan daftar kata tambahan berikutnya dari profil yang aktif; setelah yang terakhir, tidak ada yang aktif."
+          "cycle_profile": {
+            "name": "Ganti profil",
+            "description": "Beralih ke profil berikutnya sesuai urutan pengaturan, sama seperti memilihnya di menu baki; setelah yang terakhir, kembali ke nilai bawaan. Sama di setiap profil."
           },
           "toggle_profile_auto": {
             "name": "Pilih profil menurut aplikasi",
@@ -1299,7 +1299,7 @@
         "switchModelNote": "Memakai daftar kata saat mengenali ucapan, tetapi mentranskripsi jauh lebih lambat.",
         "profileDescription": "Kata yang hanya ditambahkan profil ini, sebelum daftar kata. Taruh kata untuk satu konteks di sini dan kata yang Anda perlukan di mana saja di daftar kata pengaturan dasar.",
         "activeTitle": "Daftar Tambahan Aktif",
-        "activeDescription": "Katanya masuk ke model lebih dulu, sebelum kata tambahan dan daftar kata, yang selalu berlaku. Ganti dengan pintasan atau dari menu baki.",
+        "activeDescription": "Katanya masuk ke model lebih dulu, sebelum kata tambahan dan daftar kata, yang selalu berlaku. Ganti dari menu baki.",
         "onlyGlobal": "Tidak ada",
         "description": "Daftar bernama milik profil ini yang bisa Anda aktifkan sebagai tambahan, misalnya satu per topik. Hanya satu sekaligus.",
         "selectList": "Pilih daftar",
@@ -2467,7 +2467,7 @@
       "title": "Potongan",
       "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
-      "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Umum › Pintasan Lain.",
+      "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "setAside": "Potongan Anda tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas potongan tidak dapat dibuka, jadi saat ini tidak ada potongan yang dapat ditambahkan. \"Hapus Semua\" menghapusnya.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2740,8 +2740,7 @@
     "ready": "Siap – {{keys}} untuk menyisipkan",
     "readyNoShortcut": "Siap – sisipkan dari menu Layanan",
     "notReady": "Belum siap",
-    "wordList": "Daftar kata: {{name}}",
-    "wordListGlobalOnly": "Tanpa daftar tambahan",
+    "onlyOneProfile": "Hanya satu profil",
     "cancel": "Batal",
     "instruction": "Instruksi",
     "instructionLine": "Instruksi: {{text}}",
@@ -2803,6 +2802,25 @@
     "keyHint": {
       "tooShort": "Terlalu singkat – tahan untuk mendikte",
       "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."
+    },
+    "contextGoesAlong": "Dikte sebelumnya ikut sebagai konteks",
+    "textSign": {
+      "postProcessing": "Teks dikirim ke {{recipient}} untuk pascaproses.",
+      "postProcessingService": "Teks dikirim ke server DanyWhere ({{country}}) untuk pascaproses.",
+      "nameCheck": "Teks dikirim ke {{recipient}} untuk memeriksa nama dalam daftar kata Anda.",
+      "nameCheckService": "Teks dikirim ke server DanyWhere ({{country}}) untuk memeriksa nama dalam daftar kata Anda.",
+      "via": "Teks lewat {{server}}.",
+      "viaService": "Teks lewat server DanyWhere ({{country}}).",
+      "fallback": "Server tidak melakukan pascaproses, jadi komputer ini bertanya ke penyedia profil.",
+      "withAudio": {
+        "postProcessing": "Teks juga dikirim ke sana, untuk pascaproses.",
+        "nameCheck": "Teks juga dikirim ke sana, untuk memeriksa nama dalam daftar kata Anda."
+      },
+      "along": "Penerima: {{recipient}}.",
+      "alongVia": "Penerima: {{recipient}}, lewat {{server}}.",
+      "alongHere": "Tidak ada yang keluar dari komputer ini.",
+      "serviceName": "server DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

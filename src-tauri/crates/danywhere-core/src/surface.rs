@@ -56,8 +56,8 @@ pub trait Surface: Send + Sync {
     fn hide_ready_notice(&self);
     /// "Not ready yet" for `duration`.
     fn show_not_ready_notice(&self, duration: Duration);
-    /// The word list now in use (`None`: only the global list).
-    fn show_word_list_notice(&self, name: Option<String>, duration: Duration);
+    /// "Switch Profile" found no other profile (`app_keys`).
+    fn show_one_profile_notice(&self, duration: Duration);
     /// The profile now in use, with the glyph of choosing it by application.
     fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration);
     /// A notice in place of the session's overlay.
@@ -65,15 +65,21 @@ pub trait Surface: Send + Sync {
     /// Hides the overlay's notice early.
     fn dismiss_overlay_notice(&self);
     /// The profile pill of the dictation that starts, with `look`, the
-    /// settings its pills take their place and style from, and the sign of
-    /// a server for `run`, the run of audio that starts with it: the
-    /// settings it is transcribed with, or none (`server_sign::told`).
+    /// settings its pills take their place and style from, and the signs
+    /// for `run`, the run that starts with it: the settings its audio is
+    /// transcribed with, if any, and those its text goes out with
+    /// (`server_sign::told`); `None`: the signs stay those of the run they
+    /// are about (`DictationState::dictation_profile`).
     fn set_dictation_profile(
         &self,
         look: &AppSettings,
         profile: Option<OverlayProfile>,
-        run: SignRun<'_>,
+        run: Option<SignRun<'_>>,
     );
+    /// A redo with audio of its own runs while a dictation does: the signs
+    /// are about its `run` until it ends (`None`), then the dictation's
+    /// again (`DictationState::sign_aside`).
+    fn sign_aside(&self, run: Option<SignRun<'_>>);
     /// Whether the dictation in progress sends context (speech bubble).
     fn set_dictation_context(&self, sends: bool);
     /// The selection read for the dictation in progress.
@@ -121,7 +127,7 @@ pub mod testing {
         ReadyNotice(Option<String>, Duration),
         HideReadyNotice,
         NotReadyNotice(Duration),
-        WordListNotice(Option<String>, Duration),
+        OneProfileNotice(Duration),
         ProfileNotice(OverlayProfile, Duration),
         OverlayNotice(Notice),
         DismissOverlayNotice,
@@ -252,8 +258,8 @@ pub mod testing {
         fn show_not_ready_notice(&self, duration: Duration) {
             self.push(SurfaceCall::NotReadyNotice(duration));
         }
-        fn show_word_list_notice(&self, name: Option<String>, duration: Duration) {
-            self.push(SurfaceCall::WordListNotice(name, duration));
+        fn show_one_profile_notice(&self, duration: Duration) {
+            self.push(SurfaceCall::OneProfileNotice(duration));
         }
         fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration) {
             self.push(SurfaceCall::ProfileNotice(profile, duration));
@@ -268,7 +274,7 @@ pub mod testing {
             &self,
             look: &AppSettings,
             profile: Option<OverlayProfile>,
-            run: SignRun<'_>,
+            run: Option<SignRun<'_>>,
         ) {
             // As the app's overlay does (`overlay::set_dictation_profile`):
             // the profile only where the overlay shows with `look`.
@@ -278,6 +284,11 @@ pub mod testing {
             };
             if self.state.dictation_profile(look, run, &*port) {
                 self.push(SurfaceCall::DictationProfile(profile));
+            }
+        }
+        fn sign_aside(&self, run: Option<SignRun<'_>>) {
+            if let Some(port) = self.sign_port() {
+                self.state.sign_aside(run, &*port);
             }
         }
         fn set_dictation_context(&self, sends: bool) {

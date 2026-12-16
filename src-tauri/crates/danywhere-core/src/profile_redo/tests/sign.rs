@@ -208,3 +208,102 @@ fn redo_sign_asks_nothing_where_the_overlay_does_not_show() {
     assert_eq!(transcribed_with(&ports), [on_server()]);
     assert_eq!(board.told(), vec![]);
 }
+
+/// The dictation that runs while the redo does: its run's signs begun on
+/// the overlay with `settings`, its recording under way.
+fn dictating(ports: &FakeRedo, settings: &AppSettings) {
+    ports.surface.set_dictation_profile(
+        settings,
+        None,
+        Some(crate::server_sign::SignRun::dictation(
+            settings,
+            Some(false),
+        )),
+    );
+    ports
+        .surface
+        .set_phase(crate::tray_state::TrayIconState::Recording);
+}
+
+/// "Paste Last Transcript" during a recording, into another profile that
+/// only post-processes again: no audio of the redo's own goes anywhere,
+/// and the running dictation's audio goes on to the server. Its cloud
+/// stays.
+#[test]
+fn redo_sign_beside_a_dictation_that_runs_keeps_the_dictations_cloud() {
+    let mut settings = choosing_mail(|mail| {
+        formal(mail);
+        mail.selected_model = on_server();
+        mail.overlay_style = OverlayStyle::Live;
+    });
+    settings.overlay_style = OverlayStyle::Live;
+    settings.selected_model = on_server();
+    settings.server_kind = ServerKind::Sharplight;
+    settings.sharplight_address = "https://sharplight.example/v1".to_string();
+    let board = board();
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_in_defaults(&settings, e.id, end_with(false), true);
+    let ports = FakeRedo::new(settings.clone(), Some(MAIL), Some(made));
+    ports.surface.tell_signs_to(board.clone());
+    dictating(&ports, &settings);
+    let insert = for_insert_outside_dictation(&ports, &e).expect("choosing");
+    assert_eq!(insert.text.as_deref(), Some("POLISHED"));
+    assert_eq!(transcribed_with(&ports), Vec::<String>::new());
+    assert_eq!(board.told(), vec![cloud()]);
+    assert_eq!(ports.surface.sign_run_model(), Some(on_server()));
+}
+
+/// "Paste Last Transcript" during a recording that stays here, into a
+/// profile whose model the server runs: the recording goes to the server
+/// again, and the cloud shows for as long as it does; then the running
+/// dictation's sign is back.
+#[test]
+fn redo_sign_beside_a_dictation_that_runs_shows_the_redos_cloud_while_it_runs() {
+    let settings = stored(HERE, &on_server());
+    let board = board();
+    let (ports, e) = ports_for(&settings, &board);
+    dictating(&ports, &settings);
+    assert!(for_insert_outside_dictation(&ports, &e).is_some());
+    assert_eq!(transcribed_with(&ports), [on_server()]);
+    assert_eq!(board.told(), vec![None, cloud(), None]);
+    assert_eq!(ports.surface.sign_run_model(), Some(HERE.to_string()));
+}
+
+/// A redo outside a dictation that runs only here shows no cloud, also
+/// where the last dictation's audio went to the server: only the redo's
+/// own audio counts, as the app's port counts it
+/// (`server_sign::sent_for_run`).
+#[test]
+fn redo_sign_outside_a_dictation_counts_only_its_own_audio() {
+    let settings = stored(&on_server(), HERE);
+    let board = board();
+    board.audio_sent(Some(crate::server_sign::AudioSent {
+        name: Some(SERVER_NAME.to_string()),
+    }));
+    let (ports, e) = ports_for(&settings, &board);
+    assert!(for_insert_outside_dictation(&ports, &e).is_some());
+    assert_eq!(transcribed_with(&ports), [HERE.to_string()]);
+    assert_eq!(board.told(), vec![None]);
+}
+
+/// At a dictation's own end, the redo for the application it goes into
+/// is the dictation's: what of its audio went out counts there.
+#[test]
+fn redo_sign_at_a_dictations_end_counts_what_went_out() {
+    let settings = stored(&on_server(), HERE);
+    let board = board();
+    board.audio_sent(Some(crate::server_sign::AudioSent {
+        name: Some(SERVER_NAME.to_string()),
+    }));
+    let (ports, e) = ports_for(&settings, &board);
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(transcribed_with(&ports), [HERE.to_string()]);
+    assert!(
+        matches!(board.shown(), Some(Some(ServerSign::PartlySent { .. }))),
+        "told: {:?}",
+        board.told()
+    );
+}

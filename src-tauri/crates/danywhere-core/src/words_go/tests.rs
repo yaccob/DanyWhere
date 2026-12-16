@@ -1669,3 +1669,5 @@ fn words_go_every_place_says_the_same() {
     println!("{}", rows.join("\n"));
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
+
+mod sign;

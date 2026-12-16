@@ -62,7 +62,7 @@ The pages under **Defaults** always show and change the Defaults, whichever prof
 
 ## Lists, entry by entry
 
-Some settings are lists: the start, hold, instruction and end shortcuts and the other shortcuts, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. A line under the list marks each of them **own** or **off**, with a round arrow of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd> this way: it changes only the hold shortcut **⌃ Space held**, so that it appends Enter instead of a space.
+Some settings are lists: the start, hold, instruction and end shortcuts, Cancel, the **Additional Lists** of words, and the post-processing providers with their models. A profile differs from such a list entry by entry: it changes an entry, adds one, or switches off one of the Defaults' entries. A line under the list marks each of them **own** or **off**, with a round arrow of its own. All other entries keep following the Defaults, including entries you add there later. On a Mac, a profile for your chats can send each message as you let go of <kbd>⌃ Space</kbd> this way: it changes only the hold shortcut **⌃ Space held**, so that it appends Enter instead of a space.
 
 Words and prompts work a little differently. The **Word List** of the Defaults applies in every profile; a profile can replace it as a whole, but usually it adds **Additional Words** in front of it, which only it uses. The prompts belong to all profiles, and which of them are **Active**, in what order, belongs to the profile.
 
@@ -84,7 +84,11 @@ While a profile applies, the overlay names it during the dictation; with the Def
 
 To switch choosing by application off for a while, without taking any app away from its profile, use the switch on **Profile Settings**. Once a profile has apps, **By application** under **In Use**, the tray menu and the shortcut **Choose Profile by Application** do the same: <kbd>⌃⇧A</kbd> on a Mac, <kbd>Alt+Shift+A</kbd> on Windows. The overlay then briefly shows whether choosing is on or off, and which profile a dictation here would get. While it's off, the profile under **In Use** applies everywhere, and the tray icon shows a padlock.
 
-A change from the tray or a shortcut, such as switching to the next word list, goes where the value comes from: into the profile in use if it has its own value there, otherwise into the Defaults.
+The shortcut **Switch Profile** does what choosing a profile under **Profile** in the tray menu does, one profile after the other in the order of the settings, the Defaults first: <kbd>⌃⇧L</kbd> on a Mac, <kbd>Alt+Shift+L</kbd> on Windows and Linux. The overlay names the profile it switched to; with no profile beside the Defaults it says so. While a recording runs it switches nothing, as the tray menu doesn't. While **Choose Profile by Application** is on, a dictation into an app that has a profile still uses that one.
+
+**Switch Profile**, **Choose Profile by Application**, **Paste Last Transcript**, **End Without Inserting** and the three shortcuts of the pieces are the same in every profile: you find them once, under **App Settings › General › Shortcuts for the Whole App**, and a profile can't change them. Their keys stay registered, whichever profile is in use.
+
+A change from the tray, such as choosing another word list, goes where the value comes from: into the profile in use if it has its own value there, otherwise into the Defaults.
 
 ### Give a profile its apps
 
