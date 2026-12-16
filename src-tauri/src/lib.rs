@@ -1061,7 +1061,15 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())
-        .manage(danywhere_core::dictation_state::DictationState::default())
+        .manage({
+            // DanyWhere: the person's keyboards, read where DanyWhere's own
+            // modifiers hid the release of a hold (`own_keys::held_back`).
+            let state = danywhere_core::dictation_state::DictationState::default();
+            if let Some(keyboards) = danywhere_platform::keyboards::keyboards() {
+                state.own_keys().read_keyboards_with(keyboards);
+            }
+            state
+        })
         // DanyWhere: the dictation between its recording's end and its
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())

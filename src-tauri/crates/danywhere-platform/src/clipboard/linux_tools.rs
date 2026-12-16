@@ -227,6 +227,10 @@ pub(crate) struct Tools {
     release: Duration,
     /// Typing a text ([`run::typing_limit`]).
     typing: fn(&str) -> Duration,
+    /// Tests: where the stand-ins say that they hang
+    /// ([`run::Limit::hangs_in`]).
+    #[cfg(test)]
+    marks: Option<PathBuf>,
 }
 
 impl Tools {
@@ -238,7 +242,18 @@ impl Tools {
             probe: run::PROBE_LIMIT,
             release: run::RELEASE_LIMIT,
             typing: run::typing_limit,
+            #[cfg(test)]
+            marks: None,
         }
+    }
+
+    /// The run's limit of `after`.
+    fn limit(&self, after: Duration) -> run::Limit {
+        #[cfg(test)]
+        if let Some(marks) = &self.marks {
+            return run::Limit::hangs_in(after, marks);
+        }
+        after.into()
     }
 
     /// The tool `name`.
@@ -327,7 +342,7 @@ impl Tools {
     /// sent nothing.
     fn run_key(&self, command: &mut Command, input: Option<&[u8]>) -> Result<Ran, WayFailure> {
         let program = command.get_program().to_string_lossy().into_owned();
-        run::run(command, input, self.key)
+        run::run(command, input, self.limit(self.key))
             .map_err(|e| WayFailure::Failed(format!("Failed to execute {program}: {e}")))
     }
 
@@ -349,7 +364,7 @@ impl Tools {
         let ran = run::run(
             self.ydotool_command().args(["key", "--help"]),
             None,
-            self.probe,
+            self.limit(self.probe),
         );
         let output = match ran {
             Ok(Ran::Ended(output)) => output,
@@ -412,7 +427,7 @@ impl Tools {
 
     /// Runs a call that lets go of keys, within [`Tools::release`].
     fn let_go(&self, name: &str, command: &mut Command) {
-        match run::run(command, None, self.release) {
+        match run::run(command, None, self.limit(self.release)) {
             Ok(Ran::Ended(output)) if output.status.success() => {
                 info!("{name} let go of the keys it may have left down")
             }
@@ -437,7 +452,7 @@ impl Tools {
         text: &str,
     ) -> Result<std::process::Output, String> {
         let limit = (self.typing)(text);
-        match run::run(command, input, limit) {
+        match run::run(command, input, self.limit(limit)) {
             Ok(Ran::Ended(output)) => Ok(output),
             Ok(Ran::Hung { .. }) => Err(format!(
                 "{name} didn't finish typing within {limit:?} and was ended"
@@ -898,7 +913,7 @@ fn type_with_xdotool(tools: &Tools, text: &str) -> Result<(), String> {
             "Super_R",
         ]),
         None,
-        tools.release,
+        tools.limit(tools.release),
     ) {
         Ok(Ran::Hung { .. }) => log::warn!("xdotool modifier cleanup hung and was ended"),
         Ok(Ran::Ended(cleanup_output)) if !cleanup_output.status.success() => {
@@ -1378,14 +1393,16 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         use std::path::Path;
         use std::time::Instant;
 
-        /// What a stand-in that hangs is given before it would end by
-        /// itself: far past each limit here, never waited for.
-        const HANG: &str = "exec sleep 30";
+        /// What a stand-in that hangs is given: it says so in its folder
+        /// (`run::Limit::hangs_in`), then waits far past each limit here,
+        /// never waited for.
+        const HANG: &str = "{ : > \"$marks/hangs.$$\"; exec sleep 30; }";
 
         /// The help text of ydotool 1.x.
         const RAW_HELP: &str = "echo 'Syntax: <keycode>:<pressed>'; exit 0";
 
-        /// Tools in `dir` with limits of a few hundred milliseconds.
+        /// Tools in `dir` with limits of a few hundred milliseconds, which a
+        /// stand-in reaches only once it says it hangs.
         fn tools_in(dir: &Path) -> Tools {
             Tools {
                 dir: Some(dir.to_path_buf()),
@@ -1393,6 +1410,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
                 probe: Duration::from_millis(400),
                 release: Duration::from_secs(5),
                 typing: |_| Duration::from_millis(400),
+                marks: Some(dir.to_path_buf()),
             }
         }
 
@@ -1403,7 +1421,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             test_program::write(
                 &dir.join(name),
                 &format!(
-                    "#!/bin/sh\necho \"{name} $*\" >> '{}'\n{body}\n",
+                    "#!/bin/sh\nmarks='{}'\necho \"{name} $*\" >> '{}'\n{body}\n",
+                    dir.display(),
                     log.display()
                 ),
             );

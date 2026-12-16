@@ -282,8 +282,8 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
         let ways = host.key_ways();
         let chord = linux_tools::Chord::paste(paste_method);
         let own = host.own_keys();
-        let reach = host.own_key_reach(&ways);
-        send_paste_chord(own.as_ref(), reach, chord.as_ref().ok(), || {
+        let heard = host.own_modifiers_heard(&ways);
+        send_paste_chord(own.as_ref(), heard, chord.as_ref().ok(), || {
             linux_tools::send_through(&ways, |way| match way {
                 KeyWay::Enigo => enigo(*paste_method).map_err(Into::into),
                 tool => linux_tools::send_chord_via(tool, chord.clone()?, true),
@@ -296,23 +296,22 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
     enigo(*paste_method)
 }
 
-/// Sends the paste's `chord` with `send`. Where the shortcuts hear the
-/// ways it may take ([`Reach::Taken`](danywhere_core::own_keys::Reach):
-/// dotool and ydotool through a uinput device under handy-keys, X11's grab
-/// under Tauri's plugin), its modifiers count as DanyWhere's in `own` while
-/// it is out (`OwnKeys::modifiers_going`), so its Ctrl starts and ends no
-/// shortcut.
+/// Sends the paste's `chord` with `send`. Where the shortcuts hear its
+/// modifiers alone as the person's (`heard`, `Reach::modifiers_heard`:
+/// dotool and ydotool through a uinput device under handy-keys), they
+/// count as DanyWhere's in `own` while it is out
+/// (`OwnKeys::modifiers_going`), so its Ctrl starts and ends no shortcut.
+/// Tauri's shortcuts need a key besides their modifiers, and the paste's
+/// key is none of theirs.
 #[cfg(target_os = "linux")]
 fn send_paste_chord(
     own: Option<&danywhere_core::own_keys::OwnKeys>,
-    reach: danywhere_core::own_keys::Reach,
+    heard: bool,
     chord: Option<&linux_tools::Chord>,
     send: impl FnOnce() -> Result<(), String>,
 ) -> Result<(), String> {
     let out = match (own, chord) {
-        (Some(own), Some(chord)) if reach == danywhere_core::own_keys::Reach::Taken => {
-            Some(own.modifiers_going(chord.held_modifiers()))
-        }
+        (Some(own), Some(chord)) if heard => Some(own.modifiers_going(chord.held_modifiers())),
         _ => None,
     };
     let sent = send();
@@ -762,12 +761,12 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn the_paste_keys_modifiers_are_ours_while_they_are_out() {
-        use danywhere_core::own_keys::{Edge, OwnKeys, Reach};
+        use danywhere_core::own_keys::{Edge, OwnKeys};
         use std::time::Instant;
         let own = OwnKeys::new();
         let chord = linux_tools::Chord::paste(&PasteMethod::CtrlV).unwrap();
         let mut heard_while_out = None;
-        send_paste_chord(Some(&own), Reach::Taken, Some(&chord), || {
+        send_paste_chord(Some(&own), true, Some(&chord), || {
             heard_while_out = Some(own.is_own("ctrl", Edge::Down, Instant::now()));
             Ok(())
         })
@@ -776,10 +775,14 @@ mod tests {
         let later = Instant::now() + danywhere_core::own_keys::RETURN_WITHIN * 2;
         assert!(!own.is_own("ctrl", Edge::Down, later));
 
-        // Where the shortcuts never hear the paste keys, nothing is noted.
+        // Where the shortcuts never hear the paste's modifiers alone (no
+        // uinput way, or Tauri's shortcuts, whose X11 grab hears every way
+        // but needs a key), nothing is noted: the person's release of a
+        // hold in that moment is theirs.
         let own = OwnKeys::new();
-        send_paste_chord(Some(&own), Reach::Unheard, Some(&chord), || {
+        send_paste_chord(Some(&own), false, Some(&chord), || {
             heard_while_out = Some(own.is_own("ctrl", Edge::Down, Instant::now()));
+            assert!(!own.is_own("ctrl+space", Edge::Up, Instant::now()));
             Ok(())
         })
         .unwrap();

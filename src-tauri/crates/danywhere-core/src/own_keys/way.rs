@@ -65,4 +65,22 @@ impl Reach {
             reach => reach,
         }
     }
+
+    /// Whether the shortcuts hear the modifiers of a key that goes out by
+    /// the first of `ways` that takes it, or of the paste's keys, as the
+    /// person's, alone and without the key: only handy-keys on Linux, which
+    /// keeps one state of the modifiers for every keyboard it reads, the
+    /// uinput devices of dotool and ydotool among them. Tauri's shortcuts
+    /// need a key besides their modifiers and never hear ours alone; a key
+    /// with the mark passes handy-keys on macOS and Windows, and Enigo's,
+    /// wtype's and xdotool's keys never reach a device handy-keys reads.
+    pub fn modifiers_heard(
+        implementation: KeyboardImplementation,
+        platform: KeyPlatform,
+        ways: &[KeyWay],
+    ) -> bool {
+        implementation == KeyboardImplementation::HandyKeys
+            && platform == KeyPlatform::Linux
+            && ways.iter().any(|way| way.through_input_device())
+    }
 }

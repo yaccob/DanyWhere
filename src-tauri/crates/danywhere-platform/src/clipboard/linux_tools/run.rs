@@ -30,6 +30,60 @@ pub(crate) fn typing_limit(text: &str) -> Duration {
 /// How often a run looks whether its tool has ended.
 const LOOK_EVERY: Duration = Duration::from_millis(5);
 
+/// How long a run may take before its tool counts as hung and is ended.
+#[derive(Debug, Clone)]
+pub(crate) struct Limit {
+    after: Duration,
+    /// Tests: the folder in which a stand-in says that it hangs now, by a
+    /// file `hangs.<its process id>` ([`Limit::hangs_in`]).
+    #[cfg(test)]
+    marks: Option<std::path::PathBuf>,
+}
+
+impl From<Duration> for Limit {
+    fn from(after: Duration) -> Self {
+        Self {
+            after,
+            #[cfg(test)]
+            marks: None,
+        }
+    }
+}
+
+impl Limit {
+    /// Tests: a limit of `after` that a tool reaches only once it said
+    /// that it hangs, with a file `hangs.<its process id>` in `marks`,
+    /// however slowly a loaded computer starts it, so that what it did
+    /// before is always done. A tool that never says so is ended after
+    /// [`Limit::UNSAID`] past `after`.
+    #[cfg(test)]
+    pub(crate) fn hangs_in(after: Duration, marks: &std::path::Path) -> Self {
+        Self {
+            after,
+            marks: Some(marks.to_path_buf()),
+        }
+    }
+
+    /// Tests: how long past its limit a tool that never says it hangs may
+    /// run.
+    #[cfg(test)]
+    const UNSAID: Duration = Duration::from_secs(30);
+
+    /// Whether the tool `pid` reached the limit `elapsed` after its start.
+    fn reached(&self, elapsed: Duration, pid: u32) -> bool {
+        if elapsed < self.after {
+            return false;
+        }
+        #[cfg(test)]
+        if let Some(marks) = &self.marks {
+            return marks.join(format!("hangs.{pid}")).exists()
+                || elapsed >= self.after + Self::UNSAID;
+        }
+        let _ = pid;
+        true
+    }
+}
+
 /// How a run of a tool ended.
 #[derive(Debug)]
 pub(crate) enum Ran {
@@ -44,7 +98,12 @@ pub(crate) enum Ran {
 /// the tool sees its end), and ends it once `limit` has passed. Its output
 /// is read meanwhile, so a tool that writes much doesn't stop on a full
 /// pipe. An error only where it can't be started.
-pub(crate) fn run(command: &mut Command, input: Option<&[u8]>, limit: Duration) -> io::Result<Ran> {
+pub(crate) fn run(
+    command: &mut Command,
+    input: Option<&[u8]>,
+    limit: impl Into<Limit>,
+) -> io::Result<Ran> {
+    let limit = limit.into();
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     // The read end stays open here too, so what the tool never read can be
     // counted once it is ended; the tool still sees the input's end, which
@@ -85,16 +144,23 @@ pub(crate) fn run(command: &mut Command, input: Option<&[u8]>, limit: Duration) 
     let stdout = read_on_a_thread(child.stdout.take());
     let stderr = read_on_a_thread(child.stderr.take());
 
-    let deadline = Instant::now() + limit;
+    let started = Instant::now();
     let status = loop {
         if let Some(status) = child.try_wait()? {
             break Some(status);
         }
-        let now = Instant::now();
-        if now >= deadline {
+        let elapsed = started.elapsed();
+        if limit.reached(elapsed, child.id()) {
             break None;
         }
-        std::thread::sleep(LOOK_EVERY.min(deadline - now));
+        std::thread::sleep(
+            LOOK_EVERY.min(
+                limit
+                    .after
+                    .saturating_sub(elapsed)
+                    .max(Duration::from_millis(1)),
+            ),
+        );
     };
     match status {
         Some(status) => {
@@ -180,6 +246,12 @@ mod tests {
         path
     }
 
+    /// What a stand-in runs to hang: it says so in `dir` first
+    /// ([`Limit::hangs_in`]).
+    fn hang(dir: &std::path::Path) -> String {
+        format!(": > '{}/hangs.'$$\nexec sleep 30", dir.display())
+    }
+
     fn alive(pid: i32) -> bool {
         // SAFETY: signal 0 only asks whether the process is there.
         unsafe { libc::kill(pid, 0) == 0 }
@@ -192,10 +264,15 @@ mod tests {
         let tool = stand_in(
             dir.path(),
             "tool",
-            &format!("echo $$ > '{}'\nexec sleep 30", pid_file.display()),
+            &format!("echo $$ > '{}'\n{}", pid_file.display(), hang(dir.path())),
         );
         let started = Instant::now();
-        let ran = run(&mut Command::new(&tool), None, Duration::from_millis(300)).unwrap();
+        let ran = run(
+            &mut Command::new(&tool),
+            None,
+            Limit::hangs_in(Duration::from_millis(300), dir.path()),
+        )
+        .unwrap();
         let took = started.elapsed();
         assert!(matches!(ran, Ran::Hung { unread: None }), "{ran:?}");
         assert!(took >= Duration::from_millis(300), "{took:?}");
@@ -231,20 +308,24 @@ mod tests {
     #[test]
     fn a_hung_tool_says_how_much_of_its_input_it_left_unread() {
         let dir = tempfile::tempdir().unwrap();
-        let never_reads = stand_in(dir.path(), "never", "exec sleep 30");
+        let never_reads = stand_in(dir.path(), "never", &hang(dir.path()));
         let ran = run(
             &mut Command::new(&never_reads),
             Some(b"key ctrl+enter\n"),
-            Duration::from_millis(200),
+            Limit::hangs_in(Duration::from_millis(200), dir.path()),
         )
         .unwrap();
         assert!(matches!(ran, Ran::Hung { unread: Some(15) }), "{ran:?}");
 
-        let reads = stand_in(dir.path(), "reads", "read line\nexec sleep 30");
+        let reads = stand_in(
+            dir.path(),
+            "reads",
+            &format!("read line\n{}", hang(dir.path())),
+        );
         let ran = run(
             &mut Command::new(&reads),
             Some(b"key ctrl+enter\n"),
-            Duration::from_millis(500),
+            Limit::hangs_in(Duration::from_millis(200), dir.path()),
         )
         .unwrap();
         assert!(matches!(ran, Ran::Hung { unread: Some(0) }), "{ran:?}");
@@ -255,13 +336,13 @@ mod tests {
     #[test]
     fn a_long_input_to_a_tool_that_never_reads_ends_at_the_limit() {
         let dir = tempfile::tempdir().unwrap();
-        let tool = stand_in(dir.path(), "tool", "exec sleep 30");
+        let tool = stand_in(dir.path(), "tool", &hang(dir.path()));
         let input = vec![b'a'; 1 << 20];
         let started = Instant::now();
         let ran = run(
             &mut Command::new(&tool),
             Some(&input),
-            Duration::from_millis(200),
+            Limit::hangs_in(Duration::from_millis(200), dir.path()),
         )
         .unwrap();
         assert!(matches!(ran, Ran::Hung { .. }), "{ran:?}");
@@ -283,6 +364,28 @@ mod tests {
         .unwrap();
         assert!(matches!(ran, Ran::Ended(_)), "{ran:?}");
         assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    /// A loaded computer may take longer to start a stand-in than its
+    /// limit: it is ended only once it got to where it hangs, so what it
+    /// did before is always done.
+    #[test]
+    fn a_stand_in_slow_to_start_is_ended_only_where_it_hangs() {
+        let dir = tempfile::tempdir().unwrap();
+        let done = dir.path().join("done");
+        let tool = stand_in(
+            dir.path(),
+            "tool",
+            &format!("sleep 1\n: > '{}'\n{}", done.display(), hang(dir.path())),
+        );
+        let ran = run(
+            &mut Command::new(&tool),
+            None,
+            Limit::hangs_in(Duration::from_millis(100), dir.path()),
+        )
+        .unwrap();
+        assert!(matches!(ran, Ran::Hung { unread: None }), "{ran:?}");
+        assert!(done.exists(), "what it did before it hung is done");
     }
 
     #[test]

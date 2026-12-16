@@ -11,7 +11,7 @@ use tauri::{AppHandle, Manager};
 use crate::actions::ACTION_MAP;
 use crate::settings_store::get_settings;
 use danywhere_audio::recorder::AudioRecordingManager;
-use danywhere_core::own_keys::{Edge, Heard};
+use danywhere_core::own_keys::{Edge, Heard, Release};
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
 /// Handle a shortcut event from either implementation.
@@ -37,12 +37,33 @@ pub fn handle_shortcut_event(
     at: Instant,
 ) {
     // DanyWhere: a key DanyWhere sent after a dictation's text (`own_keys`)
-    // is nobody's shortcut.
+    // is nobody's shortcut. A release its modifiers hid is handed on as it
+    // is now once the person let go.
     let edge = if is_pressed { Edge::Down } else { Edge::Up };
-    if sent_by_danywhere(app, binding_id, hotkey_string, edge) {
+    let release = (!is_pressed).then(|| {
+        let (app, binding_id, hotkey_string) = (
+            app.clone(),
+            binding_id.to_string(),
+            hotkey_string.to_string(),
+        );
+        Box::new(move || {
+            hand_on_shortcut_event(&app, &binding_id, &hotkey_string, false, Instant::now())
+        }) as Release
+    });
+    if sent_by_danywhere(app, binding_id, hotkey_string, edge, release) {
         return;
     }
+    hand_on_shortcut_event(app, binding_id, hotkey_string, is_pressed, at);
+}
 
+/// [`handle_shortcut_event`] for an edge that is the person's.
+fn hand_on_shortcut_event(
+    app: &AppHandle,
+    binding_id: &str,
+    hotkey_string: &str,
+    is_pressed: bool,
+    at: Instant,
+) {
     // DanyWhere: an end shortcut (`end_keys`), registered only while a
     // recording runs, ends it on its press.
     if let Some(end_id) = danywhere_core::end_keys::end_id_of(binding_id) {
@@ -130,9 +151,26 @@ pub fn handle_tap_through_event(
         TapThroughPhase::Held => Edge::Held,
         TapThroughPhase::Released | TapThroughPhase::Tapped => Edge::Up,
     };
-    if sent_by_danywhere(app, binding_id, hotkey_string, edge) {
+    let release = (edge == Edge::Up).then(|| {
+        let (app, binding_id, hotkey_string) = (
+            app.clone(),
+            binding_id.to_string(),
+            hotkey_string.to_string(),
+        );
+        Box::new(move || hand_on_tap_through(&app, &binding_id, &hotkey_string, phase)) as Release
+    });
+    if sent_by_danywhere(app, binding_id, hotkey_string, edge, release) {
         return;
     }
+    hand_on_tap_through(app, binding_id, hotkey_string, phase);
+}
+
+fn hand_on_tap_through(
+    app: &AppHandle,
+    binding_id: &str,
+    hotkey_string: &str,
+    phase: danywhere_core::transcription_coordinator::TapThroughPhase,
+) {
     match app.try_state::<TranscriptionCoordinator>() {
         Some(coordinator) => coordinator.send_tap_through(binding_id, hotkey_string, phase),
         None => warn!("TranscriptionCoordinator is not initialized"),
@@ -141,13 +179,24 @@ pub fn handle_tap_through_event(
 
 /// DanyWhere: whether `edge` of `binding_id`'s `hotkey_string` is a key
 /// DanyWhere sent itself and has now heard back (`own_keys`): a shortcut
-/// took it from the application after all, which the person is told.
-fn sent_by_danywhere(app: &AppHandle, binding_id: &str, hotkey_string: &str, edge: Edge) -> bool {
+/// took it from the application after all, which the person is told. A
+/// release DanyWhere's modifiers hid goes on with `release` once the
+/// person let go (`OwnKeys::heard_then`).
+fn sent_by_danywhere(
+    app: &AppHandle,
+    binding_id: &str,
+    hotkey_string: &str,
+    edge: Edge,
+    release: Option<Release>,
+) -> bool {
     let state = crate::app_ports::dictation_state(app);
-    match state
-        .own_keys()
-        .heard(hotkey_string, edge, std::time::Instant::now())
-    {
+    let own = state.own_keys();
+    let now = Instant::now();
+    let heard = match release {
+        Some(release) => own.heard_then(hotkey_string, edge, now, release),
+        None => own.heard(hotkey_string, edge, now),
+    };
+    match heard {
         Heard::Persons => false,
         Heard::Own => true,
         Heard::OwnTaken(key) => {
