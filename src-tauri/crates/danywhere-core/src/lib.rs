@@ -146,6 +146,7 @@ pub mod proxy_bypass;
 // DanyWhere: which engine recognizes a recording's speech, and the port for
 // whole recordings.
 pub mod recognition;
+pub mod recording_cuts;
 pub mod redaction;
 pub mod reply_check;
 pub mod runtime;
