@@ -82,26 +82,20 @@ fn read_via_wl_paste() -> Option<String> {
     }
 }
 
-/// Puts `text` on PRIMARY.
+/// Puts `text` on PRIMARY: with wl-copy where it is used, the text on its
+/// standard input (`crate::wl_copy`), else, or where wl-copy fails, through
+/// arboard.
 pub fn write(text: &str) -> Result<(), String> {
     if use_wl_clipboard() {
-        // Stdio::null: wl-copy forks a server that would keep piped fds open.
-        let status = Command::new("wl-copy")
-            .args(["--primary", "--"])
-            .arg(text)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
-        return if status.success() {
-            Ok(())
-        } else {
-            Err(
-                "wl-copy --primary failed (does the compositor support the primary selection?)"
-                    .into(),
-            )
+        let Err(tool) = crate::wl_copy::write(&["--primary"], text) else {
+            return Ok(());
         };
+        return with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
+            .map_err(|plugin| {
+                format!(
+                    "{tool} (does the compositor support the primary selection?); arboard: {plugin}"
+                )
+            });
     }
     with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
 }

@@ -140,7 +140,9 @@ fn tell_sign(app: &AppHandle, state: &mut SignState) {
     let transcription = app.try_state::<Arc<TranscriptionManager>>();
     let holder = transcription
         .as_ref()
-        .map_or(Holder::Nobody, |transcription| transcription.holder());
+        .map_or(Holder::Nobody, |transcription| {
+            transcription.dictation_holder()
+        });
     let sent = transcription
         .as_ref()
         .and_then(|transcription| transcription.audio_sent());
