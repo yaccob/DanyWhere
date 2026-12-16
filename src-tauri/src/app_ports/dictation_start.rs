@@ -119,8 +119,10 @@ impl StartModel for AppStart {
     /// answer, before the load and the checks read it; the dictation finds
     /// what the server offers now and a connection open for its pieces and
     /// its post-processing (284 a). Nothing while no Sharplight server is in
-    /// use.
+    /// use. And nothing of this dictation's audio has gone to a server yet,
+    /// as the overlay's sign is told (`danywhere_core::server_sign`).
     fn before_checks(&self) {
+        self.tm.dictation_begins();
         crate::chosen_server::about_to_use(&self.app);
     }
 

@@ -5211,6 +5211,18 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * The server part of a dictation's audio went to.
+ */
+export type SentTo = 
+/**
+ * DanyWhere's own server.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server; its name.
+ */
+{ kind: "server"; name: string }
+/**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
  */
@@ -5371,9 +5383,17 @@ export type ServerSign =
 /**
  * The server is to transcribe it and can't now, for `reason`, as the
  * tray's line and a dictation's notice name it, and the model's files
- * aren't here: the recording waits in History.
+ * aren't here: the recording waits in History. `sent`: part of its
+ * audio went to the server before.
  */
-{ kind: "waiting"; reason: ServerNeeded }
+{ kind: "waiting"; reason: ServerNeeded; sent: boolean } | 
+/**
+ * Part of the dictation's audio went to the server `to` (its live
+ * preview, a piece, a run that failed), and this computer transcribes
+ * it now: once audio went out, the overlay says so until the dictation
+ * ends.
+ */
+{ kind: "partly_sent"; to: SentTo }
 /**
  * DanyWhere: the overlay's sign that the dictation's audio goes to a server
  * changed (`danywhere_core::server_sign`); only the overlay listens
