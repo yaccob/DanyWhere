@@ -1,0 +1,91 @@
+---
+title: "Prompts"
+description: "Qué le dice un prompt al modelo de lenguaje, cómo activar y ordenar prompts para un perfil y cómo escribir uno propio."
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Un prompt le dice al modelo de lenguaje qué hacer con tu dictado: ordenarlo, convertirlo en un correo, dejarlo breve. Cada dictado posprocesado sale con los prompts activos en su perfil. Este capítulo muestra dónde están los prompts, cómo activarlos y ordenarlos, cómo escribir los tuyos y dónde mirar cuando un resultado no es el que querías.
+
+## Qué hace un prompt
+
+Un prompt es un texto corto con instrucciones, como «Corrige la ortografía y la puntuación». Solo dice qué debe pasarle al texto. El resto lo añade DanyWhere: antes de tus instrucciones, un comienzo fijo que le dice al modelo que recibe un dictado y que responda solo con el resultado; después de ellas, el dictado. Ves ese comienzo, en tu idioma, como **Se envía antes de tus instrucciones** al editar un prompt; el modelo lo recibe en inglés.
+
+Los prompts solo actúan cuando un dictado se posprocesa. Qué dictados son esos y cómo conectar un modelo de lenguaje lo muestra [Configurar el posprocesamiento](../post-processing/).
+
+## La biblioteca
+
+Encuentras los prompts en **Configuración básica › Post proceso › Prompts**. Forman una biblioteca que comparten todos los perfiles: si cambias el texto de un prompt, cambia en cada perfil que lo usa. Una instalación nueva trae uno, **Improve Transcriptions**. Corrige la ortografía y la puntuación, escribe los números con cifras, convierte la puntuación dicha, como «coma», en el signo y quita muletillas como «eh». Conserva tus palabras y su orden, y una pregunta la ordena en lugar de responderla.
+
+Cada fila muestra el nombre de un prompt, su longitud y un lápiz para editarlo. Un nombre solo aparece una vez en la biblioteca, así que un segundo prompt llamado **Correo** se rechaza. **Eliminar prompt** en el editor lo borra de la biblioteca y de todos los perfiles; si está activo en algún perfil, DanyWhere nombra los perfiles y pregunta antes. El último prompt no se puede eliminar.
+
+## Activar un prompt para un perfil
+
+Marca **Activo** junto a un prompt. Qué prompts están activos, y en qué orden, pertenece al perfil: el mismo grupo **Prompts** en la página **Post proceso** de un perfil muestra la elección de ese perfil. Tu perfil de trabajo puede usar **Correo**, tu perfil de chat solo **Improve Transcriptions** ([Configuración básica y perfiles](../defaults-and-profiles/)).
+
+De fábrica no hay ningún prompt activo. Configurar el posprocesamiento marca **Improve Transcriptions** si no había ninguno activo. Si un perfil no tiene ningún prompt activo, la lista lo dice, y un dictado sin instrucción hablada no se posprocesa: el aviso **Sin post proceso** dice **No hay ninguna instrucción activa.** Una instrucción hablada funciona sin ningún prompt ([La instrucción hablada](../spoken-instruction/)).
+
+## Varios prompts y su orden
+
+Varios prompts activos van juntos al modelo, en una sola petición, cada uno bajo su nombre, en el orden de la lista. El modelo los aplica uno tras otro, y donde dos se contradicen, gana el posterior. Así que pon primero el prompt general y después el especial: **Improve Transcriptions** y luego **Correo**.
+
+Para cambiar el orden, arrastra un prompt por su asa, o pon el foco en el asa y pulsa <kbd>↑</kbd> o <kbd>↓</kbd>. Un prompt activo muestra su posición como un número delante; también puedes escribir ahí otra posición y pulsar <kbd>↩</kbd> (<kbd>Intro</kbd> en Windows y Linux). Un único prompt activo sale como su texto solo, sin su nombre.
+
+## Un prompt que se ejecuta solo
+
+Los prompts de versiones anteriores de DanyWhere ponían `${output}` donde debía ir el dictado. Un prompt así sigue funcionando como antes: sale sin el comienzo y, mientras está activo, se ejecuta solo, de modo que los demás prompts activos del perfil quedan fuera. Si hay otros activos, su fila muestra **Se ejecuta solo**, y al iniciar el aviso **Actualiza los prompts** lo nombra. Quita `${output}`, las etiquetas `<transcript>` y las frases que las explican, y el prompt vuelve a funcionar junto con los demás.
+
+## Escribir uno propio
+
+Supón que quieres que un dictado en tu programa de correo se convierta en un correo breve, con saludo y despedida.
+
+<Steps>
+
+1. Haz clic en **Crear nuevo prompt**, debajo de la lista.
+
+2. Escribe un nombre en **Etiqueta del prompt**, por ejemplo **Correo**.
+
+3. Escribe en **Instrucciones del prompt** qué debe pasarle al texto, por ejemplo:
+
+   ```
+   Convierte el texto en un correo breve: un saludo, párrafos cortos y "Un saludo" al final. No añadas nada que yo no haya dicho.
+   ```
+
+4. Haz clic en **Crear prompt**. El nuevo prompt va al final de la lista, sin estar activo en ningún perfil.
+
+5. Abre el perfil que usas para el correo, marca **Activo** junto a **Correo** y déjalo después de **Improve Transcriptions**.
+
+</Steps>
+
+Luego dicta en tu programa de correo: «hola ana eh la reunión pasa al jueves a las diez hasta luego». Posprocesado, debería volver como un correo breve a Ana, con saludo, la hora en cifras y «Un saludo» al final; lo bien que el modelo siga tus palabras depende del modelo. Escribe un prompt como instrucciones para el modelo, no como un ejemplo del resultado. No repitas lo que ya dice el comienzo: no hace falta pedir solo el resultado ni que conserve el idioma.
+
+## Qué va al modelo y qué no
+
+Un dictado posprocesado envía, en una sola petición:
+
+- el comienzo, en inglés,
+- los prompts activos en el perfil del dictado,
+- las palabras de tus listas de palabras, como términos conocidos ([Modelos de voz y listas de palabras](../speech-models-and-word-lists/)),
+- con **Enviar contexto**, dictados anteriores y el texto que tenías seleccionado, y con **Enviar piezas**, tus piezas ([Configurar el posprocesamiento](../post-processing/)),
+- tu instrucción hablada, si diste una,
+- el texto del dictado.
+
+La grabación nunca va al modelo de lenguaje, ni tampoco los prompts que no están activos en ese perfil. Un modelo en este ordenador o uno de los modelos propios de DanyWhere en un servidor puede recibir **Improve Transcriptions** en el idioma en que dictaste, donde DanyWhere midió que el modelo funciona mejor así; eso solo ocurre mientras no hayas cambiado el prompt.
+
+## Cuando el resultado no es el que querías
+
+Abre el dictado en el [Historial](../history/). Bajo la versión posprocesada, una línea nombra los prompts en su orden y el perfil, por ejemplo **Post procesado con «Improve Transcriptions → Correo»** con **Perfil «Trabajo»**. Luego revisa:
+
+- **El perfil correcto.** Con **Elegir perfil según la aplicación** activado, como viene de fábrica, un dictado en una app con perfil propio usa los prompts de ese perfil, no los del perfil en uso.
+- **Las marcas.** ¿Está el prompt **Activo** en ese perfil?
+- **El orden.** Donde dos prompts se contradicen, gana el posterior.
+- **Se ejecuta solo.** Mientras un prompt con esa etiqueta esté activo, los demás quedan fuera.
+- **Lo que se envió.** **Mostrar lo que se envió** abre la petición; **Tus instrucciones** muestra los prompts exactamente como salieron.
+
+Para probar un prompt por sí solo, abre el menú con la flecha junto a la varita del historial y elige el prompt en **Posprocesar con**: se ejecuta solo sobre la versión que ves, y el resultado queda encima. **Probar** en **Con qué** ejecuta los prompts activos de tu configuración básica sobre un texto de muestra.
+
+## Siguiente
+
+Los prompts conocen mejor los nombres cuando tus listas de palabras los contienen. [Modelos de voz y listas de palabras](../speech-models-and-word-lists/) muestra cómo añadirlos.

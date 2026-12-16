@@ -86,6 +86,8 @@ import {
 import { HistoryViewSwitch } from "./HistoryViewSwitch";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { MANUAL_PAGES } from "@/lib/manual";
 
 const PAGE_SIZE = 30;
 
@@ -908,9 +910,16 @@ export const HistorySettings: React.FC = () => {
       <div className="space-y-2">
         <div className="px-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-              {t("settings.history.title")}
-            </h2>
+            <div className="flex items-center gap-1">
+              <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
+                {t("settings.history.title")}
+              </h2>
+              {/* DanyWhere: the manual's chapter on History. */}
+              <ManualHelpButton
+                page={MANUAL_PAGES.history}
+                chapter={t("manual.chapters.history")}
+              />
+            </div>
             {/* DanyWhere (V5): compact or detailed. */}
             <HistoryViewSwitch view={view} onChange={chooseView} />
           </div>

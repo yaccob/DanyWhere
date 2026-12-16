@@ -23,6 +23,8 @@ import { noSpeechReasonKey } from "@/components/onboarding/serverWay";
 // DanyWhere (strand E2): the chosen model's chain, or the profiles that
 // deviate from it.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { MANUAL_PAGES } from "@/lib/manual";
 
 /** Past this many models on disk, the rest fold under "Show N more". */
 const YOURS_LIMIT = 5;
@@ -168,9 +170,17 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
           grades are for. */}
       <div className="mb-[16px] flex flex-none items-center justify-between gap-[12px] px-[12px]">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">
-            {t("settings.models.title")}
-          </h1>
+          <div className="flex items-center gap-1">
+            <h1 className="text-xl font-semibold">
+              {t("settings.models.title")}
+            </h1>
+            {/* DanyWhere: the manual's chapter on speech models (and word
+                lists, after them). */}
+            <ManualHelpButton
+              page={MANUAL_PAGES.speechModels}
+              chapter={t("manual.chapters.speechModels")}
+            />
+          </div>
           {/* DanyWhere: the speech model is a profile value (P11). */}
           <div className="-mx-4 mt-[2px]">
             <ScopedSetting field="selected_model">{null}</ScopedSetting>

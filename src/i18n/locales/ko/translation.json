@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "시작 및 종료 단축키",
       "defaultsAndProfiles": "기본 설정 및 프로필",
       "postProcessingSetup": "후처리 설정하기",
-      "danywhereServer": "DanyWhere 서버"
+      "danywhereServer": "DanyWhere 서버",
+      "history": "히스토리",
+      "speechModels": "음성 모델과 단어 목록",
+      "wordLists": "단어 목록",
+      "prompts": "프롬프트"
     },
     "unavailable": "이 DanyWhere 빌드에는 설명서가 포함되어 있지 않습니다."
   },

@@ -35,6 +35,7 @@ import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
 import { SERVER_PAGE } from "@/lib/navigation";
 import { expectSame } from "@/test/same";
+import { OpenManualProvider } from "@/hooks/useOpenManual";
 
 const VIEW_KEY = "danywhere.history.view";
 
@@ -2196,5 +2197,58 @@ describe("the search says how many entries it found", () => {
     await search("e", "Verlauf durchsuchen");
     expect(countLine()).toBe("12 Einträge");
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// ---- the manual's chapter -----------------------------------------------------
+
+// DanyWhere: the "?" next to the title History opens the manual's chapter
+// on History, on the manual's page of the settings window
+// (`OpenManualProvider`), as the "?" of the page Server does.
+describe("the manual's chapter from History", () => {
+  const NAME = "Open the manual: History";
+  const opened: (string | undefined)[] = [];
+
+  const showInSettingsWindow = async () => {
+    opened.length = 0;
+    answerHistory(ENTRIES);
+    return renderPage(
+      <OpenManualProvider value={(page) => opened.push(page)}>
+        <HistorySettings />
+      </OpenManualProvider>,
+    );
+  };
+
+  test("a button next to the title opens the chapter", async () => {
+    await showInSettingsWindow();
+
+    const title = screen.getByRole("heading", { name: "History" });
+    const help = screen.getByRole("button", { name: NAME });
+    expect(title.parentElement?.contains(help)).toBe(true);
+    expect(help.getAttribute("title")).toBe(NAME);
+
+    await press(help);
+
+    expect(opened).toEqual(["how-it-works/history/"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the chapter in German", async () => {
+    await switchTestLanguage("de");
+    await showInSettingsWindow();
+
+    await press(
+      screen.getByRole("button", { name: "Handbuch öffnen: Verlauf" }),
+    );
+
+    expect(opened).toEqual(["how-it-works/history/"]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("outside the settings window there is no button that does nothing", async () => {
+    await showHistory();
+
+    expect(screen.getByRole("heading", { name: "History" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
   });
 });

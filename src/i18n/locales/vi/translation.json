@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Phím tắt bắt đầu và kết thúc",
       "defaultsAndProfiles": "Cài đặt cơ bản và hồ sơ",
       "postProcessingSetup": "Thiết lập xử lý sau",
-      "danywhereServer": "Máy chủ DanyWhere"
+      "danywhereServer": "Máy chủ DanyWhere",
+      "history": "Lịch sử",
+      "speechModels": "Mô hình giọng nói và danh sách từ",
+      "wordLists": "Danh sách từ",
+      "prompts": "Câu lệnh"
     },
     "unavailable": "Bản dựng DanyWhere này không có hướng dẫn sử dụng."
   },

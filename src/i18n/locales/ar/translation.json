@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "اختصارات البدء والإنهاء",
       "defaultsAndProfiles": "الإعدادات الأساسية والملفات الشخصية",
       "postProcessingSetup": "إعداد المعالجة اللاحقة",
-      "danywhereServer": "خادم DanyWhere"
+      "danywhereServer": "خادم DanyWhere",
+      "history": "السجل",
+      "speechModels": "نماذج الكلام وقوائم الكلمات",
+      "wordLists": "قوائم الكلمات",
+      "prompts": "المطالبات"
     },
     "unavailable": "هذا الإصدار من DanyWhere لا يتضمن الدليل."
   },

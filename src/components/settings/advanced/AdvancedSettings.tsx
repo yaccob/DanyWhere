@@ -5,6 +5,8 @@ import { CustomWords, ProfileWords } from "../CustomWords";
 import { ActiveWordList, WordLists } from "../WordLists";
 import { WordListLlmCheck, WordListModelHint } from "../WordListModelHint";
 import { SettingsGroup } from "../../ui/SettingsGroup";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { MANUAL_PAGES } from "@/lib/manual";
 import { PasteMethodSetting } from "../PasteMethod";
 import { TypingToolSetting } from "../TypingTool";
 import { ClipboardHandlingSetting } from "../ClipboardHandling";
@@ -87,6 +89,13 @@ export const AdvancedSettings: React.FC = () => {
         title={t("settings.advanced.wordLists.groupTitle")}
         description={t("settings.advanced.wordLists.groupDescription")}
         note={<WordListModelHint />}
+        // DanyWhere: the manual's part on word lists.
+        titleAction={
+          <ManualHelpButton
+            page={MANUAL_PAGES.wordLists}
+            chapter={t("manual.chapters.wordLists")}
+          />
+        }
       >
         {/* DanyWhere: only for a speech model without vocabulary. */}
         <ScopedSetting field="word_list_llm_check">

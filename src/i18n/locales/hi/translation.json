@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "प्रारंभ और समाप्ति शॉर्टकट",
       "defaultsAndProfiles": "मूल सेटिंग और प्रोफ़ाइल",
       "postProcessingSetup": "पोस्ट-प्रोसेसिंग सेट करना",
-      "danywhereServer": "DanyWhere सर्वर"
+      "danywhereServer": "DanyWhere सर्वर",
+      "history": "इतिहास",
+      "speechModels": "वाक् मॉडल और शब्द सूचियाँ",
+      "wordLists": "शब्द सूचियाँ",
+      "prompts": "प्रॉम्प्ट"
     },
     "unavailable": "DanyWhere के इस बिल्ड में मैनुअल शामिल नहीं है।"
   },

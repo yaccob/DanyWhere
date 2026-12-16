@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Start- und Endtasten",
       "defaultsAndProfiles": "Grundeinstellungen und Profile",
       "postProcessingSetup": "Nachbearbeitung einrichten",
-      "danywhereServer": "Ein DanyWhere Server"
+      "danywhereServer": "Ein DanyWhere Server",
+      "history": "Verlauf",
+      "speechModels": "Sprachmodelle und Wortlisten",
+      "wordLists": "Wortlisten",
+      "prompts": "Prompts"
     },
     "unavailable": "Dieser Build von DanyWhere enthält kein Handbuch."
   },

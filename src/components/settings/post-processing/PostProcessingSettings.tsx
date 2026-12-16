@@ -507,9 +507,16 @@ export const PostProcessingSettings: React.FC = () => {
         <SettingsGroup
           title={t("settings.postProcessing.prompts.library.title")}
           titleAction={
-            <InfoTooltip
-              text={t("settings.postProcessing.prompts.library.description")}
-            />
+            <>
+              <InfoTooltip
+                text={t("settings.postProcessing.prompts.library.description")}
+              />
+              {/* DanyWhere: the manual's chapter on prompts. */}
+              <ManualHelpButton
+                page={MANUAL_PAGES.prompts}
+                chapter={t("manual.chapters.prompts")}
+              />
+            </>
           }
         >
           <ScopedSetting

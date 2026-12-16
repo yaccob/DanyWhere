@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Start- en eindsneltoetsen",
       "defaultsAndProfiles": "Basisinstellingen en profielen",
       "postProcessingSetup": "Naverwerking instellen",
-      "danywhereServer": "Een DanyWhere-server"
+      "danywhereServer": "Een DanyWhere-server",
+      "history": "Geschiedenis",
+      "speechModels": "Spraakmodellen en woordenlijsten",
+      "wordLists": "Woordenlijsten",
+      "prompts": "Prompts"
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },

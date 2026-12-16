@@ -15,6 +15,8 @@ import { ipcCalls } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { ModelsSettings } from "./ModelsSettings";
 import { expectSame } from "@/test/same";
+import { OpenManualProvider, type OpenManual } from "@/hooks/useOpenManual";
+import { switchTestLanguage } from "@/test/i18n";
 
 const PARAKEET = "parakeet-ultra";
 const PARAKEET_REPO = "handy-computer/parakeet-ultra-gguf";
@@ -47,6 +49,7 @@ const catalogModel = (
 const renderModels = async (
   speechHere: SpeechHere,
   rightPackage: RightPackage | null = null,
+  openManual?: OpenManual,
 ) => {
   const models = [
     catalogModel(PARAKEET, "Parakeet Ultra", PARAKEET_REPO, {
@@ -61,12 +64,20 @@ const renderModels = async (
   await useModelStore.getState().initialize();
   await settle();
   const openServer = mock(() => {});
-  const page = await renderPage(<ModelsSettings onOpenServer={openServer} />, {
-    settings: settingsWith({
-      defaults: { selected_model: PARAKEET, spoken_languages: ["en", "de"] },
-    }),
-    scope: DEFAULTS_SCOPE,
-  });
+  const ui = <ModelsSettings onOpenServer={openServer} />;
+  const page = await renderPage(
+    openManual ? (
+      <OpenManualProvider value={openManual}>{ui}</OpenManualProvider>
+    ) : (
+      ui
+    ),
+    {
+      settings: settingsWith({
+        defaults: { selected_model: PARAKEET, spoken_languages: ["en", "de"] },
+      }),
+      scope: DEFAULTS_SCOPE,
+    },
+  );
   await settle();
   return { ...page, openServer };
 };
@@ -174,5 +185,50 @@ describe("the Models page in the package for another processor", () => {
     const text = visibleText();
     expect(text).toContain(INTEL_MAC);
     expect(text).not.toContain(WRONG_TITLE);
+  });
+});
+
+// DanyWhere: the "?" next to the title Models opens the manual's chapter on
+// speech models and word lists, at its top, on the manual's page of the
+// settings window (`OpenManualProvider`), as the "?" of the page Server does.
+describe("the manual's chapter from Models", () => {
+  const NAME = "Open the manual: Speech Models and Word Lists";
+  const CHAPTER = "how-it-works/speech-models-and-word-lists/";
+
+  test("a button next to the title opens the chapter", async () => {
+    const opened: (string | undefined)[] = [];
+    await renderModels("yes", null, (page) => opened.push(page));
+
+    const title = screen.getByRole("heading", { name: "Models" });
+    const help = screen.getByRole("button", { name: NAME });
+    expect(title.parentElement?.contains(help)).toBe(true);
+    expect(help.getAttribute("title")).toBe(NAME);
+
+    await press(help);
+
+    expect(opened).toEqual([CHAPTER]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("names the chapter in German", async () => {
+    await switchTestLanguage("de");
+    const opened: (string | undefined)[] = [];
+    await renderModels("yes", null, (page) => opened.push(page));
+
+    await press(
+      screen.getByRole("button", {
+        name: "Handbuch öffnen: Sprachmodelle und Wortlisten",
+      }),
+    );
+
+    expect(opened).toEqual([CHAPTER]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("outside the settings window there is no button that does nothing", async () => {
+    await renderModels("yes");
+
+    expect(screen.getByRole("heading", { name: "Models" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
   });
 });

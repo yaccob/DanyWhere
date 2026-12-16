@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Başlatma ve Bitirme Kısayolları",
       "defaultsAndProfiles": "Temel Ayarlar ve Profiller",
       "postProcessingSetup": "Son İşlemi Ayarlama",
-      "danywhereServer": "DanyWhere Sunucusu"
+      "danywhereServer": "DanyWhere Sunucusu",
+      "history": "Geçmiş",
+      "speechModels": "Konuşma Modelleri ve Kelime Listeleri",
+      "wordLists": "Kelime Listeleri",
+      "prompts": "Promptlar"
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },

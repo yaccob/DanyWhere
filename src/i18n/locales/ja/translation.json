@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "開始・終了ショートカット",
       "defaultsAndProfiles": "基本設定とプロファイル",
       "postProcessingSetup": "後処理の設定",
-      "danywhereServer": "DanyWhere サーバー"
+      "danywhereServer": "DanyWhere サーバー",
+      "history": "履歴",
+      "speechModels": "音声モデルと単語リスト",
+      "wordLists": "単語リスト",
+      "prompts": "プロンプト"
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },
