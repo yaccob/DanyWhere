@@ -79,11 +79,17 @@ pub enum TextWay {
 /// The ways the keys after a text that went in by `text` may take, of
 /// `ways`: after kwtype not Enigo, which under Wayland reaches XWayland's
 /// windows only and would be told as sent where the text went into a
-/// Wayland window. With no tool left the key isn't sent, and the notice
-/// says so (`KeyNotSent`).
-pub(crate) fn ways_after(ways: Vec<KeyWay>, text: TextWay) -> Vec<KeyWay> {
+/// Wayland window; unless an XWayland window is in front
+/// (`x11_window_in_front`), which Enigo's XTest reaches as before. With no
+/// tool left the key isn't sent, and the notice says so (`KeyNotSent`).
+pub(crate) fn ways_after(
+    ways: Vec<KeyWay>,
+    text: TextWay,
+    x11_window_in_front: bool,
+) -> Vec<KeyWay> {
     match text {
         TextWay::Other => ways,
+        TextWay::Kwtype if x11_window_in_front => ways,
         TextWay::Kwtype => {
             let tools: Vec<KeyWay> = ways
                 .into_iter()
@@ -100,6 +106,18 @@ pub(crate) fn ways_after(ways: Vec<KeyWay>, text: TextWay) -> Vec<KeyWay> {
     }
 }
 
+/// Whether an X11 window is in front (Linux; elsewhere there is none).
+fn x11_window_in_front() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        platform::x11_window_in_front()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
+}
+
 /// [`send`] after a text that went in by `text` ([`ways_after`]).
 pub fn send_after(
     host: &Host,
@@ -108,10 +126,11 @@ pub fn send_after(
     text: TextWay,
 ) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
+    let x11_in_front = text == TextWay::Kwtype && x11_window_in_front();
     let mut sender = WorkerKeys {
         host,
         mark: None,
-        ways: ways_after(host.key_ways(), text),
+        ways: ways_after(host.key_ways(), text, x11_in_front),
     };
     let mut aside = host.step_aside();
     let sent = own.send(keys, place, &mut sender, aside.as_mut(), Pace::WORKER);
@@ -224,6 +243,10 @@ struct WorkerKeys<'a> {
 impl KeySender for WorkerKeys<'_> {
     fn reach(&mut self) -> Reach {
         self.host.own_key_reach(&self.ways)
+    }
+
+    fn modifiers_heard(&mut self) -> bool {
+        self.host.own_modifiers_heard(&self.ways)
     }
 
     fn front_window(&mut self) -> Option<FrontWindow> {
@@ -458,6 +481,20 @@ mod platform {
             // XWayland's active window says nothing of a Wayland window.
             return None;
         }
+        let window = active_window()?;
+        (window != 0).then(|| danywhere_core::own_keys::FrontWindow::named(format!("{window:#x}")))
+    }
+
+    /// Whether an X11 window is in front, under Wayland an XWayland one:
+    /// KWin names the X11 window in front as XWayland's
+    /// `_NET_ACTIVE_WINDOW` and sets it to none while a Wayland window is.
+    /// `false` where that can't be asked.
+    pub fn x11_window_in_front() -> bool {
+        active_window().is_some_and(|window| window != 0)
+    }
+
+    /// The X server's `_NET_ACTIVE_WINDOW`.
+    fn active_window() -> Option<u32> {
         let (conn, screen) = RustConnection::connect(None).ok()?;
         let root = conn.setup().roots.get(screen)?.root;
         let atom = conn
@@ -471,8 +508,8 @@ mod platform {
             .ok()?
             .reply()
             .ok()?;
-        let window = reply.value32()?.next()?;
-        (window != 0).then(|| danywhere_core::own_keys::FrontWindow::named(format!("{window:#x}")))
+        let window = reply.value32()?.next();
+        window
     }
 
     pub fn modifiers_held() -> bool {
@@ -1038,6 +1075,34 @@ mod tests {
             );
         }
 
+        /// KDE with kwtype alone and an XWayland window in front: Enigo's
+        /// XTest reaches it, and the key goes that way as before.
+        #[test]
+        fn after_kwtype_into_an_xwayland_window_the_key_goes_through_enigo() {
+            use super::super::{ways_after, TextWay};
+            let kwtype_alone = ways_on(KDE, |tool| tool == "kwtype");
+            assert_eq!(ways_after(kwtype_alone, TextWay::Kwtype, true), [Enigo]);
+            assert_eq!(
+                ways_after(ways_on(KDE, every_tool), TextWay::Kwtype, true),
+                [Dotool, Ydotool, Enigo]
+            );
+            let mut sender = StandIns {
+                ways: ways_after(ways_on(KDE, |tool| tool == "kwtype"), TextWay::Kwtype, true),
+                failing: Vec::new(),
+                asked: Vec::new(),
+            };
+            OwnKeys::new()
+                .send(
+                    &[AppendKey::Enter],
+                    Place::default(),
+                    &mut sender,
+                    &mut CannotStepAside("none"),
+                    Pace::WORKER,
+                )
+                .unwrap();
+            assert_eq!(sender.asked, [Asked::Enigo(AppendKey::Enter)]);
+        }
+
         /// KDE with kwtype alone: the text went into a Wayland window, which
         /// Enigo's XTest doesn't reach. The key isn't sent, and says so.
         #[test]
@@ -1045,18 +1110,20 @@ mod tests {
             use super::super::{ways_after, TextWay};
             let kwtype_alone = ways_on(KDE, |tool| tool == "kwtype");
             assert_eq!(kwtype_alone, [Enigo]);
-            assert_eq!(ways_after(kwtype_alone.clone(), TextWay::Kwtype), []);
+            assert_eq!(ways_after(kwtype_alone.clone(), TextWay::Kwtype, false), []);
             assert_eq!(
-                ways_after(ways_on(KDE, every_tool), TextWay::Kwtype),
+                ways_after(ways_on(KDE, every_tool), TextWay::Kwtype, false),
                 [Dotool, Ydotool]
             );
             for desktop in [SWAY, GNOME, KDE, X11] {
                 let ways = ways_on(desktop, every_tool);
-                assert_eq!(ways_after(ways.clone(), TextWay::Other), ways);
+                for x11_in_front in [false, true] {
+                    assert_eq!(ways_after(ways.clone(), TextWay::Other, x11_in_front), ways);
+                }
             }
 
             let mut sender = StandIns {
-                ways: ways_after(kwtype_alone, TextWay::Kwtype),
+                ways: ways_after(kwtype_alone, TextWay::Kwtype, false),
                 failing: Vec::new(),
                 asked: Vec::new(),
             };
