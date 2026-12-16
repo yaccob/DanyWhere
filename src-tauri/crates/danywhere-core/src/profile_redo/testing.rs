@@ -68,6 +68,9 @@ pub struct FakeRedo {
     /// DanyWhere: what transcribing again says a DanyWhere server had to
     /// do with it.
     pub heard_by: Option<crate::history_versions::StepServer>,
+    /// DanyWhere: transcribing again fails, after what [`Self::heard_by`]
+    /// says reached a server.
+    pub transcription_fails: bool,
     /// DanyWhere: what a post-processing that runs says became of the
     /// context from earlier dictations.
     pub context_outcome: Option<EntryContextOutcome>,
@@ -114,6 +117,7 @@ impl FakeRedo {
             heard: "hallo".to_string(),
             heard_language: None,
             heard_by: None,
+            transcription_fails: false,
             context_outcome: None,
             entry_pieces: Vec::new(),
             heard_takes_vocabulary: false,
@@ -383,6 +387,12 @@ impl RedoPorts for FakeRedo {
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
         self.push(RedoCall::Transcribe(settings.selected_model.clone()));
+        if self.transcription_fails {
+            return Err(crate::sent_recording::RecordingSent::wrap(
+                anyhow::anyhow!("the server ran nothing"),
+                self.heard_by.clone(),
+            ));
+        }
         Ok(Transcription {
             text: self.heard.clone(),
             language: self.heard_language.clone().map(|language| {

@@ -188,6 +188,11 @@ export interface ContextSend {
   timestamps: number[];
   /** Their requests got no answer: the entry may have gone with them. */
   maybe: boolean;
+  /** DanyWhere: the server took their job and the connection was lost
+   * before an answer (`StepServer.unsure`), while the provider asked from
+   * this computer then surely got it: the server may have got the entry,
+   * as their own line says of the server. */
+  serverMaybe: boolean;
 }
 
 /** DanyWhere: a recording a DanyWhere server got, for its text or for the
@@ -356,6 +361,7 @@ const failedWayOf = (
   provider: string | null;
   server: ContextServer | null;
   maybe: boolean;
+  serverMaybe: boolean;
 } | null => {
   const own = (user.dictation?.failed_requests ?? [])
     .filter(
@@ -381,7 +387,13 @@ const failedWayOf = (
         };
   const surely =
     send.server?.reached === "yes" || (!send.local && send.reached === "yes");
-  return { provider: send.provider, server, maybe: !surely };
+  return {
+    provider: send.provider,
+    server,
+    maybe: !surely,
+    serverMaybe:
+      server?.role === "provider_instead" && send.server?.reached === "maybe",
+  };
 };
 
 /** DanyWhere (user, 2026-12-08, "84: a" and "102: a"): whether the
@@ -402,13 +414,19 @@ export const keyWentToServer = (server: RequestServer | null): boolean =>
   (server.withKey || server.role === "forwarded");
 
 /** DanyWhere: the AI steps `step` stands for: itself where it is one, and
- * the dictation's own step a redo took the place of (`VersionStep.replaced`,
- * on the redo's AI step, or on its new transcription where the redo that
- * transcribed again gave no text), which took what it took as context. */
-const aiStepsOf = (step: VersionStep): VersionStep[] => [
-  ...(step.replaced ? [step.replaced] : []),
-  ...(step.by === "ai" ? [step] : []),
-];
+ * the steps it keeps (`VersionStep.replaced`, a chain: each kept step keeps
+ * what it kept in turn): the dictation's own step a redo took the place
+ * of (on the redo's AI step, or on its new transcription where the redo
+ * that transcribed again gave no text), a step History or the redo added
+ * whose request left this computer and that a later redo replaced, a
+ * post-processing that gave the version's text back and so added no
+ * version, and the requests of a version deleted. Each took what it took
+ * as context. */
+const aiStepsOf = (step: VersionStep): VersionStep[] => {
+  const kept: VersionStep[] = [];
+  for (let next = step.replaced; next; next = next.replaced) kept.push(next);
+  return [...kept, ...(step.by === "ai" ? [step] : [])];
+};
 
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
   entry.versions.flatMap((version) => version.steps.flatMap(aiStepsOf));
@@ -521,13 +539,18 @@ export const sentSummary = (
     const maybe = failedWay
       ? failedWay.maybe
       : reached?.maybe === true && (local || provider === null);
-    const way = JSON.stringify([provider, server, maybe]);
+    // DanyWhere: what the later dictation's own line says of the server.
+    const serverMaybe = failedWay
+      ? failedWay.serverMaybe
+      : reached?.maybe === true;
+    const way = JSON.stringify([provider, server, maybe, serverMaybe]);
     const group = groups.get(way) ?? {
       provider,
       local,
       server,
       timestamps: [],
       maybe,
+      serverMaybe,
     };
     group.timestamps.push(user.timestamp);
     groups.set(way, group);
@@ -599,7 +622,7 @@ export const sentSummary = (
     ),
     ...failed.flatMap((send) => serverOf(send, "yes")),
     ...sureContext.flatMap((group) =>
-      group.server === null ? [] : [group.server.name],
+      group.server === null || group.serverMaybe ? [] : [group.server.name],
     ),
   ]);
   const maybeServers = once([
@@ -607,8 +630,10 @@ export const sentSummary = (
       request.server?.maybe === true ? [request.server.name] : [],
     ),
     ...failed.flatMap((send) => serverOf(send, "maybe")),
-    ...maybeContext.flatMap((group) =>
-      group.server === null ? [] : [group.server.name],
+    ...asContext.flatMap((group) =>
+      group.server !== null && (group.maybe || group.serverMaybe)
+        ? [group.server.name]
+        : [],
     ),
   ]).filter((server) => !servers.includes(server));
 
@@ -620,12 +645,15 @@ export const sentSummary = (
         send.server?.reached === "yes" ||
         (!send.local && send.reached === "yes"),
     ) ||
-    sureContext.some((g) => !g.local || g.server !== null) ||
+    sureContext.some(
+      (g) => !g.local || (g.server !== null && !g.serverMaybe),
+    ) ||
     contextFallbackAt !== null;
   const perhaps =
     failed.length > 0 ||
     requests.some((r) => r.server?.maybe === true) ||
     maybeContext.some((g) => !g.local || g.server !== null) ||
+    asContext.some((g) => g.serverMaybe) ||
     contextMaybeAt !== null;
   const wentOut: WentOut = surely
     ? "yes"

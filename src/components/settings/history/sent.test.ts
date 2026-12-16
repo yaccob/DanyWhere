@@ -1749,5 +1749,141 @@ check("a dictation's own request that went nowhere is known: no", () => {
   assert.equal(summary.wentOut, "no");
 });
 
+// DanyWhere: a job the server took before the connection was lost, then
+// the profile's provider from this computer: the dictation says of the
+// server "may have" and of the provider "sent"; the earlier dictation it
+// took along says the same of both.
+const UNSURE_SERVER = {
+  name: "trooper-frankfurt",
+  part: "unreachable",
+  sent: true,
+  unsure: true,
+} as const;
+
+check(
+  "as context of a job the server may have got, then a provider: the server may have",
+  () => {
+    const user = later(1860, [1855], [recorded({ server: UNSURE_SERVER })]);
+    const own = sentSummary(user, []);
+    const context = sentSummary(entry(1855), [user]);
+    for (const summary of [own, context]) {
+      assert.deepEqual(summary.maybeServers, ["trooper-frankfurt"]);
+      assert.deepEqual(summary.destinations, ["anthropic"]);
+      assert.equal(summary.wentOut, "yes");
+    }
+    assert.deepEqual(
+      context.asContext.map((group) => [group.maybe, group.serverMaybe]),
+      [[false, true]],
+    );
+    assert.equal(
+      cloudOf(context),
+      [
+        "settings.history.sent.mayHaveLeftToServer(server=trooper-frankfurt)",
+        "settings.history.sent.leftTo(providers=[anthropic])",
+      ].join("\n"),
+    );
+  },
+);
+
+check(
+  "as context of a failed request the server may have got, then a provider that answered: the server may have",
+  () => {
+    const user = {
+      ...entry(1860, {
+        window_context: context({
+          context_requested: true,
+          context_entry_ids: [1855],
+        }),
+      }),
+      dictation: recordWith({
+        failed_requests: [
+          failedTo("yes", {
+            server: { name: "trooper-frankfurt", reached: "maybe" },
+          }),
+        ],
+      }),
+    };
+    const summary = sentSummary(entry(1855), [user]);
+    assert.deepEqual(summary.maybeServers, ["trooper-frankfurt"]);
+    assert.deepEqual(summary.destinations, ["anthropic"]);
+    assert.deepEqual(
+      summary.asContext.map((group) => [group.maybe, group.serverMaybe]),
+      [[false, true]],
+    );
+  },
+);
+
+// DanyWhere: a post-processing that gave the version's text back adds no
+// version and keeps its request on the version (`VersionStep.replaced` of
+// its first step), and so does a post-processed version deleted: the line
+// says where the request went, never "nothing" or "not known".
+check("a request kept on the transcription is said", () => {
+  const kept = {
+    ...recorded(),
+    added_later: true,
+    request: { ...REQUEST, system: null, user: "" },
+  };
+  const summary = sentSummary(
+    entry(1910, {
+      post_process_requested: true,
+      versions: [
+        {
+          ...transcription,
+          steps: [step("transcription", { replaced: kept })],
+        },
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(summary.destinations, ["anthropic"]);
+  assert.equal(summary.wentOut, "yes");
+
+  const local = sentSummary(
+    {
+      ...entry(1911, {
+        post_process_requested: false,
+        versions: [
+          {
+            ...transcription,
+            steps: [
+              step("transcription", {
+                replaced: recorded({ provider: "local", model: "gemma-4-12b" }),
+              }),
+            ],
+          },
+        ],
+      }),
+      own_post_process_requested: true,
+    },
+    [],
+  );
+  assert.equal(local.unknownWhetherSent, false);
+  assert.equal(local.wentOut, "no");
+});
+
+check("every request a chain of kept steps holds is said", () => {
+  const summary = sentSummary(
+    entry(1912, {
+      versions: [
+        transcription,
+        version(
+          recorded({
+            provider: "local",
+            added_later: true,
+            replaced: recorded({
+              provider: "anthropic",
+              added_later: true,
+              replaced: recorded({ provider: "local" }),
+            }),
+          }),
+        ),
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(summary.destinations, ["anthropic"]);
+  assert.equal(summary.requests.length, 3);
+});
+
 console.log(`${checks - failures} of ${checks} checks passed`);
 if (failures > 0) process.exit(1);

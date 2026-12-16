@@ -644,17 +644,20 @@ async fn finish_transcribed<P: DictationPorts>(
         note.word_check = crate::word_list_check::request_kept(
             &snapshot.settings,
             &names.candidates,
-            false,
+            crate::failed_request::Reached::Maybe,
             chrono::Utc::now().timestamp(),
         );
         if note.word_check.is_some() {
             ports.keep_note(&file_name, &note);
         }
-        let answered = std::sync::atomic::AtomicBool::new(false);
+        let reached = std::sync::Mutex::new(crate::failed_request::Reached::Maybe);
         let asked = ports.check_word_list(&snapshot.settings, &transcription, &names.candidates);
         let checked = async {
             let checked = asked.await;
-            answered.store(checked.is_ok(), std::sync::atomic::Ordering::Release);
+            *reached
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                crate::word_list_check::reached_by(&checked);
             checked
         };
         let settled =
@@ -665,7 +668,9 @@ async fn finish_transcribed<P: DictationPorts>(
         word_check_sent = crate::word_list_check::request_kept(
             &snapshot.settings,
             &names.candidates,
-            answered.load(std::sync::atomic::Ordering::Acquire),
+            reached
+                .into_inner()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
             chrono::Utc::now().timestamp(),
         );
         note.word_check = word_check_sent.clone();

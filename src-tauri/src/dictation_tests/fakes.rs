@@ -1016,7 +1016,9 @@ impl CheckWordList for FakePorts {
         settings: &AppSettings,
         text: &str,
         candidates: &[WordListMatch],
-    ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
+    ) -> impl std::future::Future<
+        Output = Result<Vec<WordListMatch>, danywhere_core::word_list_check::CheckFailed>,
+    > + Send {
         self.record(Event::CheckWordList(candidates.to_vec()));
         self.checkpoint("word list check");
         let pend = self.cancel_if(CancelAt::WordListCheck);
@@ -1025,13 +1027,25 @@ impl CheckWordList for FakePorts {
             .check_answers
             .clone()
             .map(danywhere_core::word_list_check::testing::FakeProvider::answering);
-        let answer = self.script().word_list_check.clone().map(|heard| {
-            candidates
-                .iter()
-                .filter(|candidate| heard.contains(&candidate.heard.as_str()))
-                .cloned()
-                .collect()
-        });
+        // A script's error is one without an answer: it may have reached
+        // the provider.
+        let answer = self
+            .script()
+            .word_list_check
+            .clone()
+            .map(|heard| {
+                candidates
+                    .iter()
+                    .filter(|candidate| heard.contains(&candidate.heard.as_str()))
+                    .cloned()
+                    .collect()
+            })
+            .map_err(|e| {
+                danywhere_core::word_list_check::CheckFailed::new(
+                    e,
+                    danywhere_core::failed_request::Reached::Maybe,
+                )
+            });
         let (settings, text, candidates) =
             (settings.clone(), text.to_string(), candidates.to_vec());
         async move {

@@ -9,7 +9,9 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use danywhere_core::model_spec::ModelInfo;
-use danywhere_core::server_dictation::{takes_without_files, Blocked, ServerNeededForModel};
+use danywhere_core::server_dictation::{
+    takes_without_files, Blocked, ServerCredential, ServerNeeded, ServerNeededForModel,
+};
 use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
 use danywhere_core::speech_server::{ServerLink, ServerRecognition};
 use log::info;
@@ -44,6 +46,21 @@ impl TranscriptionManager {
     /// `None` in a manager without a server's recognition.
     pub fn server_link(&self) -> Option<&dyn ServerLink> {
         self.host.server.as_deref().map(ServerRecognition::link)
+    }
+
+    /// Why the server in use wrote nothing for a transcription with
+    /// `model_id`, whose files aren't here, said now
+    /// (`server_dictation::why_not_written`); History keeps it with an
+    /// entry left without text.
+    pub fn why_not_written(&self, model_id: &str) -> ServerNeeded {
+        danywhere_core::server_dictation::why_not_written(
+            self.server_link(),
+            self.host
+                .server
+                .as_deref()
+                .map_or(ServerCredential::Nothing, ServerRecognition::credential),
+            model_id,
+        )
     }
 
     /// Whether this computer runs speech models at all

@@ -47,7 +47,12 @@ impl danywhere_core::word_list_check::CheckNames for FakePostProcessing {
         _text: &'a str,
         _candidates: &'a [danywhere_core::transcript_text::WordListMatch],
     ) -> danywhere_core::word_list_check::CheckAnswer<'a> {
-        Box::pin(async { Err("no word list check in these tests".to_string()) })
+        Box::pin(async {
+            Err(danywhere_core::word_list_check::CheckFailed::new(
+                "no word list check in these tests",
+                danywhere_core::failed_request::Reached::No,
+            ))
+        })
     }
 }
 
@@ -599,4 +604,76 @@ fn the_wand_sends_the_pieces_the_entry_keeps() {
     // The entry keeps them; the other gains none.
     assert_eq!(built.history.entry_pieces(built.entry_id).unwrap(), kept);
     assert!(built.history.entry_pieces(without).unwrap().is_empty());
+}
+
+/// DanyWhere: a "Transcribe Again" that fails because the server didn't
+/// take the recording keeps why it didn't this time, not the reason the
+/// dictation had: History names the reason of the last try. Here the
+/// person has since left the server's way: no server is in use any more.
+#[test]
+fn a_try_that_fails_keeps_its_own_reason() {
+    use danywhere_core::dictation_record::DictationRecord;
+    use danywhere_core::server_dictation::ServerNeeded;
+    let dir = tempfile::tempdir().unwrap();
+    let built = jobs_without_the_app(dir.path(), FakePostProcessing::answering(None));
+    // A model of the catalog's whose files aren't on this computer.
+    let model = danywhere_core::catalog::CATALOG
+        .iter()
+        .find(|descriptor| {
+            descriptor
+                .id
+                .starts_with("handy-computer/parakeet-ultra-gguf/")
+        })
+        .expect("Parakeet Ultra")
+        .id
+        .clone();
+    let mut settings = danywhere_core::settings::load(&*built.fakes.settings);
+    settings.selected_model = model;
+    built
+        .fakes
+        .settings
+        .write(serde_json::to_value(&settings).unwrap());
+    let tone: Vec<f32> = (0..16_000).map(|i| 0.3 * (i as f32 * 0.07).sin()).collect();
+    danywhere_storage::recording::save_wav_file(
+        built.history.recordings_dir().join("c.wav"),
+        &tone,
+    )
+    .expect("the recording");
+    let entry = built
+        .history
+        .save_entry_with_record(
+            "c.wav".to_string(),
+            String::new(),
+            false,
+            None,
+            Default::default(),
+            None,
+            Some(DictationRecord {
+                server_needed: Some(ServerNeeded::NotSignedIn),
+                ..Default::default()
+            }),
+        )
+        .expect("save");
+
+    built
+        .jobs
+        .reprocess(entry.id, ReprocessMode::Transcribe, None);
+    let mut states = Vec::new();
+    while !matches!(
+        states.last(),
+        Some(TranscriptionJobStatus::Failed { .. } | Finished)
+    ) {
+        states.extend(states_until_done(&built.events, entry.id));
+    }
+    assert!(
+        matches!(states.last(), Some(TranscriptionJobStatus::Failed { .. })),
+        "{states:?}"
+    );
+
+    let reason = danywhere_core::runtime::block_on(built.history.get_entry_by_id(entry.id))
+        .expect("read")
+        .expect("the entry")
+        .dictation
+        .and_then(|record| record.server_needed);
+    assert_eq!(reason, Some(ServerNeeded::NoServer));
 }
