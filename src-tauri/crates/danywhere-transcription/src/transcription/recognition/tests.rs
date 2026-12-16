@@ -420,6 +420,8 @@ struct WithServer {
     /// so.
     link: FakeLink,
     notices: Arc<RecordingNotices>,
+    /// The tray and the overlay as the manager asks them.
+    surface: Arc<danywhere_core::surface::testing::RecordingSurface>,
 }
 
 impl WithServer {
@@ -490,6 +492,7 @@ fn with_server_missing(settings: AppSettings, missing: &[&str]) -> WithServer {
         engine,
         link,
         notices: fakes.notices,
+        surface: fakes.surface,
     }
 }
 

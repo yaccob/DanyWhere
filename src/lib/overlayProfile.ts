@@ -65,12 +65,18 @@ export interface PillLayout {
   count: boolean;
   /** The collected pieces' length fits after their number. */
   length: boolean;
-  /** A pill with a label (working, instruction) and the paperclip: how
-   * wide the label may get. It is cut only where the pill wouldn't fit its
-   * window even with the name cut to nothing, since the paperclip and its
-   * number never give way, and never below `LABEL_KEPT`; left out: no
-   * label, or no paperclip, and the pill is as it was before it. */
+  /** A pill with a label (working, instruction) and the paperclip or the
+   * cloud: how wide the label may get. It is cut only where the pill
+   * wouldn't fit its window even with the name cut to nothing, since the
+   * paperclip with its number and the cloud never give way, and never
+   * below `LABEL_KEPT`; left out: no label, or neither of them, and the
+   * pill is as it was before it. */
   labelMax?: number;
+  /** A segment with the cloud (`DictationSegment.server`): whether it
+   * shows. It gives way only where the pill wouldn't fit its window even
+   * with everything else cut as far as it goes, so it never makes a pill
+   * wider than the pill without it; left out: no cloud asked for. */
+  server?: boolean;
 }
 
 /** `chrome` plus the name, which is cut at `nameMax`, at least `min` wide. */
@@ -151,6 +157,9 @@ export interface DictationSegment {
   /** The collected context's pieces: the measured widths of their number
    * and of their length with its dot; null or left out: none. */
   pieces?: { count: number; length: number } | null;
+  /** The cloud: the dictation's audio goes to a server
+   * (`server_sign.rs`); false or left out: this computer transcribes. */
+  server?: boolean;
 }
 
 // DanyWhere: the text selected when a recording starts
@@ -304,9 +313,19 @@ const PIECES_LENGTH_GAP = 4; // .sclip-length: 4px before it
 const hasPieces = (s: DictationSegment) =>
   s.pieces !== undefined && s.pieces !== null;
 
+// DanyWhere: the dictation's audio goes to a server (`server_sign.rs`): a
+// cloud, last in the segment, crossed out while the recording waits in
+// History. It never gives way, as the paperclip doesn't.
+const SERVER = 20; // .ssrv-glyph: 14px; .ssrv: 6px after it
+
 /** Whether a dictation's pill shows a segment after its waveform or label. */
 const hasSegment = (s: DictationSegment) =>
-  s.named || s.context || hasSelection(s) || hasWaiting(s) || hasPieces(s);
+  s.named ||
+  s.context ||
+  hasSelection(s) ||
+  hasWaiting(s) ||
+  hasPieces(s) ||
+  s.server === true;
 
 /** The segment's width without the name, which `layout` adds; with or
  * without the selection's count and the pieces' length. The paperclip
@@ -323,7 +342,8 @@ const segmentChrome = (s: DictationSegment, count = false, length = false) =>
       s.pieces.count +
       (length ? PIECES_LENGTH_GAP + s.pieces.length : 0)
     : 0) +
-  (hasWaiting(s) ? WAITING + WAITING_COUNT_GAP + (s.waiting ?? 0) : 0);
+  (hasWaiting(s) ? WAITING + WAITING_COUNT_GAP + (s.waiting ?? 0) : 0) +
+  (s.server ? SERVER : 0);
 
 /**
  * `base` and the segment, then the name, cut at `nameCap` and at the edge
@@ -356,11 +376,37 @@ function segmentLayout(
   };
 }
 
+/**
+ * `pill` of `s`, with the cloud where it asks for one and it fits in
+ * `content`; where it doesn't, the pill without it, the cloud given way.
+ * Without the cloud `pill` of `s` as it is.
+ */
+function withCloud(
+  s: DictationSegment,
+  content: number,
+  pill: (s: DictationSegment) => PillLayout,
+): PillLayout {
+  if (!s.server) return pill(s);
+  const shown = pill(s);
+  if (shown.width <= content) return { ...shown, server: true };
+  return { ...pill({ ...s, server: false }), server: false };
+}
+
 /** The recording pill with `segment` after the waveform. */
 export function recordingPill(
   nameWidth: number,
   s: DictationSegment,
   live = false,
+): PillLayout {
+  const content =
+    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  return withCloud(s, content, (s) => recordingPillOf(nameWidth, s, live));
+}
+
+function recordingPillOf(
+  nameWidth: number,
+  s: DictationSegment,
+  live: boolean,
 ): PillLayout {
   const min = live ? PILL.live : PILL.rest;
   const base = live ? PILL.live : ROW_PAD + SIDES + WAVE;
@@ -389,28 +435,30 @@ export function workingPill(
 ): PillLayout {
   const base = ROW_PAD + SIDES + LABEL_PAD + labelWidth;
   const content = live ? PILL.open : OVERLAY_WINDOW.session - BORDER;
-  return cutLabel(
-    segmentLayout(base, s, nameWidth, Infinity, content, PILL.work),
-    s,
-    labelWidth,
-    content,
+  return withCloud(s, content, (s) =>
+    cutLabel(
+      segmentLayout(base, s, nameWidth, Infinity, content, PILL.work),
+      s,
+      labelWidth,
+      content,
+    ),
   );
 }
 
 /** What a cut label keeps: about its first letter and the ellipsis. */
 export const LABEL_KEPT = 24;
 
-/** With the paperclip, `pill` with its label of `labelWidth` cut by what
- * it is wider than `content`, as the last thing that gives way, down to
- * `LABEL_KEPT`; a pill that is wider still sticks out of its window as one
- * without the paperclip may. Without the paperclip `pill` as it is. */
+/** With the paperclip or the cloud, `pill` with its label of `labelWidth`
+ * cut by what it is wider than `content`, as the last thing that gives
+ * way, down to `LABEL_KEPT`; a pill that is wider still sticks out of its
+ * window as one without them may. Without either `pill` as it is. */
 function cutLabel(
   pill: PillLayout,
   s: DictationSegment,
   labelWidth: number,
   content: number,
 ): PillLayout {
-  if (!hasPieces(s)) return pill;
+  if (!hasPieces(s) && !s.server) return pill;
   const over = Math.min(
     Math.max(0, labelWidth - LABEL_KEPT),
     Math.max(0, pill.width - content),
@@ -444,18 +492,20 @@ export function instructionPill(
     TEXT_READY;
   const content =
     (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
-  return cutLabel(
-    segmentLayout(
-      base,
+  return withCloud(s, content, (s) =>
+    cutLabel(
+      segmentLayout(
+        base,
+        s,
+        nameWidth,
+        RECORDING_NAME_MAX,
+        content,
+        min,
+        hasSegment(s),
+      ),
       s,
-      nameWidth,
-      RECORDING_NAME_MAX,
+      labelWidth,
       content,
-      min,
-      hasSegment(s),
     ),
-    s,
-    labelWidth,
-    content,
   );
 }

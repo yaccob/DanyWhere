@@ -145,6 +145,8 @@ pub mod server_model_choice;
 pub mod server_offer;
 pub mod server_post_process_choice;
 pub mod server_protocol;
+// DanyWhere: the overlay's sign that a dictation's audio goes to a server.
+pub mod server_sign;
 pub mod setting_choices;
 pub mod setting_classes;
 pub mod settings;

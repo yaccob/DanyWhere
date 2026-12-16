@@ -9,23 +9,42 @@
 //! The tray looks again on every change it follows (the link's state, the
 //! model, the settings, a download); each look also tells the main window,
 //! with the event `DictationPlaceChanged`, when the place changed since it
-//! was last told ([`announce`]).
+//! was last told ([`announce`]), and the overlay, with `ServerSignChanged`,
+//! when its sign of a server changed (`danywhere_core::server_sign`,
+//! [`look_at_sign`]); a dictation's start tells the overlay its sign in any
+//! case ([`begin_sign`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
+use danywhere_core::server_dictation::ServerCredential;
+use danywhere_core::server_sign::{Holder, ServerSign};
 use danywhere_core::settings::AppSettings;
+use danywhere_core::speech_server::ServerLink;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::warn;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-use crate::app_events::DictationPlaceChanged;
+use crate::app_events::{DictationPlaceChanged, ServerSignChanged};
 
 /// Where a dictation with the model `settings` select is transcribed now;
 /// `None` while there is nothing to say.
 pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
+    ask(app, settings, |link, model, credential| {
+        danywhere_core::dictation_place::of(settings, link, model, credential)
+    })
+}
+
+/// Hands `rule` what this app knows of a dictation with the model `settings`
+/// select: the link to the server they choose, the model and what the app
+/// asks the server with.
+fn ask<T>(
+    app: &AppHandle,
+    settings: &AppSettings,
+    rule: impl FnOnce(Option<&dyn ServerLink>, &SelectedModel, ServerCredential) -> T,
+) -> T {
     let chosen = crate::chosen_server::ChosenLink::of(app, settings.server_kind);
     let id = settings.selected_model.as_str();
     let models = app.try_state::<Arc<ModelManager>>();
@@ -41,8 +60,7 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
         && models
             .as_ref()
             .is_some_and(|models| models.get_model_path(id).is_ok());
-    danywhere_core::dictation_place::of(
-        settings,
+    rule(
         chosen.as_ref().map(|chosen| chosen.link()),
         &SelectedModel {
             id,
@@ -51,6 +69,70 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
         },
         crate::chosen_server::credential(app, settings),
     )
+}
+
+/// The overlay's sign of a server: the settings of the dictation last
+/// started, whose model it is about (a profile may have a model of its
+/// own), and what the overlay was last told; `None` before the first.
+#[derive(Default)]
+pub struct SignShown(Mutex<SignState>);
+
+#[derive(Default)]
+struct SignState {
+    dictation: Option<AppSettings>,
+    told: Option<Option<ServerSign>>,
+}
+
+/// A dictation starts with `settings`, its profile's values over the stored
+/// ones (or its profile changed at its end): the overlay hears its sign
+/// (`danywhere_core::server_sign`), whatever it heard before.
+pub fn begin_sign(app: &AppHandle, settings: &AppSettings) {
+    let Some(shown) = app.try_state::<SignShown>() else {
+        return;
+    };
+    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
+    state.dictation = Some(settings.clone());
+    state.told = None;
+    tell_sign(app, &mut state);
+}
+
+/// Something the sign follows may have changed (one of the tray's looks:
+/// the link, the model's load, the settings, a notice): the overlay hears
+/// the sign when it differs from what it was last told.
+pub fn look_at_sign(app: &AppHandle) {
+    let Some(shown) = app.try_state::<SignShown>() else {
+        return;
+    };
+    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
+    tell_sign(app, &mut state);
+}
+
+/// Asks the sign now and tells the overlay if it changed. Under the lock,
+/// so the last one told is always the newest asked.
+fn tell_sign(app: &AppHandle, state: &mut SignState) {
+    let stored;
+    let settings = match state.dictation.as_ref() {
+        Some(settings) => settings,
+        None => {
+            stored = crate::settings_store::get_settings(app);
+            &stored
+        }
+    };
+    let holder = app
+        .try_state::<Arc<TranscriptionManager>>()
+        .map_or(Holder::Nobody, |transcription| transcription.holder());
+    let sign = ask(app, settings, |link, model, credential| {
+        danywhere_core::server_sign::of(settings, link, model, credential, &holder)
+    });
+    if state.told.as_ref() == Some(&sign) {
+        return;
+    }
+    let event = ServerSignChanged { sign: sign.clone() };
+    if let Err(e) = event.emit(app) {
+        warn!("Failed to send ServerSignChanged: {e}");
+        return;
+    }
+    state.told = Some(sign);
 }
 
 /// What the main window was last told, so that it hears only of a change,

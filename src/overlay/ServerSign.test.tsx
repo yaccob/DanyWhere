@@ -1,0 +1,195 @@
+// DanyWhere: the overlay's sign that a dictation's audio goes to a server
+// (`danywhere_core::server_sign`): a cloud from the recording's first
+// moment, last in the pill's segment, with the tray's line as its tooltip
+// and accessible name; nothing while this computer transcribes.
+import { describe, expect, test } from "bun:test";
+import { act, render } from "@testing-library/react";
+import React from "react";
+import RecordingOverlay from "./RecordingOverlay";
+import type { ServerSign } from "@/bindings";
+import { emitEvent } from "@/test/bindings-mock";
+import { switchTestLanguage } from "@/test/i18n";
+import { settle } from "@/test/render";
+import { emitTauriEvent } from "@/test/tauri-mock";
+import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
+
+const send = async (event: string, payload?: unknown) => {
+  await act(async () => {
+    await emitTauriEvent(event, payload);
+  });
+  await settle();
+};
+
+/** What the backend tells the overlay of the server, as the dictation
+ * starts and on every change after. */
+const told = async (sign: ServerSign | null) => {
+  await act(async () => {
+    emitEvent("serverSignChanged", { sign });
+  });
+  await settle();
+};
+
+/** The overlay as a recording starts: its sign first, as the backend
+ * sends it with the dictation's profile, then the pill. */
+const recording = async (sign: ServerSign | null, state = "recording") => {
+  render(<RecordingOverlay />);
+  await settle();
+  await told(sign);
+  await send("show-overlay", state);
+};
+
+const cloud = () => document.querySelector<HTMLElement>(".ssrv");
+const card = () => document.querySelector<HTMLElement>(".scard");
+
+const ANOTHER: ServerSign = { kind: "server", name: "api.example.net" };
+const OWN: ServerSign = { kind: "danywhere_server" };
+const WAITING: ServerSign = { kind: "waiting", why: "not_connected" };
+
+describe("the sign of the server a dictation goes to", () => {
+  test("shows nothing, and leaves no gap, on this computer", async () => {
+    await recording(null);
+    expectSame(cloud(), null);
+    expectSame(document.querySelector(".sprofile"), null);
+    expect(card()!.style.width).toBe("");
+  });
+
+  test("shows a cloud for a server, named as the tray names it", async () => {
+    await recording(ANOTHER);
+    expect(cloud()).not.toBeNull();
+    expect(cloud()!.querySelector("svg")).not.toBeNull();
+    expect(cloud()!.getAttribute("role")).toBe("img");
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Server api.example.net transcribes",
+    );
+    expect(cloud()!.getAttribute("title")).toBe(
+      "Server api.example.net transcribes",
+    );
+    expect(cloud()!.classList.contains("off")).toBe(false);
+  });
+
+  test("names DanyWhere's own server as such", async () => {
+    await recording(OWN);
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Dictation via DanyWhere's server",
+    );
+    expect(cloud()!.getAttribute("title")).toBe(
+      "Dictation via DanyWhere's server",
+    );
+  });
+
+  test("goes when this computer takes the recording over", async () => {
+    await recording(ANOTHER);
+    expect(cloud()).not.toBeNull();
+    await told(null);
+    expectSame(cloud(), null);
+    expectSame(document.querySelector(".sprofile"), null);
+  });
+
+  test("comes when the server takes the recording during it", async () => {
+    await recording(null);
+    expectSame(cloud(), null);
+    await told(OWN);
+    expect(cloud()).not.toBeNull();
+  });
+
+  test("is crossed out while the recording waits in History", async () => {
+    await recording(ANOTHER);
+    await told(WAITING);
+    expect(cloud()!.classList.contains("off")).toBe(true);
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "⚠ Server not connected: dictations wait in History",
+    );
+    await told({ kind: "waiting", why: "signed_out" });
+    expect(cloud()!.getAttribute("title")).toBe(
+      "⚠ Signed out of the server: dictations wait in History",
+    );
+    await told({ kind: "waiting", why: "not_unlocked" });
+    expect(cloud()!.getAttribute("title")).toBe(
+      "⚠ Not unlocked on the server yet: dictations wait in History",
+    );
+    await told(ANOTHER);
+    expect(cloud()!.classList.contains("off")).toBe(false);
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    await recording(ANOTHER);
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Server api.example.net transkribiert",
+    );
+  });
+
+  test("stands last, after the keys that wait", async () => {
+    await recording(ANOTHER);
+    await send("overlay-dictation-context", true);
+    await act(async () => {
+      emitEvent("waitingKeysChanged", { keys: 3 });
+    });
+    await settle();
+    const segment = document.querySelector(".sprofile")!;
+    expectSame(segment.lastElementChild, cloud());
+    expectSame(document.querySelector(".skeys")!.nextElementSibling, cloud());
+  });
+
+  test("stands alone after the separator without other signs", async () => {
+    await recording(ANOTHER);
+    expectSame(document.querySelector(".ssep")!.nextElementSibling, cloud());
+  });
+
+  test("widens the pill by its room and no more", async () => {
+    await recording(null);
+    // Wider than the resting pill already.
+    await send("overlay-dictation-context", true);
+    await act(async () => {
+      emitEvent("waitingKeysChanged", { keys: 3 });
+    });
+    await settle();
+    const without = parseFloat(card()!.style.width);
+    await told(ANOTHER);
+    expect(parseFloat(card()!.style.width)).toBe(without + 20);
+  });
+
+  test("stays while the dictation is transcribed and post-processed", async () => {
+    await recording(ANOTHER);
+    await send("show-overlay", "transcribing");
+    expect(cloud()).not.toBeNull();
+    await send("show-overlay", "processing");
+    expect(cloud()).not.toBeNull();
+  });
+
+  test("shows in the Live look, recording and working", async () => {
+    await recording(ANOTHER, "streaming");
+    expect(document.querySelector(".scard .sbase .ssrv")).not.toBeNull();
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "transcribing" });
+    });
+    await settle();
+    expect(cloud()).not.toBeNull();
+  });
+
+  test("shows while a spoken instruction is recorded", async () => {
+    await recording(ANOTHER);
+    await send("overlay-dictation-instruction", {
+      textReady: false,
+      heard: null,
+    });
+    expect(document.querySelector(".sinstr .ssrv")).not.toBeNull();
+  });
+
+  test("adds no visible text", async () => {
+    await recording(ANOTHER);
+    expect(visibleText()).toBe("");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("keeps its place in a right-to-left language", async () => {
+    await switchTestLanguage("he");
+    await recording(ANOTHER);
+    await send("overlay-dictation-context", true);
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expectSame(document.querySelector(".sctx")!.nextElementSibling, cloud());
+  });
+});

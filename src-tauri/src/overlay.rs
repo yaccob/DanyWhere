@@ -1038,6 +1038,8 @@ pub fn set_dictation_profile(
     crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .begin(settings);
+    // DanyWhere: and the sign of the server its model goes to, if any.
+    crate::dictation_place::begin_sign(app_handle, settings);
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))

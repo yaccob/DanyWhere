@@ -440,6 +440,8 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     // DanyWhere: the main window's footer says the same as the tray's line,
     // and hears of each change on the tray's looks, in their order.
     crate::dictation_place::announce(app, seq, &place);
+    // DanyWhere: and the overlay's sign of a server, on the same looks.
+    crate::dictation_place::look_at_sign(app);
 
     if schedule {
         post_apply(app);
