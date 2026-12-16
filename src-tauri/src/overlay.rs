@@ -1,4 +1,7 @@
 use danywhere_core::app_profiles::OverlayProfile;
+use danywhere_core::dictation_state::notice_return::{
+    AfterNotice, NoticeEnd, NoticeTicket, OverlayLook, OverlayNow, RecordingLook,
+};
 use danywhere_core::key_lock::KeyLockHint;
 use danywhere_core::notices::Notice;
 use danywhere_core::settings::{OverlayPosition, OverlayStyle};
@@ -75,6 +78,20 @@ const NOTICE_HOLD: Duration = Duration::from_secs(4);
 
 fn is_live_state(state: &str) -> bool {
     state == "streaming" || state == LIVE_NOTICE_STATE
+}
+
+/// DanyWhere: what the overlay takes on with `state`, for what follows a
+/// notice (`danywhere_core::dictation_state::notice_return`); `session` is
+/// the recording session current now.
+fn look_of(state: &str, session: u64) -> OverlayLook {
+    match state {
+        "recording" | "streaming" => OverlayLook::Recording(RecordingLook {
+            session,
+            live: state == "streaming",
+        }),
+        NOTICE_STATE | LIVE_NOTICE_STATE => OverlayLook::Notice,
+        _ => OverlayLook::Other,
+    }
 }
 
 /// The notice form that matches the session it replaces, so the window never
@@ -685,10 +702,28 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
     // inline when already on the main thread, so this never deadlocks.
     let handle = app_handle.clone();
     let state = state.to_string();
-    let _ = app_handle.run_on_main_thread(move || show_overlay_state_on_main(&handle, &state));
+    let _ = app_handle.run_on_main_thread(move || {
+        show_overlay_state_on_main(&handle, &state);
+    });
 }
 
-fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
+/// Shows `state` on the overlay, on the main thread; the ticket of the
+/// show, which a notice keeps for its end.
+fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) -> NoticeTicket {
+    let dictation = crate::app_ports::dictation_state(app_handle);
+    let ticket = dictation
+        .notice_return()
+        .showed(look_of(state, dictation.sessions().current()));
+    place_overlay_on_main(app_handle, state);
+    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+        let _ = overlay_window.emit("show-overlay", state);
+    }
+    ticket
+}
+
+/// Sizes, places and shows the overlay's window for `state`, on the main
+/// thread; what it shows the caller tells the overlay.
+fn place_overlay_on_main(app_handle: &AppHandle, state: &str) {
     // Size the overlay for this state (compact vs. streaming), then position it.
     let (width, height) = overlay_window_size(state, KEY_LOCK_HINT_SHOWN.load(Ordering::SeqCst));
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
@@ -777,8 +812,6 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
                 show_elapsed
             );
         }
-
-        let _ = overlay_window.emit("show-overlay", state);
     }
 }
 
@@ -822,9 +855,12 @@ pub fn show_processing_overlay(app_handle: &AppHandle) {
     show_overlay_state(app_handle, "processing");
 }
 
-/// Shows `notice` in place of the session's overlay and fades it after
-/// [`NOTICE_HOLD`] unless something newer has shown. With the overlay off, it
-/// still hides the session's overlay in case the setting changed mid-session.
+/// Shows `notice` in place of the session's overlay. After [`NOTICE_HOLD`],
+/// unless something newer has shown, the recording it covered comes back
+/// while that still runs, else the overlay fades
+/// (`danywhere_core::dictation_state::notice_return`). With the overlay
+/// off, it still hides the session's overlay in case the setting changed
+/// mid-session.
 pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
@@ -841,24 +877,66 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
     // On the main thread for the same reason as show_overlay_state.
     let _ = app_handle.run_on_main_thread(move || {
         let _ = handle.emit_to("recording_overlay", "overlay-notice", notice);
-        show_overlay_state_on_main(&handle, state);
-
-        let generation = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
-        OVERLAY_NOTICE_GENERATION.store(generation, Ordering::SeqCst);
+        let ticket = show_overlay_state_on_main(&handle, state);
         std::thread::spawn(move || {
             std::thread::sleep(NOTICE_HOLD);
-            if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) == generation {
-                hide_recording_overlay(&handle);
-            }
+            let on_main = handle.clone();
+            let _ = handle.run_on_main_thread(move || {
+                notice_over_on_main(&on_main, NoticeEnd::TimeUp(ticket));
+            });
         });
     });
 }
 
-/// Hides the notice early, unless a new session has replaced it.
+/// The person closed the notice: the recording it covered comes back at
+/// once while that still runs, else the overlay goes; nothing changes
+/// where no notice shows.
 pub fn dismiss_overlay_notice(app_handle: &AppHandle) {
-    let shown = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
-    if OVERLAY_NOTICE_GENERATION.load(Ordering::SeqCst) == shown {
-        hide_recording_overlay(app_handle);
+    let handle = app_handle.clone();
+    let _ = app_handle.run_on_main_thread(move || {
+        notice_over_on_main(&handle, NoticeEnd::Closed);
+    });
+}
+
+/// A notice is over: carries out what the core decides
+/// (`NoticeReturn::notice_over`). On the main thread, where every show
+/// runs, so no show comes between the decision and its look; a hide from
+/// another thread waits for the recording's look to be shown, and then
+/// takes it down.
+fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
+    let dictation = crate::app_ports::dictation_state(app_handle);
+    let recording = crate::app_ports::dictation_flow::recording(app_handle)
+        .then(|| dictation.sessions().current());
+    let now = OverlayNow {
+        recording,
+        enabled: dictation
+            .overlay_look()
+            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
+    };
+    let after = dictation
+        .notice_return()
+        .notice_over(end, now, |live| give_back_on_main(app_handle, live));
+    match after {
+        AfterNotice::Leave => {}
+        AfterNotice::Hide => hide_recording_overlay(app_handle),
+        AfterNotice::Return { live } => log::debug!(
+            "The notice is over; the recording's {} is back",
+            if live { "Live panel" } else { "pill" }
+        ),
+    }
+}
+
+/// Shows the running recording's pill or Live panel again in place of a
+/// notice, as the recording left it: its time, its words and what its
+/// pill shows stay (`OverlayGivenBack`).
+fn give_back_on_main(app_handle: &AppHandle, live: bool) {
+    let state = if live { "streaming" } else { "recording" };
+    OVERLAY_SESSION_SHOWING.store(true, Ordering::SeqCst);
+    OVERLAY_SESSION_LIVE.store(live, Ordering::SeqCst);
+    place_overlay_on_main(app_handle, state);
+    let given_back = crate::app_events::OverlayGivenBack { live };
+    if let Err(error) = tauri_specta::Event::emit_to(&given_back, app_handle, "recording_overlay") {
+        log::warn!("Failed to give the recording's overlay back: {error}");
     }
 }
 
@@ -1214,7 +1292,9 @@ pub fn set_dictation_selection(app_handle: &AppHandle, selection: Option<Dictati
 fn show_timed_state(app_handle: &AppHandle, state: &'static str, duration: std::time::Duration) {
     let before = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
     let handle = app_handle.clone();
-    let _ = app_handle.run_on_main_thread(move || show_overlay_state_on_main(&handle, state));
+    let _ = app_handle.run_on_main_thread(move || {
+        show_overlay_state_on_main(&handle, state);
+    });
     let handle = app_handle.clone();
     std::thread::spawn(move || {
         std::thread::sleep(duration);
@@ -1224,10 +1304,6 @@ fn show_timed_state(app_handle: &AppHandle, state: &'static str, duration: std::
         }
     });
 }
-
-/// The show generation of the latest notice; it's on screen while this matches
-/// `OVERLAY_SHOW_GENERATION`.
-static OVERLAY_NOTICE_GENERATION: AtomicU64 = AtomicU64::new(u64::MAX);
 
 /// Set while the overlay shows a recording or transcribing session.
 static OVERLAY_SESSION_SHOWING: AtomicBool = AtomicBool::new(false);
@@ -1268,6 +1344,11 @@ pub fn hide_recording_overlay_after(
 
 /// Hides the recording overlay window with fade-out animation
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
+    // DanyWhere: a notice's end leaves the hidden overlay alone
+    // (`notice_return`).
+    crate::app_ports::dictation_state(app_handle)
+        .notice_return()
+        .showed(OverlayLook::Other);
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
     // DanyWhere: a text that was to stay goes now (`live_text_end`).
     crate::app_ports::dictation_state(app_handle)
@@ -1389,6 +1470,75 @@ mod tests {
             .expect("hide_recording_overlay hands an owed notice to the overlay");
         let hidden = body.find("hide-overlay").expect("the hide itself");
         assert!(hidden < call, "after the overlay is hidden");
+    }
+
+    /// The body of the function that starts with `head`.
+    fn body_of(head: &str) -> &'static str {
+        let source = include_str!("overlay.rs");
+        let start = source.find(head).expect(head);
+        let body = &source[start..];
+        &body[..body.find("\n}\n").expect("its end")]
+    }
+
+    #[test]
+    fn the_overlay_s_states_are_the_looks_a_notice_s_end_asks_about() {
+        let live = RecordingLook {
+            session: 7,
+            live: true,
+        };
+        assert_eq!(look_of("streaming", 7), OverlayLook::Recording(live));
+        assert_eq!(
+            look_of("recording", 7),
+            OverlayLook::Recording(RecordingLook {
+                live: false,
+                ..live
+            })
+        );
+        for notice in [NOTICE_STATE, LIVE_NOTICE_STATE] {
+            assert_eq!(look_of(notice, 7), OverlayLook::Notice);
+        }
+        for other in [
+            "transcribing",
+            "processing",
+            "clipboard",
+            "ready",
+            "not_ready",
+            "word_list",
+            "profile",
+            "collected",
+        ] {
+            assert_eq!(look_of(other, 7), OverlayLook::Other, "{other}");
+        }
+    }
+
+    /// DanyWhere: the end of a notice, by its time or by the person's
+    /// close, asks the core (`notice_return`) instead of hiding the
+    /// overlay; every hide and every show tell it their look, and the
+    /// recording's look comes back without a show that would tell it
+    /// again under its lock. The window is needed for the rest, so this
+    /// reads the functions' own text.
+    #[test]
+    fn a_notice_s_end_is_decided_by_the_core_and_carried_out_here() {
+        let notice = body_of("pub fn show_overlay_notice(");
+        assert!(notice.contains("notice_over_on_main(&on_main, NoticeEnd::TimeUp(ticket))"));
+        assert!(!notice.contains("hide_recording_overlay(&handle)"));
+        let dismiss = body_of("pub fn dismiss_overlay_notice(");
+        assert!(dismiss.contains("notice_over_on_main(&handle, NoticeEnd::Closed)"));
+        assert!(!dismiss.contains("hide_recording_overlay"));
+
+        let hide = body_of("pub fn hide_recording_overlay(app_handle: &AppHandle) {");
+        let told = hide
+            .find(".showed(OverlayLook::Other)")
+            .expect("a hide tells the core");
+        assert!(told < hide.find("hide-overlay").expect("the hide itself"));
+        let show = body_of("fn show_overlay_state_on_main(");
+        assert!(show.contains(".showed(look_of(state,"));
+
+        let give_back = body_of("fn give_back_on_main(");
+        assert!(give_back.contains("OverlayGivenBack { live }"));
+        assert!(give_back.contains("Event::emit_to(&given_back"));
+        assert!(!give_back.contains("show_overlay_state_on_main"));
+        assert!(!give_back.contains(".showed("));
     }
 
     #[test]

@@ -48,6 +48,8 @@ mod final_text;
 // DanyWhere: "Unload Model" after its time without use, and a dictation
 // that starts as that time ends.
 mod idle_unload;
+// DanyWhere: an unload nobody asked for while a recording's preview runs.
+mod unasked_unload;
 // DanyWhere: the overlay's sign is one dictation's: a server back in the
 // middle, and runs of other dictations or of History.
 mod dictation_sign;
