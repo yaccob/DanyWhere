@@ -82,7 +82,18 @@
 //! shortcut hears, lets none pass.
 //!
 //! The release of a press that was DanyWhere's own is its own too, and so
-//! is a held-down report in between; nothing else about a release.
+//! is a held-down report in between.
+//!
+//! A key's modifiers go out with it, and where the shortcuts hear the way
+//! they take (dotool and ydotool under handy-keys on Linux, X11's grab), a
+//! shortcut on them hears them as the person's: the Ctrl of a Ctrl+Enter
+//! would start a recording on Ctrl alone, and its release end a hold the
+//! person began for the next dictation. So while a key is out
+//! ([`OwnKeys::sending`]), or the paste's keys ([`OwnKeys::modifiers_going`]),
+//! until [`RETURN_WITHIN`] after it, a press of a shortcut that needs one of
+//! its modifiers and the release of any shortcut with a modifier are
+//! DanyWhere's ([`OwnKeys::heard`]); the shortcut on the key itself follows
+//! the ledger as above.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -181,6 +192,9 @@ struct Ledger {
     next: u64,
     /// The keys sent and not come back, the oldest first.
     waiting: Vec<Waiting>,
+    /// The modifiers of the keys on their way out, the paste's too, until
+    /// [`RETURN_WITHIN`] after they went out (see [`OwnKeys::heard`]).
+    modifiers_out: Vec<ModifiersOut>,
     /// The combinations whose press came back as DanyWhere's own and
     /// whose release hasn't yet, with when the press came.
     down: Vec<(Hotkey, Instant)>,
@@ -207,12 +221,25 @@ struct Waiting {
     went_out: Option<Instant>,
 }
 
+/// Modifiers DanyWhere presses and releases with a key of its own or the
+/// paste's keys.
+struct ModifiersOut {
+    id: u64,
+    modifiers: Modifiers,
+    /// The key they go with; `None` for the paste's.
+    key: Option<AppendKey>,
+    /// When the key was out; `None` while it is still being sent.
+    went_out: Option<Instant>,
+}
+
 impl Ledger {
     /// Forgets the keys that can't come back anymore at `at`.
     fn forget_before(&mut self, at: Instant) {
         let gone = |since: Instant| at.saturating_duration_since(since) > RETURN_WITHIN;
         self.waiting
             .retain(|waiting| !waiting.went_out.is_some_and(gone));
+        self.modifiers_out
+            .retain(|out| !out.went_out.is_some_and(gone));
         self.down
             .retain(|(_, since)| at.saturating_duration_since(*since) <= HELD_DOWN_AT_MOST);
     }
@@ -242,7 +269,9 @@ impl OwnKeys {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// DanyWhere is about to send `key`, which a shortcut may take.
+    /// DanyWhere is about to send `key`, which a shortcut may take; its
+    /// modifiers count as DanyWhere's while it is out
+    /// ([`OwnKeys::modifiers_going`]).
     pub fn sending(&self, key: AppendKey) -> Outgoing {
         let mut ledger = self.ledger();
         ledger.next += 1;
@@ -252,6 +281,26 @@ impl OwnKeys {
             key,
             went_out: None,
         });
+        push_modifiers(&mut ledger, id, combination_of(key).modifiers, Some(key));
+        Outgoing {
+            keys: self.clone(),
+            id,
+            settled: false,
+        }
+    }
+
+    /// DanyWhere is about to press and release `modifiers` around a key
+    /// that no shortcut is to take, such as the paste's Ctrl+V: a shortcut
+    /// that hears them may hear them as the person's where they go through
+    /// an input device that the shortcuts' backend reads (dotool and
+    /// ydotool under handy-keys on Linux). Until [`RETURN_WITHIN`] after
+    /// the returned [`Outgoing`] went out, what they can set off counts as
+    /// DanyWhere's ([`OwnKeys::heard`]).
+    pub fn modifiers_going(&self, modifiers: Modifiers) -> Outgoing {
+        let mut ledger = self.ledger();
+        ledger.next += 1;
+        let id = ledger.next;
+        push_modifiers(&mut ledger, id, modifiers, None);
         Outgoing {
             keys: self.clone(),
             id,
@@ -262,12 +311,40 @@ impl OwnKeys {
     /// What `edge` of a shortcut with `combination` (as its backend names
     /// it) at `at` is: the person's, or a key DanyWhere sent itself, which
     /// was taken from the application and is dropped.
+    ///
+    /// While modifiers of DanyWhere's are out ([`OwnKeys::sending`],
+    /// [`OwnKeys::modifiers_going`]), they count as DanyWhere's for every
+    /// shortcut but the one on the key itself, which the rest of the
+    /// ledger answers: a press or a held-down report of a shortcut that
+    /// needs one of them (a start shortcut on Ctrl alone hearing the Ctrl
+    /// of a Ctrl+Enter), and the release of any shortcut with a modifier,
+    /// since pressing or releasing ours changes what such a shortcut
+    /// matches (a hold the person began on Ctrl for the next dictation,
+    /// whose Ctrl the backend sees go up with ours). A press of the
+    /// person's in that moment counts as DanyWhere's.
     pub fn heard(&self, combination: &str, edge: Edge, at: Instant) -> Heard {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return Heard::Persons;
         };
         let mut ledger = self.ledger();
         ledger.forget_before(at);
+        let ours = ledger
+            .modifiers_out
+            .iter()
+            .fold(Modifiers::empty(), |all, out| all | out.modifiers);
+        let on_a_key_out = ledger.modifiers_out.iter().any(|out| {
+            out.key
+                .is_some_and(|key| heard_as(&bound, &combination_of(key)))
+        });
+        if !ours.is_empty() && !on_a_key_out {
+            let set_off = match edge {
+                Edge::Down | Edge::Held => bound.modifiers.intersects(ours),
+                Edge::Up => !bound.modifiers.is_empty(),
+            };
+            if set_off {
+                return Heard::Own;
+            }
+        }
         match edge {
             Edge::Down => {
                 let Some(index) = ledger
@@ -354,6 +431,13 @@ impl Outgoing {
         {
             waiting.went_out = Some(at);
         }
+        if let Some(out) = ledger
+            .modifiers_out
+            .iter_mut()
+            .find(|out| out.id == self.id)
+        {
+            out.went_out = Some(at);
+        }
     }
 }
 
@@ -362,6 +446,18 @@ impl Drop for Outgoing {
         if !self.settled {
             self.settle(Instant::now());
         }
+    }
+}
+
+/// Notes `modifiers` as out under `id`, where there are any.
+fn push_modifiers(ledger: &mut Ledger, id: u64, modifiers: Modifiers, key: Option<AppendKey>) {
+    if !modifiers.is_empty() {
+        ledger.modifiers_out.push(ModifiersOut {
+            id,
+            modifiers,
+            key,
+            went_out: None,
+        });
     }
 }
 

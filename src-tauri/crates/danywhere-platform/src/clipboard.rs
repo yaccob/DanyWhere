@@ -9,6 +9,8 @@ use log::info;
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
 
+use crate::own_keys_out::TextWay;
+
 mod external_script;
 use external_script::paste_via_external_script;
 
@@ -277,16 +279,47 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
     #[cfg(target_os = "linux")]
     {
         use danywhere_core::own_keys::KeyWay;
+        let ways = host.key_ways();
         let chord = linux_tools::Chord::paste(paste_method);
-        linux_tools::send_through(&host.key_ways(), |way| match way {
-            KeyWay::Enigo => enigo(*paste_method),
-            tool => linux_tools::send_chord_via(tool, chord.clone()?, true),
+        let own = host.own_keys();
+        let reach = host.own_key_reach(&ways);
+        send_paste_chord(own.as_ref(), reach, chord.as_ref().ok(), || {
+            linux_tools::send_through(&ways, |way| match way {
+                KeyWay::Enigo => enigo(*paste_method).map_err(Into::into),
+                tool => linux_tools::send_chord_via(tool, chord.clone()?, true),
+            })
+            .map(|_| ())
         })
-        .map(|_| ())
     }
 
     #[cfg(not(target_os = "linux"))]
     enigo(*paste_method)
+}
+
+/// Sends the paste's `chord` with `send`. Where the shortcuts hear the
+/// ways it may take ([`Reach::Taken`](danywhere_core::own_keys::Reach):
+/// dotool and ydotool through a uinput device under handy-keys, X11's grab
+/// under Tauri's plugin), its modifiers count as DanyWhere's in `own` while
+/// it is out (`OwnKeys::modifiers_going`), so its Ctrl starts and ends no
+/// shortcut.
+#[cfg(target_os = "linux")]
+fn send_paste_chord(
+    own: Option<&danywhere_core::own_keys::OwnKeys>,
+    reach: danywhere_core::own_keys::Reach,
+    chord: Option<&linux_tools::Chord>,
+    send: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    let out = match (own, chord) {
+        (Some(own), Some(chord)) if reach == danywhere_core::own_keys::Reach::Taken => {
+            Some(own.modifiers_going(chord.held_modifiers()))
+        }
+        _ => None,
+    };
+    let sent = send();
+    if let Some(out) = out {
+        out.went_out(std::time::Instant::now());
+    }
+    sent
 }
 
 /// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`
@@ -396,22 +429,24 @@ pub(crate) fn paste_via_clipboard_with(
     })
 }
 
-/// Types text directly by simulating individual key presses.
+/// Types text directly by simulating individual key presses: by which way,
+/// for the keys after it.
 fn paste_direct(
     text: &str,
     host: &Host,
     #[cfg(target_os = "linux")] typing_tool: TypingTool,
-) -> Result<(), String> {
+) -> Result<TextWay, String> {
     #[cfg(target_os = "linux")]
     {
-        if try_direct_typing_linux(text, typing_tool)? {
-            return Ok(());
+        if let Some(way) = try_direct_typing_linux(text, typing_tool)? {
+            return Ok(way);
         }
         info!("Falling back to enigo for direct text input");
     }
 
     let text = text.to_string();
-    with_enigo(host, move |enigo| input::paste_text_direct(enigo, &text))
+    with_enigo(host, move |enigo| input::paste_text_direct(enigo, &text))?;
+    Ok(TextWay::Other)
 }
 
 /// DanyWhere: `append_text::keys_after_paste` for a dictation's `settings`: their paste method,
@@ -437,8 +472,9 @@ fn send_keys(
     host: &Host,
     keys: &[danywhere_core::append_text::AppendKey],
     place: danywhere_core::own_keys::Place,
+    text: TextWay,
 ) -> Result<(), String> {
-    crate::own_keys_out::send(host, keys, place).map_err(|unsent| unsent.to_string())
+    crate::own_keys_out::send_after(host, keys, place, text).map_err(|unsent| unsent.to_string())
 }
 
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
@@ -538,7 +574,7 @@ pub fn paste_append_with_values(
         // DanyWhere: the text is in; a key that isn't sent is told as such
         // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
         let place = danywhere_core::own_keys::Place::before_a_pause(window);
-        if let Err(error) = send_keys(&host, &keys, place) {
+        if let Err(error) = send_keys(&host, &keys, place, TextWay::Other) {
             log::warn!("The text is in, but the appended key presses weren't sent: {error}");
         }
     }
@@ -579,6 +615,7 @@ pub fn press_keys(
         host,
         &keys,
         danywhere_core::own_keys::Place::before_a_pause(window),
+        TextWay::Other,
     )
 }
 
@@ -621,12 +658,13 @@ fn paste_as_configured(
     let copies = crate::clipboard_restore::copied_over(&*host);
 
     // Perform the paste operation
+    let mut text_way = TextWay::Other;
     match paste_method {
         PasteMethod::None => {
             info!("PasteMethod::None selected - skipping paste action");
         }
         PasteMethod::Direct => {
-            paste_direct(
+            text_way = paste_direct(
                 &text,
                 &host,
                 #[cfg(target_os = "linux")]
@@ -693,7 +731,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = send_keys(&host, &append_keys, place) {
+        if let Err(error) = send_keys(&host, &append_keys, place, text_way) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -718,6 +756,35 @@ fn paste_as_configured(
 
 #[cfg(test)]
 mod tests {
+
+    /// The paste's Ctrl+V through dotool or ydotool under handy-keys: its
+    /// Ctrl starts and ends no shortcut while it is out.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_paste_keys_modifiers_are_ours_while_they_are_out() {
+        use danywhere_core::own_keys::{Edge, OwnKeys, Reach};
+        use std::time::Instant;
+        let own = OwnKeys::new();
+        let chord = linux_tools::Chord::paste(&PasteMethod::CtrlV).unwrap();
+        let mut heard_while_out = None;
+        send_paste_chord(Some(&own), Reach::Taken, Some(&chord), || {
+            heard_while_out = Some(own.is_own("ctrl", Edge::Down, Instant::now()));
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(heard_while_out, Some(true));
+        let later = Instant::now() + danywhere_core::own_keys::RETURN_WITHIN * 2;
+        assert!(!own.is_own("ctrl", Edge::Down, later));
+
+        // Where the shortcuts never hear the paste keys, nothing is noted.
+        let own = OwnKeys::new();
+        send_paste_chord(Some(&own), Reach::Unheard, Some(&chord), || {
+            heard_while_out = Some(own.is_own("ctrl", Edge::Down, Instant::now()));
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(heard_while_out, Some(false));
+    }
     use super::*;
     use std::cell::Cell;
 

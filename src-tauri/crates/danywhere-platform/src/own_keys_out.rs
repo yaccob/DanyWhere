@@ -62,11 +62,56 @@ pub const HANDY_KEYS_PASS_MARK: u32 = 0x484B_5454;
 /// tells `host` what came of it. Call from a worker thread, never the main
 /// thread.
 pub fn send(host: &Host, keys: &[AppendKey], place: Place) -> Result<(), Unsent> {
+    send_after(host, keys, place, TextWay::Other)
+}
+
+/// How a dictation's text went in, as far as the keys after it go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextWay {
+    /// By the clipboard, a tool or Enigo, which the keys can follow.
+    #[default]
+    Other,
+    /// Typed by kwtype, through KWin's fake input: it reaches a Wayland
+    /// window, which Enigo's XTest doesn't, and it sends no key itself.
+    Kwtype,
+}
+
+/// The ways the keys after a text that went in by `text` may take, of
+/// `ways`: after kwtype not Enigo, which under Wayland reaches XWayland's
+/// windows only and would be told as sent where the text went into a
+/// Wayland window. With no tool left the key isn't sent, and the notice
+/// says so (`KeyNotSent`).
+pub(crate) fn ways_after(ways: Vec<KeyWay>, text: TextWay) -> Vec<KeyWay> {
+    match text {
+        TextWay::Other => ways,
+        TextWay::Kwtype => {
+            let tools: Vec<KeyWay> = ways
+                .into_iter()
+                .filter(|way| *way != KeyWay::Enigo)
+                .collect();
+            if tools.is_empty() {
+                log::warn!(
+                    "kwtype typed the text and sends no key, and Enigo's XTest doesn't reach a \
+                     Wayland window: no way is left for the keys after it"
+                );
+            }
+            tools
+        }
+    }
+}
+
+/// [`send`] after a text that went in by `text` ([`ways_after`]).
+pub fn send_after(
+    host: &Host,
+    keys: &[AppendKey],
+    place: Place,
+    text: TextWay,
+) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
     let mut sender = WorkerKeys {
         host,
         mark: None,
-        ways: host.key_ways(),
+        ways: ways_after(host.key_ways(), text),
     };
     let mut aside = host.step_aside();
     let sent = own.send(keys, place, &mut sender, aside.as_mut(), Pace::WORKER);
@@ -153,12 +198,15 @@ fn ways_on(
 fn press_through(
     ways: &[KeyWay],
     key: AppendKey,
-    mut tool: impl FnMut(KeyWay, crate::clipboard::linux_tools::Chord) -> Result<(), String>,
+    mut tool: impl FnMut(
+        KeyWay,
+        crate::clipboard::linux_tools::Chord,
+    ) -> Result<(), crate::clipboard::linux_tools::WayFailure>,
     mut enigo: impl FnMut(AppendKey) -> Result<(), String>,
 ) -> Result<(), String> {
     let chord = crate::clipboard::linux_tools::Chord::of(key);
     crate::clipboard::linux_tools::send_through(ways, |way| match way {
-        KeyWay::Enigo => enigo(key),
+        KeyWay::Enigo => enigo(key).map_err(Into::into),
         tool_way => tool(tool_way, chord),
     })
     .map(|_| ())
@@ -802,7 +850,7 @@ mod tests {
                 |way, chord| {
                     asked.borrow_mut().push(Asked::Tool(way, chord));
                     if failing.contains(&way) {
-                        Err(format!("{way:?} refused"))
+                        Err(format!("{way:?} refused").into())
                     } else {
                         Ok(())
                     }
@@ -988,6 +1036,42 @@ mod tests {
                 host.own_key_reach(&ways_on(X11, |tool| tool == "xdotool")),
                 Reach::Unheard
             );
+        }
+
+        /// KDE with kwtype alone: the text went into a Wayland window, which
+        /// Enigo's XTest doesn't reach. The key isn't sent, and says so.
+        #[test]
+        fn after_kwtype_the_key_takes_no_way_enigo_cant_follow() {
+            use super::super::{ways_after, TextWay};
+            let kwtype_alone = ways_on(KDE, |tool| tool == "kwtype");
+            assert_eq!(kwtype_alone, [Enigo]);
+            assert_eq!(ways_after(kwtype_alone.clone(), TextWay::Kwtype), []);
+            assert_eq!(
+                ways_after(ways_on(KDE, every_tool), TextWay::Kwtype),
+                [Dotool, Ydotool]
+            );
+            for desktop in [SWAY, GNOME, KDE, X11] {
+                let ways = ways_on(desktop, every_tool);
+                assert_eq!(ways_after(ways.clone(), TextWay::Other), ways);
+            }
+
+            let mut sender = StandIns {
+                ways: ways_after(kwtype_alone, TextWay::Kwtype),
+                failing: Vec::new(),
+                asked: Vec::new(),
+            };
+            let unsent = OwnKeys::new()
+                .send(
+                    &[AppendKey::Enter],
+                    Place::default(),
+                    &mut sender,
+                    &mut CannotStepAside("none"),
+                    Pace::WORKER,
+                )
+                .unwrap_err();
+            assert_eq!(unsent.keys, [AppendKey::Enter]);
+            assert!(matches!(unsent.why, Why::Failed(_)), "{:?}", unsent.why);
+            assert!(sender.asked.is_empty(), "{:?}", sender.asked);
         }
     }
 }
