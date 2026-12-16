@@ -1333,12 +1333,9 @@ fn insert_last_puts_a_piece_collected_during_the_recording_where_it_was_spoken()
     let pasted = pasted(&ports.take_events());
     let entry = &ports.entries()[0];
     let kept = ports.history().entry_text_pieces(entry.id).unwrap();
-    assert_eq!(
-        [danywhere_core::history_versions::entry_text_with_pieces(
-            entry, &kept
-        )],
-        pasted.as_slice()
-    );
+    let again = danywhere_core::history_versions::entry_text_with_pieces(entry, &kept);
+    assert!(again.pieces_in);
+    assert_eq!([again.text], pasted.as_slice());
     assert_eq!(
         kept.text_with(&entry.transcription_text),
         "Ich schicke dir den Vertrag vom 3. März den Brief morgen zurück."

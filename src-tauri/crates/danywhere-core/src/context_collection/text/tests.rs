@@ -208,6 +208,24 @@ fn a_piece_after_a_closed_sentence_stands_between_empty_lines() {
 }
 
 #[test]
+fn a_sentence_closed_inside_german_quotes_is_closed() {
+    // German quotes close with “ and ‘ („Ja.“, ‚Ja.‘), which open a quote
+    // in English.
+    for end in ["„Ja.“", "‚Ja.‘"] {
+        let said = at_parts(&[
+            (&format!("Er sagte {end}"), START),
+            ("Weiter.", START + 4_000),
+        ]);
+        let pieces = [text_piece("Zitat", START + 4_000)];
+        assert_eq!(
+            dictation_text(&pieces, &said),
+            format!("Er sagte {end}\n\nZitat\n\nWeiter."),
+            "{end:?}"
+        );
+    }
+}
+
+#[test]
 fn a_part_that_breaks_off_with_an_ellipsis_or_opens_with_a_spanish_mark_is_still_open() {
     // "..." and "…" where the model's run broke off at the cut; "¡" and
     // "¿" open a sentence.
