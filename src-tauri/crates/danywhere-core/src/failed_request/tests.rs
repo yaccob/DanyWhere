@@ -141,7 +141,7 @@ fn a_failure_kept_before_says_what_its_reason_tells() {
         let detail = PostProcessFailure::new(&settings, reason)
             .notice_detail()
             .unwrap();
-        FailedRequest::inferred(&detail, 1_795_300_000)
+        FailedRequest::inferred(&detail, 1_795_300_000, false)
     };
     let refused = provider(FailureReason::KeyRefused);
     assert!(refused.inferred);
@@ -170,7 +170,7 @@ fn a_failure_kept_before_says_what_its_reason_tells() {
         "not json",
         r#"{"reason":"a-reason-of-a-later-build"}"#,
     ] {
-        let read = FailedRequest::inferred(detail, 1);
+        let read = FailedRequest::inferred(detail, 1, false);
         assert_eq!(read.provider.unwrap().reached, Reached::Maybe, "{detail}");
     }
 
@@ -181,6 +181,7 @@ fn a_failure_kept_before_says_what_its_reason_tells() {
             .notice_detail()
             .unwrap(),
         1,
+        false,
     );
     assert_eq!(server.server.unwrap().reached, Reached::Maybe);
     assert_eq!(server.provider, None);
@@ -194,6 +195,7 @@ fn a_missing_key_kept_before_may_have_sent_nothing() {
     let read = FailedRequest::inferred(
         r#"{"reason":"no-api-key","providerId":"openai","model":"gpt-x"}"#,
         1_795_300_000,
+        false,
     );
     let to = read.provider.expect("names the provider");
     assert_eq!(to.id, "openai");
@@ -201,6 +203,51 @@ fn a_missing_key_kept_before_may_have_sent_nothing() {
     // As it happens, the app finds a missing key before the request and
     // keeps nothing sent; one that comes back is an answer.
     assert_eq!(FailureReason::NoApiKey.reached(), Reached::Yes);
+}
+
+#[test]
+fn a_failure_kept_before_over_a_server_may_have_reached_it() {
+    // An entry from before requests were kept, made while a server was set
+    // (its steps name one): a job the server got and whose provider it
+    // couldn't reach, or whose own model it couldn't start, was kept as
+    // the same reason as a connection this computer never made. Over a
+    // server, the text may have gone.
+    for reason in ["unreachable", "local-model-missing"] {
+        let detail = format!(r#"{{"reason":"{reason}","providerId":"openai","model":"gpt-x"}}"#);
+        let over_server = FailedRequest::inferred(&detail, 1, true);
+        assert_eq!(
+            over_server.provider.as_ref().map(|to| to.reached),
+            Some(Reached::Maybe),
+            "{reason}"
+        );
+        assert!(over_server.went_out(), "{reason}");
+        // Without a server set, nothing left this computer.
+        let here = FailedRequest::inferred(&detail, 1, false);
+        assert_eq!(
+            here.provider.as_ref().map(|to| to.reached),
+            Some(Reached::No),
+            "{reason}"
+        );
+    }
+    // What the app checks before any server is asked stays unsent, and an
+    // answer stays an answer.
+    for (reason, reached) in [
+        ("not-set-up", Reached::No),
+        ("no-provider", Reached::No),
+        ("no-prompt", Reached::No),
+        ("profile-gone", Reached::No),
+        ("key-refused", Reached::Yes),
+        ("timeout", Reached::Maybe),
+    ] {
+        let detail = format!(r#"{{"reason":"{reason}","providerId":"openai"}}"#);
+        assert_eq!(
+            FailedRequest::inferred(&detail, 1, true)
+                .provider
+                .map(|to| to.reached),
+            Some(reached),
+            "{reason}"
+        );
+    }
 }
 
 #[test]

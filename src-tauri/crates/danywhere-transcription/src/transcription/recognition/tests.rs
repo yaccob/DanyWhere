@@ -42,6 +42,9 @@ mod word_lists;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.
 mod final_text;
+// DanyWhere: a failed transcription whose recording a server got
+// (`danywhere_core::sent_recording`).
+mod sent_recording;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
