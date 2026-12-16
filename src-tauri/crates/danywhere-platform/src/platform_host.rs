@@ -217,6 +217,9 @@ pub mod testing {
         pub answer: Option<String>,
         /// The keys sent (`PlatformHost::own_keys`).
         pub own_keys: danywhere_core::own_keys::OwnKeys,
+        /// What came of the keys after each text, in order
+        /// (`PlatformHost::own_keys_sent`).
+        pub keys_told: Mutex<Vec<Result<(), danywhere_core::own_keys::Unsent>>>,
     }
 
     impl FakeHost {
@@ -235,6 +238,7 @@ pub mod testing {
                 shown: Mutex::new(Vec::new()),
                 answer: None,
                 own_keys: Default::default(),
+                keys_told: Mutex::new(Vec::new()),
             }
         }
 
@@ -415,6 +419,10 @@ pub mod testing {
 
         fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
             Some(self.own_keys.clone())
+        }
+
+        fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
+            self.keys_told.lock().unwrap().push(sent.clone());
         }
 
         #[cfg(target_os = "macos")]
