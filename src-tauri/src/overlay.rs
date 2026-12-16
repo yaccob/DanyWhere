@@ -1159,13 +1159,14 @@ pub fn show_profile_notice(
 /// label (`app_profiles`); `None` (a single profile) shows neither. Sent at
 /// the start of every dictation. `look` are the settings its pills take
 /// their place and style from, its profile's values over the stored ones;
-/// `run` is the run of audio the overlay's sign of a server is about
-/// (`danywhere_core::server_sign::told`).
+/// `run` is the run the overlay's signs are about, its audio and its text
+/// (`danywhere_core::server_sign::told`); `None` keeps the run they are
+/// about.
 pub fn set_dictation_profile(
     app_handle: &AppHandle,
     look: &danywhere_core::settings::AppSettings,
     profile: Option<OverlayProfile>,
-    run: danywhere_core::server_sign::SignRun<'_>,
+    run: Option<danywhere_core::server_sign::SignRun<'_>>,
 ) {
     // Its pills take its profile's position and style from here on, and
     // the sign of the server its audio goes to, if any, is told where an

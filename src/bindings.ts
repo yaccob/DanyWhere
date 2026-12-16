@@ -5431,6 +5431,18 @@ id: string; model?: string | null; reached: Reached;
  */
 through_server?: boolean }
 /**
+ * What the text goes out for.
+ */
+export type Purpose = 
+/**
+ * The dictation's post-processing.
+ */
+"post_processing" | 
+/**
+ * The check of the word lists' names.
+ */
+"name_check"
+/**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
  */
@@ -5468,6 +5480,19 @@ export type Readiness = "ready" |
  * The provider needs a sign-in (ChatGPT) and has none.
  */
 "sign_in"
+/**
+ * Who gets the text, and the server it goes by on the way.
+ */
+export type Receiver = { 
+/**
+ * Whom it reaches in the end, the name ➤ shows.
+ */
+to: Recipient; 
+/**
+ * The server it goes by, which hands it on to [`Self::to`]; `None`:
+ * straight from this computer.
+ */
+via: Recipient | null }
 /**
  * Who gets a dictation's text outside this computer.
  */
@@ -5810,6 +5835,15 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * ➤: the text goes to somebody else than the server that gets the audio.
+ */
+export type SentText = { receiver: Receiver; purpose: Purpose; 
+/**
+ * The server was to post-process it and didn't: the profile's provider
+ * takes it from this computer now.
+ */
+fallback: boolean }
+/**
  * The server part of a dictation's audio went to.
  */
 export type SentTo = 
@@ -6069,16 +6103,22 @@ export type ServerSign =
  */
 { kind: "partly_sent"; to: SentTo }
 /**
- * DanyWhere: the overlay's sign that the dictation's audio goes to a server
- * changed (`danywhere_core::server_sign`); only the overlay listens
- * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * DanyWhere: the overlay's signs of where the dictation's audio and text go
+ * changed (`danywhere_core::server_sign`, `danywhere_core::words_go::sign`);
+ * only the overlay listens (`src/overlay/ServerSign.tsx`,
+ * `src/overlay/TextSign.tsx`). Sent at each dictation's start and on
  * every change after it.
  */
 export type ServerSignChanged = { 
 /**
  * `None`: this computer transcribes, no sign.
  */
-sign: ServerSign | null }
+sign: ServerSign | null; 
+/**
+ * Where the text goes (➤), and whom the cloud's sentence and the signs
+ * of what goes along name (`danywhere_core::words_go::sign`).
+ */
+text: TextSign }
 /**
  * Who is signed in, and where.
  */
@@ -6669,6 +6709,25 @@ export type TextsMayGo =
  * Nowhere: only this computer.
  */
 "nowhere"
+/**
+ * What the overlay shows of a dictation's text; [`Default`]: it stays on
+ * this computer, and nothing shows.
+ */
+export type TextSign = { 
+/**
+ * ➤ with the receiver's name; `None`: no ➤.
+ */
+sent: SentText | null; 
+/**
+ * The server that gets the audio gets the text too, for this: the
+ * cloud's sentence names both; `None`: the cloud is the audio's alone.
+ */
+with_audio: Purpose | null; 
+/**
+ * Whom earlier dictations, the selected text and the collected pieces
+ * go to with the post-processing; `None`: they stay on this computer.
+ */
+along: Receiver | null }
 /**
  * Where a dictation's post-processing sends its text, where it leaves this
  * computer.

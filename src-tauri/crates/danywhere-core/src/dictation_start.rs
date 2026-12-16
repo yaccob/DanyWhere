@@ -554,7 +554,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     ports.report.profile(
         settings,
         profile.shown.clone(),
-        crate::server_sign::SignRun::Audio(settings),
+        crate::server_sign::SignRun::dictation(settings, Some(plan.post_process)),
     );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.sends_collected);
@@ -753,7 +753,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     ports.report.profile(
         settings,
         profile.shown.clone(),
-        crate::server_sign::SignRun::Audio(settings),
+        crate::server_sign::SignRun::dictation(settings, Some(plan.post_process)),
     );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.sends_collected);

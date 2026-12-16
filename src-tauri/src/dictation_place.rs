@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{Holder, ServerSign, SignPort};
+use danywhere_core::server_sign::{Holder, ServerSign, SignPort, Signs};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
@@ -87,14 +87,23 @@ pub fn text_goes_now(
         offer: crate::app_ports::word_list_check::server_offer(app, settings),
         heard_there: place.is_some_and(danywhere_core::words_go::speech_at_server),
     };
-    // A model that takes the word lists gets no check of the names; one
-    // that isn't known is taken as one that doesn't, so the line never
-    // leaves the check out where it may run.
-    let takes_vocabulary = app
-        .try_state::<Arc<ModelManager>>()
+    danywhere_core::words_go::text_goes(
+        settings,
+        &server,
+        Asked::Now {
+            takes_vocabulary: takes_vocabulary(app, settings),
+        },
+    )
+}
+
+/// Whether the model `settings` select takes the word lists as vocabulary:
+/// such a model gets no check of the names. One that isn't known is taken
+/// as one that doesn't, so neither the line nor the overlay's ➤ ever leaves
+/// the check out where it may run.
+fn takes_vocabulary(app: &AppHandle, settings: &AppSettings) -> bool {
+    app.try_state::<Arc<ModelManager>>()
         .and_then(|models| models.get_model_info(&settings.selected_model))
-        .is_some_and(|info| info.supports_vocabulary);
-    danywhere_core::words_go::text_goes(settings, &server, Asked::Now { takes_vocabulary })
+        .is_some_and(|info| info.supports_vocabulary)
 }
 
 /// Where a dictation with the model `settings` select is transcribed now;
@@ -156,7 +165,7 @@ pub fn sign_port(app: &AppHandle) -> AppSign<'_> {
 }
 
 impl SignPort for AppSign<'_> {
-    fn sign_for(&self, settings: &AppSettings) -> Option<ServerSign> {
+    fn sign_for(&self, settings: &AppSettings, dictation: bool) -> Option<ServerSign> {
         let app = self.0;
         let transcription = app.try_state::<Arc<TranscriptionManager>>();
         let holder = transcription
@@ -164,9 +173,12 @@ impl SignPort for AppSign<'_> {
             .map_or(Holder::Nobody, |transcription| {
                 transcription.dictation_holder()
             });
-        let sent = transcription
-            .as_ref()
-            .and_then(|transcription| transcription.audio_sent());
+        // Only a dictation's run counts what of the last dictation went out.
+        let sent = danywhere_core::server_sign::sent_for_run(dictation, || {
+            transcription
+                .as_ref()
+                .and_then(|transcription| transcription.audio_sent())
+        });
         ask(app, settings, |link, model, credential| {
             danywhere_core::server_sign::of(
                 settings,
@@ -179,8 +191,32 @@ impl SignPort for AppSign<'_> {
         })
     }
 
-    fn tell(&self, sign: &Option<ServerSign>) -> bool {
-        let event = ServerSignChanged { sign: sign.clone() };
+    fn text_for(
+        &self,
+        settings: &AppSettings,
+        post_process: bool,
+        audio: Option<&ServerSign>,
+    ) -> TextGoes {
+        let app = self.0;
+        let server = ServerSide {
+            offer: crate::app_ports::word_list_check::server_offer(app, settings),
+            heard_there: danywhere_core::words_go::sign::audio_at_server(audio),
+        };
+        danywhere_core::words_go::text_goes(
+            settings,
+            &server,
+            Asked::Running {
+                post_process,
+                takes_vocabulary: takes_vocabulary(app, settings),
+            },
+        )
+    }
+
+    fn tell(&self, signs: &Signs) -> bool {
+        let event = ServerSignChanged {
+            sign: signs.server.clone(),
+            text: signs.text.clone(),
+        };
         if let Err(e) = event.emit(self.0) {
             warn!("Failed to send ServerSignChanged: {e}");
             return false;
@@ -196,6 +232,26 @@ pub fn look_at_sign(app: &AppHandle) {
     crate::app_ports::dictation_state(app)
         .server_sign()
         .look(&AppSign(app));
+}
+
+/// The end of the dictation of recording session `session` decided whether
+/// its text is post-processed: the overlay's ➤ follows, while that
+/// dictation is the newest (`SignTold::decide_text`).
+pub fn text_decided(app: &AppHandle, session: u64, post_process: bool) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().decide_text(post_process, &AppSign(app));
+    });
+}
+
+/// The profile's provider takes the post-processing of the dictation of
+/// `session` over from the server, now: the overlay's ➤ names it, while
+/// that dictation is the newest (`SignTold::fell_back`).
+pub fn fell_back(app: &AppHandle, session: u64) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().fell_back(&AppSign(app));
+    });
 }
 
 /// What the main window was last told, so that it hears only of a change,

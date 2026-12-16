@@ -198,6 +198,11 @@ impl PostProcess for AppPorts {
         // instead of the profile's provider (`post_process_place`); a run
         // without a window has none.
         let server = crate::chosen_server::PostProcessServer::of(&self.app, settings);
+        // DanyWhere: the overlay's ➤ names the profile's provider once it
+        // takes over from the server, while this dictation has the overlay.
+        let (app, session) = (self.app.clone(), self.session);
+        let way_back: crate::actions::WayBack =
+            Box::new(move || crate::dictation_place::fell_back(&app, session));
         async move {
             post_process_dictation(
                 server
@@ -209,6 +214,7 @@ impl PostProcess for AppPorts {
                 spoken_instruction,
                 post_process,
                 context,
+                Some(way_back),
             )
             .await
         }
@@ -603,6 +609,10 @@ impl Report for AppPorts {
         );
     }
 
+    fn text_decided(&self, session: u64, post_process: bool) {
+        crate::dictation_place::text_decided(&self.app, session, post_process);
+    }
+
     fn sound_after_dictation(&self, end: DictationEnd) {
         crate::app_delivery::play_sound_after_dictation(&self.app, &self.settings, end);
     }
@@ -750,6 +760,10 @@ impl Session for AppPorts {
 /// app's post-processing port; it needs no app. DanyWhere: `server` is the
 /// DanyWhere server the app holds a session with, which post-processes
 /// instead where the settings say so (`post_process_place`); `None`: none.
+/// `way_back` is told when the profile's provider takes over from a server
+/// that didn't post-process (`actions::process_transcription_through`).
+// One argument more than Clippy likes: the way back's hook joins the seven.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn post_process_dictation(
     server: Option<&dyn ServerPostProcess>,
     history: &HistoryManager,
@@ -758,6 +772,7 @@ pub(crate) async fn post_process_dictation(
     spoken_instruction: Option<&str>,
     post_process: bool,
     context: &ContextQuery,
+    way_back: Option<crate::actions::WayBack>,
 ) -> ProcessedTranscription {
     // DanyWhere: what became of the context, once it is looked for: how many
     // earlier dictations went along and from where, or why none did, for
@@ -784,6 +799,7 @@ pub(crate) async fn post_process_dictation(
             context_outcome = found.outcome;
             found.block
         },
+        way_back,
     )
     .await;
     processed.context_outcome =

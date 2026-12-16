@@ -49,7 +49,7 @@ use crate::notices::{NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::post_processing::ProcessedTranscription;
 use crate::profiles::ProfileValues;
-use crate::server_sign::SignRun;
+use crate::server_sign::{RunAudio, SignRun};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::surface::Surface;
 use crate::transcription_result::Transcription;
@@ -583,14 +583,18 @@ pub fn for_insert(
     redo_for_insert(ports, entry, look, show, Within::Dictation)
 }
 
-/// Where a redo runs, for the overlay's sign of a server
-/// (`server_sign::told`) when it sends no audio itself: within the
-/// dictation, whose own audio the sign goes on saying, or outside one,
-/// where nothing of it goes out.
+/// Where a redo runs, for the overlay's signs (`server_sign::told`): at the
+/// end of a dictation, whose own audio the cloud goes on saying where the
+/// redo sends none itself; outside one with no dictation running, where
+/// only the redo's own audio counts; or outside one while a dictation runs
+/// ("Paste Last Transcript" during a recording), whose signs stay the
+/// dictation's, and a redo that sends audio shows its cloud aside of them
+/// for as long as it runs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Within {
     Dictation,
     Nothing,
+    Beside,
 }
 
 /// [`for_insert`], `within` a dictation or outside one.
@@ -631,19 +635,38 @@ fn redo_for_insert(
     // The settings the redo runs with: the target profile's values over the
     // stored ones. The overlay's sign asks about the very same run.
     let run_settings = crate::app_profiles::with_values(&settings, Some(&target_values));
+    let mut aside = false;
     if plan != RedoPlan::Keep {
         info!(
             "Inserting into {} (profile {target_id}), made with profile {}: {from:?} differs, {plan:?}",
             frontmost.as_deref().unwrap_or("?"),
             made.profile_id
         );
-        let run = match (plan, within) {
-            // The recording goes out again, with the target's model.
-            (RedoPlan::Transcribe, _) => SignRun::Audio(&run_settings),
-            // No audio of the redo's own: within a dictation the sign goes
+        let audio = match (plan, within) {
+            // The recording goes out again, with the target's model: within
+            // a dictation it is the dictation's, outside one the redo's own.
+            (RedoPlan::Transcribe, _) => Some(RunAudio {
+                settings: &run_settings,
+                dictation: within == Within::Dictation,
+            }),
+            // No audio of the redo's own: within a dictation the cloud goes
             // on saying what the dictation's did.
-            (_, Within::Dictation) => SignRun::Audio(look),
-            (_, Within::Nothing) => SignRun::NoAudio,
+            (_, Within::Dictation) => Some(RunAudio {
+                settings: look,
+                dictation: true,
+            }),
+            (_, Within::Nothing | Within::Beside) => None,
+        };
+        // Its text goes out with the target profile's settings, where it
+        // post-processes.
+        let run = SignRun {
+            audio,
+            text: &run_settings,
+            post_process: Some(match plan {
+                RedoPlan::PostProcess(_) => true,
+                RedoPlan::Transcribe => target_post_processes,
+                RedoPlan::Keep | RedoPlan::UseTranscription => false,
+            }),
         };
         ports.surface().set_dictation_profile(
             look,
@@ -652,8 +675,14 @@ fn redo_for_insert(
                 &target_id,
                 &crate::profiles::default_profile_name(&settings),
             ),
-            run,
+            // Beside a dictation that runs, its signs stay; a redo that
+            // sends audio shows its cloud aside of them while it runs.
+            (within != Within::Beside).then_some(run),
         );
+        if within == Within::Beside && plan == RedoPlan::Transcribe {
+            ports.surface().sign_aside(Some(run));
+            aside = true;
+        }
     }
     let target = RedoTarget {
         id: &target_id,
@@ -664,6 +693,10 @@ fn redo_for_insert(
         misheard: made.misheard,
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
+    if aside {
+        // The dictation's signs are back.
+        ports.surface().sign_aside(None);
+    }
     Some(ForInsert {
         text,
         values: target_values,
@@ -690,7 +723,13 @@ pub fn for_insert_outside_dictation(
     };
     // The pills keep the look of a dictation in progress, if any.
     let look = ports.dictation_look(&ports.stored_settings());
-    let insert = redo_for_insert(ports, entry, &look, &show, Within::Nothing)?;
+    // A dictation that runs keeps its signs.
+    let within = if ports.surface().dictation_in_progress() {
+        Within::Beside
+    } else {
+        Within::Nothing
+    };
+    let insert = redo_for_insert(ports, entry, &look, &show, within)?;
     let dictating = ports.surface().dictation_in_progress();
     if let Some(failure) = &insert.post_process_failure {
         // DanyWhere: naming why (`post_process_failure`).

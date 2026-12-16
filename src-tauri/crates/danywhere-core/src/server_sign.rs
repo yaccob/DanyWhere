@@ -69,7 +69,7 @@ use crate::sharplight_server::ServerKind;
 use crate::speech_server::{ServerDown, ServerLink};
 
 pub mod told;
-pub use told::{SignPort, SignRun, SignTold};
+pub use told::{RunAudio, SignPort, SignRun, SignTold, Signs};
 
 /// Who holds a model now, and which, as the transcription knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,6 +140,22 @@ pub enum SentTo {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AudioSent {
     pub name: Option<String>,
+}
+
+/// The audio that went out as it counts for a run's sign (`sent`: the last
+/// dictation's, as the transcription saw it, `AudioSent`): a dictation's run
+/// counts its own; a redo outside a dictation counts none of it, since only
+/// the redo's own audio is its, and the transcription counts none of a
+/// redo's (`TranscriptionManager::dictation_named`).
+pub fn sent_for_run(
+    dictation: bool,
+    sent: impl FnOnce() -> Option<AudioSent>,
+) -> Option<AudioSent> {
+    if dictation {
+        sent()
+    } else {
+        None
+    }
 }
 
 /// The sign for a dictation with `model`, whose model `holder` holds now,

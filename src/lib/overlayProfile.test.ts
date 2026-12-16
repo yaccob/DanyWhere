@@ -8,6 +8,8 @@ import {
   OVERLAY_WINDOW,
   PILL,
   SELECTION_LIMIT,
+  TEXT_NAME_KEPT,
+  TEXT_NAME_MAX,
   contextGlyph,
   instructionPill,
   labelPill,
@@ -1321,6 +1323,7 @@ const cases: Array<[string, () => void]> = [
         "context",
         "profile",
         "pieces",
+        "text",
       ]);
     },
   ],
@@ -1449,6 +1452,234 @@ const cases: Array<[string, () => void]> = [
       assert.match(cssRule(".sclip-glyph"), /width: 14px;/);
       assert.match(cssRule(".sclip-count"), /margin-inline-start: 3px;/);
       assert.match(cssRule(".sclip-length"), /margin-inline-start: 4px;/);
+    },
+  ],
+  // DanyWhere: ➤ for the text (`words_go/sign.rs`), after the cloud: 20px
+  // and the receiver's name behind it while it fits. The name gives way
+  // first of all; ➤ second to last, only the cloud later.
+  [
+    "➤ with its name widens a pill by 20px, 3px and the name, cut at its maximum",
+    () => {
+      const s = { named: true, glyph: true, context: true };
+      for (const name of [0, 40]) {
+        const rest = recordingPill(name, s);
+        const shown = recordingPill(name, { ...s, text: 46 });
+        assert.strictEqual(shown.text, true);
+        assert.strictEqual(shown.textName, true);
+        assert.strictEqual(shown.textNameMax, 46);
+        assert.strictEqual(
+          shown.width,
+          Math.max(PILL.rest, rest.width + 20 + 3 + 46),
+        );
+        // The profile's name stays whole.
+        assert.ok(shown.nameMax! >= name);
+      }
+      // A long name is cut at its maximum where there is room, and at the
+      // window's edge where there isn't.
+      const long = recordingPill(
+        0,
+        { named: false, glyph: false, context: false, text: 400 },
+        true,
+      );
+      assert.strictEqual(long.textName, true);
+      assert.strictEqual(long.textNameMax, TEXT_NAME_MAX);
+      const edge = recordingPill(40, { ...s, text: 400 });
+      assert.strictEqual(edge.textName, true);
+      assert.ok(edge.textNameMax! < TEXT_NAME_MAX);
+      assert.ok(edge.textNameMax! >= TEXT_NAME_KEPT);
+      assert.strictEqual(edge.width, OVERLAY_WINDOW.session - 2);
+      assert.ok(edge.nameMax! >= 40, "the profile's name stays whole");
+      // No ➤ asked for: the layout is the one from before.
+      assert.deepStrictEqual(recordingPill(80, { ...s, text: null }), {
+        ...recordingPill(80, s),
+      });
+      assert.strictEqual(recordingPill(80, s).text, undefined);
+      // ➤ alone makes a segment, as the cloud does.
+      const alone = recordingPill(0, {
+        named: false,
+        glyph: false,
+        context: false,
+        text: 40,
+      });
+      assert.strictEqual(alone.text, true);
+      assert.ok(
+        alone.width >
+          recordingPill(0, { named: false, glyph: false, context: false })
+            .width,
+      );
+    },
+  ],
+  [
+    "the receiver's name gives way before the profile's name is cut and before the count and the length",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+        server: true,
+        text: TEXT_NAME_MAX,
+      };
+      for (const live of [false, true]) {
+        const crowded = recordingPill(600, s, live);
+        assert.strictEqual(crowded.text, true, `live ${live}`);
+        assert.strictEqual(crowded.textName, false, `live ${live}`);
+        const without = recordingPill(600, { ...s, text: null }, live);
+        // ➤'s own 20px come off the profile's name, which is cut, so no
+        // room is left for the receiver's name; no sign gives way.
+        assert.ok(crowded.nameMax! < 600);
+        assert.ok(crowded.nameMax! >= without.nameMax! - 20);
+        assert.strictEqual(crowded.gaveWay, without.gaveWay);
+      }
+      const working = workingPill(140, 300, s);
+      assert.strictEqual(working.textName, false);
+      assert.strictEqual(working.text, true);
+      assert.strictEqual(working.server, true);
+      assert.ok(fits(working.width, OVERLAY_WINDOW.session));
+    },
+  ],
+  [
+    "➤ gives way second to last, after every other sign and before the cloud",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 60, length: 34 },
+        waiting: 14,
+        server: true,
+        text: 60,
+      };
+      // Every other sign gave way, in their order; ➤ and the cloud stay.
+      const crowded = instructionPill(140, 80, all);
+      assert.deepStrictEqual(crowded.gaveWay, [
+        "waiting",
+        "selection",
+        "context",
+        "profile",
+        "pieces",
+      ]);
+      assert.strictEqual(crowded.text, true);
+      assert.strictEqual(crowded.server, true);
+      assert.ok(fits(crowded.width, OVERLAY_WINDOW.session));
+      // ➤ is next, then the cloud.
+      assert.deepStrictEqual(GIVE_WAY_TO_CLOUD.slice(-1), ["text"]);
+      // Wherever ➤ went, every other sign went before it and the cloud
+      // stayed; wherever a sign went, the ones before it in the order did.
+      for (const label of [60, 140, 300, 600]) {
+        for (const name of [0, 80, 600]) {
+          for (const live of [false, true]) {
+            for (const l of [
+              instructionPill(label, name, all, live),
+              workingPill(label, name, all, live),
+              recordingPill(name, all, live),
+            ]) {
+              const gone = l.gaveWay ?? [];
+              assert.deepStrictEqual(
+                gone,
+                GIVE_WAY_TO_CLOUD.slice(0, gone.length),
+              );
+              // ➤ goes only after every other sign, the cloud only after ➤.
+              if (l.text === false && l.server === true)
+                assert.deepStrictEqual(gone, [...GIVE_WAY_TO_CLOUD]);
+              if (l.server === false) assert.strictEqual(l.text, false);
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "with ➤, every pill is never wider than without it, and fits where that one fits",
+    () => {
+      const session = OVERLAY_WINDOW.session;
+      const live = OVERLAY_WINDOW.live;
+      for (let name = 0; name <= 600; name += 50) {
+        for (const server of [false, true]) {
+          for (const pieces of [null, { count: 22, length: 60 }]) {
+            for (const waiting of [null, 14]) {
+              for (const text of [0, 46, 400]) {
+                const s = {
+                  named: true,
+                  glyph: true,
+                  context: true,
+                  selection: 30,
+                  pieces,
+                  waiting,
+                  server,
+                };
+                const p = { ...s, text };
+                const pairs: [{ width: number }, { width: number }, number][] =
+                  [
+                    [recordingPill(name, p), recordingPill(name, s), session],
+                    [
+                      workingPill(LABEL, name, p),
+                      workingPill(LABEL, name, s),
+                      session,
+                    ],
+                    [
+                      instructionPill(60, name, p),
+                      instructionPill(60, name, s),
+                      session,
+                    ],
+                    [
+                      recordingPill(name, p, true),
+                      recordingPill(name, s, true),
+                      live,
+                    ],
+                  ];
+                for (const [plane, without, window] of pairs) {
+                  const at = `name ${name}, ${JSON.stringify(p)}`;
+                  assert.ok(
+                    fits(plane.width, window) || plane.width <= without.width,
+                    at,
+                  );
+                  if (fits(without.width, window))
+                    assert.ok(fits(plane.width, window), at);
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "a change of ➤'s receiver moves no other sign: they stand before it, in the same room",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        server: true,
+      };
+      // Another receiver of the same width, or the way back to the same
+      // provider: the same pill to the pixel.
+      assert.deepStrictEqual(
+        recordingPill(40, { ...s, text: 50 }),
+        recordingPill(40, { ...s, text: 50 }),
+      );
+      // ➤ coming or going changes only the room after the cloud.
+      const before = recordingPill(40, s);
+      const after = recordingPill(40, { ...s, text: 50 });
+      // The profile's name stays whole, the count shows: only the name
+      // behind ➤ gave way, which needs no room it would take from them.
+      assert.ok(after.nameMax! >= 40);
+      assert.strictEqual(after.textName, false);
+      assert.strictEqual(after.count, before.count);
+      assert.strictEqual(after.server, before.server);
+    },
+  ],
+  [
+    "➤'s sizes are RecordingOverlay.css's",
+    () => {
+      assert.match(cssRule(".splane"), /margin-inline-end: 6px;/);
+      assert.match(cssRule(".splane-glyph"), /width: 14px;/);
+      assert.match(cssRule(".splane-glyph"), /height: 14px;/);
+      assert.match(cssRule(".splane-name"), /margin-inline-start: 3px;/);
     },
   ],
 ];
