@@ -14,6 +14,9 @@
  * - Nothing heard for `NOTHING_MS`: "Nothing has arrived yet?", with the
  *   keys of the shortcut the window saw last.
  *
+ * A start that failed counts as heard: the keys arrived, and the app's
+ * own notice says why nothing records.
+ *
  * A heard press takes every reason away, and after one nothing in this
  * visit of the step accuses anybody. The window keeps only keys of the
  * shortcut, never another key it sees: no letters typed into the note.
@@ -74,6 +77,10 @@ export type KeyTestEvent =
   | { type: "resume" }
   /** What the window learns of a recording. */
   | { type: "started"; at: number }
+  /** DanyWhere heard the press, but its recording didn't begin (no
+   * microphone, one that won't open, a model that doesn't load): the keys
+   * arrived, and the app's own notice says why. */
+  | { type: "startFailed" }
   | { type: "locked"; at: number }
   | { type: "ended"; at: number }
   /** The shortcut's keys the window holds down now; `whole` when they are
@@ -122,6 +129,17 @@ export const keyTestStep = (
         ...state,
         heard: true,
         downAt: event.at,
+        heldMs: null,
+        asking: null,
+        unheard: false,
+        nothing: false,
+        quiet: null,
+      };
+    case "startFailed":
+      return {
+        ...state,
+        heard: true,
+        downAt: null,
         heldMs: null,
         asking: null,
         unheard: false,

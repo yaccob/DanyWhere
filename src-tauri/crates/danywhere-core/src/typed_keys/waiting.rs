@@ -69,7 +69,10 @@ impl Forwarding {
                 self.shown = 0;
                 self.keeper.on_started(now)
             }
-            RecordingPhase::Started | RecordingPhase::Locked => KeeperAction::Nothing,
+            // Nothing was held for a start that didn't begin.
+            RecordingPhase::Started | RecordingPhase::Locked | RecordingPhase::StartFailed => {
+                KeeperAction::Nothing
+            }
             RecordingPhase::Stopped => self.keeper.on_stopped(),
             RecordingPhase::Cancelled => self.keeper.on_cancelled(),
         };
