@@ -927,6 +927,9 @@ fn an_imported_profiles_dictation_shortcut_on_one_of_their_keys_is_left_out_and_
 fn two_presses_of_switch_profile_one_right_after_the_other_are_two_steps() {
     let settings = with_profiles(&[WORK, HOME]);
     let app = crate::fake_app::FakeApp::with(&settings);
+    // A store a first read already wrote back: a read that migrates reads
+    // again under the lock, which would hide the race.
+    let _ = crate::settings_access::read(&app);
     // The other press goes from the defaults to "Work" right as this one
     // reads the settings.
     app.file.change_at_next_read(|stored| {
