@@ -474,24 +474,10 @@ pub(super) fn type_text_via_kwtype(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Write text to clipboard via wl-copy (Wayland clipboard tool).
-/// Uses Stdio::null() to avoid blocking on repeated calls — wl-copy forks a
-/// daemon that inherits piped fds, causing read_to_end to hang indefinitely.
+/// Write text to clipboard via wl-copy (Wayland clipboard tool), the text
+/// on its standard input (`crate::wl_copy`).
 pub(super) fn write_clipboard_via_wl_copy(text: &str) -> Result<(), String> {
-    use std::process::Stdio;
-    let status = Command::new("wl-copy")
-        .arg("--")
-        .arg(text)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map_err(|e| format!("Failed to execute wl-copy: {}", e))?;
-
-    if !status.success() {
-        return Err("wl-copy failed".into());
-    }
-
-    Ok(())
+    crate::wl_copy::write(&[], text)
 }
 
 /// Send a key combination (e.g., Ctrl+V) via wtype on Wayland.

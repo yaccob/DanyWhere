@@ -206,6 +206,85 @@ fn a_paste_that_holds_on_past_the_wait_neither_keeps_the_copy_nor_comes_over_it(
 }
 
 #[test]
+fn a_copy_that_goes_over_while_the_paste_saves_the_clipboard_is_what_comes_back() {
+    // An earlier paste's restore is due; the next paste takes it over and
+    // looks at the change count. Right then the copy's wait runs out and
+    // it goes on the clipboard: that paste must put the copy back, not
+    // the clipboard from before it.
+    let (fake, host) = host_holding(text("vorher"), true);
+    paste_with(&host, &fake, Duration::from_secs(30), || {});
+    let (copies, _heard) = copies_with(host.clone(), ms(50));
+    let copies = Arc::new(copies);
+    let hook_copies = copies.clone();
+    *fake.after_change_count.lock().unwrap() = Some(Box::new(move || {
+        assert_eq!(done(&copy(&hook_copies, "kopiert")), Ok(Copied::Written));
+    }));
+    let window = paste_with(&host, &fake, ms(20), || {});
+    assert_eq!(window, text("Hallo Welt"));
+    assert_eq!(settled(&fake), text("kopiert"));
+}
+
+/// A paste through an external script that runs until the test lets it
+/// end, with "Copy to Clipboard" on: what the clipboard holds after it,
+/// with `meanwhile` run while the script runs.
+#[cfg(unix)]
+fn paste_by_script_copying(meanwhile: impl FnOnce(&Host)) -> Clip {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (started, end) = (dir.path().join("started"), dir.path().join("end"));
+    let script = dir.path().join("paste.sh");
+    std::fs::write(
+        &script,
+        format!(
+            "#!/bin/sh\ntouch '{}'\nwhile [ ! -e '{}' ]; do sleep 0.01; done\n",
+            started.display(),
+            end.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut settings = get_default_settings();
+    settings.paste_method = PasteMethod::ExternalScript;
+    settings.external_script_path = Some(script.to_string_lossy().into_owned());
+    settings.clipboard_handling = danywhere_core::settings::ClipboardHandling::CopyToClipboard;
+    let (fake, host) = FakeHost {
+        clipboard: Mutex::new(text("vorher")),
+        ..FakeHost::with_settings(&settings)
+    }
+    .host();
+
+    let paste_host = host.clone();
+    let paste = std::thread::spawn(move || {
+        crate::clipboard::paste_with_values("Hallo Welt".into(), paste_host, None, "")
+    });
+    let deadline = Instant::now() + AT_MOST;
+    while !started.exists() {
+        assert!(Instant::now() < deadline, "the script started");
+        std::thread::sleep(ms(5));
+    }
+    meanwhile(&host);
+    std::fs::write(&end, "").unwrap();
+    paste.join().unwrap().unwrap();
+    fake.clip()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_copy_that_went_over_a_paste_is_not_overwritten_by_its_copy_to_the_clipboard() {
+    // "Direct" or a script with "Copy to Clipboard": the paste puts the
+    // dictation on the clipboard once it is in; a copy that went over the
+    // paste meanwhile stays instead.
+    let clip = paste_by_script_copying(|host| {
+        let (copies, _heard) = copies_with(host.clone(), ms(50));
+        assert_eq!(done(&copy(&copies, "kopiert")), Ok(Copied::Written));
+    });
+    assert_eq!(clip, text("kopiert"));
+
+    // Without a copy the dictation is copied, as before.
+    assert_eq!(paste_by_script_copying(|_| {}), text("Hallo Welt"));
+}
+
+#[test]
 fn something_copied_after_the_copy_was_asked_for_stays() {
     // Asked for during a paste that types key by key (it holds the
     // clipboard's turn, but writes nothing), then ⌘C in another app.

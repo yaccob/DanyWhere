@@ -47,3 +47,5 @@ pub mod typing_tool_failure;
 pub mod utils;
 pub mod webkit_renderer;
 pub mod window_capture;
+#[cfg(target_os = "linux")]
+mod wl_copy;
