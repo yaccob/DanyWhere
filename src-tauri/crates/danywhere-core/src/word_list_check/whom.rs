@@ -20,10 +20,10 @@ static APPLE_INTELLIGENCE_LOGGED: AtomicBool = AtomicBool::new(false);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asker {
     /// The profile's post-processing provider, asked from this computer
-    /// ([`check`]).
+    /// (`check`).
     Provider,
     /// The server in use, over the way its post-processing takes there
-    /// ([`check_on_server`]), with `model`; `name` as its operator set it.
+    /// (`check_on_server`), with `model`; `name` as its operator set it.
     Server { name: String, model: JobModel },
 }
 
@@ -74,17 +74,16 @@ pub enum Whom {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CheckAsks {
     /// The profile's provider, by its id in the settings.
-    Provider {
-        provider_id: String,
-    },
-    /// The server in use, by its name.
-    Server {
-        name: String,
-    },
+    Provider { provider_id: String },
+    /// The server in use, by its name; `own_service`: DanyWhere's own
+    /// (`dictation_place::own_service`), which the page names as such.
+    Server { name: String, own_service: bool },
+    /// The scope never post-processes: nothing goes to a model.
     Never,
-    Unsupported {
-        provider_id: String,
-    },
+    /// The scope's provider can't take the request (Apple Intelligence),
+    /// and no server may be asked.
+    Unsupported { provider_id: String },
+    /// Nobody is set up who may be asked.
     Missing,
 }
 
@@ -94,7 +93,10 @@ impl From<&Whom> for CheckAsks {
             Whom::Asks(Asker::Provider) => Self::Provider {
                 provider_id: String::new(),
             },
-            Whom::Asks(Asker::Server { name, .. }) => Self::Server { name: name.clone() },
+            Whom::Asks(Asker::Server { name, .. }) => Self::Server {
+                name: name.clone(),
+                own_service: false,
+            },
             Whom::Never => Self::Never,
             Whom::Unsupported { provider_id } => Self::Unsupported {
                 provider_id: provider_id.clone(),
@@ -111,6 +113,10 @@ impl CheckAsks {
         match CheckAsks::from(&whom(settings, server)) {
             Self::Provider { .. } => Self::Provider {
                 provider_id: settings.post_process_provider_id.clone(),
+            },
+            Self::Server { name, .. } => Self::Server {
+                name,
+                own_service: crate::dictation_place::own_service(settings),
             },
             other => other,
         }

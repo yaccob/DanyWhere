@@ -75,7 +75,8 @@ fn somebody_new_on_the_service_has_the_services_model_check_the_names() {
     assert_eq!(
         CheckAsks::of(&off, &heard_there(true)),
         CheckAsks::Server {
-            name: SERVICE.to_string()
+            name: SERVICE.to_string(),
+            own_service: true,
         }
     );
 }

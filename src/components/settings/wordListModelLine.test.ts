@@ -355,7 +355,9 @@ check("the switch, its notes and the buttons exist in English", () => {
   const placeholders: Record<string, string[]> = {
     llmCheckTitle: [],
     llmCheckDescription: ["{{provider}}"],
-    llmCheckNeedsProvider: [],
+    llmCheckDescriptionServer: ["{{server}}"],
+    llmCheckDescriptionOwnServer: [],
+    llmCheckNeedsModel: [],
     llmCheckNotWith: ["{{provider}}"],
     setUpPostProcessing: [],
     switchModel: ["{{model}}"],
