@@ -89,6 +89,10 @@ export const localModelShown = (
     case "loading":
     case "ready":
       return { kind: activity.state };
+    // Its helper ends now: the next dictation loads the model again, as
+    // after the ending.
+    case "unloading":
+      return { kind: "idle" };
     case "failed":
       return { kind: "failed", reason: activity.reason };
   }

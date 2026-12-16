@@ -139,8 +139,15 @@ impl TranscriptionManager {
     /// dictation started right after sees no model and loads it again, and
     /// its load is queued behind this unload, so the unload can never affect
     /// it. Only the helper's end is left to wait for.
-    fn begin_unload(&self) -> recognition::LettingGo {
-        let unloading = self.let_go();
+    pub(super) fn begin_unload(&self) -> recognition::LettingGo {
+        let unloading = self.unload_dictation_model();
+        self.unload_beside();
+        unloading
+    }
+
+    /// The models beside the dictation's: the language identifier's and
+    /// the preview's, whose helpers end before this returns.
+    pub(super) fn unload_beside(&self) {
         if let Some(identifier) = &self.host.language {
             identifier.unload();
         }
@@ -150,6 +157,12 @@ impl TranscriptionManager {
         if let Some(preview) = &self.host.preview {
             preview.unload();
         }
+    }
+
+    /// The state changes of the dictation's model's unload, done at once;
+    /// only its helper's end is left to wait for.
+    pub(super) fn unload_dictation_model(&self) -> recognition::LettingGo {
+        let unloading = self.let_go();
         {
             let mut current_model = self.current_model_id.lock().unwrap();
             *current_model = None;
@@ -317,6 +330,10 @@ impl TranscriptionManager {
     /// loaded model is replaced by it (see [`needs_model_load`]).
     pub fn initiate_model_load(&self, model: &str, raise_notice: bool) -> bool {
         let mut is_loading = self.is_loading.lock().unwrap();
+        // DanyWhere: the start of a use (a dictation's, a file job's) counts
+        // as use, under the lock the idle watcher decides under
+        // (`unload_if_idle`): an unloading only decided is called off.
+        self.touch_activity();
         if *is_loading {
             return false;
         }

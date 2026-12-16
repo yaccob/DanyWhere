@@ -563,6 +563,33 @@ pub fn free_disk_bytes(path: &Path) -> Option<u64> {
     }
 }
 
+/// Says how to tell whether a recording runs (`recording`): one that will
+/// need the local model ([`recording_needs`]) keeps it loaded
+/// (`server/idle.rs`). Nothing where no local model runs.
+pub fn count_recordings(recording: impl Fn() -> bool + Send + Sync + 'static) {
+    if let Some(server) = SERVER.get() {
+        server.count_recordings(recording);
+    }
+}
+
+/// Says whether the recording that begins now will need the local model
+/// (`needs`), as its warm-up decided (`model_warmup::start_through`).
+pub fn recording_needs(needs: bool) {
+    if let Some(server) = SERVER.get() {
+        server.recording_needs(needs);
+    }
+}
+
+/// A request to `provider` that runs from now until the value is dropped:
+/// for the local model a use, which no idle time ends (`server/idle.rs`);
+/// `None` for any other provider.
+pub fn request_runs(provider: &PostProcessProvider) -> Option<server::RequestRuns> {
+    (provider.id == PROVIDER_ID)
+        .then(|| SERVER.get())
+        .flatten()
+        .map(server::LocalServer::request_runs)
+}
+
 /// Stops the server when DanyWhere quits.
 pub fn shutdown() {
     if let Some(server) = SERVER.get() {
