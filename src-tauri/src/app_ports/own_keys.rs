@@ -135,7 +135,7 @@ fn tell_not_sent(app: &AppHandle) {
     }
 }
 
-fn recording(app: &AppHandle) -> bool {
+pub(crate) fn recording(app: &AppHandle) -> bool {
     app.try_state::<Arc<AudioRecordingManager>>()
         .is_some_and(|recorder| recorder.is_recording())
 }
