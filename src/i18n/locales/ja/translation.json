@@ -1332,6 +1332,7 @@
           },
           "goesTo": {
             "provider": "ディクテーションは後処理のために {{recipient}} に送られます。",
+            "providerWithCountry": "ディクテーションは後処理のために {{name}}（{{country}}）に送られます。",
             "withCountry": "{{name}}（{{country}}）",
             "passesOn": "{{provider}} はそれを他のプロバイダーに渡します。",
             "byRegion": "{{provider}} がどこで処理するかはリージョンによって異なります。",

@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Dine dikteringer sendes til {{recipient}} til efterbehandling.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Dine dikteringer sendes til {{name}}, {{country}}, til efterbehandling.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} sender dem videre til andre udbydere.",
             "byRegion": "Hvor {{provider}} behandler dem, afhænger af regionen.",
             "ownAddress": "Dine dikteringer sendes til serveren på {{host}} til efterbehandling.",

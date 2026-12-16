@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए {{recipient}} को जाते हैं।",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए {{name}} ({{country}}) को जाते हैं।",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} इन्हें दूसरे प्रदाताओं को आगे भेजता है।",
             "byRegion": "{{provider}} इन्हें कहाँ प्रोसेस करता है, यह क्षेत्र पर निर्भर है।",
             "ownAddress": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए {{host}} सर्वर को जाते हैं।",

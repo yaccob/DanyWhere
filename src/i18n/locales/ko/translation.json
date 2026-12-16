@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "받아쓰기는 후처리를 위해 {{recipient}}(으)로 전송됩니다.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "받아쓰기는 후처리를 위해 {{name}}({{country}})(으)로 전송됩니다.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}}은(는) 이를 다른 제공업체로 전달합니다.",
             "byRegion": "{{provider}}이(가) 어디에서 처리하는지는 리전에 따라 다릅니다.",
             "ownAddress": "받아쓰기는 후처리를 위해 {{host}} 서버로 전송됩니다.",

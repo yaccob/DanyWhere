@@ -381,9 +381,9 @@ pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecip
 /// How the line names `recipient`.
 fn line_name(recipient: &Recipient) -> LineRecipient {
     match recipient {
-        Recipient::Provider { name, .. } | Recipient::Server { name } => LineRecipient::Named {
-            name: name.clone(),
-        },
+        Recipient::Provider { name, .. } | Recipient::Server { name } => {
+            LineRecipient::Named { name: name.clone() }
+        }
         Recipient::OwnAddress { host } => LineRecipient::Named { name: host.clone() },
         Recipient::DanywhereService { .. } => LineRecipient::DanywhereService,
     }

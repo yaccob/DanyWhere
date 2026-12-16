@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "تُرسل إملاءاتك إلى {{recipient}} للمعالجة اللاحقة.",
-            "withCountry": "{{name}}، {{country}}",
+            "providerWithCountry": "تُرسل إملاءاتك إلى {{name}}، {{country}}، للمعالجة اللاحقة.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "يمرّرها {{provider}} إلى مزوّدين آخرين.",
             "byRegion": "يعتمد مكان معالجة {{provider}} لها على المنطقة.",
             "ownAddress": "تُرسل إملاءاتك إلى الخادم على {{host}} للمعالجة اللاحقة.",

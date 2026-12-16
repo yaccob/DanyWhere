@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Dikte Anda dikirim ke {{recipient}} untuk pascapemrosesan.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Dikte Anda dikirim ke {{name}}, {{country}}, untuk pascapemrosesan.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} meneruskannya ke penyedia lain.",
             "byRegion": "Tempat {{provider}} memprosesnya bergantung pada wilayahnya.",
             "ownAddress": "Dikte Anda dikirim ke server di {{host}} untuk pascapemrosesan.",

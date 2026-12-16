@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Els teus dictats van a {{recipient}} per al postprocessament.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Els teus dictats van a {{name}}, {{country}}, per al postprocessament.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} els passa a altres proveïdors.",
             "byRegion": "On els processa {{provider}} depèn de la seva regió.",
             "ownAddress": "Els teus dictats van al servidor {{host}} per al postprocessament.",

@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Twoje dyktanda trafiają do: {{recipient}} w celu przetworzenia końcowego.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Twoje dyktanda trafiają do: {{name}}, {{country}}, w celu przetworzenia końcowego.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} przekazuje je innym dostawcom.",
             "byRegion": "Gdzie {{provider}} je przetwarza, zależy od regionu.",
             "ownAddress": "Twoje dyktanda trafiają do serwera {{host}} w celu przetworzenia końcowego.",

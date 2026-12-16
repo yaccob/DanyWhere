@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "你的聽寫會傳送到 {{recipient}} 進行後處理。",
-            "withCountry": "{{name}}，{{country}}",
+            "providerWithCountry": "你的聽寫會傳送到 {{name}}（{{country}}）進行後處理。",
+            "withCountry": "{{name}}（{{country}}）",
             "passesOn": "{{provider}} 會將其轉交給其他供應商。",
             "byRegion": "{{provider}} 在何處處理取決於其區域。",
             "ownAddress": "你的聽寫會傳送到 {{host}} 的伺服器進行後處理。",

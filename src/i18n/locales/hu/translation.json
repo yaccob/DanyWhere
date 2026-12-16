@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "A diktálásaid utófeldolgozásra ide kerülnek: {{recipient}}.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "A diktálásaid utófeldolgozásra ide kerülnek: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "A(z) {{provider}} továbbadja őket más szolgáltatóknak.",
             "byRegion": "Az, hogy a(z) {{provider}} hol dolgozza fel őket, a régiótól függ.",
             "ownAddress": "A diktálásaid utófeldolgozásra a(z) {{host}} szerverre kerülnek.",

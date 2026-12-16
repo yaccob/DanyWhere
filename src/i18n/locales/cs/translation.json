@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Vaše diktáty jdou k následnému zpracování k: {{recipient}}.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Vaše diktáty jdou k následnému zpracování k: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} je předává dalším poskytovatelům.",
             "byRegion": "Kde je {{provider}} zpracovává, závisí na regionu.",
             "ownAddress": "Vaše diktáty jdou k následnému zpracování na server {{host}}.",

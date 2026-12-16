@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Vos dictées sont envoyées à {{recipient}} pour le post-traitement.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Vos dictées sont envoyées à {{name}}, {{country}}, pour le post-traitement.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} les transmet à d'autres fournisseurs.",
             "byRegion": "L'endroit où {{provider}} les traite dépend de sa région.",
             "ownAddress": "Vos dictées sont envoyées au serveur {{host}} pour le post-traitement.",

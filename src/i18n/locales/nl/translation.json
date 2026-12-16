@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Je dictaten gaan voor nabewerking naar {{recipient}}.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Je dictaten gaan voor nabewerking naar {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} geeft ze door aan andere aanbieders.",
             "byRegion": "Waar {{provider}} ze verwerkt, hangt af van de regio.",
             "ownAddress": "Je dictaten gaan voor nabewerking naar de server op {{host}}.",

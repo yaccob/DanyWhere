@@ -26,24 +26,24 @@
 mod place_line;
 
 use crate::app_surface::SurfaceExt;
-use place_line::place_label;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
-use danywhere_core::words_go::LineRecipient;
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::settings;
 use danywhere_core::tray_i18n::get_tray_translations;
+use danywhere_core::words_go::LineRecipient;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
+use place_line::place_label;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -1192,8 +1192,8 @@ pub fn copy_last_transcript(app: &AppHandle) {
 mod tests {
     use super::{
         active_language_label, get_icon_path, icon_path_for, language_menu, last_transcript_text,
-        load_tray_icon, profile_menu, word_list_menu, AppTheme, MenuInputs,
-        ProfileMenu, TrayDesired, WordListMenu,
+        load_tray_icon, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu,
+        TrayDesired, WordListMenu,
     };
     use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::context_keys::tray::{tray_count, TrayCount};

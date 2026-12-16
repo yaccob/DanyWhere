@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Dina dikteringar skickas till {{recipient}} för efterbearbetning.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Dina dikteringar skickas till {{name}}, {{country}}, för efterbearbetning.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} skickar dem vidare till andra leverantörer.",
             "byRegion": "Var {{provider}} bearbetar dem beror på regionen.",
             "ownAddress": "Dina dikteringar skickas till servern på {{host}} för efterbearbetning.",

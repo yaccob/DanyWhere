@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Các bản đọc chính tả của bạn được gửi tới {{recipient}} để hậu xử lý.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Các bản đọc chính tả của bạn được gửi tới {{name}}, {{country}}, để hậu xử lý.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} chuyển tiếp chúng tới các nhà cung cấp khác.",
             "byRegion": "Nơi {{provider}} xử lý chúng tùy thuộc vào khu vực.",
             "ownAddress": "Các bản đọc chính tả của bạn được gửi tới máy chủ {{host}} để hậu xử lý.",

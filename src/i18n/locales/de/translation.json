@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Deine Diktate gehen zum Nachbearbeiten an {{recipient}}.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Deine Diktate gehen zum Nachbearbeiten an {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} gibt sie an andere Anbieter weiter.",
             "byRegion": "Wo {{provider}} sie verarbeitet, hängt von der Region ab.",
             "ownAddress": "Deine Diktate gehen zum Nachbearbeiten an den Server unter {{host}}.",

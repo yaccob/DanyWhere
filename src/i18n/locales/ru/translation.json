@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Ваши диктовки отправляются в {{recipient}} для постобработки.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Ваши диктовки отправляются в {{name}}, {{country}}, для постобработки.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} передаёт их другим провайдерам.",
             "byRegion": "Где {{provider}} их обрабатывает, зависит от региона.",
             "ownAddress": "Ваши диктовки отправляются на сервер {{host}} для постобработки.",

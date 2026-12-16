@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Vaši nareki gredo v naknadno obdelavo k: {{recipient}}.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Vaši nareki gredo v naknadno obdelavo k: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} jih posreduje drugim ponudnikom.",
             "byRegion": "Kje jih {{provider}} obdeluje, je odvisno od regije.",
             "ownAddress": "Vaši nareki gredo v naknadno obdelavo na strežnik {{host}}.",

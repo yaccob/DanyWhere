@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Your dictations go to {{recipient}} for post-processing.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Your dictations go to {{name}}, {{country}}, for post-processing.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} passes them on to other providers.",
             "byRegion": "Where {{provider}} processes them depends on its region.",
             "ownAddress": "Your dictations go to the server at {{host}} for post-processing.",

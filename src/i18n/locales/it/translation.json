@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Le tue dettature vanno a {{recipient}} per la post-elaborazione.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Le tue dettature vanno a {{name}}, {{country}}, per la post-elaborazione.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} le inoltra ad altri fornitori.",
             "byRegion": "Dove {{provider}} le elabora dipende dalla sua regione.",
             "ownAddress": "Le tue dettature vanno al server {{host}} per la post-elaborazione.",

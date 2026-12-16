@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Dikteleriniz son işleme için şuraya gider: {{recipient}}.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Dikteleriniz son işleme için şuraya gider: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} bunları başka sağlayıcılara iletir.",
             "byRegion": "{{provider}} bunları nerede işlediği bölgeye bağlıdır.",
             "ownAddress": "Dikteleriniz son işleme için {{host}} sunucusuna gider.",

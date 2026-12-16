@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "Диктовките ви отиват към {{recipient}} за последваща обработка.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "Диктовките ви отиват към {{name}}, {{country}}, за последваща обработка.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} ги препраща към други доставчици.",
             "byRegion": "Къде {{provider}} ги обработва, зависи от региона.",
             "ownAddress": "Диктовките ви отиват към сървъра на {{host}} за последваща обработка.",

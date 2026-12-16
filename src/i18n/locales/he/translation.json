@@ -1332,7 +1332,8 @@
           },
           "goesTo": {
             "provider": "ההכתבות שלך נשלחות אל {{recipient}} לעיבוד המשך.",
-            "withCountry": "{{name}}, {{country}}",
+            "providerWithCountry": "ההכתבות שלך נשלחות אל {{name}}, {{country}}, לעיבוד המשך.",
+            "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} מעביר אותן לספקים אחרים.",
             "byRegion": "המקום שבו {{provider}} מעבד אותן תלוי באזור.",
             "ownAddress": "ההכתבות שלך נשלחות לשרת בכתובת {{host}} לעיבוד המשך.",

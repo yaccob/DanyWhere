@@ -16,7 +16,11 @@ use danywhere_core::words_go::LineRecipient;
 /// click on it opens the page Server, where the reason and the settings
 /// are. It says "local" only where nothing goes out: with text that goes
 /// out, the speech is "here" and the text goes to whom it goes to.
-pub(super) fn place_label(locale: &str, place: &DictationPlace, text_to: &[LineRecipient]) -> String {
+pub(super) fn place_label(
+    locale: &str,
+    place: &DictationPlace,
+    text_to: &[LineRecipient],
+) -> String {
     if text_to.is_empty() {
         return place_only(locale, place);
     }
