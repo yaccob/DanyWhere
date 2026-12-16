@@ -162,3 +162,46 @@ fn a_table_made_before_its_ids_and_places_gets_them_and_keeps_its_rows() {
     history.record_entry_text_pieces(id, &pieces()).unwrap();
     assert_eq!(history.entry_text_pieces(id).unwrap(), pieces());
 }
+
+#[test]
+fn a_page_of_entries_and_one_entry_show_each_part_with_where_it_came_from() {
+    use danywhere_core::history_entry::EntryPart;
+    let dir = tempfile::tempdir().unwrap();
+    let history = open_history(dir.path());
+    let id = saved(&history, "handy-1797000040.opus");
+    let other = saved(&history, "handy-1797000050.opus");
+    history.record_entry_text_pieces(id, &pieces()).unwrap();
+    let expected = vec![
+        EntryPart {
+            spoken: false,
+            app: Some("Mail \"Posteingang\"".to_string()),
+            text: "Liebe Frau Berger,\r\n  danke für Ihre Mail.".to_string(),
+        },
+        EntryPart {
+            spoken: true,
+            app: None,
+            text: "und zwei Sätze dazu".to_string(),
+        },
+        EntryPart {
+            spoken: false,
+            app: None,
+            text: "Grüße aus Łódź 🌊".to_string(),
+        },
+    ];
+    let page = danywhere_core::runtime::block_on(history.get_history_entries(None, Some(10)))
+        .expect("a page");
+    let parts_of = |wanted: i64| {
+        page.entries
+            .iter()
+            .find(|entry| entry.id == wanted)
+            .expect("on the page")
+            .text_parts
+            .clone()
+    };
+    assert_eq!(parts_of(id), expected);
+    assert!(parts_of(other).is_empty());
+    let one = danywhere_core::runtime::block_on(history.get_entry_by_id(id))
+        .expect("read")
+        .expect("the entry");
+    assert_eq!(one.text_parts, expected);
+}

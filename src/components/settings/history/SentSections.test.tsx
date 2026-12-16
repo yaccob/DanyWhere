@@ -578,3 +578,83 @@ describe("a request of the fixed form", () => {
     expect(blocks()).toEqual([FORM_SYSTEM, FORM_USER]);
   });
 });
+
+// ---- a text in parts (`llm_request.rs`: what was spoken and each text piece) -------
+
+const SAID_FIRST = "frau burger hat mir gerade geschrieben";
+const PASSAGE = 'Können wir das Treffen auf "Donnerstag" verschieben?';
+const SAID_LAST = "bei mir geht das";
+const THREE_PARTS = [
+  `<part number="1" kind="spoken">\n${SAID_FIRST}\n</part>`,
+  `<part number="2" kind="selected" from="Mail &amp; Kalender">\n${PASSAGE}\n</part>`,
+  `<part number="3" kind="spoken">\n${SAID_LAST}\n</part>`,
+].join("\n");
+const partsStep: Partial<VersionStep> = {
+  ...formStep,
+  request: {
+    ...FORM_REQUEST,
+    user: section("text", "text", TEXT_RULE, THREE_PARTS, TEXT_END),
+  },
+};
+
+/** The parts' labels under the section `text`, in their order. */
+const partLabels = () =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>("section ol > li > span"),
+  ).map((label) => visibleText(label).trim());
+
+describe("a text in parts", () => {
+  test("shows each part by itself, with where it came from", async () => {
+    await shownWith(partsStep);
+    expect(partLabels()).toEqual([
+      "Part 1 · Spoken",
+      "Part 2 · Selected in Mail & Kalender",
+      "Part 3 · Spoken",
+    ]);
+    expect(blocks()).toEqual([
+      FIRST_PROMPT,
+      SECOND_PROMPT,
+      FORM_TERMS,
+      SAID_FIRST,
+      PASSAGE,
+      SAID_LAST,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a selected part without its application says so", async () => {
+    await shownWith({
+      ...formStep,
+      request: {
+        ...FORM_REQUEST,
+        user: section(
+          "text",
+          "text",
+          TEXT_RULE,
+          `<part number="1" kind="selected">\n${PASSAGE}\n</part>`,
+          TEXT_END,
+        ),
+      },
+    });
+    expect(partLabels()).toEqual(["Part 1 · Selected"]);
+  });
+
+  test("one spoken part shows as it did", async () => {
+    await shownWith(formStep);
+    expect(partLabels()).toEqual([]);
+    expect(blocks()).toContain(FORM_PART);
+  });
+
+  test("in the user's language", async () => {
+    await switchTestLanguage("de");
+    line(entryWith(partsStep));
+    await press(
+      screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),
+    );
+    expect(partLabels()).toEqual([
+      "Teil 1 · Gesprochen",
+      "Teil 2 · Markiert in Mail & Kalender",
+      "Teil 3 · Gesprochen",
+    ]);
+  });
+});

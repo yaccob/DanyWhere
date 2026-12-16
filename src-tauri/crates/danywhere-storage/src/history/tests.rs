@@ -571,6 +571,7 @@ fn transcribing_again_as_dictated_keeps_how_it_was_dictated() {
 
 fn entry_made_by(model: Option<&str>) -> HistoryEntry {
     HistoryEntry {
+        text_parts: Vec::new(),
         id: 0,
         file_name: "handy-7.opus".to_string(),
         timestamp: 7,

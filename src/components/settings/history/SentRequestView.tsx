@@ -23,6 +23,7 @@ import {
   formSections,
   knownTermsCount,
   requestSections,
+  textParts,
   withoutGap,
   type FormSection,
   type RequestSection,
@@ -107,6 +108,44 @@ const FORM_NAMES: Record<string, string> = {
   context: "pieces",
 };
 
+/** Where a part of the text came from, in the user's language. */
+export const partOrigin = (
+  t: (key: string, options?: Record<string, unknown>) => string,
+  spoken: boolean,
+  app: string | null,
+): string =>
+  spoken
+    ? t("settings.history.textParts.spoken")
+    : app === null || app.trim() === ""
+      ? t("settings.history.textParts.selected")
+      : t("settings.history.textParts.selectedIn", { app });
+
+/** The data of a section as it went out; the section `text` in parts, each
+ * by itself with where it came from, where it holds a selected one or
+ * more than one (one spoken part shows as it went). */
+const SectionData: React.FC<{ section: FormSection }> = ({ section }) => {
+  const { t } = useTranslation();
+  const parts = section.name === "text" ? textParts(section.data) : null;
+  const inParts =
+    parts !== null && (parts.length > 1 || parts.some((part) => !part.spoken));
+  if (parts === null || !inParts) return <Block text={section.data} />;
+  return (
+    <ol className="flex flex-col gap-1">
+      {parts.map((part) => (
+        <li key={part.number} className="flex flex-col gap-0.5">
+          <span className="text-ink-3">
+            {t("settings.history.textParts.part", {
+              number: part.number,
+              origin: partOrigin(t, part.spoken, part.from),
+            })}
+          </span>
+          <Block text={part.text} />
+        </li>
+      ))}
+    </ol>
+  );
+};
+
 /** One section of a request of the fixed form: its name and what it holds,
  * its data open below, and its rule (with its reminder) behind a fold. */
 const FormSectionRow: React.FC<{
@@ -127,7 +166,7 @@ const FormSectionRow: React.FC<{
         <span className="font-medium text-ink-2">{name}</span>
         <span className="ms-1.5">{detail}</span>
       </div>
-      <Block text={section.data} />
+      <SectionData section={section} />
       <button
         type="button"
         onClick={() => setRuleOpen(!ruleOpen)}

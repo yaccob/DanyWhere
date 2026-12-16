@@ -509,6 +509,7 @@ impl HistoryManager {
             .flat_map(|version| version.steps.iter())
             .any(|step| step.server.is_some());
         Ok(HistoryEntry {
+            text_parts: Vec::new(),
             id: row.get("id")?,
             file_name: row.get("file_name")?,
             timestamp: row.get("timestamp")?,
@@ -657,6 +658,7 @@ impl HistoryManager {
             danywhere_core::history_versions::mark_spoken_instruction(&mut versions);
         }
         let inserted = self.insert_entry(HistoryEntry {
+            text_parts: Vec::new(),
             id: 0,
             file_name,
             timestamp,
@@ -711,6 +713,7 @@ impl HistoryManager {
     pub fn save_file_entry(&self, file_name: String, source_name: String) -> Result<HistoryEntry> {
         let timestamp = Utc::now().timestamp();
         let entry = self.insert_entry(HistoryEntry {
+            text_parts: Vec::new(),
             id: 0,
             file_name,
             timestamp,
@@ -1137,6 +1140,9 @@ impl HistoryManager {
             entries.pop();
         }
 
+        // DanyWhere: each with the parts of its text, where it had text
+        // pieces.
+        crate::text_piece_history::show_text_parts(&conn, &mut entries);
         Ok(PaginatedHistory { entries, has_more })
     }
 
@@ -1232,7 +1238,11 @@ impl HistoryManager {
              WHERE id = ?1"
         ))?;
 
-        let entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+        let mut entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+        // DanyWhere: with the parts of its text, where it had text pieces.
+        if let Some(entry) = entry.as_mut() {
+            crate::text_piece_history::show_text_parts(&conn, std::slice::from_mut(entry));
+        }
 
         Ok(entry)
     }

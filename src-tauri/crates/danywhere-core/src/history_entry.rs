@@ -83,6 +83,25 @@ pub struct HistoryEntry {
     /// whose stack never changed, whose steps still say it.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub recording_servers: Vec<crate::sent_recording::RecordingServer>,
+    /// DanyWhere: the parts its dictation's text was made of, where it had
+    /// text pieces: what was spoken and each piece, in the dictation's
+    /// order, each with where it came from (`EntryTextPieces::shown_parts`).
+    /// Empty without text pieces. History's database keeps the pieces;
+    /// reading a page of entries fills this.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub text_parts: Vec<EntryPart>,
+}
+
+/// DanyWhere: a part of an entry's text as History shows it: what was
+/// spoken, or a text piece with the application it came from.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct EntryPart {
+    /// It was spoken; else a text piece.
+    pub spoken: bool,
+    /// The application a text piece came from, where that is known.
+    pub app: Option<String>,
+    /// Its text, as it went in.
+    pub text: String,
 }
 
 /// A selection as History keeps it with its entry, when it went along.
@@ -226,6 +245,27 @@ impl EntryTextPieces {
             return Vec::new();
         }
         crate::context_collection::dictation_parts(&self.collected(), &self.spoken(spoken))
+    }
+
+    /// The parts of the entry's text with `spoken` as what was spoken, as
+    /// History shows them ([`HistoryEntry::text_parts`]); none without
+    /// pieces.
+    pub fn shown_parts(&self, spoken: &str) -> Vec<EntryPart> {
+        self.parts_with(spoken)
+            .into_iter()
+            .map(|part| match part.kind {
+                crate::context_collection::PartKind::Spoken => EntryPart {
+                    spoken: true,
+                    app: None,
+                    text: part.text,
+                },
+                crate::context_collection::PartKind::Piece { app } => EntryPart {
+                    spoken: false,
+                    app,
+                    text: part.text,
+                },
+            })
+            .collect()
     }
 
     /// `spoken` as the one spoken part, begun when the recording began.

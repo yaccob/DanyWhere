@@ -413,3 +413,50 @@ export const withoutGap = (part: string): string =>
 /** The characters of a part as shown, over all its pieces. */
 export const characters = (parts: readonly string[]): number =>
   parts.reduce((sum, part) => sum + [...withoutGap(part)].length, 0);
+
+/** A part of the section `text` of a request of the fixed form: what was
+ * spoken, or a text the speaker selected, with the application it came
+ * from where the request names it. */
+export interface TextPart {
+  number: number;
+  spoken: boolean;
+  from: string | null;
+  text: string;
+}
+
+const PART =
+  /<part number="(\d+)" kind="(spoken|selected)"(?: from="([^"]*)")?>\n([\s\S]*?)\n<\/part>/gu;
+
+/** An attribute's value as `llm_request.rs` (`attribute`) wrote it, back
+ * as the name it was. */
+const unescaped = (value: string): string =>
+  value
+    .split("&quot;")
+    .join('"')
+    .split("&lt;")
+    .join("<")
+    .split("&gt;")
+    .join(">")
+    .split("&amp;")
+    .join("&");
+
+/** The parts of the data of a section `text`, in their order; null where
+ * the data isn't parts, one after the other with nothing else between
+ * them. A part's text can't hold a tag of the form (`clean` in
+ * `llm_request.rs`), so a part ends at the first `</part>`. */
+export const textParts = (data: string): TextPart[] | null => {
+  const parts: TextPart[] = [];
+  let at = 0;
+  for (const match of data.matchAll(PART)) {
+    const gap = data.slice(at, match.index);
+    if (gap !== (parts.length === 0 ? "" : "\n")) return null;
+    parts.push({
+      number: Number(match[1]),
+      spoken: match[2] === "spoken",
+      from: match[3] === undefined ? null : unescaped(match[3]),
+      text: match[4],
+    });
+    at = match.index + match[0].length;
+  }
+  return parts.length > 0 && at === data.length ? parts : null;
+};
