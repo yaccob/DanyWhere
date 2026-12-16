@@ -1763,6 +1763,8 @@ fn run_effect(
             runner.discard(&binding_id);
             runner.phase(RecordingPhase::Cancelled);
             runner.recording_cancelled();
+            // Only a hold shortcut alone released too soon is discarded.
+            runner.held_too_short(&binding_id);
         }
         Effect::BeginInstruction {
             binding_id,

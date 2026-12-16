@@ -73,8 +73,10 @@ pub const FN_NOT_REPORTED: &str = "fn-not-reported";
 /// on Windows, the keyboard's own firmware handles Fn and no program hears
 /// it, so a combination with it never fires there.
 pub fn fn_not_reported(combination: &str, platform: KeyPlatform) -> bool {
-    let _ = (combination, platform);
-    false
+    platform == KeyPlatform::Windows
+        && combination
+            .parse::<Hotkey>()
+            .is_ok_and(|hotkey| hotkey.modifiers.contains(Modifiers::FN))
 }
 
 /// How the start or hold shortcut registered as `binding_id`
@@ -92,6 +94,9 @@ pub fn key_registration(
     let is_hold = crate::start_keys::hold_id_of(binding_id).is_some();
     if !is_start && !is_hold {
         return KeyRegistration::Plain;
+    }
+    if implementation != KeyboardImplementation::None && fn_not_reported(combination, platform) {
+        return KeyRegistration::FnNotReported;
     }
     let guarded = has_typing_guard(combination);
     match implementation {

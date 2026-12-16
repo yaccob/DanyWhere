@@ -60,8 +60,11 @@ impl KeyHint {
 /// A hold shortcut alone was released too soon: whether the overlay, which
 /// `overlay_shows` or not, says so now. Counts it in `settings` when it does.
 pub fn tell_too_short(settings: &mut AppSettings, overlay_shows: bool) -> bool {
-    let _ = (settings, overlay_shows);
-    false
+    if !overlay_shows || settings.too_short_hold_told >= TOO_SHORT_TOLD_TIMES {
+        return false;
+    }
+    settings.too_short_hold_told += 1;
+    true
 }
 
 /// What the platform answers about the window in front.
@@ -101,8 +104,24 @@ impl ElevatedFront {
         told: &[String],
         moment: Moment,
     ) -> Option<String> {
-        let _ = (front, told, moment);
-        None
+        if !moment.overlay_shows || moment.overlay_busy || !front.takes_keys() {
+            return None;
+        }
+        if front.danywhere_elevated() {
+            return None;
+        }
+        let program = program_key(&front.program()?);
+        if told.iter().any(|known| program_key(known) == program) {
+            return None;
+        }
+        if self
+            .last_told
+            .is_some_and(|last| moment.now.saturating_duration_since(last) < ELEVATED_AT_MOST_EVERY)
+        {
+            return None;
+        }
+        self.last_told = Some(moment.now);
+        Some(program)
     }
 }
 
@@ -114,8 +133,15 @@ pub fn program_key(program: &str) -> String {
 
 /// Notes `program` in `settings` as told; whether it wasn't yet.
 pub fn note_told(settings: &mut AppSettings, program: &str) -> bool {
-    let _ = (settings, program);
-    false
+    let program = program_key(program);
+    let told = &mut settings.elevated_programs_told;
+    if told.iter().any(|known| program_key(known) == program) {
+        return false;
+    }
+    told.push(program);
+    let over = told.len().saturating_sub(ELEVATED_PROGRAMS_KEPT);
+    told.drain(..over);
+    true
 }
 
 #[cfg(test)]

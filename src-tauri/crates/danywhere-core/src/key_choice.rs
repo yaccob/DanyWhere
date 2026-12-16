@@ -48,6 +48,19 @@ pub trait KeysTaken {
     fn taken_elsewhere(&self, combination: &str) -> bool;
 }
 
+/// The code a change refuses `problem` with (`key-choice:fn_not_reported`),
+/// which the window says in its words (`src/lib/shortcutRefusal.ts`).
+pub fn refusal(problem: KeyChoiceProblem) -> String {
+    let name = serde_json::to_value(problem)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    format!("{REFUSAL_PREFIX}{name}")
+}
+
+/// The start of every code of [`refusal`].
+pub const REFUSAL_PREFIX: &str = "key-choice:";
+
 /// What can't work about `combination` chosen for `binding_id` on
 /// `platform` with `implementation`; `None` when it can.
 pub fn problem(
@@ -57,8 +70,24 @@ pub fn problem(
     implementation: KeyboardImplementation,
     system: &dyn KeysTaken,
 ) -> Option<KeyChoiceProblem> {
-    let _ = (binding_id, combination, platform, implementation, system);
-    None
+    if implementation == KeyboardImplementation::None {
+        return None;
+    }
+    if fn_not_reported(combination, platform) {
+        return Some(KeyChoiceProblem::FnNotReported);
+    }
+    match key_registration(binding_id, combination, platform, implementation) {
+        KeyRegistration::NeedsModifierOnSystemShortcuts => {
+            return Some(KeyChoiceProblem::NeedsModifierOnSystemShortcuts)
+        }
+        KeyRegistration::NeedsModifierHere => return Some(KeyChoiceProblem::NeedsModifierHere),
+        KeyRegistration::FnNotReported => return Some(KeyChoiceProblem::FnNotReported),
+        KeyRegistration::Plain | KeyRegistration::TapThrough => {}
+    }
+    let asks_the_system =
+        implementation == KeyboardImplementation::Tauri && platform != KeyPlatform::Windows;
+    (asks_the_system && system.taken_elsewhere(combination))
+        .then_some(KeyChoiceProblem::TakenElsewhere)
 }
 
 #[cfg(test)]
@@ -205,6 +234,12 @@ mod tests {
             Some(NeedsModifierOnSystemShortcuts)
         );
         assert!(system.asked.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_refusal_names_its_problem() {
+        assert_eq!(refusal(FnNotReported), "key-choice:fn_not_reported");
+        assert_eq!(refusal(TakenElsewhere), "key-choice:taken_elsewhere");
     }
 
     #[test]
