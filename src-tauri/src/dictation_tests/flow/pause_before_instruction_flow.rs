@@ -11,14 +11,14 @@ use super::*;
 const FRAME: usize = 512;
 
 /// 1.3 s, the pause before his instruction's key.
-const PAUSE: usize = 20_800;
+pub(super) const PAUSE: usize = 20_800;
 
 /// What the fake model makes up from a pause.
-const INVENTED: &str = "hello";
+pub(super) const INVENTED: &str = "hello";
 
 /// A text section of `len` samples in which the detector heard a voice in
 /// `voiced` frames at its middle, and in none of the others.
-fn section_with_voice(len: usize, voiced: usize) -> Recording {
+pub(super) fn section_with_voice(len: usize, voiced: usize) -> Recording {
     let mut timeline = danywhere_core::piece_cuts::Timeline::default();
     let voice_from = len / 2;
     let mut at = 0;

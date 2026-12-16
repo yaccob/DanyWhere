@@ -47,6 +47,7 @@
     "collectedContextEmpty": "Bağlam: parça yok",
     "removeNewestPiece": "Son Parçayı Kaldır",
     "collectedTextTally": "Metin: {{pieces}} · {{chars}} karakter",
+    "collectedTextDisabledTally": "Metin, devre dışı: {{pieces}} · {{chars}} karakter",
     "collectedTextEmpty": "Metin: parça yok",
     "collectedTooltip": "Metin: {{text}} · Bağlam: {{context}}",
     "collectedMore": "{{count}} tane daha …",
@@ -59,6 +60,7 @@
     "clearText": "Metni Temizle",
     "clearContext": "Bağlamı Temizle",
     "pieceInText": "Metin: {{piece}}",
+    "pieceInTextDisabled": "Metin, devre dışı: {{piece}}",
     "pieceInContext": "Bağlam: {{piece}}"
   },
   "sidebar": {
@@ -2528,7 +2530,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır. Bir dikte onunla girdikten sonra devre dışı olarak kalır: yalnızca dikte olmadan söylenen bir talimat onunla yeniden çalışır; ta ki onu etkinleştirene, yeni metin ekleyene ya da kaldırana kadar.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
@@ -2562,7 +2564,11 @@
       "wholeText": "{{app}} metninin tamamı",
       "removeFailed": "Parçalar Kaldırılamadı",
       "textTitle": "Metin",
-      "textHint": "Bir kez, sonraki dikteyle eklenir ve sonra gider.",
+      "textHint": "Sonraki dikteyle eklenir, ardından devre dışı kalır: dikte olmadan söylenen bir talimat onunla çalışmaya devam eder, Etkinleştir onu yeniden sonraki dikteyle gönderir ve eklediğiniz sonraki metin onun yerini alır.",
+      "disabled": "Devre dışı",
+      "enable": "Etkinleştir",
+      "enablePiece": "{{app}} parçasını etkinleştir, {{time}}",
+      "enableFailed": "Parça etkinleştirilmedi",
       "contextTitle": "Bağlam",
       "contextHint": "Dil modeli onu siz kaldırana kadar diktelerinizin yanında okur.",
       "listEmpty": "Parça yok.",

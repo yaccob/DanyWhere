@@ -2156,6 +2156,18 @@ async removeCollectedPiece(id: string) : Promise<Result<CollectedContext, string
 }
 },
 /**
+ * Switches the disabled text piece with the id `id` on again, so the next
+ * dictation takes it, and returns the collection as it is now.
+ */
+async enableCollectedPiece(id: string) : Promise<Result<CollectedContext, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("enable_collected_piece", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Removes every piece, every file set aside and a file that couldn't be
  * opened, and returns the collection as it is now.
  */
@@ -4641,7 +4653,13 @@ chars: number;
 /**
  * Which collection it is in.
  */
-role: Role }
+role: Role; 
+/**
+ * A text piece a result already went in with, disabled: the next
+ * dictation doesn't take it, a spoken instruction alone works on it
+ * again, and the page can switch it on ([`super::disabled`]).
+ */
+disabled: boolean }
 /**
  * What the local model is doing.
  */

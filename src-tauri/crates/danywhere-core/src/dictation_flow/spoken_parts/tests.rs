@@ -150,6 +150,7 @@ fn pieces_at(times: &[i64]) -> TextPieces {
                 window_title: None,
                 taken_at_ms: *at,
                 role: Role::Text,
+                disabled: false,
                 other: Default::default(),
             })
             .collect(),

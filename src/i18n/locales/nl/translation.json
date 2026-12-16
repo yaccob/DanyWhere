@@ -47,6 +47,7 @@
     "collectedContextEmpty": "Context: geen stukjes",
     "removeNewestPiece": "Laatste stukje verwijderen",
     "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tekens",
+    "collectedTextDisabledTally": "Tekst, uitgeschakeld: {{pieces}} · {{chars}} tekens",
     "collectedTextEmpty": "Tekst: geen stukjes",
     "collectedTooltip": "Tekst: {{text}} · Context: {{context}}",
     "collectedMore": "Nog {{count}} …",
@@ -59,6 +60,7 @@
     "clearText": "Tekst leegmaken",
     "clearContext": "Context leegmaken",
     "pieceInText": "Tekst: {{piece}}",
+    "pieceInTextDisabled": "Tekst, uitgeschakeld: {{piece}}",
     "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
@@ -2528,7 +2530,7 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard. Is er een dictaat mee naar binnen gegaan, dan blijft het uitgeschakeld staan: alleen een gesproken instructie zonder dictaat werkt er dan nog eens mee, tot je het inschakelt, nieuwe tekst toevoegt of het verwijdert.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
@@ -2562,7 +2564,11 @@
       "wholeText": "De hele tekst uit {{app}}",
       "removeFailed": "Stukjes niet verwijderd",
       "textTitle": "Tekst",
-      "textHint": "Gaat één keer mee in het volgende dictaat en is dan weg.",
+      "textHint": "Gaat mee in het volgende dictaat en is daarna uitgeschakeld: een gesproken instructie zonder dictaat werkt er nog mee, Inschakelen laat het weer meegaan met het volgende dictaat, en de volgende tekst die je toevoegt vervangt het.",
+      "disabled": "Uitgeschakeld",
+      "enable": "Inschakelen",
+      "enablePiece": "Het stukje uit {{app}}, {{time}}, inschakelen",
+      "enableFailed": "Stukje niet ingeschakeld",
       "contextTitle": "Context",
       "contextHint": "Het taalmodel leest het naast je dicteringen, tot je het verwijdert.",
       "listEmpty": "Geen stukjes.",

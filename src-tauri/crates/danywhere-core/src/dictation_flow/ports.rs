@@ -403,7 +403,7 @@ pub trait Deliver {
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
     /// DanyWhere: tells the collection how a dictation that reserved the
     /// text pieces `taken` ended (`ContextCollection::dictation_over`):
-    /// used up, or given back; and the window and the menu bar of what
+    /// disabled, or given back; and the window and the menu bar of what
     /// changed.
     fn text_pieces_over(
         &self,

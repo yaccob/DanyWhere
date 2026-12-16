@@ -77,8 +77,8 @@ impl Drop for PiecesHeld {
 }
 
 /// DanyWhere: what becomes of the text pieces of a dictation whose text
-/// went `way`: in, on the clipboard or kept in History, they are used up;
-/// else they stay. A cancel that came while the text went in changes
+/// went `way`: in, on the clipboard or kept in History, they are disabled
+/// (`context_collection::disabled`); else they stay new. A cancel that came while the text went in changes
 /// nothing: `way` says where the text is. After a post-processing that
 /// failed they stay too, since only what was spoken went in
 /// (`pieces_kept`), and after "End Without Inserting" whose text went
@@ -103,6 +103,30 @@ pub(super) fn pieces_outcome(
         }
         DeliveryWay::Kept => Outcome::Kept,
         DeliveryWay::Blocked | DeliveryWay::Failed => Outcome::Failed,
+    }
+}
+
+/// DanyWhere: a spoken instruction alone, with nothing dictated and no new
+/// text piece, works on the disabled text, all of it in its order, as it
+/// did the last time, where the rule says so (`AFTER_USE`): the
+/// snapshot takes it as its text pieces. They stay as they are whatever
+/// becomes of the dictation: it reserved none of them. `spoken`: what was
+/// heard before the instruction's key; `instruction_heard`: whether one
+/// was heard after it.
+pub(super) fn with_disabled_for_instruction(
+    snapshot: &mut crate::dictation_snapshot::DictationSnapshot,
+    spoken: &str,
+    instruction_heard: bool,
+) {
+    let rule = crate::context_collection::AFTER_USE;
+    if rule.instruction_takes_disabled(instruction_heard, spoken, !snapshot.text_pieces.is_empty())
+        && !snapshot.disabled_text_pieces.is_empty()
+    {
+        log::info!(
+            "The spoken instruction alone works on the {} text pieces disabled",
+            snapshot.disabled_text_pieces.pieces().len()
+        );
+        snapshot.text_pieces = std::mem::take(&mut snapshot.disabled_text_pieces);
     }
 }
 

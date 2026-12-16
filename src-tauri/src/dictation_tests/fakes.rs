@@ -501,7 +501,7 @@ pub struct Fake {
     history: HistoryManager,
     _dir: tempfile::TempDir,
     /// DanyWhere: the collection a dictation's text pieces are given back
-    /// to or used up in ([`FakePorts::with_collection`]); none: they go
+    /// to or disabled in ([`FakePorts::with_collection`]); none: they go
     /// nowhere.
     collection: Mutex<Option<Arc<danywhere_core::context_collection::ContextCollection>>>,
     /// DanyWhere: how each dictation with text pieces ended for them.
@@ -559,7 +559,7 @@ pub struct FakePorts(Arc<Fake>);
 
 impl FakePorts {
     /// DanyWhere: these ports with `collection`, where a dictation's text
-    /// pieces are given back or used up.
+    /// pieces are given back or disabled.
     pub fn with_collection(
         self,
         collection: Arc<danywhere_core::context_collection::ContextCollection>,

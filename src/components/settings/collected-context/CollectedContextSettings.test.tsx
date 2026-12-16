@@ -54,13 +54,19 @@ const piece = (
   taken_at_ms: AT,
   chars: [...text].length,
   role: "context",
+  disabled: false,
   ...part,
 });
 
-const tallyOf = (pieces: ListedPiece[]) => ({
-  pieces: pieces.length,
-  chars: pieces.reduce((sum, p) => sum + p.chars, 0),
-});
+/** What goes along with the next dictation: disabled text doesn't
+ * (`context_collection::tallies_of`). */
+const tallyOf = (pieces: ListedPiece[]) => {
+  const going = pieces.filter((p) => !p.disabled);
+  return {
+    pieces: going.length,
+    chars: going.reduce((sum, p) => sum + p.chars, 0),
+  };
+};
 
 /** The collection with `pieces` in their order, each in its role's list. */
 const collection = (
@@ -109,6 +115,13 @@ const hold = (next: CollectedContext) => {
   mockCommand("removeCollectedPiece", async (id) => {
     const pieces = all(held).filter((p) => p.id !== id);
     held = collection(pieces, held.unreadable);
+    return ok(held);
+  });
+  mockCommand("enableCollectedPiece", async (id) => {
+    held = collection(
+      all(held).map((p) => (p.id === id ? { ...p, disabled: false } : p)),
+      held.unreadable,
+    );
     return ok(held);
   });
   mockCommand("removeAllCollectedContext", async () => {
@@ -343,6 +356,72 @@ describe("what the group shows", () => {
     await renderGroup(collection([MAIL], "blocked"));
     expect(visibleText(group())).toContain(BLOCKED);
     expect(rows()).toHaveLength(1);
+  });
+});
+
+describe("disabled text", () => {
+  const OFF = "Disabled";
+  const offMail = { ...MAIL, role: "text" as const, disabled: true };
+  const enablerOf = (id: string) =>
+    rowOf(id).querySelector("[data-enable]") as HTMLButtonElement | null;
+
+  test("stays in the list and says so in words, for a screen reader too", async () => {
+    await renderGroup(collection([offMail, CHAT]));
+    const row = rowOf(MAIL.id);
+    expect(visibleText(row)).toContain(OFF);
+    // The toggle's name, which a screen reader says, holds the word.
+    expect(opener(MAIL.id).textContent).toContain(OFF);
+    // A context piece and new text don't.
+    expect(visibleText(rowOf(CHAT.id))).not.toContain(OFF);
+    expectSame(enablerOf(CHAT.id), null);
+    // The text's tally counts only what goes along: nothing here.
+    const text = document.querySelector(
+      '[data-collection="text"]',
+    ) as HTMLElement;
+    expect(visibleText(text)).not.toMatch(/\d piece/);
+    expect(visibleText(text)).toContain("Clear Text");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("new text says nothing of it and has nothing to switch on", async () => {
+    await renderGroup(collection([{ ...MAIL, role: "text" }]));
+    expect(visibleText(rowOf(MAIL.id))).not.toContain(OFF);
+    expectSame(enablerOf(MAIL.id), null);
+  });
+
+  test("Enable switches it on: a button in the tab order, named for a screen reader", async () => {
+    await renderGroup(collection([offMail, CHAT]));
+    const enable = screen.getByRole("button", {
+      name: new RegExp(`^Enable the piece from Mail, `),
+    });
+    expect(enable === enablerOf(MAIL.id)).toBe(true);
+    expect(visibleText(enable)).toBe("Enable");
+    expect(enable.tabIndex).toBe(0);
+    await press(enable);
+    expect(callsOf("enableCollectedPiece")).toEqual([[MAIL.id]]);
+    expect(visibleText(rowOf(MAIL.id))).not.toContain(OFF);
+    expectSame(enablerOf(MAIL.id), null);
+    // The text's tally counts it again.
+    const text = document.querySelector(
+      '[data-collection="text"]',
+    ) as HTMLElement;
+    expect(visibleText(text)).toMatch(/1 piece/);
+  });
+
+  test("a switch on that fails keeps the row disabled and says so", async () => {
+    await renderGroup(collection([offMail]));
+    mockCommand("enableCollectedPiece", async () => err("disk full"));
+    await press(enablerOf(MAIL.id) as HTMLButtonElement);
+    expect(visibleText(rowOf(MAIL.id))).toContain(OFF);
+    expect(raisedNotices().length).toBe(1);
+  });
+
+  test("in German", async () => {
+    switchTestLanguage("de");
+    await renderGroup(collection([offMail]));
+    expect(visibleText(rowOf(MAIL.id))).toContain("Deaktiviert");
+    expect(visibleText(enablerOf(MAIL.id) as HTMLElement)).toBe("Aktivieren");
+    expect(rawTextIn()).toEqual([]);
   });
 });
 

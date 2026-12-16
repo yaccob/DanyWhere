@@ -925,6 +925,18 @@ fn a_file_of_today_on_the_disk_is_written_again_byte_for_byte_and_a_text_piece_c
         )
         .unwrap();
     drop(third);
+    // It stays, as disabled, also on the disk; cleared, the file is
+    // today's again.
+    let (fourth, _) = folder.open();
+    let kept: Vec<bool> = fourth
+        .pieces()
+        .iter()
+        .filter(|piece| piece.role == Role::Text)
+        .map(|piece| piece.disabled)
+        .collect();
+    assert_eq!(kept, [true]);
+    fourth.remove_role(Role::Text).unwrap();
+    drop(fourth);
     assert_eq!(std::fs::read(folder.file()).unwrap(), today);
     assert_eq!(
         folder.files_holding("capybaramarker"),

@@ -45,6 +45,8 @@ impl ContextCollection {
         let before = state.pieces.clone();
         let mut piece = state.pieces.remove(index);
         piece.role = role;
+        // In its other role it is new (`disabled`).
+        piece.disabled = false;
         state.pieces.push(piece);
         self.keep_or_undo(&mut state, before, id)
     }
@@ -60,6 +62,11 @@ impl ContextCollection {
         };
         let mut pieces = state.pieces.clone();
         let mut piece = pieces.remove(from);
+        // Into the other role it comes new (`disabled`); within its own it
+        // stays as it was.
+        if piece.role != role {
+            piece.disabled = false;
+        }
         piece.role = role;
         let of_role: Vec<usize> = pieces
             .iter()

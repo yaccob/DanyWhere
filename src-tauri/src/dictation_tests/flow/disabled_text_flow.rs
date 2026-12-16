@@ -1,0 +1,146 @@
+//! DanyWhere: his two tries of 2026-12-16 as one, and disabled text
+//! (`context_collection::disabled`). A mail added to the text, an instruction
+//! with nothing dictated, a result that went in (whether it arrived the app
+//! can't tell); then the same instruction once more, without collecting
+//! anything: it works on the whole mail again. The text stays, as already
+//! disabled, until it is removed or new text is collected.
+
+use super::pause_before_instruction_flow::{section_with_voice, INVENTED, PAUSE};
+use super::*;
+
+/// What he said after the instruction's key.
+const TRANSLATE: &str = "übersetz das";
+
+/// An instruction alone after a pause on `collection`: the model makes a
+/// word up from the pause, the provider answers [`TRANSLATED`]. The ports
+/// and the request.
+fn try_once(collection: &Arc<ContextCollection>) -> (FakePorts, String) {
+    let (ports, request) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 0),
+        INVENTED,
+        TRANSLATE,
+        POLISHED,
+        None,
+    );
+    (ports, request.expect("a request"))
+}
+
+/// Each text piece's text and whether it is disabled.
+fn text_left(collection: &ContextCollection) -> Vec<(String, bool)> {
+    collection
+        .pieces()
+        .into_iter()
+        .filter(|piece| piece.role == Role::Text)
+        .map(|piece| (piece.text, piece.disabled))
+        .collect()
+}
+
+#[test]
+fn his_two_tries_the_second_works_on_the_whole_piece_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+
+    // The first try: the result went in, by all the app can tell.
+    let (ports, first) = try_once(&collection);
+    assert!(first.contains(MAIL), "{first}");
+    assert!(
+        !first.contains(INVENTED),
+        "no word out of the pause: {first}"
+    );
+    assert_eq!(pasted(&ports.take_events()), [TRANSLATED]);
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
+
+    // The second, without collecting anything anew.
+    let (ports, second) = try_once(&collection);
+    assert_eq!(second, first, "the same request: the whole mail, once more");
+    assert_eq!(pasted(&ports.take_events()), [TRANSLATED]);
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
+    // History keeps the piece with the second entry too.
+    let entry = &ports.entries()[0];
+    let kept = ports.history().entry_text_pieces(entry.id).unwrap();
+    assert_eq!(kept.text_with(""), MAIL);
+
+    // After a restart it is still there, still disabled.
+    let (again, _) = danywhere_storage::context_file::open(dir.path());
+    assert_eq!(text_left(&again), [(MAIL.to_string(), true)]);
+}
+
+#[test]
+fn a_dictation_or_an_instruction_with_a_dictation_leaves_the_disabled_text_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    try_once(&collection);
+
+    // An instruction on something dictated: the dictation alone.
+    let (_, request) = instruction_on(
+        collection.clone(),
+        tone(8_000),
+        "Bis morgen.",
+        TRANSLATE,
+        POLISHED,
+        None,
+    );
+    let request = request.expect("a request");
+    assert!(request.contains("Bis morgen."), "{request}");
+    assert!(!request.contains(MAIL), "{request}");
+
+    // A dictation without an instruction: what was spoken alone.
+    let (url, requests) = llm_server(vec![("200 OK", REPLY)]);
+    let ports = FakePorts::new(Script {
+        transcription: Ok("Bis morgen.".to_string()),
+        ..Script::default()
+    })
+    .with_collection(collection.clone());
+    finish(
+        &ports,
+        taking(
+            at(&url, post_process_settings(&url)),
+            post_processing(),
+            collection.as_ref(),
+        ),
+    );
+    let request = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+    assert!(!request.contains(MAIL), "{request}");
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
+}
+
+#[test]
+fn new_text_takes_the_place_of_the_disabled_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    try_once(&collection);
+    collection
+        .add_as(
+            NewPiece {
+                text: PARAGRAPH.to_string(),
+                app_name: Some("Mail".to_string()),
+                app_id: None,
+                window_title: None,
+            },
+            Role::Text,
+            BEGAN - 1_000,
+        )
+        .unwrap();
+    assert_eq!(text_left(&collection), [(PARAGRAPH.to_string(), false)]);
+    let (_, request) = try_once(&collection);
+    assert!(request.contains(PARAGRAPH), "{request}");
+    assert!(!request.contains(MAIL), "{request}");
+}
+
+/// A cancel or a failed post-processing leaves new text new, as before.
+#[test]
+fn a_failed_instruction_leaves_the_text_new() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    let (ports, _) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 0),
+        INVENTED,
+        TRANSLATE,
+        r#"{"error":"down"}"#,
+        None,
+    );
+    assert!(pasted(&ports.take_events()).is_empty());
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), false)]);
+}

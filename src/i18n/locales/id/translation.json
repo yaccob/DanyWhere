@@ -47,6 +47,7 @@
     "collectedContextEmpty": "Konteks: tidak ada potongan",
     "removeNewestPiece": "Hapus Potongan Terakhir",
     "collectedTextTally": "Teks: {{pieces}} · {{chars}} karakter",
+    "collectedTextDisabledTally": "Teks, nonaktif: {{pieces}} · {{chars}} karakter",
     "collectedTextEmpty": "Teks: tidak ada potongan",
     "collectedTooltip": "Teks: {{text}} · Konteks: {{context}}",
     "collectedMore": "{{count}} lagi …",
@@ -59,6 +60,7 @@
     "clearText": "Kosongkan Teks",
     "clearContext": "Kosongkan Konteks",
     "pieceInText": "Teks: {{piece}}",
+    "pieceInTextDisabled": "Teks, nonaktif: {{piece}}",
     "pieceInContext": "Konteks: {{piece}}"
   },
   "sidebar": {
@@ -2528,7 +2530,7 @@
     },
     "collectedContext": {
       "title": "Potongan",
-      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, diproses lanjut atau tidak. Jika dikte itu diproses lanjut, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
+      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, diproses lanjut atau tidak. Jika dikte itu diproses lanjut, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang. Setelah sebuah dikte masuk bersamanya, potongan itu tetap ada dalam keadaan nonaktif: hanya instruksi lisan tanpa dikte yang mengerjakannya lagi, sampai Anda mengaktifkannya, menambahkan teks baru, atau menghapusnya.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
       "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
@@ -2562,7 +2564,11 @@
       "wholeText": "Teks lengkap dari {{app}}",
       "removeFailed": "Potongan Tidak Dihapus",
       "textTitle": "Teks",
-      "textHint": "Dimasukkan sekali, bersama dikte berikutnya, lalu hilang.",
+      "textHint": "Dimasukkan bersama dikte berikutnya, lalu nonaktif: instruksi lisan tanpa dikte masih mengerjakannya, Aktifkan membuatnya ikut lagi dengan dikte berikutnya, dan teks berikutnya yang Anda tambahkan menggantikannya.",
+      "disabled": "Nonaktif",
+      "enable": "Aktifkan",
+      "enablePiece": "Aktifkan potongan dari {{app}}, {{time}}",
+      "enableFailed": "Potongan tidak diaktifkan",
       "contextTitle": "Konteks",
       "contextHint": "Model bahasa membacanya di samping dikte Anda, sampai Anda menghapusnya.",
       "listEmpty": "Tidak ada potongan.",

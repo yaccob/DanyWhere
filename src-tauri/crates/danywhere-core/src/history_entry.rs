@@ -444,6 +444,7 @@ impl EntryTextPieces {
                 window_title: None,
                 taken_at_ms: piece.taken_at_ms,
                 role: crate::context_collection::Role::Text,
+                disabled: false,
                 other: serde_json::Map::new(),
             })
             .collect()
@@ -491,6 +492,7 @@ mod text_piece_tests {
                     window_title: None,
                     taken_at_ms: at,
                     role: crate::context_collection::Role::Text,
+                    disabled: false,
                     other: serde_json::Map::new(),
                 })
                 .collect();
@@ -554,6 +556,7 @@ mod text_piece_tests {
             window_title: None,
             taken_at_ms,
             role: crate::context_collection::Role::Text,
+            disabled: false,
             other: serde_json::Map::new(),
         }
     }
