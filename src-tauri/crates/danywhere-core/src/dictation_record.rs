@@ -46,7 +46,7 @@ pub struct DictationRecord {
     /// whether it reached them (`failed_request`), so that History's line
     /// "Sent" names them. A failure kept before this was reads as what its
     /// reason tells (`FailedRequest::inferred`, by the storage).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub failed_requests: Vec<FailedRequest>,
     /// DanyWhere: why the server didn't write the text of a dictation whose
     /// speech model has no files here, as its notice said when it ended

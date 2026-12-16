@@ -1402,6 +1402,9 @@
           "active": "Activa",
           "activeFor": "Activa: {{name}}",
           "move": "Moveu «{{name}}»: arrossegueu-la o premeu ↑ o ↓",
+          "place": "Posició de «{{name}}»",
+          "placeTip": "Escriviu una posició i premeu Retorn per moure-hi la instrucció",
+          "movedTo": "«{{name}}» és ara a la posició {{place}}.",
           "edit": "Editeu «{{name}}»",
           "empty": "Encara no hi ha cap indicació.",
           "noActive": "Cap indicació no és activa en aquest perfil, així que el postprocessament no té res a fer. Marqueu Activa almenys en una.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Només entrades amb una instrucció",
         "invalidPattern": "No és una expressió regular vàlida",
         "noMatches": "Cap entrada coincideix amb la cerca.",
+        "found_zero": "{{count}} entrades",
+        "found_one": "{{count}} entrada",
+        "found_two": "{{count}} entrades",
+        "found_few": "{{count}} entrades",
+        "found_many": "{{count}} entrades",
+        "found_other": "{{count}} entrades",
         "clear": "Esborra"
       },
       "versions": {
@@ -2524,9 +2533,6 @@
     "serverNeededSignIn": "Inicia la sessió",
     "modelNoLongerSupportedTitle": "Model de veu ja no compatible",
     "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
-    "wrongPackageTitle": "Versió per a un altre processador",
-    "keyNotSentTitle": "Text inserit, tecla no enviada",
-    "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix.",
     "serverNeededReason": {
       "noServer": "No hi ha cap servidor configurat.",
       "notSignedIn": "No has iniciat la sessió al servidor: torna a iniciar-la.",
@@ -2619,7 +2625,10 @@
       "fileDamaged": "Model de veu malmès"
     },
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
-    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
+    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls.",
+    "wrongPackageTitle": "Versió per a un altre processador",
+    "keyNotSentTitle": "Text inserit, tecla no enviada",
+    "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix."
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -2720,16 +2729,16 @@
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
   },
-  "signInBrowser": {
-    "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
-    "signedIn": "Aquest inici de sessió s'ha completat. Podeu tancar aquesta finestra.",
-    "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "Aquest és DanyWhere per a Mac amb processador Intel, però aquest Mac té Apple silicon. Amb DanyWhere per a Apple silicon, aquest Mac converteix la veu en text per si mateix.",
     "windows_arm64": "Aquest és DanyWhere per a processadors Intel i AMD, però aquest ordinador té un processador ARM. Amb DanyWhere per a processadors ARM, converteix la veu en text molt més de pressa.",
     "stays": "La configuració, els models i l'historial es queden com estan: les dues versions fan servir les mateixes carpetes.",
     "download": "Baixa la versió correcta",
     "computerCard": "No amb aquesta versió de DanyWhere: és la d'un altre processador."
+  },
+  "signInBrowser": {
+    "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
+    "signedIn": "Aquest inici de sessió s'ha completat. Podeu tancar aquesta finestra.",
+    "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
   }
 }

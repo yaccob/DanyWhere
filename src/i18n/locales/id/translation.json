@@ -1402,6 +1402,9 @@
           "active": "Aktif",
           "activeFor": "Aktif: {{name}}",
           "move": "Pindahkan “{{name}}”: seret, atau tekan ↑ atau ↓",
+          "place": "Posisi “{{name}}”",
+          "placeTip": "Ketik posisi lalu tekan Enter untuk memindahkan prompt ke sana",
+          "movedTo": "“{{name}}” sekarang di posisi {{place}}.",
           "edit": "Edit “{{name}}”",
           "empty": "Belum ada prompt.",
           "noActive": "Tidak ada prompt yang aktif di profil ini, jadi pascapemrosesan tidak punya pekerjaan. Centang Aktif pada setidaknya satu prompt.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Hanya entri dengan instruksi",
         "invalidPattern": "Bukan ekspresi reguler yang valid",
         "noMatches": "Tidak ada entri yang cocok dengan pencarian.",
+        "found_zero": "{{count}} entri",
+        "found_one": "{{count}} entri",
+        "found_two": "{{count}} entri",
+        "found_few": "{{count}} entri",
+        "found_many": "{{count}} entri",
+        "found_other": "{{count}} entri",
         "clear": "Hapus"
       },
       "versions": {
@@ -2524,9 +2533,6 @@
     "serverNeededSignIn": "Masuk",
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
     "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
-    "wrongPackageTitle": "Versi untuk Prosesor Lain",
-    "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
-    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri.",
     "serverNeededReason": {
       "noServer": "Belum ada server yang disiapkan.",
       "notSignedIn": "Anda belum masuk ke server: masuk lagi.",
@@ -2619,7 +2625,10 @@
       "fileDamaged": "Model Ucapan Rusak"
     },
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
-    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip."
+    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip.",
+    "wrongPackageTitle": "Versi untuk Prosesor Lain",
+    "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
+    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",
@@ -2720,16 +2729,16 @@
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
   },
-  "signInBrowser": {
-    "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
-    "signedIn": "Proses masuk ini sudah selesai. Anda dapat menutup jendela ini.",
-    "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "Ini DanyWhere untuk Mac dengan prosesor Intel, tetapi Mac ini memakai Apple silicon. Dengan DanyWhere untuk Apple silicon, Mac ini mengubah ucapan menjadi teks sendiri.",
     "windows_arm64": "Ini DanyWhere untuk prosesor Intel dan AMD, tetapi komputer ini memakai prosesor ARM. Dengan DanyWhere untuk prosesor ARM, komputer ini mengubah ucapan menjadi teks jauh lebih cepat.",
     "stays": "Pengaturan, model, dan riwayat Anda tetap seperti semula: kedua versi memakai folder yang sama.",
     "download": "Unduh Versi yang Tepat",
     "computerCard": "Tidak dengan versi DanyWhere ini: ini versi untuk prosesor lain."
+  },
+  "signInBrowser": {
+    "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
+    "signedIn": "Proses masuk ini sudah selesai. Anda dapat menutup jendela ini.",
+    "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
   }
 }

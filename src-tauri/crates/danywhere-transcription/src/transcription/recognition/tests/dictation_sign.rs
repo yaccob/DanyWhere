@@ -206,7 +206,7 @@ fn a_history_run_on_the_server_marks_nothing_for_the_dictation_under_way() {
     manager.load_model(&id(ULTRA)).unwrap();
     start(&with.test, 1);
 
-    // History's "Transcribe Again" and the redo for another profile.
+    // History's "Transcribe Again", on both ways a recording is run.
     assert_eq!(
         manager
             .transcribe(vec![0.0; 2 * SECOND], &with.test.settings)
@@ -223,6 +223,32 @@ fn a_history_run_on_the_server_marks_nothing_for_the_dictation_under_way() {
 
     assert_eq!(with.remote.runs().len(), 2);
     assert_eq!(manager.audio_sent(), None);
+}
+
+/// A dictation transcribed here is transcribed again for the profile of the
+/// application it goes into, whose model a server runs: its audio went out,
+/// at its own end and when it is inserted again later.
+#[test]
+fn a_redo_of_the_dictation_on_the_server_marks_its_audio_as_sent() {
+    for at_its_end in [true, false] {
+        let with = with_server();
+        with.server_is_there();
+        let manager = &with.test.manager;
+        manager.load_model(&id(ULTRA)).unwrap();
+        start(&with.test, 1);
+
+        let _runs = if at_its_end {
+            manager.runs_of_dictation(1)
+        } else {
+            manager.runs_of_newest_dictation()
+        };
+        manager
+            .transcribe_batch(vec![0.0; 2 * SECOND], &with.test.settings)
+            .unwrap();
+
+        assert_eq!(with.remote.runs().len(), 1);
+        assert!(manager.audio_sent().is_some(), "at its end: {at_its_end}");
+    }
 }
 
 /// The dictation on the server began first; its run ends after the next

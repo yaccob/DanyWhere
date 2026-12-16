@@ -21,16 +21,20 @@ interface TooltipProps {
   }>;
   /** Where it goes when there's room; it flips when there isn't. */
   placement?: "above" | "below";
-  /** Pressing shows it at once, for an element that only explains; otherwise a press hides it. */
+  /** Pressing shows it at once, for an element that only explains; otherwise a press hides it.
+   * With `explains`, a press opens and closes it instead. */
   showOnPress?: boolean;
   /** The element only explains, as an info button does: every kind of
    * press opens the text and the next one closes it, the mouse's, Enter,
    * Space and assistive technology's (VoiceOver's press, AXPress, UI
    * Automation's Invoke, which arrive as a `click` with `detail` 0, without
-   * pointer and focus). Opened that way, the text stays until Escape, a
-   * press, or the person going on elsewhere. The element is described by
-   * the text all the time, says whether it shows (`aria-expanded`), and
-   * owns it while it shows, so a screen reader walks to it next. */
+   * pointer and focus). A press that finds the text shown by focus or hover
+   * keeps it, so the first Enter after Tab doesn't hide it. Opened by a
+   * press, the text stays until Escape, a press, or the person going on
+   * elsewhere; the pointer passing over and leaving changes nothing. The
+   * element is described by the text all the time, says whether it shows
+   * (`aria-expanded`), and owns it while it shows, so a screen reader walks
+   * to it next. */
   explains?: boolean;
   className?: string;
 }
@@ -88,8 +92,9 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const self = useRef({ close: hide });
   self.current.close = hide;
 
-  // A press of `explains` other than the mouse's, which shows it on
-  // pointerdown as before: the second one closes it.
+  // A press of `explains`, whatever made it: the second one closes it. One
+  // that finds the text shown by focus or hover keeps it open, now because
+  // it was asked for.
   const toggle = () => {
     if (open && pressed) {
       hide();
@@ -99,8 +104,23 @@ export const Tooltip: React.FC<TooltipProps> = ({
     setPressed(true);
   };
 
+  // A pointer's press of `explains` counts on pointerdown, as it showed the
+  // text there before; the click after it (`detail` 1 or more) is the same
+  // press. A click with `detail` 0 has no pointer behind it.
   const handleClick = (event: React.MouseEvent<HTMLSpanElement>) => {
     if (explains && event.detail === 0) toggle();
+  };
+
+  const handlePointerDown = () => {
+    if (explains) toggle();
+    else if (showOnPress) show(true);
+    else hide();
+  };
+
+  // A text opened by a press doesn't go with the pointer.
+  const handlePointerLeave = () => {
+    if (pressed) window.clearTimeout(timer.current);
+    else hide();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>) => {
@@ -209,8 +229,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
       ref={anchorRef}
       className={`inline-grid ${className}`}
       onPointerEnter={(e) => e.pointerType === "mouse" && show()}
-      onPointerLeave={hide}
-      onPointerDown={() => (showOnPress ? show(true) : hide())}
+      onPointerLeave={handlePointerLeave}
+      onPointerDown={handlePointerDown}
       onFocus={(e) => e.target.matches(":focus-visible") && show(true)}
       onBlur={hide}
       onKeyDown={handleKeyDown}

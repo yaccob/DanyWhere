@@ -127,7 +127,7 @@ pub struct ServerReached {
     /// The job carried the profile's API key, to hand on to the provider
     /// (`post_process_job::JobModel::Forwarded`): the key went as far as
     /// the job did.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "is_false", default)]
     pub with_key: bool,
 }
 
@@ -141,7 +141,7 @@ pub struct ProviderReached {
     pub reached: Reached,
     /// The server was to hand the request on to it; otherwise this
     /// computer asked it.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "is_false", default)]
     pub through_server: bool,
 }
 
@@ -174,10 +174,10 @@ pub struct FailedRequest {
     /// What it carried; a post-processing's request where it is left out,
     /// as in a record from before this was kept. An older build reads every
     /// kind as a post-processing's, and so still says that it went out.
-    #[serde(default, skip_serializing_if = "is_post_process")]
+    #[serde(skip_serializing_if = "is_post_process", default)]
     pub kind: RequestKind,
     /// History ran it again for an entry; otherwise the dictation did.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "is_false", default)]
     pub from_history: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<ServerReached>,
@@ -185,7 +185,7 @@ pub struct FailedRequest {
     pub provider: Option<ProviderReached>,
     /// Read from a failure kept before this was (`Self::inferred`), not
     /// kept as it happened.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "is_false", default)]
     pub inferred: bool,
 }
 

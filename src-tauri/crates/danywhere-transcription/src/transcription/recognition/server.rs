@@ -435,12 +435,21 @@ impl TranscriptionManager {
 
     /// The runs this thread asks for until the guard is dropped are the
     /// dictation `session`'s (its end's, its text section's, its spoken
-    /// instruction's): what of their audio reaches a server counts for
-    /// that dictation's sign, and only while it is the one under way. A
-    /// run on a thread that names no dictation (History's "Transcribe
-    /// Again", the redo for another profile, a file) counts for none.
+    /// instruction's, its redo's for the profile of the application in
+    /// front): what of their audio reaches a server counts for that
+    /// dictation's sign, and only while it is the one under way. A run on a
+    /// thread that names no dictation (History's "Transcribe Again", a
+    /// file) counts for none.
     pub fn runs_of_dictation(&self, session: u64) -> DictationRuns<'_> {
         self.runs_for(Some(session))
+    }
+
+    /// [`runs_of_dictation`](Self::runs_of_dictation) for the newest
+    /// dictation, whose sign the overlay still shows after its end: the redo
+    /// of the last dictation for the application it is inserted into, which
+    /// the overlay shows too.
+    pub fn runs_of_newest_dictation(&self) -> DictationRuns<'_> {
+        self.runs_for(self.dictation_under_way())
     }
 
     /// [`runs_of_dictation`](Self::runs_of_dictation) for `owner`, the
