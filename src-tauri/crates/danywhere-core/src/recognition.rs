@@ -264,9 +264,11 @@ pub struct RunRequest {
     /// without speech with a loop of one word otherwise.
     pub retry_failed: bool,
     /// Nothing but the server that holds the model runs this audio (no
-    /// files of it here, say): a Sharplight server's engine whose link found
-    /// the server away asks it once more before it gives the run up. Every
-    /// other engine ignores it.
+    /// files of it here, say): a server's engine whose link found the server
+    /// away tries it all the same (a Sharplight server's asks it once more,
+    /// a DanyWhere server's waits for a session) before it gives the run up;
+    /// otherwise it hands nothing where `server_sign::run_hands_audio` says
+    /// so. The speech helper ignores it.
     pub only_there: bool,
 }
 

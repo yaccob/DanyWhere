@@ -307,9 +307,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         let app = app_handle.clone();
         move || tray::update_tray_menu(&app)
     }));
-    // DanyWhere: the overlay's sign of a server, the dictation it is for
-    // and what the overlay was last told (`dictation_place::tell_sign`).
-    app_handle.manage(dictation_place::SignShown::default());
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
