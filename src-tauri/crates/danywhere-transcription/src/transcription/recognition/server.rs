@@ -17,7 +17,7 @@ use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{Engine, LoadRequest, Loaded, RunAhead, RunError, RunRequest};
-use danywhere_core::server_sign::AudioSent;
+use danywhere_core::server_sign::{AudioSent, Holder};
 use danywhere_core::speech_server::{ServerDown, ServerRecognition};
 
 /// A model a DanyWhere server holds: what it reads as meanwhile, and what
@@ -413,18 +413,90 @@ impl TranscriptionManager {
         *lock(&self.sharplight.back_after_refusal) = Some(pause);
     }
 
-    /// A dictation starts: nothing of its audio has gone to a server yet.
-    /// The app calls it before the dictation's load and its live preview
-    /// begin.
+    /// A dictation starts: nothing of its audio has gone to a server yet,
+    /// and a load due at the model's next use is its own, since its start
+    /// loads the model. The app calls it before the dictation's load and
+    /// its live preview begin; [`dictation_named`](Self::dictation_named)
+    /// follows once its recording session began.
     pub fn dictation_begins(&self) {
-        *lock(&self.sharplight.sent) = None;
+        *lock(&self.sharplight.under_way) = UnderWay::default();
+    }
+
+    /// The dictation under way is the recording session `session`
+    /// (`danywhere_core::dictation_state::RecordingSessions`): from now on
+    /// only its own runs and its live preview say that its audio went out
+    /// ([`runs_of_dictation`](Self::runs_of_dictation)). The app calls it
+    /// once the session began, before the live preview starts.
+    pub fn dictation_named(&self, session: u64) {
+        let mut under_way = lock(&self.sharplight.under_way);
+        under_way.session = Some(session);
+        under_way.sent = None;
+    }
+
+    /// The runs this thread asks for until the guard is dropped are the
+    /// dictation `session`'s (its end's, its text section's, its spoken
+    /// instruction's, its redo's for the profile of the application in
+    /// front): what of their audio reaches a server counts for that
+    /// dictation's sign, and only while it is the one under way. A run on a
+    /// thread that names no dictation (History's "Transcribe Again", a
+    /// file) counts for none.
+    pub fn runs_of_dictation(&self, session: u64) -> DictationRuns<'_> {
+        self.runs_for(Some(session))
+    }
+
+    /// [`runs_of_dictation`](Self::runs_of_dictation) for the newest
+    /// dictation, whose sign the overlay still shows after its end: the redo
+    /// of the last dictation for the application it is inserted into, which
+    /// the overlay shows too.
+    pub fn runs_of_newest_dictation(&self) -> DictationRuns<'_> {
+        self.runs_for(self.dictation_under_way())
+    }
+
+    /// [`runs_of_dictation`](Self::runs_of_dictation) for `owner`, the
+    /// dictation's session; `None` for a dictation begun and not named yet.
+    pub(in crate::transcription) fn runs_for(&self, owner: Option<u64>) -> DictationRuns<'_> {
+        let thread = std::thread::current().id();
+        let before = lock(&self.sharplight.dictation_runs).insert(thread, owner);
+        DictationRuns {
+            manager: self,
+            before,
+        }
+    }
+
+    /// The dictation under way, as its runs and its live preview name it:
+    /// its session, or `None` while it isn't named yet.
+    pub(in crate::transcription) fn dictation_under_way(&self) -> Option<u64> {
+        lock(&self.sharplight.under_way).session
+    }
+
+    /// A load is due at the model's next use from now on
+    /// ([`reload_model_on_next_use`](Self::reload_model_on_next_use)): the
+    /// dictation under way, whose start loaded the model already, keeps
+    /// what it holds unless it loads again at its end; the next one loads.
+    pub(in crate::transcription) fn load_due_for_the_next(&self) {
+        lock(&self.sharplight.under_way).due_is_next = true;
+    }
+
+    /// Who holds the model as the sign of the dictation under way asks it
+    /// (`danywhere_core::server_sign`): [`holder`](Self::holder), but a
+    /// load due at the model's next use counts only where it was due
+    /// before the dictation began, since a later one is the next
+    /// dictation's (the server was reached again while this one was
+    /// computed here, say). A load under way counts in any case: the
+    /// dictation's own, at its end, may take the model to the server
+    /// after all.
+    pub fn dictation_holder(&self) -> Holder {
+        let due = self.reload_model_on_next_use.load(Ordering::Acquire)
+            && !lock(&self.sharplight.under_way).due_is_next;
+        self.holder_or_loading(due)
     }
 
     /// Whether audio of the dictation under way went to a server, and to
     /// which: the overlay says so until the dictation ends, also once this
-    /// computer took it over (`danywhere_core::server_sign`).
+    /// computer took it over (`danywhere_core::server_sign`). Only its own
+    /// runs and live preview count.
     pub fn audio_sent(&self) -> Option<AudioSent> {
-        lock(&self.sharplight.sent).clone()
+        lock(&self.sharplight.under_way).sent.clone()
     }
 
     /// Audio of the dictation under way went to the server, or goes there
@@ -434,7 +506,14 @@ impl TranscriptionManager {
     /// computer holds the model, so nothing is added to the way of a text.
     /// `held_by`: the name of the server that held the model, which a run
     /// knows after the connection went, when the link names none.
-    pub(in crate::transcription) fn audio_went_out(&self, look: bool, held_by: Option<String>) {
+    /// `owner`: the dictation whose audio it is (its session, `None` for
+    /// one not named yet); nothing is noted unless it is the one under way.
+    pub(in crate::transcription) fn audio_went_out(
+        &self,
+        owner: Option<u64>,
+        look: bool,
+        held_by: Option<String>,
+    ) {
         let name = self
             .host
             .server
@@ -442,11 +521,11 @@ impl TranscriptionManager {
             .and_then(|server| server.name())
             .or(held_by);
         {
-            let mut sent = lock(&self.sharplight.sent);
-            if sent.is_some() {
+            let mut under_way = lock(&self.sharplight.under_way);
+            if under_way.session != owner || under_way.sent.is_some() {
                 return;
             }
-            *sent = Some(AudioSent { name });
+            under_way.sent = Some(AudioSent { name });
         }
         if look {
             self.holder_changed();
@@ -519,7 +598,11 @@ impl TranscriptionManager {
                 | Err(RunError::Failed(_) | RunError::TimedOut(_))
                 | Err(RunError::Unreachable { sent: true, .. })
         ) {
-            self.audio_went_out(false, held.name.clone());
+            // Only a dictation's run counts for its sign; History's
+            // doesn't.
+            if let Some(owner) = self.dictation_of_this_thread() {
+                self.audio_went_out(owner, false, held.name.clone());
+            }
         }
         let (reason, part, sent) = match asked {
             Ok(text) => {
@@ -632,4 +715,52 @@ fn server_info(catalog_id: &str, file: &Path, model: &ModelInfo, loaded: &Loaded
     // DanyWhere: a server's streams show words only; its text is a run's.
     info.capabilities.supports_streaming = false;
     info
+}
+
+/// The dictation under way, as the overlay's sign asks about it
+/// (`danywhere_core::server_sign`): one at a time, the newest started.
+#[derive(Default)]
+pub(super) struct UnderWay {
+    /// Its recording session; `None` from its start until it is named
+    /// ([`TranscriptionManager::dictation_named`]).
+    pub(super) session: Option<u64>,
+    /// Audio of it went to a server: its preview ran there, or a run of its
+    /// own reached it. `None` until then.
+    pub(super) sent: Option<AudioSent>,
+    /// A load due at the model's next use was marked after it began: the
+    /// next dictation's, not its own.
+    pub(super) due_is_next: bool,
+}
+
+/// The runs of this thread are a dictation's while this lives
+/// ([`TranscriptionManager::runs_of_dictation`]).
+pub struct DictationRuns<'a> {
+    manager: &'a TranscriptionManager,
+    /// What the thread's runs were before, put back at the end.
+    before: Option<Option<u64>>,
+}
+
+impl Drop for DictationRuns<'_> {
+    fn drop(&mut self) {
+        let thread = std::thread::current().id();
+        let mut runs = lock(&self.manager.sharplight.dictation_runs);
+        match self.before.take() {
+            Some(owner) => {
+                runs.insert(thread, owner);
+            }
+            None => {
+                runs.remove(&thread);
+            }
+        }
+    }
+}
+
+impl TranscriptionManager {
+    /// The dictation this thread's runs are; `None` where they are no
+    /// dictation's ([`TranscriptionManager::runs_of_dictation`]).
+    fn dictation_of_this_thread(&self) -> Option<Option<u64>> {
+        lock(&self.sharplight.dictation_runs)
+            .get(&std::thread::current().id())
+            .copied()
+    }
 }

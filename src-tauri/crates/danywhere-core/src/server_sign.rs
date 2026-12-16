@@ -8,9 +8,10 @@
 //!
 //! - **Where its audio goes from now on decides.** A model this computer
 //!   holds shows nothing, one a server holds shows the server ([`Holder`],
-//!   the transcription manager's `holder`). While a load is under way or
-//!   due at the model's next use (`Holder::Loading`: the server was reached
-//!   again and the model goes back to it, say), while no engine holds a
+//!   the transcription manager's `dictation_holder`). While a load is
+//!   under way or was due at the model's next use before the dictation
+//!   began (`Holder::Loading`: the server was reached again and the model
+//!   goes back to it, say), while no engine holds a
 //!   model yet, while an engine holds another model (the previous
 //!   dictation's, where a profile has a model of its own) and while a
 //!   server holds it although none is wanted any more, the place's rule
@@ -36,6 +37,13 @@
 //!   piece reached it), a dictation this computer takes over shows
 //!   [`ServerSign::PartlySent`] until it ends, and a crossed-out cloud says
 //!   so too.
+//! - **The sign is one dictation's.** A load that becomes due while the
+//!   dictation is under way (the server was reached again in the middle)
+//!   is the next dictation's: this one keeps what it holds, unless it loads
+//!   again at its end (its profile changed), which shows as a load under
+//!   way. And only the dictation's own runs and preview say its audio went
+//!   out; History's "Transcribe Again" or an earlier dictation's run that
+//!   ends late say nothing of it.
 //! - **Only a server gets a sign**: whoever dictates on this computer sees
 //!   the overlay as before.
 //!

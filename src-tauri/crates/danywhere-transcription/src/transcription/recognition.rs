@@ -64,11 +64,12 @@ use danywhere_core::helper_rescue::run_limit;
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{Engine, LoadRequest, RunAhead};
-use danywhere_core::server_sign::{AudioSent, Holder};
+use danywhere_core::server_sign::Holder;
 use helper::{request_of, MAX_RUN_SAMPLES};
 use log::warn;
 use rescue::Ended;
-use server::{KeptHere, ServerHeld, ServerRun};
+pub use server::DictationRuns;
+use server::{KeptHere, ServerHeld, ServerRun, UnderWay};
 
 use super::TranscriptionManager;
 
@@ -126,10 +127,14 @@ pub(super) struct SharplightSide {
     /// helper alone when a load came since it was asked for: that load
     /// brought a model of its own.
     loads: AtomicU64,
-    /// Audio of the dictation under way went to a server: its preview ran
-    /// there, or a run reached it (`danywhere_core::server_sign`). `None`
-    /// from each dictation's start until then.
-    sent: Mutex<Option<AudioSent>>,
+    /// The dictation under way: its session, what of its audio went to a
+    /// server and whether a load due at the next use is its own
+    /// (`danywhere_core::server_sign`).
+    under_way: Mutex<UnderWay>,
+    /// For each thread whose runs are a dictation's now, its session
+    /// (`TranscriptionManager::runs_of_dictation`); a thread without an
+    /// entry runs for nobody's sign (History's, a file's).
+    dictation_runs: Mutex<HashMap<ThreadId, Option<u64>>>,
     /// How long a model this computer took back from a server that refused
     /// its piece, or was busy, stays here before it goes back
     /// ([`server::BACK_AFTER_REFUSAL`]; tests shorten it).
@@ -223,17 +228,24 @@ impl TranscriptionManager {
             .map(|_| Engine::Sharplight)
     }
 
-    /// Who holds which model now, as the overlay's sign is asked with
-    /// (`danywhere_core::server_sign`): `Holder::Loading` while a load is
-    /// under way or due at the model's next use, as after the server was
-    /// reached again, since that load decides where the model goes. A
-    /// snapshot; waits for nothing but a flag's lock.
+    /// Who holds which model now, for the next use: `Holder::Loading` while
+    /// a load is under way or due at the model's next use, as after the
+    /// server was reached again, since that load decides where the model
+    /// goes. The overlay's sign asks
+    /// [`dictation_holder`](Self::dictation_holder), which is the dictation
+    /// under way's. A snapshot; waits for nothing but a flag's lock.
     pub fn holder(&self) -> Holder {
+        self.holder_or_loading(self.reload_model_on_next_use.load(Ordering::Acquire))
+    }
+
+    /// Who holds which model now; `Holder::Loading` while a load is under
+    /// way, or where `due`.
+    fn holder_or_loading(&self, due: bool) -> Holder {
         let loading = *self
             .is_loading
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        if loading || self.reload_model_on_next_use.load(Ordering::Acquire) {
+        if loading || due {
             return Holder::Loading;
         }
         if let Some(held) = lock(&self.sharplight.server).as_ref() {

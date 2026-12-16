@@ -130,6 +130,8 @@ impl Transcribe for AppPorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        // DanyWhere: its runs are this dictation's, for the overlay's sign.
+        let _runs = self.tm.runs_of_dictation(self.session);
         if load_end_model {
             self.tm
                 .load_wanted_model_after_current(&settings.selected_model, true);
@@ -151,6 +153,7 @@ impl Transcribe for AppPorts {
         samples: Vec<f32>,
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         self.tm.transcribe_text_section(samples, settings)
     }
 
@@ -160,6 +163,7 @@ impl Transcribe for AppPorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         if load_end_model {
             self.tm
                 .load_wanted_model_after_current(&settings.selected_model, true);
@@ -375,6 +379,7 @@ impl Deliver for AppPorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         danywhere_core::profile_redo::for_insert(
             &AppSide::of(&self.app),
             entry,

@@ -177,8 +177,11 @@ impl StartModel for AppStart {
 }
 
 impl StartSession for AppStart {
+    /// DanyWhere: and the dictation under way is this session's from now
+    /// on, as the overlay's sign asks about it (`danywhere_core::server_sign`).
     fn begin(&self) {
-        crate::actions::begin_recording_session(&self.app);
+        let session = crate::actions::begin_recording_session(&self.app);
+        self.tm.dictation_named(session);
     }
 
     fn prime_title_query(&self, settings: &AppSettings) {

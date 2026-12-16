@@ -26,6 +26,7 @@ use danywhere_core::profile_redo::ForInsert;
 use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
+use danywhere_transcription::transcription::TranscriptionManager;
 
 /// The clipboard sound if `sound` and the "on the clipboard" notice if
 /// `notice` once a text is on the clipboard, both as the stored settings
@@ -118,6 +119,8 @@ impl PasteLastPorts for AppPasteLast {
     }
 
     fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
+        let transcription = self.app.state::<Arc<TranscriptionManager>>();
+        let _runs = transcription.runs_of_newest_dictation();
         danywhere_core::profile_redo::for_insert_outside_dictation(&AppSide::of(&self.app), entry)
     }
 
