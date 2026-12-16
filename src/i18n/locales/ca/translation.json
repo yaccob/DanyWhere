@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Acaba sense inserir",
-            "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt. Sense drecera de sèrie."
+            "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt."
           },
           "cycle_word_list": {
             "name": "Canvia la llista de paraules",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "No s'ha pogut definir la drecera: {{error}}"
         },
-        "noKeys": "Cap"
+        "noKeys": "Cap",
+        "notOnThisSystem": "Encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí."
       },
       "language": {
         "title": "Llengua",
@@ -2484,6 +2485,7 @@
       "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a General › Altres dreceres.",
+      "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
       "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
       "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
       "tally": "{{pieces}}, {{characters}}",

@@ -29,6 +29,10 @@ const SET_ASIDE =
 const BLOCKED =
   "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.";
 const UNKNOWN_APP = "Unknown application";
+/** What the group says where no selection can be read
+ * (`selection_request::reads_on_request`). */
+const NOT_HERE =
+  "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.";
 
 // 2026-12-15 09:30 and later, local time of the test.
 const AT = new Date(2026, 11, 15, 9, 30).getTime();
@@ -545,5 +549,42 @@ describe("the keyboard alone", () => {
         control.getAttribute("aria-label") ?? control.textContent,
       ).toBeTruthy();
     }
+  });
+});
+
+describe("where no selection can be read", () => {
+  test("the group says so once at the top and explains no shortcut", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderGroup(collection([]), "");
+    const text = visibleText(group());
+    expect(text.split(NOT_HERE)).toHaveLength(2);
+    expect(text).not.toContain(EMPTY_WITHOUT_KEYS);
+    expect(text).not.toContain("Select text in any app");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("keys given by hand don't make it promise them", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderGroup(collection([]), "f13");
+    const text = visibleText(group());
+    expect(text.split(NOT_HERE)).toHaveLength(2);
+    expect(text).not.toContain("press F13");
+  });
+
+  test("pieces there are still show below it and can be removed", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    await renderGroup(collection([MAIL]));
+    const text = visibleText(group());
+    expect(text.indexOf(NOT_HERE)).toBe(0);
+    expect(rows()).toHaveLength(1);
+    expect(removeAll()).not.toBeNull();
+  });
+
+  test("where it can be read, it says nothing of the kind", async () => {
+    await renderGroup(collection([]));
+    expect(visibleText(group())).not.toContain(NOT_HERE);
+    expect(visibleText(group())).toContain(EMPTY);
   });
 });

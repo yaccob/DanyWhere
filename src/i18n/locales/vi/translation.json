@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Kết thúc không chèn",
-            "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng. Mặc định không có phím tắt."
+            "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng."
           },
           "cycle_word_list": {
             "name": "Đổi danh sách từ",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Không thể đặt phím tắt: {{error}}"
         },
-        "noKeys": "Không có"
+        "noKeys": "Không có",
+        "notOnThisSystem": "Chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây."
       },
       "language": {
         "title": "Ngôn ngữ",
@@ -2484,6 +2485,7 @@
       "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Nó được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
       "emptyWithoutKeys": "Chưa có mẩu nào. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Chung › Phím tắt khác.",
+      "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
       "setAside": "Không đọc được các mẩu của bạn và tệp của chúng đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
       "blocked": "Không mở được tệp của các mẩu, nên hiện không thể thêm mẩu nào. “Xóa tất cả” sẽ xóa tệp đó.",
       "tally": "{{pieces}}, {{characters}}",

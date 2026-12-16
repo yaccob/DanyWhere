@@ -629,9 +629,14 @@ mod tests {
         let settings = with_paste_last(settings_without_accessibility(), "ctrl+shift+v");
         assert!(!registers_binding("paste_last_transcript", &settings, true));
         // The others stay DanyWhere's, the copy shortcut included once it
-        // has a combination; out of the box it has none.
-        assert!(!registers_binding("copy_last_transcript", &settings, true));
+        // has a combination; without one it registers nothing.
         let mut settings = settings;
+        settings
+            .bindings
+            .get_mut("copy_last_transcript")
+            .unwrap()
+            .current_binding = String::new();
+        assert!(!registers_binding("copy_last_transcript", &settings, true));
         settings
             .bindings
             .get_mut("copy_last_transcript")
@@ -725,7 +730,14 @@ mod tests {
             factory_add_keys, factory_remove_newest_keys, ADD_BINDING, COPY_LAST_BINDING,
             REMOVE_ALL_BINDING, REMOVE_NEWEST_BINDING,
         };
-        let settings = get_default_settings();
+        // As on a system that reads a selection, where the three have their
+        // factory combinations (`context_keys`).
+        let settings = danywhere_core::settings::get_default_settings_for(
+            &danywhere_core::settings::SystemFacts {
+                selection_on_request: Some(true),
+                ..Default::default()
+            },
+        );
         let platform = KeyPlatform::current();
         for implementation in [
             KeyboardImplementation::HandyKeys,
@@ -799,7 +811,12 @@ mod tests {
         // without one.
         assert!(super::super::may_have_none(REMOVE_ALL_BINDING));
         assert!(super::super::may_have_none(COPY_LAST_BINDING));
-        assert!(!super::super::may_have_none(ADD_BINDING));
+        // "Add Selected Text" may be without one only where it has none out
+        // of the box: where no selection can be read.
+        assert_eq!(
+            super::super::may_have_none(ADD_BINDING),
+            !danywhere_core::selection_request::reads_on_request(platform)
+        );
         assert!(!super::super::may_have_none("cycle_word_list"));
     }
 }

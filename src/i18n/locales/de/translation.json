@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Beenden ohne Einfügen",
-            "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist. Ab Werk ohne Tastenkombination."
+            "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist."
           },
           "cycle_word_list": {
             "name": "Wortliste wechseln",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Tastenkürzel konnte nicht gesetzt werden: {{error}}"
         },
-        "noKeys": "Keine"
+        "noKeys": "Keine",
+        "notOnThisSystem": "Geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen."
       },
       "language": {
         "title": "Sprache",
@@ -2484,6 +2485,7 @@
       "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Er geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
       "emptyWithoutKeys": "Noch keine Bausteine. „Markierten Text hinzufügen“ hat keine Tastenkombination; lege eine unter Allgemein › Weitere Tastenkombinationen fest.",
+      "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
       "setAside": "Deine Bausteine konnten nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
       "blocked": "Die Datei der Bausteine lässt sich nicht öffnen, daher kann jetzt kein Baustein hinzugefügt werden. „Alle entfernen“ löscht sie.",
       "tally": "{{pieces}}, {{characters}}",

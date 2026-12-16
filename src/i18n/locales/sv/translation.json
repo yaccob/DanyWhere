@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Avsluta utan att infoga",
-            "description": "Lägger den senaste transkriptionen på urklipp i stället för att infoga den, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten på urklipp när den är klar. Inget kortkommando som standard."
+            "description": "Lägger den senaste transkriptionen på urklipp i stället för att infoga den, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten på urklipp när den är klar."
           },
           "cycle_word_list": {
             "name": "Byt ordlista",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Misslyckades med att ställa in kortkommando: {{error}}"
         },
-        "noKeys": "Inget"
+        "noKeys": "Inget",
+        "notOnThisSystem": "Fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här."
       },
       "language": {
         "title": "Språk",
@@ -2484,6 +2485,7 @@
       "description": "En bit är en text som du lägger till från valfri app. Den skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. Bitar går aldrig ut och finns kvar efter en omstart.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
       "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Allmänt › Övriga kortkommandon.",
+      "notOnThisSystem": "Att lägga till bitar fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här.",
       "setAside": "Dina bitar kunde inte läsas och deras fil lades åt sidan. ”Ta bort alla” raderar den.",
       "blocked": "Filen med bitarna kan inte öppnas, så ingen bit kan läggas till nu. ”Ta bort alla” raderar den.",
       "tally": "{{pieces}}, {{characters}}",

@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Terminer sans insérer",
-            "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt. Pas de raccourci par défaut."
+            "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt."
           },
           "cycle_word_list": {
             "name": "Changer de liste de mots",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Échec de la définition du raccourci : {{error}}"
         },
-        "noKeys": "Aucun"
+        "noKeys": "Aucun",
+        "notOnThisSystem": "Ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici."
       },
       "language": {
         "title": "Langue",
@@ -2484,6 +2485,7 @@
       "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Il accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Les morceaux n'expirent jamais et restent après un redémarrage.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
       "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Général › Autres raccourcis.",
+      "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
       "setAside": "Vos morceaux n'ont pas pu être lus et leur fichier a été mis de côté. « Tout retirer » le supprime.",
       "blocked": "Le fichier des morceaux ne peut pas être ouvert, donc aucun morceau ne peut être ajouté pour l'instant. « Tout retirer » le supprime.",
       "tally": "{{pieces}}, {{characters}}",

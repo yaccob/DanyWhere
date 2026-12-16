@@ -129,17 +129,17 @@ Der Verlauf behält die Markierung beim Eintrag ([Verlauf](../history/)). Die Ma
 
 Manchmal liegt, was ein Diktat wissen muss, an mehreren Stellen: ein Absatz einer Spezifikation, eine Zeile aus einem Chat, eine Passage einer E-Mail. Füg sie zuerst hinzu, dann diktiere. Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst und der mit deinen Diktaten mitgeht, bis du ihn entfernst. Markiere einen Text in einer beliebigen App und drück die Taste **Markierten Text hinzufügen**: Er wird ein weiterer Baustein. Jedes nachbearbeitete Diktat, dessen Taste **Bausteine mitsenden** angehakt hat, wie ab Werk jede End-, Halte- und Anweisungstaste, schickt alle Bausteine mit, bis du sie entfernst.
 
-| Taste | Auf dem Mac | Unter Windows und Linux |
-|---|---|---|
-| **Markierten Text hinzufügen** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Umschalt+C</kbd> |
-| **Letzten Baustein entfernen** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Umschalt+Rücktaste</kbd> |
-| **Alle Bausteine entfernen** | ab Werk keine | ab Werk keine |
+| Taste | Auf dem Mac |
+|---|---|
+| **Markierten Text hinzufügen** | <kbd>⌃⇧C</kbd> |
+| **Letzten Baustein entfernen** | <kbd>⌃⇧⌫</kbd> |
+| **Alle Bausteine entfernen** | ab Werk keine |
 
 Du findest sie unter **Grundeinstellungen › Allgemein › Weitere Tastenkombinationen** und kannst sie dort ändern. Sie wirken jederzeit, auch während eines Diktats, und starten oder beenden nie eines; ein Diktat schickt die Bausteine mit, die es beim Ende seiner Aufnahme gibt. Nach jedem Druck sagt das Overlay kurz, was geschah: aus welcher App der Baustein kam, wie lang er ist und wie viele Bausteine es gibt, oder warum nichts hinzugefügt wurde, etwa bei einem Passwortfeld oder einer App unter **Ausgenommene Apps**. Den Text selbst zeigt es nie. Solange es Bausteine gibt, zeigt das Tray ihre Zahl neben seinem Symbol, auf dem Mac und auf Linux-Desktops, die sie zeigen, und unter Windows in seinem Tooltip; sein Menü hat eine Zeile mit Bausteinen und Zeichen und **Letzten Baustein entfernen** und **Alle Bausteine entfernen**. **Grundeinstellungen › Nachbearbeitung › Bausteine** listet jeden Baustein ganz auf, und du kannst einen oder alle entfernen.
 
 Ein Beispiel: Du beantwortest eine Frage zu einem Vertrag. Markiere die Klausel im PDF und drück <kbd>⌃⇧C</kbd>, markiere die Frage des Kunden in Mail und drück noch einmal <kbd>⌃⇧C</kbd>: Das Overlay sagt **Baustein aus Mail: 312 Zeichen · 2 Bausteine**. Klick in die Antwort, diktiere „Ja, die Kündigungsfrist beträgt drei Monate, siehe Klausel vier“, und das Modell schreibt die Antwort und kennt dabei beide Texte. Entferne die Bausteine danach, damit das nächste Diktat sie nicht mitschickt.
 
-Das Hinzufügen liest die Markierung so, wie der markierte Text als Kontext gelesen wird, und geht deshalb vorerst nur auf dem Mac; unter Windows und Linux sagt das Overlay, dass es dort noch nicht geht. Die Bausteine gehen dorthin, wohin das Diktat geht, und ein Diktat ohne Nachbearbeitung schickt keine mit. Bisher hatte **Letzte Transkription kopieren** <kbd>⌃⇧C</kbd>: Die Taste heißt jetzt **Beenden ohne Einfügen** und hat ab Werk keine Kombination; eine, die du selbst gesetzt hast, bleibt.
+Das Hinzufügen liest die Markierung so, wie der markierte Text als Kontext gelesen wird, und geht deshalb vorerst nur auf dem Mac. Unter Windows und Linux haben die drei Tasten ab Werk keine Kombination, die Einstellungen zeigen sie ausgeschaltet und sagen, dass sie auf diesem System noch nicht gehen, und **Bausteine** sagt dasselbe; eine Kombination, die du ihnen selbst gegeben hast, bleibt. Die Bausteine gehen dorthin, wohin das Diktat geht, und ein Diktat ohne Nachbearbeitung schickt keine mit. Bisher hatte **Letzte Transkription kopieren** <kbd>⌃⇧C</kbd>: Die Taste heißt jetzt **Beenden ohne Einfügen** und hat auf dem Mac ab Werk keine Kombination; eine, die du selbst gesetzt hast, bleibt. Unter Windows und Linux behält sie <kbd>Alt+Umschalt+C</kbd>.
 
 **Woher keine Bausteine kommen:** aus einer App, die ihre Markierung nicht über die Bedienungshilfen herausgibt, etwa VS Code und Editoren, die wie VS Code gebaut sind (das Overlay sagt **Kein Baustein: die App gibt nichts heraus**), aus Passwortfeldern, aus Apps unter **Ausgenommene Apps** und aus DanyWhere selbst. DanyWhere drückt nie <kbd>⌘C</kbd>, um an eine Markierung zu kommen. Browser wie Safari, Chrome, Edge, Brave und Arc bauen, was sie herausgeben, erst auf, wenn eine App danach fragt: Der erste Druck nach dem Start eines Browsers kann ein paar Sekunden dauern, und das Overlay sagt so lange **Markierung wird gelesen …**; danach nimmt ein Druck den Text sofort. Wechselst du währenddessen in eine andere App, kommt nichts hinzu.
 

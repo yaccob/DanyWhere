@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Akhiri Tanpa Menyisipkan",
-            "description": "Menaruh transkripsi terbaru di papan klip alih-alih menyisipkannya, mis. untuk aplikasi yang tidak bisa disisipi. Saat dikte berlangsung, dikte diakhiri dan teks ditaruh di papan klip begitu siap. Tanpa pintasan secara bawaan."
+            "description": "Menaruh transkripsi terbaru di papan klip alih-alih menyisipkannya, mis. untuk aplikasi yang tidak bisa disisipi. Saat dikte berlangsung, dikte diakhiri dan teks ditaruh di papan klip begitu siap."
           },
           "cycle_word_list": {
             "name": "Ganti Daftar Kata",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Gagal mengatur pintasan: {{error}}"
         },
-        "noKeys": "Tidak ada"
+        "noKeys": "Tidak ada",
+        "notOnThisSystem": "Belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini."
       },
       "language": {
         "title": "Bahasa",
@@ -2484,6 +2485,7 @@
       "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
       "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Umum › Pintasan Lain.",
+      "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
       "setAside": "Potongan Anda tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas potongan tidak dapat dibuka, jadi saat ini tidak ada potongan yang dapat ditambahkan. \"Hapus Semua\" menghapusnya.",
       "tally": "{{pieces}}, {{characters}}",

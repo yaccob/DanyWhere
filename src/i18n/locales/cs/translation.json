@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Ukončit bez vložení",
-            "description": "Místo vložení dá poslední přepis do schránky, např. pro aplikace, kam ho vložit nejde. Během diktování diktování ukončí a text dá do schránky, jakmile je hotový. Ve výchozím stavu bez zkratky."
+            "description": "Místo vložení dá poslední přepis do schránky, např. pro aplikace, kam ho vložit nejde. Během diktování diktování ukončí a text dá do schránky, jakmile je hotový."
           },
           "cycle_word_list": {
             "name": "Přepnout seznam slov",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Nepodařilo se nastavit zkratku: {{error}}"
         },
-        "noKeys": "Žádná"
+        "noKeys": "Žádná",
+        "notOnThisSystem": "V tomto systému zatím nefunguje: DanyWhere zde nedokáže přečíst vybraný text."
       },
       "language": {
         "title": "Jazyk",
@@ -2484,6 +2485,7 @@
       "description": "Kousek je text, který přidáte z libovolné aplikace. Posílá se s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat kousky“, poskytovateli, kterého profil používá. Kousky nevyprší a zůstanou i po restartu.",
       "emptyWithKeys": "Zatím žádné kousky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako kousek.",
       "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Obecné › Další zkratky.",
+      "notOnThisSystem": "Přidávání kousků v tomto systému zatím nefunguje: DanyWhere zde nedokáže přečíst vybraný text.",
       "setAside": "Vaše kousky nešlo přečíst a jejich soubor byl odložen stranou. „Odebrat vše“ ho smaže.",
       "blocked": "Soubor s kousky nejde otevřít, takže teď nelze přidat žádný kousek. „Odebrat vše“ ho smaže.",
       "tally": "{{pieces}}, {{characters}}",

@@ -2128,6 +2128,15 @@ async getDictationInProgress() : Promise<DictationInProgress | null> {
     return await TAURI_INVOKE("get_dictation_in_progress");
 },
 /**
+ * Whether "Add Selected Text" can read a selection on this system
+ * (`danywhere_core::selection_request::reads_on_request`); where it
+ * can't, the settings show the three shortcuts of the pieces switched off
+ * and the group "Pieces" says so.
+ */
+async getSelectionOnRequest() : Promise<boolean> {
+    return await TAURI_INVOKE("get_selection_on_request");
+},
+/**
  * Every piece, the newest first, with the tally and why the file couldn't
  * be used, if it couldn't.
  */

@@ -129,17 +129,17 @@ The History keeps the selection with the entry ([History](../history/)). The sel
 
 Sometimes what a dictation needs to know lies in several places: a paragraph of a specification, a line of a chat, a passage of an email. Add them first, then dictate. A piece is a text you add from any app, which goes along with your dictations until you remove it. Select a text in any app and press the shortcut **Add Selected Text**: it becomes one more piece. Every post-processed dictation whose shortcut has **Send Pieces** ticked, as every end, hold and instruction shortcut has out of the box, sends all pieces along, until you remove them.
 
-| Shortcut | On a Mac | On Windows and Linux |
-|---|---|---|
-| **Add Selected Text** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Shift+C</kbd> |
-| **Remove Last Piece** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Shift+Backspace</kbd> |
-| **Remove All Pieces** | none out of the box | none out of the box |
+| Shortcut | On a Mac |
+|---|---|
+| **Add Selected Text** | <kbd>⌃⇧C</kbd> |
+| **Remove Last Piece** | <kbd>⌃⇧⌫</kbd> |
+| **Remove All Pieces** | none out of the box |
 
 You'll find them under **Defaults › General › Other Shortcuts**, where you can change them. They work at any time, during a dictation too, and never start or end one; a dictation sends the pieces there are when its recording ends. After each press, the overlay says briefly what happened: the app the piece came from, its length and how many pieces there are, or why nothing was added, such as a password field or an app listed in **Excluded Apps**. The text itself is never shown. While there are pieces, the tray shows their number beside its icon on a Mac and on Linux desktops that show it, and in its tooltip on Windows; its menu has a line with the pieces and characters and **Remove Last Piece** and **Remove All Pieces**. **Defaults › Post Process › Pieces** lists every piece in full, and you can remove one or all.
 
 For example: you're answering a question about a contract. Select the clause in the PDF and press <kbd>⌃⇧C</kbd>, select the customer's question in Mail and press <kbd>⌃⇧C</kbd> again: the overlay says **Added from Mail: 312 characters · 2 pieces**. Click into the reply, dictate “Yes, the notice period is three months, see clause four”, and the model writes the answer knowing both texts. Then remove the pieces, so the next dictation doesn't send them.
 
-Adding reads the selection the way the selected text as context is read, so it works on a Mac only for now; on Windows and Linux the overlay says it isn't available yet. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and has no combination out of the box; one you set yourself stays.
+Adding reads the selection the way the selected text as context is read, so it works on a Mac only for now. On Windows and Linux the three shortcuts have no keys out of the box, the settings show them switched off and say that they don't work on that system yet, and **Pieces** says the same; keys you gave them yourself stay. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and, on a Mac, has no combination out of the box; one you set yourself stays. On Windows and Linux it keeps <kbd>Alt+Shift+C</kbd>.
 
 **Where pieces can't come from:** an app that doesn't share its selection through Accessibility, such as VS Code and editors built like it (the overlay says **Nothing added: the app doesn't share its selection**), password fields, apps listed in **Excluded Apps**, and DanyWhere itself. DanyWhere never presses <kbd>⌘C</kbd> to get at a selection. Browsers such as Safari, Chrome, Edge, Brave and Arc build what they share only once an app asks them: the first press after a browser starts can take a few seconds, while the overlay says **Reading the selection …**; after that a press takes the text at once. Switch to another app while it reads, and nothing is added.
 

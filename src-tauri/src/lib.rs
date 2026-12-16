@@ -853,6 +853,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::get_language_status,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
+            commands::collected_context::get_selection_on_request,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::remove_all_collected_context,

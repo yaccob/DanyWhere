@@ -587,6 +587,28 @@ mod tests {
         )
     }
 
+    // --- Reading on request ---
+
+    /// The core's one answer (`selection_request::reads_on_request`), which
+    /// decides where "Add Selected Text"'s combination goes, is what this
+    /// system's reading does: a system that reads nothing says
+    /// `Unavailable` to every request.
+    #[test]
+    fn the_core_knows_whether_this_system_reads_a_selection() {
+        use danywhere_core::append_text::KeyPlatform;
+        use danywhere_core::selection_request::{
+            reads_on_request, NoSelection, SelectionAnswer, SelectionOnRequest,
+        };
+        let reads = reads_on_request(KeyPlatform::current());
+        assert_eq!(reads, cfg!(target_os = "macos"));
+        if !reads {
+            assert_eq!(
+                RequestedSelection::new(None).read_now(&[], true, &|| {}),
+                SelectionAnswer::None(NoSelection::Unavailable)
+            );
+        }
+    }
+
     // --- SelectionSlot ---
 
     fn text_of(selection: Option<SelectedText>) -> Option<String> {

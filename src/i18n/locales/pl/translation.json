@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Zakończ bez wstawiania",
-            "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy. Domyślnie bez skrótu."
+            "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy."
           },
           "cycle_word_list": {
             "name": "Przełącz listę słów",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Nie udało się ustawić skrótu: {{error}}"
         },
-        "noKeys": "Brak"
+        "noKeys": "Brak",
+        "notOnThisSystem": "W tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu."
       },
       "language": {
         "title": "Język",
@@ -2484,6 +2485,7 @@
       "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
       "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ogólne › Inne skróty.",
+      "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
       "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
       "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
       "tally": "{{pieces}}, {{characters}}",

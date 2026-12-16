@@ -24,6 +24,7 @@ import { isChinese } from "@/lib/utils/languageSuggestions";
 // profiles that deviate from it.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 import { ADD_SELECTED_TEXT_BINDING } from "../collected-context/collectedContext";
+import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 
 /** The shortcuts of the collected context, in the order they show. */
 const COLLECTED_CONTEXT_BINDINGS = [
@@ -34,6 +35,7 @@ const COLLECTED_CONTEXT_BINDINGS = [
 
 export const GeneralSettings: React.FC = () => {
   const { t } = useTranslation();
+  const readsSelection = useSelectionOnRequest() !== false;
   const { audioFeedbackEnabled, getSetting } = useSettings();
   const isLinux = type() === "linux";
   // Only for Chinese speakers, or anyone who already picked a script.
@@ -85,7 +87,17 @@ export const GeneralSettings: React.FC = () => {
             newest piece, remove all (context_keys.rs). */}
         {COLLECTED_CONTEXT_BINDINGS.map((id) => (
           <ScopedSetting key={id} field="bindings" entry={id}>
-            <ShortcutInput shortcutId={id} grouped={true} />
+            <ShortcutInput
+              shortcutId={id}
+              grouped={true}
+              // Where no selection can be read they do nothing: switched
+              // off, with the reason (`selection_request`).
+              unavailable={
+                readsSelection
+                  ? undefined
+                  : t("settings.general.shortcut.notOnThisSystem")
+              }
+            />
           </ScopedSetting>
         ))}
       </SettingsGroup>

@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "End Without Inserting",
-            "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready. No shortcut out of the box."
+            "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready."
           },
           "cycle_word_list": {
             "name": "Switch Word List",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Failed to set shortcut: {{error}}"
         },
-        "noKeys": "None"
+        "noKeys": "None",
+        "notOnThisSystem": "Doesn't work on this system yet: DanyWhere can't read the selected text here."
       },
       "language": {
         "title": "Language",
@@ -2484,6 +2485,7 @@
       "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
       "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.",
+      "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",
       "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
       "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
       "tally": "{{pieces}}, {{characters}}",

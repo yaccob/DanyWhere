@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Terminar sin insertar",
-            "description": "Pone la última transcripción en el portapapeles en lugar de insertarla, p. ej. para apps donde no se puede insertar. Durante un dictado lo termina y pone el texto en el portapapeles cuando está listo. Sin atajo de fábrica."
+            "description": "Pone la última transcripción en el portapapeles en lugar de insertarla, p. ej. para apps donde no se puede insertar. Durante un dictado lo termina y pone el texto en el portapapeles cuando está listo."
           },
           "cycle_word_list": {
             "name": "Cambiar lista de palabras",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Error al configurar el atajo: {{error}}"
         },
-        "noKeys": "Ninguno"
+        "noKeys": "Ninguno",
+        "notOnThisSystem": "Aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado."
       },
       "language": {
         "title": "Idioma",
@@ -2484,6 +2485,7 @@
       "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
       "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en General › Otros atajos.",
+      "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",

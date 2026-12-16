@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Terminar sem Inserir",
-            "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto. Sem atalho por padrão."
+            "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto."
           },
           "cycle_word_list": {
             "name": "Trocar Lista de Palavras",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Falha ao definir atalho: {{error}}"
         },
-        "noKeys": "Nenhum"
+        "noKeys": "Nenhum",
+        "notOnThisSystem": "Ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado."
       },
       "language": {
         "title": "Idioma",
@@ -2484,6 +2485,7 @@
       "description": "Uma peça é um texto que você adiciona de qualquer app. Ela vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. As peças nunca expiram e permanecem após reiniciar.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar Texto Selecionado não tem atalho; defina um em Geral › Outros Atalhos.",
+      "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
       "setAside": "Não foi possível ler suas peças, e o arquivo delas foi posto de lado. “Remover tudo” o exclui.",
       "blocked": "Não é possível abrir o arquivo das peças, então nenhuma peça pode ser adicionada agora. “Remover tudo” o exclui.",
       "tally": "{{pieces}}, {{characters}}",

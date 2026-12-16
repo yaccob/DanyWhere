@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Končaj brez vstavljanja",
-            "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno. Privzeto brez bližnjice."
+            "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno."
           },
           "cycle_word_list": {
             "name": "Zamenjaj seznam besed",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Bližnjice ni bilo mogoče nastaviti: {{error}}"
         },
-        "noKeys": "Brez"
+        "noKeys": "Brez",
+        "notOnThisSystem": "V tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila."
       },
       "language": {
         "title": "Jezik",
@@ -2484,6 +2485,7 @@
       "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Pošilja se z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
       "emptyWithoutKeys": "Še ni koščkov. Dodaj izbrano besedilo nima bližnjice; nastavite jo v Splošno › Druge bližnjice.",
+      "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
       "setAside": "Vaših koščkov ni bilo mogoče prebrati, njihova datoteka je bila odložena na stran. »Odstrani vse« jo izbriše.",
       "blocked": "Datoteke s koščki ni mogoče odpreti, zato zdaj ni mogoče dodati nobenega koščka. »Odstrani vse« jo izbriše.",
       "tally": "{{pieces}}, {{characters}}",

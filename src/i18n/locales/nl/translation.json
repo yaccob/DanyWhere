@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Beëindigen zonder invoegen",
-            "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is. Standaard geen sneltoets."
+            "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is."
           },
           "cycle_word_list": {
             "name": "Woordenlijst wisselen",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Instellen van sneltoets mislukt: {{error}}"
         },
-        "noKeys": "Geen"
+        "noKeys": "Geen",
+        "notOnThisSystem": "Werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen."
       },
       "language": {
         "title": "Taal",
@@ -2484,6 +2485,7 @@
       "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Het gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Stukjes verlopen nooit en blijven na een herstart bewaard.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Geselecteerde tekst toevoegen heeft geen sneltoets; stel er een in onder Algemeen › Overige sneltoetsen.",
+      "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
       "setAside": "Je stukjes konden niet worden gelezen en hun bestand is apart gezet. ‘Alles verwijderen’ wist het.",
       "blocked": "Het bestand van de stukjes kan niet worden geopend, dus er kan nu geen stukje worden toegevoegd. ‘Alles verwijderen’ wist het.",
       "tally": "{{pieces}}, {{characters}}",

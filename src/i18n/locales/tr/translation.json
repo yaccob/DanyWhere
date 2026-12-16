@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Eklemeden Bitir",
-            "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar. Varsayılan olarak kısayol yok."
+            "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar."
           },
           "cycle_word_list": {
             "name": "Kelime Listesini Değiştir",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Kısayol ayarlanamadı: {{error}}"
         },
-        "noKeys": "Yok"
+        "noKeys": "Yok",
+        "notOnThisSystem": "Bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor."
       },
       "language": {
         "title": "Dil",
@@ -2484,6 +2485,7 @@
       "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Genel › Diğer Kısayollar altında bir kısayol belirleyin.",
+      "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
       "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
       "tally": "{{pieces}}, {{characters}}",

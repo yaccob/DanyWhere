@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Afslut uden at indsætte",
-            "description": "Lægger den seneste transskription på udklipsholderen i stedet for at indsætte den, f.eks. til apps, hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten på udklipsholderen, når den er klar. Ingen genvej som standard."
+            "description": "Lægger den seneste transskription på udklipsholderen i stedet for at indsætte den, f.eks. til apps, hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten på udklipsholderen, når den er klar."
           },
           "cycle_word_list": {
             "name": "Skift ordliste",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Kunne ikke indstille genvej: {{error}}"
         },
-        "noKeys": "Ingen"
+        "noKeys": "Ingen",
+        "notOnThisSystem": "Virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her."
       },
       "language": {
         "title": "Sprog",
@@ -2484,6 +2485,7 @@
       "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
       "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Generelt › Andre genveje.",
+      "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
       "setAside": "Dine brikker kunne ikke læses, og deres fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med brikkerne kan ikke åbnes, så ingen brik kan tilføjes nu. »Fjern alle« sletter den.",
       "tally": "{{pieces}}, {{characters}}",

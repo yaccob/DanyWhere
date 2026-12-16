@@ -615,7 +615,7 @@
           },
           "copy_last_transcript": {
             "name": "Termina senza inserire",
-            "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto. Nessuna scorciatoia di default."
+            "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto."
           },
           "cycle_word_list": {
             "name": "Cambia elenco di parole",
@@ -641,7 +641,8 @@
         "errors": {
           "set": "Errore nella configurazione della scorciatoia: {{error}}"
         },
-        "noKeys": "Nessuna"
+        "noKeys": "Nessuna",
+        "notOnThisSystem": "Non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato."
       },
       "language": {
         "title": "Lingua",
@@ -2484,6 +2485,7 @@
       "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. I pezzi non scadono e restano dopo un riavvio.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
       "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Generale › Altre scorciatoie.",
+      "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
       "setAside": "Non è stato possibile leggere i tuoi pezzi e il loro file è stato messo da parte. «Rimuovi tutto» lo elimina.",
       "blocked": "Il file dei pezzi non si può aprire, quindi ora non si può aggiungere nessun pezzo. «Rimuovi tutto» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",
