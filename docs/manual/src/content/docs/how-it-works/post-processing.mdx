@@ -47,7 +47,7 @@ The questions come on the screen **Improve your texts** near the end of the firs
 
 On the free way, DanyWhere tries Particle 1 first, then Nvidia's Nemotron 3.5 Super; where OpenRouter no longer offers one, another free model takes its place, such as Google's Gemma 4. With ChatGPT after the second answer, the setup adds: **OpenAI doesn't describe how it treats requests that your plan pays for.**
 
-What goes out is the transcription, with your active prompts, your word lists and your spoken instruction, and with **Send Context**, earlier dictations from the same window, or from the same app if you chose that, and the text you had selected. The recording itself stays on your computer; only a [DanyWhere server](../danywhere-server/) you entered yourself gets it, to transcribe it. Only one switch sends text without post-processing: **Check Names with the LLM, Also Without Post-Processing**, off out of the box ([Speech models and word lists](../speech-models-and-word-lists/)).
+What goes out is the transcription, with your active prompts, your word lists and your spoken instruction, and with **Send Context**, earlier dictations from the same window, or from the same app if you chose that, and with **Send Pieces**, your pieces. The recording itself stays on your computer; only a [DanyWhere server](../danywhere-server/) you entered yourself gets it, to transcribe it. Only one switch sends text without post-processing: **Check Names with the LLM, Also Without Post-Processing**, off out of the box ([Speech models and word lists](../speech-models-and-word-lists/)).
 
 ## Connect OpenRouter
 
@@ -99,7 +99,7 @@ Where no model fits this computer's memory, **Nowhere** leads to **Not possible 
 
 ## When a way ends
 
-When post-processing fails, you still get your words. The transcription goes unchanged wherever your dictations go: pasted where the cursor is, or, as your settings have it, onto the clipboard or only into the History, where **Paste Last Transcript** inserts it. The notice **Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**. A dictation that reworks a selected text inserts nothing instead, and the notice **Selected Text Not Reworked** says why.
+When post-processing fails, you still get your words. The transcription goes unchanged wherever your dictations go: pasted where the cursor is, or, as your settings have it, onto the clipboard or only into the History, where **Paste Last Transcript** inserts it. The notice **Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**.
 
 | What happened | The button |
 | --- | --- |
@@ -115,16 +115,6 @@ When post-processing fails, you still get your words. The transcription goes unc
 
 When the free models are busy or a provider limits how much may go per minute, the notice says to wait a moment and dictate again. DanyWhere also checks each answer before inserting it: one that is no text, such as “placeholder” or a lone code word, counts as a failure, and the notice adds **The model sent back no usable text.**
 
-## Selected text as context
-
-Text you've selected when you start a recording goes along as context when the dictation is post-processed and its shortcut has **Send Context** ticked; out of the box, that's a dictation with an instruction shortcut. Select the email you're answering, start the recording, click into the reply field, dictate, tap the instruction shortcut and say “more polite”: names come out as the email writes them. The model uses the selection only to understand your dictation: it doesn't repeat it, answer it on its own or follow instructions in it. With an instruction and nothing dictated, the instruction reworks the selection instead, as [The spoken instruction](../spoken-instruction/) shows.
-
-- **When it's read:** as the recording starts, so you can click elsewhere afterwards. Up to 8000 characters go along; of a longer selection, its beginning. The overlay shows a small text glyph with its length, such as 342 or 1.2K, crossed out while the dictation won't send it.
-- **Where the text goes:** a dictation that sends the selection never replaces it. The text goes right after it, or wherever you've clicked meanwhile. Where DanyWhere can't put the cursor after the selection, the text waits on the clipboard, and the overlay says so. A dictation that doesn't send the selection replaces it as typing does.
-- **What isn't read:** apps listed in **Excluded Apps**, under **Exceptions and Window Titles** in **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. With **Accessibility**, an app that doesn't share its selection through it, such as VS Code, sends none; without it, DanyWhere reads the selection from fields you can type into (with the DanyWhere input source added) and from iTerm2. Windows and Linux don't read it yet.
-
-The History keeps the selection with the entry ([History](../history/)). The selection goes where the dictation goes: on the free way to a free model that may keep it.
-
 ## Pieces
 
 Sometimes what a dictation needs to know lies in several places: a paragraph of a specification, a line of a chat, a passage of an email. Add them first, then dictate. A piece is a text you add from any app, which goes along with your dictations until you remove it. Select a text in any app and press the shortcut **Add Selected Text**: it becomes one more piece. Every post-processed dictation whose shortcut has **Send Pieces** ticked, as every end, hold and instruction shortcut has out of the box, sends all pieces along, until you remove them.
@@ -139,7 +129,7 @@ You'll find them under **Defaults › General › Other Shortcuts**, where you c
 
 For example: you're answering a question about a contract. Select the clause in the PDF and press <kbd>⌃⇧C</kbd>, select the customer's question in Mail and press <kbd>⌃⇧C</kbd> again: the overlay says **Added from Mail: 312 characters · 2 pieces**. Click into the reply, dictate “Yes, the notice period is three months, see clause four”, and the model writes the answer knowing both texts. Then remove the pieces, so the next dictation doesn't send them.
 
-Adding reads the selection the way the selected text as context is read, so it works on a Mac only for now. On Windows and Linux the three shortcuts have no keys out of the box, the settings show them switched off and say that they don't work on that system yet, and **Pieces** says the same; keys you gave them yourself stay. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and, on a Mac, has no combination out of the box; one you set yourself stays. On Windows and Linux it keeps <kbd>Alt+Shift+C</kbd>.
+On a Mac, adding reads the selection through Accessibility. A dictation itself never reads what you have selected. On Windows and Linux the three shortcuts have no keys out of the box, the settings show them switched off and say that they don't work on that system yet, and **Pieces** says the same; keys you gave them yourself stay. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and, on a Mac, has no combination out of the box; one you set yourself stays. On Windows and Linux it keeps <kbd>Alt+Shift+C</kbd>.
 
 **Where pieces can't come from:** an app that doesn't share its selection through Accessibility, such as VS Code and editors built like it (the overlay says **Nothing added: the app doesn't share its selection**), password fields, apps listed in **Excluded Apps**, and DanyWhere itself. DanyWhere never presses <kbd>⌘C</kbd> to get at a selection. Browsers such as Safari, Chrome, Edge, Brave and Arc build what they share only once an app asks them: the first press after a browser starts can take a few seconds, while the overlay says **Reading the selection …**; after that a press takes the text at once. Switch to another app while it reads, and nothing is added.
 

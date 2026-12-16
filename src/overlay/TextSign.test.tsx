@@ -300,21 +300,6 @@ describe("what goes along names the receiver", () => {
     expect(visibleText()).toBe("");
   });
 
-  test("the selected text names the provider and the server it goes by", async () => {
-    render(<RecordingOverlay />);
-    await settle();
-    await told(OWN, {
-      ...toOpenAi,
-      along: { to: OPENAI, via: SERVICE },
-    });
-    await send("overlayDictationContext", true);
-    await send("overlayDictationSelection", { chars: 342, truncated: false });
-    await send("showOverlay", "recording");
-    expect(document.querySelector(".ssel")!.getAttribute("aria-label")).toBe(
-      "Selected text (342) goes along as context. Receiver: OpenAI (United States), by way of DanyWhere's server (Germany).",
-    );
-  });
-
   test("the paperclip names it while the pieces go along, and not while they stay", async () => {
     await recording(null, toOpenAi);
     await send("dictationPiecesChanged", {

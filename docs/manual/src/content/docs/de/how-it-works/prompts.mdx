@@ -68,13 +68,13 @@ Ein nachbearbeitetes Diktat schickt in einer Anfrage:
 - den Anfang, auf Englisch,
 - die Prompts, die im Profil des Diktats aktiv sind,
 - die Wörter aus deinen Wortlisten, als bekannte Begriffe ([Sprachmodelle und Wortlisten](../speech-models-and-word-lists/)),
-- mit **Kontext senden** frühere Diktate und den Text, den du markiert hattest, und mit **Bausteine mitsenden** deine Bausteine ([Nachbearbeitung einrichten](../post-processing/)),
+- mit **Kontext senden** frühere Diktate und mit **Bausteine mitsenden** deine Bausteine ([Nachbearbeitung einrichten](../post-processing/)),
 - deine gesprochene Anweisung, wenn du eine gegeben hast,
 - den Text des Diktats.
 
 Die Aufnahme geht nie an das KI-Modell. Prompts, die in diesem Profil nicht aktiv sind, gehen auch nicht mit. Eine Besonderheit gibt es bei Modellen auf diesem Computer und bei DanyWheres eigenen Modellen auf einem Server: Manche bekommen **Improve Transcriptions** in der Sprache, in der du diktiert hast, weil sie damit nachweislich besser arbeiten. Das gilt nur, solange du den Prompt nicht geändert hast.
 
-Jedes davon steht in einem eigenen Abschnitt, mit einem Namen, der Regel, was das Modell damit tun soll, und danach dem Text selbst: ein Abschnitt **instructions** je aktivem Prompt, in der Reihenfolge des Profils, dann **known_terms**, **earlier_dictations**, **spoken_instruction**, der **text** mit dem Diktat und, wo deine Anweisung ihn umarbeitet, dem markierten Text, und der **context** mit deinen Bausteinen und einer Markierung, die nur dem Verständnis dient. Ein Text, der wie ein solcher Abschnitt aussieht, in einem Diktat oder einem Baustein, bleibt Text. Das Modell antwortet mit einem Eintrag je Teil des Texts; passt die Antwort nicht dazu, fügt DanyWhere den Text so ein, wie du ihn diktiert hast, zeigt den Hinweis einer gescheiterten Nachbearbeitung, und der Verlauf behält, was zurückkam. Ein Modell, das kein Antwortformat nimmt, etwa das von Anthropic, bekommt dieselbe Anfrage als eine Nachricht und antwortet mit dem Text selbst.
+Jedes davon steht in einem eigenen Abschnitt, mit einem Namen, der Regel, was das Modell damit tun soll, und danach dem Text selbst: ein Abschnitt **instructions** je aktivem Prompt, in der Reihenfolge des Profils, dann **known_terms**, **earlier_dictations**, **spoken_instruction**, der **text** mit dem Diktat und der **context** mit deinen Bausteinen; ist nichts diktiert, arbeitet die Anweisung an den Bausteinen. Ein Text, der wie ein solcher Abschnitt aussieht, in einem Diktat oder einem Baustein, bleibt Text. Das Modell antwortet mit einem Eintrag je Teil des Texts; passt die Antwort nicht dazu, fügt DanyWhere den Text so ein, wie du ihn diktiert hast, zeigt den Hinweis einer gescheiterten Nachbearbeitung, und der Verlauf behält, was zurückkam. Ein Modell, das kein Antwortformat nimmt, etwa das von Anthropic, bekommt dieselbe Anfrage als eine Nachricht und antwortet mit dem Text selbst.
 
 ## Wenn das Ergebnis nicht passt
 

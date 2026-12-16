@@ -3,6 +3,12 @@
 //! ([`selection_use`]), whether it is replaced ([`before_insert`],
 //! [`may_insert`]) and where the text goes ([`Placement`]). Reading the
 //! selection and moving the cursor are the platforms' (`selected_text`).
+//!
+//! Switched off by [`LOOKED_AT_BY_DICTATION`]: a dictation and a spoken
+//! instruction no longer look at what is selected. What stays here behind
+//! that switch goes with the old way (the card "Kontextablage löst
+//! ‚Markierung als Kontext' ab"); the values History keeps of an entry from
+//! before ([`SelectionUse`], `history_entry::EntrySelection`) stay.
 
 use std::any::Any;
 use std::fmt;
@@ -20,6 +26,23 @@ pub const CHAR_LIMIT: usize = 8000;
 
 /// How long the end of a recording waits for a read still under way.
 pub const TAKE_LIMIT: Duration = Duration::from_millis(1000);
+
+/// Whether a dictation or a spoken instruction looks at the text selected
+/// in the application in front: reads it at the recording's start or at an
+/// instruction's cut, sends it along, reworks it or places its text by it.
+/// Never (user, 2026-12-16: "DanyWhere sollte sich überhaupt nicht mehr um
+/// markierten Text kümmern, außer um ihn als Baustein zu erfassen"): a
+/// selection goes along only as a piece, by "Add Selected Text"
+/// (`selection_request`, `context_keys`), which this switch doesn't touch.
+///
+/// The one switch, which no system and no setting gets around: the start
+/// asks for no read (`dictation_start`), the platform starts none whoever
+/// asks, without Accessibility too (`selected_text::wanted`, which every
+/// read and the copy with ⌘C after an instruction's cut go through), and
+/// the flow takes none (`dictation_flow`), so no request carries a
+/// selection and the text goes in as without one. Everything it leaves
+/// unused goes with the old way.
+pub const LOOKED_AT_BY_DICTATION: bool = false;
 
 /// Where a selection was read from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]

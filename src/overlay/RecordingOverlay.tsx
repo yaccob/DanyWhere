@@ -19,7 +19,6 @@ import { ContextGlyphIcon } from "@/components/icons/ContextGlyphIcon";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { PaperclipGlyphIcon } from "@/components/icons/PaperclipGlyphIcon";
 import { ProfileGlyphIcon } from "@/components/icons/ProfileGlyphIcon";
-import { SelectionGlyphIcon } from "@/components/icons/SelectionGlyphIcon";
 import i18n, { syncLanguageFromSettings } from "@/i18n";
 import { noticeDisplay, noticeTitle as titleOfNotice } from "@/lib/notices";
 import {
@@ -31,15 +30,12 @@ import {
   profileGlyph,
   profileNoticeLayout,
   recordingPill,
-  selectionCount,
-  selectionGlyph,
   waitingKeysCount,
   workingPill,
 } from "@/lib/overlayProfile";
 import type {
   DictationPieces,
   DictationSegment,
-  DictationSelection,
   GivenWay,
   OverlayProfile,
   PillLayout,
@@ -165,13 +161,6 @@ const RecordingOverlay: React.FC = () => {
   // DanyWhere: whether this dictation sends context, shown as a speech
   // bubble after its profile.
   const [dictationContext, setDictationContext] = useState(false);
-  // DanyWhere: the text selected when this recording started
-  // (`selected_text.rs`), shown with its length after the bubble, crossed
-  // out while the dictation doesn't send context; null: none was taken.
-  const [dictationSelection, setDictationSelection] =
-    useState<DictationSelection | null>(null);
-  const [selectionCountWidth, setSelectionCountWidth] = useState(0);
-  const selectionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: the dictation records a spoken instruction now; null: its
   // text, as before (`dictation_flow/instruction.rs`).
   const [instruction, setInstruction] = useState<DictationInstruction | null>(
@@ -258,11 +247,6 @@ const RecordingOverlay: React.FC = () => {
       const unlistenDictationContext =
         await events.overlayDictationContext.listen((event) =>
           setDictationContext(event.payload),
-        );
-
-      const unlistenDictationSelection =
-        await events.overlayDictationSelection.listen((event) =>
-          setDictationSelection(event.payload),
         );
 
       const unlistenInstruction =
@@ -430,7 +414,6 @@ const RecordingOverlay: React.FC = () => {
         unlistenProfile();
         unlistenDictationProfile();
         unlistenDictationContext();
-        unlistenDictationSelection();
         unlistenInstruction();
         unlistenWaitingKeys();
         unlistenPieces();
@@ -525,21 +508,10 @@ const RecordingOverlay: React.FC = () => {
   const probedName =
     state === "profile" ? noticeProfile?.name : dictationProfile?.name;
   // A dictation's pill shows a segment after its waveform or label for its
-  // profile (from two profiles on), the bubble of Send Context, or the text
-  // selected at the start; the selection goes along exactly when the
-  // dictation sends context.
+  // profile (from two profiles on) or the bubble of Send Context. What is
+  // selected shows nowhere: a dictation no longer looks at it (user,
+  // 2026-12-16).
   const dictationContextGlyph = contextGlyph(dictationContext);
-  const dictationSelectionGlyph = selectionGlyph(
-    dictationSelection,
-    dictationContext,
-  );
-  const selectionText = dictationSelection
-    ? selectionCount(
-        dictationSelection.chars,
-        dictationSelection.truncated,
-        i18n.language,
-      )
-    : "";
   const waitingText = waitingKeysCount(waitingKeys, i18n.language);
   // The collected context's paperclip, its number and its length.
   const dictationPiecesGlyph = piecesGlyph(dictationPieces);
@@ -552,7 +524,6 @@ const RecordingOverlay: React.FC = () => {
   const segmentShown =
     dictationProfile !== null ||
     dictationContextGlyph !== null ||
-    dictationSelectionGlyph !== null ||
     dictationPiecesGlyph !== null ||
     waitingText !== "" ||
     serverSign !== null ||
@@ -571,9 +542,6 @@ const RecordingOverlay: React.FC = () => {
     const label = labelProbeRef.current;
     if (label)
       setWorkLabelWidth(Math.ceil(label.getBoundingClientRect().width));
-    const count = selectionProbeRef.current;
-    if (count)
-      setSelectionCountWidth(Math.ceil(count.getBoundingClientRect().width));
     const waiting = waitingProbeRef.current;
     if (waiting)
       setWaitingCountWidth(Math.ceil(waiting.getBoundingClientRect().width));
@@ -594,7 +562,6 @@ const RecordingOverlay: React.FC = () => {
     probedName,
     segmentShown,
     workLabel,
-    selectionText,
     waitingText,
     piecesCountText,
     piecesLengthText,
@@ -684,7 +651,7 @@ const RecordingOverlay: React.FC = () => {
     named: dictationProfile !== null,
     glyph: dictationGlyph !== null,
     context: dictationContextGlyph !== null,
-    selection: dictationSelectionGlyph !== null ? selectionCountWidth : null,
+    selection: null,
     waiting: waitingText !== "" ? waitingCountWidth : null,
     pieces:
       dictationPiecesGlyph !== null
@@ -694,17 +661,14 @@ const RecordingOverlay: React.FC = () => {
     text: textSign.sent !== null ? textNameWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
-  // the bubble while it sends context, then the selected text's glyph and
-  // length, then the collected context's paperclip with the number of
-  // pieces and their length, then the keys that wait, then the cloud while
-  // its audio goes to a server, after the waveform or the working label; the
-  // layout's `nameMax` cuts a long name, its `count` says whether the
-  // selection's length fits, its `length` whether the pieces' does, its
-  // `server` whether the cloud does and its `gaveWay` which signs gave way
-  // to the cloud.
+  // the bubble while it sends context, then the collected context's
+  // paperclip with the number of pieces and their length, then the keys
+  // that wait, then the cloud while its audio goes to a server, after the
+  // waveform or the working label; the layout's `nameMax` cuts a long name,
+  // its `length` says whether the pieces' length fits, its `server` whether
+  // the cloud does and its `gaveWay` which signs gave way to the cloud.
   const profileSegment = ({
     nameMax,
-    count,
     length,
     server,
     gaveWay,
@@ -730,34 +694,6 @@ const RecordingOverlay: React.FC = () => {
               className="sctx"
               label={inARow([asSentence(t("overlay.contextGoesAlong")), along])}
             />
-          )}
-          {dictationSelectionGlyph && kept("selection") && (
-            <span
-              className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
-              role="img"
-              aria-label={
-                dictationSelectionGlyph === "selection"
-                  ? inARow([
-                      asSentence(
-                        t("overlay.selectionGoesAlong", {
-                          length: selectionText,
-                        }),
-                      ),
-                      along,
-                    ])
-                  : t("overlay.selectionStays", { length: selectionText })
-              }
-            >
-              <SelectionGlyphIcon
-                glyph={dictationSelectionGlyph}
-                className="ssel-glyph"
-              />
-              {count && (
-                <span className="ssel-count" aria-hidden="true">
-                  {selectionText}
-                </span>
-              )}
-            </span>
           )}
           {dictationPiecesGlyph && dictationPieces && kept("pieces") && (
             <span
@@ -877,11 +813,6 @@ const RecordingOverlay: React.FC = () => {
       <span ref={labelProbeRef} className="sprobe" aria-hidden="true">
         {workLabel}
       </span>
-      {dictationSelection && (
-        <span ref={selectionProbeRef} className="sprobe" aria-hidden="true">
-          {selectionText}
-        </span>
-      )}
       {textName && (
         <span
           ref={textNameProbeRef}

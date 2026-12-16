@@ -4900,11 +4900,10 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "RestartAppForInputMethod" | 
 /**
- * DanyWhere: a spoken instruction alone, with no selected text going
- * along, got nothing or no text back from post-processing, so nothing
- * was inserted; the notice says why, should it have reworked a
- * selection (`dictation_flow::missing_selection`). Detail: the
- * reason's code (`MissingSelection::code`).
+ * DanyWhere: a spoken instruction alone, nothing dictated, got nothing
+ * or no text back from post-processing, so nothing was inserted; the
+ * notice says whether pieces went along or there was nothing to work
+ * on (`dictation_flow::nothing_back`). Detail: `NothingBack::detail`.
  */
 "InstructionGaveNoText" | 
 /**
@@ -4924,14 +4923,6 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * the app quits. Detail: the raw error.
  */
 "SettingsNotSaved" | 
-/**
- * DanyWhere: a spoken instruction reworked a selection longer than
- * `text_selection::CHAR_LIMIT`, of which the model saw only the
- * beginning, and the selection couldn't be collapsed, so the result
- * waits on the clipboard instead of taking the whole selection's place
- * (`text_selection::may_insert`). Detail: the limit in characters.
- */
-"CutSelectionKept" | 
 /**
  * DanyWhere: a newer DanyWhere waits to be installed; the window's
  * footer installs it ([`report_update`]). Detail: its version.

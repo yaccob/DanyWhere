@@ -43,7 +43,7 @@ fn two_pieces() -> Vec<ContextPiece> {
 }
 
 /// The collection of a folder of its own, holding the two pieces.
-fn collection_in(dir: &Path) -> ContextCollection {
+pub(super) fn collection_in(dir: &Path) -> ContextCollection {
     let (collection, opened) = danywhere_storage::context_file::open(dir);
     assert_eq!(
         opened,
@@ -72,7 +72,7 @@ fn collection_in(dir: &Path) -> ContextCollection {
 /// The snapshot of a dictation with `settings` that ends as `end`, in the
 /// profile in use, taking its pieces from `collected` as the recording
 /// ends.
-fn taking(
+pub(super) fn taking(
     settings: AppSettings,
     end: EndChoice,
     collected: &dyn CollectedPieces,
@@ -95,7 +95,11 @@ fn taking(
 /// `settings` whose end, hold and instruction shortcuts all send context
 /// as `send_context` says and the collected context as `send_collected`
 /// says.
-fn with_boxes(mut settings: AppSettings, send_context: bool, send_collected: bool) -> AppSettings {
+pub(super) fn with_boxes(
+    mut settings: AppSettings,
+    send_context: bool,
+    send_collected: bool,
+) -> AppSettings {
     for shortcut in settings
         .end_keys
         .iter_mut()

@@ -434,6 +434,8 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::selection_calls`].
+    selection_calls: Mutex<Vec<&'static str>>,
     /// [`FakePorts::collected_told`].
     collected_told: Mutex<Vec<CollectedTold>>,
     /// [`FakePorts::text_told`].
@@ -539,6 +541,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            selection_calls: Mutex::default(),
             collected_told: Mutex::new(Vec::new()),
             text_told: Mutex::new(Vec::new()),
             name_check_told: Mutex::new(Vec::new()),
@@ -674,6 +677,19 @@ impl FakePorts {
     /// compare as a whole.
     pub fn texts_inserted(&self) -> usize {
         self.0.texts_inserted.load(Ordering::SeqCst)
+    }
+
+    /// Every call of the flow that asks for a selection (taking the one
+    /// read at the start, the cursor compared with it, collapsing it, its
+    /// application in front, whether DanyWhere may read other windows for
+    /// it), by name, in order; kept apart from the events, which tests
+    /// compare as a whole.
+    pub fn selection_calls(&self) -> Vec<&'static str> {
+        self.0.selection_calls.lock().unwrap().clone()
+    }
+
+    fn selection_call(&self, name: &'static str) {
+        self.0.selection_calls.lock().unwrap().push(name);
     }
 
     /// How often the flow asked whether the application in front needs a
@@ -1461,17 +1477,20 @@ impl Deliver for FakePorts {
     }
 
     fn cursor_at_end(&self, _anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
+        self.selection_call("cursor_at_end");
         self.record(Event::CursorLookedAt);
         self.script().cursor_at_end
     }
 
     fn collapse_selection(&self, _anchor: Option<&SelectionAnchor>) -> Collapsed {
+        self.selection_call("collapse_selection");
         let collapsed = self.script().collapsed;
         self.record(Event::SelectionCollapsed(collapsed));
         collapsed
     }
 
     fn selection_app_in_front(&self, _anchor: Option<&SelectionAnchor>) -> bool {
+        self.selection_call("selection_app_in_front");
         self.script().selection_app_in_front
     }
 }
@@ -1548,6 +1567,7 @@ impl Report for FakePorts {
 
 impl Session for FakePorts {
     fn can_read_windows(&self, settings: &AppSettings) -> bool {
+        self.selection_call("can_read_windows");
         danywhere_platform::accessibility::state(settings).can_read_windows()
     }
 
@@ -1576,6 +1596,7 @@ impl Session for FakePorts {
     }
 
     fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        self.selection_call("take_selection");
         std::future::ready(self.script().selection.clone())
     }
 

@@ -394,7 +394,6 @@ fn a_dictation_records_gives_its_cues_in_order_and_stops_with_the_microphones_sa
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
             Did::Overlay(StartOverlay::Recording),
@@ -423,7 +422,7 @@ fn a_microphone_that_does_not_start_takes_the_start_back_with_its_notice() {
     assert!(!bench.rm.is_recording());
 
     let log = bench.log();
-    let (start, taken_back) = log.split_at(7);
+    let (start, taken_back) = log.split_at(6);
     assert_eq!(start.last(), Some(&Did::Overlay(StartOverlay::Recording)));
     assert!(
         matches!(
@@ -487,13 +486,12 @@ fn a_streaming_model_starts_its_worker_and_the_live_overlay_before_the_microphon
     let outcome = bench.start(HOLD_NO_SPACE);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
-        bench.log()[..9],
+        bench.log()[..8],
         [
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
             Did::StreamStarted,
-            Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
             Did::Overlay(StartOverlay::Streaming),
@@ -536,7 +534,6 @@ fn a_start_with_its_own_profile_runs_every_step_with_that_profile() {
         vec![
             own("load"),
             own("stream"),
-            own("selection"),
             own("pills"),
             own("sign"),
             own("text"),
@@ -566,56 +563,88 @@ fn a_start_in_the_profile_in_use_runs_with_the_stored_settings() {
     fake_microphone::stop(&bench.rm, &bench.mic, START);
 }
 
-// DanyWhere: the selected text as context (sidecar note
-// `2026-11-29_2350_markierung-als-kontext-umsetzung`): its read starts
-// once the plan says whether the expected end sends context, before
-// anything shows, and never without a model.
+// DanyWhere: a dictation and a spoken instruction no longer look at what is
+// selected (user, 2026-12-16): "Add Selected Text" is the one way a
+// selection goes along. No start asks for it, whatever the settings say.
+
+/// How often the start asked for the selection in `log`.
+fn selection_reads(log: &[Did]) -> usize {
+    log.iter()
+        .filter(|did| matches!(did, Did::SelectionRead { .. }))
+        .count()
+}
+
+/// A bench whose every end, hold and instruction shortcut sends context,
+/// post-processing as `mode` says, without Accessibility if `skipped`: the
+/// settings under which a start read the selection before.
+fn sending_context(mode: danywhere_core::settings::PostProcessMode, skipped: bool) -> Bench {
+    let mut bench = Bench::new(fake_microphone::mic());
+    bench.app.settings.post_process_mode = mode;
+    if skipped {
+        danywhere_core::accessibility_choice::apply_no_accessibility_mode(&mut bench.app.settings);
+    }
+    for end in bench
+        .app
+        .settings
+        .end_keys
+        .iter_mut()
+        .chain(bench.app.settings.hold_keys.iter_mut())
+        .chain(bench.app.settings.instruction_keys.iter_mut())
+    {
+        end.send_context = true;
+    }
+    bench
+}
 
 #[test]
-fn a_recording_reads_the_selection_after_its_plan_and_before_the_overlay() {
-    for (sends, mode) in [
-        (
-            false,
-            danywhere_core::settings::PostProcessMode::WithInstructionKey,
-        ),
-        (true, danywhere_core::settings::PostProcessMode::Always),
+fn no_start_reads_the_selection_tapped_or_held_with_or_without_post_processing_or_accessibility() {
+    use danywhere_core::settings::PostProcessMode;
+    for mode in [
+        PostProcessMode::Always,
+        PostProcessMode::WithInstructionKey,
+        PostProcessMode::Never,
     ] {
-        let mut bench = Bench::new(fake_microphone::mic());
-        bench.app.streams = true;
-        bench.app.settings.post_process_mode = mode;
-        for end in bench
-            .app
-            .settings
-            .end_keys
-            .iter_mut()
-            .chain(bench.app.settings.hold_keys.iter_mut())
-        {
-            end.send_context = true;
+        for skipped in [false, true] {
+            for trusted in [true, false] {
+                danywhere_core::accessibility_choice::testing::with_system_trusted(trusted, || {
+                    // Tapped: the start shortcut.
+                    let tapped = sending_context(mode, skipped);
+                    let outcome = tapped.start(START);
+                    fake_microphone::play(&tapped.mic, &fake_microphone::speech(12_000));
+                    cues_given(outcome);
+                    fake_microphone::stop(&tapped.rm, &tapped.mic, START);
+                    // Held: the hold shortcut's secret start, revealed.
+                    let held = sending_context(mode, skipped);
+                    let secret = start_secretly(HOLD_NO_SPACE, &held.ports(), true);
+                    let outcome = reveal_dictation(HOLD_NO_SPACE, secret, &held.ports());
+                    fake_microphone::play(&held.mic, &fake_microphone::speech(12_000));
+                    cues_given(outcome);
+                    fake_microphone::stop(&held.rm, &held.mic, HOLD_NO_SPACE);
+                    for (how, bench) in [("tapped", &tapped), ("held", &held)] {
+                        let log = bench.log();
+                        assert!(
+                            log.contains(&Did::Overlay(StartOverlay::Recording)),
+                            "{how}, {mode:?}: it recorded: {log:?}"
+                        );
+                        assert_eq!(
+                            selection_reads(&log),
+                            0,
+                            "{how}, {mode:?}, skipped {skipped}, trusted {trusted}: {log:?}"
+                        );
+                    }
+                });
+            }
         }
-        let outcome = bench.start(START);
-        assert!(matches!(outcome, StartOutcome::Recording(_)));
-        let log = bench.log();
-        let at = |wanted: &Did| log.iter().position(|did| did == wanted);
-        let read = at(&Did::SelectionRead { sends });
-        assert!(read.is_some(), "{mode:?}: read once: {log:?}");
-        assert_eq!(
-            log.iter()
-                .filter(|did| matches!(did, Did::SelectionRead { .. }))
-                .count(),
-            1,
-            "{mode:?}: {log:?}"
-        );
-        // After the plan (its worker started), before the pills and the
-        // overlay.
-        assert!(at(&Did::StreamStarted).is_some(), "{mode:?}: {log:?}");
-        assert!(read > at(&Did::StreamStarted), "{mode:?}: {log:?}");
-        assert!(read < at(&Did::PillProfile), "{mode:?}: {log:?}");
-        assert!(
-            read < at(&Did::Overlay(StartOverlay::Recording)),
-            "{mode:?}: {log:?}"
-        );
-        fake_microphone::stop(&bench.rm, &bench.mic, START);
     }
+}
+
+#[test]
+fn a_start_a_cancel_stopped_reads_no_selection() {
+    let mut bench = sending_context(danywhere_core::settings::PostProcessMode::Always, false);
+    bench.app.cancel_while_opening = Some(Arc::clone(&bench.rm));
+    let _ = bench.start(START);
+    assert!(!bench.rm.is_recording(), "the cancel stopped it");
+    assert_eq!(selection_reads(&bench.log()), 0, "{:?}", bench.log());
 }
 
 #[test]
@@ -668,7 +697,6 @@ fn a_recording_whose_text_goes_through_the_input_method_selects_its_source() {
                 Did::ProfileBegun,
                 Did::LoadAsked,
                 Did::SessionBegun,
-                Did::SelectionRead { sends: false },
                 Did::PillProfile,
                 Did::ContextBubble(false),
                 Did::Overlay(StartOverlay::Recording),
@@ -811,7 +839,6 @@ fn the_reveal_does_the_rest_in_order_and_keeps_what_was_said_before_it() {
             Did::ProfileBegun,
             Did::LoadAsked,
             Did::SessionBegun,
-            Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
             Did::Overlay(StartOverlay::Recording),
@@ -885,7 +912,7 @@ fn a_preview_beside_the_model_starts_the_worker_and_the_live_overlay() {
     let outcome = bench.start(START);
     assert!(matches!(outcome, StartOutcome::Recording(_)));
     assert_eq!(
-        bench.log()[..8],
+        bench.log()[..7],
         [
             Did::ProfileBegun,
             Did::LoadAsked,
@@ -893,7 +920,6 @@ fn a_preview_beside_the_model_starts_the_worker_and_the_live_overlay() {
             // The worker feeds the preview: the model has nothing to decode
             // while the recording runs.
             Did::StreamStarted,
-            Did::SelectionRead { sends: false },
             Did::PillProfile,
             Did::ContextBubble(false),
             Did::Overlay(StartOverlay::Streaming),

@@ -30,7 +30,7 @@ Or hold the instruction shortcut while you say the instruction, and let go. It s
 <Diagram
   name="spoken-instruction"
   caption="A dictation with a spoken instruction"
-  alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works alone, or on the selected text. Then the end's Append follows, and the text is inserted; a reworked selection is usually replaced."
+  alt="The way of a dictation with a spoken instruction. You press a start or hold shortcut, the recording runs, and you speak the text. You press an instruction shortcut, and the overlay shows Instruction. From then on, two things happen side by side: the speech model transcribes the text, and you speak the instruction. If you tapped the instruction shortcut, you then tap an end shortcut, which sends the dictation off; if you hold it, letting go of it sends it off. Esc cancels everything. The speech model transcribes the instruction, and post-processing gets the profile's active prompts and the instruction. With nothing said after the key, the prompts work alone; with no text before it, the instruction works on your pieces, or alone. Then the end's Append follows, and the text is inserted."
 />
 
 DanyWhere doesn't wait for the instruction to transcribe the text. It starts the moment you switch, so the text is often ready by the time you've said what to do. <kbd>Esc</kbd> cancels the whole dictation at any point, text and instruction alike. Pressing an instruction shortcut again while you speak the instruction does nothing and plays no sound.
@@ -46,18 +46,16 @@ The instruction can ask for anything you'd ask a person to do with your text:
 
 It adds to the prompts that are active in the profile. They still tidy up the text, and where they say otherwise, the instruction wins. That's how you get what post-processing never does on its own: a change of language, or an answer to a question.
 
-You can also give an instruction without any text. With nothing selected, tap the instruction shortcut right after starting and say, for example, “a polite no for the meeting tomorrow at two”. The model then writes the text from the instruction alone. With a text selected, the instruction works on that text instead.
+You can also give an instruction without any text. Tap the instruction shortcut right after starting and say, for example, “a polite no for the meeting tomorrow at two”. The model then writes the text from the instruction alone. Where you have added pieces, the instruction works on them instead.
 
-## Rework a selected text
+## Rework a text from any app
 
-Select a text, start a recording and tap the instruction shortcut right away, without dictating anything. Then say what should happen to the selection, such as “translate this into English” or “as a list”. The selection is then the text the instruction works on, and the result replaces it. If you click somewhere else before you end, the result goes there and the original stays: a translation under the original, for example.
+On a Mac, select the text and press **Add Selected Text** (<kbd>⌃⇧C</kbd>): it becomes a piece. On Windows and Linux DanyWhere can't add pieces yet. Start a recording and tap the instruction shortcut right away, without dictating anything. Then say what should happen to it, such as “translate this into English” or “as a list”. Your pieces are the text the instruction works on, and the result goes in where the cursor is, as typed text does: select the original before you end, and the result replaces it; click below it, and a translation goes under the original. The pieces stay until you remove them, the last one with **Remove Last Piece**. [Setting up post-processing](../post-processing/#pieces) says more about pieces.
 
-The model sees at most the first 8000 characters of a selection. With a longer one, DanyWhere puts the result after the selection where the app lets it move the cursor there; where it doesn't, the result replaces the whole selection. If post-processing fails, nothing is inserted, the selection stays as it was, and the notice **Selected Text Not Reworked** says why.
-
-This needs **Accessibility** on a Mac, an app that shares its selection through it, and **Send Context** on the shortcut that ends the dictation; a new installation has it ticked on all of them. Once the selection is read, the overlay shows a small text glyph with its length. With text dictated before the instruction, the selection goes along as context instead, as [Setting up post-processing](../post-processing/) describes. Without **Accessibility**, DanyWhere reads the selection from fields you can type into (with the DanyWhere input source added) and from iTerm2; Windows and Linux don't read it yet.
+The shortcut that ends the dictation needs **Send Pieces** ticked, as every shortcut has out of the box. A dictation never reads what you have selected; only **Add Selected Text** does.
 
 :::caution
-In an app that doesn't share its selection, such as VS Code, or without **Send Context**, the model sees no selection. It writes from the instruction alone, and its answer replaces the selection as typing does. If no text comes back, the notice **Instruction Gave No Text** says so and, in case the instruction was meant for a selection, why none went along.
+If no text comes back, the notice **Instruction Gave No Text** says so: that your pieces went along and the answer was empty, or that there was nothing to work on, with the key that adds a piece.
 :::
 
 ## What the instruction doesn't do
@@ -104,7 +102,7 @@ An instruction shortcut can't have an end shortcut's combination. It can have a 
 
 ## In the History
 
-The History keeps the instruction with the dictation. Under the text, **Spoken instruction:** shows what was understood, with a button to play its audio, or **nothing heard**. A speech bubble marks every version made with an instruction. The line under the entry says how the version shown was made, such as **Post-processed with “Improve Transcriptions” + spoken instruction**, with the profile, provider and model; after a reworked selection, it adds **selected text reworked**. **Show what was sent** shows the prompts as they went to the model, and the instruction.
+The History keeps the instruction with the dictation. Under the text, **Spoken instruction:** shows what was understood, with a button to play its audio, or **nothing heard**. A speech bubble marks every version made with an instruction. The line under the entry says how the version shown was made, such as **Post-processed with “Improve Transcriptions” + spoken instruction**, with the profile, provider and model; after a selection an earlier version reworked, it adds **selected text reworked**. **Show what was sent** shows the prompts as they went to the model, and the instruction.
 
 - **Re-transcribe** hears the text and the instruction again and post-processes with the instruction as it's heard now. That's the way out when the instruction was misheard.
 - The wand post-processes again with the instruction. Its menu also offers **Without the spoken instruction**, and **With an Instruction …** for a new instruction: type it, or dictate it with the field's microphone button. It runs with the profile's active prompts, and the result is added as a new version.

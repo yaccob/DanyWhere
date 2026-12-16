@@ -107,7 +107,7 @@ export const withAudioSentence = (sign: TextSign, t: TFunction): string =>
     : "";
 
 /** The sentence the signs of what goes along with the text (earlier
- * dictations, the selected text, the collected pieces) add while they go
+ * dictations, the collected pieces) add while they go
  * along: whom they go to, or that they stay on this computer. */
 export const alongSentence = (
   along: Receiver | null,

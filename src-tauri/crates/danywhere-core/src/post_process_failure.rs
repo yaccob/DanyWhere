@@ -52,9 +52,10 @@
 //! the selected text inserts nothing and leaves the selection as it was, so
 //! its notice can't say the transcript went in as it is. Its detail carries
 //! `"rework": true` besides the reason ([`PostProcessFailure::rework_notice`];
-//! `{"rework": true}` alone for a reason not known), and the frontend shows
-//! the rework's text (`errors.selectionReworkFailed`) with the reason's
-//! sentence after it.
+//! `{"rework": true}` alone for a reason not known). That goes with the old
+//! way: a dictation no longer reads the selection
+//! ([`crate::text_selection::LOOKED_AT_BY_DICTATION`]), so no rework fails,
+//! and the frontend reads the mark as nothing more than the reason.
 
 use std::sync::OnceLock;
 

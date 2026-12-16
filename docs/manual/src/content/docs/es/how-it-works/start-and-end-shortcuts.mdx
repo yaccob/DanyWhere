@@ -47,7 +47,7 @@ Los atajos de instrucción también conocen las dos formas. Si tocas uno, un ata
 <Diagram
   name="how-a-recording-ends"
   caption="Cómo termina una grabación"
-  alt="Las formas en que termina una grabación. Mientras está en curso, hablas. Tocas un atajo de fin: la grabación termina con sus propios valores. Tocas un atajo de inicio o de mantener: termina como con el atajo de fin de la misma combinación, si existe. Sueltas un atajo de mantener: termina con los valores de ese atajo. Pulsas un atajo de instrucción, salvo que Post procesamiento esté en Nunca, y dices la instrucción: si lo tocaste, tocas luego un atajo de fin, que termina la grabación; si lo mantienes, lo sueltas, y la grabación termina con los valores del atajo de instrucción. Pulsas el Atajo de cancelar (Esc), o haces clic en la ✕ del overlay o en Cancelar en la bandeja: la grabación se cancela. Después, el texto se posprocesa si se pulsó un atajo de instrucción o el final tiene marcado Posprocesar, o si Post procesamiento está en Siempre, con los dictados anteriores y, en un Mac con Accesibilidad, el texto seleccionado como contexto si el final lo pide, y sigue lo que diga Añadir al final. En Linux no se ocupa la combinación propia de un atajo de fin, un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener, y Esc no cancela."
+  alt="Las formas en que termina una grabación. Mientras está en curso, hablas. Tocas un atajo de fin: la grabación termina con sus propios valores. Tocas un atajo de inicio o de mantener: termina como con el atajo de fin de la misma combinación, si existe. Sueltas un atajo de mantener: termina con los valores de ese atajo. Pulsas un atajo de instrucción, salvo que Post procesamiento esté en Nunca, y dices la instrucción: si lo tocaste, tocas luego un atajo de fin, que termina la grabación; si lo mantienes, lo sueltas, y la grabación termina con los valores del atajo de instrucción. Pulsas el Atajo de cancelar (Esc), o haces clic en la ✕ del overlay o en Cancelar en la bandeja: la grabación se cancela. Después, el texto se posprocesa si se pulsó un atajo de instrucción o el final tiene marcado Posprocesar, o si Post procesamiento está en Siempre, con los dictados anteriores como contexto si el final lo pide, y sigue lo que diga Añadir al final. En Linux no se ocupa la combinación propia de un atajo de fin, un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener, y Esc no cancela."
 />
 
 ## De qué se componen los atajos de mantener, de instrucción y de fin
@@ -61,7 +61,7 @@ Abierta, una entrada tiene estas partes:
 - **Añadir al final:** lo que va detrás del texto. En el campo de texto, `\s` es un espacio, `\n` un salto de línea y `\t` una tabulación; todo lo demás se añade tal como está escrito. Al lado puedes elegir una pulsación de tecla, como Intro, que se envía cuando el texto ya está dentro, y después otra, como Tab y luego Intro: cada pulsación tiene su propia selección, la vacía de después (**Después, una tecla…**) añade una y **Ninguna tecla** quita una. Una línea debajo dice con palabras qué se añadirá.
 - **Posprocesar** (atajos de mantener y de fin): un dictado que termina con esta entrada se posprocesa, como después de un atajo de instrucción, sin que digas ninguna instrucción. Cuenta mientras **Post procesamiento** esté en **A petición**; con **Nunca** o **Siempre** la casilla aparece desactivada y una línea debajo dice por qué. De fábrica, ninguna entrada la tiene marcada.
 - **Prompt** (atajos de mantener y de fin), junto a **Posprocesar**: **Solo los prompts del perfil**, o un prompt de la biblioteca. Ese prompt se suma a los prompts del perfil, en lugar de una instrucción hablada, así que reglas como la de los párrafos siguen valiendo; donde las contradice, gana él, como una instrucción hablada. Si además dices una instrucción, va detrás del prompt. Elegir un prompt marca **Posprocesar**; desmarcar la casilla quita también el prompt. Un prompt borrado después aparece como **Falta el prompt**, y el dictado se posprocesa solo con los prompts del perfil.
-- **Enviar contexto:** los dictados anteriores de la misma ventana o de la misma app se envían también, para que el modelo sepa de qué estás hablando, y en un Mac con Accesibilidad el texto que tenías seleccionado al empezar la grabación. **Dictados anteriores de**, en **Configuración básica › Post proceso › Contexto de dictados anteriores**, dice cuál de las dos; de fábrica es **la misma ventana**. Solo cuenta cuando el dictado se posprocesa. Una selección que se envía nunca se sustituye: el texto va detrás o espera en el portapapeles. Solo un dictado que no es más que una instrucción reelabora la selección y la sustituye.
+- **Enviar contexto:** los dictados anteriores de la misma ventana o de la misma app se envían también, para que el modelo sepa de qué estás hablando. **Dictados anteriores de**, en **Configuración básica › Post proceso › Contexto de dictados anteriores**, dice cuál de las dos; de fábrica es **la misma ventana**. Solo cuenta cuando el dictado se posprocesa. Lo que tienes seleccionado nunca se envía con él; un texto de otra app va como pieza (**Enviar piezas**).
 - **Enviar piezas:** se envían tus piezas, listadas en **Configuración básica › Post proceso › Piezas**. Viene marcado de fábrica y no depende de **Enviar contexto**. Solo cuenta cuando el dictado se posprocesa. Por eso las dos casillas solo aparecen donde tienen efecto: con **Nunca** no están, y con **A petición**, en una entrada sin **Posprocesar**, solo mientras el nivel tenga un atajo de instrucción con combinación de teclas, con una línea debajo que dice que solo cuentan después de él; sin ninguno, una línea dice que el contexto solo se envía con el posprocesamiento. Una casilla que no se muestra conserva su valor y lo vuelve a tener cuando aparece de nuevo.
 
 Si un dictado se posprocesa lo decide **Post procesamiento**, en **Cuándo**, arriba de **Configuración básica › Post proceso**, de fábrica en **A petición**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación o cuando termina con un atajo de mantener o de fin que tiene marcado **Posprocesar**. **Nunca** y **Siempre** deciden por sí solos. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
@@ -90,7 +90,7 @@ En un Mac, la misma combinación inicia y mantiene, y los atajos de fin siguen u
 | | <kbd>↩</kbd> | **Enviar Enter** | una pulsación de Intro |
 | | <kbd>⇧↩</kbd> | **Enviar Mayús+Enter** | una pulsación de Mayús+Intro |
 
-Todos tienen marcado **Enviar contexto**, así que un dictado posprocesado ve lo que escribiste antes en la misma ventana y lo que tenías seleccionado.
+Todos tienen marcado **Enviar contexto**, así que un dictado posprocesado ve lo que escribiste antes en la misma ventana.
 
 En la práctica: para un texto largo, toca <kbd>⌃ Espacio</kbd> para empezar y otra vez para terminar, y cada trozo recibe su espacio, listo para el siguiente. En un correo, termina con <kbd>⌥↩</kbd>, y el siguiente párrafo está listo.
 
@@ -99,7 +99,7 @@ En la práctica: para un texto largo, toca <kbd>⌃ Espacio</kbd> para empezar y
 
 Windows empieza con <kbd>Ctrl+Espacio</kbd> como atajo de inicio y de mantener, <kbd>Ctrl+Mayús+Espacio</kbd> como segundo atajo de mantener y <kbd>Tab</kbd> como atajo de instrucción. Dos atajos de fin tienen las combinaciones de los dos atajos de mantener. Ninguno añade nada. Así que, para terminar, vuelves a tocar <kbd>Ctrl+Espacio</kbd>, o lo mantienes y lo sueltas.
 
-Solo el atajo de instrucción tiene marcado **Enviar contexto**: un dictado que pules con <kbd>Tab</kbd> ve los dictados anteriores de la misma ventana. Windows no envía el texto seleccionado. Para todo lo demás, añade tus propios atajos de fin, como se explica más abajo.
+Solo el atajo de instrucción tiene marcado **Enviar contexto**: un dictado que pules con <kbd>Tab</kbd> ve los dictados anteriores de la misma ventana. Para todo lo demás, añade tus propios atajos de fin, como se explica más abajo.
 
 </TabItem>
 <TabItem label="Linux">
@@ -108,7 +108,7 @@ Linux empieza con <kbd>Ctrl+Alt+Espacio</kbd> como atajo de inicio y de mantener
 
 Así que tocas <kbd>Ctrl+Alt+Espacio</kbd> para empezar y otra vez para terminar, o lo mantienes y lo sueltas. Durante una grabación, <kbd>Ctrl+Alt+Mayús+Espacio</kbd> cambia a la instrucción hablada: mantenlo mientras hablas y suéltalo, o tócalo y termina con <kbd>Ctrl+Alt+Espacio</kbd>.
 
-Ninguno tiene marcado **Enviar contexto**, y en Linux marcarlo no cambia nada: allí DanyWhere no sabe a qué ventana fue un dictado y no envía el texto seleccionado. Consulta también los límites al final de este capítulo.
+Ninguno tiene marcado **Enviar contexto**, y en Linux marcarlo no cambia nada: allí DanyWhere no sabe a qué ventana fue un dictado. Consulta también los límites al final de este capítulo.
 
 </TabItem>
 </Tabs>
