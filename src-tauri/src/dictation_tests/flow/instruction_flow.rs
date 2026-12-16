@@ -1141,3 +1141,39 @@ fn a_cancel_while_the_texts_recording_is_still_saved_leaves_nothing() {
     ending.join().expect("the end");
     super::in_progress_flow::nothing_left(&ports, "cancelled while saved");
 }
+
+/// DanyWhere: the server wrote the text section and the instruction then
+/// failed: the entry keeps that the server got the recording, so History's
+/// line "Sent" names it rather than "nothing".
+#[test]
+fn a_failed_instruction_keeps_that_the_server_got_the_text() {
+    use danywhere_core::history_versions::{ServerPart, StepServer};
+    let ran = StepServer::ran(Some("Büro".to_string()));
+    let failed_after_audio = StepServer::here(Some("Büro".to_string()), ServerPart::Failed, true);
+    for server in [ran, failed_after_audio] {
+        let ports = FakePorts::new(Script {
+            instruction: Err("the link broke".to_string()),
+            server: Some(server.clone()),
+            ..script(tone(SAMPLES), tone(SAID), POLISH)
+        });
+        let slot = slot();
+        cut(&ports, slot);
+        ports.take_events();
+        end(
+            &ports,
+            slot,
+            ended_without_post_processing(&no_server(), "", false),
+        );
+        let entry = &ports.entries()[0];
+        assert_eq!(entry.transcription_text, "hello");
+        let servers: Vec<_> = entry
+            .versions
+            .iter()
+            .flat_map(|version| version.steps.iter())
+            .filter_map(|step| step.server.clone())
+            .collect();
+        assert_eq!(servers.len(), 1, "{servers:?}");
+        assert!(servers[0].sent, "{servers:?}");
+        assert_eq!(servers[0].name.as_deref(), Some("Büro"));
+    }
+}

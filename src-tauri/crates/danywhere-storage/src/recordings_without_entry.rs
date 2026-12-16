@@ -400,12 +400,31 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
 /// (`failed_request`), so History's line "Sent" says nothing went. One cut
 /// off later may have sent it, and its record says nothing of that: the
 /// line says it isn't known.
+///
+/// Its recording may have gone to a server, for its text, its live words
+/// or in pieces, which nothing kept (`RequestKind::Recording`): where a
+/// server was in use when it ended (`DictationNote::server_in_use`), it may
+/// have reached it; where the note can't tell (one from before that was
+/// kept, or none that could be read), that isn't known. Only a note that
+/// says no server was in use leaves the recording on this computer.
 fn record_of(note: &DictationNote, time: i64) -> Option<DictationRecord> {
+    use danywhere_core::failed_request::{FailedRequest, Reached, RequestKind, ServerReached};
     let mut record = note.record.clone().unwrap_or_default();
+    if note.server_in_use != Some(false) {
+        record.failed_requests.push(FailedRequest {
+            kind: RequestKind::Recording,
+            server: note.server_in_use.map(|_| ServerReached {
+                name: None,
+                reached: Reached::Maybe,
+                with_key: false,
+            }),
+            ..FailedRequest::new(time)
+        });
+    }
+    // The word lists' check, which may have gone out.
+    record.failed_requests.extend(note.word_check.clone());
     if note.post_process_requested && note.text.is_none() && note.instruction.is_none() {
-        record
-            .failed_requests
-            .push(danywhere_core::failed_request::FailedRequest::new(time));
+        record.failed_requests.push(FailedRequest::new(time));
     }
     (!record.is_empty()).then_some(record)
 }
@@ -803,6 +822,8 @@ mod tests {
             }),
             window: None,
             instruction: None,
+            server_in_use: Some(false),
+            word_check: None,
         }
     }
 
@@ -933,6 +954,88 @@ mod tests {
     }
 
     #[test]
+    fn a_recording_cut_off_while_a_server_was_in_use_may_have_reached_it() {
+        use danywhere_core::failed_request::{Reached, RequestKind};
+        // With a text and without post-processing, and before its text:
+        // a server in use may have got the recording either way, for its
+        // text, its live words or its pieces.
+        for note in [
+            DictationNote {
+                text: Some("Danke für das Angebot".to_string()),
+                post_process_requested: false,
+                server_in_use: Some(true),
+                ..recorded_note()
+            },
+            DictationNote {
+                server_in_use: Some(true),
+                ..recorded_note()
+            },
+        ] {
+            let (_dir, _orphan, made) = started_after(Some(&note));
+            let requests = made[0]
+                .dictation
+                .as_ref()
+                .map(|record| record.failed_requests.clone())
+                .unwrap_or_default();
+            let recording: Vec<_> = requests
+                .iter()
+                .filter(|request| request.kind == RequestKind::Recording)
+                .collect();
+            assert_eq!(recording.len(), 1, "{note:?}: {requests:?}");
+            assert_eq!(
+                recording[0].server.as_ref().map(|server| server.reached),
+                Some(Reached::Maybe),
+                "{note:?}"
+            );
+            assert!(recording[0].went_out(), "{note:?}");
+        }
+    }
+
+    #[test]
+    fn a_recording_whose_note_cant_tell_or_is_missing_says_that_it_isnt_known() {
+        use danywhere_core::failed_request::RequestKind;
+        let from_before = DictationNote {
+            text: Some("Danke".to_string()),
+            post_process_requested: false,
+            server_in_use: None,
+            ..recorded_note()
+        };
+        for note in [Some(&from_before), None] {
+            let (_dir, _orphan, made) = started_after(note);
+            let requests = made[0]
+                .dictation
+                .as_ref()
+                .map(|record| record.failed_requests.clone())
+                .unwrap_or_default();
+            assert_eq!(
+                requests
+                    .iter()
+                    .map(|request| (request.kind, request.server.is_none()))
+                    .collect::<Vec<_>>(),
+                [(RequestKind::Recording, true)],
+                "{note:?}: a recording whose way nobody knows"
+            );
+        }
+    }
+
+    #[test]
+    fn a_recording_made_without_a_server_says_nothing_went() {
+        let note = DictationNote {
+            text: Some("Danke".to_string()),
+            post_process_requested: false,
+            ..recorded_note()
+        };
+        let (_dir, _orphan, made) = started_after(Some(&note));
+        assert_eq!(
+            made[0]
+                .dictation
+                .as_ref()
+                .map(|record| record.failed_requests.len()),
+            Some(0)
+        );
+    }
+
+    #[test]
     fn a_note_that_cant_be_read_counts_as_none_and_the_log_doesnt_quote_it() {
         log_lines::start();
         let dir = tempfile::tempdir().expect("temp dir");
@@ -962,7 +1065,18 @@ mod tests {
         assert_eq!(made.len(), 1, "the recording still gets its entry");
         assert_eq!(made[0].file_name, orphan);
         assert_eq!(made[0].transcription_text, "");
-        assert_eq!(made[0].dictation, None);
+        // Nothing of it is known, also not whether its recording left.
+        assert_eq!(
+            made[0].dictation.as_ref().map(|record| record
+                .failed_requests
+                .iter()
+                .map(|request| (request.kind, request.server.is_none()))
+                .collect::<Vec<_>>()),
+            Some(vec![(
+                danywhere_core::failed_request::RequestKind::Recording,
+                true
+            )])
+        );
         assert_eq!(files_in(&history), [orphan]);
         assert_eq!(log_lines::holding("Geheimtext"), Vec::<String>::new());
         assert_eq!(log_lines::holding("987654321"), Vec::<String>::new());

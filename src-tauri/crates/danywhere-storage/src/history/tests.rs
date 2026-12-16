@@ -37,7 +37,7 @@ fn setup_conn() -> Connection {
                 dictation_end TEXT,
                 post_process_failure TEXT,
                 delivered TEXT,
-                context_outcome TEXT, failed_requests TEXT
+                context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT
             );",
     )
     .expect("create transcription_history table");
@@ -1008,7 +1008,7 @@ fn recording_the_context_announces_the_entry_and_its_context() {
     let announced = open.take_announced();
     assert_eq!(
         announced.iter().map(about).collect::<Vec<_>>(),
-        vec![("updated", current.id), ("updated", earlier.id)]
+        vec![("updated", current.id)]
     );
     let HistoryChange::Updated { entry } = &announced[0] else {
         unreachable!()
@@ -1017,8 +1017,44 @@ fn recording_the_context_announces_the_entry_and_its_context() {
     assert_eq!(context.window_app_id.as_deref(), Some("com.apple.TextEdit"));
     assert_eq!(context.window_title.as_deref(), Some("Notes"));
     assert_eq!(context.context_entry_ids, vec![earlier.id]);
+    // The request that took it marks it, surely or maybe, as it goes out
+    // (`SentAsContext`), not the entry's save.
     let stored_earlier = open.entry(earlier.id).unwrap();
-    assert!(stored_earlier.window_context.sent_as_context_at.is_some());
+    assert_eq!(stored_earlier.window_context.sent_as_context_at, None);
+}
+
+// DanyWhere: a request that took entries as context marks them by how far
+// it got: sent, may have been sent, or neither (`SentAsContext`).
+#[test]
+fn the_request_marks_its_context_by_how_far_it_got() {
+    use danywhere_core::dictation_context::SentAsContext;
+    use danywhere_core::failed_request::Reached;
+    let open = open_history(RecordingStorageLimit::Unlimited);
+    let mut ids = Vec::new();
+    for (file, text) in [("a.opus", "sure"), ("b.opus", "maybe"), ("c.opus", "no")] {
+        open.recording(file, 1_000);
+        ids.push(open.save(file, text).id);
+    }
+    open.take_announced();
+
+    open.history.sent_as_context(&ids[0..1], Reached::Yes);
+    open.history.sent_as_context(&ids[1..2], Reached::Maybe);
+    open.history.sent_as_context(&ids[2..3], Reached::No);
+
+    let marks = |id: i64| {
+        let context = open.entry(id).unwrap().window_context;
+        (
+            context.sent_as_context_at.is_some(),
+            context.maybe_sent_as_context_at.is_some(),
+        )
+    };
+    assert_eq!(marks(ids[0]), (true, false), "sent");
+    assert_eq!(marks(ids[1]), (false, true), "may have been sent");
+    assert_eq!(marks(ids[2]), (false, false), "not sent");
+    assert_eq!(
+        open.take_announced().iter().map(about).collect::<Vec<_>>(),
+        vec![("updated", ids[0]), ("updated", ids[1])]
+    );
 }
 
 // DanyWhere: what became of an entry's context (`history_context`).
