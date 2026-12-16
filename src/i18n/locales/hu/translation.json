@@ -2704,7 +2704,9 @@
       "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
       "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
-      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el"
+      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el",
+      "reading": "A kijelölés olvasása …",
+      "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe"
     },
     "keyLock": {
       "insert": "Beszúrás",

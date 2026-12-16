@@ -2704,7 +2704,9 @@
       "secretField": "Nic nie dodano: fokus jest w polu hasła",
       "ownApp": "Nic nie dodano: nie z samego DanyWhere",
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
-      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne"
+      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne",
+      "reading": "Odczytywanie zaznaczenia …",
+      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan"
     },
     "keyLock": {
       "insert": "Wstaw",

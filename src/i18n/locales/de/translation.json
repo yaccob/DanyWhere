@@ -2704,7 +2704,9 @@
       "secretField": "Kein Baustein: ein Passwortfeld ist aktiv",
       "ownApp": "Kein Baustein: nicht aus DanyWhere selbst",
       "noAccessibility": "Kein Baustein: Bedienungshilfen erlauben",
-      "unavailable": "Bausteine hinzufügen geht hier noch nicht"
+      "unavailable": "Bausteine hinzufügen geht hier noch nicht",
+      "reading": "Markierung wird gelesen …",
+      "appChanged": "Kein Baustein: eine andere App kam nach vorn"
     },
     "keyLock": {
       "insert": "Einfügen",

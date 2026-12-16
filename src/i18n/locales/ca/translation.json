@@ -2704,7 +2704,9 @@
       "secretField": "No s'ha afegit res: el focus és en un camp de contrasenya",
       "ownApp": "No s'ha afegit res: no de DanyWhere mateix",
       "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
-      "unavailable": "Afegir text seleccionat encara no és disponible aquí"
+      "unavailable": "Afegir text seleccionat encara no és disponible aquí",
+      "reading": "S'està llegint la selecció …",
+      "appChanged": "No s'ha afegit res: una altra app ha passat al davant"
     },
     "keyLock": {
       "insert": "Insereix",

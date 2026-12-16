@@ -11,14 +11,18 @@
 //! (`context_collection::listing`).
 //!
 //! A press runs on the thread of [`ContextKeys`]: a second press while the
-//! first still reads waits for it, none is lost and their order holds. A
-//! press neither starts nor ends a dictation, and a dictation takes the
-//! pieces there are when its recording ends.
+//! first still reads waits for it, none is lost and their order holds;
+//! only an "Add Selected Text" made while the overlay said that the first
+//! one waits for its application ([`CollectedNotice::Reading`]) is that
+//! same request again and adds nothing of its own. A press neither starts
+//! nor ends a dictation, and a dictation takes the pieces there are when
+//! its recording ends.
 //!
 //! No notice, log line or error holds a piece's text or a window's title.
 
+use std::cell::Cell;
 use std::sync::{mpsc, Arc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -43,6 +47,7 @@ pub enum NotTaken {
     OwnApp,
     NoAccessibility,
     Unavailable,
+    AppChanged,
 }
 
 impl From<NoSelection> for NotTaken {
@@ -55,6 +60,7 @@ impl From<NoSelection> for NotTaken {
             NoSelection::OwnApp => Self::OwnApp,
             NoSelection::NoAccessibility => Self::NoAccessibility,
             NoSelection::Unavailable => Self::Unavailable,
+            NoSelection::AppChanged => Self::AppChanged,
         }
     }
 }
@@ -88,6 +94,10 @@ pub enum CollectedNotice {
     NotAdded,
     /// The collection couldn't be written: nothing was removed.
     NotRemoved,
+    /// The selection is being read: the application in front is building
+    /// what it gives away (`selection_request::patience`). The press's own
+    /// notice follows.
+    Reading,
 }
 
 /// What a press needs of the app: the collection, the selection, the time,
@@ -96,8 +106,9 @@ pub trait ContextKeyHost: Send + Sync {
     /// The app's collection; `None` in a run without one.
     fn collection(&self) -> Option<Arc<ContextCollection>>;
     /// The selection of the application in front, read now (blocks for up
-    /// to `selection_request::ANSWER_LIMIT_MS`).
-    fn read_selection(&self) -> SelectionAnswer;
+    /// to `selection_request::ANSWER_LIMIT_MS`); `waiting` is called when
+    /// the read begins a wait the person should hear of.
+    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer;
     /// Now, in milliseconds since the Unix epoch.
     fn now_ms(&self) -> i64;
     /// Where the window and the menu bar hear of a change.
@@ -111,8 +122,17 @@ pub trait ContextKeyHost: Send + Sync {
 /// Runs one press of `key` with `host` and returns its notice, which it
 /// has shown unless a dictation's session has the overlay.
 pub fn press(key: ContextKey, host: &dyn ContextKeyHost) -> CollectedNotice {
+    press_noting_wait(key, host, &Cell::new(None))
+}
+
+/// [`press`], noting in `waited` when its read began to wait.
+fn press_noting_wait(
+    key: ContextKey,
+    host: &dyn ContextKeyHost,
+    waited: &Cell<Option<Instant>>,
+) -> CollectedNotice {
     let notice = match host.collection() {
-        Some(collection) => change(key, &collection, host),
+        Some(collection) => change(key, &collection, host, waited),
         None => failed(key),
     };
     log::info!("Collected context: {key:?} {}", summary(&notice));
@@ -127,10 +147,20 @@ fn change(
     key: ContextKey,
     collection: &ContextCollection,
     host: &dyn ContextKeyHost,
+    waited: &Cell<Option<Instant>>,
 ) -> CollectedNotice {
     match key {
         ContextKey::Add => {
-            let piece = match host.read_selection() {
+            let reading = || {
+                if waited.get().is_none() {
+                    waited.set(Some(Instant::now()));
+                }
+                if !host.overlay_busy() {
+                    let limit = Duration::from_millis(crate::selection_request::ANSWER_LIMIT_MS);
+                    host.show_collected_notice(&CollectedNotice::Reading, limit);
+                }
+            };
+            let piece = match host.read_selection(&reading) {
                 SelectionAnswer::Text(piece) => piece,
                 SelectionAnswer::None(reason) => {
                     return CollectedNotice::NotTaken {
@@ -209,6 +239,7 @@ fn summary(notice: &CollectedNotice) -> String {
         CollectedNotice::NotTaken { reason } => format!("nothing taken: {reason:?}"),
         CollectedNotice::NotAdded => "nothing added: not written".to_string(),
         CollectedNotice::NotRemoved => "nothing removed: not written".to_string(),
+        CollectedNotice::Reading => "reading".to_string(),
     }
 }
 
@@ -217,7 +248,8 @@ fn count(n: usize) -> u32 {
 }
 
 enum Job {
-    Press(ContextKey),
+    /// A press, and when it was made.
+    Press(ContextKey, Instant),
     Flush(mpsc::Sender<()>),
 }
 
@@ -234,10 +266,25 @@ impl ContextKeys {
         let _ = std::thread::Builder::new()
             .name("collected-context-keys".to_string())
             .spawn(move || {
+                // From when to when the last "Add Selected Text" waited for
+                // its application.
+                let mut last_wait: Option<(Instant, Instant)> = None;
                 for job in inbox {
                     match job {
-                        Job::Press(key) => {
-                            press(key, host.as_ref());
+                        Job::Press(ContextKey::Add, at)
+                            if last_wait.is_some_and(|(from, to)| from <= at && at <= to) =>
+                        {
+                            log::info!(
+                                "Collected context: Add pressed again while the selection \
+                                 was being read; the same request"
+                            );
+                        }
+                        Job::Press(key, _) => {
+                            let waited = Cell::new(None);
+                            press_noting_wait(key, host.as_ref(), &waited);
+                            if key == ContextKey::Add {
+                                last_wait = waited.get().map(|from| (from, Instant::now()));
+                            }
                         }
                         Job::Flush(done) => {
                             let _ = done.send(());
@@ -250,7 +297,7 @@ impl ContextKeys {
 
     /// Queues a press of `key`; returns at once.
     pub fn press(&self, key: ContextKey) {
-        if self.jobs.send(Job::Press(key)).is_err() {
+        if self.jobs.send(Job::Press(key, Instant::now())).is_err() {
             log::warn!("Collected context: the shortcuts' thread is gone; {key:?} not run");
         }
     }

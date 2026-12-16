@@ -3131,7 +3131,13 @@ export type CollectedNotice =
 /**
  * The collection couldn't be written: nothing was removed.
  */
-{ kind: "not_removed" }
+{ kind: "not_removed" } | 
+/**
+ * The selection is being read: the application in front is building
+ * what it gives away (`selection_request::patience`). The press's own
+ * notice follows.
+ */
+{ kind: "reading" }
 /**
  * Which earlier dictations count as made in the same place as the current
  * one.
@@ -4523,7 +4529,7 @@ export type NextStep =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
 /**
  * A model on this computer with its note.
  */

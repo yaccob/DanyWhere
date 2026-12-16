@@ -2704,7 +2704,9 @@
       "secretField": "Chưa thêm gì: đang ở ô mật khẩu",
       "ownApp": "Chưa thêm gì: không phải từ chính DanyWhere",
       "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
-      "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây"
+      "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây",
+      "reading": "Đang đọc vùng chọn …",
+      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước"
     },
     "keyLock": {
       "insert": "Chèn",
