@@ -122,6 +122,9 @@ pub mod package_fit;
 pub mod openrouter_way;
 pub mod overlay_look;
 pub mod panic_log;
+// DanyWhere: where a recording is cut for the text pieces collected while
+// it ran.
+pub mod piece_cuts;
 // DanyWhere: how loud History's player plays a quiet recording.
 pub mod playback_gain;
 pub mod post_process_effort;

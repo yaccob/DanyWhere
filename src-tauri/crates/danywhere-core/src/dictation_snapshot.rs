@@ -105,24 +105,19 @@ impl DictationSnapshot {
     }
 
     /// DanyWhere: the dictation's text: its text pieces and `spoken`, what
-    /// was spoken, in the order of the time of collecting
-    /// (`context_collection::dictation_text`); without text pieces,
-    /// `spoken` exactly.
-    pub fn text_of(&self, spoken: &str) -> String {
-        self.text_pieces.text_with(&[SpokenPart {
-            text: spoken.to_string(),
-            from_ms: self.recording_began_ms,
-        }])
+    /// was spoken in the parts its recording was cut into for them
+    /// (`piece_cuts`), in the order of the time of collecting
+    /// (`context_collection::dictation_text`); without text pieces, one
+    /// part exactly.
+    pub fn text_of(&self, spoken: &[SpokenPart]) -> String {
+        self.text_pieces.text_with(spoken)
     }
 
     /// DanyWhere: the parts of [`DictationSnapshot::text_of`], each by
     /// itself, for the request to a language model; none without text
     /// pieces, where `spoken` goes as the one text it always was.
-    pub fn parts_of(&self, spoken: &str) -> Vec<crate::context_collection::TextPart> {
-        self.text_pieces.parts_with(&[SpokenPart {
-            text: spoken.to_string(),
-            from_ms: self.recording_began_ms,
-        }])
+    pub fn parts_of(&self, spoken: &[SpokenPart]) -> Vec<crate::context_collection::TextPart> {
+        self.text_pieces.parts_with(spoken)
     }
 
     /// DanyWhere: the collected pieces that go along with this dictation's

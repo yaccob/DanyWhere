@@ -40,12 +40,13 @@ fn saved(history: &HistoryManager, name: &str, spoken: &str, processed: Option<&
 
 fn paragraph() -> EntryTextPieces {
     EntryTextPieces {
+        spoken_parts: Vec::new(),
         pieces: vec![EntryTextPiece {
             text: "Der Zug fährt um 7:12.".to_string(),
             app: Some("Mail".to_string()),
             taken_at_ms: 1_000,
             piece_id: Some("piece_1".to_string()),
-            recording_offset_ms: None,
+            recording_place: None,
         }],
         spoken_from_ms: 2_000,
     }

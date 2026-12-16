@@ -22,6 +22,7 @@ fn recording(len: usize) -> Recording {
         samples: vec![0.1; len],
         input_silent: false,
         speech: len > 0,
+        timeline: Default::default(),
     }
 }
 

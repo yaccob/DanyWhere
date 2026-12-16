@@ -373,6 +373,9 @@ pub struct RecordedSection {
     /// The detector heard a voice in it, not only the hangover of speech
     /// before (`audio_toolkit::SplitSection::heard_speech`).
     pub speech: bool,
+    /// When how many of its samples were kept
+    /// (`audio_toolkit::SplitSection::timeline`).
+    pub timeline: danywhere_core::piece_cuts::Timeline,
 }
 
 // DanyWhere: a recording's first-sample notification, a value of the core
@@ -430,6 +433,9 @@ pub struct AudioRecordingManager {
     /// DanyWhere: the detector heard a voice in the last recording (its last
     /// section, after a cut): `RecordedSection::speech`.
     last_heard_speech: Arc<AtomicBool>,
+    /// DanyWhere: when how many samples of the last stopped recording were
+    /// kept (`last_timeline`).
+    last_timeline: Arc<Mutex<danywhere_core::piece_cuts::Timeline>>,
     /// DanyWhere: how the last stopped recording broke off before it was
     /// stopped, if it did (`last_recording_fault`).
     last_fault: Arc<Mutex<Option<RecordingFault>>>,
@@ -532,6 +538,7 @@ impl AudioRecordingManager {
             cached_device: Arc::new(Mutex::new(None)),
             last_input_silent: Arc::new(AtomicBool::new(false)),
             last_heard_speech: Arc::new(AtomicBool::new(false)),
+            last_timeline: Arc::new(Mutex::new(Default::default())),
             last_fault: Arc::new(Mutex::new(None)),
             opened_for: Arc::new(Mutex::new(None)),
             sections: Arc::new(Mutex::new(None)),
@@ -1119,6 +1126,7 @@ impl AudioRecordingManager {
                     .store(captured.input_silent, Ordering::Release);
                 self.last_heard_speech
                     .store(captured.heard_speech, Ordering::Release);
+                *self.last_timeline.lock().unwrap() = captured.timeline;
                 captured.samples
             }
             Err(e) => {
@@ -1126,6 +1134,7 @@ impl AudioRecordingManager {
                 error!("Failed to stop recording: {e}");
                 self.last_input_silent.store(false, Ordering::Release);
                 self.last_heard_speech.store(false, Ordering::Release);
+                *self.last_timeline.lock().unwrap() = Default::default();
                 *self.last_fault.lock().unwrap() = Some(RecordingFault::StopFailed);
                 if e.kind() != ErrorKind::NotRecording {
                     microphone.failed.store(true, Ordering::Release);
@@ -1384,6 +1393,14 @@ impl AudioRecordingManager {
         self.last_heard_speech.load(Ordering::Acquire)
     }
 
+    /// DanyWhere: when how many samples of the recording `stop_recording`
+    /// handed over last were kept, so that a text piece's press finds its
+    /// place in them (`danywhere_core::piece_cuts`). Read right after
+    /// the stop, as `last_input_silent` is.
+    pub fn last_timeline(&self) -> danywhere_core::piece_cuts::Timeline {
+        self.last_timeline.lock().unwrap().clone()
+    }
+
     /// DanyWhere: how the last stopped recording broke off before it was
     /// stopped: the microphone failed (the audio before it is kept), or the
     /// stop failed (the audio is lost); `None`: it ended as asked. Without
@@ -1496,6 +1513,7 @@ impl AudioRecordingManager {
             samples: padded_if_short(first.samples),
             input_silent: first.input_silent,
             speech: first.heard_speech,
+            timeline: first.timeline,
         })
     }
 

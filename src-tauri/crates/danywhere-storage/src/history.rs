@@ -989,8 +989,22 @@ impl HistoryManager {
         });
     }
 
-    /// Hand `change` to the frontend (the app's sink, or a test's).
-    fn announce(&self, change: HistoryChange) {
+    /// Hand `change` to the frontend (the app's sink, or a test's); an
+    /// entry it carries with the parts of its text, as a page shows them
+    /// (`text_piece_history::show_text_parts`).
+    fn announce(&self, mut change: HistoryChange) {
+        if let HistoryChange::Added { entry } | HistoryChange::Updated { entry } = &mut change {
+            match self.get_connection() {
+                Ok(conn) => crate::text_piece_history::show_text_parts(
+                    &conn,
+                    std::slice::from_mut(entry.as_mut()),
+                ),
+                Err(e) => warn!(
+                    "Can't read the text parts of history entry {}: {e}",
+                    entry.id
+                ),
+            }
+        }
         self.events.send(CoreEvent::History(change));
     }
 

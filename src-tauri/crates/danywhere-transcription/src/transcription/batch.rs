@@ -119,6 +119,44 @@ impl TranscriptionManager {
         })
     }
 
+    /// DanyWhere: the parts of a recording cut for the text pieces collected
+    /// while it ran (`danywhere_core::piece_cuts`), each in a batch run
+    /// of its own, one after the other on the one model: the recording's
+    /// live decode ends unused, since its text runs across the cuts, and
+    /// the live overlay keeps what it showed. The model stays loaded until
+    /// the last part, and unloads after it if it unloads right after use.
+    /// One that fails fails them all, and says what reached a server.
+    pub fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+    ) -> Result<Vec<Transcription>> {
+        let started = Instant::now();
+        self.cancel_stream();
+        let last = parts.len().saturating_sub(1);
+        let count = parts.len();
+        let heard = self.noting_audio_at_server(|_| {
+            parts
+                .into_iter()
+                .enumerate()
+                .map(|(index, part)| {
+                    self.complete_with(
+                        Instant::now(),
+                        part,
+                        LiveEnd::none(),
+                        index == last,
+                        settings,
+                    )
+                })
+                .collect::<Result<Vec<_>>>()
+        });
+        info!(
+            "The recording was transcribed in {count} parts in {:?}",
+            started.elapsed()
+        );
+        heard
+    }
+
     /// DanyWhere: the recording's final text as the live overlay's last
     /// text, where the overlay showed its words while it ran
     /// (`danywhere_core::live_text_end`). Whatever showed them had words

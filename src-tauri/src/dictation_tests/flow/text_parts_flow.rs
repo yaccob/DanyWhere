@@ -18,7 +18,7 @@ const LONG: Duration = Duration::from_secs(10);
 /// A passage selected in Mail and added to the text before the recording.
 const BEFORE: &str = "Können wir das Treffen auf Donnerstag um zehn verschieben?";
 /// What was spoken.
-const SPOKEN: &str = "bei mir geht das sag bitte auch den anderen bescheid";
+const SPOKEN: &str = "bei mir geht das. sag bitte auch den anderen bescheid.";
 /// A passage added to the text while the recording ran.
 const DURING: &str = "Gruß, Tom";
 
@@ -189,13 +189,14 @@ fn each_part_goes_to_a_provider_by_itself_and_comes_back_by_itself() {
 #[test]
 fn a_provider_without_a_schema_gets_the_parts_in_its_one_message() {
     let settings = post_process_settings("");
-    let (ports, _, sent) = dictation(settings.clone(), vec![reply("Alles, wie es soll.")]);
+    let whole = "Können wir das Treffen auf Donnerstag um zehn verschieben?\n\nBei mir geht das.\n\nGruß, Tom";
+    let (ports, _, sent) = dictation(settings.clone(), vec![reply(whole)]);
     assert_eq!(sent.len(), 1);
     assert_eq!(messages_of(&sent[0]), form_of(&settings));
     assert!(messages_of(&sent[0]).contains(
         "Return all parts as one text, in their order, with an empty line between two parts."
     ));
-    assert_eq!(pasted(&ports.take_events()), ["Alles, wie es soll."]);
+    assert_eq!(pasted(&ports.take_events()), [whole]);
 }
 
 #[test]
@@ -226,6 +227,22 @@ fn an_answer_that_could_have_lost_a_part_puts_in_what_was_spoken_and_keeps_the_p
             [Outcome::PostProcessingWithoutResult],
             "{name}"
         );
+        // History's entry is what went in: what was spoken, no piece
+        // under its parts.
+        let entry = &ports.entries()[0];
+        assert_eq!(entry.transcription_text, SPOKEN, "{name}");
+        assert!(
+            ports
+                .history()
+                .entry_text_pieces(entry.id)
+                .unwrap()
+                .is_empty(),
+            "{name}"
+        );
+        let shown = danywhere_core::runtime::block_on(ports.history().get_entry_by_id(entry.id))
+            .unwrap()
+            .expect("the entry");
+        assert!(shown.text_parts.is_empty(), "{name}");
     }
 }
 
@@ -386,7 +403,11 @@ impl danywhere_llm::flow::Model for PartsModel {
 
 #[test]
 fn without_text_pieces_the_request_is_what_it_was() {
-    // The one spoken part, as before there were parts.
+    // The request and its schema as the build before parts made them for
+    // the same dictation (`without_pieces_request.json`, written by that
+    // build's own code), character for character.
+    let before: serde_json::Value =
+        serde_json::from_str(include_str!("without_pieces_request.json")).expect("the file reads");
     let settings = structured(post_process_settings(""));
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let ports = FakePorts::new(Script {
@@ -398,13 +419,11 @@ fn without_text_pieces_the_request_is_what_it_was() {
         snapshot_of(at(&url, settings), None, post_processing()),
     );
     let request = requests.recv_timeout(LONG).expect("a request");
-    assert!(messages_of(&request).contains(&format!(
-        "<part number=\"1\" kind=\"spoken\">\n{SPOKEN}\n</part>\n</data>"
-    )));
-    let schema = &request["response_format"]["json_schema"]["schema"];
+    assert_eq!(messages_of(&request), messages_of(&before), "the messages");
+    assert_eq!(request["messages"], before["messages"]);
     assert_eq!(
-        *schema,
-        llm_request::answer_schema(1, false, llm_request::Counts::InSchema)
+        request["response_format"]["json_schema"]["schema"],
+        before["schema"]
     );
 }
 
@@ -455,4 +474,96 @@ fn the_names_check_and_its_hints_look_at_what_was_spoken_only() {
             "check {check}: {request}"
         );
     }
+}
+
+#[test]
+fn a_piece_in_a_cut_recording_stands_in_the_middle_in_the_request_the_text_and_history() {
+    // Pressed at 1.2 s, in the pause after "Ich schicke dir": the
+    // recording is cut there, what was spoken is two parts.
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[("den Vertrag", Role::Text, BEGAN + 1_200)]);
+    let answer = listed(&[
+        "Ich schicke dir.",
+        "den Vertrag",
+        "den Brief morgen zurück.",
+    ]);
+    let (url, requests) = llm_server(vec![("200 OK", &*Box::leak(answer.into_boxed_str()))]);
+    let ports = FakePorts::new(Script {
+        recording: Some(three_phrases()),
+        ear: Some(ear),
+        ..Script::default()
+    })
+    .with_collection(collection.clone());
+    finish(
+        &ports,
+        taking(
+            at(&url, structured(post_process_settings(""))),
+            post_processing(),
+            collection.as_ref(),
+        ),
+    );
+    let request = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+    assert!(
+        request.contains(
+            "<part number=\"1\" kind=\"spoken\">\nIch schicke dir\n</part>\n<part number=\"2\" kind=\"selected\" from=\"Mail\">\nden Vertrag\n</part>\n<part number=\"3\" kind=\"spoken\">\nden Brief morgen zurück.\n</part>"
+        ),
+        "{request}"
+    );
+    // The entries joined as the parts that went out are: one sentence,
+    // though the model ended the first entry with a full stop.
+    let events = ports.take_events();
+    assert_eq!(
+        pasted(&events),
+        ["Ich schicke dir. den Vertrag den Brief morgen zurück."]
+    );
+    assert!(left(&collection, Role::Text).is_empty());
+    // History keeps what was spoken in its two parts, and shows the piece
+    // between them.
+    let entry = &ports.entries()[0];
+    assert_eq!(
+        entry.transcription_text,
+        "Ich schicke dir den Brief morgen zurück."
+    );
+    let kept = ports.history().entry_text_pieces(entry.id).unwrap();
+    let spoken: Vec<&str> = kept
+        .spoken_parts
+        .iter()
+        .map(|part| part.text.as_str())
+        .collect();
+    assert_eq!(spoken, ["Ich schicke dir", "den Brief morgen zurück."]);
+    let shown = danywhere_core::runtime::block_on(ports.history().get_entry_by_id(entry.id))
+        .unwrap()
+        .expect("the entry");
+    let shown: Vec<(bool, &str)> = shown
+        .text_parts
+        .iter()
+        .map(|part| (part.spoken, part.text.as_str()))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            (true, "Ich schicke dir"),
+            (false, "den Vertrag"),
+            (true, "den Brief morgen zurück."),
+        ]
+    );
+    // "Post-Process Again" and the redo for the application's profile ask
+    // the kept parts with the transcript: the piece stays in the middle.
+    let again: Vec<String> = kept
+        .parts_with(&entry.transcription_text)
+        .into_iter()
+        .map(|part| part.text)
+        .collect();
+    assert_eq!(
+        again,
+        ["Ich schicke dir", "den Vertrag", "den Brief morgen zurück."]
+    );
+    assert_eq!(
+        kept.text_with(&entry.transcription_text),
+        "Ich schicke dir den Vertrag den Brief morgen zurück."
+    );
+    // A transcript changed since (by hand, say) no longer is the parts:
+    // the piece goes behind it, as before the parts were kept.
+    assert_eq!(kept.parts_with("Ich schicke dir den Brief.").len(), 2);
+    drop(dir);
 }

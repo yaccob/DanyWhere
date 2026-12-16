@@ -97,25 +97,29 @@ pub enum Outcome {
     Kept,
 }
 
-/// What stands between two parts of a dictation's text.
+/// What stands between two parts of a dictation's text, unless a short
+/// piece stands in the middle of a sentence ([`join_parts`]).
 pub const BETWEEN_PARTS: &str = "\n\n";
+
+/// What stands around a short piece in the middle of a sentence
+/// ([`join_parts`]).
+pub const IN_A_SENTENCE: &str = " ";
+
+/// The longest piece, in characters, that [`join_parts`] puts into a
+/// sentence; a longer one is a passage of its own.
+pub const SHORT_PIECE_CHARS: usize = 200;
 
 /// What a part of a dictation's text is.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PartKind {
-    /// What was spoken.
+    /// What was spoken (between two cuts of the recording).
     Spoken,
-    /// A text piece, with the name of the application it came from where
-    /// that is known.
-    Piece {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        app: Option<String>,
-    },
+    /// A text piece, with the application it came from.
+    Piece { app: Option<String> },
 }
 
-/// One part of a dictation's text ([`dictation_parts`]): what was spoken
-/// or a text piece, as it goes in, white space at its ends gone.
+/// One part of a dictation's text, its white space at both ends gone.
 #[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TextPart {
     #[serde(flatten)]
@@ -127,7 +131,7 @@ pub struct TextPart {
 impl std::fmt::Debug for TextPart {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("TextPart")
-            .field("spoken", &matches!(self.kind, PartKind::Spoken))
+            .field("kind", &self.kind)
             .field("text_chars", &chars_of(&self.text))
             .finish()
     }
@@ -149,22 +153,23 @@ impl TextPart {
     }
 }
 
-/// The parts of a dictation's text: `pieces` (text pieces, in their
-/// collection's order) and the parts of what was spoken (in their order,
-/// each with the moment it began), in the order of the time of collecting.
-/// A piece collected before the first part began comes before it, one
-/// collected while a part was spoken after it and before the next part;
-/// pieces in the same span keep the collection's order, which the person
-/// may have changed. Each part is one of its own, also beside another of
-/// the same kind; white space at the ends of each goes, inside it stays,
-/// and a part left empty is left out.
+/// The parts of a dictation: `pieces` (text pieces, in their collection's
+/// order) and the parts of what was spoken (in their order, each with the
+/// moment it began), in the order of the time of collecting. A piece
+/// collected before or in the moment the first part began comes before
+/// it, one collected while a part was spoken after it and before the next
+/// part: a part after a cut begins at the press of the piece that cut the
+/// recording there (`piece_cuts`). Pieces in the same span keep the
+/// collection's order, which the person may have changed. White space at
+/// the ends of each part goes, inside it stays, and a part left empty is
+/// left out.
 pub fn dictation_parts(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Vec<TextPart> {
     // The span a piece falls into: 0 before the first part, i after the
     // i-th part began.
     let span_of = |piece: &CollectedPiece| {
         spoken
             .iter()
-            .take_while(|part| part.from_ms <= piece.taken_at_ms)
+            .take_while(|part| part.from_ms < piece.taken_at_ms)
             .count()
     };
     let mut parts: Vec<TextPart> = Vec::with_capacity(pieces.len() + spoken.len());
@@ -172,7 +177,7 @@ pub fn dictation_parts(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Vec<
         if span > 0 {
             parts.push(TextPart {
                 kind: PartKind::Spoken,
-                text: spoken[span - 1].text.clone(),
+                text: spoken[span - 1].text.trim().to_string(),
             });
         }
         parts.extend(
@@ -183,33 +188,17 @@ pub fn dictation_parts(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Vec<
                     kind: PartKind::Piece {
                         app: piece.app_name.clone(),
                     },
-                    text: piece.text.clone(),
+                    text: piece.text.trim().to_string(),
                 }),
         );
     }
+    parts.retain(|part| !part.text.is_empty());
     parts
-        .into_iter()
-        .map(|part| TextPart {
-            text: part.text.trim().to_string(),
-            ..part
-        })
-        .filter(|part| !part.text.is_empty())
-        .collect()
-}
-
-/// `parts` as one text: what stands between two of them is
-/// [`BETWEEN_PARTS`].
-pub fn join_parts(parts: &[TextPart]) -> String {
-    parts
-        .iter()
-        .map(|part| part.text.as_str())
-        .collect::<Vec<_>>()
-        .join(BETWEEN_PARTS)
 }
 
 /// The text of a dictation: its parts ([`dictation_parts`]) joined
-/// ([`join_parts`]). Without pieces, one spoken part comes out exactly as
-/// it came.
+/// ([`join_parts`]). Without pieces, one spoken part comes out exactly as it
+/// came.
 pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> String {
     if pieces.is_empty() {
         if let [part] = spoken {
@@ -217,6 +206,103 @@ pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Strin
         }
     }
     join_parts(&dictation_parts(pieces, spoken))
+}
+
+/// Whether `text` ends a sentence or a clause that stands by itself: a
+/// closing mark at its end, of Latin, CJK, Arabic, Devanagari, Ethiopic or
+/// Armenian script, also behind closing quotes and brackets.
+pub fn ends_a_sentence(text: &str) -> bool {
+    const CLOSING_MARKS: &[char] = &[
+        '.', '!', '?', '…', ':', ';', '。', '！', '？', '：', '；', '．', '｡', '؟', '۔', '।', '॥',
+        '።', '፧', '՝', '։', '‼', '⁇', '⁈', '⁉', '¡', '¿',
+    ];
+    const CLOSING_QUOTES: &[char] = &[
+        '"', '\'', '”', '’', '»', '«', '›', ')', ']', '}', '」', '』', '）', '】', '〕', '》',
+        '〉', '*', '_',
+    ];
+    text.trim_end()
+        .trim_end_matches(CLOSING_QUOTES)
+        .ends_with(CLOSING_MARKS)
+}
+
+/// Whether `piece` may stand inside a sentence: short and on one line.
+fn fits_in_a_sentence(piece: &str) -> bool {
+    !piece.contains(['\n', '\r']) && piece.chars().count() <= SHORT_PIECE_CHARS
+}
+
+/// The text of `parts`, in their order, each trimmed and empty ones left
+/// out: between two parts an empty line ([`BETWEEN_PARTS`]), except where
+/// a short piece on one line ([`SHORT_PIECE_CHARS`]) follows what was
+/// spoken without a closing mark at its end ([`ends_a_sentence`]): it
+/// stands in that sentence, with a space on both sides
+/// ([`IN_A_SENTENCE`]), and so does a short piece right behind it. Two
+/// spoken parts with nothing between them (a piece left out) are one
+/// sentence, a space between them. The rule is the same with and without
+/// post-processing, and for the parts a language model gives back.
+pub fn join_parts(parts: &[TextPart]) -> String {
+    let texts: Vec<&str> = parts.iter().map(|part| part.text.as_str()).collect();
+    joined(&texts, &separators(parts))
+}
+
+/// `texts`, one for each of `like` (a language model's entries for the
+/// parts that went out), joined by what [`join_parts`] puts between those
+/// parts, so that an entry the model ended otherwise than its part
+/// doesn't break a sentence apart or run two together. An empty text is
+/// left out with its part.
+pub fn join_as(texts: &[&str], like: &[TextPart]) -> String {
+    let (kept, parts): (Vec<&str>, Vec<TextPart>) = texts
+        .iter()
+        .zip(like)
+        .filter(|(text, _)| !text.trim().is_empty())
+        .map(|(text, part)| (*text, part.clone()))
+        .unzip();
+    joined(&kept, &separators(&parts))
+}
+
+/// `texts`, each trimmed, with `separators` before them; one without a
+/// separator is left out.
+fn joined(texts: &[&str], separators: &[Option<&'static str>]) -> String {
+    let mut text = String::new();
+    for (part, separator) in texts.iter().zip(separators) {
+        if let Some(separator) = separator {
+            text.push_str(separator);
+            text.push_str(part.trim());
+        }
+    }
+    text
+}
+
+/// What stands before each of `parts` in [`join_parts`]: nothing before
+/// the first, `None` for a part left out (empty).
+fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
+    // Whether the part before ended inside a sentence.
+    let mut open = false;
+    let mut first = true;
+    parts
+        .iter()
+        .map(|part| {
+            let part_text = part.text.trim();
+            if part_text.is_empty() {
+                return None;
+            }
+            let (separator, inside) = match &part.kind {
+                PartKind::Piece { .. } if open && fits_in_a_sentence(part_text) => {
+                    (IN_A_SENTENCE, true)
+                }
+                PartKind::Piece { .. } => (BETWEEN_PARTS, false),
+                PartKind::Spoken if open => (IN_A_SENTENCE, true),
+                PartKind::Spoken => (BETWEEN_PARTS, false),
+            };
+            let separator = if first { "" } else { separator };
+            first = false;
+            open = match &part.kind {
+                PartKind::Spoken => !ends_a_sentence(part_text),
+                // A piece in a sentence leaves it open; a passage ends it.
+                PartKind::Piece { .. } => inside,
+            };
+            Some(separator)
+        })
+        .collect()
 }
 
 impl Outcome {

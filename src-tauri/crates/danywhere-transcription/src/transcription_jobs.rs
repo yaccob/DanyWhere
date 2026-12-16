@@ -179,6 +179,10 @@ enum Part {
 /// DanyWhere: what transcribing an entry again heard.
 struct HeardAgain {
     text: Transcription,
+    /// What was spoken, in the parts the entry's text pieces cut its
+    /// recording into, as its dictation cut it (`piece_cuts`); one
+    /// part for an entry without a piece inside its recording.
+    parts: Vec<danywhere_core::context_collection::SpokenPart>,
     /// The spoken instruction, heard again from its own audio; `None` when
     /// the entry has none, or its audio is gone or can't be read (the text
     /// the entry has then stays).
@@ -188,33 +192,94 @@ struct HeardAgain {
 /// DanyWhere: hears `entry` again with `transcribe`, as "Transcribe Again"
 /// does: its recording, then the audio of its spoken instruction when it
 /// has one, with the same model and settings (F6 ii). `None`: cancelled.
+#[cfg(test)]
 fn hear_again(
     entry: &HistoryEntry,
     recordings_dir: &Path,
     transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
 ) -> Result<Option<HeardAgain>> {
+    hear_again_in_parts(
+        entry,
+        recordings_dir,
+        &danywhere_core::history_entry::EntryTextPieces::default(),
+        transcribe,
+    )
+}
+
+/// DanyWhere: [`hear_again`], the recording cut where `pieces`, the entry's
+/// text pieces, lie in it, at the very samples its dictation cut it
+/// (`piece_cuts::plan` with `EntryTextPieces::places`): each part heard
+/// by itself, a part with nothing to hear in it not at all.
+fn hear_again_in_parts(
+    entry: &HistoryEntry,
+    recordings_dir: &Path,
+    pieces: &danywhere_core::history_entry::EntryTextPieces,
+    transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
+) -> Result<Option<HeardAgain>> {
+    use danywhere_core::context_collection::SpokenPart;
+    use danywhere_core::piece_cuts;
     let samples = HistoryManager::recording_samples_in(entry, recordings_dir)
         .map_err(|e| anyhow!("Failed to load audio: {}", e))?;
     let instruction_audio = instruction_samples(entry, recordings_dir);
+    let planned = piece_cuts::plan(
+        &samples,
+        pieces.spoken_from_ms,
+        &pieces.places(samples.len()),
+    );
+    let first_from = planned
+        .first()
+        .map_or(pieces.spoken_from_ms, |part| part.from_ms);
     // DanyWhere: an entry made of a spoken instruction alone (F5 i) has an
     // empty recording; only its instruction is heard.
-    let text = if samples.is_empty() {
+    let (text, parts) = if samples.is_empty() {
         if instruction_audio.is_none() {
             return Err(anyhow!("Recording has no audio samples"));
         }
-        Transcription {
+        let text = Transcription {
             text: String::new(),
             language: None,
             word_replacements: Vec::new(),
             model_id: None,
             takes_vocabulary: false,
             server: None,
+        };
+        (
+            text,
+            vec![SpokenPart {
+                text: String::new(),
+                from_ms: first_from,
+            }],
+        )
+    } else if planned.len() > 1 {
+        let mut parts = Vec::with_capacity(planned.len());
+        let mut runs = Vec::new();
+        for part in &planned {
+            let text = if piece_cuts::heard_in(&samples, part.samples.clone()) {
+                let Some(heard) = transcribe(samples[part.samples.clone()].to_vec(), Part::Text)?
+                else {
+                    return Ok(None);
+                };
+                let text = heard.text.clone();
+                runs.push(heard);
+                text
+            } else {
+                String::new()
+            };
+            parts.push(SpokenPart {
+                text,
+                from_ms: part.from_ms,
+            });
         }
+        (Transcription::of_parts(&parts, runs), parts)
     } else {
         let Some(text) = transcribe(samples, Part::Text)? else {
             return Ok(None);
         };
-        text
+        let parts = vec![SpokenPart {
+            text: text.text.clone(),
+            from_ms: first_from,
+        }];
+        (text, parts)
     };
     let instruction = match instruction_audio {
         Some(samples) => match transcribe(samples, Part::Instruction)? {
@@ -223,7 +288,11 @@ fn hear_again(
         },
         None => None,
     };
-    Ok(Some(HeardAgain { text, instruction }))
+    Ok(Some(HeardAgain {
+        text,
+        parts,
+        instruction,
+    }))
 }
 
 /// DanyWhere: the instruction a job of `work` post-processes `entry` with:
@@ -953,9 +1022,14 @@ impl TranscriptionJobManager {
         // nothing): History's line "Sent" names the server all the same
         // (`danywhere_core::sent_recording`).
         tm.collect_audio_at_server();
-        let heard = hear_again(
+        // DanyWhere: the text pieces its dictation put in with what was
+        // spoken stay its own, and go in again with the new transcript, each
+        // where its dictation had it.
+        let text_pieces = hm.entry_text_pieces_or_none(entry.id);
+        let heard = hear_again_in_parts(
             &entry,
             hm.recordings_dir(),
+            &text_pieces,
             &mut |samples, part| match part {
                 Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
                 Part::Instruction => tm.transcribe_in_chunks(samples, &stored, &Quiet(&control)),
@@ -1008,6 +1082,7 @@ impl TranscriptionJobManager {
             }
         };
         let Some(HeardAgain {
+            mut parts,
             text:
                 Transcription {
                     text,
@@ -1027,9 +1102,6 @@ impl TranscriptionJobManager {
         // (else the one the entry keeps), as the dictation was.
         let heard_again = instruction.clone();
         let instruction = instruction_for(&entry, instruction, &work);
-        // DanyWhere: the text pieces its dictation put in with what was
-        // spoken stay its own, and go in again with the new transcript.
-        let text_pieces = hm.entry_text_pieces_or_none(entry.id);
         if nothing_to_work_on(&text, instruction.as_deref())
             && text_pieces.heard_nothing_stops(&text, &entry.transcription_text)
         {
@@ -1075,6 +1147,8 @@ impl TranscriptionJobManager {
             self.tell_status(entry.id, TranscriptionJobStatus::PostProcessing);
         }
         let mut check_sent = None;
+        // DanyWhere: what the check replaces comes after these.
+        let replaced_before = word_replacements.len();
         let checked = danywhere_core::word_list_check::settle_waiting(
             &*self.host.post_processing,
             &stored,
@@ -1109,7 +1183,23 @@ impl TranscriptionJobManager {
         let with_context = post_process && entry.window_context.context_requested;
         // DanyWhere: the text with its pieces, where the transcript alone
         // went; History keeps the transcript as what was spoken.
-        let joined = text_pieces.text_with(&text);
+        // DanyWhere: in its parts, each piece where its dictation had it;
+        // the check's replacements made in each part as in the whole.
+        let joined = if parts.len() > 1 {
+            let checked: Vec<_> = word_replacements
+                .iter()
+                .skip(replaced_before)
+                .cloned()
+                .collect();
+            for part in &mut parts {
+                for replaced in &checked {
+                    part.text = part.text.replace(&replaced.original, &replaced.replacement);
+                }
+            }
+            text_pieces.text_with_parts(&parts)
+        } else {
+            text_pieces.text_with(&text)
+        };
         // DanyWhere: with the language the new transcription names.
         let context_query = danywhere_core::dictation_context::redo_query(
             &entry,
@@ -1132,8 +1222,12 @@ impl TranscriptionJobManager {
             Vec::new()
         })
         // DanyWhere: the parts of its text, each by itself, with the new
-        // transcript as what was spoken.
-        .with_text_parts(text_pieces.parts_with(&text));
+        // transcript as what was spoken, in the parts it was heard in.
+        .with_text_parts(if parts.len() > 1 {
+            text_pieces.parts_of(&parts)
+        } else {
+            text_pieces.parts_with(&text)
+        });
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = if post_process {
             request_instruction_for(
@@ -1208,6 +1302,14 @@ impl TranscriptionJobManager {
             with_context.then_some(context_entry_ids.as_slice()),
         ) {
             warn!("Failed to store the entry's context: {}", e);
+        }
+        // DanyWhere: what was spoken in the parts it was heard in now, for
+        // what is done with the entry later.
+        if !text_pieces.is_empty() && text_pieces.spoken_parts.len().max(parts.len()) > 1 {
+            let kept = text_pieces.clone().with_spoken_parts(&parts);
+            if let Err(e) = hm.record_entry_text_pieces(entry.id, &kept) {
+                warn!("Failed to store the entry's spoken parts: {e}");
+            }
         }
         if let Err(e) = hm.record_context_outcome(entry.id, context_outcome.as_ref()) {
             warn!("Failed to store what became of the entry's context: {}", e);

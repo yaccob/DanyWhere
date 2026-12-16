@@ -34,12 +34,12 @@ const REFERENCE_ID: &str = "7kq4xw";
 /// A sentence, a passage selected in Mail, a sentence.
 fn sentence_passage_sentence() -> Vec<TextPart> {
     vec![
-        spoken_part("frau burger hat mir gerade geschrieben"),
+        spoken_part("frau burger hat mir gerade geschrieben:"),
         piece_part(
             "Mail",
             "Können wir das Treffen auf Donnerstag um zehn verschieben?",
         ),
-        spoken_part("bei mir geht das sag bitte auch den anderen bescheid"),
+        spoken_part("bei mir geht das. sag bitte auch den anderen bescheid."),
     ]
 }
 
@@ -181,10 +181,12 @@ fn the_reference_cases_with_several_parts_go_out_character_for_character() {
             vec![reference.schema.clone()],
             "case {index}"
         );
+        // The entries joined by what stands between the parts that went
+        // out (`context_collection::join_as`).
         let expected = if said.is_some() {
-            "Erledigt."
+            "Erledigt.".to_string()
         } else {
-            "Eins.\n\nZwei.\n\nDrei."
+            danywhere_core::context_collection::join_as(&["Eins.", "Zwei.", "Drei."], &parts)
         };
         assert_eq!(done(outcome).text, expected, "case {index}");
     }
@@ -301,19 +303,15 @@ fn each_way_the_list_can_be_wrong_fails_and_the_text_stays_as_it_was() {
         assert_eq!(model.asked().len(), 1, "{name}: asked once");
     }
     // No list at all: the model passed over the schema and is asked for
-    // the text itself, which goes in as it comes.
+    // the text itself, which goes in as it comes where every part is
+    // still there.
+    let whole = "Eins:\n\nKönnen wir das Treffen auf Donnerstag um zehn verschieben?\n\nDrei.";
     let model = Scripted::new(
         "openai",
         true,
-        vec![
-            raw_json("kein JSON"),
-            super::text("Eins.\n\nZwei.\n\nDrei."),
-        ],
+        vec![raw_json("kein JSON"), super::text(whole)],
     );
-    assert_eq!(
-        done(block_on(run(&request, &model))).text,
-        "Eins.\n\nZwei.\n\nDrei."
-    );
+    assert_eq!(done(block_on(run(&request, &model))).text, whole);
     let (_, one_message) = form_of(&parts, None);
     assert_eq!(single(&model.asked(), 1), one_message);
 }
@@ -374,8 +372,9 @@ fn a_model_without_a_schema_gets_the_parts_in_its_one_message() {
         ..dictation(&text)
     };
     for (provider, structured) in [("anthropic", false), ("zai", true), ("custom", false)] {
-        let model = Scripted::new(provider, structured, vec![super::text("Alles.")]);
-        assert_eq!(done(block_on(run(&request, &model))).text, "Alles.");
+        let whole = "Frau Burger hat mir gerade geschrieben:\n\nKönnen wir das Treffen auf Donnerstag um zehn verschieben?\n\nBei mir geht das.";
+        let model = Scripted::new(provider, structured, vec![super::text(whole)]);
+        assert_eq!(done(block_on(run(&request, &model))).text, whole);
         let (_, one_message) = form_of(&parts, None);
         let asked = single(&model.asked(), 0);
         assert_eq!(asked, one_message, "{provider}");
@@ -457,5 +456,85 @@ fn a_job_without_parts_requires_nothing_new_and_goes_as_one_text() {
     assert_eq!(
         structured(&model.asked(), 0),
         spoken_form(&joined(&parts), Answering::Entries)
+    );
+}
+
+/// The three parts as an answer without a schema gives them back.
+const ALL_THREE: &str = "Frau Burger hat mir gerade geschrieben:\n\nKönnen wir das Treffen auf Donnerstag um zehn verschieben?\n\nBei mir geht das.";
+
+#[test]
+fn without_a_schema_an_answer_that_lost_a_part_fails_and_the_text_stays() {
+    let parts = sentence_passage_sentence();
+    let block = block_of(parts.clone());
+    let text = joined(&parts);
+    let request = Request {
+        context: Some(&block),
+        ..dictation(&text)
+    };
+    let lost = [
+        // The passage left out.
+        "Frau Burger hat mir gerade geschrieben:\n\nBei mir geht das.",
+        // Run together into one paragraph.
+        "Frau Burger hat mir gerade geschrieben: Können wir das Treffen auf Donnerstag um zehn verschieben? Bei mir geht das.",
+        // A list as text after all, with the passage empty.
+        r#"{"parts":["Frau Burger hat mir gerade geschrieben:","","Bei mir geht das."]}"#,
+    ];
+    for (provider, structured) in [("anthropic", false), ("zai", true), ("custom", false)] {
+        for answer in lost {
+            let model = Scripted::new(provider, structured, vec![super::text(answer)]);
+            assert_eq!(
+                block_on(run(&request, &model)),
+                Outcome::Failed(FailureReason::ImplausibleReply),
+                "{provider}: {answer}"
+            );
+        }
+        // A list as text with every part: its entries, joined.
+        let model = Scripted::new(
+            provider,
+            structured,
+            vec![super::text(
+                r#"{"parts":["Frau Burger hat mir gerade geschrieben:","Können wir das Treffen auf Donnerstag um zehn verschieben?","Bei mir geht das."]}"#,
+            )],
+        );
+        assert_eq!(done(block_on(run(&request, &model))).text, ALL_THREE);
+    }
+    // The second try after an answer without the list, alike.
+    let model = Scripted::new(
+        "openai",
+        true,
+        vec![raw_json("kein JSON"), super::text(lost[0])],
+    );
+    assert_eq!(
+        block_on(run(&request, &model)),
+        Outcome::Failed(FailureReason::ImplausibleReply)
+    );
+}
+
+#[test]
+fn apple_intelligence_is_asked_for_one_text_and_its_answer_checked_as_one() {
+    let parts = sentence_passage_sentence();
+    let block = block_of(parts.clone());
+    let text = joined(&parts);
+    let request = Request {
+        context: Some(&block),
+        ..dictation(&text)
+    };
+    let apple = danywhere_core::settings::APPLE_INTELLIGENCE_PROVIDER_ID;
+    let model = Scripted::new(apple, true, vec![super::text(ALL_THREE)]);
+    assert_eq!(done(block_on(run(&request, &model))).text, ALL_THREE);
+    let (system, user) = structured(&model.asked(), 0);
+    let (_, one_message) = form_of(&parts, None);
+    assert_eq!(format!("{system}\n\n{user}"), one_message);
+    assert!(!system.contains("entry"), "{system}");
+    let model = Scripted::new(
+        apple,
+        true,
+        vec![super::text(
+            "Frau Burger hat mir gerade geschrieben:\n\nBei mir geht das.",
+        )],
+    );
+    assert_eq!(
+        block_on(run(&request, &model)),
+        Outcome::Failed(FailureReason::ImplausibleReply)
     );
 }

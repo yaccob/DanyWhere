@@ -705,12 +705,13 @@ fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
         .record_entry_text_pieces(
             built.entry_id,
             &danywhere_core::history_entry::EntryTextPieces {
+                spoken_parts: Vec::new(),
                 pieces: vec![danywhere_core::history_entry::EntryTextPiece {
                     text: "Der Vertrag läuft bis März.".to_string(),
                     app: Some("Mail".to_string()),
                     taken_at_ms: 500,
                     piece_id: Some("piece_1".to_string()),
-                    recording_offset_ms: None,
+                    recording_place: None,
                 }],
                 spoken_from_ms: 1_000,
             },
@@ -752,4 +753,67 @@ fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
         .and_then(|version| version.steps.last())
         .expect("a step");
     assert_eq!(step.text_pieces, 1);
+}
+
+/// DanyWhere: the wand on an entry whose dictation cut its recording at a
+/// text piece sends the piece between the two spoken parts, as the
+/// dictation did, and not behind what was spoken.
+#[test]
+fn the_wand_sends_a_piece_in_a_cut_recording_where_it_was_spoken() {
+    use danywhere_core::context_collection::{PartKind, SpokenPart, TextPart};
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    built
+        .history
+        .record_entry_text_pieces(
+            built.entry_id,
+            &danywhere_core::history_entry::EntryTextPieces {
+                pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+                    text: "dear reader".to_string(),
+                    app: Some("Mail".to_string()),
+                    taken_at_ms: 1_500,
+                    piece_id: Some("piece_1".to_string()),
+                    recording_place: Some(8_000),
+                }],
+                spoken_from_ms: 1_000,
+                spoken_parts: Vec::new(),
+            }
+            .with_spoken_parts(&[
+                SpokenPart {
+                    text: "hello".to_string(),
+                    from_ms: 1_000,
+                },
+                SpokenPart {
+                    text: "world".to_string(),
+                    from_ms: 1_500,
+                },
+            ]),
+        )
+        .expect("kept");
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(*post.given.lock().unwrap(), vec!["hello dear reader world"]);
+    let part = |kind, text: &str| TextPart {
+        kind,
+        text: text.to_string(),
+    };
+    assert_eq!(
+        *post.text_parts.lock().unwrap(),
+        vec![vec![
+            part(PartKind::Spoken, "hello"),
+            part(
+                PartKind::Piece {
+                    app: Some("Mail".to_string())
+                },
+                "dear reader"
+            ),
+            part(PartKind::Spoken, "world"),
+        ]]
+    );
 }

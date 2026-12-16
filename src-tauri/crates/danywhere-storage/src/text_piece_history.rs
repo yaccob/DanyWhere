@@ -7,21 +7,26 @@
 //!
 //! Each piece keeps its id in the collection, so that putting the entry's
 //! text in later uses it up there, and where in the recording its key was
-//! pressed (`EntryTextPiece`). One table beside the entries, made where it
-//! is missing when History opens (and given the columns an earlier build of
-//! it lacked), without a migration of the entries and without raising the
-//! database's `user_version`, so a released build that doesn't know it
-//! still opens the database and reads every entry as it was. A trigger
-//! takes an entry's pieces with it, on every way an entry goes. History's
+//! pressed (`EntryTextPiece`), and what was spoken in the parts the
+//! dictation cut its recording into for them. Two tables beside the
+//! entries, made where they are missing when History opens (and given the
+//! columns an earlier build lacked), without a migration of the entries
+//! and without raising the database's `user_version`, so a released build
+//! that doesn't know them still opens the database and reads every entry
+//! as it was. Two triggers take an entry's pieces and parts with it, on
+//! every way an entry goes. History's
 //! search doesn't look into them.
 
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
 use crate::history::HistoryManager;
+use danywhere_core::context_collection::SpokenPart;
 use danywhere_core::history_entry::{EntryTextPiece, EntryTextPieces, HistoryEntry};
 
-/// The table and the trigger that keeps it in step.
+/// The tables and the triggers that keep them in step: the pieces, and
+/// what was spoken in the parts the dictation cut its recording into for
+/// them (`EntryTextPieces::spoken_parts`), where it cut it.
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS entry_text_pieces (
     entry_id INTEGER NOT NULL,
@@ -31,7 +36,7 @@ CREATE TABLE IF NOT EXISTS entry_text_pieces (
     taken_at_ms INTEGER NOT NULL,
     spoken_from_ms INTEGER NOT NULL,
     piece_id TEXT,
-    recording_offset_ms INTEGER,
+    recording_place INTEGER,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TRIGGER IF NOT EXISTS entry_text_pieces_go_with_their_entry
@@ -39,11 +44,23 @@ AFTER DELETE ON transcription_history
 BEGIN
     DELETE FROM entry_text_pieces WHERE entry_id = OLD.id;
 END;
+CREATE TABLE IF NOT EXISTS entry_spoken_parts (
+    entry_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    from_ms INTEGER NOT NULL,
+    PRIMARY KEY (entry_id, position)
+);
+CREATE TRIGGER IF NOT EXISTS entry_spoken_parts_go_with_their_entry
+AFTER DELETE ON transcription_history
+BEGIN
+    DELETE FROM entry_spoken_parts WHERE entry_id = OLD.id;
+END;
 ";
 
 /// The columns a table made by an earlier build of this one lacks, with
 /// their types: added where missing, read as `NULL` in its rows.
-const LATER_COLUMNS: [(&str, &str); 2] = [("piece_id", "TEXT"), ("recording_offset_ms", "INTEGER")];
+const LATER_COLUMNS: [(&str, &str); 2] = [("piece_id", "TEXT"), ("recording_place", "INTEGER")];
 
 /// Creates the table and its trigger where they are missing, and adds the
 /// columns a table from before lacks.
@@ -72,6 +89,7 @@ pub fn record_entry_text_pieces(
 ) -> Result<()> {
     let tx = conn.transaction()?;
     tx.execute("DELETE FROM entry_text_pieces WHERE entry_id = ?1", [id])?;
+    tx.execute("DELETE FROM entry_spoken_parts WHERE entry_id = ?1", [id])?;
     let there: bool = tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM transcription_history WHERE id = ?1)",
         [id],
@@ -82,7 +100,7 @@ pub fn record_entry_text_pieces(
             tx.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
-                      piece_id, recording_offset_ms)
+                      piece_id, recording_place)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
                 params![
                     id,
@@ -92,8 +110,15 @@ pub fn record_entry_text_pieces(
                     piece.taken_at_ms,
                     pieces.spoken_from_ms,
                     piece.piece_id,
-                    piece.recording_offset_ms
+                    piece.recording_place
                 ],
+            )?;
+        }
+        for (position, part) in pieces.spoken_parts.iter().enumerate() {
+            tx.execute(
+                "INSERT INTO entry_spoken_parts (entry_id, position, text, from_ms)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![id, position as i64, part.text, part.from_ms],
             )?;
         }
     }
@@ -104,7 +129,7 @@ pub fn record_entry_text_pieces(
 /// The text pieces entry `id` keeps, in their order.
 pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> {
     let mut stmt = conn.prepare(
-        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_offset_ms
+        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place
          FROM entry_text_pieces WHERE entry_id = ?1 ORDER BY position",
     )?;
     let mut spoken_from_ms = 0;
@@ -116,7 +141,7 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
                     app: row.get(1)?,
                     taken_at_ms: row.get(2)?,
                     piece_id: row.get(4)?,
-                    recording_offset_ms: row.get(5)?,
+                    recording_place: row.get(5)?,
                 },
                 row.get::<_, i64>(3)?,
             ))
@@ -128,9 +153,21 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
             piece
         })
         .collect();
+    let mut stmt = conn.prepare(
+        "SELECT text, from_ms FROM entry_spoken_parts WHERE entry_id = ?1 ORDER BY position",
+    )?;
+    let spoken_parts = stmt
+        .query_map([id], |row| {
+            Ok(SpokenPart {
+                text: row.get(0)?,
+                from_ms: row.get(1)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(EntryTextPieces {
         pieces,
         spoken_from_ms,
+        spoken_parts,
     })
 }
 
@@ -150,14 +187,20 @@ pub fn show_text_parts(conn: &Connection, entries: &mut [HistoryEntry]) {
 }
 
 impl HistoryManager {
-    /// See [`record_entry_text_pieces`]; none keeps nothing and asks
-    /// nothing of the database.
+    /// See [`record_entry_text_pieces`], and tells the window of the entry
+    /// with its parts; none keeps nothing and asks nothing of the database.
     pub fn record_entry_text_pieces(&self, id: i64, pieces: &EntryTextPieces) -> Result<()> {
         if pieces.is_empty() {
             return Ok(());
         }
         let mut conn = self.get_connection()?;
-        record_entry_text_pieces(&mut conn, id, pieces)
+        record_entry_text_pieces(&mut conn, id, pieces)?;
+        // The window shows the entry's parts once they are there.
+        match HistoryManager::entry_with_conn(&conn, id) {
+            Ok(entry) => self.emit_entry(&entry),
+            Err(e) => log::warn!("Failed to read history entry {id} after its text pieces: {e}"),
+        }
+        Ok(())
     }
 
     /// See [`entry_text_pieces`].

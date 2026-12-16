@@ -13,6 +13,7 @@ const PARAGRAPH: &str = "Der Vertrag läuft bis März.";
 /// A paragraph collected before the recording, which began at 1000.
 fn paragraph_before() -> EntryTextPieces {
     EntryTextPieces {
+        spoken_parts: Vec::new(),
         pieces: vec![EntryTextPiece {
             text: PARAGRAPH.to_string(),
             app: Some("Mail".to_string()),
