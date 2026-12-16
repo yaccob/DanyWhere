@@ -192,7 +192,7 @@ fn a_short_piece_in_the_middle_of_a_sentence_stays_in_that_sentence() {
 #[test]
 fn a_piece_after_a_closed_sentence_stands_between_empty_lines() {
     for end in [
-        ".", "!", "?", "…", ":", ";", "。", "！", "？", "؟", "।", ".\"", "?»", "。」",
+        ".", "!", "?", ":", ";", "。", "！", "？", "؟", "।", ".\"", "?»", "。」",
     ] {
         let said = at_parts(&[
             (&format!("Hier ist der Absatz{end}"), START),
@@ -202,6 +202,27 @@ fn a_piece_after_a_closed_sentence_stands_between_empty_lines() {
         assert_eq!(
             dictation_text(&pieces, &said),
             format!("Hier ist der Absatz{end}\n\nDer Vertrag läuft bis März\n\nWas meinst du?"),
+            "{end:?}"
+        );
+    }
+}
+
+#[test]
+fn a_part_that_breaks_off_with_an_ellipsis_or_opens_with_a_spanish_mark_is_still_open() {
+    // "..." and "…" where the model's run broke off at the cut; "¡" and
+    // "¿" open a sentence.
+    for end in ["...", "…", "…\"", " ¿", " ¡"] {
+        let said = at_parts(&[
+            (&format!("Ich schicke dir{end}"), START),
+            ("morgen zurück.", START + 4_000),
+        ]);
+        let pieces = [text_piece("den Vertrag", START + 4_000)];
+        assert_eq!(
+            dictation_text(&pieces, &said),
+            format!(
+                "Ich schicke dir{} den Vertrag morgen zurück.",
+                end.trim_end()
+            ),
             "{end:?}"
         );
     }

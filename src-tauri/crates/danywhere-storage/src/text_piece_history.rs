@@ -6,8 +6,8 @@
 //! dictation had.
 //!
 //! Each piece keeps its id in the collection, so that putting the entry's
-//! text in later uses it up there, and where in the recording its key was
-//! pressed (`EntryTextPiece`). One table beside the entries, made where it
+//! text in later uses it up there, and where it stands in the recording
+//! and in the transcript (`EntryTextPiece`). One table beside the entries, made where it
 //! is missing when History opens (and given the columns an earlier build of
 //! it lacked), without a migration of the entries and without raising the
 //! database's `user_version`, so a released build that doesn't know it
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS entry_text_pieces (
     spoken_from_ms INTEGER NOT NULL,
     piece_id TEXT,
     recording_place INTEGER,
+    text_place INTEGER,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TRIGGER IF NOT EXISTS entry_text_pieces_go_with_their_entry
@@ -43,7 +44,11 @@ END;
 
 /// The columns a table made by an earlier build of this one lacks, with
 /// their types: added where missing, read as `NULL` in its rows.
-const LATER_COLUMNS: [(&str, &str); 2] = [("piece_id", "TEXT"), ("recording_place", "INTEGER")];
+const LATER_COLUMNS: [(&str, &str); 3] = [
+    ("piece_id", "TEXT"),
+    ("recording_place", "INTEGER"),
+    ("text_place", "INTEGER"),
+];
 
 /// Creates the table and its trigger where they are missing, and adds the
 /// columns a table from before lacks.
@@ -82,8 +87,8 @@ pub fn record_entry_text_pieces(
             tx.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
-                      piece_id, recording_place)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                      piece_id, recording_place, text_place)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
                 params![
                     id,
                     position as i64,
@@ -92,7 +97,8 @@ pub fn record_entry_text_pieces(
                     piece.taken_at_ms,
                     pieces.spoken_from_ms,
                     piece.piece_id,
-                    piece.recording_place
+                    piece.recording_place,
+                    piece.text_place
                 ],
             )?;
         }
@@ -104,7 +110,7 @@ pub fn record_entry_text_pieces(
 /// The text pieces entry `id` keeps, in their order.
 pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> {
     let mut stmt = conn.prepare(
-        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place
+        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place, text_place
          FROM entry_text_pieces WHERE entry_id = ?1 ORDER BY position",
     )?;
     let mut spoken_from_ms = 0;
@@ -117,6 +123,7 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
                     taken_at_ms: row.get(2)?,
                     piece_id: row.get(4)?,
                     recording_place: row.get(5)?,
+                    text_place: row.get(6)?,
                 },
                 row.get::<_, i64>(3)?,
             ))

@@ -880,8 +880,8 @@ pub mod text;
 
 pub use roles::Moved;
 pub use text::{
-    dictation_parts, dictation_text, join_parts, Outcome, PartKind, SpokenPart, TextPart,
-    TextPieces,
+    dictation_parts, dictation_text, join_parts, spoken_text, Outcome, PartKind, SpokenPart,
+    TextPart, TextPieces,
 };
 
 #[cfg(test)]

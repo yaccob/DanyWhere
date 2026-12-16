@@ -129,6 +129,15 @@ impl Section {
     fn input_silent(&self) -> bool {
         self.got_audio && !self.heard_sound
     }
+
+    /// DanyWhere: notes, as the section ends, that all its samples were
+    /// kept by now: a mark is noted before each frame, so the last frame's
+    /// samples would otherwise count only from the next frame on.
+    fn close_timeline(&mut self) {
+        if !self.timeline.is_empty() {
+            self.timeline.note(now_ms(), self.samples.len());
+        }
+    }
 }
 
 #[derive(Default)]
@@ -164,7 +173,10 @@ impl RecordingSections {
             return None;
         }
         sections.split = true;
-        let first = std::mem::take(&mut sections.current);
+        let mut first = std::mem::take(&mut sections.current);
+        // DanyWhere: all it kept by now, so that a press after its last
+        // frame stands behind all of it (`piece_cuts`).
+        first.close_timeline();
         Some(SplitSection {
             input_silent: first.input_silent(),
             heard_speech: first.heard_speech,
@@ -178,7 +190,9 @@ impl RecordingSections {
     fn finish(&self) -> Section {
         let mut sections = self.lock();
         sections.finished = true;
-        std::mem::take(&mut sections.current)
+        let mut last = std::mem::take(&mut sections.current);
+        last.close_timeline();
+        last
     }
 }
 
@@ -302,7 +316,8 @@ impl Sink for CaptureSink {
         let Sections { current, split, .. } = &mut *sections;
         // DanyWhere: what was kept before this chunk, by the moment it came,
         // for the place of a text piece's press (`piece_cuts`).
-        current.timeline.note(now_ms(), current.samples.len());
+        let kept_before = current.samples.len();
+        current.timeline.note(now_ms(), kept_before);
         current.got_audio = true;
         if !current.heard_sound && !chunk.is_digital_silence() {
             current.heard_sound = true;
@@ -313,6 +328,10 @@ impl Sink for CaptureSink {
             // DanyWhere: without a detector, any sound counts as speech.
             current.heard_speech |= current.heard_sound;
             Self::emit(current, live, real);
+            let kept = kept_before..current.samples.len();
+            current
+                .timeline
+                .note_kept(kept, !chunk.is_digital_silence());
             return;
         }
 
@@ -332,14 +351,18 @@ impl Sink for CaptureSink {
                 Some(true)
             }
         };
-        // DanyWhere: whether a voice was heard in this section, not only the
-        // hangover of the speech before a cut (`SplitSection::heard_speech`).
-        if !current.heard_speech {
-            current.heard_speech = match voiced {
-                Some(voiced) => voiced,
-                None => self.vad.detector.last_frame_voiced().unwrap_or(true),
-            };
-        }
+        // DanyWhere: whether a voice was heard in this frame, not only the
+        // hangover of the speech before (`SplitSection::heard_speech`): for
+        // the section, and for the samples it kept of it, so that a part
+        // of a recording cut for a text piece counts as heard by its voice
+        // alone (`piece_cuts::Timeline::voice_in`).
+        let voiced_now = match voiced {
+            Some(voiced) => voiced,
+            None => self.vad.detector.last_frame_voiced().unwrap_or(true),
+        };
+        current.heard_speech |= voiced_now;
+        let kept = kept_before..current.samples.len();
+        current.timeline.note_kept(kept, voiced_now);
     }
 }
 

@@ -36,12 +36,7 @@ impl Transcription {
     /// run took the word lists, and what a server had to do with any of
     /// them.
     pub fn of_parts(parts: &[crate::context_collection::SpokenPart], runs: Vec<Self>) -> Self {
-        let text = parts
-            .iter()
-            .map(|part| part.text.trim())
-            .filter(|text| !text.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ");
+        let text = crate::context_collection::spoken_text(parts);
         let takes_vocabulary = !runs.is_empty() && runs.iter().all(|run| run.takes_vocabulary);
         let mut language = None;
         let mut model_id = None;

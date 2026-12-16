@@ -160,3 +160,31 @@ fn a_piece_the_server_got_while_recording_says_it_got_the_recording() {
     assert!(server.sent);
     assert_ne!(server.part, ServerPart::Ran);
 }
+
+/// A recording cut for its text pieces ends its live decode unused
+/// (`transcribe_parts`): what a server got of the pieces sent while it was
+/// spoken still counts, for the parts' error as for a whole recording's.
+#[test]
+fn parts_whose_live_decode_sent_a_piece_to_the_server_say_it_got_the_recording() {
+    use danywhere_core::audio_stream::LiveFrames;
+    let with = held_by_the_server_alone();
+    with.remote
+        .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
+    with.test.manager.start_stream(with.test.settings.clone());
+    let router = with.test.manager.stream_router();
+    let frames = 2 * SECOND / 512;
+    for _ in 0..frames {
+        router.feed(&[0.25; 512]);
+    }
+
+    let Err(error) = with.test.manager.transcribe_parts(
+        vec![vec![0.25; SECOND], vec![0.25; frames * 512 - SECOND]],
+        &with.test.settings,
+    ) else {
+        panic!("no text");
+    };
+
+    let (_, server) = RecordingSent::split(error);
+    let server = server.expect("the server got it");
+    assert!(server.sent);
+}

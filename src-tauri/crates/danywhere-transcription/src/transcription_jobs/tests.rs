@@ -963,7 +963,8 @@ fn transcribing_again_cuts_at_the_place_of_the_piece_after_a_long_pause_too() {
         .unwrap();
     let entry = test_entry(vec![HistoryVersion::transcription("old words")]);
     // Pressed ten seconds after the recording began, after a long silence
-    // the recording left out: its place is 2.1 s into what was kept.
+    // the recording left out: its dictation cut 2.1 s into what was kept,
+    // in the pause, and History keeps that cut.
     let pieces = danywhere_core::history_entry::EntryTextPieces {
         pieces: vec![danywhere_core::history_entry::EntryTextPiece {
             text: "den Vertrag".to_string(),
@@ -974,16 +975,22 @@ fn transcribing_again_cuts_at_the_place_of_the_piece_after_a_long_pause_too() {
         spoken_from_ms: 1_000,
     };
     let mut calls = Vec::new();
-    let again = hear_again_in_parts(&entry, dir.path(), &pieces, &mut |samples, part| {
-        calls.push((part, samples.len()));
-        Ok(Some(heard(samples.len(), part)))
-    })
+    let again = hear_again_in_parts(
+        &entry,
+        dir.path(),
+        &pieces,
+        &mut |samples, part| {
+            calls.push((part, samples.len()));
+            Ok(Some(heard(samples.len(), part)))
+        },
+        &|| false,
+    )
     .expect("hear again")
     .expect("not cancelled");
-    // Two runs, cut in the pause, every sample once.
+    // Two runs, cut at the very sample History keeps, every sample once.
     assert_eq!(calls.len(), 2, "{calls:?}");
     let first = calls[0].1;
-    assert!((2_000 * 16..2_300 * 16).contains(&first), "{calls:?}");
+    assert_eq!(first, 2_100 * 16, "{calls:?}");
     let total: usize = calls.iter().map(|(_, len)| len).sum();
     assert_eq!(total, 2_000 * 16 + 300 * 16 + 2_000 * 16);
     assert_eq!(again.parts.len(), 2);
@@ -1013,10 +1020,16 @@ fn transcribing_again_without_a_piece_inside_hears_the_recording_once() {
         spoken_from_ms: 1_000,
     };
     let mut calls = Vec::new();
-    let again = hear_again_in_parts(&entry, dir.path(), &pieces, &mut |samples, part| {
-        calls.push((part, samples.len()));
-        Ok(Some(heard(samples.len(), part)))
-    })
+    let again = hear_again_in_parts(
+        &entry,
+        dir.path(),
+        &pieces,
+        &mut |samples, part| {
+            calls.push((part, samples.len()));
+            Ok(Some(heard(samples.len(), part)))
+        },
+        &|| false,
+    )
     .expect("hear again")
     .expect("not cancelled");
     assert_eq!(calls, vec![(Part::Text, 16_000)]);

@@ -271,3 +271,23 @@ fn an_unload_overtaken_by_a_load_says_nothing() {
     test.manager.tell_unloaded_unless_loaded_again();
     assert_eq!(events.take(), []);
 }
+
+/// "Unload Model" set to "Immediately": the parts of a recording cut for
+/// its text pieces keep the model loaded, since a spoken instruction may
+/// still need it; the dictation lets go of it once it is done
+/// (`maybe_unload_immediately`).
+#[test]
+fn the_parts_of_a_recording_keep_the_model_for_what_follows() {
+    let mut stored = settings();
+    stored.model_unload_timeout = danywhere_core::settings::ModelUnloadTimeout::Immediately;
+    let test = setup_with(stored);
+    test.manager.load_model(&id(ULTRA)).unwrap();
+    let parts = test
+        .manager
+        .transcribe_parts(vec![vec![0.0; SECOND], vec![0.0; SECOND]], &test.settings)
+        .expect("the parts");
+    assert_eq!(parts.len(), 2);
+    assert!(test.manager.is_model_loaded(), "kept for the instruction");
+    test.manager.maybe_unload_immediately("the dictation");
+    assert!(!test.manager.is_model_loaded());
+}

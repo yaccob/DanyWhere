@@ -808,7 +808,7 @@ fn ear(samples: &[f32]) -> String {
     let mut words = Vec::new();
     let mut in_word = false;
     for sample in samples {
-        let loud = sample.abs() > 0.1;
+        let loud = sample.abs() > 0.005;
         if loud && !in_word {
             words.push(word_of((sample * 100.0).round() as i32));
         }
@@ -819,22 +819,31 @@ fn ear(samples: &[f32]) -> String {
 
 /// A recording of `stretches`, `(word, ms)`: a word as loud noise, `None`
 /// a pause the sink kept as a soft one; its timeline notes every 100 ms of
-/// it from [`BEGAN`] on, as the sink notes its frames.
+/// it from [`BEGAN`] on, as the sink notes its frames, and a voice in each
+/// word, as the sink's detector hears one.
 fn spoken_recording(stretches: &[(Option<i32>, usize)]) -> Recording {
+    spoken_recording_at(stretches, 0.3)
+}
+
+/// [`spoken_recording`] with the words after the first `level` loud.
+fn spoken_recording_at(stretches: &[(Option<i32>, usize)], level: f32) -> Recording {
     let mut samples = Vec::new();
     let mut seed: u32 = 5;
-    for (word, ms) in stretches {
+    let mut timeline = danywhere_core::piece_cuts::Timeline::default();
+    for (number, (word, ms)) in stretches.iter().enumerate() {
+        let from = samples.len();
+        let loud = if number == 0 { 0.3 } else { level };
         for index in 0..ms * 16 {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             let noise = f32::from((seed >> 16) as u16) / f32::from(u16::MAX) - 0.5;
             samples.push(match word {
                 Some(code) if index == 0 => *code as f32 / 100.0,
-                Some(_) => 0.3 + noise * 0.1,
+                Some(_) => loud + noise * loud / 3.0,
                 None => noise * 0.004,
             });
         }
+        timeline.note_kept(from..samples.len(), word.is_some());
     }
-    let mut timeline = danywhere_core::piece_cuts::Timeline::default();
     for step in 0..=samples.len() / 1_600 {
         timeline.note(BEGAN + step as i64 * 100, step * 1_600);
     }
@@ -990,7 +999,8 @@ fn two_pieces_at_two_places_and_two_in_a_row_each_stand_where_they_came() {
         None,
     );
     let events = ports.take_events();
-    // Four parts, the one between "Zwei" and "Drei" not run: nothing in it.
+    // Three parts: "Zwei" and "Drei" were pressed in one pause and share
+    // its cut.
     assert_eq!(runs(&events)[0].len(), 3, "{:?}", runs(&events));
     assert_eq!(
         pasted(&events),
@@ -1151,4 +1161,149 @@ fn a_piece_collected_before_the_instruction_key_stands_where_it_was_spoken() {
         "the text section was transcribed in its parts"
     );
     drop(dir);
+}
+
+// ---- What the review of 2026-12-16 found ------------------------------------
+
+#[test]
+fn a_quiet_part_after_a_loud_one_is_transcribed_and_goes_in() {
+    // "Der zweite Satz." and "Der dritte Satz." spoken much more quietly
+    // than the first; the piece pressed in the pause after the first.
+    let recording = spoken_recording_at(
+        &[
+            (Some(41), 1_000),
+            (None, 400),
+            (Some(42), 1_000),
+            (None, 400),
+            (Some(43), 1_000),
+        ],
+        0.02,
+    );
+    let len = recording.samples.len();
+    let (ports, _) = placed_dictation(recording, &[("Einschub", BEGAN + 1_200)], None);
+    let events = ports.take_events();
+    let runs = runs(&events);
+    assert_eq!(runs[0].iter().sum::<usize>(), len, "every sample: {runs:?}");
+    assert_eq!(
+        pasted(&events),
+        ["Der erste Satz.\n\nEinschub\n\nDer zweite Satz. Der dritte Satz."]
+    );
+}
+
+#[test]
+fn a_dictation_cut_for_its_pieces_lets_go_of_the_model_once_its_parts_are_heard() {
+    let (ports, _) = placed_dictation(three_sentences(), &[("Einschub", BEGAN + 1_200)], None);
+    let events = ports.take_events();
+    let parts = events
+        .iter()
+        .position(|event| matches!(event, Event::TranscribeParts { .. }))
+        .expect("the parts");
+    let released = events
+        .iter()
+        .position(|event| matches!(event, Event::ReleaseModel))
+        .expect("the model let go of");
+    assert!(parts < released, "{events:?}");
+}
+
+#[test]
+fn with_an_instruction_the_model_is_let_go_of_only_after_the_instruction() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[("Einschub", Role::Text, BEGAN + 1_200)]);
+    let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let ports = FakePorts::new(Script {
+        split: Some(three_sentences()),
+        recording: Some(tone(8_000)),
+        ear: Some(ear),
+        instruction: Ok("übersetz das".to_string()),
+        ..Script::default()
+    })
+    .with_collection(collection.clone());
+    let snapshot = taking(
+        at(&url, post_process_settings(&url)),
+        EndChoice::Key(PLAIN.to_string()),
+        collection.as_ref(),
+    );
+    let slot = slot();
+    assert!(begin(
+        &ports,
+        slot,
+        Cut {
+            session: 1,
+            binding_id: START,
+            key_id: "instruction_1795300000001",
+            settings: AppSettings::default(),
+            use_streaming_overlay: false,
+            sends_context: false,
+            sends_collected: snapshot.end.send_collected_context,
+        },
+    ));
+    assert!(ports.wait_for(
+        &Event::Overlay(Overlay::Instruction {
+            text_ready: true,
+            heard: None
+        }),
+        LONG
+    ));
+    let pending = slot.take(1, START).expect("the cut waits for the end");
+    let snapshot = snapshot.with_spoken_instruction(false);
+    stopped(&snapshot, &ports);
+    danywhere_core::runtime::block_on(finish_dictation(
+        Dictation {
+            snapshot,
+            binding_id: START.to_string(),
+            stop_time: Instant::now(),
+            input_source: None,
+            instruction: Some(pending.into_part()),
+        },
+        ports.clone(),
+    ));
+    let events = ports.take_events();
+    let order: Vec<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::TranscribeParts { .. } => Some("parts"),
+            Event::TranscribeInstruction { .. } => Some("instruction"),
+            Event::ReleaseModel => Some("release"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(order, ["parts", "instruction", "release"]);
+    drop(dir);
+}
+
+#[test]
+fn insert_last_puts_a_piece_collected_during_the_recording_where_it_was_spoken() {
+    let (ports, _) = placed_dictation(
+        three_phrases(),
+        &[("den Vertrag vom 3. März", BEGAN + 1_200)],
+        None,
+    );
+    let pasted = pasted(&ports.take_events());
+    let entry = &ports.entries()[0];
+    let kept = ports.history().entry_text_pieces(entry.id).unwrap();
+    assert_eq!(
+        [danywhere_core::history_versions::entry_text_with_pieces(
+            entry, &kept
+        )],
+        pasted.as_slice()
+    );
+    assert_eq!(
+        kept.text_with(&entry.transcription_text),
+        "Ich schicke dir den Vertrag vom 3. März den Brief morgen zurück."
+    );
+}
+
+#[test]
+fn a_press_right_after_the_last_word_of_the_text_puts_the_piece_behind_it() {
+    // The text section's timeline as the sink leaves it at the cut: its
+    // last mark holds all it kept, so a press after it is behind it.
+    let recording = three_sentences();
+    let len = recording.samples.len();
+    let (ports, _) = placed_dictation(recording, &[("Grüße", BEGAN + 3_850)], None);
+    let events = ports.take_events();
+    assert_eq!(runs(&events), vec![vec![len]]);
+    assert_eq!(
+        pasted(&events),
+        ["Der erste Satz. Der zweite Satz. Der dritte Satz.\n\nGrüße"]
+    );
 }

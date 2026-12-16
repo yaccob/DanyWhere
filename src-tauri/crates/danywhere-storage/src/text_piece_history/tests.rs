@@ -42,6 +42,7 @@ fn pieces() -> EntryTextPieces {
                 taken_at_ms: 1_797_000_000_000,
                 piece_id: Some("piece_1797000000000".to_string()),
                 recording_place: None,
+                text_place: None,
             },
             EntryTextPiece {
                 text: "Grüße aus Łódź 🌊".to_string(),
@@ -49,6 +50,7 @@ fn pieces() -> EntryTextPieces {
                 taken_at_ms: 1_797_000_030_000,
                 piece_id: Some("piece_1797000030000".to_string()),
                 recording_place: Some(20_000),
+                text_place: Some(19),
             },
         ],
         spoken_from_ms: 1_797_000_010_000,
@@ -159,6 +161,7 @@ fn a_table_made_before_its_ids_and_places_gets_them_and_keeps_its_rows() {
     assert_eq!(kept.pieces[0].text, "Absatz");
     assert_eq!(kept.pieces[0].piece_id, None);
     assert_eq!(kept.pieces[0].recording_place, None);
+    assert_eq!(kept.pieces[0].text_place, None);
     // And keeps what new rows carry.
     history.record_entry_text_pieces(id, &pieces()).unwrap();
     assert_eq!(history.entry_text_pieces(id).unwrap(), pieces());

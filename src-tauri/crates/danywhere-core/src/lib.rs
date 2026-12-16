@@ -66,6 +66,8 @@ pub mod first_terms;
 // DanyWhere: the height of History's text boxes.
 pub mod helper_rescue;
 pub mod history_box;
+// DanyWhere: an entry heard again in the parts its text pieces cut it into.
+pub mod heard_again;
 pub mod history_entry;
 // DanyWhere: searching History.
 pub mod history_search;

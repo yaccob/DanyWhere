@@ -1,4 +1,13 @@
-use super::{plan, quiet_cut, samples_of, PiecePlace, PlannedPart, Timeline, SEARCH_MS};
+use super::{
+    padded, parts_at, quiet_cut, samples_of, settle, PiecePlace, PlannedPart, Timeline,
+    PADDED_SAMPLES, SEARCH_MS,
+};
+
+/// The parts of `samples` for `pieces`, with a timeline that noted no
+/// voice (`Timeline::voice_in` listens itself).
+fn plan(samples: &[f32], began_ms: i64, pieces: &[PiecePlace]) -> Vec<PlannedPart> {
+    super::plan(samples, began_ms, pieces, &Timeline::default()).parts
+}
 
 const BEGAN: i64 = 1_800_000_000_000;
 
@@ -10,6 +19,20 @@ fn recording(stretches: &[(usize, bool)]) -> Vec<f32> {
     let mut samples = Vec::new();
     for (ms, loud) in stretches {
         let amplitude = if *loud { 0.3 } else { 0.002 };
+        for _ in 0..samples_of(*ms) {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let unit = f32::from((seed >> 16) as u16) / f32::from(u16::MAX) * 2.0 - 1.0;
+            samples.push(unit * amplitude);
+        }
+    }
+    samples
+}
+
+/// A recording of stretches, each `(milliseconds, amplitude)`.
+fn stretches(parts: &[(usize, f32)]) -> Vec<f32> {
+    let mut seed: u32 = 0x8765_4321;
+    let mut samples = Vec::new();
+    for (ms, amplitude) in parts {
         for _ in 0..samples_of(*ms) {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             let unit = f32::from((seed >> 16) as u16) / f32::from(u16::MAX) * 2.0 - 1.0;
@@ -167,12 +190,10 @@ fn two_pieces_in_a_row_cut_at_the_same_pause_and_leave_nothing_between() {
         },
     ];
     let parts = plan(&samples, BEGAN, &pieces);
-    assert_eq!(parts.len(), 3, "{parts:?}");
+    // One cut for both: no part between them.
+    assert_eq!(parts.len(), 2, "{parts:?}");
     covers_every_sample_once(&parts, samples.len());
-    // Between the two: the pause at most, no speech.
-    assert!(parts[1].samples.len() <= at(400), "{parts:?}");
-    assert_eq!(parts[1].from_ms, BEGAN + 2_300);
-    assert_eq!(parts[2].from_ms, BEGAN + 2_900);
+    assert_eq!(parts[1].from_ms, BEGAN + 2_900);
 }
 
 #[test]
@@ -225,12 +246,174 @@ fn a_piece_placed_in_the_padding_of_a_short_piece_cuts_nothing() {
 }
 
 #[test]
-fn the_rest_of_a_pause_between_two_pieces_holds_nothing_to_transcribe() {
-    let samples = recording(&[(2_000, true), (400, false), (2_000, true)]);
-    assert!(super::heard_in(&samples, at(0)..at(2_000)));
-    assert!(!super::heard_in(&samples, at(2_050)..at(2_350)));
-    assert!(!super::heard_in(&samples, at(2_100)..at(2_100)));
-    // A short word between the two is heard.
-    assert!(super::heard_in(&samples, at(1_900)..at(2_200)));
-    assert!(!super::heard_in(&[0.0; 4_000], 0..4_000));
+fn of_two_pauses_the_one_pressed_in_wins_over_a_slightly_quieter_one_further_away() {
+    // Pressed in a pause; 0.8 s on lies another, 2 dB quieter.
+    let samples = stretches(&[
+        (2_000, 0.3),
+        (400, 0.002),
+        (600, 0.3),
+        (400, 0.0016),
+        (2_000, 0.3),
+    ]);
+    let cut = quiet_cut(&samples, at(2_200), 0..samples.len());
+    assert!((at(2_000)..at(2_400)).contains(&cut), "{cut}");
+}
+
+#[test]
+fn the_click_of_the_keys_in_the_pause_after_the_last_word_keeps_the_cut_there() {
+    // "word, pause, last word, press": the keys click in the pause the
+    // press lies in, which is noisier than the pause before the last word.
+    let mut samples = stretches(&[(1_000, 0.3), (400, 0.001), (1_000, 0.3), (400, 0.002)]);
+    for sample in &mut samples[at(2_590)..at(2_610)] {
+        *sample *= 25.0;
+    }
+    samples.extend(stretches(&[(1_000, 0.3)]));
+    let cut = quiet_cut(&samples, at(2_600), 0..samples.len());
+    assert!((at(2_400)..at(2_800)).contains(&cut), "{cut}");
+}
+
+#[test]
+fn a_second_press_in_the_same_pause_shares_the_first_ones_cut() {
+    // Both pressed in the first pause; a quieter pause lies 0.6 s on.
+    let samples = stretches(&[
+        (2_000, 0.3),
+        (400, 0.002),
+        (600, 0.3),
+        (400, 0.0005),
+        (2_000, 0.3),
+    ]);
+    let pieces = [
+        PiecePlace {
+            taken_at_ms: BEGAN + 2_100,
+            place: Some(at(2_100)),
+        },
+        PiecePlace {
+            taken_at_ms: BEGAN + 2_300,
+            place: Some(at(2_300)),
+        },
+    ];
+    let settled = settle(&samples, &pieces, &Timeline::default());
+    assert_eq!(settled[0].place, settled[1].place, "{settled:?}");
+    assert!((at(2_000)..at(2_400)).contains(&settled[0].place.unwrap()));
+    let parts = plan(&samples, BEGAN, &pieces);
+    assert_eq!(parts.len(), 2, "no part between the two: {parts:?}");
+    covers_every_sample_once(&parts, samples.len());
+    assert_eq!(parts[1].from_ms, BEGAN + 2_300);
+}
+
+#[test]
+fn a_piece_stands_first_or_behind_where_no_voice_was_heard_before_or_after_its_press() {
+    // A soft start the sink kept before the first word, and its rest
+    // after the last one.
+    let samples = stretches(&[(300, 0.002), (2_000, 0.3), (300, 0.002)]);
+    let pieces = [
+        PiecePlace {
+            taken_at_ms: BEGAN + 100,
+            place: Some(at(200)),
+        },
+        PiecePlace {
+            taken_at_ms: BEGAN + 9_000,
+            place: Some(at(2_400)),
+        },
+    ];
+    let settled = settle(&samples, &pieces, &Timeline::default());
+    let places: Vec<Option<usize>> = settled.iter().map(|piece| piece.place).collect();
+    assert_eq!(places, [Some(0), Some(samples.len())]);
+    assert_eq!(
+        plan(&samples, BEGAN, &pieces),
+        vec![PlannedPart {
+            samples: 0..samples.len(),
+            from_ms: BEGAN + 100,
+        }]
+    );
+}
+
+#[test]
+fn a_quiet_voice_after_a_loud_one_or_a_cough_is_a_voice_of_its_own() {
+    // Loud speech, then quiet speech; a cough, normal speech, quiet speech:
+    // each part keeps its own cut, none goes behind.
+    for recording in [
+        stretches(&[(3_000, 0.6), (400, 0.002), (2_000, 0.05)]),
+        stretches(&[(100, 0.95), (3_000, 0.15), (400, 0.002), (2_000, 0.08)]),
+    ] {
+        let press = recording.len() - at(2_200);
+        let piece = PiecePlace {
+            taken_at_ms: BEGAN + 3_000,
+            place: Some(press),
+        };
+        let settled = settle(&recording, &[piece], &Timeline::default());
+        let cut = settled[0].place.unwrap();
+        assert!(cut > 0 && cut < recording.len(), "{cut}");
+        assert_eq!(plan(&recording, BEGAN, &[piece]).len(), 2);
+    }
+}
+
+#[test]
+fn the_voice_the_sink_noted_decides_not_the_loudness() {
+    let samples = stretches(&[(1_000, 0.3), (1_000, 0.3), (1_000, 0.3)]);
+    let mut timeline = Timeline::default();
+    // The detector heard a voice in the first and the third second, the
+    // second was kept as the hangover after it.
+    timeline.note_kept(0..at(500), true);
+    timeline.note_kept(at(500)..at(1_000), true);
+    timeline.note_kept(at(1_000)..at(2_000), false);
+    timeline.note_kept(at(2_000)..at(2_000), true);
+    timeline.note_kept(at(2_000)..at(3_000), true);
+    assert!(timeline.voice_in(&samples, 0..at(1_000)));
+    assert!(!timeline.voice_in(&samples, at(1_000)..at(2_000)));
+    assert!(timeline.voice_in(&samples, at(1_900)..at(2_100)));
+    assert!(!timeline.voice_in(&samples, at(2_000)..at(2_000)));
+    // Noted without a voice at all: nothing is.
+    let mut silent = Timeline::default();
+    silent.note_kept(0..at(3_000), false);
+    assert!(!silent.voice_in(&samples, 0..samples.len()));
+    // Not noted: a stretch as loud as quiet speech is one.
+    assert!(Timeline::default().voice_in(&samples, 0..at(100)));
+    assert!(!Timeline::default().voice_in(&[0.002; 4_000], 0..4_000));
+}
+
+#[test]
+fn history_s_places_cut_at_the_very_samples() {
+    let places = [
+        PiecePlace {
+            taken_at_ms: BEGAN - 1_000,
+            place: None,
+        },
+        PiecePlace {
+            taken_at_ms: BEGAN + 500,
+            place: Some(0),
+        },
+        PiecePlace {
+            taken_at_ms: BEGAN + 4_000,
+            place: Some(30_000),
+        },
+        PiecePlace {
+            taken_at_ms: BEGAN + 4_100,
+            place: Some(30_000),
+        },
+        PiecePlace {
+            taken_at_ms: BEGAN + 9_000,
+            place: Some(64_000),
+        },
+    ];
+    assert_eq!(
+        parts_at(64_000, BEGAN, &places),
+        vec![
+            PlannedPart {
+                samples: 0..30_000,
+                from_ms: BEGAN + 500,
+            },
+            PlannedPart {
+                samples: 30_000..64_000,
+                from_ms: BEGAN + 4_100,
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_short_part_is_padded_as_a_short_recording_is() {
+    assert_eq!(padded(vec![0.5; 8_000]).len(), PADDED_SAMPLES);
+    assert_eq!(padded(vec![0.5; 16_000]).len(), 16_000);
+    assert!(padded(Vec::new()).is_empty());
 }

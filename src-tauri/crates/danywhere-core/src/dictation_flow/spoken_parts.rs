@@ -100,31 +100,37 @@ pub(super) fn places_of(
         .collect()
 }
 
-/// The parts of `samples`, a recording begun at `began_ms`, for `pieces`.
+/// The parts of `samples`, a recording begun at `began_ms`, for `pieces`,
+/// each piece at the cut it stands at (`piece_cuts::plan`).
 pub(super) fn plan(
     pieces: &TextPieces,
     began_ms: i64,
     samples: &[f32],
     timeline: &Timeline,
 ) -> Planned {
-    let places = places_of(pieces, began_ms, samples.len(), timeline);
-    Planned {
-        parts: piece_cuts::plan(samples, began_ms, &places),
-        places,
-    }
+    let presses = places_of(pieces, began_ms, samples.len(), timeline);
+    let piece_cuts::Plan { parts, places } =
+        piece_cuts::plan(samples, began_ms, &presses, timeline);
+    Planned { parts, places }
 }
 
 /// Transcribes `samples` as `planned` cuts them: one part as before
 /// (`Transcribe::transcribe`, the live decode's result where it has one);
-/// several each by itself (`Transcribe::transcribe_parts`), a part with
-/// nothing to hear in it (`piece_cuts::heard_in`) not at all.
+/// several each by itself, padded where short (`piece_cuts::padded`), on
+/// the model kept loaded (`Transcribe::transcribe_parts`). Where they fail
+/// and the dictation wasn't cancelled (`cancelled`), the whole recording in
+/// one run, and its pieces behind what was spoken, so that nothing is lost.
+/// `release`: the model unloads afterwards if it unloads right after use
+/// (`Transcribe::release_model`); a dictation with a spoken instruction
+/// still needs it.
 pub(super) fn transcribe<P: Transcribe + ?Sized>(
     ports: &P,
     samples: Vec<f32>,
     planned: &Planned,
     began_ms: i64,
     settings: &AppSettings,
-    load_end_model: bool,
+    (load_end_model, release): (bool, bool),
+    cancelled: &dyn Fn() -> bool,
 ) -> (anyhow::Result<Transcription>, Spoken) {
     if !planned.cuts() {
         let transcribed = ports.transcribe(samples, settings, load_end_model);
@@ -135,63 +141,78 @@ pub(super) fn transcribe<P: Transcribe + ?Sized>(
         let spoken = Spoken::whole(&text, planned.first_from(began_ms), planned.places.clone());
         return (transcribed, spoken);
     }
-    let audible: Vec<bool> = planned
-        .parts
-        .iter()
-        .map(|part| piece_cuts::heard_in(&samples, part.samples.clone()))
-        .collect();
     let runs: Vec<Vec<f32>> = planned
         .parts
         .iter()
-        .zip(&audible)
-        .filter(|(_, heard)| **heard)
-        .map(|(part, _)| samples[part.samples.clone()].to_vec())
+        .map(|part| piece_cuts::padded(samples[part.samples.clone()].to_vec()))
         .collect();
     log::info!(
-        "The recording is cut in {} parts for its text pieces; {} to transcribe",
-        planned.parts.len(),
-        runs.len()
+        "The recording is cut in {} parts for its text pieces",
+        planned.parts.len()
     );
-    let heard = match ports.transcribe_parts(runs, settings, load_end_model) {
-        Ok(heard) => heard,
+    let heard = ports
+        .transcribe_parts(runs, settings, load_end_model)
+        .and_then(|heard| {
+            if heard.len() == planned.parts.len() {
+                Ok(heard)
+            } else {
+                Err(anyhow::anyhow!(
+                    "{} parts transcribed of {}",
+                    heard.len(),
+                    planned.parts.len()
+                ))
+            }
+        });
+    let done = match heard {
+        Ok(heard) => {
+            let parts: Vec<SpokenPart> = planned
+                .parts
+                .iter()
+                .zip(&heard)
+                .map(|(part, run)| SpokenPart {
+                    text: run.text.clone(),
+                    from_ms: part.from_ms,
+                })
+                .collect();
+            (
+                Ok(Transcription::of_parts(&parts, heard)),
+                Spoken {
+                    parts,
+                    places: planned.places.clone(),
+                },
+            )
+        }
+        Err(error) if cancelled() => (
+            Err(error),
+            Spoken::whole("", planned.first_from(began_ms), planned.places.clone()),
+        ),
         Err(error) => {
-            let spoken = Spoken::whole("", planned.first_from(began_ms), planned.places.clone());
-            return (Err(error), spoken);
+            log::warn!(
+                "The parts of the recording weren't transcribed ({error}); the whole \
+                 recording is, its text pieces behind it"
+            );
+            let (_, sent) = crate::sent_recording::RecordingSent::split(error);
+            let places = crate::heard_again::behind(&planned.places, samples.len());
+            let first_from = piece_cuts::parts_at(samples.len(), began_ms, &places)
+                .first()
+                .map_or(began_ms, |part| part.from_ms);
+            let whole = ports
+                .transcribe_instruction(samples, settings, true)
+                .map(|mut heard| {
+                    heard.server = crate::sent_recording::either(heard.server.take(), sent);
+                    heard
+                });
+            let text = whole
+                .as_ref()
+                .map(|heard| heard.text.clone())
+                .unwrap_or_default();
+            (whole, Spoken::whole(&text, first_from, places))
         }
     };
-    let mut heard = heard.into_iter();
-    let mut runs_heard = Vec::new();
-    let parts = planned
-        .parts
-        .iter()
-        .zip(&audible)
-        .map(|(part, audible)| {
-            let text = if *audible {
-                match heard.next() {
-                    Some(run) => {
-                        let text = run.text.clone();
-                        runs_heard.push(run);
-                        text
-                    }
-                    None => String::new(),
-                }
-            } else {
-                String::new()
-            };
-            SpokenPart {
-                text,
-                from_ms: part.from_ms,
-            }
-        })
-        .collect::<Vec<_>>();
-    let transcription = Transcription::of_parts(&parts, runs_heard);
-    (
-        Ok(transcription),
-        Spoken {
-            parts,
-            places: planned.places.clone(),
-        },
-    )
+    if release {
+        ports.release_model();
+    }
+    done
 }
 
 #[cfg(test)]

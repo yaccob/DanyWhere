@@ -69,6 +69,20 @@ impl TextPieces {
     }
 }
 
+/// What was spoken in `parts`, as one transcript: each part's text without
+/// white space at its ends, empty ones left out, joined with a space. What
+/// History keeps of a dictation whose recording was cut for its text
+/// pieces, and where its pieces stand in it
+/// (`history_entry::EntryTextPiece::text_place`).
+pub fn spoken_text(parts: &[SpokenPart]) -> String {
+    parts
+        .iter()
+        .map(|part| part.text.trim())
+        .filter(|text| !text.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// How a dictation that took text pieces ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -184,19 +198,21 @@ pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Strin
 
 /// Whether `text` ends a sentence or a clause that stands by itself: a
 /// closing mark at its end, of Latin, CJK, Arabic, Devanagari, Ethiopic or
-/// Armenian script, also behind closing quotes and brackets.
+/// Armenian script, also behind closing quotes and brackets. An ellipsis
+/// ("…" or "...") doesn't: speech models write it where a recording or a
+/// thought breaks off, which a part cut for a piece does. Spanish "¡" and
+/// "¿" open a sentence and don't close one.
 pub fn ends_a_sentence(text: &str) -> bool {
     const CLOSING_MARKS: &[char] = &[
-        '.', '!', '?', '…', ':', ';', '。', '！', '？', '：', '；', '．', '｡', '؟', '۔', '।', '॥',
-        '።', '፧', '՝', '։', '‼', '⁇', '⁈', '⁉', '¡', '¿',
+        '.', '!', '?', ':', ';', '。', '！', '？', '：', '；', '．', '｡', '؟', '۔', '।', '॥', '።',
+        '፧', '՝', '։', '‼', '⁇', '⁈', '⁉',
     ];
     const CLOSING_QUOTES: &[char] = &[
         '"', '\'', '”', '’', '»', '«', '›', ')', ']', '}', '」', '』', '）', '】', '〕', '》',
         '〉', '*', '_',
     ];
-    text.trim_end()
-        .trim_end_matches(CLOSING_QUOTES)
-        .ends_with(CLOSING_MARKS)
+    let end = text.trim_end().trim_end_matches(CLOSING_QUOTES);
+    !end.ends_with("...") && !end.ends_with('…') && end.ends_with(CLOSING_MARKS)
 }
 
 /// Whether `piece` may stand inside a sentence: short and on one line.
@@ -207,7 +223,8 @@ fn fits_in_a_sentence(piece: &str) -> bool {
 /// The text of `parts`, in their order, each trimmed and empty ones left
 /// out: between two parts an empty line ([`BETWEEN_PARTS`]), except where
 /// a short piece on one line ([`SHORT_PIECE_CHARS`]) follows what was
-/// spoken without a closing mark at its end ([`ends_a_sentence`]): it
+/// spoken without a closing mark at its end ([`ends_a_sentence`]; an
+/// ellipsis leaves it open): it
 /// stands in that sentence, with a space on both sides
 /// ([`IN_A_SENTENCE`]), and so does a short piece right behind it. Two
 /// spoken parts with nothing between them (a piece left out) are one
