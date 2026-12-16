@@ -1960,24 +1960,20 @@ mod tests {
     }
 
     #[test]
-    fn without_accessibility_only_the_mode_the_user_chose_reads() {
+    fn without_accessibility_nothing_reads_either() {
         let mut settings = get_default_settings();
         settings.post_process_mode = PostProcessMode::WithInstructionKey;
-        settings.accessibility_skipped = false;
         settings.instruction_keys = vec![end("instruction", true)];
         let slot = SelectionSlot::new();
-        // macOS doesn't grant it, and the user didn't choose to go without:
-        // nothing reads.
-        with_system_trusted(false, || assert!(begins(&slot, &settings, 1).is_none()));
-        assert!(!slot.waiting(1));
-        // The user went on without it: the input method and iTerm2's Apple
-        // event read on macOS (`without_accessibility`), whatever macOS says.
-        settings.accessibility_skipped = true;
-        let on_mac = cfg!(target_os = "macos");
-        with_system_trusted(false, || {
-            assert_eq!(begins(&slot, &settings, 2).is_some(), on_mac)
-        });
-        assert_eq!(slot.waiting(2), on_mac);
+        // Neither when macOS doesn't grant it nor when the user went on
+        // without it (the input method, iTerm2's Apple event): a dictation
+        // no longer looks at what is selected
+        // (`danywhere_core::text_selection::LOOKED_AT_BY_DICTATION`).
+        for (skipped, id) in [(false, 1), (true, 2)] {
+            settings.accessibility_skipped = skipped;
+            with_system_trusted(false, || assert!(begins(&slot, &settings, id).is_none()));
+            assert!(!slot.waiting(id));
+        }
     }
 
     #[test]

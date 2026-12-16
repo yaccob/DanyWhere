@@ -764,11 +764,6 @@ mod tests {
         settings
     }
 
-    /// On a Mac.
-    fn on_mac(settings: &AppSettings) -> bool {
-        wanted_on("macos", settings)
-    }
-
     /// The settings under which a recording read the selection before
     /// (user, 2026-12-16): every end, hold and instruction shortcut sends
     /// context, and every dictation post-processes.
