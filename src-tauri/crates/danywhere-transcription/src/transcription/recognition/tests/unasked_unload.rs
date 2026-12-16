@@ -560,3 +560,23 @@ fn an_overdue_unload_waits_for_the_running_job() {
     assert_eq!(it.let_go(), 1);
     assert!(!it.test.manager.is_model_loaded());
 }
+
+// "Immediately"'s unload looks at the job first; a job queued after that
+// look, whose start found the model loaded, keeps it: the unload looks again
+// under the lock the job's load takes.
+#[test]
+fn an_immediate_unload_leaves_the_model_to_a_job_queued_after_its_first_look() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.test.manager.set_job_active(true);
+    it.test.manager.unload_unasked();
+    assert!(it.test.manager.is_model_loaded(), "the job keeps the model");
+    assert_eq!(it.preview.unloads(), 0);
+    assert_eq!(it.let_go(), 0);
+
+    it.test.manager.set_job_active(false);
+    it.test
+        .manager
+        .maybe_unload_immediately("background transcription");
+    assert!(!it.test.manager.is_model_loaded());
+    assert_eq!(it.let_go(), 1);
+}
