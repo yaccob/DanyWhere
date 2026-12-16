@@ -36,7 +36,9 @@ pub trait Surface: Send + Sync {
 
     // --- The overlay ---
 
-    /// Whether the overlay shows a recording or transcribing session.
+    /// Whether the overlay shows a recording or transcribing session, also
+    /// behind a notice that will give the overlay back to it
+    /// (`dictation_state::notice_return`): a short message keeps away.
     fn overlay_session_showing(&self) -> bool;
     fn show_transcribing_overlay(&self);
     fn show_processing_overlay(&self);

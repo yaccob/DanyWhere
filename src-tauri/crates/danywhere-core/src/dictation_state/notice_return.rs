@@ -3,15 +3,23 @@
 //! also of a recording that goes on: the server can't take the dictation
 //! that starts, say. When its time is up, or the person closes it, the
 //! recording's overlay comes back as it was, the pill or the Live panel,
-//! while that recording still runs; else the overlay goes. Whatever showed
-//! on the overlay after the notice (the recording's end, a cancel, a newer
-//! recording, another notice) keeps it: an old notice's end touches nothing
-//! newer.
+//! while that recording still runs and shows, by the coordinator's phase:
+//! from its start on, before the microphone is open too, never for a key
+//! only tapped (a secret recording). A Live panel also comes back while its
+//! dictation is still at work, since its recording's end shows nothing new
+//! on the overlay; it shows that work. Else the overlay goes. Whatever
+//! showed on the overlay after the notice (the recording's end in the pill,
+//! a cancel, a newer recording, another notice) keeps it: an old notice's
+//! end touches nothing newer. While a notice will give the overlay back, a
+//! short message (a word list or profile switched) keeps away from it
+//! ([`NoticeReturn::holds_overlay`]).
 //!
-//! The app tells [`NoticeReturn`] every look the overlay takes and asks it
-//! at a notice's end ([`NoticeReturn::notice_over`]); it carries out the
-//! answer.
+//! The app tells [`NoticeReturn`] every look the overlay takes, a show
+//! through [`NoticeReturn::show`], so a hide from another thread comes
+//! after it and takes it down, and asks it at a notice's end
+//! ([`NoticeReturn::notice_over`]); it carries out the answer.
 
+use crate::transcription_coordinator::DictationPhase;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A recording's overlay, as the overlay showed it.
@@ -52,10 +60,35 @@ pub struct NoticeTicket(u64);
 /// The overlay as it is when a notice ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OverlayNow {
-    /// The recording session that records now, if one does.
-    pub recording: Option<u64>,
+    /// The recording session current now.
+    pub session: u64,
+    /// The dictation's phase now, as the coordinator published it.
+    pub phase: DictationPhase,
     /// Whether the overlay is switched on for the dictation now.
     pub enabled: bool,
+}
+
+impl OverlayNow {
+    /// Whether `recording`'s overlay is to show again now: it is the newest
+    /// session, the overlay is on, and its recording starts or records
+    /// visibly, or, in the Live panel, its dictation is still at work.
+    fn gives_back(self, recording: RecordingLook) -> bool {
+        if !self.enabled || self.session != recording.session {
+            return false;
+        }
+        match self.phase {
+            DictationPhase::Starting | DictationPhase::Recording { shown: true, .. } => true,
+            DictationPhase::Processing {
+                cancelled: false, ..
+            } => recording.live,
+            DictationPhase::Idle
+            | DictationPhase::Recording { shown: false, .. }
+            | DictationPhase::Processing {
+                cancelled: true, ..
+            }
+            | DictationPhase::Inserting => false,
+        }
+    }
 }
 
 /// What the overlay does at a notice's end.
@@ -102,10 +135,32 @@ impl NoticeReturn {
         self.shown.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The overlay took on `look`; the ticket of that show, which a notice
-    /// keeps for its end.
-    pub fn showed(&self, look: OverlayLook) -> NoticeTicket {
+    /// The overlay shows `look`: `place` puts it on the screen, and nothing
+    /// else changes the overlay meanwhile, so a hide from another thread
+    /// ([`NoticeReturn::showed`]) waits for it and then takes it down. The
+    /// ticket of that show, which a notice keeps for its end. `place` must
+    /// not call back into this.
+    pub fn show(&self, look: OverlayLook, place: impl FnOnce()) -> NoticeTicket {
         let mut shown = self.shown();
+        place();
+        Self::took_on(&mut shown, look)
+    }
+
+    /// The overlay took on `look` (a hide, say); the ticket of that show.
+    pub fn showed(&self, look: OverlayLook) -> NoticeTicket {
+        Self::took_on(&mut self.shown(), look)
+    }
+
+    /// Whether a notice on the overlay now will give it back to the
+    /// recording it covers, as `now` says: a short message keeps away from
+    /// it meanwhile, as from a recording's own overlay.
+    pub fn holds_overlay(&self, now: OverlayNow) -> bool {
+        let shown = self.shown();
+        shown.now == OverlayLook::Notice
+            && shown.covered.is_some_and(|covered| now.gives_back(covered))
+    }
+
+    fn took_on(shown: &mut Shown, look: OverlayLook) -> NoticeTicket {
         shown.looks += 1;
         // A notice covers the recording under it, also under the notice
         // it replaces; anything else covers nothing.
@@ -140,7 +195,7 @@ impl NoticeReturn {
         match shown.covered {
             // The recording it covered still runs and is still the newest:
             // its overlay comes back, before anything else can show.
-            Some(recording) if now.enabled && now.recording == Some(recording.session) => {
+            Some(recording) if now.gives_back(recording) => {
                 give_back(recording.live);
                 shown.looks += 1;
                 shown.covered = None;
@@ -227,10 +282,10 @@ mod tests {
             look: OverlayLook,
             meanwhile: impl FnOnce(),
         ) -> NoticeTicket {
-            let ticket = self.returns.showed(look);
-            meanwhile();
-            self.put(screen);
-            ticket
+            self.returns.show(look, || {
+                meanwhile();
+                self.put(screen);
+            })
         }
 
         /// A recording's start runs and shows its pill or Live panel; the
@@ -321,7 +376,8 @@ mod tests {
         /// The overlay as `overlay.rs` reads it at a notice's end.
         fn now(&self) -> OverlayNow {
             OverlayNow {
-                recording: (*self.microphone.lock().unwrap()).then(|| self.sessions.current()),
+                session: self.sessions.current(),
+                phase: *self.phase.lock().unwrap(),
                 enabled: !*self.switched_off.lock().unwrap(),
             }
         }
@@ -329,7 +385,7 @@ mod tests {
         /// `Surface::overlay_session_showing`: whether a short message
         /// keeps away.
         fn session_owns_overlay(&self) -> bool {
-            *self.session_showing.lock().unwrap()
+            *self.session_showing.lock().unwrap() || self.returns.holds_overlay(self.now())
         }
 
         /// A short message (the word list or the profile switched by key)
