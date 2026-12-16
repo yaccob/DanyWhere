@@ -374,6 +374,7 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
         post_processed_text: None,
         post_process_prompt: None,
         post_process_requested: note.post_process_requested,
+        own_post_process_requested: None,
         source_name: None,
         language: None,
         language_source: None,
@@ -987,7 +988,7 @@ mod tests {
                 Some(Reached::Maybe),
                 "{note:?}"
             );
-            assert!(recording[0].went_out(), "{note:?}");
+            assert!(recording[0].left_this_computer(), "{note:?}");
         }
     }
 

@@ -87,6 +87,10 @@ const ADDED_COLUMNS: &[&str] = &[
     // DanyWhere: when it last may have gone out as context
     // (`history_context::MAYBE_SENT_AS_CONTEXT_COLUMN`).
     "sent_as_context_maybe",
+    // DanyWhere: whether the dictation or the file's transcription itself
+    // asked for post-processing, kept once History or the redo changes
+    // `post_process_requested` (`history_stack::store_stack`).
+    "own_post_process_requested",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -97,7 +101,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
-    failed_requests, sent_as_context_maybe";
+    failed_requests, sent_as_context_maybe, own_post_process_requested";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -480,6 +484,12 @@ impl HistoryManager {
     }
 
     fn map_history_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
+        // DanyWhere: kept as SQLite's 0 or 1 in a TEXT column.
+        fn own_post_process_requested(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<bool>> {
+            Ok(row
+                .get::<_, Option<String>>("own_post_process_requested")?
+                .map(|asked| asked.trim() != "0"))
+        }
         let versions = super::history_stack::stack_columns(row)?.versions();
         // DanyWhere: a step names a server where one was set when the entry
         // was made, which is how a failure kept before reads
@@ -498,6 +508,7 @@ impl HistoryManager {
             post_processed_text: row.get("post_processed_text")?,
             post_process_prompt: row.get("post_process_prompt")?,
             post_process_requested: row.get("post_process_requested")?,
+            own_post_process_requested: own_post_process_requested(row)?,
             source_name: row.get("source_name")?,
             language: row.get("language")?,
             language_source: row
@@ -644,6 +655,7 @@ impl HistoryManager {
             post_processed_text,
             post_process_prompt,
             post_process_requested,
+            own_post_process_requested: None,
             source_name: None,
             language,
             language_source,
@@ -696,6 +708,7 @@ impl HistoryManager {
             post_processed_text: None,
             post_process_prompt: None,
             post_process_requested: false,
+            own_post_process_requested: None,
             source_name: Some(source_name),
             language: None,
             language_source: None,
@@ -859,9 +872,16 @@ impl HistoryManager {
         post_process_requested: bool,
     ) -> Result<HistoryEntry> {
         let (language, language_source) = split_language(made_with.language);
+        // DanyWhere: where the dictation's own request went, which the stack
+        // started anew keeps without its texts (`history_versions::replaced`).
+        let kept = Self::entry_with_conn(conn, id).ok().and_then(|before| {
+            danywhere_core::history_versions::replaced::of_the_stack(&before.versions)
+        });
         // DanyWhere: a new transcription replaces the user's corrections of the
         // old one and of its post-processing, and every version made of it;
-        // the versions are derived anew (`history_versions`).
+        // the versions are derived anew (`history_versions`). The entry keeps
+        // whether the dictation itself asked for post-processing, as
+        // `history_stack::store_stack` does (`own_post_process_requested`).
         let updated = conn.execute(
             "UPDATE transcription_history
              SET transcription_text = ?1,
@@ -869,6 +889,8 @@ impl HistoryManager {
                  post_process_prompt = ?3,
                  language = ?4,
                  language_source = ?5,
+                 own_post_process_requested =
+                     COALESCE(own_post_process_requested, post_process_requested),
                  post_process_requested = ?6,
                  transcription_model = ?7,
                  transcription_correction = NULL,
@@ -895,11 +917,14 @@ impl HistoryManager {
         // DanyWhere: what a DanyWhere server had to do with the new
         // transcription. The columns the stack is derived from don't hold
         // it, so the stack is stored with it (`history_versions`).
-        if made_with.server.is_some() {
+        if made_with.server.is_some() || kept.is_some() {
             danywhere_core::history_versions::note_the_server(
                 &mut entry.versions,
                 made_with.server.as_ref(),
             );
+            if let Some(kept) = kept {
+                danywhere_core::history_versions::replaced::keep_in(&mut entry.versions, kept);
+            }
             conn.execute(
                 "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
                 params![
