@@ -2302,7 +2302,8 @@
           "readKeyboard": "キーボードを直接読み取る",
           "none": "なし"
         },
-        "bindingsReset": "キーボードショートカットに互換性がなかったため、デフォルトにリセットされました"
+        "bindingsReset": "キーボードショートカットに互換性がなかったため、デフォルトにリセットされました",
+        "bindingsWithoutKeys": "キーの組み合わせがなくなりました: {{names}}"
       },
       "pasteDelay": {
         "title": "貼り付け遅延(前)",

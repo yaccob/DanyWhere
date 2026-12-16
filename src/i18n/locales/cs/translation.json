@@ -2302,7 +2302,8 @@
           "readKeyboard": "Číst klávesnici přímo",
           "none": "Žádná"
         },
-        "bindingsReset": "Klávesové zkratky byly nekompatibilní a byly obnoveny na výchozí hodnoty"
+        "bindingsReset": "Klávesové zkratky byly nekompatibilní a byly obnoveny na výchozí hodnoty",
+        "bindingsWithoutKeys": "Už bez klávesové zkratky: {{names}}"
       },
       "pasteDelay": {
         "title": "Zpoždění vložení (před)",

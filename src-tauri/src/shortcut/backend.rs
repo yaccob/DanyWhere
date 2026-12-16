@@ -98,7 +98,7 @@ pub(crate) fn register_all(
         return report;
     }
     for binding in bindings {
-        match backend.register(binding) {
+        match register_once_more_if_given_up(backend, binding) {
             Ok(()) => report.registered.push(binding.clone()),
             Err(err) => {
                 on_failure(binding, &err);
@@ -107,6 +107,24 @@ pub(crate) fn register_all(
         }
     }
     report
+}
+
+/// DanyWhere: registers `binding` with `backend`, and once more at once
+/// where the first was given up on (handy-keys' thread didn't answer in
+/// time, `handy_keys::gave_up`), so the shortcut isn't missing until the
+/// next pass, which may come only with another application in front. A
+/// refusal isn't tried again.
+pub(crate) fn register_once_more_if_given_up(
+    backend: &dyn ShortcutBackend,
+    binding: &ShortcutBinding,
+) -> Result<(), String> {
+    match backend.register(binding) {
+        Err(e) if super::handy_keys::gave_up(&e) => {
+            log::warn!("{}: {e}; trying once more", binding.id);
+            backend.register(binding)
+        }
+        result => result,
+    }
 }
 
 /// Unregisters each of `bindings` with `backend`, in order, and goes on
@@ -379,7 +397,7 @@ pub(crate) mod fake {
                 give_up.remove(at);
                 return Err(format!(
                     "{}register {}",
-                    crate::shortcut::handy_keys::NO_ANSWER,
+                    super::super::handy_keys::NO_ANSWER,
                     binding.id
                 ));
             }

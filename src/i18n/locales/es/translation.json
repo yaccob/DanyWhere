@@ -2302,7 +2302,8 @@
           "readKeyboard": "Leer el teclado directamente",
           "none": "Ninguna"
         },
-        "bindingsReset": "Los atajos de teclado eran incompatibles y se restablecieron a los valores predeterminados"
+        "bindingsReset": "Los atajos de teclado eran incompatibles y se restablecieron a los valores predeterminados",
+        "bindingsWithoutKeys": "Ya no tiene combinación de teclas: {{names}}"
       },
       "pasteDelay": {
         "title": "Retraso de pegado (antes)",

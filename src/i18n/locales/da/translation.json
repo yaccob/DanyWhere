@@ -2302,7 +2302,8 @@
           "readKeyboard": "Læs tastaturet direkte",
           "none": "Ingen"
         },
-        "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard"
+        "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard",
+        "bindingsWithoutKeys": "Ingen tastekombination længere: {{names}}"
       },
       "pasteDelay": {
         "title": "Forsinkelse af indsættelse (før)",

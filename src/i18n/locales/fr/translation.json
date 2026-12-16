@@ -2302,7 +2302,8 @@
           "readKeyboard": "Lire le clavier directement",
           "none": "Aucune"
         },
-        "bindingsReset": "Raccourcis clavier étaient incompatibles et ont été réinitialisés aux valeurs par défaut"
+        "bindingsReset": "Raccourcis clavier étaient incompatibles et ont été réinitialisés aux valeurs par défaut",
+        "bindingsWithoutKeys": "Plus de combinaison de touches : {{names}}"
       },
       "pasteDelay": {
         "title": "Délai de collage (avant)",

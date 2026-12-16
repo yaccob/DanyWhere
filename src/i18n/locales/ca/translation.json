@@ -2302,7 +2302,8 @@
           "readKeyboard": "Llegeix el teclat directament",
           "none": "Cap"
         },
-        "bindingsReset": "Les dreceres de teclat eren incompatibles i s'han restablert als valors per defecte"
+        "bindingsReset": "Les dreceres de teclat eren incompatibles i s'han restablert als valors per defecte",
+        "bindingsWithoutKeys": "Ja no té cap combinació de tecles: {{names}}"
       },
       "pasteDelay": {
         "title": "Retard abans d'enganxar",

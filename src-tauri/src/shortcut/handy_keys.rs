@@ -610,6 +610,12 @@ fn manager_answer(
 /// thread didn't answer in time.
 pub(crate) const NO_ANSWER: &str = "handy-keys didn't answer: ";
 
+/// DanyWhere: whether a registration's `error` says it was given up on,
+/// handy-keys' thread not answering in time, rather than refused.
+pub(crate) fn gave_up(error: &str) -> bool {
+    error.starts_with(NO_ANSWER)
+}
+
 /// DanyWhere: has handy-keys' thread register `hotkey_string` as
 /// `binding_id`, waiting at most `limit` for its answer. A registration
 /// given up on is still in that thread's queue and would be carried out
@@ -623,7 +629,12 @@ fn register_through(
     tap_through: Option<Duration>,
     limit: Duration,
 ) -> Result<(), String> {
-    let sender = sender.lock().map_err(|_| "Failed to lock command_sender")?;
+    // A clone: nobody who tells that thread something waits for its answer
+    // here (`tell_through`).
+    let sender = sender
+        .lock()
+        .map_err(|_| "Failed to lock command_sender")?
+        .clone();
     let (tx, rx) = mpsc::channel();
     sender
         .send(ManagerCommand::Register {
@@ -634,7 +645,7 @@ fn register_through(
         })
         .map_err(|_| "Failed to send register command")?;
     let answer = manager_answer(&rx, limit, &format!("register {binding_id}"));
-    if matches!(&answer, Err(e) if e.starts_with(NO_ANSWER)) {
+    if matches!(&answer, Err(e) if gave_up(e)) {
         let (tx, _not_waited_for) = mpsc::channel();
         if sender
             .send(ManagerCommand::Unregister {
@@ -660,7 +671,10 @@ fn unregister_through(
     binding_id: &str,
     limit: Duration,
 ) -> Result<(), String> {
-    let sender = sender.lock().map_err(|_| "Failed to lock command_sender")?;
+    let sender = sender
+        .lock()
+        .map_err(|_| "Failed to lock command_sender")?
+        .clone();
     let (tx, rx) = mpsc::channel();
     sender
         .send(ManagerCommand::Unregister {
@@ -669,7 +683,7 @@ fn unregister_through(
         })
         .map_err(|_| "Failed to send unregister command")?;
     match manager_answer(&rx, limit, &format!("unregister {binding_id}")) {
-        Err(e) if e.starts_with(NO_ANSWER) => {
+        Err(e) if gave_up(&e) => {
             warn!("handy-keys: {binding_id} counts as let go of, its release is on its way");
             Ok(())
         }

@@ -2302,7 +2302,8 @@
           "readKeyboard": "直接读取键盘",
           "none": "无"
         },
-        "bindingsReset": "键盘快捷键不兼容，已重置为默认值"
+        "bindingsReset": "键盘快捷键不兼容，已重置为默认值",
+        "bindingsWithoutKeys": "已无快捷键组合：{{names}}"
       },
       "pasteDelay": {
         "title": "粘贴延迟（前）",

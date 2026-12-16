@@ -639,8 +639,9 @@ pub(crate) fn changed_in_order(
 }
 
 /// [`changed_in_order`] for the app: after the shortcut `id` changed from
-/// `previous`, everything that applies now is registered, and where `id`
-/// couldn't be, `previous` goes back into the settings, the window is told
+/// `previous` to `tried`, everything that applies now is registered, and
+/// where `id` couldn't be, `previous` goes back into the settings while
+/// they still hold `tried` (a newer choice stays), the window is told
 /// (`SettingsChanged`) and the shortcuts follow it again.
 pub fn changed(
     app: &AppHandle,
@@ -659,13 +660,24 @@ pub fn changed(
             pass(&resumed, following)
         },
         move |following, e| {
-            log::error!("change_binding: {id} couldn't be registered, put back as it was: {e}");
+            let mut put_back = false;
             let put = crate::settings_store::update_settings(&putting_back, |settings| {
-                put_back_change(settings, &id, &tried, previous);
+                put_back = put_back_change(settings, &id, &tried, previous);
                 Ok(())
             });
-            if let Err(e) = put {
-                log::error!("change_binding: {id} couldn't be put back: {e}");
+            match put {
+                Err(err) => log::error!(
+                    "change_binding: {id} couldn't be registered ({e}) nor put back: {err}"
+                ),
+                Ok(_) if put_back => log::error!(
+                    "change_binding: {id} couldn't be registered, put back as it was: {e}"
+                ),
+                Ok(_) => {
+                    log::error!(
+                        "change_binding: {id} couldn't be registered ({e}); a newer choice stays"
+                    );
+                    return;
+                }
             }
             use crate::app_events::EventSinkExt as _;
             putting_back.send(danywhere_core::events::CoreEvent::SettingsChanged {
@@ -677,14 +689,22 @@ pub fn changed(
 }
 
 /// Puts `previous` back as the shortcut `id` in `settings`, after its
-/// change to `tried` couldn't be registered. Whether it did.
+/// change to `tried` couldn't be registered, but only while the stored
+/// keys are still those tried: a newer choice stays, and its own change
+/// registers it. Whether it put it back.
 fn put_back_change(
     settings: &mut AppSettings,
     id: &str,
     tried: &str,
     previous: Option<ShortcutBinding>,
 ) -> bool {
-    let _ = tried;
+    let still_tried = settings
+        .bindings
+        .get(id)
+        .is_some_and(|stored| keys_of(stored) == tried.trim().to_lowercase());
+    if !still_tried {
+        return false;
+    }
     match previous {
         Some(old) => settings.bindings.insert(id.to_string(), old),
         None => settings.bindings.remove(id),

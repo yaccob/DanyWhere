@@ -2302,7 +2302,8 @@
           "readKeyboard": "A billentyűzet közvetlen olvasása",
           "none": "Nincs"
         },
-        "bindingsReset": "A billentyűparancsok nem voltak kompatibilisek, ezért visszaálltak az alapértelmezett értékekre"
+        "bindingsReset": "A billentyűparancsok nem voltak kompatibilisek, ezért visszaálltak az alapértelmezett értékekre",
+        "bindingsWithoutKeys": "Már nincs billentyűkombinációja: {{names}}"
       },
       "pasteDelay": {
         "title": "Beillesztési késleltetés (előtte)",
