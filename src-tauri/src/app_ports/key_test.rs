@@ -21,7 +21,22 @@ pub fn facts(app: &AppHandle) -> KeyTestFacts {
         implementation: crate::settings_store::get_settings(app).keyboard_implementation,
         wayland: wayland(),
         secure_input,
+        appimage: appimage(),
     }
+}
+
+/// The AppImage's file DanyWhere runs from, which its runtime names in
+/// `APPIMAGE`.
+#[cfg(target_os = "linux")]
+fn appimage() -> Option<String> {
+    std::env::var("APPIMAGE")
+        .ok()
+        .filter(|path| !path.is_empty())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn appimage() -> Option<String> {
+    None
 }
 
 #[cfg(target_os = "linux")]

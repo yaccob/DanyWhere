@@ -10,6 +10,14 @@ import { languageList } from "@/lib/constants/languages";
 import { CapturedKeys, Keycaps } from "../shared/Keycaps";
 import { Switch } from "../ui/Switch";
 import TrayIcon from "../icons/TrayIcon";
+import type { TermsHelp } from "@/bindings";
+
+/** DanyWhere: the suffix of All set's line for what helps the terms. */
+const HELP_KEY: Record<TermsHelp, string> = {
+  recognition: "Recognition",
+  check: "Check",
+  nothing: "Nothing",
+};
 
 interface TrayPanelProps {
   os: OSType;
@@ -34,6 +42,9 @@ interface TrayPanelProps {
   /** DanyWhere: how many names and terms the setup put into the word
    * list; its line shows from one on. */
   terms?: number;
+  /** DanyWhere: what helps the terms with the way chosen last
+   * (`first_terms::way`); the line waits for it. */
+  termsHelp?: TermsHelp | null;
   /** DanyWhere: the line with the names and terms: finish and open the
    * page with the word list. */
   onOpenTerms?: () => void;
@@ -79,6 +90,7 @@ export const TrayPanel: React.FC<TrayPanelProps> = ({
   onChangeLanguages,
   onChangeModel,
   terms = 0,
+  termsHelp = null,
   onOpenTerms,
   tailAt,
   style,
@@ -146,18 +158,30 @@ export const TrayPanel: React.FC<TrayPanelProps> = ({
         </span>
         <Chevron />
       </button>
-      {terms > 0 && onOpenTerms && (
+      {terms > 0 && termsHelp && onOpenTerms && (
         <button
           type="button"
           className="try-panel-row"
-          aria-label={t("onboarding.done.panel.openTerms", { count: terms })}
+          aria-label={t(
+            `onboarding.done.panel.openTerms${HELP_KEY[termsHelp]}`,
+            {
+              count: terms,
+            },
+          )}
           onClick={onOpenTerms}
         >
           <span className="try-panel-label">
             {t("onboarding.done.panel.terms")}
           </span>
-          <span className="try-panel-value">
-            {new Intl.NumberFormat(i18n.language).format(terms)}
+          <span
+            className="try-panel-value"
+            title={t(`onboarding.done.panel.terms${HELP_KEY[termsHelp]}`, {
+              count: terms,
+            })}
+          >
+            {t(`onboarding.done.panel.terms${HELP_KEY[termsHelp]}`, {
+              count: terms,
+            })}
           </span>
           <Chevron />
         </button>
