@@ -1,13 +1,14 @@
 // DanyWhere: the sentence below the choice of the provider that says where
 // a dictation's text goes for post-processing, with the country of the
-// company where it can be said (user, 2026-12-16: name and country stand in
-// the sentence, not in the overlay). Whom it names is the backend's answer
-// (`danywhere_core::words_go::provider_recipient`), the country's name the
-// window's language's (`Intl.DisplayNames`).
+// company where it can be said (name and country stand in the sentence,
+// where there is room for them, not in the overlay). Whom it names is the
+// backend's answer (`danywhere_core::words_go::post_process_goes`), the
+// country's name the window's language's (`Intl.DisplayNames`).
 import { describe, expect, test } from "bun:test";
 import { act } from "@testing-library/react";
-import type { Recipient, TextTo } from "@/bindings";
-import { callsOf, mockCommand } from "@/test/bindings-mock";
+import type { PostProcessGoes, Recipient, TextTo } from "@/bindings";
+import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
+import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
@@ -20,9 +21,21 @@ const provider = (
   seat: Extract<Recipient, { kind: "provider" }>["seat"],
 ): Recipient => ({ kind: "provider", id, name, seat });
 
+/** The backend's answer where the provider `recipient` is asked from
+ * here (`null`: it stays on this computer). */
+const fromHere = (recipient: Recipient | null): PostProcessGoes => ({
+  to: recipient && { kind: "provider", provider: recipient },
+  fallback: null,
+});
+
 const renderFor = async (providerId: string, answer: Recipient | null) => {
-  mockCommand("getPostProcessRecipient", async () => answer);
+  mockCommand("getPostProcessGoes", async () => fromHere(answer));
   return renderPage(<WhereTextGoes providerId={providerId} />);
+};
+
+const renderGoes = async (goes: PostProcessGoes) => {
+  mockCommand("getPostProcessGoes", async () => goes);
+  return renderPage(<WhereTextGoes providerId="openai" />);
 };
 
 describe("where the text goes, below the choice of the provider", () => {
@@ -34,17 +47,19 @@ describe("where the text goes, below the choice of the provider", () => {
     expect(visibleText()).toBe(
       "Your dictations go to OpenAI, United States, for post-processing.",
     );
-    expect(callsOf("getPostProcessRecipient")).toEqual([["openai"]]);
+    expect(callsOf("getPostProcessGoes").map(([, id]) => id)).toEqual([
+      "openai",
+    ]);
     expect(rawTextIn()).toEqual([]);
   });
 
   test("a provider in another country", async () => {
     await renderFor(
       "zai",
-      provider("zai", "Z.AI", { kind: "country", code: "SG" }),
+      provider("zai", "Z.AI", { kind: "country", code: "CN" }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to Z.AI, Singapore, for post-processing.",
+      "Your dictations go to Z.AI, China, for post-processing.",
     );
   });
 
@@ -58,13 +73,16 @@ describe("where the text goes, below the choice of the provider", () => {
     );
   });
 
-  test("a provider whose region decides: no country", async () => {
+  test("Amazon Bedrock, whose address is fixed to us-east-1: the USA", async () => {
     await renderFor(
       "bedrock_mantle",
-      provider("bedrock_mantle", "AWS Bedrock (Mantle)", { kind: "by_region" }),
+      provider("bedrock_mantle", "AWS Bedrock (Mantle)", {
+        kind: "country",
+        code: "US",
+      }),
     );
     expect(visibleText()).toBe(
-      "Your dictations go to AWS Bedrock (Mantle) for post-processing. Where AWS Bedrock (Mantle) processes them depends on its region.",
+      "Your dictations go to AWS Bedrock (Mantle), United States, for post-processing.",
     );
   });
 
@@ -79,9 +97,24 @@ describe("where the text goes, below the choice of the provider", () => {
   });
 
   test("Custom at an address elsewhere, by its host", async () => {
-    await renderFor("custom", { kind: "own_address", host: "llm.example.org" });
+    await renderFor("custom", {
+      kind: "own_address",
+      host: "llm.example.org",
+      local_network: false,
+    });
     expect(visibleText()).toBe(
       "Your dictations go to the server at llm.example.org for post-processing.",
+    );
+  });
+
+  test("Custom in the local network says so, apart from this computer", async () => {
+    await renderFor("custom", {
+      kind: "own_address",
+      host: "192.168.1.20",
+      local_network: true,
+    });
+    expect(visibleText()).toBe(
+      "Your dictations go to the server at 192.168.1.20 in your local network for post-processing.",
     );
   });
 
@@ -104,10 +137,16 @@ describe("where the text goes, below the choice of the provider", () => {
   });
 
   test("asks again when the provider changes", async () => {
-    mockCommand("getPostProcessRecipient", async (id: string) =>
-      id === "custom"
-        ? { kind: "own_address", host: "llm.example.org" }
-        : provider("openai", "OpenAI", { kind: "country", code: "US" }),
+    mockCommand("getPostProcessGoes", async (_scope, id: string) =>
+      fromHere(
+        id === "custom"
+          ? {
+              kind: "own_address",
+              host: "llm.example.org",
+              local_network: false,
+            }
+          : provider("openai", "OpenAI", { kind: "country", code: "US" }),
+      ),
     );
     const { rerender } = await renderPage(
       <WhereTextGoes providerId="openai" />,
@@ -123,7 +162,107 @@ describe("where the text goes, below the choice of the provider", () => {
       rerender(<WhereTextGoes providerId="custom" revision="https://b/v1" />);
     });
     await settle();
-    expect(callsOf("getPostProcessRecipient").length).toBe(3);
+    expect(callsOf("getPostProcessGoes").length).toBe(3);
+  });
+
+  // ---- Who really gets the text, with what is set now.
+  const SERVICE_DOES: PostProcessGoes = {
+    to: {
+      kind: "server",
+      server: { kind: "danywhere_service", country: "DE" },
+    },
+    fallback: null,
+  };
+
+  test("the server's own model does it: the server, not the provider on the page", async () => {
+    await renderGoes(SERVICE_DOES);
+    expect(visibleText()).toBe(
+      "DanyWhere's server (Germany) does the post-processing now.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("another server's own model does it, by its name", async () => {
+    await renderGoes({
+      to: { kind: "server", server: { kind: "server", name: "studio" } },
+      fallback: null,
+    });
+    expect(visibleText()).toBe(
+      "Your server studio does the post-processing now.",
+    );
+  });
+
+  test("with the way back on, the provider if the server can't", async () => {
+    await renderGoes({
+      ...SERVICE_DOES,
+      fallback: {
+        kind: "provider",
+        provider: provider("openai", "OpenAI", { kind: "country", code: "US" }),
+      },
+    });
+    expect(visibleText()).toBe(
+      "DanyWhere's server (Germany) does the post-processing now. If it can't: OpenAI (United States).",
+    );
+  });
+
+  test("a server that hands the text on: both", async () => {
+    await renderGoes({
+      to: {
+        kind: "server_on_to",
+        server: { kind: "server", name: "trooper-frankfurt" },
+        provider: provider("openai", "OpenAI", { kind: "country", code: "US" }),
+      },
+      fallback: null,
+    });
+    expect(visibleText()).toBe(
+      "Your dictations go to your server trooper-frankfurt, which hands them on to OpenAI (United States) for post-processing.",
+    );
+  });
+
+  test("DanyWhere's service handing it on", async () => {
+    await renderGoes({
+      to: {
+        kind: "server_on_to",
+        server: { kind: "danywhere_service", country: "DE" },
+        provider: provider("openrouter", "OpenRouter", { kind: "passes_on" }),
+      },
+      fallback: null,
+    });
+    expect(visibleText()).toBe(
+      "Your dictations go to DanyWhere's server (Germany), which hands them on to OpenRouter for post-processing. OpenRouter passes them on to other providers.",
+    );
+  });
+
+  // ---- Asked in the page's scope, again whenever the answer can change.
+  test("a profile's page asks with that profile", async () => {
+    mockCommand("getPostProcessGoes", async () => fromHere(null));
+    const scope = { kind: "profile" as const, id: "profile_1795300000001" };
+    await renderPage(<WhereTextGoes providerId="custom" />, {
+      settings: settingsWith({
+        profiles: [{ id: "profile_1795300000001", name: "Work" }],
+      }),
+      scope,
+    });
+    expect(callsOf("getPostProcessGoes")).toEqual([[scope, "custom"]]);
+    expect(callsOf("getNameCheckServer")).toEqual([[scope]]);
+  });
+
+  test("outside a scope, the profile in use", async () => {
+    mockCommand("getPostProcessGoes", async () => fromHere(null));
+    await renderPage(<WhereTextGoes providerId="openai" />);
+    const [[scope]] = callsOf("getPostProcessGoes");
+    expect(scope?.kind).toBe("profile");
+  });
+
+  test("asks again when the place of a dictation changes", async () => {
+    mockCommand("getPostProcessGoes", async () => fromHere(null));
+    await renderPage(<WhereTextGoes providerId="openai" />);
+    const asked = callsOf("getPostProcessGoes").length;
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
+    });
+    await settle();
+    expect(callsOf("getPostProcessGoes").length).toBeGreaterThan(asked);
   });
 
   // The check of the word lists' names may go through a server
@@ -201,7 +340,18 @@ describe("where the text goes, below the choice of the provider", () => {
           provider("openrouter", "OpenRouter", { kind: "passes_on" }),
           ["OpenRouter"],
         ],
-        [{ kind: "own_address", host: "llm.example.org" }, ["llm.example.org"]],
+        [
+          {
+            kind: "own_address",
+            host: "llm.example.org",
+            local_network: false,
+          },
+          ["llm.example.org"],
+        ],
+        [
+          { kind: "own_address", host: "192.168.1.20", local_network: true },
+          ["192.168.1.20"],
+        ],
         [null, []],
       ] as [Recipient | null, string[]][]) {
         const { unmount } = await renderFor("x", answer);
@@ -240,6 +390,48 @@ describe("where the text goes, below the choice of the provider", () => {
       expect(rawTextIn()).toEqual([]);
       service.unmount();
       mockCommand("getNameCheckServer", async () => null);
+      // The server instead of the provider, and the way back.
+      for (const goes of [
+        {
+          ...SERVICE_DOES,
+          fallback: {
+            kind: "provider",
+            provider: provider("openai", "OpenAI", {
+              kind: "country",
+              code: "US",
+            }),
+          },
+        },
+        {
+          to: {
+            kind: "server_on_to",
+            server: { kind: "server", name: "trooper-frankfurt" },
+            provider: provider("openai", "OpenAI", {
+              kind: "country",
+              code: "US",
+            }),
+          },
+          fallback: null,
+        },
+        {
+          to: { kind: "server", server: { kind: "server", name: "studio" } },
+          fallback: null,
+        },
+      ] as PostProcessGoes[]) {
+        const { unmount } = await renderGoes(goes);
+        const text = visibleText();
+        expect(text.length).toBeGreaterThan(10);
+        const names =
+          goes.to?.kind === "server_on_to"
+            ? ["trooper-frankfurt", "OpenAI"]
+            : goes.to?.kind === "server" && goes.to.server.kind === "server"
+              ? ["studio"]
+              : ["DanyWhere", germany, "OpenAI"];
+        for (const name of names)
+          expect(`${language}: ${text}`).toContain(name!);
+        expect(rawTextIn()).toEqual([]);
+        unmount();
+      }
     }
   });
 });

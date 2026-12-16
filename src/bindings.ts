@@ -410,13 +410,15 @@ async setPostProcessProvider(providerId: string) : Promise<Result<null, string>>
 }
 },
 /**
- * DanyWhere: whom post-processing with the provider `provider_id` sends a
- * dictation's text to (`danywhere_core::words_go::provider_recipient`),
- * for the sentence below the choice of the provider; `None` where it stays
- * on this computer, or no such provider exists.
+ * DanyWhere: where post-processing with the provider `provider_id` sends
+ * a dictation's text in `scope` (`None`: the profile a dictation started
+ * now gets), with what the server in use offers now
+ * (`danywhere_core::words_go::post_process_goes`), for the sentence below
+ * the choice of the provider: the provider, or the server that does it
+ * instead, and the way back.
  */
-async getPostProcessRecipient(providerId: string) : Promise<Recipient | null> {
-    return await TAURI_INVOKE("get_post_process_recipient", { providerId });
+async getPostProcessGoes(scope: Scope | null, providerId: string) : Promise<PostProcessGoes> {
+    return await TAURI_INVOKE("get_post_process_goes", { scope, providerId });
 },
 /**
  * DanyWhere: what the server in use does with a dictation's text for
@@ -429,13 +431,15 @@ async getServerTextHands() : Promise<ServerHands | null> {
 },
 /**
  * DanyWhere: the way of the check of the word lists' names for a
- * dictation as it would start now, where it goes through the server in use
+ * dictation in `scope` (`None`: the profile a dictation started now gets)
+ * as it would start now, where it goes through the server in use
  * (`danywhere_core::words_go::TextGoes::name_check_through_server`), for
  * the sentence below the choice of the provider and the page Server's;
- * `None` where it goes to the provider from here, or nowhere.
+ * `None` where it goes to the provider from here, or nowhere. The same
+ * rule and values as the page Word Lists (`get_word_list_check_asks`).
  */
-async getNameCheckServer() : Promise<TextTo | null> {
-    return await TAURI_INVOKE("get_name_check_server");
+async getNameCheckServer(scope: Scope | null) : Promise<TextTo | null> {
+    return await TAURI_INVOKE("get_name_check_server", { scope });
 },
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
@@ -4434,7 +4438,12 @@ export type LineRecipient =
  * The provider of this name, to whom the server `server` hands the
  * text on.
  */
-{ kind: "via_server"; provider: string; server: string }
+{ kind: "via_server"; provider: string; server: string } | 
+/**
+ * `to`, only for a dictation that asks for post-processing ("On
+ * Request", [`TextGoes::post_processing_on_request`]).
+ */
+{ kind: "on_request"; to: LineRecipient }
 /**
  * One piece as the settings list it.
  */
@@ -5181,6 +5190,25 @@ export type PostProcessApiFormat =
  */
 "responses"
 /**
+ * What the sentence below the choice of the provider says (the page Post
+ * Process and the setup) of a dictation that post-processes with
+ * `settings` (the page's scope's values, with the provider the page
+ * shows), with what the server in use offers now (`offer`).
+ */
+export type PostProcessGoes = { 
+/**
+ * Who gets the text: the provider from here, or the server instead of
+ * it, with a model of its own or handing it on; `None`: it stays on
+ * this computer.
+ */
+to: TextTo | null; 
+/**
+ * Where `to` is the server: the provider this computer asks when the
+ * server can't, only with the way back switched on and where that
+ * provider leaves this computer.
+ */
+fallback: TextTo | null }
+/**
  * DanyWhere: when a profile's dictations are post-processed (user,
  * 2026-11-26, variant b of the sidecar note
  * `2026-11-26_1841_nachbearbeitung-nur-ueber-anweisungstaste`). The end
@@ -5491,9 +5519,11 @@ export type Recipient =
 { kind: "provider"; id: string; name: string; seat: Seat } | 
 /**
  * The provider "Custom" at an address of the user's own that isn't
- * this computer: its host, since that is all DanyWhere knows of it.
+ * this computer: its host, since that is all DanyWhere knows of it,
+ * and whether it lies in the local network
+ * (`proxy_bypass::Reach::LocalNetwork`).
  */
-{ kind: "own_address"; host: string } | 
+{ kind: "own_address"; host: string; local_network: boolean } | 
 /**
  * DanyWhere's own service (`dictation_place::own_service`), with the
  * country its server stands in where it is filled in.
@@ -5734,11 +5764,6 @@ export type Seat =
  * no single country can be said.
  */
 { kind: "passes_on" } | 
-/**
- * Where the text is processed depends on the region the account or
- * the address chose.
- */
-{ kind: "by_region" } | 
 /**
  * Nothing is known.
  */

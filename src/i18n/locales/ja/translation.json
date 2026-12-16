@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}}・テキストは {{to}} へ",
     "danywhereServerName": "DanyWhere のサーバー",
     "viaServer": "{{server}} 経由で {{provider}}",
+    "onRequest": "リクエスト時に {{to}}",
     "serverDoesNotOfferNoFiles": "⚠ サーバーが {{model}} を提供していないため、音声入力は履歴で待機します",
     "localServerDown": "⚠ {{reason}}ため、ローカルで音声入力（モデル {{model}}）",
     "waitsInHistory": "⚠ {{reason}}ため、音声入力は履歴で待機します",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "ディクテーションは後処理のために {{name}}（{{country}}）に送られます。",
             "withCountry": "{{name}}（{{country}}）",
             "passesOn": "{{provider}} はそれを他のプロバイダーに渡します。",
-            "byRegion": "{{provider}} がどこで処理するかはリージョンによって異なります。",
             "ownAddress": "ディクテーションは後処理のために {{host}} のサーバーに送られます。",
+            "localNetwork": "ディクテーションは後処理のためにローカルネットワーク内の {{host}} のサーバーに送られます。",
             "stays": "ディクテーションは後処理の間もこのコンピューターに留まります。",
             "nameCheckServer": "単語リストの名前の確認のため、ディクテーションは {{server}} に送られます。",
             "nameCheckServerOnTo": "単語リストの名前の確認のため、ディクテーションは {{server}} に送られ、そこから {{provider}} に渡されます。",
             "nameCheckService": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られます。",
-            "nameCheckServiceOnTo": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られ、そこから {{provider}} に渡されます。"
+            "nameCheckServiceOnTo": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られ、そこから {{provider}} に渡されます。",
+            "serverDoes": "現在はあなたのサーバー {{server}} が後処理を行います。",
+            "serviceDoes": "現在は DanyWhere のサーバー（{{country}}）が後処理を行います。",
+            "serverHandsOn": "ディクテーションはあなたのサーバー {{server}} に送られ、後処理のために {{provider}} に渡されます。",
+            "serviceHandsOn": "ディクテーションは DanyWhere のサーバー（{{country}}）に送られ、後処理のために {{provider}} に渡されます。",
+            "ifItCant": "できない場合: {{recipient}}。"
           },
           "custom": "カスタムプロバイダー",
           "local": "DanyWhere（ローカル）"

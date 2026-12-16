@@ -1,5 +1,7 @@
 //! DanyWhere: where the company that gets a dictation's text sits, for the
-//! sentences that name it ("OpenAI, USA"; user, 2026-12-16). Kept by hand
+//! sentences that name it ("OpenAI, USA"): a person who reads that the text
+//! leaves the computer wants to know under which country's law it lands,
+//! and the provider's terms name the company, not its computers. Kept by hand
 //! beside the providers' list (`settings::default_post_process_providers`):
 //! a provider added there and not here has no country, and the sentence
 //! names it without one.
@@ -21,9 +23,10 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// Where the server of DanyWhere's own service stands (user, 2026-12-16,
-/// on the card "DanyWhere sagt überall richtig, wohin Sprache und Text
-/// gehen"). A move of the server changes this line alone.
+/// Where the server of DanyWhere's own service stands: DanyWhere runs it
+/// itself, so here the place is the computer's, which DanyWhere knows (the
+/// operator's word, 2026-12-16). A move of the server changes this line
+/// alone.
 pub const SERVICE_COUNTRY: Option<&str> = Some("DE");
 
 /// What is known of where a provider's company sits.
@@ -35,9 +38,6 @@ pub enum Seat {
     /// It passes the text on to other providers, which one it chooses:
     /// no single country can be said.
     PassesOn,
-    /// Where the text is processed depends on the region the account or
-    /// the address chose.
-    ByRegion,
     /// Nothing is known.
     Unknown,
 }
@@ -61,10 +61,13 @@ pub enum Seat {
 ///   <https://www.cerebras.ai/privacy>, 2026-12-16.
 /// - `ollama_cloud`: Ollama, Inc., USA.
 ///   <https://ollama.com/terms>, 2026-12-16.
-/// - `zai`: JINGSHENG HENGXING TECHNOLOGY PTE. LTD, Singapore, the party to
-///   Z.ai's terms (its group, Zhipu, sits in Beijing).
+/// - `zai`: Zhipu AI (Beijing Zhipu Huazhang Technology Co., Ltd.),
+///   Beijing, China, the company behind Z.ai; as for OpenAI, the list names
+///   the company behind the service, not the subsidiary that signs the
+///   terms (JINGSHENG HENGXING TECHNOLOGY PTE. LTD, Singapore).
 ///   <https://docs.z.ai/legal-agreement/terms-of-use> and
-///   <https://docs.z.ai/legal-agreement/privacy-policy>, 2026-12-16.
+///   <https://docs.z.ai/legal-agreement/privacy-policy>, read 2026-12-16;
+///   the operator's decision of 2026-12-16.
 /// - `openrouter`: passes a request on to one of many providers.
 ///   <https://openrouter.ai/docs/features/provider-routing>, 2026-12-16.
 /// - `huggingface`: Hugging Face's own router (`router.huggingface.co`, "a
@@ -75,19 +78,22 @@ pub enum Seat {
 ///   <https://huggingface.co/docs/inference-providers/index> and
 ///   <https://huggingface.co/terms-of-service>, both read again 2026-12-16.
 /// - `bedrock_mantle`: AWS processes a request in the region its address
-///   names. <https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-regions.html>,
+///   names, and the address of the provider's list is fixed
+///   (`allow_base_url_edit: false`) to `us-east-1`, Northern Virginia, USA:
+///   `https://bedrock-mantle.us-east-1.api.aws/v1`
+///   (`settings::default_post_process_providers`); a change of that
+///   address changes this entry.
+///   <https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-regions.html>,
 ///   2026-12-16.
 pub fn seat_of(provider_id: &str) -> Seat {
     let country = |code: &str| Seat::Country {
         code: code.to_string(),
     };
     match provider_id {
-        "openai" | "chatgpt" | "anthropic" | "gemini" | "groq" | "cerebras" | "ollama_cloud" => {
-            country("US")
-        }
-        "zai" => country("SG"),
+        "openai" | "chatgpt" | "anthropic" | "gemini" | "groq" | "cerebras" | "ollama_cloud"
+        | "bedrock_mantle" => country("US"),
+        "zai" => country("CN"),
         "openrouter" | "huggingface" => Seat::PassesOn,
-        "bedrock_mantle" => Seat::ByRegion,
         _ => Seat::Unknown,
     }
 }

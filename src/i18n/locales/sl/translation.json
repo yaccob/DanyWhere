@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · besedilo → {{to}}",
     "danywhereServerName": "strežnik DanyWhere",
     "viaServer": "{{provider}} prek {{server}}",
+    "onRequest": "{{to}} na zahtevo",
     "serverDoesNotOfferNoFiles": "⚠ Strežnik ne ponuja modela {{model}}: nareki čakajo v Zgodovini",
     "localServerDown": "⚠ {{reason}}: lokalno narekovanje (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: nareki čakajo v Zgodovini",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Vaši nareki gredo v naknadno obdelavo k: {{name}}, {{country}}.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} jih posreduje drugim ponudnikom.",
-            "byRegion": "Kje jih {{provider}} obdeluje, je odvisno od regije.",
             "ownAddress": "Vaši nareki gredo v naknadno obdelavo na strežnik {{host}}.",
+            "localNetwork": "Tvoji nareki gredo v naknadno obdelavo na strežnik {{host}} v tvojem lokalnem omrežju.",
             "stays": "Vaši nareki za naknadno obdelavo ostanejo na tem računalniku.",
             "nameCheckServer": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}.",
             "nameCheckServerOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}, od tam pa k: {{provider}}.",
             "nameCheckService": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}), od tam pa k: {{provider}}."
+            "nameCheckServiceOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}), od tam pa k: {{provider}}.",
+            "serverDoes": "Naknadno obdelavo zdaj opravi tvoj strežnik {{server}}.",
+            "serviceDoes": "Naknadno obdelavo zdaj opravi strežnik DanyWhere ({{country}}).",
+            "serverHandsOn": "Tvoji nareki gredo na tvoj strežnik {{server}}, ki jih za naknadno obdelavo preda {{provider}}.",
+            "serviceHandsOn": "Tvoji nareki gredo na strežnik DanyWhere ({{country}}), ki jih za naknadno obdelavo preda {{provider}}.",
+            "ifItCant": "Če ne more: {{recipient}}."
           },
           "custom": "Lasten ponudnik",
           "local": "DanyWhere (lokalno)"

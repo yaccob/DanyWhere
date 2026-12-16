@@ -462,7 +462,9 @@ fn compute_desired(
     // on the server of the kind the settings choose or here; like the
     // model's rows, only in the idle menu.
     // DanyWhere: with whom the text goes to (`danywhere_core::words_go`).
-    let line = crate::dictation_place::now(app, &settings);
+    // DanyWhere: for the profile of the application in front
+    // (`dictation_place::settings_now`), as a dictation started now gets it.
+    let line = crate::dictation_place::now(app, &crate::dictation_place::settings_now(app));
     let (place_line, text_to) = if icon_state.is_busy() {
         (None, Vec::new())
     } else {

@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · testo verso {{to}}",
     "danywhereServerName": "il server di DanyWhere",
     "viaServer": "{{provider}} tramite {{server}}",
+    "onRequest": "{{to}} su richiesta",
     "serverDoesNotOfferNoFiles": "⚠ Il server non offre {{model}}: le dettature attendono nella Cronologia",
     "localServerDown": "⚠ {{reason}}: dettatura locale (modello {{model}})",
     "waitsInHistory": "⚠ {{reason}}: le dettature attendono nella Cronologia",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Le tue dettature vanno a {{name}}, {{country}}, per la post-elaborazione.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} le inoltra ad altri fornitori.",
-            "byRegion": "Dove {{provider}} le elabora dipende dalla sua regione.",
             "ownAddress": "Le tue dettature vanno al server {{host}} per la post-elaborazione.",
+            "localNetwork": "Le tue dettature vanno al server {{host}} della tua rete locale per la post-elaborazione.",
             "stays": "Le tue dettature restano su questo computer per la post-elaborazione.",
             "nameCheckServer": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno a {{server}}.",
             "nameCheckServerOnTo": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno a {{server}} e da lì a {{provider}}.",
             "nameCheckService": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno al server di DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno al server di DanyWhere ({{country}}) e da lì a {{provider}}."
+            "nameCheckServiceOnTo": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno al server di DanyWhere ({{country}}) e da lì a {{provider}}.",
+            "serverDoes": "Il tuo server {{server}} si occupa ora della post-elaborazione.",
+            "serviceDoes": "Il server di DanyWhere ({{country}}) si occupa ora della post-elaborazione.",
+            "serverHandsOn": "Le tue dettature vanno al tuo server {{server}}, che le passa a {{provider}} per la post-elaborazione.",
+            "serviceHandsOn": "Le tue dettature vanno al server di DanyWhere ({{country}}), che le passa a {{provider}} per la post-elaborazione.",
+            "ifItCant": "Se non può: {{recipient}}."
           },
           "custom": "Provider personalizzato",
           "local": "DanyWhere (locale)"

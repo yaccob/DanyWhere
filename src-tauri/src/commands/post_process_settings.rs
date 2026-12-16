@@ -63,33 +63,40 @@ pub fn change_post_process_model_setting(
     Ok(())
 }
 
-/// DanyWhere: whom post-processing with the provider `provider_id` sends a
-/// dictation's text to (`danywhere_core::words_go::provider_recipient`),
-/// for the sentence below the choice of the provider; `None` where it stays
-/// on this computer, or no such provider exists.
+/// DanyWhere: where post-processing with the provider `provider_id` sends
+/// a dictation's text in `scope` (`None`: the profile a dictation started
+/// now gets), with what the server in use offers now
+/// (`danywhere_core::words_go::post_process_goes`), for the sentence below
+/// the choice of the provider: the provider, or the server that does it
+/// instead, and the way back.
 #[tauri::command]
 #[specta::specta]
-pub fn get_post_process_recipient(
+pub fn get_post_process_goes(
     app: AppHandle,
+    scope: Option<danywhere_core::profile_layers::Scope>,
     provider_id: String,
-) -> Option<danywhere_core::words_go::Recipient> {
-    crate::settings_store::get_settings(&app)
-        .post_process_provider(&provider_id)
-        .and_then(danywhere_core::words_go::provider_recipient)
+) -> danywhere_core::words_go::PostProcessGoes {
+    let mut settings = crate::app_ports::word_list_check::settings_in(&app, scope.as_ref());
+    settings.post_process_provider_id = provider_id;
+    let offer = crate::app_ports::word_list_check::server_offer(&app, &settings);
+    danywhere_core::words_go::post_process_goes(&settings, offer.as_ref())
 }
 
 /// DanyWhere: the way of the check of the word lists' names for a
-/// dictation as it would start now, where it goes through the server in use
+/// dictation in `scope` (`None`: the profile a dictation started now gets)
+/// as it would start now, where it goes through the server in use
 /// (`danywhere_core::words_go::TextGoes::name_check_through_server`), for
 /// the sentence below the choice of the provider and the page Server's;
-/// `None` where it goes to the provider from here, or nowhere.
+/// `None` where it goes to the provider from here, or nowhere. The same
+/// rule and values as the page Word Lists (`get_word_list_check_asks`).
 #[tauri::command]
 #[specta::specta]
-pub fn get_name_check_server(app: AppHandle) -> Option<danywhere_core::words_go::TextTo> {
-    crate::dictation_place::name_check_through_server_now(
-        &app,
-        &crate::settings_store::get_settings(&app),
-    )
+pub fn get_name_check_server(
+    app: AppHandle,
+    scope: Option<danywhere_core::profile_layers::Scope>,
+) -> Option<danywhere_core::words_go::TextTo> {
+    let settings = crate::app_ports::word_list_check::settings_in(&app, scope.as_ref());
+    crate::dictation_place::name_check_through_server_now(&app, &settings)
 }
 
 /// DanyWhere: what the server in use does with a dictation's text for
@@ -99,7 +106,7 @@ pub fn get_name_check_server(app: AppHandle) -> Option<danywhere_core::words_go:
 #[tauri::command]
 #[specta::specta]
 pub fn get_server_text_hands(app: AppHandle) -> Option<danywhere_core::words_go::ServerHands> {
-    danywhere_core::words_go::server_post_processing(&crate::settings_store::get_settings(&app))
+    danywhere_core::words_go::server_post_processing(&crate::dictation_place::settings_now(&app))
 }
 
 #[tauri::command]

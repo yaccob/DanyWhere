@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · text till {{to}}",
     "danywhereServerName": "DanyWheres server",
     "viaServer": "{{provider}} via {{server}}",
+    "onRequest": "{{to}} på begäran",
     "serverDoesNotOfferNoFiles": "⚠ Servern erbjuder inte {{model}}: dikteringar väntar i Historik",
     "localServerDown": "⚠ {{reason}}: lokal diktering (modell {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dikteringar väntar i Historik",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Dina dikteringar skickas till {{name}}, {{country}}, för efterbearbetning.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} skickar dem vidare till andra leverantörer.",
-            "byRegion": "Var {{provider}} bearbetar dem beror på regionen.",
             "ownAddress": "Dina dikteringar skickas till servern på {{host}} för efterbearbetning.",
+            "localNetwork": "Dina dikteringar skickas för efterbearbetning till servern på {{host}} i ditt lokala nätverk.",
             "stays": "Dina dikteringar stannar på den här datorn för efterbearbetning.",
             "nameCheckServer": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till {{server}}.",
             "nameCheckServerOnTo": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till {{server}} och därifrån vidare till {{provider}}.",
             "nameCheckService": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till DanyWheres server ({{country}}).",
-            "nameCheckServiceOnTo": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till DanyWheres server ({{country}}) och därifrån vidare till {{provider}}."
+            "nameCheckServiceOnTo": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till DanyWheres server ({{country}}) och därifrån vidare till {{provider}}.",
+            "serverDoes": "Din server {{server}} sköter nu efterbearbetningen.",
+            "serviceDoes": "DanyWheres server ({{country}}) sköter nu efterbearbetningen.",
+            "serverHandsOn": "Dina dikteringar skickas till din server {{server}}, som lämnar dem vidare till {{provider}} för efterbearbetning.",
+            "serviceHandsOn": "Dina dikteringar skickas till DanyWheres server ({{country}}), som lämnar dem vidare till {{provider}} för efterbearbetning.",
+            "ifItCant": "Om den inte kan: {{recipient}}."
           },
           "custom": "Egen leverantör",
           "local": "DanyWhere (lokal)"

@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · текст → {{to}}",
     "danywhereServerName": "сервер DanyWhere",
     "viaServer": "{{provider}} через {{server}}",
+    "onRequest": "{{to}} на запит",
     "serverDoesNotOfferNoFiles": "⚠ Сервер не пропонує модель {{model}}: диктування чекають в Історії",
     "localServerDown": "⚠ {{reason}}: локальне диктування (модель {{model}})",
     "waitsInHistory": "⚠ {{reason}}: диктування чекають в Історії",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Ваші диктування надсилаються до {{name}}, {{country}}, для постобробки.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} передає їх іншим постачальникам.",
-            "byRegion": "Де {{provider}} їх обробляє, залежить від регіону.",
             "ownAddress": "Ваші диктування надсилаються на сервер {{host}} для постобробки.",
+            "localNetwork": "Ваші диктування надсилаються на постобробку на сервер {{host}} у вашій локальній мережі.",
             "stays": "Ваші диктування залишаються на цьому комп'ютері для постобробки.",
             "nameCheckServer": "Для перевірки імен із ваших списків слів диктування надсилаються до {{server}}.",
             "nameCheckServerOnTo": "Для перевірки імен із ваших списків слів диктування надсилаються до {{server}}, а звідти до {{provider}}.",
             "nameCheckService": "Для перевірки імен із ваших списків слів диктування надсилаються на сервер DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Для перевірки імен із ваших списків слів диктування надсилаються на сервер DanyWhere ({{country}}), а звідти до {{provider}}."
+            "nameCheckServiceOnTo": "Для перевірки імен із ваших списків слів диктування надсилаються на сервер DanyWhere ({{country}}), а звідти до {{provider}}.",
+            "serverDoes": "Постобробку тепер виконує ваш сервер {{server}}.",
+            "serviceDoes": "Постобробку тепер виконує сервер DanyWhere ({{country}}).",
+            "serverHandsOn": "Ваші диктування надсилаються на ваш сервер {{server}}, який передає їх на постобробку {{provider}}.",
+            "serviceHandsOn": "Ваші диктування надсилаються на сервер DanyWhere ({{country}}), який передає їх на постобробку {{provider}}.",
+            "ifItCant": "Якщо він не може: {{recipient}}."
           },
           "custom": "Власний провайдер",
           "local": "DanyWhere (локально)"

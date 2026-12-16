@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · tekst → {{to}}",
     "danywhereServerName": "serwer DanyWhere",
     "viaServer": "{{provider}} przez {{server}}",
+    "onRequest": "{{to}} na żądanie",
     "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
     "localServerDown": "⚠ {{reason}}: dyktowanie lokalne (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dyktowania czekają w Historii",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Twoje dyktanda trafiają do: {{name}}, {{country}}, w celu przetworzenia końcowego.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} przekazuje je innym dostawcom.",
-            "byRegion": "Gdzie {{provider}} je przetwarza, zależy od regionu.",
             "ownAddress": "Twoje dyktanda trafiają do serwera {{host}} w celu przetworzenia końcowego.",
+            "localNetwork": "Twoje dyktanda trafiają do przetworzenia na serwer {{host}} w Twojej sieci lokalnej.",
             "stays": "Twoje dyktanda pozostają na tym komputerze podczas przetwarzania końcowego.",
             "nameCheckServer": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}.",
             "nameCheckServerOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}, a stamtąd do: {{provider}}.",
             "nameCheckService": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}), a stamtąd do: {{provider}}."
+            "nameCheckServiceOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}), a stamtąd do: {{provider}}.",
+            "serverDoes": "Przetwarzaniem zajmuje się teraz Twój serwer {{server}}.",
+            "serviceDoes": "Przetwarzaniem zajmuje się teraz serwer DanyWhere ({{country}}).",
+            "serverHandsOn": "Twoje dyktanda trafiają na Twój serwer {{server}}, który przekazuje je do przetworzenia do {{provider}}.",
+            "serviceHandsOn": "Twoje dyktanda trafiają na serwer DanyWhere ({{country}}), który przekazuje je do przetworzenia do {{provider}}.",
+            "ifItCant": "Jeśli nie może: {{recipient}}."
           },
           "custom": "Własny dostawca",
           "local": "DanyWhere (lokalnie)"

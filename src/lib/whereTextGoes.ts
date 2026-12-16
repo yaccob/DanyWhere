@@ -1,5 +1,10 @@
 import type { TFunction } from "i18next";
-import type { Recipient, ServerHands, TextTo } from "@/bindings";
+import type {
+  PostProcessGoes,
+  Recipient,
+  ServerHands,
+  TextTo,
+} from "@/bindings";
 
 /**
  * DanyWhere: the sentences that say who gets a dictation's text outside
@@ -7,8 +12,8 @@ import type { Recipient, ServerHands, TextTo } from "@/bindings";
  * company where it can be said (user, 2026-12-16): its name in the window's
  * language (`Intl.DisplayNames`), not as a text of each locale. Where no
  * country can be said, the sentence says what is known: a provider that
- * passes the text on, one whose region decides, an address of one's own by
- * its host.
+ * passes the text on, an address of one's own by its host and whether it
+ * is in the local network.
  */
 
 const GOES_TO = "settings.postProcessing.api.provider.goesTo";
@@ -63,17 +68,12 @@ export const recipientPhrase = (
 };
 
 /** What is known beyond the name where no country is: that the provider
- * passes the text on, or that its region decides; nothing otherwise. */
+ * passes the text on; nothing otherwise. */
 const beyond = (recipient: Recipient, t: TFunction): string[] => {
   if (recipient.kind !== "provider") return [];
-  switch (recipient.seat.kind) {
-    case "passes_on":
-      return [t(`${GOES_TO}.passesOn`, { provider: recipient.name })];
-    case "by_region":
-      return [t(`${GOES_TO}.byRegion`, { provider: recipient.name })];
-    default:
-      return [];
-  }
+  return recipient.seat.kind === "passes_on"
+    ? [t(`${GOES_TO}.passesOn`, { provider: recipient.name })]
+    : [];
 };
 
 /** Sentences one after the other: a space between them, none after an
@@ -94,7 +94,12 @@ export const providerSentence = (
 ): string => {
   if (recipient === null) return t(`${GOES_TO}.stays`);
   if (recipient.kind === "own_address") {
-    return t(`${GOES_TO}.ownAddress`, { host: recipient.host });
+    return t(
+      recipient.local_network
+        ? `${GOES_TO}.localNetwork`
+        : `${GOES_TO}.ownAddress`,
+      { host: recipient.host },
+    );
   }
   const [name, code] = nameAndCountry(recipient, t);
   const first = code
@@ -104,6 +109,56 @@ export const providerSentence = (
       })
     : t(`${GOES_TO}.provider`, { recipient: name });
   return inARow([first, ...beyond(recipient, t)]);
+};
+
+/** The sentence below the choice of the provider, on the page Post
+ * Process and in the setup (`danywhere_core::words_go::post_process_goes`):
+ * who really gets a dictation's text with what is set now. Where the
+ * server does the post-processing instead of the provider chosen there, it
+ * says so, and names that provider only where this computer asks it when
+ * the server can't (the way back). */
+export const postProcessSentence = (
+  goes: PostProcessGoes,
+  t: TFunction,
+  language: string,
+): string => {
+  const phrase = (recipient: Recipient) =>
+    recipientPhrase(recipient, t, language);
+  const sentences: string[] = [];
+  const to = goes.to;
+  if (to === null || to.kind === "provider") {
+    sentences.push(providerSentence(to?.provider ?? null, t, language));
+  } else if (to.kind === "server") {
+    const country = service(to.server);
+    sentences.push(
+      country
+        ? t(`${GOES_TO}.serviceDoes`, {
+            country: countryName(country, language),
+          })
+        : t(`${GOES_TO}.serverDoes`, { server: phrase(to.server) }),
+    );
+  } else {
+    const country = service(to.server);
+    sentences.push(
+      country
+        ? t(`${GOES_TO}.serviceHandsOn`, {
+            country: countryName(country, language),
+            provider: phrase(to.provider),
+          })
+        : t(`${GOES_TO}.serverHandsOn`, {
+            server: phrase(to.server),
+            provider: phrase(to.provider),
+          }),
+      ...beyond(to.provider, t),
+    );
+  }
+  if (goes.fallback && goes.fallback.kind === "provider") {
+    sentences.push(
+      t(`${GOES_TO}.ifItCant`, { recipient: phrase(goes.fallback.provider) }),
+      ...beyond(goes.fallback.provider, t),
+    );
+  }
+  return inARow(sentences);
 };
 
 /** The sentences of the page Server on whom the server passes a

@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · 텍스트는 {{to}}(으)로",
     "danywhereServerName": "DanyWhere 서버",
     "viaServer": "{{server}}를 거쳐 {{provider}}",
+    "onRequest": "요청 시 {{to}}",
     "serverDoesNotOfferNoFiles": "⚠ 서버가 {{model}} 모델을 제공하지 않음: 받아쓰기가 히스토리에서 대기함",
     "localServerDown": "⚠ {{reason}}: 로컬 받아쓰기 (모델 {{model}})",
     "waitsInHistory": "⚠ {{reason}}: 받아쓰기가 히스토리에서 대기함",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "받아쓰기는 후처리를 위해 {{name}}({{country}})(으)로 전송됩니다.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}}은(는) 이를 다른 제공업체로 전달합니다.",
-            "byRegion": "{{provider}}이(가) 어디에서 처리하는지는 리전에 따라 다릅니다.",
             "ownAddress": "받아쓰기는 후처리를 위해 {{host}} 서버로 전송됩니다.",
+            "localNetwork": "받아쓰기는 후처리를 위해 로컬 네트워크의 {{host}} 서버로 전송됩니다.",
             "stays": "받아쓰기는 후처리 중에도 이 컴퓨터에 남아 있습니다.",
             "nameCheckServer": "단어 목록의 이름을 확인하기 위해 받아쓰기는 {{server}}(으)로 전송됩니다.",
             "nameCheckServerOnTo": "단어 목록의 이름을 확인하기 위해 받아쓰기는 {{server}}(으)로 전송되고, 그곳에서 {{provider}}(으)로 전달됩니다.",
             "nameCheckService": "단어 목록의 이름을 확인하기 위해 받아쓰기는 DanyWhere 서버({{country}})로 전송됩니다.",
-            "nameCheckServiceOnTo": "단어 목록의 이름을 확인하기 위해 받아쓰기는 DanyWhere 서버({{country}})로 전송되고, 그곳에서 {{provider}}(으)로 전달됩니다."
+            "nameCheckServiceOnTo": "단어 목록의 이름을 확인하기 위해 받아쓰기는 DanyWhere 서버({{country}})로 전송되고, 그곳에서 {{provider}}(으)로 전달됩니다.",
+            "serverDoes": "이제 서버 {{server}}이(가) 후처리를 합니다.",
+            "serviceDoes": "이제 DanyWhere 서버({{country}})가 후처리를 합니다.",
+            "serverHandsOn": "받아쓰기는 서버 {{server}}(으)로 전송되고, 후처리를 위해 {{provider}}에 전달됩니다.",
+            "serviceHandsOn": "받아쓰기는 DanyWhere 서버({{country}})로 전송되고, 후처리를 위해 {{provider}}에 전달됩니다.",
+            "ifItCant": "할 수 없으면: {{recipient}}."
           },
           "custom": "사용자 정의 제공자",
           "local": "DanyWhere (로컬)"

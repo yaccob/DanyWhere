@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · text cap a {{to}}",
     "danywhereServerName": "el servidor de DanyWhere",
     "viaServer": "{{provider}} mitjançant {{server}}",
+    "onRequest": "{{to}} a petició",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
     "localServerDown": "⚠ {{reason}}: dictat local (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: els dictats esperen a l'Historial",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Els teus dictats van a {{name}}, {{country}}, per al postprocessament.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} els passa a altres proveïdors.",
-            "byRegion": "On els processa {{provider}} depèn de la seva regió.",
             "ownAddress": "Els teus dictats van al servidor {{host}} per al postprocessament.",
+            "localNetwork": "Els teus dictats van al servidor {{host}} de la teva xarxa local per al postprocessament.",
             "stays": "Els teus dictats es queden en aquest ordinador per al postprocessament.",
             "nameCheckServer": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}}.",
             "nameCheckServerOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}} i d'allà a {{provider}}.",
             "nameCheckService": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}) i d'allà a {{provider}}."
+            "nameCheckServiceOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}) i d'allà a {{provider}}.",
+            "serverDoes": "Ara el postprocessament el fa el teu servidor {{server}}.",
+            "serviceDoes": "Ara el postprocessament el fa el servidor de DanyWhere ({{country}}).",
+            "serverHandsOn": "Els teus dictats van al teu servidor {{server}}, que els passa a {{provider}} per al postprocessament.",
+            "serviceHandsOn": "Els teus dictats van al servidor de DanyWhere ({{country}}), que els passa a {{provider}} per al postprocessament.",
+            "ifItCant": "Si no pot: {{recipient}}."
           },
           "custom": "Proveïdor personalitzat",
           "local": "DanyWhere (local)"

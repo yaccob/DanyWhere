@@ -300,6 +300,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
+    app_handle.manage(dictation_place::FrontFollowed::default());
     // DanyWhere: the tray and the footer look again after each stored
     // change of the settings (`SettingsFile::changed`), which may change
     // where a dictation's words go.
@@ -668,7 +669,7 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_settings::change_post_process_api_key_setting,
             commands::post_process_settings::change_post_process_model_setting,
             commands::post_process_settings::set_post_process_provider,
-            commands::post_process_settings::get_post_process_recipient,
+            commands::post_process_settings::get_post_process_goes,
             commands::post_process_settings::get_server_text_hands,
             commands::post_process_settings::get_name_check_server,
             commands::post_process_settings::fetch_post_process_models,

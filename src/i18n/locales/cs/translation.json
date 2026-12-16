@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · text → {{to}}",
     "danywhereServerName": "server DanyWhere",
     "viaServer": "{{provider}} přes {{server}}",
+    "onRequest": "{{to}} na vyžádání",
     "serverDoesNotOfferNoFiles": "⚠ Server nenabízí model {{model}}: diktáty čekají v Historii",
     "localServerDown": "⚠ {{reason}}: místní diktování (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: diktáty čekají v Historii",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Vaše diktáty jdou k následnému zpracování k: {{name}}, {{country}}.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} je předává dalším poskytovatelům.",
-            "byRegion": "Kde je {{provider}} zpracovává, závisí na regionu.",
             "ownAddress": "Vaše diktáty jdou k následnému zpracování na server {{host}}.",
+            "localNetwork": "Tvé diktáty jdou ke zpracování na server {{host}} v tvé místní síti.",
             "stays": "Vaše diktáty zůstávají k následnému zpracování na tomto počítači.",
             "nameCheckServer": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty k: {{server}}.",
             "nameCheckServerOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty k: {{server}}, a odtud k: {{provider}}.",
             "nameCheckService": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}) a odtud k: {{provider}}."
+            "nameCheckServiceOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}) a odtud k: {{provider}}.",
+            "serverDoes": "Zpracování teď provádí tvůj server {{server}}.",
+            "serviceDoes": "Zpracování teď provádí server DanyWhere ({{country}}).",
+            "serverHandsOn": "Tvé diktáty jdou na tvůj server {{server}}, který je ke zpracování předá {{provider}}.",
+            "serviceHandsOn": "Tvé diktáty jdou na server DanyWhere ({{country}}), který je ke zpracování předá {{provider}}.",
+            "ifItCant": "Pokud to nejde: {{recipient}}."
           },
           "custom": "Vlastní poskytovatel",
           "local": "DanyWhere (místně)"

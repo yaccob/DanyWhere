@@ -108,6 +108,49 @@ fn reach_of_name(name: &str) -> Reach {
     }
 }
 
+/// Calls `judge` with the host of `url`, or gives `None` where `url` isn't
+/// an `http` or `https` address with a host. The one reading of an address
+/// for every question about where it lies (the providers' client,
+/// `danywhere_llm::http_route`; whom the sentences name, `words_go`; the
+/// window's badge, `src/lib/providerLocation.ts`, held to the same table of
+/// cases, `address_reach_cases.json`): a URL parser as WHATWG writes it
+/// (the `url` crate, which reqwest connects by), so a scheme in capitals,
+/// a user name and password before an `@`, a path or a fragment are read as
+/// the request reads them, and never pass for the host.
+pub fn with_url_host<R>(url: &str, judge: impl FnOnce(Host<'_>) -> R) -> Option<R> {
+    let url = url::Url::parse(url.trim()).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    let host = url.host_str()?;
+    // An IPv6 host comes in brackets: `[::1]`.
+    let unbracketed = host.trim_start_matches('[').trim_end_matches(']');
+    Some(match unbracketed.parse::<IpAddr>() {
+        Ok(address) => judge(Host::Ip(address)),
+        Err(_) => judge(Host::Name(host)),
+    })
+}
+
+/// Where the host of `url` lies ([`reach_of`]); `None` where `url` can't be
+/// read as an `http` or `https` address with a host.
+pub fn reach_of_url(url: &str) -> Option<Reach> {
+    with_url_host(url, reach_of)
+}
+
+/// The host of `url` as the parser reads it (lower case, without a final
+/// dot, an IPv6 address in brackets), with where it lies; `None` where
+/// `url` can't be read ([`with_url_host`]).
+pub fn host_and_reach_of_url(url: &str) -> Option<(String, Reach)> {
+    with_url_host(url, |host| {
+        let shown = match host {
+            Host::Ip(IpAddr::V6(address)) => format!("[{address}]"),
+            Host::Ip(address) => address.to_string(),
+            Host::Name(name) => name.trim_end_matches('.').to_string(),
+        };
+        (shown, reach_of(host))
+    })
+}
+
 /// The hosts the system's proxy settings exempt from the proxy, as written
 /// there: on macOS the list "Bypass proxy settings for these hosts and
 /// domains" (`*.local`, `169.254/16` from the factory). An entry is
@@ -508,5 +551,44 @@ mod tests {
         assert!(bypasses_proxy(ip("203.0.113.7"), &list));
         assert!(!bypasses_proxy(Host::Name("api.openai.com"), &list));
         assert!(!bypasses_proxy(ip("203.0.113.8"), &list));
+    }
+}
+
+#[cfg(test)]
+mod address_reach_cases {
+    use super::*;
+
+    /// The table the window's test reads too (`src/lib/providerLocation.test.ts`).
+    #[test]
+    fn address_reach_cases() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("address_reach_cases.json")).expect("the table");
+        let cases = table["cases"].as_array().expect("cases");
+        let mut failed = Vec::new();
+        for case in cases {
+            let url = case["url"].as_str().expect("url");
+            let expected = match (case["host"].as_str(), case["reach"].as_str()) {
+                (Some(host), Some(reach)) => Some((host.to_string(), reach.to_string())),
+                _ => None,
+            };
+            let actual = host_and_reach_of_url(url).map(|(host, reach)| {
+                let reach = match reach {
+                    Reach::ThisComputer => "this_computer",
+                    Reach::LocalNetwork => "local_network",
+                    Reach::Elsewhere => "elsewhere",
+                };
+                (host, reach.to_string())
+            });
+            if actual != expected {
+                failed.push(format!("{url:?}: expected {expected:?}, actual {actual:?}"));
+            }
+        }
+        assert!(
+            failed.is_empty(),
+            "{} of {} cases failed:\n{}",
+            failed.len(),
+            cases.len(),
+            failed.join("\n")
+        );
     }
 }

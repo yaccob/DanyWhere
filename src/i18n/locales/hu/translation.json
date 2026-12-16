@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · szöveg ide: {{to}}",
     "danywhereServerName": "DanyWhere szervere",
     "viaServer": "{{provider}}, {{server}} közvetítésével",
+    "onRequest": "{{to}} kérésre",
     "serverDoesNotOfferNoFiles": "⚠ A szerver nem kínálja a(z) {{model}} modellt: a diktálások az Előzményekben várnak",
     "localServerDown": "⚠ {{reason}}: helyi diktálás ({{model}} modell)",
     "waitsInHistory": "⚠ {{reason}}: a diktálások az Előzményekben várnak",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "A diktálásaid utófeldolgozásra ide kerülnek: {{name}}, {{country}}.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "A(z) {{provider}} továbbadja őket más szolgáltatóknak.",
-            "byRegion": "Az, hogy a(z) {{provider}} hol dolgozza fel őket, a régiótól függ.",
             "ownAddress": "A diktálásaid utófeldolgozásra a(z) {{host}} szerverre kerülnek.",
+            "localNetwork": "A diktálásaid utófeldolgozásra a helyi hálózatodban lévő {{host}} szerverre kerülnek.",
             "stays": "A diktálásaid az utófeldolgozáshoz ezen a számítógépen maradnak.",
             "nameCheckServer": "A szólistáid neveinek ellenőrzéséhez a diktálásaid ide kerülnek: {{server}}.",
             "nameCheckServerOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid ide kerülnek: {{server}}, onnan pedig ide: {{provider}}.",
             "nameCheckService": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}).",
-            "nameCheckServiceOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}), onnan pedig ide: {{provider}}."
+            "nameCheckServiceOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}), onnan pedig ide: {{provider}}.",
+            "serverDoes": "Az utófeldolgozást most a(z) {{server}} szervered végzi.",
+            "serviceDoes": "Az utófeldolgozást most a DanyWhere szervere ({{country}}) végzi.",
+            "serverHandsOn": "A diktálásaid a(z) {{server}} szerveredre kerülnek, amely utófeldolgozásra továbbadja őket ide: {{provider}}.",
+            "serviceHandsOn": "A diktálásaid a DanyWhere szerverére ({{country}}) kerülnek, amely utófeldolgozásra továbbadja őket ide: {{provider}}.",
+            "ifItCant": "Ha nem tudja: {{recipient}}."
           },
           "custom": "Egyéni",
           "local": "DanyWhere (helyi)"

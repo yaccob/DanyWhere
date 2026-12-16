@@ -97,6 +97,17 @@ fn said_and_done(
     requests: &std::sync::mpsc::Receiver<serde_json::Value>,
     script: Script,
 ) -> (Got, Got) {
+    let (goes, done) = rule_and_done(snapshot, server, requests, script);
+    (said(&goes), done)
+}
+
+/// [`said_and_done`] with the rule's whole answer, the way back included.
+fn rule_and_done(
+    snapshot: DictationSnapshot,
+    server: Option<FakeServer>,
+    requests: &std::sync::mpsc::Receiver<serde_json::Value>,
+    script: Script,
+) -> (TextGoes, Got) {
     // The server as the dictation's check finds it
     // (`word_list_check::ServerSide::of`).
     let side = ServerSide::of(
@@ -142,7 +153,7 @@ fn said_and_done(
             None => Check::Nobody,
         },
     };
-    (said(&goes), done)
+    (goes, done)
 }
 
 /// `settings` with a DanyWhere server in use that is to post-process as
@@ -269,34 +280,70 @@ fn words_go_the_server_hands_on_to_the_provider() {
     assert_eq!(done, said);
 }
 
+/// The server's own model, the session coming while the dictation waits
+/// for it (`actions::on_server::attempt`, `SESSION_WAIT`).
+fn coming() -> FakeServer {
+    let server = serving();
+    let offer = server.offer().expect("an offer");
+    server.gone();
+    server.comes(&offer.server, offer.post_process);
+    server
+}
+
 #[test]
-fn words_go_no_session_and_the_way_back_off_nothing_goes() {
+fn words_go_no_session_the_server_is_named_since_it_may_come() {
+    // Said before the dictation: the server, though no session is open,
+    // since the dictation waits for one.
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let snapshot = snapshot_of(server_model_settings(&url), None, post_processing());
-    let (said, done) = said_and_done(
-        snapshot,
-        Some(FakeServer::default()),
-        &requests,
-        Script::default(),
-    );
-    assert_eq!(said, Got::default());
+    let (said, done) = said_and_done(snapshot, Some(coming()), &requests, Script::default());
+    assert!(said.server_model, "{said:?}");
+    // The session came within the wait: the text went to the server.
     assert_eq!(done, said);
 }
 
 #[test]
-fn words_go_no_session_and_the_way_back_on_the_provider_from_here() {
+fn words_go_no_session_and_the_way_back_off_nothing_else_goes() {
+    // The session never comes: nothing goes, and nothing but the server
+    // was named.
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
-    let mut settings = server_model_settings(&url);
-    settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
-    let snapshot = snapshot_of(settings, None, post_processing());
-    let (said, done) = said_and_done(
+    let snapshot = snapshot_of(server_model_settings(&url), None, post_processing());
+    let (goes, done) = rule_and_done(
         snapshot,
         Some(FakeServer::default()),
         &requests,
         Script::default(),
     );
-    assert!(said.provider, "{said:?}");
-    assert_eq!(done, said);
+    assert!(said(&goes).server_model, "{goes:?}");
+    assert_eq!(goes.post_processing_fallback, None);
+    assert_eq!(done, Got::default());
+}
+
+#[test]
+fn words_go_no_session_and_the_way_back_on_the_provider_is_named_beside_it() {
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let mut settings = server_model_settings(&url);
+    settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    let snapshot = snapshot_of(settings, None, post_processing());
+    let (goes, done) = rule_and_done(
+        snapshot,
+        Some(FakeServer::default()),
+        &requests,
+        Script::default(),
+    );
+    assert!(said(&goes).server_model, "{goes:?}");
+    assert!(
+        matches!(goes.post_processing_fallback, Some(TextTo::Provider { .. })),
+        "{goes:?}"
+    );
+    // The session never came: the way back, which the rule named.
+    assert_eq!(
+        done,
+        Got {
+            provider: true,
+            ..Got::default()
+        }
+    );
 }
 
 /// The transcript the check has candidates in.
