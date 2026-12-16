@@ -196,7 +196,19 @@ export const useShortcutCapture = (
       }
       held.current = "handyKeys";
     } else if (!inert) {
-      await commands.suspendAllBindings().catch(console.error);
+      // The backend asked for the shortcuts back where they didn't go off
+      // in time: a field that listened then could start a dictation.
+      const suspended = await commands
+        .suspendAllBindings()
+        .catch((error) => ({ status: "error" as const, error: String(error) }));
+      if (suspended.status === "error") {
+        notify({
+          title: t("settings.general.shortcut.errors.set", {
+            error: suspended.error,
+          }),
+        });
+        return false;
+      }
       held.current = "bindings";
     }
     setPartial("");

@@ -65,15 +65,16 @@ impl StepAside for ShortcutsAside {
     }
 
     fn put_back(&mut self) {
-        crate::shortcut::profile_sync::put_back(&self.app);
-        crate::shortcut::put_back_cancel(&self.app);
-        if self
-            .app
-            .try_state::<danywhere_platform::secure_input::SecureInput>()
-            .is_some()
-        {
-            super::secure_input::reconcile_fallback(&self.app);
-        }
+        let app = self.app.clone();
+        crate::shortcut::profile_sync::put_back(&self.app, move || {
+            crate::shortcut::put_back_cancel(&app);
+            if app
+                .try_state::<danywhere_platform::secure_input::SecureInput>()
+                .is_some()
+            {
+                super::secure_input::reconcile_fallback(&app);
+            }
+        });
     }
 }
 

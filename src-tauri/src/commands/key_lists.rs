@@ -47,7 +47,14 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
 #[tauri::command]
 #[specta::specta]
 pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<(), String> {
-    let system = crate::shortcut::tauri_impl::SystemKeys(&app);
+    // DanyWhere: the system is asked before the settings' lock is taken,
+    // where the rule asks it (`start_keys::practice_keys_asked`).
+    let system = danywhere_core::start_keys::practice_keys_asked(
+        &crate::settings_store::get_settings(&app),
+        &shortcut,
+        system_platform(),
+        &crate::shortcut::tauri_impl::SystemKeys(&app),
+    );
     update_settings(&app, |settings| {
         danywhere_core::start_keys::practice_choice(settings, &shortcut, system_platform(), &system)
     })?;

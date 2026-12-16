@@ -251,8 +251,9 @@ pub struct LeftOutKey {
 /// press, cancel against the profile's other shortcuts): without a start
 /// and a hold shortcut left, the defaults' start and hold shortcuts, and
 /// each of the defaults' end shortcuts with exactly the combination of one
-/// of them (Linux ends a locked recording only with one); without an end
-/// shortcut left, the defaults' end shortcuts; cancel left out, the
+/// of them (Linux ends a locked recording only with one), unless no end
+/// shortcut is left; without an end shortcut left, every one of the
+/// defaults' end shortcuts that fits; cancel left out, the
 /// defaults' cancel, else none.
 pub fn left_out_for_import(values: &mut ProfileValues, settings: &AppSettings) -> Vec<LeftOutKey> {
     use crate::start_keys::KeyList;
@@ -352,6 +353,9 @@ pub fn left_out_for_import(values: &mut ProfileValues, settings: &AppSettings) -
                 .any(|other| crate::key_sides::same_press(other, keys))
             && crate::start_keys::check_combination(keys, list, values).is_ok()
     };
+    // Noted before the start shortcuts take their end shortcuts along: a
+    // list left empty by the import gets every one that fits below.
+    let no_end_left = values.end_keys.is_empty();
     if starting && values.start_keys.is_empty() && values.hold_keys.is_empty() {
         for key in &defaults.start_keys {
             if fits(values, KeyList::Start, &key.shortcut) {
@@ -369,7 +373,7 @@ pub fn left_out_for_import(values: &mut ProfileValues, settings: &AppSettings) -
             .map(|key| key.shortcut.clone())
             .chain(values.hold_keys.iter().map(|key| key.shortcut.clone()))
             .collect();
-        for end in &defaults.end_keys {
+        for end in defaults.end_keys.iter().filter(|_| !no_end_left) {
             let ends_one = started
                 .iter()
                 .any(|keys| crate::key_sides::identical_press(keys, &end.shortcut));
@@ -386,7 +390,7 @@ pub fn left_out_for_import(values: &mut ProfileValues, settings: &AppSettings) -
             values.hold_keys.len()
         );
     }
-    if values.end_keys.is_empty() {
+    if no_end_left {
         for end in &defaults.end_keys {
             if fits(values, KeyList::End, &end.shortcut) {
                 values.end_keys.push(end.clone());
@@ -457,7 +461,10 @@ fn keys_for_log(keys: &str) -> &str {
 ///   instruction shortcut, cancel, …; `key_sides::same_press`), nor one
 ///   of the whole app's shortcuts that took its keys before: the
 ///   defaults'; the profile in use's; those of the other profiles, in
-///   their order. Only once every one had that turn do those still
+///   their order. Rank by rank: first every one tries the combination
+///   that counts (the first of these), and only then the others, so a
+///   combination one has in a profile never takes the keys that count
+///   for another. Only once every one had that turn do those still
 ///   without keys get the factory's where they are free, so a fallback
 ///   never takes what another one has of its own. An empty combination is
 ///   none of them, so a profile's own keys count where the defaults have
@@ -497,11 +504,16 @@ pub fn migrate(
     // First every one takes a combination of its own where one is free,
     // then those without get their fallbacks, so that a fallback never
     // takes the keys another one has of its own.
+    // Rank by rank: first each one's combination that counts, then its
+    // others, so that the keys one has in a profile never take those that
+    // count for another.
     let mut given = Vec::new();
     let mut settled = Vec::new();
-    for id in APP_BINDINGS {
-        if take_own(settings, id, &mut given) {
-            settled.push(id);
+    for rank in [Rank::Counts, Rank::Others] {
+        for id in APP_BINDINGS {
+            if !settled.contains(&id) && take_own(settings, id, rank, &mut given) {
+                settled.push(id);
+            }
         }
     }
     for id in APP_BINDINGS {
@@ -622,13 +634,29 @@ fn holder_of(keys: &str, given: &Given, layers: &[(String, ProfileValues)]) -> O
     })
 }
 
-/// The first combination of `id`'s own that is free, into the flat values
-/// (see [`migrate`]); whether there was one.
-fn take_own(settings: &mut AppSettings, id: &'static str, given: &mut Given) -> bool {
+/// Which of a shortcut's own combinations [`take_own`] tries.
+#[derive(Clone, Copy)]
+enum Rank {
+    /// The first of [`own_combinations`], the one that counts.
+    Counts,
+    /// Those after it.
+    Others,
+}
+
+/// The first combination of `id`'s own of `rank` that is free, into the
+/// flat values (see [`migrate`]); whether there was one.
+fn take_own(settings: &mut AppSettings, id: &'static str, rank: Rank, given: &mut Given) -> bool {
     let layers = layers(settings);
-    let chosen = own_combinations(settings, id)
-        .into_iter()
-        .find(|binding| holder_of(&binding.current_binding, given, &layers).is_none());
+    let own = own_combinations(settings, id);
+    let (counts, others) = own.split_at(own.len().min(1));
+    let tried = match rank {
+        Rank::Counts => counts,
+        Rank::Others => others,
+    };
+    let chosen = tried
+        .iter()
+        .find(|binding| holder_of(&binding.current_binding, given, &layers).is_none())
+        .cloned();
     match chosen {
         Some(binding) => {
             settle(settings, id, Some(binding), given);

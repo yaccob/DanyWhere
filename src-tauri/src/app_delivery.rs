@@ -86,19 +86,29 @@ pub fn copy_for_person(app: &AppHandle, text: String, feedback: bool, what: &'st
 }
 
 /// DanyWhere: puts the most recent completed transcript on the clipboard,
-/// for "Copy Last Transcript".
+/// for "Copy Last Transcript". History is read on a thread of its own: the
+/// caller is handy-keys' thread, the shortcuts' or the tray's (the main
+/// thread), and SQLite waits up to five seconds for a locked database.
 pub fn copy_last_transcript_now(app: &AppHandle) {
-    if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(app) {
-        let ended_with = crate::app_ports::dictation_state(app)
-            .last_dictation()
-            .made_with(entry.id)
-            .map(|made| made.end);
-        copy_for_person(
-            app,
-            text_to_copy(text, &get_settings(app), ended_with.as_ref()),
-            true,
-            "the last transcript",
-        );
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("copy-last".into())
+        .spawn(move || {
+            if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(&app) {
+                let ended_with = crate::app_ports::dictation_state(&app)
+                    .last_dictation()
+                    .made_with(entry.id)
+                    .map(|made| made.end);
+                copy_for_person(
+                    &app,
+                    text_to_copy(text, &get_settings(&app), ended_with.as_ref()),
+                    true,
+                    "the last transcript",
+                );
+            }
+        });
+    if let Err(err) = spawned {
+        error!("Failed to start the thread that copies the last transcript: {err:?}");
     }
 }
 
@@ -195,15 +205,17 @@ impl PasteLastPorts for AppPasteLast {
 /// Delivers the most recent completed transcript (the post-processed text if
 /// there is one) as [`paste_last`] says, on a thread of its own: a paste
 /// sleeps between steps and must not run on the main thread (see
-/// `clipboard::paste`).
+/// `clipboard::paste`), and reading History may wait for a locked database,
+/// which handy-keys' thread, the caller, must not.
 pub fn deliver_last_transcript(app: &AppHandle) {
-    let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(app) else {
-        return;
-    };
     let ports = AppPasteLast { app: app.clone() };
     let spawned = std::thread::Builder::new()
         .name("paste-last".into())
         .spawn(move || {
+            let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(&ports.app)
+            else {
+                return;
+            };
             paste_last(&ports, &entry, text);
         });
     if let Err(err) = spawned {

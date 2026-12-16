@@ -1771,3 +1771,50 @@ fn a_piece_of_a_sign_in_whose_dates_ran_out_asks_for_no_token_where_the_files_ar
     assert_eq!(source.tokens_asked(), asked, "no token asked for");
     assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
 }
+
+/// DanyWhere: the map is read with one borrow of the link's state: a
+/// second borrow while a change waits for the first stands behind the
+/// change, which stands behind the first, and neither moves again.
+#[test]
+fn the_map_is_read_while_the_links_state_changes() {
+    let client = SharplightClient::start();
+    client
+        .0
+        .status
+        .send_modify(|status| status.state = offering(&["parakeet-ultra"]));
+    // Half a second of changes and reads as fast as they go: a second
+    // borrow met a waiting change within microseconds.
+    let until = Instant::now() + Duration::from_millis(500);
+    let changes = {
+        let client = client.clone();
+        std::thread::spawn(move || {
+            while Instant::now() < until {
+                // Connected each time: the link, which has no target, sets
+                // itself off meanwhile.
+                client
+                    .0
+                    .status
+                    .send_modify(|status| status.state = offering(&["parakeet-ultra"]));
+            }
+        })
+    };
+    let (done, finished) = std::sync::mpsc::channel();
+    {
+        let client = client.clone();
+        std::thread::spawn(move || {
+            let mut read = 0u64;
+            while Instant::now() < until {
+                if client.speech_map().is_some() {
+                    read += 1;
+                }
+            }
+            let _ = done.send(read);
+        });
+    }
+    let read = finished.recv_timeout(Duration::from_secs(4));
+    assert!(
+        read.is_ok_and(|read| read > 0),
+        "reading the map stood still behind a change of the link's state: {read:?}"
+    );
+    changes.join().unwrap();
+}
