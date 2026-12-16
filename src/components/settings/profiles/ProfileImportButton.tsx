@@ -89,12 +89,18 @@ export const ProfileImportButton: React.FC = () => {
       detail: leftOut
         .map((key) => {
           const keys = formatKeyCombination(key.shortcut, osType, t);
+          // Every entry says its keys: the profile no longer has them. A
+          // start shortcut and one without a name are named by them.
           const name =
             key.list === "start"
               ? t("settings.startKeys.refName", { shortcut: keys })
-              : t(`settings.${key.list}Keys.refName`, {
-                  name: key.name.trim() || keys,
-                });
+              : key.list === "cancel"
+                ? `${t("settings.general.shortcut.bindings.cancel.name")} (${keys})`
+                : t(`settings.${key.list}Keys.refName`, {
+                    name: key.name.trim()
+                      ? `${key.name.trim()} (${keys})`
+                      : keys,
+                  });
           return t("settings.profileTransfer.leftOutKey", {
             name,
             app: t(

@@ -942,4 +942,195 @@ fn two_presses_of_switch_profile_one_right_after_the_other_are_two_steps() {
     assert_eq!(app.settings().active_profile_id, HOME);
 }
 
+// ---- Two of them moving, and an import's rare cases -----------------------
+
+#[test]
+fn a_fallback_never_takes_the_keys_another_one_has_of_its_own() {
+    // "Work", in use, starts with F13; the defaults have "Paste Last" on
+    // F13 and "End Without Inserting" on the factory keys of "Paste Last".
+    let paste_factory = get_default_settings().bindings[PASTE_LAST_BINDING]
+        .current_binding
+        .clone();
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    // Every layer has them so, as 0.10.1 let them (it checked one layer).
+    let mut stored = old_store(|_, bindings| {
+        bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, "f13"));
+        bindings.insert(copy.into(), keys(copy, &paste_factory));
+    });
+    own_start_key(&mut stored, WORK, "f13");
+    in_use(&mut stored, WORK);
+    let settings = read(stored);
+    // Its own keys were free of every dictation's shortcut: they stay.
+    assert_eq!(current(&settings, copy), paste_factory);
+    // "Paste Last"'s own keys start a dictation in "Work", its factory's
+    // are "End Without Inserting"'s: none.
+    assert_eq!(current(&settings, PASTE_LAST_BINDING), "");
+    assert!(profile(&settings, WORK)
+        .values
+        .start_keys
+        .iter()
+        .any(|key| key.shortcut == "f13"));
+}
+
+/// The default settings with one of the whole app's shortcuts on F13, and
+/// a profile to import made of the defaults' values, `change`d.
+fn importing(
+    app_binding: &str,
+    change: impl FnOnce(&mut ProfileValues),
+) -> (AppSettings, crate::profile_transfer::ImportResult) {
+    let mut settings = get_default_settings();
+    profiles::ensure_profiles(&mut settings);
+    settings
+        .bindings
+        .get_mut(app_binding)
+        .unwrap()
+        .current_binding = "f13".to_string();
+    let mut values = profiles::default_values(&settings);
+    change(&mut values);
+    let imported = Profile::new("profile_1795300000009", "Mitgebracht", values);
+    let result = crate::profile_transfer::apply_import(
+        &mut settings,
+        imported,
+        None,
+        crate::profile_transfer::KeyConflictChoice::Keep,
+        "Standard",
+        1_795_300_000_009,
+    );
+    (settings, result)
+}
+
+#[test]
+fn an_imported_profile_never_arrives_without_a_key_that_starts_a_dictation() {
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let (settings, result) = importing(copy, |values| {
+        values.start_keys[0].shortcut = "f13".to_string();
+        values.start_keys.truncate(1);
+        values.hold_keys.truncate(1);
+        values.hold_keys[0].shortcut = "f13".to_string();
+        values.end_keys.truncate(1);
+        values.end_keys[0].shortcut = "f13".to_string();
+    });
+    let profile = result.profile.expect("imported");
+    let defaults = profiles::default_values(&settings);
+    assert!(
+        !profile.values.start_keys.is_empty() || !profile.values.hold_keys.is_empty(),
+        "nothing starts a dictation"
+    );
+    assert_eq!(profile.values.start_keys, defaults.start_keys);
+    assert_eq!(profile.values.hold_keys, defaults.hold_keys);
+    assert!(!profile.values.end_keys.is_empty());
+    for key in profile
+        .values
+        .start_keys
+        .iter()
+        .map(|key| &key.shortcut)
+        .chain(profile.values.hold_keys.iter().map(|key| &key.shortcut))
+        .chain(profile.values.end_keys.iter().map(|key| &key.shortcut))
+    {
+        assert!(!crate::key_sides::same_press(key, "f13"), "{key}");
+    }
+    assert_eq!(result.left_out_keys.len(), 3);
+}
+
+#[test]
+fn an_imported_profile_with_a_start_key_left_keeps_its_own_lists() {
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let (_, result) = importing(copy, |values| {
+        values.hold_keys.truncate(1);
+        values.hold_keys[0].shortcut = "f13".to_string();
+    });
+    let profile = result.profile.expect("imported");
+    // Its start shortcut is still there: nothing is added.
+    assert_eq!(profile.values.hold_keys, vec![]);
+    assert_eq!(profile.values.start_keys.len(), 1);
+}
+
+#[test]
+fn a_replacement_end_key_is_none_of_the_imported_profiles_own_keys() {
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let defaults_end = profiles::default_values(&get_default_settings()).end_keys;
+    let taken = defaults_end
+        .iter()
+        .find(|end| !end.shortcut.trim().is_empty())
+        .unwrap()
+        .shortcut
+        .clone();
+    let (_, result) = importing(copy, |values| {
+        values.end_keys.truncate(1);
+        values.end_keys[0].shortcut = "f13".to_string();
+        let mut instruction = values.end_keys[0].clone();
+        instruction.id = "instruction_1795307930035".to_string();
+        instruction.shortcut = taken.clone();
+        values.instruction_keys = vec![instruction];
+    });
+    let profile = result.profile.expect("imported");
+    // The defaults' end shortcuts take its place only where they are free
+    // (on Linux the defaults have that one alone, and the profile none).
+    for end in &profile.values.end_keys {
+        assert!(
+            !crate::key_sides::same_press(&end.shortcut, &taken),
+            "the end shortcut {} has the instruction shortcut's keys",
+            end.shortcut
+        );
+    }
+    assert_eq!(profile.values.instruction_keys[0].shortcut, taken);
+    assert_eq!(result.left_out_keys.len(), 1);
+    assert_eq!(result.left_out_keys[0].list, "end");
+}
+
+#[test]
+fn an_imported_profiles_cancel_on_one_of_their_keys_is_left_out_and_named() {
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let (settings, result) = importing(copy, |values| {
+        values.bindings.get_mut("cancel").unwrap().current_binding = "f13".to_string();
+    });
+    let profile = result.profile.clone().expect("imported");
+    let cancel = &profile.values.bindings["cancel"].current_binding;
+    assert!(!crate::key_sides::same_press(cancel, "f13"), "{cancel}");
+    // The defaults' Cancel, which is free.
+    assert_eq!(
+        cancel,
+        &profiles::default_values(&settings).bindings["cancel"].current_binding
+    );
+    assert_eq!(
+        serde_json::to_value(&result.left_out_keys).unwrap(),
+        json!([{ "list": "cancel", "shortcut": "f13", "name": "", "app_binding": copy }])
+    );
+}
+
+#[test]
+fn an_imported_profiles_cancel_gets_none_where_the_defaults_is_taken() {
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let (_, result) = importing(copy, |values| {
+        values.bindings.get_mut("cancel").unwrap().current_binding = "f13".to_string();
+        // The defaults' Escape is an end shortcut of the file's.
+        let mut end = values.end_keys[0].clone();
+        end.id = "end_1795307930035".to_string();
+        end.shortcut = "escape".to_string();
+        values.end_keys.push(end);
+    });
+    let profile = result.profile.expect("imported");
+    assert_eq!(profile.values.bindings["cancel"].current_binding, "");
+}
+
+#[test]
+fn the_factory_keys_of_one_of_them_only_where_they_are_free_everywhere() {
+    let mut settings = get_default_settings();
+    profiles::ensure_profiles(&mut settings);
+    let factory = get_default_settings().bindings[CYCLE_PROFILE_BINDING]
+        .current_binding
+        .clone();
+    assert_eq!(
+        factory_where_free(&settings, CYCLE_PROFILE_BINDING),
+        factory
+    );
+    settings
+        .profiles
+        .push(profile_for_test(&settings, WORK, "Work", |values| {
+            values.start_keys[0].id = "start_1795307930035".to_string();
+            values.start_keys[0].shortcut = factory.clone();
+        }));
+    assert_eq!(factory_where_free(&settings, CYCLE_PROFILE_BINDING), "");
+}
+
 mod table;

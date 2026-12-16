@@ -667,8 +667,8 @@
       },
       "insertService": {
         "invalid": "Nimm ⌘ oder ⌃ mit einem Buchstaben, einer Ziffer oder einem Satzzeichen",
-        "conflict": "„{{name}}“ verwendet dieses Kürzel schon",
-        "conflictIn": "„{{name}}“ in „{{profile}}“ verwendet dieses Kürzel schon"
+        "conflict": "„{{name}}“ verwendet diese Tastenkombination schon",
+        "conflictIn": "„{{name}}“ in „{{profile}}“ verwendet diese Tastenkombination schon"
       },
       "dictationKeyInserts": {
         "label": "Tastenkombination fügt beim erneuten Antippen ein",
@@ -901,7 +901,7 @@
       "importDoneWithKey": "„{{name}}“ mit dem API-Schlüssel für {{provider}} importiert",
       "droppedAppsTitle": "Anwendungen bleiben bei anderen Profilen",
       "droppedApps": "Schon verwendet von „{{name}}“: {{apps}}.",
-      "leftOutKeysTitle": "Ausgelassene Kürzel",
+      "leftOutKeysTitle": "Ausgelassene Tastenkombinationen",
       "leftOutKey": "{{name}}: Diese Tasten hat hier „{{app}}“.",
       "exportFailed": "Profil konnte nicht exportiert werden",
       "importFailed": "Profil konnte nicht importiert werden",

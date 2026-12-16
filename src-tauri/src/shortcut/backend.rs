@@ -196,7 +196,9 @@ pub(crate) fn start_bindings(
 }
 
 /// Resets each of `bindings` that `backend` can't register to its default
-/// key combination, in `bindings` and in `settings`; a start or hold
+/// key combination, in `bindings` and in `settings` (one of the whole
+/// app's shortcuts only where those keys are free in every layer, else to
+/// none, `app_keys::factory_where_free`); a start or hold
 /// shortcut to the factory one with its id, where there is one the backend
 /// takes (`start_keys::reset_to_factory`). Returns the ids reset.
 pub(crate) fn reset_invalid(
@@ -242,7 +244,13 @@ pub(crate) fn reset_invalid(
                 backend.implementation(),
                 e
             );
-            binding.current_binding = default.current_binding.clone();
+            // DanyWhere: one of the whole app's shortcuts takes its factory
+            // keys only where no layer's shortcut has them (`app_keys`).
+            binding.current_binding = if danywhere_core::app_keys::is_app_binding(&binding.id) {
+                danywhere_core::app_keys::factory_where_free(settings, &binding.id)
+            } else {
+                default.current_binding.clone()
+            };
             settings
                 .bindings
                 .insert(binding.id.clone(), binding.clone());
@@ -604,6 +612,51 @@ mod tests {
             "ctrl+shift+k"
         );
         assert!(log.lines().is_empty(), "validating registers nothing");
+    }
+
+    #[test]
+    fn a_whole_apps_shortcut_goes_back_to_its_factory_keys_only_where_they_are_free() {
+        use danywhere_core::app_keys::CYCLE_PROFILE_BINDING;
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        let factory = get_default_settings().bindings[CYCLE_PROFILE_BINDING]
+            .current_binding
+            .clone();
+        // "Switch Profile" on keys the system can't register; "Work" starts
+        // with its factory keys.
+        let mut settings = get_default_settings();
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        settings
+            .bindings
+            .get_mut(CYCLE_PROFILE_BINDING)
+            .unwrap()
+            .current_binding = "fn+l".to_string();
+        settings
+            .profiles
+            .push(danywhere_core::profiles::profile_for_test(
+                &settings,
+                "profile_1795300000001",
+                "Work",
+                |values| {
+                    values.start_keys[0].id = "start_1795307930035".to_string();
+                    values.start_keys[0].shortcut = factory.clone();
+                },
+            ));
+        let mut bindings = vec![settings.bindings[CYCLE_PROFILE_BINDING].clone()];
+        let reset = reset_invalid(&backend, &mut bindings, &mut settings);
+        assert_eq!(reset, [CYCLE_PROFILE_BINDING]);
+        assert_eq!(bindings[0].current_binding, "");
+        assert_eq!(settings.bindings[CYCLE_PROFILE_BINDING].current_binding, "");
+        // Free of every layer's keys: the factory's.
+        settings.profiles.clear();
+        settings
+            .bindings
+            .get_mut(CYCLE_PROFILE_BINDING)
+            .unwrap()
+            .current_binding = "fn+l".to_string();
+        let mut bindings = vec![settings.bindings[CYCLE_PROFILE_BINDING].clone()];
+        reset_invalid(&backend, &mut bindings, &mut settings);
+        assert_eq!(bindings[0].current_binding, factory);
     }
 
     /// The start and hold shortcuts registered with `settings`.
