@@ -644,7 +644,9 @@ async getFirstTermsWay() : Promise<TermsWay> {
 },
 /**
  * The account's full name as the setup suggests it in grey; `None`
- * without one. Never logged.
+ * without one, or where the system hasn't answered within
+ * `account_name::READ_LIMIT`. Async, so a read that asks the network
+ * never holds the main thread. Never logged.
  */
 async getAccountNameSuggestion() : Promise<string | null> {
     return await TAURI_INVOKE("get_account_name_suggestion");
@@ -660,6 +662,25 @@ async saveFirstTerms(ours: string[], terms: string[]) : Promise<Result<string[],
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The end of the setup: the word list check as the way chosen last asks
+ * for the setup's terms `ours` (`first_terms::settle`).
+ */
+async settleFirstTerms(ours: string[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("settle_first_terms", { ours }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The `terms` the setup's promise doesn't hold for now
+ * (`first_terms::not_found`).
+ */
+async getFirstTermsNotFound(terms: string[]) : Promise<string[]> {
+    return await TAURI_INVOKE("get_first_terms_not_found", { terms });
 },
 async addWordList(name: string) : Promise<Result<WordList, string>> {
     try {
