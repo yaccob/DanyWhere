@@ -3,11 +3,15 @@
 //!
 //! A piece ([`CollectedPiece`]) holds an id of its own, its text exactly as
 //! it was taken, the application's name and identifier and the window's
-//! title where they are known, and the time it was taken. Adding appends
-//! (a text of white space only isn't added); removing takes the newest
-//! piece, one by its id, or all. Nothing expires: the pieces stay, across
-//! restarts, until the person removes them. A request takes them with
-//! [`ContextCollection::context_pieces`], in order, as the
+//! title where they are known, the time it was taken, and its [`Role`]:
+//! text, which a dictation puts in together with what was spoken
+//! ([`text`]), or context, which the language model reads besides. Adding
+//! appends (a text of white space only isn't added); removing takes the
+//! newest piece, one by its id, one role's or all; [`roles`] moves a piece
+//! between and within the roles. Context never expires: it stays, across
+//! restarts, until the person removes it; text pieces go once a result
+//! with them is in ([`ContextCollection::dictation_over`]). A request takes
+//! the context with [`ContextCollection::context_pieces`], in order, as the
 //! [`ContextPiece`]s that go out.
 //!
 //! The collection holds no file, process or clock: the time of a piece is
@@ -19,7 +23,9 @@
 //!
 //! The file is a JSON object: `version`, `pieces` (a list of pieces) and
 //! whatever a newer version adds, which stays, in the file and in each
-//! piece. A file of which some pieces can't be read keeps the others in
+//! piece. A piece's `role` is written for a text piece only: a piece
+//! without one is context, so a file of the build before reads as it was,
+//! and that build reads a text piece's role as a field it keeps. A file of which some pieces can't be read keeps the others in
 //! their order ([`Opened::Partly`]); one of which nothing can be read is
 //! set aside ([`Opened::SetAside`]); one that can't be read at all, or set
 //! aside, blocks every change ([`Opened::Blocked`]) and stays untouched. A
@@ -408,7 +414,6 @@ impl ContextCollection {
         role: Role,
         taken_at_ms: i64,
     ) -> Result<Added, CollectionError> {
-        let _ = role; // STUB
         let mut state = self.lock();
         if new.text.trim().is_empty() {
             return Ok(Added::Blank {
@@ -423,7 +428,7 @@ impl ContextCollection {
             app_id: new.app_id,
             window_title: new.window_title,
             taken_at_ms,
-            role: Role::Context,
+            role,
             other: Map::new(),
         };
         let summary = piece.summary();
@@ -438,10 +443,18 @@ impl ContextCollection {
         })
     }
 
-    /// Removes the newest piece.
+    /// Removes the newest piece of both roles: the one taken last,
+    /// wherever it was moved (of two taken in the same millisecond, the
+    /// later in the list).
     pub fn remove_newest(&self) -> Result<Removed, CollectionError> {
         let mut state = self.lock();
-        match state.pieces.len().checked_sub(1) {
+        let newest = state
+            .pieces
+            .iter()
+            .enumerate()
+            .max_by_key(|(index, piece)| (piece.taken_at_ms, *index))
+            .map(|(index, _)| index);
+        match newest {
             Some(index) => self.remove_at(&mut state, index),
             None => Ok(nothing(&state)),
         }
@@ -526,17 +539,18 @@ impl ContextCollection {
         }
     }
 
-    /// Every piece, oldest first.
+    /// Every piece of both roles, each role's in its order.
     pub fn pieces(&self) -> Vec<CollectedPiece> {
         self.lock().pieces.clone()
     }
 
-    /// The pieces as a request carries them: text and application, oldest
-    /// first.
+    /// The context pieces as a request carries them: text and
+    /// application, in their order. Text pieces never go along as context.
     pub fn context_pieces(&self) -> Vec<ContextPiece> {
         self.lock()
             .pieces
             .iter()
+            .filter(|piece| piece.role == Role::Context)
             .map(|piece| ContextPiece {
                 text: piece.text.clone(),
                 app: piece.app_name.clone(),
@@ -587,9 +601,9 @@ impl ContextCollection {
 /// ends (`dictation_snapshot`): the app's one collection, or a fake. An
 /// error is a reason without a text.
 pub trait CollectedPieces: Send + Sync {
-    /// The pieces as a request carries them, oldest first.
+    /// The context pieces as a request carries them, in their order.
     fn context_pieces(&self) -> Result<Vec<ContextPiece>, String>;
-    /// How many pieces there are, with how many characters: numbers only,
+    /// How many context pieces there are, with how many characters: numbers only,
     /// for the pill of a dictation (`collected_pill`), without reading a
     /// text out.
     fn tally(&self) -> Result<Tally, String>;
@@ -643,12 +657,17 @@ fn tally_of(pieces: &[CollectedPiece]) -> Tally {
     }
 }
 
-// STUB: one tally for both roles, as before there were two.
 fn tallies_of(pieces: &[CollectedPiece]) -> Tallies {
-    Tallies {
-        text: Tally::default(),
-        context: tally_of(pieces),
+    let mut tallies = Tallies::default();
+    for piece in pieces {
+        let tally = match piece.role {
+            Role::Text => &mut tallies.text,
+            Role::Context => &mut tallies.context,
+        };
+        tally.pieces += 1;
+        tally.chars += chars_of(&piece.text);
     }
+    tallies
 }
 
 /// The fields of a new file besides its pieces.

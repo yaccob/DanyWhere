@@ -9,8 +9,8 @@
 //! do; a change that can't be written leaves everything as it was.
 
 use super::{
-    nothing, refuse_if_blocked, tallies_of, CollectionError, ContextCollection, PieceSummary,
-    Removed, Role, State, Tallies,
+    nothing, refuse_if_blocked, tallies_of, CollectedPiece, CollectionError, ContextCollection,
+    PieceSummary, Removed, Role, State, Tallies,
 };
 
 /// What a move did.
@@ -33,10 +33,20 @@ enum Way {
 impl ContextCollection {
     /// Moves the piece with the id `id` to `role`'s end.
     pub fn move_to(&self, id: &str, role: Role) -> Result<Moved, CollectionError> {
-        let _ = (id, role); // STUB
-        Ok(Moved::Nothing {
-            left: self.tallies(),
-        })
+        let mut state = self.lock();
+        let Some(index) = state
+            .pieces
+            .iter()
+            .position(|piece| piece.id == id && piece.role != role)
+        else {
+            return Ok(unmoved(&state));
+        };
+        refuse_if_blocked(&state)?;
+        let before = state.pieces.clone();
+        let mut piece = state.pieces.remove(index);
+        piece.role = role;
+        state.pieces.push(piece);
+        self.keep_or_undo(&mut state, before, id)
     }
 
     /// Moves the piece with the id `id` one place up within its role, ahead
@@ -51,31 +61,74 @@ impl ContextCollection {
         self.shift(id, Way::Down)
     }
 
-    /// Removes every piece of `role`; the other role's stay.
+    /// Removes every piece of `role`; the other role's stay. With the last
+    /// piece of both the file goes.
     pub fn remove_role(&self, role: Role) -> Result<Removed, CollectionError> {
-        let _ = role; // STUB
-        self.remove_all()
+        let mut state = self.lock();
+        if state.pieces.iter().all(|piece| piece.role != role) {
+            return Ok(nothing(&state));
+        }
+        refuse_if_blocked(&state)?;
+        let before = std::mem::take(&mut state.pieces);
+        let (removed, kept): (Vec<_>, Vec<_>) =
+            before.iter().cloned().partition(|piece| piece.role == role);
+        state.pieces = kept;
+        if let Err(error) = self.store(&state) {
+            state.pieces = before;
+            return Err(error);
+        }
+        Ok(Removed::Pieces {
+            removed: removed.iter().map(|piece| piece.summary()).collect(),
+            left: tallies_of(&state.pieces),
+        })
     }
 
     fn shift(&self, id: &str, way: Way) -> Result<Moved, CollectionError> {
-        let _ = (id, way); // STUB
-        Ok(Moved::Nothing {
-            left: self.tallies(),
-        })
+        let mut state = self.lock();
+        let Some(index) = state.pieces.iter().position(|piece| piece.id == id) else {
+            return Ok(unmoved(&state));
+        };
+        let role = state.pieces[index].role;
+        let same_role = |other: &usize| state.pieces[*other].role == role;
+        let neighbour = match way {
+            Way::Up => (0..index).rev().find(same_role),
+            Way::Down => (index + 1..state.pieces.len()).find(same_role),
+        };
+        let Some(neighbour) = neighbour else {
+            return Ok(unmoved(&state));
+        };
+        refuse_if_blocked(&state)?;
+        let before = state.pieces.clone();
+        state.pieces.swap(index, neighbour);
+        self.keep_or_undo(&mut state, before, id)
+    }
+
+    /// Writes the state as it is now and says what moved, or puts `before`
+    /// back when it can't be written.
+    fn keep_or_undo(
+        &self,
+        state: &mut State,
+        before: Vec<CollectedPiece>,
+        id: &str,
+    ) -> Result<Moved, CollectionError> {
+        if let Err(error) = self.store(state) {
+            state.pieces = before;
+            return Err(error);
+        }
+        match state.pieces.iter().find(|piece| piece.id == id) {
+            Some(piece) => Ok(Moved::Piece {
+                piece: piece.summary(),
+                left: tallies_of(&state.pieces),
+            }),
+            None => Ok(unmoved(state)),
+        }
     }
 }
 
-#[allow(dead_code)] // STUB
 fn unmoved(state: &State) -> Moved {
     Moved::Nothing {
         left: tallies_of(&state.pieces),
     }
-}
-
-#[allow(dead_code)] // STUB
-fn unused(state: &State) -> Result<Removed, CollectionError> {
-    refuse_if_blocked(state)?;
-    Ok(nothing(state))
 }
 
 #[cfg(test)]

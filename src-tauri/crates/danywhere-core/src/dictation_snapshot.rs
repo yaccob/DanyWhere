@@ -1001,7 +1001,7 @@ mod tests {
         assert_eq!(only_text.pieces_to_send(), none.pieces_to_send());
         assert_eq!(only_text.collected, none.collected);
         assert_eq!(only_text.collected_tally, none.collected_tally);
-        assert!(!only_text.pieces_go());
+        assert_eq!(only_text.pieces_go(), none.pieces_go());
     }
 
     #[test]
