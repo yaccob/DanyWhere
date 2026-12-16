@@ -66,8 +66,39 @@ pub fn reason(
     facts: &KeyTestFacts,
     system: &dyn KeysTaken,
 ) -> Option<KeyTestReason> {
-    let _ = (binding_id, combination, facts, system);
-    None
+    if facts.implementation == KeyboardImplementation::None {
+        return None;
+    }
+    if facts.platform == KeyPlatform::Linux
+        && facts.wayland
+        && facts.implementation == KeyboardImplementation::Tauri
+    {
+        return Some(KeyTestReason {
+            unheard: Unheard::Desktop,
+            before_press: true,
+        });
+    }
+    if let Some(problem) = key_choice::problem(
+        binding_id,
+        combination,
+        facts.platform,
+        facts.implementation,
+        system,
+    ) {
+        return Some(KeyTestReason {
+            unheard: Unheard::Keys { problem },
+            before_press: problem == KeyChoiceProblem::TakenElsewhere,
+        });
+    }
+    match (&facts.secure_input, facts.platform) {
+        (Some(holder), KeyPlatform::Macos) => Some(KeyTestReason {
+            unheard: Unheard::SecureInput {
+                holder: holder.clone(),
+            },
+            before_press: false,
+        }),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

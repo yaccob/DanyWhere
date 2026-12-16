@@ -334,6 +334,24 @@
       "waitingLine": "Máy chủ của DanyWhere chưa cho bạn vào.",
       "waitingFinish": "Hãy hoàn tất ngay. DanyWhere sẽ báo cho bạn khi bạn có thể đọc chính tả."
     },
+    "keyTest": {
+      "heard": "Đã tới: giữ {{time}}",
+      "overlayOff": "Lớp phủ đang tắt, nên khi bạn đọc chính tả không có gì hiện ở mép màn hình. Bật nó trong Cài đặt › Nâng cao › Lớp phủ.",
+      "unheard": "Phím của bạn đã tới cửa sổ này, nhưng không tới DanyWhere.",
+      "wontArrive": "Các phím này sẽ không tới DanyWhere.",
+      "chooseOther": "Chọn phím khác",
+      "nothing": "Vẫn chưa có gì tới?",
+      "nothingSeen": "Chỉ có <keys/> tới đây. Hãy giữ tất cả các phím cùng lúc, hoặc chọn phím khác.",
+      "nothingNone": "Hãy nhấn các phím khi cửa sổ này ở phía trước, hoặc chọn phím khác.",
+      "desktop": "Ở đây máy tính để bàn của bạn phân phối phím tắt, không phải DanyWhere.",
+      "desktopCommand": "Trong cài đặt máy tính để bàn, hãy thêm một phím tắt chạy lệnh:",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "desktopGnome": "<b>GNOME:</b> Cài đặt › Bàn phím › Xem và tùy chỉnh phím tắt › Phím tắt tự chọn",
+      "desktopKde": "<b>KDE Plasma:</b> Thiết lập hệ thống › Bàn phím › Phím tắt › Thêm mới › Lệnh hoặc tập lệnh",
+      "desktopConfig": "<b>Sway, Hyprland:</b> một dòng có <code>exec</code> và lệnh trong tệp cấu hình",
+      "desktopTaps": "Mỗi lần nhấn sẽ bắt đầu hoặc kết thúc một lần đọc. Chạm thì được, giữ thì không."
+    },
     "names": {
       "say": "Giờ hãy nói tên bạn: giữ <keys/> và nói “Tôi tên là …”",
       "sayAgain": "Thêm một lần nữa: giữ <keys/> và nói tên bạn.",

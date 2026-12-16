@@ -334,6 +334,24 @@
       "waitingLine": "Server DanyWhere vás zatím nepouští.",
       "waitingFinish": "Dokončete to teď. DanyWhere vám dá vědět, až budete moct diktovat."
     },
+    "keyTest": {
+      "heard": "Dorazilo: drženo {{time}}",
+      "overlayOff": "Překryv je vypnutý, takže při diktování se u okraje obrazovky nic neukáže. Zapněte ho v Nastavení › Pokročilé › Překryv.",
+      "unheard": "Vaše klávesy dorazily sem do okna, ale ne do DanyWhere.",
+      "wontArrive": "Tyto klávesy do DanyWhere nedorazí.",
+      "chooseOther": "Vyberte jiné klávesy",
+      "nothing": "Ještě nic nedorazilo?",
+      "nothingSeen": "Sem dorazilo jen <keys/>. Držte všechny klávesy najednou, nebo vyberte jiné.",
+      "nothingNone": "Stiskněte klávesy, zatímco je toto okno vpředu, nebo vyberte jiné.",
+      "desktop": "Tady zkratky rozděluje vaše pracovní prostředí, ne DanyWhere.",
+      "desktopCommand": "V nastavení pracovního prostředí přidejte zkratku, která spustí:",
+      "copy": "Kopírovat",
+      "copied": "Zkopírováno",
+      "desktopGnome": "<b>GNOME:</b> Nastavení › Klávesnice › Zobrazit a přizpůsobit klávesové zkratky › Vlastní zkratky",
+      "desktopKde": "<b>KDE Plasma:</b> Nastavení systému › Klávesnice › Zkratky › Přidat novou › Příkaz nebo skript",
+      "desktopConfig": "<b>Sway, Hyprland:</b> řádek s <code>exec</code> a příkazem v konfiguračním souboru",
+      "desktopTaps": "Každé stisknutí spustí nebo ukončí diktát. Ťuknutí takto funguje, držení ne."
+    },
     "names": {
       "say": "Teď řekni své jméno: podrž <keys/> a řekni „Jmenuji se …“",
       "sayAgain": "Ještě jednou: podrž <keys/> a řekni své jméno.",

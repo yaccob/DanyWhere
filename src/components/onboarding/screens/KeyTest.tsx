@@ -31,6 +31,9 @@ export interface KeyProblem {
   line: string;
   sub: React.ReactNode;
   tools: React.ReactNode;
+  /** The desktop's way on Wayland: it takes the instruction's place, since
+   * no keys of DanyWhere's would arrive, and the bubble needs the room. */
+  alone: boolean;
 }
 
 /**
@@ -56,7 +59,7 @@ export const useKeyProblem = ({
   if (heard) return null;
   const choose = (
     <Button
-      variant="secondary"
+      variant="warning"
       size="sm"
       // The cursor stays in the note until the capture takes the keys.
       onMouseDown={(ev) => ev.preventDefault()}
@@ -99,6 +102,7 @@ export const useKeyProblem = ({
         : t("onboarding.keyTest.unheard"),
       sub: subFor(reason),
       tools: toolsFor(reason),
+      alone: desktop,
     };
   if (reason?.before_press)
     return {
@@ -108,6 +112,7 @@ export const useKeyProblem = ({
         : t("onboarding.keyTest.wontArrive"),
       sub: subFor(reason),
       tools: toolsFor(reason),
+      alone: desktop,
     };
   if (view.kind === "nothing")
     return {
@@ -131,6 +136,7 @@ export const useKeyProblem = ({
         t("onboarding.keyTest.nothingNone")
       ),
       tools: choose,
+      alone: false,
     };
   return null;
 };
@@ -176,8 +182,9 @@ const DesktopWay: React.FC = () => {
           {DESKTOP_COMMAND}
         </code>
         <Button
-          variant="secondary"
+          variant="warning"
           size="sm"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"
           onMouseDown={(ev) => ev.preventDefault()}
           onClick={async () =>
             setCopied(await copyToClipboard(DESKTOP_COMMAND))

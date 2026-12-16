@@ -329,6 +329,78 @@
   white-space: nowrap;
 }
 
+/* DanyWhere: the key test (KeyTest.tsx): the time the keys were held, or
+   why they didn't arrive, under the line. */
+.try-say-note {
+  margin-top: 6px;
+  font-size: var(--text-small);
+  line-height: 1.45;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+  animation: try-say-fade 220ms ease;
+}
+.try-key-test {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.try-key-heard {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--color-moss);
+}
+.try-key-problem {
+  font-weight: 600;
+  color: var(--color-warning);
+}
+.try-key-test .try-keys {
+  vertical-align: 1px;
+  margin: 0 2px;
+}
+.try-key-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* Wayland: the command for the desktop's shortcut, and where it goes. */
+.try-desktop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.try-desktop-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.try-desktop code {
+  font-size: 12px;
+  color: var(--color-text);
+}
+.try-desktop-command code {
+  padding: 3px 6px;
+  border: 1px solid var(--try-bubble-edge);
+  border-radius: 6px;
+  background: var(--color-background);
+  white-space: nowrap;
+}
+.try-desktop-where {
+  margin: 0;
+  padding-inline-start: 16px;
+  list-style: disc;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.try-desktop-where b {
+  color: var(--color-text);
+}
+
 /* The mic picker in a problem's line. Its menu rises out of the bubble, so
    the easing box lets it overflow. */
 .try-mic-pick {

@@ -334,6 +334,24 @@
       "waitingLine": "DanyWheres server släpper inte in dig än.",
       "waitingFinish": "Slutför nu. DanyWhere säger till när du kan diktera."
     },
+    "keyTest": {
+      "heard": "Kom fram: hölls i {{time}}",
+      "overlayOff": "Overlayen är avstängd, så inget visas vid skärmkanten när du dikterar. Slå på den under Inställningar › Avancerat › Overlay.",
+      "unheard": "Dina tangenter kom fram hit till fönstret, men inte till DanyWhere.",
+      "wontArrive": "De här tangenterna når inte fram till DanyWhere.",
+      "chooseOther": "Välj andra tangenter",
+      "nothing": "Har inget kommit fram än?",
+      "nothingSeen": "Bara <keys/> kom fram hit. Håll alla tangenter samtidigt, eller välj andra.",
+      "nothingNone": "Tryck på tangenterna medan det här fönstret är främst, eller välj andra.",
+      "desktop": "Här är det ditt skrivbord som delar ut kortkommandona, inte DanyWhere.",
+      "desktopCommand": "Lägg till ett kortkommando i skrivbordets inställningar som kör:",
+      "copy": "Kopiera",
+      "copied": "Kopierat",
+      "desktopGnome": "<b>GNOME:</b> Inställningar › Tangentbord › Visa och anpassa kortkommandon › Anpassade kortkommandon",
+      "desktopKde": "<b>KDE Plasma:</b> Systeminställningar › Tangentbord › Genvägar › Lägg till ny › Kommando eller skript",
+      "desktopConfig": "<b>Sway, Hyprland:</b> en rad med <code>exec</code> och kommandot i konfigurationsfilen",
+      "desktopTaps": "Varje tryck startar eller avslutar en diktering. Att trycka kort fungerar så, att hålla inte."
+    },
     "names": {
       "say": "Säg nu ditt namn: håll ned <keys/> och säg ”Jag heter …”",
       "sayAgain": "En gång till: håll ned <keys/> och säg ditt namn.",

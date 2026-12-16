@@ -334,6 +334,24 @@
       "waitingLine": "Le serveur de DanyWhere ne vous donne pas encore accès.",
       "waitingFinish": "Terminez maintenant. DanyWhere vous préviendra quand vous pourrez dicter."
     },
+    "keyTest": {
+      "heard": "Arrivé : maintenu {{time}}",
+      "overlayOff": "L’overlay est désactivé : rien ne s’affiche au bord de l’écran pendant que vous dictez. Activez-le dans Paramètres › Avancé › Overlay.",
+      "unheard": "Vos touches sont arrivées ici dans la fenêtre, mais pas à DanyWhere.",
+      "wontArrive": "Ces touches n’arriveront pas à DanyWhere.",
+      "chooseOther": "Choisir d’autres touches",
+      "nothing": "Rien n’est encore arrivé ?",
+      "nothingSeen": "Seul <keys/> est arrivé ici. Maintenez toutes les touches en même temps, ou choisissez-en d’autres.",
+      "nothingNone": "Appuyez sur les touches pendant que cette fenêtre est devant, ou choisissez-en d’autres.",
+      "desktop": "Ici, c’est votre bureau qui distribue les raccourcis, pas DanyWhere.",
+      "desktopCommand": "Dans les paramètres de votre bureau, ajoutez un raccourci qui exécute :",
+      "copy": "Copier",
+      "copied": "Copié",
+      "desktopGnome": "<b>GNOME :</b> Paramètres › Clavier › Afficher et personnaliser les raccourcis › Raccourcis personnalisés",
+      "desktopKde": "<b>KDE Plasma :</b> Configuration du système › Clavier › Raccourcis › Ajouter nouveau › Commande ou script",
+      "desktopConfig": "<b>Sway, Hyprland :</b> une ligne avec <code>exec</code> et la commande dans le fichier de configuration",
+      "desktopTaps": "Chaque appui démarre ou termine une dictée. Taper fonctionne ainsi, maintenir non."
+    },
     "names": {
       "say": "Maintenant, dis ton nom : maintiens <keys/> et dis « Je m’appelle … »",
       "sayAgain": "Encore une fois : maintiens <keys/> et dis ton nom.",
