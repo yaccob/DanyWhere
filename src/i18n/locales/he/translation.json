@@ -19,6 +19,11 @@
     "serverTranscribes": "השרת {{server}} מתמלל",
     "dictationOnDanywhereServer": "הכתבה דרך השרת של DanyWhere",
     "dictationLocal": "הכתבה מקומית (מודל {{model}})",
+    "speechHereTextTo": "דיבור כאן (מודל {{model}}) · טקסט אל {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: דיבור כאן (מודל {{model}}) · טקסט אל {{to}}",
+    "lineTextTo": "{{line}} · טקסט אל {{to}}",
+    "danywhereServerName": "השרת של DanyWhere",
+    "viaServer": "{{provider}} דרך {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ השרת לא מציע את {{model}}: ההכתבות ממתינות בהיסטוריה",
     "localServerDown": "⚠ {{reason}}: הכתבה מקומית (מודל {{model}})",
     "waitsInHistory": "⚠ {{reason}}: ההכתבות ממתינות בהיסטוריה",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "ההכתבה נשלחת לשרת; אף ספק אחר לא מקבל אותה.",
         "forwardNote": "ההכתבה ומפתח ה-API של הפרופיל נשלחים לשרת, והוא פונה לספק.",
+        "forwardsTo": "ההכתבה ומפתח ה-API של הפרופיל נשלחים לשרת, שמעביר את ההכתבה אל {{recipient}}.",
+        "notHandedOn": "השרת לא מעביר דבר: המחשב הזה פונה אל {{recipient}} בעצמו.",
+        "fallbackTo": "אם השרת לא מבצע עיבוד המשך, המחשב הזה שולח את ההכתבה אל {{recipient}}.",
         "fallback": {
           "label": "אם השרת לא מבצע עיבוד משלים",
           "keepText": "להוסיף את הטקסט כפי שהוכתב",
@@ -1351,6 +1359,19 @@
             "cloud": "ענן",
             "localHint": "העיבוד שלאחר ההכתבה פועל במחשב הזה. טקסט ההכתבות לא יוצא ממנו.",
             "cloudHint": "העיבוד שלאחר ההכתבה שולח את טקסט כל הכתבה לספק הזה, אל מחוץ למחשב."
+          },
+          "goesTo": {
+            "provider": "ההכתבות שלך נשלחות אל {{recipient}} לעיבוד המשך.",
+            "providerWithCountry": "ההכתבות שלך נשלחות אל {{name}}, {{country}}, לעיבוד המשך.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} מעביר אותן לספקים אחרים.",
+            "byRegion": "המקום שבו {{provider}} מעבד אותן תלוי באזור.",
+            "ownAddress": "ההכתבות שלך נשלחות לשרת בכתובת {{host}} לעיבוד המשך.",
+            "stays": "ההכתבות שלך נשארות במחשב הזה לעיבוד המשך.",
+            "nameCheckServer": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל {{server}}.",
+            "nameCheckServerOnTo": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל {{server}}, ומשם אל {{provider}}.",
+            "nameCheckService": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל השרת של DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל השרת של DanyWhere ({{country}}), ומשם אל {{provider}}."
           },
           "custom": "ספק מותאם אישית",
           "local": "DanyWhere (מקומי)"

@@ -19,6 +19,11 @@
     "serverTranscribes": "A(z) {{server}} szerver ír át",
     "dictationOnDanywhereServer": "Diktálás a DanyWhere szerverén",
     "dictationLocal": "Helyi diktálás ({{model}} modell)",
+    "speechHereTextTo": "Beszéd itt ({{model}} modell) · szöveg ide: {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: beszéd itt ({{model}} modell) · szöveg ide: {{to}}",
+    "lineTextTo": "{{line}} · szöveg ide: {{to}}",
+    "danywhereServerName": "DanyWhere szervere",
+    "viaServer": "{{provider}}, {{server}} közvetítésével",
     "serverDoesNotOfferNoFiles": "⚠ A szerver nem kínálja a(z) {{model}} modellt: a diktálások az Előzményekben várnak",
     "localServerDown": "⚠ {{reason}}: helyi diktálás ({{model}} modell)",
     "waitsInHistory": "⚠ {{reason}}: a diktálások az Előzményekben várnak",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "A diktálás a szerverhez kerül; más szolgáltató nem kapja meg.",
         "forwardNote": "A diktálás és a profil API-kulcsa a szerverhez kerül, amely a szolgáltatóhoz fordul.",
+        "forwardsTo": "A diktálás és a profil API-kulcsa a szerverre kerül, amely a diktálást továbbadja ide: {{recipient}}.",
+        "notHandedOn": "A szerver semmit sem ad tovább: ez a számítógép maga kérdezi meg ezt: {{recipient}}.",
+        "fallbackTo": "Ha a szerver nem végzi el az utófeldolgozást, ez a számítógép ide küldi a diktálást: {{recipient}}.",
         "fallback": {
           "label": "Ha a szerver nem végzi el az utófeldolgozást",
           "keepText": "A szöveg beillesztése a diktált formában",
@@ -1351,6 +1359,19 @@
             "cloud": "Felhő",
             "localHint": "Az utófeldolgozás ezen a számítógépen fut. A diktálásai szövege nem hagyja el a számítógépet.",
             "cloudHint": "Az utófeldolgozás minden diktálás szövegét elküldi ennek a szolgáltatónak, a számítógépen kívülre."
+          },
+          "goesTo": {
+            "provider": "A diktálásaid utófeldolgozásra ide kerülnek: {{recipient}}.",
+            "providerWithCountry": "A diktálásaid utófeldolgozásra ide kerülnek: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "A(z) {{provider}} továbbadja őket más szolgáltatóknak.",
+            "byRegion": "Az, hogy a(z) {{provider}} hol dolgozza fel őket, a régiótól függ.",
+            "ownAddress": "A diktálásaid utófeldolgozásra a(z) {{host}} szerverre kerülnek.",
+            "stays": "A diktálásaid az utófeldolgozáshoz ezen a számítógépen maradnak.",
+            "nameCheckServer": "A szólistáid neveinek ellenőrzéséhez a diktálásaid ide kerülnek: {{server}}.",
+            "nameCheckServerOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid ide kerülnek: {{server}}, onnan pedig ide: {{provider}}.",
+            "nameCheckService": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}).",
+            "nameCheckServiceOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}), onnan pedig ide: {{provider}}."
           },
           "custom": "Egyéni",
           "local": "DanyWhere (helyi)"

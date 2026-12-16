@@ -19,6 +19,11 @@
     "serverTranscribes": "Server {{server}} Mentranskripsi",
     "dictationOnDanywhereServer": "Dikte Melalui Server DanyWhere",
     "dictationLocal": "Dikte Lokal (Model {{model}})",
+    "speechHereTextTo": "Suara di sini (model {{model}}) · teks ke {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: Suara di sini (model {{model}}) · teks ke {{to}}",
+    "lineTextTo": "{{line}} · teks ke {{to}}",
+    "danywhereServerName": "server DanyWhere",
+    "viaServer": "{{provider}} melalui {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Server Tidak Menawarkan {{model}}: Dikte Menunggu di Riwayat",
     "localServerDown": "⚠ {{reason}}: Dikte Lokal (Model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Dikte Menunggu di Riwayat",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Dikte dikirim ke server; tidak ada penyedia lain yang menerimanya.",
         "forwardNote": "Dikte dan kunci API profil dikirim ke server, yang lalu menanyakan penyedia.",
+        "forwardsTo": "Dikte dan kunci API profil dikirim ke server, yang meneruskan dikte ke {{recipient}}.",
+        "notHandedOn": "Server tidak meneruskan apa pun: komputer ini menanyai {{recipient}} sendiri.",
+        "fallbackTo": "Jika server tidak melakukan pascapemrosesan, komputer ini mengirim dikte ke {{recipient}}.",
         "fallback": {
           "label": "Jika server tidak melakukan pascaproses",
           "keepText": "Sisipkan teks seperti yang didiktekan",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "Pascaproses berjalan di komputer ini. Teks dikte Anda tidak meninggalkannya.",
             "cloudHint": "Pascaproses mengirim teks setiap dikte ke penyedia ini, di luar komputer ini."
+          },
+          "goesTo": {
+            "provider": "Dikte Anda dikirim ke {{recipient}} untuk pascapemrosesan.",
+            "providerWithCountry": "Dikte Anda dikirim ke {{name}}, {{country}}, untuk pascapemrosesan.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} meneruskannya ke penyedia lain.",
+            "byRegion": "Tempat {{provider}} memprosesnya bergantung pada wilayahnya.",
+            "ownAddress": "Dikte Anda dikirim ke server di {{host}} untuk pascapemrosesan.",
+            "stays": "Dikte Anda tetap di komputer ini untuk pascapemrosesan.",
+            "nameCheckServer": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke {{server}}.",
+            "nameCheckServerOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke {{server}}, lalu dari sana ke {{provider}}.",
+            "nameCheckService": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}), lalu dari sana ke {{provider}}."
           },
           "custom": "Penyedia kustom",
           "local": "DanyWhere (lokal)"

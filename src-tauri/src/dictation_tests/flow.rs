@@ -3778,3 +3778,8 @@ mod one_state_flow;
 // DanyWhere: a dictation's live text complete, and nothing waiting for
 // the overlay (`flow/live_text_flow.rs`, `danywhere_core::live_text_end`).
 mod live_text_flow;
+
+// DanyWhere: what the app says of where a dictation's text goes against
+// what the dictation does (`flow/words_go_flow.rs`,
+// `danywhere_core::words_go`).
+mod words_go_flow;

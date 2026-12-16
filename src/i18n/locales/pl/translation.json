@@ -19,6 +19,11 @@
     "serverTranscribes": "Serwer {{server}} transkrybuje",
     "dictationOnDanywhereServer": "Dyktowanie przez serwer DanyWhere",
     "dictationLocal": "Dyktowanie lokalne (model {{model}})",
+    "speechHereTextTo": "Mowa tutaj (model {{model}}) · tekst → {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: mowa tutaj (model {{model}}) · tekst → {{to}}",
+    "lineTextTo": "{{line}} · tekst → {{to}}",
+    "danywhereServerName": "serwer DanyWhere",
+    "viaServer": "{{provider}} przez {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
     "localServerDown": "⚠ {{reason}}: dyktowanie lokalne (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dyktowania czekają w Historii",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Dyktowanie trafia na serwer; żaden inny dostawca go nie dostaje.",
         "forwardNote": "Dyktowanie i klucz API profilu trafiają na serwer, który pyta dostawcę.",
+        "forwardsTo": "Dyktando i klucz API profilu trafiają na serwer, który przekazuje dyktando do: {{recipient}}.",
+        "notHandedOn": "Serwer niczego nie przekazuje: ten komputer sam pyta {{recipient}}.",
+        "fallbackTo": "Jeśli serwer nie przetworzy dyktanda, ten komputer wyśle je do: {{recipient}}.",
         "fallback": {
           "label": "Gdy serwer nie wykona postprocesu",
           "keepText": "Wstaw tekst tak, jak został podyktowany",
@@ -1351,6 +1359,19 @@
             "cloud": "Chmura",
             "localHint": "Przetwarzanie końcowe odbywa się na tym komputerze. Tekst dyktowania go nie opuszcza.",
             "cloudHint": "Przetwarzanie końcowe wysyła tekst każdego dyktowania do tego dostawcy, poza ten komputer."
+          },
+          "goesTo": {
+            "provider": "Twoje dyktanda trafiają do: {{recipient}} w celu przetworzenia końcowego.",
+            "providerWithCountry": "Twoje dyktanda trafiają do: {{name}}, {{country}}, w celu przetworzenia końcowego.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} przekazuje je innym dostawcom.",
+            "byRegion": "Gdzie {{provider}} je przetwarza, zależy od regionu.",
+            "ownAddress": "Twoje dyktanda trafiają do serwera {{host}} w celu przetworzenia końcowego.",
+            "stays": "Twoje dyktanda pozostają na tym komputerze podczas przetwarzania końcowego.",
+            "nameCheckServer": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}.",
+            "nameCheckServerOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}, a stamtąd do: {{provider}}.",
+            "nameCheckService": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}), a stamtąd do: {{provider}}."
           },
           "custom": "Własny dostawca",
           "local": "DanyWhere (lokalnie)"

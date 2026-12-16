@@ -19,6 +19,11 @@
     "serverTranscribes": "الخادم {{server}} يفرّغ الصوت",
     "dictationOnDanywhereServer": "الإملاء عبر خادم DanyWhere",
     "dictationLocal": "إملاء محلي (النموذج {{model}})",
+    "speechHereTextTo": "الكلام هنا (النموذج {{model}}) · النص إلى {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: الكلام هنا (النموذج {{model}}) · النص إلى {{to}}",
+    "lineTextTo": "{{line}} · النص إلى {{to}}",
+    "danywhereServerName": "خادم DanyWhere",
+    "viaServer": "{{provider}} عبر {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ الخادم لا يوفّر النموذج {{model}}: الإملاءات تنتظر في السجل",
     "localServerDown": "⚠ {{reason}}: إملاء محلي (النموذج {{model}})",
     "waitsInHistory": "⚠ {{reason}}: الإملاءات تنتظر في السجل",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "يُرسل الإملاء إلى الخادم؛ ولا يحصل عليه أي مزود آخر.",
         "forwardNote": "يُرسل الإملاء ومفتاح API الخاص بالملف الشخصي إلى الخادم، وهو الذي يسأل المزود.",
+        "forwardsTo": "يُرسل الإملاء ومفتاح API للملف الشخصي إلى الخادم، الذي يمرّر الإملاء إلى {{recipient}}.",
+        "notHandedOn": "لا يمرّر الخادم شيئًا: هذا الكمبيوتر يسأل {{recipient}} بنفسه.",
+        "fallbackTo": "إذا لم يُجرِ الخادم المعالجة اللاحقة، يرسل هذا الكمبيوتر الإملاء إلى {{recipient}}.",
         "fallback": {
           "label": "إذا لم يُجرِ الخادم المعالجة اللاحقة",
           "keepText": "إدراج النص كما أُملي",
@@ -1351,6 +1359,19 @@
             "cloud": "سحابة",
             "localHint": "تتم المعالجة اللاحقة على هذا الكمبيوتر. لا يغادره نص الإملاء.",
             "cloudHint": "ترسل المعالجة اللاحقة نص كل إملاء إلى هذا المزوّد خارج هذا الكمبيوتر."
+          },
+          "goesTo": {
+            "provider": "تُرسل إملاءاتك إلى {{recipient}} للمعالجة اللاحقة.",
+            "providerWithCountry": "تُرسل إملاءاتك إلى {{name}}، {{country}}، للمعالجة اللاحقة.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "يمرّرها {{provider}} إلى مزوّدين آخرين.",
+            "byRegion": "يعتمد مكان معالجة {{provider}} لها على المنطقة.",
+            "ownAddress": "تُرسل إملاءاتك إلى الخادم على {{host}} للمعالجة اللاحقة.",
+            "stays": "تبقى إملاءاتك على هذا الكمبيوتر للمعالجة اللاحقة.",
+            "nameCheckServer": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى {{server}}.",
+            "nameCheckServerOnTo": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى {{server}}، ومن هناك إلى {{provider}}.",
+            "nameCheckService": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى خادم DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى خادم DanyWhere ({{country}})، ومن هناك إلى {{provider}}."
           },
           "custom": "مزود مخصص",
           "local": "DanyWhere (محلي)"

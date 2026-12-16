@@ -19,6 +19,11 @@
     "serverTranscribes": "O servidor {{server}} transcreve",
     "dictationOnDanywhereServer": "Ditado pelo servidor do DanyWhere",
     "dictationLocal": "Ditado local (modelo {{model}})",
+    "speechHereTextTo": "Voz aqui (modelo {{model}}) · texto para {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: voz aqui (modelo {{model}}) · texto para {{to}}",
+    "lineTextTo": "{{line}} · texto para {{to}}",
+    "danywhereServerName": "o servidor do DanyWhere",
+    "viaServer": "{{provider}} via {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ O servidor não oferece {{model}}: os ditados aguardam no Histórico",
     "localServerDown": "⚠ {{reason}}: ditado local (modelo {{model}})",
     "waitsInHistory": "⚠ {{reason}}: os ditados aguardam no Histórico",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "O ditado vai para o servidor; nenhum outro provedor o recebe.",
         "forwardNote": "O ditado e a chave da API do perfil vão para o servidor, que consulta o provedor.",
+        "forwardsTo": "O ditado e a chave de API do perfil vão para o servidor, que repassa o ditado a {{recipient}}.",
+        "notHandedOn": "O servidor não repassa nada: este computador consulta {{recipient}} diretamente.",
+        "fallbackTo": "Se o servidor não fizer o pós-processamento, este computador envia o ditado para {{recipient}}.",
         "fallback": {
           "label": "Se o servidor não pós-processar",
           "keepText": "Inserir o texto como foi ditado",
@@ -1351,6 +1359,19 @@
             "cloud": "Nuvem",
             "localHint": "O pós-processamento é executado neste computador. O texto dos seus ditados não sai dele.",
             "cloudHint": "O pós-processamento envia o texto de cada ditado para este provedor, fora deste computador."
+          },
+          "goesTo": {
+            "provider": "Os seus ditados vão para {{recipient}} para pós-processamento.",
+            "providerWithCountry": "Os seus ditados vão para {{name}}, {{country}}, para pós-processamento.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} repassa-os a outros fornecedores.",
+            "byRegion": "Onde {{provider}} os processa depende da sua região.",
+            "ownAddress": "Os seus ditados vão para o servidor {{host}} para pós-processamento.",
+            "stays": "Os seus ditados ficam neste computador para pós-processamento.",
+            "nameCheckServer": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para {{server}}.",
+            "nameCheckServerOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para {{server}} e daí para {{provider}}.",
+            "nameCheckService": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}) e daí para {{provider}}."
           },
           "custom": "Provedor personalizado",
           "local": "DanyWhere (local)"

@@ -19,6 +19,11 @@
     "serverTranscribes": "Il server {{server}} trascrive",
     "dictationOnDanywhereServer": "Dettatura tramite il server di DanyWhere",
     "dictationLocal": "Dettatura locale (modello {{model}})",
+    "speechHereTextTo": "Voce qui (modello {{model}}) · testo verso {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: voce qui (modello {{model}}) · testo verso {{to}}",
+    "lineTextTo": "{{line}} · testo verso {{to}}",
+    "danywhereServerName": "il server di DanyWhere",
+    "viaServer": "{{provider}} tramite {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Il server non offre {{model}}: le dettature attendono nella Cronologia",
     "localServerDown": "⚠ {{reason}}: dettatura locale (modello {{model}})",
     "waitsInHistory": "⚠ {{reason}}: le dettature attendono nella Cronologia",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "La dettatura va al server; nessun altro provider la riceve.",
         "forwardNote": "La dettatura e la chiave API del profilo vanno al server, che interroga il provider.",
+        "forwardsTo": "La dettatura e la chiave API del profilo vanno al server, che inoltra la dettatura a {{recipient}}.",
+        "notHandedOn": "Il server non inoltra nulla: questo computer interroga direttamente {{recipient}}.",
+        "fallbackTo": "Se il server non esegue la post-elaborazione, questo computer invia la dettatura a {{recipient}}.",
         "fallback": {
           "label": "Se il server non post-elabora",
           "keepText": "Inserisci il testo così come è stato dettato",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "La post-elaborazione avviene su questo computer. Il testo delle tue dettature non lo lascia.",
             "cloudHint": "La post-elaborazione invia il testo di ogni dettatura a questo provider, fuori da questo computer."
+          },
+          "goesTo": {
+            "provider": "Le tue dettature vanno a {{recipient}} per la post-elaborazione.",
+            "providerWithCountry": "Le tue dettature vanno a {{name}}, {{country}}, per la post-elaborazione.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} le inoltra ad altri fornitori.",
+            "byRegion": "Dove {{provider}} le elabora dipende dalla sua regione.",
+            "ownAddress": "Le tue dettature vanno al server {{host}} per la post-elaborazione.",
+            "stays": "Le tue dettature restano su questo computer per la post-elaborazione.",
+            "nameCheckServer": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno a {{server}}.",
+            "nameCheckServerOnTo": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno a {{server}} e da lì a {{provider}}.",
+            "nameCheckService": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno al server di DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Per il controllo dei nomi delle tue liste di parole, le tue dettature vanno al server di DanyWhere ({{country}}) e da lì a {{provider}}."
           },
           "custom": "Provider personalizzato",
           "local": "DanyWhere (locale)"

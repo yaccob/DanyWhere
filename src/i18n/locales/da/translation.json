@@ -19,6 +19,11 @@
     "serverTranscribes": "Serveren {{server}} transskriberer",
     "dictationOnDanywhereServer": "Diktering via DanyWheres server",
     "dictationLocal": "Lokal diktering (model {{model}})",
+    "speechHereTextTo": "Tale her (model {{model}}) · tekst til {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: tale her (model {{model}}) · tekst til {{to}}",
+    "lineTextTo": "{{line}} · tekst til {{to}}",
+    "danywhereServerName": "DanyWheres server",
+    "viaServer": "{{provider}} via {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Serveren tilbyder ikke {{model}}: dikteringer venter i Historik",
     "localServerDown": "⚠ {{reason}}: lokal diktering (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dikteringer venter i Historik",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Dikteringen går til serveren; ingen anden udbyder får den.",
         "forwardNote": "Dikteringen og profilens API-nøgle går til serveren, som spørger udbyderen.",
+        "forwardsTo": "Dikteringen og profilens API-nøgle sendes til serveren, som sender dikteringen videre til {{recipient}}.",
+        "notHandedOn": "Serveren sender intet videre: denne computer spørger selv {{recipient}}.",
+        "fallbackTo": "Hvis serveren ikke efterbehandler, sender denne computer dikteringen til {{recipient}}.",
         "fallback": {
           "label": "Hvis serveren ikke efterbehandler",
           "keepText": "Indsæt teksten, som den blev dikteret",
@@ -1351,6 +1359,19 @@
             "cloud": "Sky",
             "localHint": "Efterbehandlingen kører på denne computer. Teksten i dine dikteringer forlader den ikke.",
             "cloudHint": "Efterbehandlingen sender teksten i hver diktering til denne udbyder uden for denne computer."
+          },
+          "goesTo": {
+            "provider": "Dine dikteringer sendes til {{recipient}} til efterbehandling.",
+            "providerWithCountry": "Dine dikteringer sendes til {{name}}, {{country}}, til efterbehandling.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} sender dem videre til andre udbydere.",
+            "byRegion": "Hvor {{provider}} behandler dem, afhænger af regionen.",
+            "ownAddress": "Dine dikteringer sendes til serveren på {{host}} til efterbehandling.",
+            "stays": "Dine dikteringer bliver på denne computer til efterbehandling.",
+            "nameCheckServer": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til {{server}}.",
+            "nameCheckServerOnTo": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til {{server}} og derfra videre til {{provider}}.",
+            "nameCheckService": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til DanyWheres server ({{country}}).",
+            "nameCheckServiceOnTo": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til DanyWheres server ({{country}}) og derfra videre til {{provider}}."
           },
           "custom": "Egen udbyder",
           "local": "DanyWhere (lokal)"

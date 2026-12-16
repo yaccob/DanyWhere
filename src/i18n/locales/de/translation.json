@@ -19,6 +19,11 @@
     "serverTranscribes": "Server {{server}} transkribiert",
     "dictationOnDanywhereServer": "Diktat über den Server von DanyWhere",
     "dictationLocal": "Diktat lokal (Modell {{model}})",
+    "speechHereTextTo": "Sprache hier (Modell {{model}}) · Text an {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: Sprache hier (Modell {{model}}) · Text an {{to}}",
+    "lineTextTo": "{{line}} · Text an {{to}}",
+    "danywhereServerName": "den Server von DanyWhere",
+    "viaServer": "{{provider}} über {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Server bietet {{model}} nicht an: Diktate warten im Verlauf",
     "localServerDown": "⚠ {{reason}}: Diktat lokal (Modell {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Diktate warten im Verlauf",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Das Diktat geht an den Server; kein anderer Anbieter bekommt es.",
         "forwardNote": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt.",
+        "forwardsTo": "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an {{recipient}} weitergibt.",
+        "notHandedOn": "Der Server gibt nichts weiter: Dieser Computer fragt {{recipient}} selbst.",
+        "fallbackTo": "Bearbeitet der Server nicht nach, schickt dieser Computer das Diktat an {{recipient}}.",
         "fallback": {
           "label": "Wenn der Server nicht nachbearbeitet",
           "keepText": "Text einfügen, wie er diktiert wurde",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "Die Nachbearbeitung läuft auf diesem Computer. Der Text deiner Diktate verlässt ihn nicht.",
             "cloudHint": "Die Nachbearbeitung schickt den Text jedes Diktats an diesen Anbieter, außerhalb dieses Computers."
+          },
+          "goesTo": {
+            "provider": "Deine Diktate gehen zum Nachbearbeiten an {{recipient}}.",
+            "providerWithCountry": "Deine Diktate gehen zum Nachbearbeiten an {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} gibt sie an andere Anbieter weiter.",
+            "byRegion": "Wo {{provider}} sie verarbeitet, hängt von der Region ab.",
+            "ownAddress": "Deine Diktate gehen zum Nachbearbeiten an den Server unter {{host}}.",
+            "stays": "Deine Diktate bleiben zum Nachbearbeiten auf diesem Computer.",
+            "nameCheckServer": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an {{server}}.",
+            "nameCheckServerOnTo": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an {{server}} und von dort an {{provider}}.",
+            "nameCheckService": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an den Server von DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an den Server von DanyWhere ({{country}}) und von dort an {{provider}}."
           },
           "custom": "Eigener Anbieter",
           "local": "DanyWhere (lokal)"

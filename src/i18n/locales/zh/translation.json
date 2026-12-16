@@ -19,6 +19,11 @@
     "serverTranscribes": "由服务器 {{server}} 转录",
     "dictationOnDanywhereServer": "通过 DanyWhere 服务器听写",
     "dictationLocal": "本地听写（模型 {{model}}）",
+    "speechHereTextTo": "语音在本机（模型 {{model}}）· 文本发往 {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}：语音在本机（模型 {{model}}）· 文本发往 {{to}}",
+    "lineTextTo": "{{line}} · 文本发往 {{to}}",
+    "danywhereServerName": "DanyWhere 的服务器",
+    "viaServer": "经 {{server}} 发往 {{provider}}",
     "serverDoesNotOfferNoFiles": "⚠ 服务器不提供 {{model}}：听写在历史记录中等待",
     "localServerDown": "⚠ {{reason}}：本地听写（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：听写在历史记录中等待",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "听写内容会发送到服务器；其他提供商不会收到。",
         "forwardNote": "听写内容和配置文件的 API 密钥会发送到服务器，由服务器向提供商请求。",
+        "forwardsTo": "听写和配置文件的 API 密钥会发送到服务器，服务器再将听写转交给 {{recipient}}。",
+        "notHandedOn": "服务器不转交任何内容：这台电脑直接询问 {{recipient}}。",
+        "fallbackTo": "如果服务器未进行后处理，这台电脑会将听写发送到 {{recipient}}。",
         "fallback": {
           "label": "服务器未进行后处理时",
           "keepText": "按听写原样插入文本",
@@ -1351,6 +1359,19 @@
             "cloud": "云端",
             "localHint": "后处理在此电脑上运行，听写文本不会离开此电脑。",
             "cloudHint": "后处理会将每次听写的文本发送到此电脑之外的该提供商。"
+          },
+          "goesTo": {
+            "provider": "你的听写会发送到 {{recipient}} 进行后处理。",
+            "providerWithCountry": "你的听写会发送到 {{name}}（{{country}}）进行后处理。",
+            "withCountry": "{{name}}（{{country}}）",
+            "passesOn": "{{provider}} 会将其转交给其他提供商。",
+            "byRegion": "{{provider}} 在何处处理取决于其区域。",
+            "ownAddress": "你的听写会发送到 {{host}} 的服务器进行后处理。",
+            "stays": "你的听写在后处理时保留在这台电脑上。",
+            "nameCheckServer": "为检查你的词表中的名称，你的听写会发送到 {{server}}。",
+            "nameCheckServerOnTo": "为检查你的词表中的名称，你的听写会发送到 {{server}}，再由那里转给 {{provider}}。",
+            "nameCheckService": "为检查你的词表中的名称，你的听写会发送到 DanyWhere 的服务器（{{country}}）。",
+            "nameCheckServiceOnTo": "为检查你的词表中的名称，你的听写会发送到 DanyWhere 的服务器（{{country}}），再由那里转给 {{provider}}。"
           },
           "custom": "自定义提供商",
           "local": "DanyWhere（本地）"

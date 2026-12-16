@@ -19,6 +19,11 @@
     "serverTranscribes": "Strežnik {{server}} prepisuje",
     "dictationOnDanywhereServer": "Narekovanje prek strežnika DanyWhere",
     "dictationLocal": "Lokalno narekovanje (model {{model}})",
+    "speechHereTextTo": "Govor tukaj (model {{model}}) · besedilo → {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: govor tukaj (model {{model}}) · besedilo → {{to}}",
+    "lineTextTo": "{{line}} · besedilo → {{to}}",
+    "danywhereServerName": "strežnik DanyWhere",
+    "viaServer": "{{provider}} prek {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Strežnik ne ponuja modela {{model}}: nareki čakajo v Zgodovini",
     "localServerDown": "⚠ {{reason}}: lokalno narekovanje (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: nareki čakajo v Zgodovini",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Narek gre na strežnik; noben drug ponudnik ga ne dobi.",
         "forwardNote": "Narek in ključ API profila gresta na strežnik, ta pa vpraša ponudnika.",
+        "forwardsTo": "Narek in ključ API profila gresta na strežnik, ki narek posreduje k: {{recipient}}.",
+        "notHandedOn": "Strežnik ničesar ne posreduje: ta računalnik sam vpraša {{recipient}}.",
+        "fallbackTo": "Če strežnik ne opravi naknadne obdelave, ta računalnik pošlje narek k: {{recipient}}.",
         "fallback": {
           "label": "Če strežnik ne obdela naknadno",
           "keepText": "Vstavi besedilo, kot je bilo narekovano",
@@ -1351,6 +1359,19 @@
             "cloud": "V oblaku",
             "localHint": "Naknadna obdelava poteka na tem računalniku. Besedilo vaših narekov ga ne zapusti.",
             "cloudHint": "Naknadna obdelava pošlje besedilo vsakega nareka temu ponudniku, zunaj tega računalnika."
+          },
+          "goesTo": {
+            "provider": "Vaši nareki gredo v naknadno obdelavo k: {{recipient}}.",
+            "providerWithCountry": "Vaši nareki gredo v naknadno obdelavo k: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} jih posreduje drugim ponudnikom.",
+            "byRegion": "Kje jih {{provider}} obdeluje, je odvisno od regije.",
+            "ownAddress": "Vaši nareki gredo v naknadno obdelavo na strežnik {{host}}.",
+            "stays": "Vaši nareki za naknadno obdelavo ostanejo na tem računalniku.",
+            "nameCheckServer": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}.",
+            "nameCheckServerOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}, od tam pa k: {{provider}}.",
+            "nameCheckService": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}), od tam pa k: {{provider}}."
           },
           "custom": "Lasten ponudnik",
           "local": "DanyWhere (lokalno)"

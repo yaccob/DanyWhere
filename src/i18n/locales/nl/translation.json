@@ -19,6 +19,11 @@
     "serverTranscribes": "Server {{server}} transcribeert",
     "dictationOnDanywhereServer": "Dicteren via de server van DanyWhere",
     "dictationLocal": "Lokaal dicteren (model {{model}})",
+    "speechHereTextTo": "Spraak hier (model {{model}}) · tekst naar {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: spraak hier (model {{model}}) · tekst naar {{to}}",
+    "lineTextTo": "{{line}} · tekst naar {{to}}",
+    "danywhereServerName": "de server van DanyWhere",
+    "viaServer": "{{provider}} via {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Server biedt {{model}} niet aan: dictaten wachten in Geschiedenis",
     "localServerDown": "⚠ {{reason}}: lokaal dicteren (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dictaten wachten in Geschiedenis",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Het dictaat gaat naar de server; geen andere provider krijgt het.",
         "forwardNote": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die de provider vraagt.",
+        "forwardsTo": "Het dictaat en de API-sleutel van het profiel gaan naar de server, die het dictaat doorgeeft aan {{recipient}}.",
+        "notHandedOn": "De server geeft niets door: deze computer vraagt {{recipient}} zelf.",
+        "fallbackTo": "Als de server niet nabewerkt, stuurt deze computer het dictaat naar {{recipient}}.",
         "fallback": {
           "label": "Als de server niet naverwerkt",
           "keepText": "Tekst invoegen zoals die is gedicteerd",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "Nabewerking draait op deze computer. De tekst van je dictaten verlaat hem niet.",
             "cloudHint": "Nabewerking stuurt de tekst van elk dictaat naar deze provider, buiten deze computer."
+          },
+          "goesTo": {
+            "provider": "Je dictaten gaan voor nabewerking naar {{recipient}}.",
+            "providerWithCountry": "Je dictaten gaan voor nabewerking naar {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} geeft ze door aan andere aanbieders.",
+            "byRegion": "Waar {{provider}} ze verwerkt, hangt af van de regio.",
+            "ownAddress": "Je dictaten gaan voor nabewerking naar de server op {{host}}.",
+            "stays": "Je dictaten blijven voor nabewerking op deze computer.",
+            "nameCheckServer": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar {{server}}.",
+            "nameCheckServerOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar {{server}} en van daar naar {{provider}}.",
+            "nameCheckService": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}) en van daar naar {{provider}}."
           },
           "custom": "Eigen provider",
           "local": "DanyWhere (lokaal)"

@@ -19,6 +19,11 @@
     "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
     "dictationOnDanywhereServer": "DanyWhere Sunucusu Üzerinden Dikte",
     "dictationLocal": "Yerel Dikte (Model {{model}})",
+    "speechHereTextTo": "Konuşma burada (model {{model}}) · metin: {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: Konuşma burada (model {{model}}) · metin: {{to}}",
+    "lineTextTo": "{{line}} · metin: {{to}}",
+    "danywhereServerName": "DanyWhere sunucusu",
+    "viaServer": "{{server}} üzerinden {{provider}}",
     "serverDoesNotOfferNoFiles": "⚠ Sunucu {{model}} Modelini Sunmuyor: Dikteler Geçmiş'te Bekliyor",
     "localServerDown": "⚠ {{reason}}: Yerel Dikte (Model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Dikteler Geçmiş'te Bekliyor",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Dikte sunucuya gider; başka hiçbir sağlayıcı onu almaz.",
         "forwardNote": "Dikte ve profilin API anahtarı sunucuya gider; sağlayıcıya sunucu sorar.",
+        "forwardsTo": "Dikte ve profilin API anahtarı sunucuya gider; sunucu dikteyi şuraya iletir: {{recipient}}.",
+        "notHandedOn": "Sunucu hiçbir şey iletmez: bu bilgisayar {{recipient}} ile kendisi iletişim kurar.",
+        "fallbackTo": "Sunucu son işlemeyi yapmazsa bu bilgisayar dikteyi şuraya gönderir: {{recipient}}.",
         "fallback": {
           "label": "Sunucu son işlem yapmazsa",
           "keepText": "Metni dikte edildiği gibi ekle",
@@ -1351,6 +1359,19 @@
             "cloud": "Bulut",
             "localHint": "Son işleme bu bilgisayarda çalışır. Dikte metinleriniz bilgisayardan çıkmaz.",
             "cloudHint": "Son işleme her diktenin metnini bu bilgisayarın dışındaki bu sağlayıcıya gönderir."
+          },
+          "goesTo": {
+            "provider": "Dikteleriniz son işleme için şuraya gider: {{recipient}}.",
+            "providerWithCountry": "Dikteleriniz son işleme için şuraya gider: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} bunları başka sağlayıcılara iletir.",
+            "byRegion": "{{provider}} bunları nerede işlediği bölgeye bağlıdır.",
+            "ownAddress": "Dikteleriniz son işleme için {{host}} sunucusuna gider.",
+            "stays": "Dikteleriniz son işleme için bu bilgisayarda kalır.",
+            "nameCheckServer": "Kelime listelerinizdeki adların denetimi için dikteleriniz şuraya gider: {{server}}.",
+            "nameCheckServerOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz şuraya gider: {{server}}; oradan da şuraya: {{provider}}.",
+            "nameCheckService": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}).",
+            "nameCheckServiceOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}); oradan da şuraya: {{provider}}."
           },
           "custom": "Özel sağlayıcı",
           "local": "DanyWhere (yerel)"
