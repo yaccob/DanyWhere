@@ -20,7 +20,7 @@
 #   SPEECH_PLATFORM, SPEECH_EXPECT   for that check: a label for its reports, and the words the recording holds
 #   RUNNER_TEMP       where the speech check's model and recording lie (live-host-speech/); else a new folder
 #
-# It needs xvfb-run (installed with apt-get when missing), dpkg-deb for a deb, rpm, rpm2cpio and cpio for an rpm.
+# It needs xvfb-run (installed with apt-get when missing), readelf, dpkg-deb for a deb, rpm, rpm2cpio and cpio for an rpm.
 # Exit code: 0 every package passed, 1 one failed or there was none, 2 a value is missing.
 set -euo pipefail
 
@@ -119,6 +119,19 @@ forbid_leftovers() {
     grep -E '/lib(transcribe|ggml)[^/]*\.so' "$listing" >&2
     exit 1
   fi
+}
+
+# The package's own programs carry OpenSSL themselves: none may need
+# libssl or libcrypto from the system (Fedora 45 ships OpenSSL 4 only).
+# The program by name, so that a file readelf can't read fails, and
+# every ELF file in the app's own folder: the server, the helpers.
+own_openssl() {
+  local root="$1"
+  local label="$2"
+  local own=("${root}/usr/bin/${BIN}")
+  [ ! -d "${root}/usr/lib/${LIBDIR}" ] || own+=("${root}/usr/lib/${LIBDIR}")
+  bash "${workspace}/scripts/ci/linux-system-openssl-check.sh" "${own[@]}"
+  echo "${label} needs no OpenSSL of the system"
 }
 
 smoke_binary() {
@@ -243,8 +256,11 @@ if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
     # grep reads the value from a here-string, not from a pipe: under
     # pipefail a printf that still writes when grep has its match and
     # quits fails the pipeline, and the check said the entry was missing.
-    if ! grep -Eq '(^|,)[[:space:]]*libssl3t64[[:space:]]*\|[[:space:]]*libssl3[[:space:]]*(,|$)' <<< "$depends"; then
-      echo "ERROR: ${deb} must declare 'libssl3t64 | libssl3' in bundle.linux.deb.depends for OpenSSL 3 runtime libraries. Depends: ${depends}" >&2
+    # OpenSSL is built into the programs (scripts/ci/linux-system-openssl-check.sh):
+    # a dependency on the system's would keep the package off a system
+    # with another OpenSSL for nothing.
+    if grep -Eq '(^|[,|])[[:space:]]*lib(ssl|crypto)' <<< "$depends"; then
+      echo "ERROR: ${deb} depends on the system's OpenSSL, which its programs carry themselves: remove it from bundle.linux.deb.depends. Depends: ${depends}" >&2
       exit 1
     fi
     # Sharplight loads libvulkan.so.1 by itself when a helper starts.
@@ -268,6 +284,7 @@ if compgen -G "${BUNDLE_DIR}/deb/*.deb" > /dev/null; then
     fi
     root="$(mktemp -d)"
     dpkg-deb -x "$deb" "$root"
+    own_openssl "$root" "deb"
     smoke_binary "$root" "deb"
     if [ "$LLM_HOST" = true ]; then
       require_pattern "$listing" "usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
@@ -318,15 +335,21 @@ if compgen -G "${BUNDLE_DIR}/rpm/*.rpm" > /dev/null; then
       grep -E 'usr/lib/[^/]+\.so' "$listing" >&2
       exit 1
     fi
+    requires="$(rpm -qpR "$rpm_pkg")"
+    if grep -Eq '^[[:space:]]*(lib(ssl|crypto)|openssl)' <<< "$requires"; then
+      echo "ERROR: ${rpm_pkg} requires the system's OpenSSL, which its programs carry themselves: remove it from bundle.linux.rpm.depends. Requires: ${requires}" >&2
+      exit 1
+    fi
+    root="$(mktemp -d)"
+    # rpm2cpio of rpm 4.18 (Ubuntu 24.04) writes the whole archive
+    # and then exits 1 without a message, which pipefail turned into
+    # a silent failure (2026-12-04). cpio's status and the checks
+    # below decide.
+    rpm2cpio "$rpm_pkg" > "$root.cpio" || echo "rpm2cpio exited $? (ignored; cpio and the checks below decide)"
+    (cd "$root" && cpio -idm --quiet < "$root.cpio")
+    rm -f "$root.cpio"
+    own_openssl "$root" "rpm"
     if [ "$LLM_HOST" = true ] || [ "$LIVE_HOST" = true ] || [ "$SERVER" = true ]; then
-      root="$(mktemp -d)"
-      # rpm2cpio of rpm 4.18 (Ubuntu 24.04) writes the whole archive
-      # and then exits 1 without a message, which pipefail turned into
-      # a silent failure (2026-12-04). cpio's status and the smoke tests
-      # below decide.
-      rpm2cpio "$rpm_pkg" > "$root.cpio" || echo "rpm2cpio exited $? (ignored; cpio and the smoke tests decide)"
-      (cd "$root" && cpio -idm --quiet < "$root.cpio")
-      rm -f "$root.cpio"
       if [ "$LLM_HOST" = true ]; then
         require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-llm-host/danywhere-llm-host\$" "danywhere-llm-host"
         llm_host_smoke "$root/usr/lib/${LIBDIR}/danywhere-llm-host" "rpm"
@@ -339,9 +362,8 @@ if compgen -G "${BUNDLE_DIR}/rpm/*.rpm" > /dev/null; then
         require_pattern "$listing" "/usr/lib/${LIBDIR}/danywhere-server\$" "danywhere-server"
         server_smoke "$root/usr/lib/${LIBDIR}/danywhere-server" "rpm"
       fi
-      rm -rf "$root"
     fi
-    rm -f "$listing"
+    rm -rf "$root" "$listing"
     pass "rpm $(basename "$rpm_pkg")"
   done
 fi
@@ -382,6 +404,10 @@ if compgen -G "${BUNDLE_DIR}/appimage/*.AppImage" > /dev/null; then
         fi
       done
 
+      # The image still brings libssl and libcrypto of its own in
+      # usr/lib, for system libraries it carries that need them
+      # (libkrb5-3, libshout3); the programs don't.
+      own_openssl "$(pwd)/squashfs-root" "AppImage"
       smoke_binary "$(pwd)/squashfs-root" "AppImage"
       if [ "$LLM_HOST" = true ]; then
         llm_host_smoke "squashfs-root/usr/lib/${LIBDIR}/danywhere-llm-host" "AppImage"

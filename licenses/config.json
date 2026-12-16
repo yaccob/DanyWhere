@@ -68,6 +68,18 @@
       }
     },
     {
+      "name": "OpenSSL",
+      "version": "3.6.3, as in openssl-src 300.6.1+3.6.3",
+      "license": "Apache-2.0",
+      "where": "Linux: compiled into the program and into danywhere-server, for every HTTPS and WSS connection (native-tls's feature vendored)",
+      "source": "https://github.com/openssl/openssl (tag openssl-3.6.3)",
+      "files": ["openssl/LICENSE"],
+      "pinnedBy": {
+        "file": "src-tauri/Cargo.lock",
+        "contains": "name = \"openssl-src\"\nversion = \"300.6.1+3.6.3\""
+      }
+    },
+    {
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
       "version": "0.6.0-alpha.1721",
       "license": "MIT",

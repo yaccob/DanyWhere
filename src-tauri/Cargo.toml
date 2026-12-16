@@ -26,6 +26,16 @@ getrandom = "0.3"
 isolang = "2"
 log = "0.4.25"
 natural = "0.5.0"
+# TLS on Linux: OpenSSL built into the programs (native-tls's "vendored",
+# which compiles openssl-src with perl and make), not the system's
+# libssl.so.3, which a newer distribution may not have (Fedora 45 ships
+# OpenSSL 4). The certificates stay the system's: native-tls asks
+# openssl-probe for the system's bundle and folder, and SSL_CERT_FILE and
+# SSL_CERT_DIR still count. Every crate that reaches TLS names it for Linux
+# (danywhere-llm, danywhere-transcription), so the app and danywhere-server
+# get it whichever of them is built; macOS and Windows keep their own TLS.
+# scripts/ci/linux-system-openssl-check.sh checks the packages' programs.
+native-tls = { version = "0.2", features = ["vendored"] }
 once_cell = "1"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
