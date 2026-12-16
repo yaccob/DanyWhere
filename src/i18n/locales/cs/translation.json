@@ -2675,7 +2675,10 @@
       "itermMenu": "V nabídce iTerm2 vypněte „Secure Keyboard Entry“.",
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
-    }
+    },
+    "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
+    "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
+    "partAlreadySent": "Část už šla na server"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

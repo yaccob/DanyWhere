@@ -317,8 +317,10 @@ pub trait StartModel {
     /// DanyWhere: a dictation starts and is about to read what the server
     /// in use offers; before the load and the checks, so that a failure the
     /// link found long ago doesn't decide this dictation
-    /// (`sharplight_client::SharplightClient::before_use`). Nothing by
-    /// default.
+    /// (`sharplight_client::SharplightClient::before_use`); and before its
+    /// live preview begins, so that what the transcription notes of a
+    /// dictation (audio that went to a server, `server_sign`) starts
+    /// afresh. Nothing by default.
     fn before_checks(&self) {}
     /// Starts loading `model`, the dictation's, unless it is loaded or
     /// loading already; whether it did (that load then reports its own

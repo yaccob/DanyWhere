@@ -44,7 +44,11 @@ const card = () => document.querySelector<HTMLElement>(".scard");
 
 const ANOTHER: ServerSign = { kind: "server", name: "api.example.net" };
 const OWN: ServerSign = { kind: "danywhere_server" };
-const WAITING: ServerSign = { kind: "waiting", reason: "unreachable" };
+const WAITING: ServerSign = {
+  kind: "waiting",
+  reason: "unreachable",
+  sent: false,
+};
 
 describe("the sign of the server a dictation goes to", () => {
   test("shows nothing, and leaves no gap, on this computer", async () => {
@@ -100,15 +104,15 @@ describe("the sign of the server a dictation goes to", () => {
     expect(cloud()!.getAttribute("aria-label")).toBe(
       "⚠ Server can't be reached: dictations wait in History",
     );
-    await told({ kind: "waiting", reason: "sign_in_expired" });
+    await told({ kind: "waiting", reason: "sign_in_expired", sent: false });
     expect(cloud()!.getAttribute("title")).toBe(
       "⚠ Server sign-in expired: dictations wait in History",
     );
-    await told({ kind: "waiting", reason: "not_unlocked" });
+    await told({ kind: "waiting", reason: "not_unlocked", sent: false });
     expect(cloud()!.getAttribute("title")).toBe(
       "⚠ Not let in by the server: dictations wait in History",
     );
-    await told({ kind: "waiting", reason: "busy" });
+    await told({ kind: "waiting", reason: "busy", sent: false });
     expect(cloud()!.getAttribute("title")).toBe(
       "⚠ Server busy: dictations wait in History",
     );
@@ -195,5 +199,66 @@ describe("the sign of the server a dictation goes to", () => {
       "rtl",
     );
     expectSame(document.querySelector(".sctx")!.nextElementSibling, cloud());
+  });
+});
+
+// Once audio of the dictation went out, the overlay keeps saying so until
+// the dictation ends, also where this computer took it over.
+describe("what went to the server stays said", () => {
+  const PART: ServerSign = {
+    kind: "partly_sent",
+    to: { kind: "server", name: "api.example.net" },
+  };
+
+  test("the cloud stays, with an arrow up, when this computer takes over", async () => {
+    await recording(ANOTHER);
+    const before = cloud()!.querySelector("svg")!.getAttribute("class");
+    await told(PART);
+    expect(cloud()).not.toBeNull();
+    expect(cloud()!.classList.contains("sent")).toBe(true);
+    expect(cloud()!.classList.contains("off")).toBe(false);
+    expect(cloud()!.querySelector("svg")!.getAttribute("class")).not.toBe(
+      before,
+    );
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Part of this dictation went to server api.example.net; this computer transcribes it",
+    );
+    expect(cloud()!.getAttribute("title")).toBe(
+      cloud()!.getAttribute("aria-label"),
+    );
+  });
+
+  test("names DanyWhere's own server as such", async () => {
+    await recording({ kind: "partly_sent", to: { kind: "danywhere_server" } });
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Part of this dictation went to DanyWhere's server; this computer transcribes it",
+    );
+  });
+
+  test("a crossed-out cloud says that part went out", async () => {
+    await recording({ kind: "waiting", reason: "unreachable", sent: true });
+    expect(cloud()!.classList.contains("off")).toBe(true);
+    expect(cloud()!.getAttribute("title")).toBe(
+      "⚠ Server can't be reached: dictations wait in History. Part of it went to the server already",
+    );
+  });
+
+  test("says it in the app's language", async () => {
+    await switchTestLanguage("de");
+    await recording(PART);
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Ein Teil dieses Diktats ging an den Server api.example.net; dieser Computer transkribiert es",
+    );
+  });
+
+  test("takes the cloud's place and room", async () => {
+    await recording(ANOTHER);
+    await send("overlay-dictation-context", true);
+    const width = card()!.style.width;
+    await told(PART);
+    expect(card()!.style.width).toBe(width);
+    expectSame(document.querySelector(".sctx")!.nextElementSibling, cloud());
+    expect(visibleText()).toBe("");
+    expect(rawTextIn()).toEqual([]);
   });
 });

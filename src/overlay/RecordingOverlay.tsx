@@ -38,6 +38,7 @@ import type {
   DictationPieces,
   DictationSegment,
   DictationSelection,
+  GivenWay,
   OverlayProfile,
   PillLayout,
   ProfileGlyph,
@@ -649,103 +650,120 @@ const RecordingOverlay: React.FC = () => {
   // pieces and their length, then the keys that wait, then the cloud while
   // its audio goes to a server, after the waveform or the working label; the
   // layout's `nameMax` cuts a long name, its `count` says whether the
-  // selection's length fits, its `length` whether the pieces' does and its
-  // `server` whether the cloud does.
-  const profileSegment = ({ nameMax, count, length, server }: PillLayout) =>
-    segmentShown && (
-      <span className="sprofile">
-        <span className="ssep" />
-        {dictationProfile && glyphElement(dictationGlyph)}
-        {dictationProfile && (
-          <span className="sprofile-name" style={{ maxWidth: nameMax }}>
-            {dictationProfile.name}
-          </span>
-        )}
-        {dictationContextGlyph && (
-          <ContextGlyphIcon glyph={dictationContextGlyph} className="sctx" />
-        )}
-        {dictationSelectionGlyph && (
-          <span
-            className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
-            role="img"
-            aria-label={t(
-              dictationSelectionGlyph === "selection"
-                ? "overlay.selectionGoesAlong"
-                : "overlay.selectionStays",
-              { length: selectionText },
-            )}
-          >
-            <SelectionGlyphIcon
-              glyph={dictationSelectionGlyph}
-              className="ssel-glyph"
-            />
-            {count && (
-              <span className="ssel-count" aria-hidden="true">
-                {selectionText}
-              </span>
-            )}
-          </span>
-        )}
-        {dictationPiecesGlyph && dictationPieces && (
-          <span
-            className={`sclip ${dictationPiecesGlyph === "pieces-off" ? "off" : ""}`}
-            role="img"
-            aria-label={t(
-              dictationPiecesGlyph === "pieces"
-                ? "overlay.piecesGoAlong"
-                : "overlay.piecesStay",
-              {
-                count: dictationPieces.pieces,
-                // The length with its unit, in the plural its number takes.
-                size: t("settings.collectedContext.characters", {
-                  count: dictationPieces.chars,
-                  n: piecesLengthText,
-                }),
-              },
-            )}
-          >
-            <PaperclipGlyphIcon
-              glyph={dictationPiecesGlyph}
-              className="sclip-glyph"
-            />
-            <span className="sclip-count" aria-hidden="true">
-              {piecesCountText}
+  // selection's length fits, its `length` whether the pieces' does, its
+  // `server` whether the cloud does and its `gaveWay` which signs gave way
+  // to the cloud.
+  const profileSegment = ({
+    nameMax,
+    count,
+    length,
+    server,
+    gaveWay,
+  }: PillLayout) => {
+    const kept = (sign: GivenWay) => !gaveWay?.includes(sign);
+    const profileKept = dictationProfile !== null && kept("profile");
+    return (
+      segmentShown && (
+        <span className="sprofile">
+          <span className="ssep" />
+          {profileKept && glyphElement(dictationGlyph)}
+          {profileKept && (
+            <span className="sprofile-name" style={{ maxWidth: nameMax }}>
+              {dictationProfile.name}
             </span>
-            {length && (
-              <span className="sclip-length" aria-hidden="true">
-                {`· ${piecesLengthText}`}
+          )}
+          {dictationContextGlyph && kept("context") && (
+            <ContextGlyphIcon glyph={dictationContextGlyph} className="sctx" />
+          )}
+          {dictationSelectionGlyph && kept("selection") && (
+            <span
+              className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
+              role="img"
+              aria-label={t(
+                dictationSelectionGlyph === "selection"
+                  ? "overlay.selectionGoesAlong"
+                  : "overlay.selectionStays",
+                { length: selectionText },
+              )}
+            >
+              <SelectionGlyphIcon
+                glyph={dictationSelectionGlyph}
+                className="ssel-glyph"
+              />
+              {count && (
+                <span className="ssel-count" aria-hidden="true">
+                  {selectionText}
+                </span>
+              )}
+            </span>
+          )}
+          {dictationPiecesGlyph && dictationPieces && kept("pieces") && (
+            <span
+              className={`sclip ${dictationPiecesGlyph === "pieces-off" ? "off" : ""}`}
+              role="img"
+              aria-label={t(
+                dictationPiecesGlyph === "pieces"
+                  ? "overlay.piecesGoAlong"
+                  : "overlay.piecesStay",
+                {
+                  count: dictationPieces.pieces,
+                  // The length with its unit, in the plural its number takes.
+                  size: t("settings.collectedContext.characters", {
+                    count: dictationPieces.chars,
+                    n: piecesLengthText,
+                  }),
+                },
+              )}
+            >
+              <PaperclipGlyphIcon
+                glyph={dictationPiecesGlyph}
+                className="sclip-glyph"
+              />
+              <span className="sclip-count" aria-hidden="true">
+                {piecesCountText}
               </span>
-            )}
-          </span>
-        )}
-        {waitingText && (
-          <span className="skeys">
-            <svg className="skeys-glyph" viewBox="0 0 16 16" aria-hidden="true">
-              <rect
-                x="1.5"
-                y="4"
-                width="13"
-                height="8.5"
-                rx="1.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.3"
-              />
-              <path
-                d="M4 6.6h1M7.5 6.6h1M11 6.6h1M4 8.4h1M7.5 8.4h1M11 8.4h1M5.5 10.3h5"
-                stroke="currentColor"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="skeys-count">{waitingText}</span>
-          </span>
-        )}
-        {serverSign && server && <ServerSignGlyph sign={serverSign} t={t} />}
-      </span>
+              {length && (
+                <span className="sclip-length" aria-hidden="true">
+                  {`· ${piecesLengthText}`}
+                </span>
+              )}
+            </span>
+          )}
+          {waitingText && kept("waiting") && (
+            <span className="skeys">
+              <svg
+                className="skeys-glyph"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <rect
+                  x="1.5"
+                  y="4"
+                  width="13"
+                  height="8.5"
+                  rx="1.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                />
+                <path
+                  d="M4 6.6h1M7.5 6.6h1M11 6.6h1M4 8.4h1M7.5 8.4h1M11 8.4h1M5.5 10.3h5"
+                  stroke="currentColor"
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="skeys-count">{waitingText}</span>
+            </span>
+          )}
+          {serverSign && server && <ServerSignGlyph sign={serverSign} t={t} />}
+        </span>
+      )
     );
+  };
   // DanyWhere: a pill's label is cut only where the pill wouldn't fit its
-  // window otherwise, since the paperclip and its number never give way
+  // window otherwise, since the paperclip and its number give way to
+  // nothing but the cloud
   // (`overlayProfile.ts`, `labelMax`); else it keeps its own width.
   const labelCut = (
     { labelMax }: PillLayout,

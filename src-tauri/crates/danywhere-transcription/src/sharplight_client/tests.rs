@@ -1075,6 +1075,30 @@ fn a_piece_goes_out_with_a_token_of_the_sign_in() {
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
 }
 
+/// A sign-in that has ended gives no token, and the piece asks for it
+/// before anything goes out: the run says that its audio didn't go, as the
+/// overlay's sign and History take it (`danywhere_core::server_sign`).
+#[test]
+fn a_piece_of_a_sign_in_that_has_ended_sends_nothing_and_says_so() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"Hallo","language":"de"}"#)],
+    );
+    let source = FakeSignIn::new("google:sub-1");
+    let client = signed_in_at(&stub, &source);
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    source.fail_with(Some(BearerFault::Expired));
+    match runs.run(&[0.0; 160], &RunRequest::default(), LIMIT) {
+        Err(RunError::Unreachable { sent, .. }) => assert!(!sent),
+        other => panic!("{other:?}"),
+    }
+    assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
+}
+
 #[test]
 fn a_run_whose_limit_ends_while_the_sign_in_renews_its_token_didnt_send_the_audio() {
     let stub = Stub::start();

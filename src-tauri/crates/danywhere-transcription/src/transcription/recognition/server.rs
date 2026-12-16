@@ -16,6 +16,7 @@ use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{Engine, LoadRequest, Loaded, RunAhead, RunError, RunRequest};
+use danywhere_core::server_sign::AudioSent;
 use danywhere_core::speech_server::{ServerDown, ServerRecognition};
 
 /// A model a DanyWhere server holds: what it reads as meanwhile, and what
@@ -335,6 +336,46 @@ impl TranscriptionManager {
         self.holder_changed();
     }
 
+    /// A dictation starts: nothing of its audio has gone to a server yet.
+    /// The app calls it before the dictation's load and its live preview
+    /// begin.
+    pub fn dictation_begins(&self) {
+        *lock(&self.sharplight.sent) = None;
+    }
+
+    /// Whether audio of the dictation under way went to a server, and to
+    /// which: the overlay says so until the dictation ends, also once this
+    /// computer took it over (`danywhere_core::server_sign`).
+    pub fn audio_sent(&self) -> Option<AudioSent> {
+        lock(&self.sharplight.sent).clone()
+    }
+
+    /// Audio of the dictation under way went to the server, or goes there
+    /// from now on (its preview): the first time, the overlay's sign looks
+    /// again where `look`. A run's end doesn't: one with a text leaves the
+    /// server's cloud as it is, and one without looks again once this
+    /// computer holds the model, so nothing is added to the way of a text.
+    /// `held_by`: the name of the server that held the model, which a run
+    /// knows after the connection went, when the link names none.
+    pub(in crate::transcription) fn audio_went_out(&self, look: bool, held_by: Option<String>) {
+        let name = self
+            .host
+            .server
+            .as_ref()
+            .and_then(|server| server.name())
+            .or(held_by);
+        {
+            let mut sent = lock(&self.sharplight.sent);
+            if sent.is_some() {
+                return;
+            }
+            *sent = Some(AudioSent { name });
+        }
+        if look {
+            self.holder_changed();
+        }
+    }
+
     /// The model went from the server to this computer: the tray's line and
     /// the overlay's sign (`danywhere_core::server_sign`) look again. No
     /// load event says so, as this load is none the frontend waits for.
@@ -394,7 +435,16 @@ impl TranscriptionManager {
         let limit = server_run_limit(pcm.len());
         // What the server had to do with a run that gave no text: it had the
         // run and failed it, or it wasn't reached, with or without the audio.
-        let (reason, part, sent) = match self.ask_server(server, ahead, pcm, &request, limit) {
+        let asked = self.ask_server(server, ahead, pcm, &request, limit);
+        if matches!(
+            asked,
+            Ok(_)
+                | Err(RunError::Failed(_) | RunError::TimedOut(_))
+                | Err(RunError::Unreachable { sent: true, .. })
+        ) {
+            self.audio_went_out(false, held.name.clone());
+        }
+        let (reason, part, sent) = match asked {
             Ok(text) => {
                 // A cancel that came too late to stop the run still drops
                 // its text.

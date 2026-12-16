@@ -62,7 +62,7 @@ use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
 use danywhere_core::helper_rescue::run_limit;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{Engine, LoadRequest, RunAhead};
-use danywhere_core::server_sign::Holder;
+use danywhere_core::server_sign::{AudioSent, Holder};
 use helper::{request_of, MAX_RUN_SAMPLES};
 use log::warn;
 use rescue::Ended;
@@ -124,6 +124,10 @@ pub(super) struct SharplightSide {
     /// helper alone when a load came since it was asked for: that load
     /// brought a model of its own.
     loads: AtomicU64,
+    /// Audio of the dictation under way went to a server: its preview ran
+    /// there, or a run reached it (`danywhere_core::server_sign`). `None`
+    /// from each dictation's start until then.
+    sent: Mutex<Option<AudioSent>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -180,8 +184,18 @@ impl TranscriptionManager {
     }
 
     /// Who holds which model now, as the overlay's sign is asked with
-    /// (`danywhere_core::server_sign`). A snapshot; never waits.
+    /// (`danywhere_core::server_sign`): `Holder::Loading` while a load is
+    /// under way or due at the model's next use, as after the server was
+    /// reached again, since that load decides where the model goes. A
+    /// snapshot; waits for nothing but a flag's lock.
     pub fn holder(&self) -> Holder {
+        let loading = *self
+            .is_loading
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if loading || self.reload_model_on_next_use.load(Ordering::Acquire) {
+            return Holder::Loading;
+        }
         if let Some(held) = lock(&self.sharplight.server).as_ref() {
             return Holder::Server {
                 model_id: held.model_id.clone(),

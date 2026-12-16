@@ -68,16 +68,44 @@ export interface PillLayout {
   /** A pill with a label (working, instruction) and the paperclip or the
    * cloud: how wide the label may get. It is cut only where the pill
    * wouldn't fit its window even with the name cut to nothing, since the
-   * paperclip with its number and the cloud never give way, and never
-   * below `LABEL_KEPT`; left out: no label, or neither of them, and the
+   * paperclip with its number never gives way (with the cloud: only after
+   * the label), and never below `LABEL_KEPT`; left out: no label, or neither of them, and the
    * pill is as it was before it. */
   labelMax?: number;
   /** A segment with the cloud (`DictationSegment.server`): whether it
-   * shows. It gives way only where the pill wouldn't fit its window even
-   * with everything else cut as far as it goes, so it never makes a pill
-   * wider than the pill without it; left out: no cloud asked for. */
+   * shows. It goes last of all signs: where the pill wouldn't fit its
+   * window with everything cut as far as it goes, the other signs give way
+   * first, whole, in the order of `GIVE_WAY_TO_CLOUD`, and the cloud only
+   * where it wouldn't fit even alone; left out: no cloud asked for. */
   server?: boolean;
+  /** With the cloud, the signs that gave way to it, whole; left out: none
+   * did. */
+  gaveWay?: GivenWay[];
 }
+
+/** A sign of a dictation's pill that gives way, whole, to the cloud. */
+export type GivenWay =
+  | "waiting"
+  | "selection"
+  | "context"
+  | "profile"
+  | "pieces";
+
+/**
+ * The order in which the signs give way to the cloud once the pieces'
+ * length, the selection's count, the profile's name and the label are cut
+ * as far as they go: the keys that wait, the selection's glyph, the speech
+ * bubble, the profile (its glyph and what is left of its name), the
+ * paperclip with its number; the cloud goes last of all, since it says
+ * where the person's voice goes. The ✕ and the level never give way.
+ */
+export const GIVE_WAY_TO_CLOUD: readonly GivenWay[] = [
+  "waiting",
+  "selection",
+  "context",
+  "profile",
+  "pieces",
+];
 
 /** `chrome` plus the name, which is cut at `nameMax`, at least `min` wide. */
 function layout(
@@ -315,7 +343,7 @@ const hasPieces = (s: DictationSegment) =>
 
 // DanyWhere: the dictation's audio goes to a server (`server_sign.rs`): a
 // cloud, last in the segment, crossed out while the recording waits in
-// History. It never gives way, as the paperclip doesn't.
+// History. It goes last of all signs (`GIVE_WAY_TO_CLOUD`).
 const SERVER = 20; // .ssrv-glyph: 14px; .ssrv: 6px after it
 
 /** Whether a dictation's pill shows a segment after its waveform or label. */
@@ -376,10 +404,31 @@ function segmentLayout(
   };
 }
 
+/** `s` without the sign `sign`; whether it had it. */
+function without(
+  s: DictationSegment,
+  sign: GivenWay,
+): [DictationSegment, boolean] {
+  switch (sign) {
+    case "waiting":
+      return [{ ...s, waiting: null }, hasWaiting(s)];
+    case "selection":
+      return [{ ...s, selection: null }, hasSelection(s)];
+    case "context":
+      return [{ ...s, context: false }, s.context];
+    case "profile":
+      return [{ ...s, named: false, glyph: false }, s.named];
+    case "pieces":
+      return [{ ...s, pieces: null }, hasPieces(s)];
+  }
+}
+
 /**
- * `pill` of `s`, with the cloud where it asks for one and it fits in
- * `content`; where it doesn't, the pill without it, the cloud given way.
- * Without the cloud `pill` of `s` as it is.
+ * `pill` of `s`, with the cloud where it asks for one. Where that pill
+ * doesn't fit in `content`, the other signs give way to the cloud, whole,
+ * in the order of `GIVE_WAY_TO_CLOUD`, until it fits; where it wouldn't
+ * fit even with all of them gone, the pill without the cloud, as it was
+ * before there was one. Without the cloud `pill` of `s` as it is.
  */
 function withCloud(
   s: DictationSegment,
@@ -387,8 +436,21 @@ function withCloud(
   pill: (s: DictationSegment) => PillLayout,
 ): PillLayout {
   if (!s.server) return pill(s);
-  const shown = pill(s);
-  if (shown.width <= content) return { ...shown, server: true };
+  let kept = s;
+  let shown = pill(kept);
+  const gone: GivenWay[] = [];
+  for (const sign of GIVE_WAY_TO_CLOUD) {
+    if (shown.width <= content) break;
+    const [rest, had] = without(kept, sign);
+    if (!had) continue;
+    kept = rest;
+    gone.push(sign);
+    shown = pill(kept);
+  }
+  if (shown.width <= content)
+    return gone.length > 0
+      ? { ...shown, server: true, gaveWay: gone }
+      : { ...shown, server: true };
   return { ...pill({ ...s, server: false }), server: false };
 }
 

@@ -619,6 +619,84 @@ fn the_holder_names_the_model_it_holds() {
     assert_eq!(manager.holder().model_id(), Some(id(CANARY).as_str()));
 }
 
+/// The server is reached again while this computer holds the model it
+/// took back: the model goes back at its next use, so the holder reads as
+/// a load to come, which the place's rule says the server takes.
+#[test]
+fn the_holder_reads_as_a_load_to_come_once_the_model_is_to_go_back_to_the_server() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    with.link.down_for(ServerDown::Unreachable);
+    manager.server_not_reached();
+    assert!(wait_until(|| manager.holder() == here(ULTRA)));
+
+    with.server_is_there();
+    manager.server_reached_again();
+
+    assert!(wait_until(|| manager.holder() == Holder::Loading));
+    // The next use loads it, and the server holds it.
+    assert!(manager.initiate_model_load(&id(ULTRA), false));
+    assert!(wait_until(|| matches!(
+        manager.holder(),
+        Holder::Server { .. }
+    )));
+}
+
+/// What of a dictation's audio went to the server, as runs end: a text, a
+/// run the server failed and one whose audio was out when the connection
+/// went count; one that no session took doesn't. Each dictation begins
+/// with nothing sent.
+#[test]
+fn a_run_that_handed_the_server_its_audio_is_noted_until_the_next_dictation() {
+    for (answer, went_out) in [
+        (Ok(()), true),
+        (
+            Err(RunError::Failed("the server ran nothing".to_string())),
+            true,
+        ),
+        (Err(RunError::TimedOut("no answer".to_string())), true),
+        (
+            Err(RunError::Unreachable {
+                reason: "the connection went".to_string(),
+                sent: true,
+            }),
+            true,
+        ),
+        (
+            Err(RunError::Unreachable {
+                reason: "no session".to_string(),
+                sent: false,
+            }),
+            false,
+        ),
+    ] {
+        let with = with_server();
+        with.server_is_there();
+        let manager = &with.test.manager;
+        manager.load_model(&id(ULTRA)).unwrap();
+        manager.dictation_begins();
+        if let Err(error) = answer.clone() {
+            with.remote.answer_run(Err(error));
+        }
+        with.surface.take();
+
+        with.test.dictate(2).unwrap();
+
+        let sent = manager.audio_sent();
+        assert_eq!(sent.is_some(), went_out, "{answer:?}");
+        if went_out {
+            assert_eq!(sent.and_then(|sent| sent.name), named(), "{answer:?}");
+        }
+        // Once this computer took the dictation over, the overlay's sign
+        // looks again; a text from the server leaves its cloud as it was.
+        assert_eq!(looked_again(&with), answer.is_err(), "{answer:?}");
+        manager.dictation_begins();
+        assert_eq!(manager.audio_sent(), None);
+    }
+}
+
 /// This computer holds `model`.
 fn here(model: &str) -> Holder {
     Holder::Here {
@@ -670,4 +748,25 @@ fn the_holder_of_a_model_without_files_stays_the_server_when_it_is_not_reached()
 
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(manager.holder(), held);
+}
+
+/// The connection went while the server had a run's audio: the link names
+/// no server any more, and what went out keeps the name of the server that
+/// held the model, as the overlay's sign says it.
+#[test]
+fn audio_that_went_out_before_the_connection_went_keeps_the_servers_name() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    manager.dictation_begins();
+    with.remote.answer_run(Err(RunError::Unreachable {
+        reason: "the connection went".to_string(),
+        sent: true,
+    }));
+    with.link.down_for(ServerDown::Unreachable);
+
+    let _ = with.test.dictate(2);
+
+    assert_eq!(manager.audio_sent().and_then(|sent| sent.name), named());
 }

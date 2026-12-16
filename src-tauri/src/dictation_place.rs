@@ -11,8 +11,9 @@
 //! with the event `DictationPlaceChanged`, when the place changed since it
 //! was last told ([`announce`]), and the overlay, with `ServerSignChanged`,
 //! when its sign of a server changed (`danywhere_core::server_sign`,
-//! [`look_at_sign`]); a dictation's start tells the overlay its sign in any
-//! case ([`begin_sign`]).
+//! [`look_at_sign`]); a dictation's start with an overlay tells the overlay
+//! its sign in any case ([`begin_sign`]), one without asks for none
+//! ([`no_sign`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -81,6 +82,9 @@ pub struct SignShown(Mutex<SignState>);
 struct SignState {
     dictation: Option<AppSettings>,
     told: Option<Option<ServerSign>>,
+    /// The dictation last started has an overlay that shows the sign; the
+    /// tray's looks ask nothing for it otherwise.
+    shown: bool,
 }
 
 /// A dictation starts with `settings`, its profile's values over the stored
@@ -93,7 +97,19 @@ pub fn begin_sign(app: &AppHandle, settings: &AppSettings) {
     let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
     state.dictation = Some(settings.clone());
     state.told = None;
+    state.shown = true;
     tell_sign(app, &mut state);
+}
+
+/// A dictation starts without an overlay (its style is "None"): nothing
+/// shows a sign, so nothing asks for one until a dictation with an overlay
+/// starts.
+pub fn no_sign(app: &AppHandle) {
+    let Some(shown) = app.try_state::<SignShown>() else {
+        return;
+    };
+    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
+    *state = SignState::default();
 }
 
 /// Something the sign follows may have changed (one of the tray's looks:
@@ -104,25 +120,27 @@ pub fn look_at_sign(app: &AppHandle) {
         return;
     };
     let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if !state.shown {
+        return;
+    }
     tell_sign(app, &mut state);
 }
 
 /// Asks the sign now and tells the overlay if it changed. Under the lock,
 /// so the last one told is always the newest asked.
 fn tell_sign(app: &AppHandle, state: &mut SignState) {
-    let stored;
-    let settings = match state.dictation.as_ref() {
-        Some(settings) => settings,
-        None => {
-            stored = crate::settings_store::get_settings(app);
-            &stored
-        }
+    let Some(settings) = state.dictation.as_ref() else {
+        return;
     };
-    let holder = app
-        .try_state::<Arc<TranscriptionManager>>()
+    let transcription = app.try_state::<Arc<TranscriptionManager>>();
+    let holder = transcription
+        .as_ref()
         .map_or(Holder::Nobody, |transcription| transcription.holder());
+    let sent = transcription
+        .as_ref()
+        .and_then(|transcription| transcription.audio_sent());
     let sign = ask(app, settings, |link, model, credential| {
-        danywhere_core::server_sign::of(settings, link, model, credential, &holder)
+        danywhere_core::server_sign::of(settings, link, model, credential, &holder, sent.as_ref())
     });
     if state.told.as_ref() == Some(&sign) {
         return;
