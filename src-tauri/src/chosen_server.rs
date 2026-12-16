@@ -48,12 +48,22 @@ impl ChosenLink {
         }
     }
 
-    /// What the page Server says of the link now.
-    pub fn settings_state(&self) -> ServerState {
-        match self {
+    /// What the page Server says of the link now, with why no dictation
+    /// goes to the server where none does (`ServerState::reason`): the
+    /// reason a dictation's notice and the tray's line name, by the link
+    /// and what the app asks the server with (`credential`).
+    pub fn settings_state(&self, credential: ServerCredential) -> ServerState {
+        let mut state = match self {
             Self::Danywhere(link) => link.settings_state(),
             Self::Sharplight(link) => link.settings_state(),
-        }
+        };
+        state.reason = self.link().last_down().map(|down| {
+            danywhere_core::server_dictation::why(
+                danywhere_core::server_dictation::Blocked::Down(down),
+                credential,
+            )
+        });
+        state
     }
 
     /// The link as the core asks a server what it offers.
@@ -84,6 +94,13 @@ pub fn credential(app: &AppHandle, settings: &AppSettings) -> ServerCredential {
                 })
         }
     }
+}
+
+/// DanyWhere: [`credential`] with the settings as they are now, for the
+/// recognition, which says with it why the server didn't let a dictation
+/// in (`danywhere_core::speech_server::ServerRecognition::reason`).
+pub fn credential_now(app: &AppHandle) -> ServerCredential {
+    credential(app, &crate::settings_store::get_settings(app))
 }
 
 /// DanyWhere: whether the server in use takes a dictation with `model`,

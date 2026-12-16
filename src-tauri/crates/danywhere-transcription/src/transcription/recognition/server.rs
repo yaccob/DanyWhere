@@ -342,13 +342,25 @@ impl TranscriptionManager {
         self.host.surface.refresh_tray();
     }
 
-    /// Says that the server didn't transcribe and this computer did. Not on
-    /// the overlay: the dictation it is about goes on there.
+    /// Says that the server didn't transcribe and this computer did, and
+    /// why: the reason a dictation without the model's files names
+    /// (`ServerRecognition::reason`), as its id in the notice's detail. Once
+    /// the link's ask that the failure started has answered, so that the
+    /// reason is the one the tray's and the footer's line name; nothing
+    /// waits for it. Not on the overlay: the dictation it is about goes on
+    /// there.
     fn raise_server_did_not_transcribe(&self) {
-        self.host.notices.raise_without_overlay(Notice::new(
-            NoticeCode::ServerDidNotTranscribe,
-            NoticeSource::Model,
-        ));
+        let Some(server) = self.host.server.clone() else {
+            return;
+        };
+        let notices = self.host.notices.clone();
+        let link = server.clone();
+        link.link().once_settled(Box::new(move || {
+            notices.raise_without_overlay(
+                Notice::new(NoticeCode::ServerDidNotTranscribe, NoticeSource::Model)
+                    .with_detail(server.reason().id().to_string()),
+            );
+        }));
     }
 
     /// A run of a transcription that began at `mark`, while a server holds

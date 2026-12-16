@@ -38,6 +38,9 @@ mod sharplight_away;
 // DanyWhere: a computer that runs no speech models
 // (`danywhere_core::speech_here`).
 mod server_only;
+// DanyWhere: each way DanyWhere's service can't take a dictation, and what
+// the person reads then.
+mod service_states;
 mod word_lists;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.
@@ -448,12 +451,19 @@ impl WithServer {
 }
 
 /// The notice that the server didn't transcribe, as the manager raises
-/// it: beside the overlay, which shows the dictation it is about.
+/// it: beside the overlay, which shows the dictation it is about, with the
+/// reason the link knows; the fake link here knows none
+/// (`ServerRecognition::reason`).
 fn said_so() -> NoticeCall {
-    NoticeCall::RaiseWithoutOverlay(Notice::new(
-        NoticeCode::ServerDidNotTranscribe,
-        NoticeSource::Model,
-    ))
+    said_so_for(danywhere_core::server_dictation::ServerNeeded::Unknown)
+}
+
+/// [`said_so`], with `reason`.
+fn said_so_for(reason: danywhere_core::server_dictation::ServerNeeded) -> NoticeCall {
+    NoticeCall::RaiseWithoutOverlay(
+        Notice::new(NoticeCode::ServerDidNotTranscribe, NoticeSource::Model)
+            .with_detail(reason.id().to_string()),
+    )
 }
 
 /// [`setup`] with a DanyWhere server's recognition; no server is set

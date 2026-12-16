@@ -194,8 +194,16 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
     });
     assert_eq!(client.offer(), None);
 
-    // The front answers for a server behind it that is gone or restarts.
-    for status in [502, 503, 504] {
+    // A server that can't take more now: 503, busy as well.
+    let full = Stub::start();
+    full.answer("/v1/models", vec![Answer::json(503, "{}"); 4]);
+    client.set_target(SharplightTarget::from_settings(&full.base(), KEY));
+    until("503: busy", || {
+        client.settings_state().status == ServerStatus::Busy
+    });
+
+    // The front answers for a server behind it that is gone.
+    for status in [502, 504] {
         let front = Stub::start();
         front.answer(
             "/v1/models",
@@ -1050,17 +1058,20 @@ fn a_piece_goes_out_with_a_token_of_the_sign_in() {
     assert_eq!(sent.len(), 1);
     assert!(sent[0].starts_with("Bearer slt_"), "{sent:?}");
 
+    // A sign-in the server doesn't let in sends nothing. Before the lost
+    // piece below: that one has the link ask, and once the link knows the
+    // server unreachable every run after it ends at once, as unreachable.
+    source.fail_with(Some(BearerFault::NotUnlocked));
+    assert!(matches!(
+        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
+        Err(RunError::Failed(_))
+    ));
     // A sign-in whose server isn't reached sends nothing, and says so.
     source.fail_with(Some(BearerFault::Unreachable));
     match runs.run(&[0.0; 160], &RunRequest::default(), LIMIT) {
         Err(RunError::Unreachable { sent, .. }) => assert!(!sent),
         other => panic!("{other:?}"),
     }
-    source.fail_with(Some(BearerFault::NotUnlocked));
-    assert!(matches!(
-        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
-        Err(RunError::Failed(_))
-    ));
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
 }
 
@@ -1438,7 +1449,7 @@ fn set_to(client: SharplightClient, stub: &Stub) -> SharplightClient {
 #[test]
 fn a_link_that_reaches_no_server_asks_less_and_less_often() {
     let stub = Stub::start();
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let client = set_to(
         SharplightClient::start_with(Rhythm::APP.faster(1000)),
         &stub,

@@ -22,6 +22,7 @@ use crate::live_preview::{
     PreviewEngine, PreviewSink, PreviewStream, PreviewText, PreviewUnavailable, PREVIEW_MODEL_ID,
 };
 use crate::recognition::RunEngine;
+use crate::server_dictation::{why, Blocked, ServerCredential, ServerNeeded};
 use crate::server_protocol::OfferedModel;
 use crate::speech_engine::{SpeechEngine, SpeechStream, StreamRequest};
 
@@ -52,7 +53,11 @@ pub trait ServerLink: Send + Sync {
     /// Why no session is open as the link last found it, a failure that a
     /// dictation's start set aside included ([`down`](Self::down) leaves
     /// that out until the link asked again): for what shows where a
-    /// dictation goes, which doesn't change at each start.
+    /// dictation goes, which doesn't change at each start. While a session
+    /// is open, why the server refused a dictation's last piece, where the
+    /// link keeps that (a Sharplight server's: busy, a page in between, a
+    /// token refused, for a while): what the person reads, though the next
+    /// dictation still goes to the server ([`down`](Self::down) is `None`).
     fn last_down(&self) -> Option<ServerDown> {
         self.down()
     }
@@ -78,6 +83,23 @@ pub trait ServerLink: Send + Sync {
     /// session opens).
     fn when_reached_again(&self, told: Arc<dyn Fn() + Send + Sync>) {
         let _ = told;
+    }
+
+    /// Calls `told` once an ask of the link that is under way, or that
+    /// somebody just wished for, has answered (a limit at most), at once
+    /// where none is: for what is said of a failure that made the link ask
+    /// ([`last_down`](Self::last_down) then names why). A link without asks
+    /// of its own, a DanyWhere server's, calls it at once.
+    fn once_settled(&self, told: Box<dyn FnOnce() + Send>) {
+        told();
+    }
+
+    /// Which of the server's models writes and shows which language, as
+    /// far as it lists them now: a Sharplight server's map
+    /// (`speech_model_map`); `None` for a DanyWhere server and while no
+    /// model list is known.
+    fn speech_map(&self) -> Option<Arc<crate::speech_model_map::SpeechModelMap>> {
+        None
     }
 }
 
@@ -131,13 +153,43 @@ pub fn offers_whole(link: &dyn ServerLink, model: &str) -> bool {
 pub struct ServerRecognition {
     engine: Arc<dyn RunEngine>,
     link: Arc<dyn ServerLink>,
+    credential: Arc<dyn Fn() -> ServerCredential + Send + Sync>,
 }
 
 impl ServerRecognition {
     /// The recognition that runs its recordings in `engine`, on the server
-    /// behind `link`.
+    /// behind `link`, which it asks with an access key until
+    /// [`with_credential`](Self::with_credential) says otherwise.
     pub fn new(engine: Arc<dyn RunEngine>, link: Arc<dyn ServerLink>) -> Self {
-        Self { engine, link }
+        Self {
+            engine,
+            link,
+            credential: Arc::new(|| ServerCredential::AccessKey),
+        }
+    }
+
+    /// The same recognition, with what the app asks the server with now
+    /// told by `credential` (the app's sign-in): it says why the server
+    /// doesn't let the app in ([`reason`](Self::reason)).
+    pub fn with_credential(
+        mut self,
+        credential: Arc<dyn Fn() -> ServerCredential + Send + Sync>,
+    ) -> Self {
+        self.credential = credential;
+        self
+    }
+
+    /// Why the server didn't take a dictation just now, as the link knows
+    /// it and in the words a dictation without the model's files reads
+    /// (`server_dictation::why`), a refused piece's reason included
+    /// ([`ServerLink::last_down`]): `Unknown` where the link knows it
+    /// answering and nothing more (it failed a run, or doesn't offer the
+    /// model).
+    pub fn reason(&self) -> ServerNeeded {
+        match self.link.last_down() {
+            Some(down) => why(Blocked::Down(down), (self.credential)()),
+            None => ServerNeeded::Unknown,
+        }
     }
 
     /// The engine itself, for the transcription to load and run with.
@@ -428,6 +480,8 @@ pub mod testing {
         offer: Option<Vec<OfferedModel>>,
         /// Why no session is open, once the link knows.
         down: Option<ServerDown>,
+        /// Why the server refused the last piece while a session is open.
+        piece_refused: Option<ServerDown>,
     }
 
     /// A link to a server that a test sets, opens, changes and loses. As it
@@ -464,6 +518,16 @@ pub mod testing {
             known.down = Some(why);
         }
 
+        /// The session stays open, and the server refused a dictation's
+        /// last piece for `why` ([`ServerLink::last_down`]); `None`: a piece
+        /// went through since.
+        pub fn piece_refused(&self, why: Option<ServerDown>) {
+            self.0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .piece_refused = why;
+        }
+
         /// No server is set (any more), and no session is open.
         pub fn off(&self) {
             let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -492,6 +556,14 @@ pub mod testing {
 
         fn down(&self) -> Option<ServerDown> {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).down
+        }
+
+        fn last_down(&self) -> Option<ServerDown> {
+            let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            match known.offer {
+                Some(_) => known.piece_refused,
+                None => known.down,
+            }
         }
     }
 

@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import DictationPlace from "./DictationPlace";
-import type { DictationPlace as Place } from "@/bindings";
+import type { DictationPlace as Place, ServerNeeded } from "@/bindings";
 import { callsOf, emitEvent, mockCommand } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
@@ -24,26 +24,26 @@ const EVERY_PLACE: [Place, string][] = [
   [{ kind: "server", name: "Studio" }, "Server Studio transcribes"],
   [{ kind: "local", model: MODEL }, "Local dictation (model Parakeet V3)"],
   [
-    { kind: "local_server_not_connected", model: MODEL },
-    "⚠ Server not connected: local dictation (model Parakeet V3)",
+    { kind: "local_server_down", model: MODEL, reason: "unreachable" },
+    "⚠ Server can't be reached: local dictation (model Parakeet V3)",
   ],
   [
     { kind: "server_does_not_offer_no_files", model: MODEL },
     "⚠ Server doesn't offer Parakeet V3: dictations wait in History",
   ],
   [
-    { kind: "server_not_connected_no_files" },
-    "⚠ Server not connected: dictations wait in History",
+    { kind: "waits_in_history", reason: "unreachable" },
+    "⚠ Server can't be reached: dictations wait in History",
   ],
-  // Signed out, or not unlocked yet: not "not connected" (finding 3 of the
+  // Signed out, or not let in: not "not connected" (finding 3 of the
   // sidecar's qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
   [
-    { kind: "signed_out_no_files" },
+    { kind: "waits_in_history", reason: "not_signed_in" },
     "⚠ Signed out of the server: dictations wait in History",
   ],
   [
-    { kind: "not_unlocked_no_files" },
-    "⚠ Not unlocked on the server yet: dictations wait in History",
+    { kind: "waits_in_history", reason: "not_unlocked" },
+    "⚠ Not let in by the server: dictations wait in History",
   ],
   [
     { kind: "no_server_no_files", model: MODEL },
@@ -68,6 +68,47 @@ describe("the footer's dictation place line", () => {
       expect(line(text) !== null).toBe(true);
       expect(rawTextIn()).toEqual([]);
       unmount();
+    }
+  });
+
+  // Each state of DanyWhere's service names its reason in the words of the
+  // notice's title (the overlay's pill), on a computer with a speech model
+  // of its own and on one without.
+  test("names each state's reason as the notice's title does", async () => {
+    const states: [ServerNeeded, string, string][] = [
+      ["sign_in_expired", "Server sign-in expired", "Server Sign-In Expired"],
+      ["not_unlocked", "Not let in by the server", "Not Let In by the Server"],
+      ["not_signed_in", "Signed out of the server", "Signed Out of the Server"],
+      ["busy", "Server busy", "Server Busy"],
+      ["unreachable", "Server can't be reached", "Server Can't Be Reached"],
+      [
+        "no_model_for_languages",
+        "No model for your languages",
+        "No Model for Your Languages",
+      ],
+      [
+        "key_refused",
+        "Server doesn't accept the key",
+        "Server Doesn't Accept the Key",
+      ],
+    ];
+    for (const [reason, label, title] of states) {
+      expect(label.toLowerCase()).toBe(title.toLowerCase());
+      for (const [place, text] of [
+        [
+          { kind: "local_server_down", model: MODEL, reason },
+          `⚠ ${label}: local dictation (model Parakeet V3)`,
+        ],
+        [
+          { kind: "waits_in_history", reason },
+          `⚠ ${label}: dictations wait in History`,
+        ],
+      ] as [Place, string][]) {
+        const { unmount } = await renderLine(place);
+        expect(visibleText()).toBe(text);
+        expect(rawTextIn()).toEqual([]);
+        unmount();
+      }
     }
   });
 
@@ -99,11 +140,11 @@ describe("the footer's dictation place line", () => {
     expect(visibleText()).toBe("Dictation via DanyWhere's server");
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
-        place: { kind: "server_not_connected_no_files" },
+        place: { kind: "waits_in_history", reason: "unreachable" },
       });
     });
     expect(visibleText()).toBe(
-      "⚠ Server not connected: dictations wait in History",
+      "⚠ Server can't be reached: dictations wait in History",
     );
     await act(async () => {
       emitEvent("dictationPlaceChanged", { place: null });
@@ -149,8 +190,10 @@ describe("the footer's dictation place line", () => {
   });
 
   test("a click opens the page Server, as the tray's line does", async () => {
-    await renderLine({ kind: "server_not_connected_no_files" });
-    const button = line("⚠ Server not connected: dictations wait in History");
+    await renderLine({ kind: "waits_in_history", reason: "unreachable" });
+    const button = line(
+      "⚠ Server can't be reached: dictations wait in History",
+    );
     expect(button !== null).toBe(true);
     if (button) await press(button);
     expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(

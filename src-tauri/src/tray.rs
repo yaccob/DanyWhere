@@ -34,6 +34,7 @@ use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
+use danywhere_core::server_dictation::ServerNeeded;
 use danywhere_core::settings;
 use danywhere_core::tray_i18n::get_tray_translations;
 use danywhere_storage::history::HistoryManager;
@@ -116,29 +117,53 @@ fn place_label(locale: &str, place: &DictationPlace) -> String {
         DictationPlace::Local { model } => {
             with_model(&own.dictation_local, &english.dictation_local, model)
         }
-        DictationPlace::LocalServerNotConnected { model } => with_model(
-            &own.server_not_connected_local,
-            &english.server_not_connected_local,
-            model,
-        ),
+        DictationPlace::LocalServerDown { model, reason } => {
+            with_model(&own.local_server_down, &english.local_server_down, model)
+                .replace("{{reason}}", &reason_label(&own, &english, *reason))
+        }
         DictationPlace::ServerDoesNotOfferNoFiles { model } => with_model(
             &own.server_does_not_offer_no_files,
             &english.server_does_not_offer_no_files,
             model,
         ),
-        DictationPlace::ServerNotConnectedNoFiles => text(
-            &own.server_not_connected_no_files,
-            &english.server_not_connected_no_files,
-        ),
-        DictationPlace::SignedOutNoFiles => {
-            text(&own.signed_out_no_files, &english.signed_out_no_files)
-        }
-        DictationPlace::NotUnlockedNoFiles => {
-            text(&own.not_unlocked_no_files, &english.not_unlocked_no_files)
+        DictationPlace::WaitsInHistory { reason } => {
+            text(&own.waits_in_history, &english.waits_in_history)
+                .replace("{{reason}}", &reason_label(&own, &english, *reason))
         }
         DictationPlace::NoServerNoFiles { model } => {
             with_model(&own.no_server_no_files, &english.no_server_no_files, model)
         }
+    }
+}
+
+/// Why no dictation goes to the server, in the few words the footer's line
+/// says too (`tray.reason…`, `src/lib/serverNeeded.ts`): the reason a
+/// dictation's notice names (`server_dictation::ServerNeeded`).
+fn reason_label(
+    own: &danywhere_core::tray_i18n::TrayStrings,
+    english: &danywhere_core::tray_i18n::TrayStrings,
+    reason: ServerNeeded,
+) -> String {
+    let pick = |strings: &danywhere_core::tray_i18n::TrayStrings| -> String {
+        match reason {
+            ServerNeeded::NoServer => &strings.reason_no_server,
+            ServerNeeded::NotSignedIn => &strings.reason_not_signed_in,
+            ServerNeeded::NotUnlocked => &strings.reason_not_unlocked,
+            ServerNeeded::SignInExpired => &strings.reason_sign_in_expired,
+            ServerNeeded::KeyRefused => &strings.reason_key_refused,
+            ServerNeeded::Unreachable => &strings.reason_unreachable,
+            ServerNeeded::Busy => &strings.reason_busy,
+            ServerNeeded::NotOffered => &strings.reason_not_offered,
+            ServerNeeded::NoModelForLanguages => &strings.reason_no_model_for_languages,
+            ServerNeeded::Unknown => &strings.reason_unknown,
+        }
+        .clone()
+    };
+    let said = pick(own);
+    if said.is_empty() {
+        pick(english)
+    } else {
+        said
     }
 }
 
@@ -1463,6 +1488,7 @@ mod tests {
     // DanyWhere: the line that says where a dictation is transcribed, right
     // above "Unload Model" (sidecar qa 2026-12-08_1220); what it says is the
     // core's (`danywhere_core::dictation_place`).
+    use danywhere_core::server_dictation::ServerNeeded;
     const MODEL: &str = "Parakeet Ultra";
 
     /// Every place, each with its names filled in.
@@ -1474,11 +1500,26 @@ mod tests {
                 name: "Studio".to_string(),
             },
             DictationPlace::Local { model: model() },
-            DictationPlace::LocalServerNotConnected { model: model() },
+            DictationPlace::LocalServerDown {
+                model: model(),
+                reason: ServerNeeded::Unreachable,
+            },
             DictationPlace::ServerDoesNotOfferNoFiles { model: model() },
-            DictationPlace::ServerNotConnectedNoFiles,
-            DictationPlace::SignedOutNoFiles,
-            DictationPlace::NotUnlockedNoFiles,
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::Unreachable,
+            },
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::NotSignedIn,
+            },
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::NotUnlocked,
+            },
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::Busy,
+            },
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::NoModelForLanguages,
+            },
             DictationPlace::NoServerNoFiles { model: model() },
         ]
     }
@@ -1495,11 +1536,13 @@ mod tests {
                 "Dictation via DanyWhere's server",
                 "Server Studio transcribes",
                 "Local dictation (model Parakeet Ultra)",
-                "⚠ Server not connected: local dictation (model Parakeet Ultra)",
+                "⚠ Server can't be reached: local dictation (model Parakeet Ultra)",
                 "⚠ Server doesn't offer Parakeet Ultra: dictations wait in History",
-                "⚠ Server not connected: dictations wait in History",
+                "⚠ Server can't be reached: dictations wait in History",
                 "⚠ Signed out of the server: dictations wait in History",
-                "⚠ Not unlocked on the server yet: dictations wait in History",
+                "⚠ Not let in by the server: dictations wait in History",
+                "⚠ Server busy: dictations wait in History",
+                "⚠ No model for your languages: dictations wait in History",
                 "⚠ Parakeet Ultra isn't on this computer: dictations wait in History",
             ]
         );
@@ -1517,11 +1560,13 @@ mod tests {
                 "Diktat über den Server von DanyWhere",
                 "Server Studio transkribiert",
                 "Diktat lokal (Modell Parakeet Ultra)",
-                "⚠ Server nicht verbunden: Diktat lokal (Modell Parakeet Ultra)",
+                "⚠ Server nicht erreichbar: Diktat lokal (Modell Parakeet Ultra)",
                 "⚠ Server bietet Parakeet Ultra nicht an: Diktate warten im Verlauf",
-                "⚠ Server nicht verbunden: Diktate warten im Verlauf",
+                "⚠ Server nicht erreichbar: Diktate warten im Verlauf",
                 "⚠ Vom Server abgemeldet: Diktate warten im Verlauf",
-                "⚠ Am Server noch nicht freigeschaltet: Diktate warten im Verlauf",
+                "⚠ Am Server nicht freigeschaltet: Diktate warten im Verlauf",
+                "⚠ Server ausgelastet: Diktate warten im Verlauf",
+                "⚠ Kein Modell für deine Sprachen: Diktate warten im Verlauf",
                 "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf",
             ]
         );
@@ -1544,7 +1589,7 @@ mod tests {
                         assert!(label.contains(name.as_str()), "{locale}: {label}")
                     }
                     DictationPlace::Local { model }
-                    | DictationPlace::LocalServerNotConnected { model }
+                    | DictationPlace::LocalServerDown { model, .. }
                     | DictationPlace::ServerDoesNotOfferNoFiles { model }
                     | DictationPlace::NoServerNoFiles { model } => {
                         assert!(label.contains(model.as_str()), "{locale}: {label}")
@@ -1552,9 +1597,7 @@ mod tests {
                     DictationPlace::DanywhereServer => {
                         assert!(label.contains("DanyWhere"), "{locale}: {label}")
                     }
-                    DictationPlace::ServerNotConnectedNoFiles
-                    | DictationPlace::SignedOutNoFiles
-                    | DictationPlace::NotUnlockedNoFiles => {}
+                    DictationPlace::WaitsInHistory { .. } => {}
                 }
                 // A warning reads as one, and only a warning does.
                 assert_eq!(label.starts_with('⚠'), place.warns(), "{locale}: {label}");

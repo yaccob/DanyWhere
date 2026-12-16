@@ -19,11 +19,13 @@ import {
   within,
 } from "@testing-library/react";
 import type {
+  DictationPlace,
   HistoryEntry,
   ServerFallback,
   ServerKind,
   ServerModel,
   ServerModelPlace,
+  ServerNeeded,
   ServerPostProcessing,
   ServerSignInState,
   ServerState,
@@ -91,9 +93,11 @@ const transcribesWith = (models: string) => `It transcribes with: ${models}.`;
 const OFFERS_NOTHING = "It offers no speech model.";
 const NOT_THROUGH_SERVER =
   "Word lists and “Translate to English” don't go along through the server yet.";
+// The sentences a dictation's notice says too (errors.serverNeededReason).
 const UNREACHABLE =
-  "The server doesn't answer. DanyWhere keeps trying; until then this computer transcribes.";
-const UNKNOWN_KEY = "The server doesn't know this access key.";
+  "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.";
+const UNKNOWN_KEY =
+  "The server doesn't accept the access key: check it on the page Server.";
 const TOO_MANY_SESSIONS =
   "This access key has too many connections open on the server.";
 const OTHER_VERSION = "The server speaks another version than this DanyWhere.";
@@ -127,6 +131,7 @@ const state = (
   post_process_models: [],
   post_process_forwards: [],
   speech_models: null,
+  reason: null,
   ...session,
 });
 
@@ -1623,8 +1628,7 @@ describe("a Sharplight server, on the page Server", () => {
     "This is no address. It looks like https://server/v1.";
   const NOT_A_SHARPLIGHT =
     "Something answers at this address, but it is no Sharplight server.";
-  const BUSY =
-    "The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.";
+  const BUSY = "The server is busy: try again in a moment.";
   const UNENCRYPTED_SHARPLIGHT =
     "This connection isn't encrypted: the audio and the access key cross the network in the open. Use https:// or a VPN.";
   const WITH_WHISPER_ONLY =
@@ -1779,11 +1783,12 @@ describe("a Sharplight server, on the page Server", () => {
   // under "Access Key", although none was stored. The server refuses the
   // app (401) in both cases; what the app asks with says why.
   describe("when the server refuses the app", () => {
-    const NOT_SIGNED_IN =
-      "You aren't signed in. Sign in above, or paste an access key.";
-    const SIGN_IN_REFUSED = "The server doesn't accept your sign-in.";
+    const NOT_SIGNED_IN = "You aren't signed in to the server: sign in again.";
+    // A sign-in the server refuses for no reason the sign-in knows: the
+    // account isn't let in, as the notice and the tray say.
     const NOT_UNLOCKED =
-      "The server doesn't let this account in yet. Sign in once at the server's console and wait until it is unlocked; then DanyWhere goes on without signing in again.";
+      "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.";
+    const SIGN_IN_REFUSED = NOT_UNLOCKED;
     const ACCOUNT = { provider: "google", email: "tester@example.com" };
     const OFFER = [{ id: "google", name: "Google" }];
 
@@ -1849,7 +1854,92 @@ describe("a Sharplight server, on the page Server", () => {
       signedIn({});
       await renderServer(CHOSEN);
       expect(stateText()).toBe(
-        "Du bist nicht angemeldet. Melde dich oben an oder füge einen Zugangsschlüssel ein.",
+        "Du bist beim Server nicht angemeldet: Melde dich neu an.",
+      );
+    });
+  });
+
+  // Each state of DanyWhere's service that keeps a dictation from the
+  // server says the sentence its notice says (errors.serverNeededReason),
+  // then what becomes of a dictation meanwhile, as the footer's line has it
+  // (a computer with a speech model of its own transcribes; one without
+  // keeps the recording in History).
+  describe("each state says the notice's sentence and what becomes of a dictation", () => {
+    const SIGNED_OUT = "You aren't signed in to the server: sign in again.";
+    const EXPIRED = "Your sign-in to the server has expired: sign in again.";
+    const NOT_LET_IN =
+      "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.";
+    const LOCAL = "Until then this computer transcribes.";
+    const HISTORY = "Until then your dictations wait in History.";
+    const here = (reason: ServerNeeded): DictationPlace => ({
+      kind: "local_server_down",
+      model: "Parakeet Ultra",
+      reason,
+    });
+    const waits = (reason: ServerNeeded): DictationPlace => ({
+      kind: "waits_in_history",
+      reason,
+    });
+    const cases: [string, ServerStatus, ServerNeeded, string][] = [
+      ["1, the sign-in has run out", "unknown_key", "sign_in_expired", EXPIRED],
+      ["2, not let in yet", "unknown_key", "not_unlocked", NOT_LET_IN],
+      ["3, no longer let in", "unknown_key", "not_unlocked", NOT_LET_IN],
+      ["signed out", "unknown_key", "not_signed_in", SIGNED_OUT],
+      ["4, busy", "busy", "busy", BUSY],
+      ["5, not reached", "unreachable", "unreachable", UNREACHABLE],
+      ["6, something in between", "unreachable", "unreachable", UNREACHABLE],
+    ];
+    for (const [name, status, reason, sentence] of cases) {
+      test(`state ${name}`, async () => {
+        for (const [place, meanwhile] of [
+          [here(reason), LOCAL],
+          [waits(reason), HISTORY],
+        ] as const) {
+          await backend(state(status, { reason }));
+          mockCommand("getDictationPlace", async () => place);
+          const { unmount } = await renderServer(CHOSEN);
+          expect(stateText()).toBe(`${sentence} ${meanwhile}`);
+          expect(stateKind()).toBe("down");
+          expect(rawTextIn()).toEqual([]);
+          unmount();
+        }
+      });
+    }
+
+    // 4, 6 and 8 in the pieces alone: the model list answers, and the
+    // server refused the dictation's pieces. The link keeps why for a while.
+    const piecesAlone: [string, ServerNeeded, string][] = [
+      ["4, busy", "busy", BUSY],
+      ["6, something in between", "unreachable", UNREACHABLE],
+      ["8, no longer let in", "not_unlocked", NOT_LET_IN],
+    ];
+    for (const [name, reason, sentence] of piecesAlone) {
+      test(`state ${name}, with the model list answering`, async () => {
+        for (const [place, meanwhile] of [
+          [here(reason), LOCAL],
+          [waits(reason), HISTORY],
+        ] as const) {
+          await backend({
+            ...sharplightConnected([PREVIEW_MODEL], [ULTRA]),
+            reason,
+          });
+          mockCommand("getDictationPlace", async () => place);
+          const { unmount } = await renderServer(CHOSEN);
+          expect(stateText()).toBe(`${sentence} ${meanwhile}`);
+          expect(stateKind()).toBe("down");
+          expect(rawTextIn()).toEqual([]);
+          unmount();
+        }
+      });
+    }
+
+    test("in German", async () => {
+      await switchTestLanguage("de");
+      await backend(state("busy", { reason: "busy" }));
+      mockCommand("getDictationPlace", async () => waits("busy"));
+      await renderServer(CHOSEN);
+      expect(stateText()).toBe(
+        "Der Server ist ausgelastet: Versuche es gleich noch einmal. Bis dahin warten deine Diktate im Verlauf.",
       );
     });
   });

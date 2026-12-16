@@ -51,9 +51,10 @@ const FAILURES: [ServerSignInFailure, string][] = [
   ["denied", "Access wasn't allowed."],
   [
     "not_unlocked",
-    "The server doesn't let this account in yet. Sign in once at the server's console and wait until it is unlocked; then DanyWhere goes on without signing in again.",
+    // The sentence a dictation's notice says too.
+    "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.",
   ],
-  ["expired", "The sign-in has expired. Sign in again."],
+  ["expired", "Your sign-in to the server has expired: sign in again."],
   [
     "unreachable",
     "Couldn't reach the server or its sign-in. Check the connection and try again.",
@@ -125,6 +126,7 @@ const idle: ServerState = {
   post_process_models: [],
   post_process_forwards: [],
   speech_models: null,
+  reason: null,
 };
 
 type App = {
@@ -476,7 +478,7 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     const page = visibleText();
     expect(page).toContain(`Angemeldet als ${EMAIL} über GitHub.`);
     expect(page).toContain(
-      "Dieses Konto ist auf dem Server noch nicht freigeschaltet.",
+      "Der Server lässt dieses Konto gerade nicht herein: Bitte die Person, die dich eingeladen hat, um eine Einladung; DanyWhere versucht es von selbst wieder.",
     );
     expect(maybeButton("Konsole öffnen")).toBeTruthy();
     expect(maybeButton("Abmelden")).toBeTruthy();

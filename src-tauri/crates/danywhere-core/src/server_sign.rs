@@ -23,7 +23,8 @@
 //!   here).
 //! - **A server that can't take the model and no files here** show the
 //!   cloud crossed out: the recording waits in History. Its words are the
-//!   tray's for that place.
+//!   tray's for that place, with the same reason
+//!   (`server_dictation::ServerNeeded`).
 //! - **Only a server gets a sign**: whoever dictates on this computer sees
 //!   the overlay as before.
 //!
@@ -36,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::dictation_place::{own_service, DictationPlace, SelectedModel};
-use crate::server_dictation::ServerCredential;
+use crate::server_dictation::{ServerCredential, ServerNeeded};
 use crate::settings::AppSettings;
 use crate::speech_server::{ServerDown, ServerLink};
 
@@ -69,19 +70,6 @@ impl Holder {
     }
 }
 
-/// Why a server that is to transcribe can't take the recording now, which
-/// then waits in History.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum ServerAway {
-    /// No session with the server is open.
-    NotConnected,
-    /// Nobody is signed in to it, or the sign-in has ended.
-    SignedOut,
-    /// The person is signed in and not unlocked yet.
-    NotUnlocked,
-}
-
 /// The overlay's sign for a dictation whose audio goes to a server; `None`
 /// (no sign) while this computer transcribes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -91,9 +79,10 @@ pub enum ServerSign {
     DanywhereServer,
     /// Another server transcribes it; its name.
     Server { name: String },
-    /// The server is to transcribe it and can't now, and the model's files
+    /// The server is to transcribe it and can't now, for `reason`, as the
+    /// tray's line and a dictation's notice name it, and the model's files
     /// aren't here: the recording waits in History.
-    Waiting { why: ServerAway },
+    Waiting { reason: ServerNeeded },
 }
 
 /// The sign for a dictation with `model`, whose model `holder` holds now,
@@ -107,7 +96,7 @@ pub fn of(
     holder: &Holder,
 ) -> Option<ServerSign> {
     let place = crate::dictation_place::of(settings, link, model, credential);
-    let waiting = place.as_ref().and_then(away);
+    let waiting = place.as_ref().and_then(waits_for);
     // A holder of another model (the previous dictation's, where a profile
     // has a model of its own) says nothing of this one: its load is still
     // to come, and the place's rule says where it goes. Nor does a server
@@ -124,13 +113,13 @@ pub fn of(
         Holder::Nobody => match place? {
             DictationPlace::DanywhereServer => Some(ServerSign::DanywhereServer),
             DictationPlace::Server { name } => Some(ServerSign::Server { name }),
-            _ => waiting.map(|why| ServerSign::Waiting { why }),
+            _ => waiting.map(|reason| ServerSign::Waiting { reason }),
         },
         Holder::Server {
             name, runs_here, ..
         } => {
-            if let Some(why) = waiting {
-                return Some(ServerSign::Waiting { why });
+            if let Some(reason) = waiting {
+                return Some(ServerSign::Waiting { reason });
             }
             let unreachable =
                 link.and_then(|link| link.last_down()) == Some(ServerDown::Unreachable);
@@ -153,11 +142,9 @@ pub fn of(
 }
 
 /// Why the recording waits in History at `place`; `None` where it doesn't.
-fn away(place: &DictationPlace) -> Option<ServerAway> {
+fn waits_for(place: &DictationPlace) -> Option<ServerNeeded> {
     match place {
-        DictationPlace::ServerNotConnectedNoFiles => Some(ServerAway::NotConnected),
-        DictationPlace::SignedOutNoFiles => Some(ServerAway::SignedOut),
-        DictationPlace::NotUnlockedNoFiles => Some(ServerAway::NotUnlocked),
+        DictationPlace::WaitsInHistory { reason } => Some(*reason),
         _ => None,
     }
 }
@@ -330,7 +317,7 @@ mod tests {
     {
         let link = unreachable();
         let waiting = Some(ServerSign::Waiting {
-            why: ServerAway::NotConnected,
+            reason: ServerNeeded::Unreachable,
         });
         assert_eq!(sign(&other_server(), &link, false, server(false)), waiting);
         assert_eq!(sign(&other_server(), &link, false, Holder::Nobody), waiting);
@@ -341,10 +328,10 @@ mod tests {
         let link = FakeLink::default();
         link.down_for(ServerDown::Unauthorized);
         let settings = sharplight_at("https://api.danywhere.net/v1");
-        for (credential, why) in [
-            (ServerCredential::Nothing, ServerAway::SignedOut),
-            (ServerCredential::Expired, ServerAway::SignedOut),
-            (ServerCredential::NotUnlocked, ServerAway::NotUnlocked),
+        for (credential, reason) in [
+            (ServerCredential::Nothing, ServerNeeded::NotSignedIn),
+            (ServerCredential::Expired, ServerNeeded::SignInExpired),
+            (ServerCredential::NotUnlocked, ServerNeeded::NotUnlocked),
         ] {
             assert_eq!(
                 of(
@@ -354,7 +341,7 @@ mod tests {
                     credential,
                     &Holder::Nobody
                 ),
-                Some(ServerSign::Waiting { why }),
+                Some(ServerSign::Waiting { reason }),
                 "{credential:?}"
             );
         }
@@ -366,7 +353,7 @@ mod tests {
         assert_eq!(
             sign(&other_server(), &link, false, server(false)),
             Some(ServerSign::Waiting {
-                why: ServerAway::NotConnected
+                reason: ServerNeeded::Unreachable
             })
         );
         link.connected(vec![offered(TEXT, false, true)]);

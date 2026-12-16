@@ -6,16 +6,20 @@ import { catalog } from "@handy-computer/models";
 import {
   commands,
   events,
+  type DictationPlace,
   type HistoryEntry,
   type ModelInfo,
   type ServerKind,
   type ServerModel,
   type ServerModelPlace,
+  type ServerNeeded,
   type ServerSignInState,
   type ServerState,
   type ServerStatus,
 } from "@/bindings";
 import { MANUAL_PAGES } from "@/lib/manual";
+import { reasonSentence } from "@/lib/serverNeeded";
+import { useDictationPlace } from "@/hooks/useDictationPlace";
 import { repoIdOf } from "@/lib/models/retired";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
 import { enteredKey, isStoredMark } from "@/lib/storedSecret";
@@ -50,25 +54,36 @@ interface ServerSettingsProps {
 // The texts keep the key they had as a row of the Debug page (up to 0.9.5).
 const TEXTS = "settings.advanced.danywhereServer";
 
-/** Where the link stands without a session, as the text key of its state. */
+/** The states without a session that a dictation's notice, the tray's and
+ * the footer's line name too: the page says the same sentence
+ * (`ServerState::reason`, `lib/serverNeeded.ts`), and, should the backend
+ * name no reason, the one each state has as it comes. */
+const SAID_AS_REASON: Partial<Record<ServerStatus, ServerNeeded>> = {
+  unreachable: "unreachable",
+  unknown_key: "key_refused",
+  busy: "busy",
+};
+
+/** Where the link stands without a session in the states only this page
+ * says, as the text key of its state. */
 const STATUS_TEXT: Record<
-  Exclude<ServerStatus, "off" | "connected">,
+  Exclude<
+    ServerStatus,
+    "off" | "connected" | "unreachable" | "unknown_key" | "busy"
+  >,
   string
 > = {
   connecting: `${TEXTS}.connecting`,
-  unreachable: `${TEXTS}.unreachable`,
-  unknown_key: `${TEXTS}.unknownKey`,
   too_many_sessions: `${TEXTS}.tooManySessions`,
   other_version: `${TEXTS}.otherVersion`,
   invalid_address: `${TEXTS}.invalidAddress`,
   not_a_server: `${TEXTS}.notAServer`,
-  busy: `${TEXTS}.busy`,
 };
 
 /** Where the words for a Sharplight server differ from a DanyWhere
  * server's: its address is a base address over HTTP, and something that
  * answers there is no Sharplight server. */
-const SHARPLIGHT_STATUS_TEXT: Partial<typeof STATUS_TEXT> = {
+const SHARPLIGHT_STATUS_TEXT: Partial<Record<ServerStatus, string>> = {
   invalid_address: `${TEXTS}.sharplight.invalidAddress`,
   not_a_server: `${TEXTS}.sharplight.notAServer`,
 };
@@ -166,19 +181,59 @@ const sharplightRefusal = (
   return signIn.problem ? "said_above" : "sign_in";
 };
 
+/** The reason of a state without one from the backend: a Sharplight
+ * server's refusal by the sign-in (`sharplightRefusal`), any other as it
+ * comes (`SAID_AS_REASON`). */
+const reasonAsItComes = (
+  status: ServerStatus,
+  kind: ServerKind,
+  signIn?: ServerSignInState | null,
+): ServerNeeded | undefined => {
+  if (status !== "unknown_key" || kind !== "sharplight") {
+    return SAID_AS_REASON[status];
+  }
+  switch (sharplightRefusal(signIn)) {
+    case "signed_out":
+      return "not_signed_in";
+    case "sign_in":
+      return "not_unlocked";
+    default:
+      return "key_refused";
+  }
+};
+
+/** What becomes of a dictation meanwhile, by where it would go now (the
+ * footer's line): this computer transcribes, or it waits in History. */
+const meanwhileText = (place: DictationPlace | null): string | null => {
+  switch (place?.kind) {
+    case "local_server_down":
+      return `${TEXTS}.meanwhileLocal`;
+    case "waits_in_history":
+      return `${TEXTS}.meanwhileHistory`;
+    default:
+      return null;
+  }
+};
+
 /**
  * The line for what the backend says of the link: none while no server is
  * set, "off" while one is stored and the switch is off, one sentence per
  * state without a session, and with one the server's name and build. A
  * Sharplight server has no session and names no build: connected, the line
- * names its host. A Sharplight server that refuses the app says why by the
- * sign-in (`signIn`, see `sharplightRefusal`).
+ * names its host. Signed out, not let in, a refused key, a busy server or
+ * one not reached say the sentence a dictation's notice says for it
+ * (`state.reason`), and what becomes of a dictation meanwhile (`place`);
+ * so does a server whose model list answers while it refused the
+ * dictation's last piece (`state.reason` while connected). A
+ * Sharplight server that refuses the app says nothing here while the
+ * sign-in's own line says why (`signIn`, see `sharplightRefusal`).
  */
 const stateLineFor = (
   state: ServerState | null,
   stored: { enabled: boolean; address: string; kind: ServerKind },
   t: TFunction,
   signIn?: ServerSignInState | null,
+  place: DictationPlace | null = null,
 ): StateLine | null => {
   if (state === null) return null;
   if (state.status === "off") {
@@ -187,23 +242,36 @@ const stateLineFor = (
       : null;
   }
   if (state.status === "unknown_key" && stored.kind === "sharplight") {
-    switch (sharplightRefusal(signIn)) {
-      case "wait":
-      case "said_above":
-        return null;
-      case "signed_out":
-        return { kind: "down", text: t(`${TEXTS}.sharplight.notSignedIn`) };
-      case "sign_in":
-        return { kind: "down", text: t(`${TEXTS}.sharplight.signInRefused`) };
-      case "key":
-        break;
-    }
+    const refusal = sharplightRefusal(signIn);
+    if (refusal === "wait" || refusal === "said_above") return null;
+  }
+  const saidAsReason = (reason: ServerNeeded): StateLine => {
+    const meanwhile = meanwhileText(place);
+    const sentence = reasonSentence(t, reason);
+    return {
+      kind: "down",
+      text: meanwhile
+        ? `${sentence}${sentence.endsWith("。") ? "" : " "}${t(meanwhile)}`
+        : sentence,
+    };
+  };
+  // Connected, and the server refused the dictation's last piece all the
+  // same (busy, a page in between, a token refused): why, as the notice
+  // says it, while the link keeps it.
+  if (state.status === "connected" && state.reason) {
+    return saidAsReason(state.reason);
   }
   if (state.status !== "connected") {
+    const reason =
+      state.reason ?? reasonAsItComes(state.status, stored.kind, signIn);
+    if (reason && state.status in SAID_AS_REASON) {
+      return saidAsReason(reason);
+    }
+    const status = state.status as keyof typeof STATUS_TEXT;
     const text =
       (stored.kind === "sharplight"
-        ? SHARPLIGHT_STATUS_TEXT[state.status]
-        : undefined) ?? STATUS_TEXT[state.status];
+        ? SHARPLIGHT_STATUS_TEXT[status]
+        : undefined) ?? STATUS_TEXT[status];
     return {
       kind: state.status === "connecting" ? "connecting" : "down",
       text: t(text),
@@ -495,6 +563,8 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const [state, setState] = useState<ServerState | null>(null);
   // DanyWhere: the sign-in to a Sharplight server as its block last read it
   // (`SharplightAccess`); `undefined` until then. The state line weighs it.
+  // What becomes of a dictation meanwhile, as the footer says it.
+  const place = useDictationPlace();
   const [signIn, setSignIn] = useState<ServerSignInState | null | undefined>(
     undefined,
   );
@@ -582,7 +652,13 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
   const listOf = (items: string[]): string =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items);
 
-  const line = stateLineFor(state, { enabled, address, kind }, t, signIn);
+  const line = stateLineFor(
+    state,
+    { enabled, address, kind },
+    t,
+    signIn,
+    place,
+  );
   const session = line?.kind === "connected" ? state : null;
 
   /** Who chose a model: the defaults and the profiles, by their names. A

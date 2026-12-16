@@ -183,6 +183,12 @@ async fn token_request(
         .send()
         .await
         .map_err(|_| ProviderError::Unreachable)?;
+    if danywhere_transcription::sharplight_client::in_between(&response) {
+        // A hotel's or a company's page in the provider's place: not
+        // reached, and the sign-in is as it was.
+        log::info!("Something in between answered in place of the provider's token endpoint");
+        return Err(ProviderError::Unreachable);
+    }
     let status = response.status().as_u16();
     let body = response
         .bytes()
@@ -587,6 +593,31 @@ mod tests {
             )
             .await;
             assert_eq!(answer, Err(expected), "{status}");
+        }
+        // Something in between answers in the provider's place: not reached,
+        // never a sign-in that ended or a set-up that can't work.
+        for status in [
+            "200 OK",
+            "400 Bad Request",
+            "511 Network Authentication Required",
+        ] {
+            let fake = Fake::start(Arc::new(move |_| {
+                (
+                    status.to_string(),
+                    "<html>Sign in to the network</html>".to_string(),
+                )
+            }))
+            .await;
+            let endpoint = format!("{}/token", fake.base);
+            let answer = refresh(
+                &Client {
+                    token_endpoint: &endpoint,
+                    ..client
+                },
+                "r",
+            )
+            .await;
+            assert_eq!(answer, Err(ProviderError::Unreachable), "{status}");
         }
         let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let gone = format!("http://{}/token", free.local_addr().unwrap());

@@ -77,6 +77,76 @@ describe("the notice that the server didn't transcribe", () => {
   });
 });
 
+// DanyWhere: on a computer with the dictation's model the server's failure
+// costs nothing, and the notice still says why it failed and what helps,
+// in the sentence the page Server, the tray's and the footer's line and a
+// dictation without the model's files read (lib/serverNeeded.ts).
+const didNotTranscribe = (detail: string | null): Notice => ({
+  ...serverDidNotTranscribe,
+  detail,
+});
+const HERE = "This computer transcribed the dictation instead.";
+
+describe("the notice that the server didn't transcribe, by its reason", () => {
+  const cases: [string, string, string][] = [
+    [
+      "sign_in_expired",
+      "Your sign-in to the server has expired: sign in again.",
+      "Sign In",
+    ],
+    [
+      "not_unlocked",
+      "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.",
+      "Open Server Settings",
+    ],
+    [
+      "busy",
+      "The server is busy: try again in a moment.",
+      "Open Server Settings",
+    ],
+    [
+      "unreachable",
+      "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
+      "Open Server Settings",
+    ],
+    [
+      "key_refused",
+      "The server doesn't accept the access key: check it on the page Server.",
+      "Open Server Settings",
+    ],
+    [
+      "unknown",
+      "The server can't take this dictation right now.",
+      "Open Server Settings",
+    ],
+  ];
+  for (const [id, sentence, action] of cases) {
+    test(`${id}: names it, says that this computer wrote the text, and leads on`, async () => {
+      await showToast(didNotTranscribe(id));
+      const toast = visibleText();
+      expect(toast).toContain("Server Didn't Transcribe");
+      expect(toast).toContain(`${sentence} ${HERE}`);
+      expect(toast).not.toContain("didn't answer or couldn't do it");
+      // The id itself never shows (where it is no word of the sentence).
+      if (!sentence.includes(id)) expect(toast).not.toContain(id);
+      const next = button(action);
+      expect(next === null).toBe(false);
+      await press(next!);
+      expect(useNavigationRequest.getState().requested).toEqual(SERVER_PAGE);
+      expect(rawTextIn()).toEqual([]);
+    });
+  }
+
+  test("in Japanese, without a space between the sentences", async () => {
+    await switchTestLanguage("ja");
+    await showToast(didNotTranscribe("busy"));
+    expect(visibleText()).toContain(
+      "しばらくしてからもう一度お試しください。代わりにこのコンピュータ",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 // DanyWhere: a dictation without a local speech model, which the server
 // can't take: the recording goes to History, and the notice says why, by
 // the reason's id in its detail (branch feat/dictate-without-local-model).
@@ -98,8 +168,10 @@ describe("the notice that a dictation needs the server", () => {
   test("names the reason, says what to do, and opens the page Server", async () => {
     await showToast(serverNeeded("unreachable"));
     const toast = visibleText();
-    expect(toast).toContain("Server Unreachable");
-    expect(toast).toContain(`The server can't be reached. ${NEEDED_GENERAL}`);
+    expect(toast).toContain("Server Can't Be Reached");
+    expect(toast).toContain(
+      `The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first. ${NEEDED_GENERAL}`,
+    );
     // The id itself never shows.
     expect(toast).not.toContain("unreachable");
     const open = button("Open Server Settings");
@@ -115,7 +187,7 @@ describe("the notice that a dictation needs the server", () => {
     expect(toast).toContain("Signed Out of the Server");
     expect(toast).not.toContain("Server Needed for Dictation");
     expect(toast).toContain(
-      `You aren't signed in to the server. ${NEEDED_SIGN_IN}`,
+      `You aren't signed in to the server: sign in again. ${NEEDED_SIGN_IN}`,
     );
     expect(toast).not.toContain("not_signed_in");
     const signIn = button("Sign In");
@@ -138,9 +210,9 @@ describe("the notice that a dictation needs the server", () => {
     await switchTestLanguage("de");
     await showToast(serverNeeded("busy"));
     const toast = visibleText();
-    expect(toast).toContain("Server zum Diktieren nötig");
+    expect(toast).toContain("Server ausgelastet");
     expect(toast).toContain(
-      "Der Server ist ausgelastet. Dieser Computer hat kein eigenes Sprachmodell",
+      "Der Server ist ausgelastet: Versuche es gleich noch einmal. Dieser Computer hat kein eigenes Sprachmodell",
     );
     expect(button("Server-Einstellungen öffnen") === null).toBe(false);
   });

@@ -165,6 +165,13 @@ pub struct ServerState {
     /// as it lists them: a Sharplight server's file beside its API, or the
     /// app's own map; `None` for a DanyWhere server and without a link.
     pub speech_models: Option<danywhere_core::speech_model_map::SpeechModelMap>,
+    /// Why no dictation goes to the server now, as a dictation's notice and
+    /// the tray's line name it (`server_dictation::why`), which the app
+    /// fills in with what it asks the server with; `None` while the link
+    /// is connecting or off, and while it is connected unless the server
+    /// refused the dictation's last piece (a Sharplight server's link keeps
+    /// why for a while, `ServerLink::last_down`).
+    pub reason: Option<danywhere_core::server_dictation::ServerNeeded>,
 }
 
 impl ServerState {
@@ -211,6 +218,7 @@ impl ServerState {
                 .map(|hello| hello.post_process.forwards.clone())
                 .unwrap_or_default(),
             speech_models: None,
+            reason: None,
         }
     }
 }
@@ -967,6 +975,7 @@ mod tests {
             post_process_models: Vec::new(),
             post_process_forwards: Vec::new(),
             speech_models: None,
+            reason: None,
         };
         assert_eq!(ServerState::of(&LinkState::Off), nothing(ServerStatus::Off));
         assert_eq!(
@@ -1026,6 +1035,7 @@ mod tests {
             post_process_models: Vec::new(),
             post_process_forwards: Vec::new(),
             speech_models: None,
+            reason: None,
         };
         assert_eq!(
             ServerState::of(&LinkState::Connected(hello.clone())),
@@ -1057,6 +1067,7 @@ mod tests {
                 post_process_models: vec!["gemma-4-12b".to_string(), "ministral-3-3b".to_string()],
                 post_process_forwards: vec!["openai".to_string(), "anthropic".to_string()],
                 speech_models: None,
+                reason: None,
                 ..speech_only
             }
         );
@@ -1073,6 +1084,7 @@ mod tests {
             post_process_models: vec!["gemma-4-12b".to_string()],
             post_process_forwards: Vec::new(),
             speech_models: None,
+            reason: None,
         };
         assert_eq!(
             serde_json::to_value(state).unwrap(),
@@ -1085,6 +1097,7 @@ mod tests {
                 "post_process_models": ["gemma-4-12b"],
                 "post_process_forwards": [],
                 "speech_models": null,
+                "reason": null,
             })
         );
         let named = |status: ServerStatus| serde_json::to_value(status).unwrap();

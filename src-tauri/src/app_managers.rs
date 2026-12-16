@@ -907,9 +907,12 @@ pub fn sharplight_target(
 /// behind `server` or the Sharplight server behind `sharplight` holds a
 /// dictation's model where it offers it, and this computer loads nothing
 /// meanwhile. Always there; without a server set it takes no model.
+/// `credential` says what the app asks the server with now
+/// (`chosen_server::credential_now`).
 pub fn server_recognition(
     server: &ServerClient,
     sharplight: &SharplightClient,
+    credential: Arc<dyn Fn() -> danywhere_core::server_dictation::ServerCredential + Send + Sync>,
 ) -> Arc<ServerRecognition> {
     let chosen = ChosenServer::new(vec![
         (
@@ -918,7 +921,7 @@ pub fn server_recognition(
         ),
         (Arc::new(sharplight.runs()), Arc::new(sharplight.clone())),
     ]);
-    Arc::new(chosen.recognition())
+    Arc::new(chosen.recognition().with_credential(credential))
 }
 
 /// The background jobs' host in the app: its History and transcription,

@@ -73,6 +73,12 @@ pub async fn exchange(
         .send()
         .await
         .map_err(|_| BearerFault::Unreachable)?;
+    if danywhere_transcription::sharplight_client::in_between(&response) {
+        // A hotel's or a company's page in the server's place: the server
+        // isn't reached, and the sign-in is as it was.
+        log::info!("Something in between answered in place of the server's exchange");
+        return Err(BearerFault::Unreachable);
+    }
     let status = response.status().as_u16();
     let body = response
         .bytes()
@@ -218,6 +224,34 @@ mod tests {
             exchange(&http, &gone, "id", 0).await,
             Err(BearerFault::Unreachable)
         );
+    }
+
+    /// Something in between that answers in the server's place (a hotel's
+    /// or a company's sign-in or block page) is a server not reached, never
+    /// a refusal that reads as a sign-in the server doesn't take.
+    #[tokio::test]
+    async fn a_page_of_something_in_between_is_a_server_not_reached() {
+        let http = reqwest::Client::new();
+        for status in [
+            "200 OK",
+            "403 Forbidden",
+            "400 Bad Request",
+            "511 Network Authentication Required",
+        ] {
+            let fake = Fake::start(Arc::new(move |_| {
+                (
+                    status.to_string(),
+                    "<html>Sign in to the network</html>".to_string(),
+                )
+            }))
+            .await;
+            let url = format!("{}/auth/v1/token", fake.base);
+            assert_eq!(
+                exchange(&http, &url, "id", 0).await,
+                Err(BearerFault::Unreachable),
+                "{status}"
+            );
+        }
     }
 
     #[test]

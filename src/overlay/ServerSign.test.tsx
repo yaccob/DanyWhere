@@ -44,7 +44,7 @@ const card = () => document.querySelector<HTMLElement>(".scard");
 
 const ANOTHER: ServerSign = { kind: "server", name: "api.example.net" };
 const OWN: ServerSign = { kind: "danywhere_server" };
-const WAITING: ServerSign = { kind: "waiting", why: "not_connected" };
+const WAITING: ServerSign = { kind: "waiting", reason: "unreachable" };
 
 describe("the sign of the server a dictation goes to", () => {
   test("shows nothing, and leaves no gap, on this computer", async () => {
@@ -98,15 +98,19 @@ describe("the sign of the server a dictation goes to", () => {
     await told(WAITING);
     expect(cloud()!.classList.contains("off")).toBe(true);
     expect(cloud()!.getAttribute("aria-label")).toBe(
-      "⚠ Server not connected: dictations wait in History",
+      "⚠ Server can't be reached: dictations wait in History",
     );
-    await told({ kind: "waiting", why: "signed_out" });
+    await told({ kind: "waiting", reason: "sign_in_expired" });
     expect(cloud()!.getAttribute("title")).toBe(
-      "⚠ Signed out of the server: dictations wait in History",
+      "⚠ Server sign-in expired: dictations wait in History",
     );
-    await told({ kind: "waiting", why: "not_unlocked" });
+    await told({ kind: "waiting", reason: "not_unlocked" });
     expect(cloud()!.getAttribute("title")).toBe(
-      "⚠ Not unlocked on the server yet: dictations wait in History",
+      "⚠ Not let in by the server: dictations wait in History",
+    );
+    await told({ kind: "waiting", reason: "busy" });
+    expect(cloud()!.getAttribute("title")).toBe(
+      "⚠ Server busy: dictations wait in History",
     );
     await told(ANOTHER);
     expect(cloud()!.classList.contains("off")).toBe(false);
