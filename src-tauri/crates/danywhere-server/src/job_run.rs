@@ -240,9 +240,9 @@ pub(crate) fn run_blocking<M: flow::Model>(
     } else {
         job
     };
-    // Whatever the provider answers stays out of the log: the client's own
-    // lines would repeat an answer that refuses a request.
-    let running = client::without_providers_words_in_the_log(flow::run_job(job, model));
+    // Whatever the provider answers stays out of the log, as everywhere
+    // (`danywhere_core::log_without_words`).
+    let running = flow::run_job(job, model);
     match runtime.block_on(unless_cancelled(cancelled, running)) {
         Some(outcome) => result_of(outcome),
         None => Err(CANCELLED),

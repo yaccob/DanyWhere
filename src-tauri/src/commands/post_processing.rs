@@ -91,9 +91,13 @@ pub fn profiles_using_prompt(app: AppHandle, id: String) -> Vec<String> {
 pub fn check_prompts_for_old_parts(app: AppHandle) {
     match prompt_frame::outdated_prompts_notice_for(&get_settings(&app)) {
         Some(notice) => {
+            // DanyWhere: the notice names the prompts; the log doesn't
+            // (names a person gave stay out of it, `log_without_words`).
             log::info!(
                 "Prompts with ${{output}} or <transcript> tags: {}",
-                notice.detail.as_deref().unwrap_or_default()
+                danywhere_core::log_without_words::words_left_out(
+                    notice.detail.as_deref().unwrap_or_default()
+                )
             );
             notices::raise(&AppSide::of(&app), notice);
         }
