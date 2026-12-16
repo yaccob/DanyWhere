@@ -588,11 +588,14 @@ mod tests {
     /// DanyWhere: the notice boards' side of the tray, which may wait for
     /// the main thread: a notice raised waits until the "main thread" of
     /// the test ran it, once one is there.
+    #[cfg(unix)]
     type Task = Box<dyn FnOnce() + Send>;
 
+    #[cfg(unix)]
     #[derive(Default)]
     struct OnMain(std::sync::Mutex<Option<std::sync::mpsc::Sender<Task>>>);
 
+    #[cfg(unix)]
     impl OnMain {
         fn tell(&self) {
             let (done, wait) = std::sync::mpsc::channel();
@@ -607,6 +610,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     impl NoticeBoard for OnMain {
         fn raise(&self, _notice: Notice) {
             self.tell();
