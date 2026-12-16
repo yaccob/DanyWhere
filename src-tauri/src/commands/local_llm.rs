@@ -23,6 +23,7 @@ use tauri_specta::Event as _;
 /// preparation while `recording` records. Tells it the local models in use
 /// and the profile that applies now.
 pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) {
+    let recorded = recording.clone();
     let port = local_llm::AppPort::new(move || recording.is_recording());
     let background = Background::start(Arc::new(port), prewarm::Timing::APP);
     let settings = crate::settings_store::get_settings(app);
@@ -37,6 +38,7 @@ pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) 
     background.tell(Event::ProfileNow(prewarm::local_warmup(&now)));
     app.manage(background);
     send_activity(app);
+    local_llm::count_recordings(move || recorded.is_recording());
 }
 
 /// Tells the frontend what the local model is doing and which model that

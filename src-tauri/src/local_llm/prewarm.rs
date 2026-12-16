@@ -2,7 +2,7 @@
 //! question 6 of `qa/2026-12-01_0914_sharplight-einbinden.md`): its
 //! preparation (`super::prepare`) when due, and an earlier warm-up (W2).
 //!
-//! The warm-up at a recording's start (W1, `model_warmup::start`) stays. W2
+//! The warm-up at a recording's start (W1, `model_warmup::start_through`) stays. W2
 //! warms the local model up as well:
 //! - at the app's start, [`Timing::start_delay`] later so the start doesn't
 //!   suffer, and after a preparation that was due;
@@ -135,15 +135,10 @@ impl Warmed {
 const UNLOAD_MARGIN: Duration = Duration::from_secs(120);
 
 /// Whether a server last asked for at `last_used` still holds its model and
-/// prompts at `now`: it unloads them `server::IDLE_UNLOAD` after a request.
+/// prompts at `now`: the app ends it `server::IDLE_UNLOAD` after its last use
+/// (`server/idle.rs`).
 pub fn still_loaded(last_used: Instant, now: Instant) -> bool {
     now.saturating_duration_since(last_used) + UNLOAD_MARGIN < super::server::IDLE_UNLOAD
-}
-
-/// From when [`still_loaded`] says no for a server last asked for at
-/// `last_used`.
-pub fn unloaded_at(last_used: Instant) -> Instant {
-    last_used + (super::server::IDLE_UNLOAD - UNLOAD_MARGIN)
 }
 
 /// What the app tells the worker.

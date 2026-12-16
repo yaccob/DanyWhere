@@ -10,7 +10,7 @@ use danywhere_core::settings::{AppSettings, ModelUnloadTimeout, SettingsFile};
 use danywhere_core::speech_failure::SpeechFailed;
 use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::surface::Surface;
-use log::{debug, error, info, warn};
+use log::{debug, info, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
@@ -180,7 +180,6 @@ impl TranscriptionManager {
 
         // Start the idle watcher
         {
-            let host = manager.host.clone();
             let manager_cloned = manager.clone();
             let shutdown_signal = manager.shutdown_signal.clone();
             let handle = thread::spawn(move || {
@@ -193,54 +192,7 @@ impl TranscriptionManager {
                         break;
                     }
 
-                    let settings = danywhere_core::settings::load(&*host.settings);
-                    let timeout = settings.model_unload_timeout;
-
-                    // Skip Immediately — that variant is handled by
-                    // maybe_unload_immediately() after each transcription.
-                    // Treating it as 0s here would unload the model mid-recording.
-                    if timeout == ModelUnloadTimeout::Immediately {
-                        continue;
-                    }
-
-                    // While recording or transcribing a file, keep the idle
-                    // timer fresh so the model is never unloaded mid-session.
-                    let is_recording = (host.is_recording)();
-                    if is_recording || manager_cloned.job_active() {
-                        manager_cloned.touch_activity();
-                        continue;
-                    }
-
-                    if let Some(limit_seconds) = timeout.to_seconds() {
-                        let last = manager_cloned.last_activity.load(Ordering::Relaxed);
-                        let now_ms = TranscriptionManager::now_ms();
-                        let idle_ms = now_ms.saturating_sub(last);
-                        let limit_ms = limit_seconds * 1000;
-
-                        if idle_ms > limit_ms {
-                            // idle -> unload
-                            if manager_cloned.is_model_loaded() {
-                                let unload_start = std::time::Instant::now();
-                                info!(
-                                    "Model idle for {}s (limit: {}s), unloading",
-                                    idle_ms / 1000,
-                                    limit_seconds
-                                );
-                                match manager_cloned.unload_model() {
-                                    Ok(()) => {
-                                        let unload_duration = unload_start.elapsed();
-                                        info!(
-                                            "Model unloaded due to inactivity (took {}ms)",
-                                            unload_duration.as_millis()
-                                        );
-                                    }
-                                    Err(e) => {
-                                        error!("Failed to unload idle model: {}", e);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    manager_cloned.unload_if_idle(TranscriptionManager::now_ms());
                 }
                 debug!("Idle watcher thread shutting down gracefully");
             });
@@ -248,6 +200,71 @@ impl TranscriptionManager {
         }
 
         Ok(manager)
+    }
+
+    /// The idle watcher's look at `now_ms`: unloads the model once it
+    /// wasn't used for the time "Unload Model" sets.
+    ///
+    /// DanyWhere: the decision and the unloading's state change are taken
+    /// under the loading lock, which every start of a use takes too and
+    /// counts as use under it ([`Self::initiate_model_load`]): a dictation
+    /// that starts before the decision calls it off, and one that starts
+    /// after it finds the model unloaded and loads it again at once, behind
+    /// this unload, while the person speaks. The models beside it (the
+    /// language identifier's and the preview's) are let go after the lock,
+    /// since the preview waits for its helper's end, which no dictation's
+    /// start may wait for; and only where no use began meanwhile, so a
+    /// dictation that started keeps its preview.
+    fn unload_if_idle(&self, now_ms: u64) {
+        let settings = self.stored_settings();
+        let timeout = settings.model_unload_timeout;
+
+        // Skip Immediately — that variant is handled by
+        // maybe_unload_immediately() after each transcription.
+        // Treating it as 0s here would unload the model mid-recording.
+        if timeout == ModelUnloadTimeout::Immediately {
+            return;
+        }
+        let Some(limit_seconds) = timeout.to_seconds() else {
+            return;
+        };
+        let unload_start = std::time::Instant::now();
+        let (letting_go, last) = {
+            let is_loading = self
+                .is_loading
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            // A load under way is a use; it notes its end as one.
+            if *is_loading {
+                return;
+            }
+            // While recording or transcribing a file, keep the idle
+            // timer fresh so the model is never unloaded mid-session.
+            if (self.host.is_recording)() || self.job_active() {
+                self.touch_activity();
+                return;
+            }
+            let last = self.last_activity.load(Ordering::Relaxed);
+            let idle_ms = now_ms.saturating_sub(last);
+            let limit_ms = limit_seconds * 1000;
+            if idle_ms <= limit_ms || !self.is_model_loaded() {
+                return;
+            }
+            info!(
+                "Model idle for {}s (limit: {}s), unloading",
+                idle_ms / 1000,
+                limit_seconds
+            );
+            (self.unload_dictation_model(), last)
+        };
+        if self.last_activity.load(Ordering::Relaxed) == last {
+            self.unload_beside();
+        }
+        letting_go.wait();
+        info!(
+            "Model unloaded due to inactivity (took {}ms)",
+            unload_start.elapsed().as_millis()
+        );
     }
 
     pub fn is_model_loaded(&self) -> bool {

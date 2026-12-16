@@ -7,10 +7,11 @@
 //! when another model or helper is wanted, when its model's file is deleted
 //! ([`LocalServer::delete_model`], `server/deleting.rs`) and when DanyWhere
 //! quits; the helper also ends by itself when its standard input closes,
-//! so it never outlives a DanyWhere that crashed. The server itself unloads
-//! the model after [`IDLE_UNLOAD`] without requests and loads it again with
-//! the next one; the warm-up at the start of a recording (`model_warmup`)
-//! makes that fall into the speaking time.
+//! so it never outlives a DanyWhere that crashed. The helper never unloads
+//! the model by itself: the app ends it after [`IDLE_UNLOAD`] without use
+//! (`server/idle.rs`) and starts it again with the next use; the warm-up at
+//! the start of a recording (`model_warmup`) is such a use and makes the
+//! load fall into the speaking time.
 
 use super::activity::{Asker, Change, LocalModelActivity, Shown, State};
 use super::prepare::{Outcome, PrepareSpec, Preparer, RunEnd};
@@ -68,8 +69,8 @@ struct Running {
     model: PathBuf,
     /// The fixed prompts this server has read (`super::prewarm`).
     warmed: Warmed,
-    /// When a request last asked for it (`ensure`): it unloads the model
-    /// [`IDLE_UNLOAD`] after.
+    /// When a request last asked for it (`ensure`): the app ends it
+    /// [`IDLE_UNLOAD`] after (`server/idle.rs`).
     last_used: Instant,
     /// When it last finished reading a fixed prompt
     /// ([`LocalServer::note_warmed`]); `None` since it loaded the model.
@@ -183,7 +184,9 @@ pub struct LocalServer {
     activity: std::sync::Arc<tokio::sync::watch::Sender<State>>,
     /// The model files being deleted and the file the server's place is
     /// for ([`deleting`]).
-    deletions: std::sync::Mutex<deleting::Deletions>,
+    deletions: std::sync::Arc<std::sync::Mutex<deleting::Deletions>>,
+    /// When the model is unloaded for want of use ([`idle`]).
+    idle: std::sync::Arc<idle::Watch>,
     /// Whom to tell that the model has just been loaded
     /// ([`Self::when_loaded`]).
     loaded_hook: std::sync::Mutex<Option<LoadedHook>>,
@@ -202,7 +205,8 @@ impl LocalServer {
             preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
             read_ahead: None,
             activity: std::sync::Arc::new(tokio::sync::watch::channel(State::default()).0),
-            deletions: std::sync::Mutex::new(deleting::Deletions::default()),
+            deletions: std::sync::Arc::new(std::sync::Mutex::new(deleting::Deletions::default())),
+            idle: std::sync::Arc::new(idle::Watch::new(IDLE_UNLOAD, idle::LOOK_EVERY)),
             loaded_hook: std::sync::Mutex::new(None),
         }
     }
@@ -223,8 +227,7 @@ impl LocalServer {
     }
 
     /// What the model is doing at `now`, and which model file that is:
-    /// ready only while the helper still runs and holds it (it unloads it
-    /// after [`IDLE_UNLOAD`] by itself).
+    /// ready only while the helper still runs.
     pub fn activity_at(&self, now: Instant) -> Shown {
         let shown = super::activity::shown(&self.activity.borrow(), now);
         if shown.activity == LocalModelActivity::Ready {
@@ -494,6 +497,9 @@ impl LocalServer {
             }
             deletions.place = Some(model.to_path_buf());
         }
+        // From the first start on, the idle time is watched: nothing else
+        // ends a helper that holds its model without use.
+        self.watch_idle();
         // Loading from here on, also while a preparation ends for it.
         apply(
             &self.activity,
@@ -583,6 +589,10 @@ impl LocalServer {
             .map(|running| (running.endpoint.clone(), running.model.clone()))
     }
 }
+
+/// Ending the helper once its model wasn't used for its idle time.
+mod idle;
+pub use idle::RequestRuns;
 
 /// Deleting a model's file while the server and a preparation may use it.
 mod deleting;
@@ -1113,8 +1123,8 @@ mod tests {
             .note_warmed_at(model, 1, now + Duration::from_secs(60))
             .await;
         assert_eq!(told.load(Ordering::SeqCst), 1);
-        // The helper unloads it `IDLE_UNLOAD` after its last request; the
-        // next prompt has it loaded again.
+        // A prompt read `IDLE_UNLOAD` after the last one was read by a
+        // model loaded again since.
         let later = now + Duration::from_secs(60) + IDLE_UNLOAD;
         server.note_warmed_at(model, 1, later).await;
         assert_eq!(told.load(Ordering::SeqCst), 2);
@@ -1284,10 +1294,10 @@ mod tests {
         );
     }
 
-    // The helper unloads the model after its idle time by itself, and a
-    // helper that ended holds nothing: the next request loads it again.
+    // A helper that ended holds nothing: the next request loads it again.
+    // (Its idle time is the app's, `server/idle.rs`.)
     #[tokio::test]
-    async fn the_model_is_idle_once_the_helper_unloaded_it_or_ended() {
+    async fn the_model_is_idle_once_the_helper_ended() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let alive = launcher.alive.clone();
         let server = server(launcher, Duration::from_secs(10));
@@ -1297,12 +1307,6 @@ mod tests {
             .unwrap();
         let now = Instant::now();
         assert_eq!(server.activity_at(now).activity, LocalModelActivity::Ready);
-        assert_eq!(
-            server
-                .activity_at(now + Duration::from_secs(31 * 60))
-                .activity,
-            LocalModelActivity::Idle
-        );
         alive.lock().unwrap()[0].store(false, Ordering::SeqCst);
         assert_eq!(server.activity_at(now).activity, LocalModelActivity::Idle);
     }
