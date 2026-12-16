@@ -49,6 +49,17 @@ pub(crate) struct Owed {
     whole: bool,
 }
 
+#[cfg(test)]
+impl Owed {
+    /// A whole unload due at `since_ms`.
+    pub(crate) fn whole_since(since_ms: u64) -> Self {
+        Self {
+            since_ms,
+            whole: true,
+        }
+    }
+}
+
 impl TranscriptionManager {
     /// Whether a recording runs: the microphone records, or a recording's
     /// live side is open, whose preview may show its words.
@@ -128,6 +139,7 @@ impl TranscriptionManager {
                 self.last_activity.load(Ordering::Relaxed),
             )
         };
+        self.tell_unloaded_unless_loaded_again();
         self.unload_beside_unless(
             || {
                 self.recording_under_way()
@@ -182,6 +194,9 @@ impl TranscriptionManager {
                 (owed.whole && self.is_model_loaded()).then(|| self.unload_dictation_model());
             (letting_go, self.last_activity.load(Ordering::Relaxed))
         };
+        if letting_go.is_some() {
+            self.tell_unloaded_unless_loaded_again();
+        }
         self.unload_beside_unless(
             || {
                 self.job_active()
