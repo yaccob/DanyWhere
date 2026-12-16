@@ -11,7 +11,7 @@ Post-processing lets a language model tidy up a dictation: punctuation, filler w
 
 ## Which dictations are post-processed
 
-Out of the box, a dictation is post-processed only when you ask for it: you press an instruction shortcut in it, or end it with a hold or end shortcut that has **Post-process** ticked, which none has out of the box. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **On Request** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**.
+Out of the box, a dictation is post-processed only when you ask for it: you press an instruction shortcut in it, or end it with a hold or end shortcut that has **Post-process** ticked, which none has out of the box. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **On Request** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**. What the prompts tell the model, and how to write your own, [Prompts](../prompts/) shows.
 
 To have every dictation tidied up, click **Always** under **When**, at the top of **Defaults › Post Process**, or only in a profile, such as the one for your email ([Defaults and profiles](../defaults-and-profiles/)).
 
@@ -95,7 +95,7 @@ Where no model fits this computer's memory, **Nowhere** leads to **Not possible 
 
 ## When a way ends
 
-When post-processing fails, you still get your words. DanyWhere inserts the transcription as it is, and the notice **Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**. A dictation that reworks a selected text inserts nothing instead, and the notice **Selected Text Not Reworked** says why.
+When post-processing fails, you still get your words. The transcription goes unchanged wherever your dictations go: pasted where the cursor is, or, as your settings have it, onto the clipboard or only into the History, where **Paste Last Transcript** inserts it. The notice **Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**. A dictation that reworks a selected text inserts nothing instead, and the notice **Selected Text Not Reworked** says why.
 
 | What happened | The button |
 | --- | --- |
