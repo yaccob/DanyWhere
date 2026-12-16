@@ -66,6 +66,9 @@ enum Server {
     NeverAnswers,
     /// It answers, the model list and the pieces alike.
     Answers,
+    /// It answers, each piece after the time given: a round trip and the
+    /// server's work.
+    AnswersPiecesAfter(Duration),
 }
 
 /// A sign-in whose token is due and whose renewal gets no answer: the
@@ -132,6 +135,15 @@ fn started_in(
             stub.answer(
                 "/v1/audio/transcriptions",
                 vec![Answer::json(200, r#"{"text":"late"}"#).after(never)],
+            );
+            (stub.base(), Some(stub))
+        }
+        Server::AnswersPiecesAfter(after) => {
+            let stub = Stub::start();
+            stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+            stub.answer(
+                "/v1/audio/transcriptions",
+                vec![Answer::json(200, &format!(r#"{{"text":"{SERVER_TEXT}"}}"#)).after(after)],
             );
             (stub.base(), Some(stub))
         }
@@ -593,4 +605,63 @@ fn a_look_that_found_the_server_busy_or_refusing_sends_no_piece_and_says_so() {
         );
         assert!(dictated.lost <= ROOM, "{status}: lost {:?}", dictated.lost);
     }
+}
+
+/// A minute's recording cut twice for text pieces (`piece_cuts`): its
+/// three parts go to the server one after the other, the whole minute in
+/// two pieces of 30 s; the parts may take one round trip more at most.
+/// Measured with a server that answers each piece after 300 ms (on Linux:
+/// whole 1.80 s, three parts 1.06 s, the faster of two runs each).
+#[test]
+fn a_minute_in_three_parts_takes_at_most_one_round_trip_more_than_the_whole() {
+    let round_trip = Duration::from_millis(300);
+    let (with, stub) = started_after_a_kept_offer(Server::AnswersPiecesAfter(round_trip), false);
+    let stub = stub.unwrap();
+    with.client.before_use();
+    with.test.manager.initiate_model_load(&id(ULTRA), false);
+    assert!(wait_until(
+        || with.test.manager.holding_engine() == Some(Engine::Server)
+    ));
+    let minute = vec![0.0f32; 60 * SECOND];
+    let seen = || stub.seen_at("/v1/audio/transcriptions").len();
+    // Each way twice, one after the other: the first may open a connection.
+    let mut whole_took = Duration::MAX;
+    let mut parts_took = Duration::MAX;
+    let (mut whole_pieces, mut part_pieces) = (0, 0);
+    for _ in 0..2 {
+        let before = seen();
+        let started = Instant::now();
+        let whole = with
+            .test
+            .manager
+            .transcribe_recording(minute.clone(), &with.test.settings)
+            .expect("the whole minute");
+        whole_took = whole_took.min(started.elapsed());
+        whole_pieces = seen() - before;
+        assert!(whole.text.contains(SERVER_TEXT));
+
+        let before = seen();
+        let started = Instant::now();
+        let parts = with
+            .test
+            .manager
+            .transcribe_parts(
+                minute.chunks(20 * SECOND).map(<[f32]>::to_vec).collect(),
+                &with.test.settings,
+            )
+            .expect("the three parts");
+        parts_took = parts_took.min(started.elapsed());
+        part_pieces = seen() - before;
+        assert_eq!(parts.len(), 3);
+        assert!(parts.iter().all(|part| part.text == SERVER_TEXT));
+    }
+    eprintln!(
+        "60 s over the server, the faster of two: whole {whole_took:?} in {whole_pieces} \
+         pieces, three parts {parts_took:?} in {part_pieces} pieces"
+    );
+    assert_eq!(part_pieces, 3);
+    assert!(
+        parts_took <= whole_took + round_trip + ROOM,
+        "whole {whole_took:?}, parts {parts_took:?}"
+    );
 }

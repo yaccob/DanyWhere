@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use super::{plan, transcribe, Spoken};
 use crate::context_collection::{CollectedPiece, Role, SpokenPart, TextPieces};
 use crate::dictation_flow::ports::{Recording, Transcribe};
-use crate::recording_cuts::{PiecePlace, Timeline};
+use crate::piece_cuts::{PiecePlace, Timeline};
 use crate::settings::AppSettings;
 use crate::transcription_result::Transcription;
 

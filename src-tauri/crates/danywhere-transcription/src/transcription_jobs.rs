@@ -180,7 +180,7 @@ enum Part {
 struct HeardAgain {
     text: Transcription,
     /// What was spoken, in the parts the entry's text pieces cut its
-    /// recording into, as its dictation cut it (`recording_cuts`); one
+    /// recording into, as its dictation cut it (`piece_cuts`); one
     /// part for an entry without a piece inside its recording.
     parts: Vec<danywhere_core::context_collection::SpokenPart>,
     /// The spoken instruction, heard again from its own audio; `None` when
@@ -208,7 +208,7 @@ fn hear_again(
 
 /// DanyWhere: [`hear_again`], the recording cut where `pieces`, the entry's
 /// text pieces, lie in it, at the very samples its dictation cut it
-/// (`recording_cuts::plan` with `EntryTextPieces::places`): each part heard
+/// (`piece_cuts::plan` with `EntryTextPieces::places`): each part heard
 /// by itself, a part with nothing to hear in it not at all.
 fn hear_again_in_parts(
     entry: &HistoryEntry,
@@ -217,11 +217,11 @@ fn hear_again_in_parts(
     transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
 ) -> Result<Option<HeardAgain>> {
     use danywhere_core::context_collection::SpokenPart;
-    use danywhere_core::recording_cuts;
+    use danywhere_core::piece_cuts;
     let samples = HistoryManager::recording_samples_in(entry, recordings_dir)
         .map_err(|e| anyhow!("Failed to load audio: {}", e))?;
     let instruction_audio = instruction_samples(entry, recordings_dir);
-    let planned = recording_cuts::plan(
+    let planned = piece_cuts::plan(
         &samples,
         pieces.spoken_from_ms,
         &pieces.places(samples.len()),
@@ -254,7 +254,7 @@ fn hear_again_in_parts(
         let mut parts = Vec::with_capacity(planned.len());
         let mut runs = Vec::new();
         for part in &planned {
-            let text = if recording_cuts::heard_in(&samples, part.samples.clone()) {
+            let text = if piece_cuts::heard_in(&samples, part.samples.clone()) {
                 let Some(heard) = transcribe(samples[part.samples.clone()].to_vec(), Part::Text)?
                 else {
                     return Ok(None);

@@ -139,7 +139,7 @@ pub struct EntryTextPiece {
     pub piece_id: Option<String>,
     /// Where in the entry's recording its key was pressed: the number of
     /// samples the recording kept by then, which leave out the pauses its
-    /// voice activity detection left out (`recording_cuts`); `None` for a
+    /// voice activity detection left out (`piece_cuts`); `None` for a
     /// piece added before the recording began. "Transcribe Again" cuts the
     /// recording there as the dictation did.
     pub recording_place: Option<i64>,
@@ -173,11 +173,11 @@ pub struct EntryTextPieces {
 impl EntryTextPieces {
     /// The text pieces a dictation took, its recording begun at
     /// `spoken_from_ms`, each at its place in the recording (`places`, in
-    /// the same order; `recording_cuts::PiecePlace`).
+    /// the same order; `piece_cuts::PiecePlace`).
     pub fn of(
         taken: &crate::context_collection::TextPieces,
         spoken_from_ms: i64,
-        places: &[crate::recording_cuts::PiecePlace],
+        places: &[crate::piece_cuts::PiecePlace],
     ) -> Self {
         Self {
             pieces: taken
@@ -200,13 +200,13 @@ impl EntryTextPieces {
     }
 
     /// Where each piece lies in the entry's recording, for cutting it as
-    /// its dictation did (`recording_cuts::plan`). A piece collected during
+    /// its dictation did (`piece_cuts::plan`). A piece collected during
     /// the recording that has no place (kept by a build before places)
     /// goes behind what was spoken.
-    pub fn places(&self, samples: usize) -> Vec<crate::recording_cuts::PiecePlace> {
+    pub fn places(&self, samples: usize) -> Vec<crate::piece_cuts::PiecePlace> {
         self.pieces
             .iter()
-            .map(|piece| crate::recording_cuts::PiecePlace {
+            .map(|piece| crate::piece_cuts::PiecePlace {
                 taken_at_ms: piece.taken_at_ms,
                 place: match piece.recording_place {
                     Some(place) => Some(usize::try_from(place).unwrap_or(0)),
@@ -245,10 +245,9 @@ impl EntryTextPieces {
     /// anything was heard before it, any other collected during the
     /// recording behind it; without pieces, `spoken` exactly.
     pub fn text_with(&self, spoken: &str) -> String {
-        let from_ms =
-            crate::recording_cuts::plan(&[], self.spoken_from_ms, &self.places(usize::MAX))
-                .first()
-                .map_or(self.spoken_from_ms, |part| part.from_ms);
+        let from_ms = crate::piece_cuts::plan(&[], self.spoken_from_ms, &self.places(usize::MAX))
+            .first()
+            .map_or(self.spoken_from_ms, |part| part.from_ms);
         self.text_with_parts(&[crate::context_collection::SpokenPart {
             text: spoken.to_string(),
             from_ms,
@@ -256,7 +255,7 @@ impl EntryTextPieces {
     }
 
     /// The entry's text with what was spoken in `parts`, the parts its
-    /// recording was cut into for the pieces (`recording_cuts::plan` with
+    /// recording was cut into for the pieces (`piece_cuts::plan` with
     /// [`places`](Self::places)), each piece where its dictation had it.
     pub fn text_with_parts(&self, parts: &[crate::context_collection::SpokenPart]) -> String {
         let pieces: Vec<crate::context_collection::CollectedPiece> = self
@@ -324,7 +323,7 @@ mod text_piece_tests {
                 .collect();
         // "b" was pressed in the moment the recording began, before anything
         // was kept; "c" after 16 000 kept samples, whatever time passed.
-        let places = [None, Some(0), Some(16_000)].map(|place| crate::recording_cuts::PiecePlace {
+        let places = [None, Some(0), Some(16_000)].map(|place| crate::piece_cuts::PiecePlace {
             taken_at_ms: 0,
             place,
         });

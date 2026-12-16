@@ -120,7 +120,7 @@ impl TranscriptionManager {
     }
 
     /// DanyWhere: the parts of a recording cut for the text pieces collected
-    /// while it ran (`danywhere_core::recording_cuts`), each in a batch run
+    /// while it ran (`danywhere_core::piece_cuts`), each in a batch run
     /// of its own, one after the other on the one model: the recording's
     /// live decode ends unused, since its text runs across the cuts, and
     /// the live overlay keeps what it showed. The model stays loaded until

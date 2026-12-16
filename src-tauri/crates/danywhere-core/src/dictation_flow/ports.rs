@@ -48,9 +48,9 @@ pub struct Recording {
     pub speech: bool,
     /// DanyWhere: when how many of its samples were kept, so that a text
     /// piece pressed while it ran finds its place in them
-    /// (`recording_cuts`); empty where nothing noted it, and a piece then
+    /// (`piece_cuts`); empty where nothing noted it, and a piece then
     /// goes behind what was spoken.
-    pub timeline: crate::recording_cuts::Timeline,
+    pub timeline: crate::piece_cuts::Timeline,
 }
 
 /// DanyWhere: how a recording failed before the user ended it, so what it
@@ -118,7 +118,7 @@ pub trait Transcribe {
         load_end_model: bool,
     ) -> anyhow::Result<Transcription>;
     /// DanyWhere: transcribes the parts of a recording cut for the text
-    /// pieces collected while it ran (`recording_cuts`), in their order,
+    /// pieces collected while it ran (`piece_cuts`), in their order,
     /// each in a run of its own and never from the live decode, which ends
     /// unused; `settings` and `load_end_model` as for
     /// [`transcribe`](Self::transcribe). One that fails fails them all.

@@ -9,7 +9,7 @@ use crate::audio_toolkit::{
 };
 
 // DanyWhere: where a recording is cut for a text piece.
-use danywhere_core::recording_cuts::Timeline;
+use danywhere_core::piece_cuts::Timeline;
 
 /// DanyWhere: now, in milliseconds since the Unix epoch, as a text piece's
 /// press is noted.
@@ -104,7 +104,7 @@ pub struct SplitSection {
     /// any sound counts.
     pub heard_speech: bool,
     /// DanyWhere: when how many of its samples were kept, so that a text
-    /// piece's press finds its place in them (`recording_cuts`).
+    /// piece's press finds its place in them (`piece_cuts`).
     pub timeline: Timeline,
 }
 
@@ -301,7 +301,7 @@ impl Sink for CaptureSink {
         let mut sections = self.sections.lock();
         let Sections { current, split, .. } = &mut *sections;
         // DanyWhere: what was kept before this chunk, by the moment it came,
-        // for the place of a text piece's press (`recording_cuts`).
+        // for the place of a text piece's press (`piece_cuts`).
         current.timeline.note(now_ms(), current.samples.len());
         current.got_audio = true;
         if !current.heard_sound && !chunk.is_digital_silence() {

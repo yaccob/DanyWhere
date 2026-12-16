@@ -342,7 +342,7 @@ fn a_recording_never_cut_finishes_as_before() {
 }
 
 // DanyWhere: where a text piece's press lies in the samples kept, which
-// leave out what the detector didn't keep (`recording_cuts`).
+// leave out what the detector didn't keep (`piece_cuts`).
 
 #[test]
 fn the_timeline_says_how_many_samples_were_kept_by_each_moment_pauses_left_out() {

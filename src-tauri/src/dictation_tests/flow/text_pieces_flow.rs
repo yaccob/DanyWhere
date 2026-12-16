@@ -834,7 +834,7 @@ fn spoken_recording(stretches: &[(Option<i32>, usize)]) -> Recording {
             });
         }
     }
-    let mut timeline = danywhere_core::recording_cuts::Timeline::default();
+    let mut timeline = danywhere_core::piece_cuts::Timeline::default();
     for step in 0..=samples.len() / 1_600 {
         timeline.note(BEGAN + step as i64 * 100, step * 1_600);
     }
@@ -1033,7 +1033,7 @@ fn a_press_in_the_middle_of_a_word_cuts_in_the_pause_nearest_to_it() {
 fn a_press_before_anything_was_spoken_puts_the_piece_first() {
     // The recording began, the piece was pressed before a word was kept.
     let mut recording = three_sentences();
-    let mut timeline = danywhere_core::recording_cuts::Timeline::default();
+    let mut timeline = danywhere_core::piece_cuts::Timeline::default();
     timeline.note(BEGAN, 0);
     timeline.note(BEGAN + 3_000, 0);
     for step in 1..=recording.samples.len() / 1_600 {

@@ -375,7 +375,7 @@ pub struct RecordedSection {
     pub speech: bool,
     /// When how many of its samples were kept
     /// (`audio_toolkit::SplitSection::timeline`).
-    pub timeline: danywhere_core::recording_cuts::Timeline,
+    pub timeline: danywhere_core::piece_cuts::Timeline,
 }
 
 // DanyWhere: a recording's first-sample notification, a value of the core
@@ -435,7 +435,7 @@ pub struct AudioRecordingManager {
     last_heard_speech: Arc<AtomicBool>,
     /// DanyWhere: when how many samples of the last stopped recording were
     /// kept (`last_timeline`).
-    last_timeline: Arc<Mutex<danywhere_core::recording_cuts::Timeline>>,
+    last_timeline: Arc<Mutex<danywhere_core::piece_cuts::Timeline>>,
     /// DanyWhere: how the last stopped recording broke off before it was
     /// stopped, if it did (`last_recording_fault`).
     last_fault: Arc<Mutex<Option<RecordingFault>>>,
@@ -1395,9 +1395,9 @@ impl AudioRecordingManager {
 
     /// DanyWhere: when how many samples of the recording `stop_recording`
     /// handed over last were kept, so that a text piece's press finds its
-    /// place in them (`danywhere_core::recording_cuts`). Read right after
+    /// place in them (`danywhere_core::piece_cuts`). Read right after
     /// the stop, as `last_input_silent` is.
-    pub fn last_timeline(&self) -> danywhere_core::recording_cuts::Timeline {
+    pub fn last_timeline(&self) -> danywhere_core::piece_cuts::Timeline {
         self.last_timeline.lock().unwrap().clone()
     }
 

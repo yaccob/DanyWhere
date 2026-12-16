@@ -29,7 +29,7 @@ pub struct Transcription {
 
 impl Transcription {
     /// DanyWhere: the runs of a recording cut into `parts` for its text
-    /// pieces (`recording_cuts`) as one transcription: the text is what
+    /// pieces (`piece_cuts`) as one transcription: the text is what
     /// was spoken, the parts' texts joined with a space, as one dictation
     /// (History's transcript); the language and the model of the first run
     /// that names one, the word lists' replacements of all, whether every

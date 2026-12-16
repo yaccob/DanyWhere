@@ -106,7 +106,7 @@ impl DictationSnapshot {
 
     /// DanyWhere: the dictation's text: its text pieces and `spoken`, what
     /// was spoken in the parts its recording was cut into for them
-    /// (`recording_cuts`), in the order of the time of collecting
+    /// (`piece_cuts`), in the order of the time of collecting
     /// (`context_collection::dictation_text`); without text pieces, one
     /// part exactly.
     pub fn text_of(&self, spoken: &[SpokenPart]) -> String {

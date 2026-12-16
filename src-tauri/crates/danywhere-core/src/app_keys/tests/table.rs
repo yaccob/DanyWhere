@@ -428,7 +428,11 @@ fn a_key_that_counts_goes_before_another_ones_key_of_a_profile() {
             }
         }
     }
-    assert_eq!(cases, 3 * 21 * 2);
+    // Every pair of the app's shortcuts, on three systems, in two profiles.
+    assert_eq!(
+        cases,
+        3 * APP_BINDINGS.len() * (APP_BINDINGS.len() - 1) / 2 * 2
+    );
     assert!(
         wrong.is_empty(),
         "{} of {cases} wrong:\n{}",

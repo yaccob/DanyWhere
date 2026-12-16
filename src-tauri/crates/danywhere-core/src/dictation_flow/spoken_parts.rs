@@ -1,12 +1,12 @@
 //! DanyWhere: what was spoken in a dictation, in the parts the text pieces
-//! collected while its recording ran cut it into (`recording_cuts`), so
+//! collected while its recording ran cut it into (`piece_cuts`), so
 //! that each piece stands where the person was speaking at its press.
 //!
 //! A dictation without such a piece is transcribed as before: one run of
 //! the whole recording, the live decode's result where it has one.
 
 use crate::context_collection::{SpokenPart, TextPieces};
-use crate::recording_cuts::{self, PiecePlace, PlannedPart, Timeline};
+use crate::piece_cuts::{self, PiecePlace, PlannedPart, Timeline};
 use crate::settings::AppSettings;
 use crate::transcription_result::Transcription;
 
@@ -109,7 +109,7 @@ pub(super) fn plan(
 ) -> Planned {
     let places = places_of(pieces, began_ms, samples.len(), timeline);
     Planned {
-        parts: recording_cuts::plan(samples, began_ms, &places),
+        parts: piece_cuts::plan(samples, began_ms, &places),
         places,
     }
 }
@@ -117,7 +117,7 @@ pub(super) fn plan(
 /// Transcribes `samples` as `planned` cuts them: one part as before
 /// (`Transcribe::transcribe`, the live decode's result where it has one);
 /// several each by itself (`Transcribe::transcribe_parts`), a part with
-/// nothing to hear in it (`recording_cuts::heard_in`) not at all.
+/// nothing to hear in it (`piece_cuts::heard_in`) not at all.
 pub(super) fn transcribe<P: Transcribe + ?Sized>(
     ports: &P,
     samples: Vec<f32>,
@@ -138,7 +138,7 @@ pub(super) fn transcribe<P: Transcribe + ?Sized>(
     let audible: Vec<bool> = planned
         .parts
         .iter()
-        .map(|part| recording_cuts::heard_in(&samples, part.samples.clone()))
+        .map(|part| piece_cuts::heard_in(&samples, part.samples.clone()))
         .collect();
     let runs: Vec<Vec<f32>> = planned
         .parts

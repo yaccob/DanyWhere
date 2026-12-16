@@ -133,7 +133,7 @@ impl std::fmt::Debug for TextPart {
 /// collected before or in the moment the first part began comes before
 /// it, one collected while a part was spoken after it and before the next
 /// part: a part after a cut begins at the press of the piece that cut the
-/// recording there (`recording_cuts`). Pieces in the same span keep the
+/// recording there (`piece_cuts`). Pieces in the same span keep the
 /// collection's order, which the person may have changed. White space at
 /// the ends of each part goes, inside it stays, and a part left empty is
 /// left out.
