@@ -22,223 +22,16 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-#[cfg(target_os = "macos")]
-mod core_audio_mute;
 pub mod input_level;
+pub mod note_file;
+pub mod output_mute;
 
 use input_level::{InputLevelHost, LevelWorker};
+use output_mute::MuteKeeper;
+pub use output_mute::OutputMute;
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
-
-fn set_mute(mute: bool) {
-    // Expected behavior:
-    // - Windows: works on most systems using standard audio drivers.
-    // - Linux: works on many systems (PipeWire, PulseAudio, ALSA),
-    //   but some distros may lack the tools used.
-    // - macOS: through Core Audio where the default output has a main
-    //   mute (DanyWhere), else via AppleScript.
-    // If unsupported, fails silently.
-
-    #[cfg(target_os = "windows")]
-    {
-        unsafe {
-            use windows::Win32::{
-                Media::Audio::{
-                    eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
-                    MMDeviceEnumerator,
-                },
-                System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED},
-            };
-
-            macro_rules! unwrap_or_return {
-                ($expr:expr) => {
-                    match $expr {
-                        Ok(val) => val,
-                        Err(_) => return,
-                    }
-                };
-            }
-
-            // Initialize the COM library for this thread.
-            // If already initialized (e.g., by another library like Tauri), this does nothing.
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-
-            let all_devices: IMMDeviceEnumerator =
-                unwrap_or_return!(CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL));
-            let default_device =
-                unwrap_or_return!(all_devices.GetDefaultAudioEndpoint(eRender, eMultimedia));
-            let volume_interface = unwrap_or_return!(
-                default_device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
-            );
-
-            let _ = volume_interface.SetMute(mute, std::ptr::null());
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        use std::process::Command;
-
-        let mute_val = if mute { "1" } else { "0" };
-        let amixer_state = if mute { "mute" } else { "unmute" };
-
-        // Try multiple backends to increase compatibility
-        // 1. PipeWire (wpctl)
-        if Command::new("wpctl")
-            .args(["set-mute", "@DEFAULT_AUDIO_SINK@", mute_val])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
-        {
-            return;
-        }
-
-        // 2. PulseAudio (pactl)
-        if Command::new("pactl")
-            .args(["set-sink-mute", "@DEFAULT_SINK@", mute_val])
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
-        {
-            return;
-        }
-
-        // 3. ALSA (amixer)
-        let _ = Command::new("amixer")
-            .args(["set", "Master", amixer_state])
-            .output();
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        // DanyWhere: through Core Audio at once where the output has a main
-        // mute; else osascript, about 0.22 s.
-        if core_audio_mute::set(mute) {
-            return;
-        }
-        use std::process::Command;
-        let script = format!(
-            "set volume output muted {}",
-            if mute { "true" } else { "false" }
-        );
-        let _ = Command::new("osascript").args(["-e", &script]).output();
-    }
-}
-
-/// Reads the current system output mute state, mirroring `set_mute`'s backends.
-///
-/// Returns `Some(true)`/`Some(false)` when the state could be determined, or
-/// `None` when it couldn't (unsupported platform, missing CLI tools, or an
-/// error). Callers treat `None` as "unknown" and fall back to unmuting on stop,
-/// so we never strand the user's audio muted.
-#[cfg(target_os = "windows")]
-fn get_mute() -> Option<bool> {
-    unsafe {
-        use windows::Win32::{
-            Media::Audio::{
-                eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator,
-                MMDeviceEnumerator,
-            },
-            System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED},
-        };
-
-        // Matches set_mute: no-op if COM is already initialized on this thread.
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-
-        let all_devices: IMMDeviceEnumerator =
-            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        let default_device = all_devices
-            .GetDefaultAudioEndpoint(eRender, eMultimedia)
-            .ok()?;
-        let volume_interface = default_device
-            .Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
-            .ok()?;
-
-        Some(volume_interface.GetMute().ok()?.as_bool())
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn get_mute() -> Option<bool> {
-    use std::process::Command;
-
-    // 1. PipeWire (wpctl): prints "[MUTED]" in the volume line when muted.
-    if let Ok(out) = Command::new("wpctl")
-        .args(["get-volume", "@DEFAULT_AUDIO_SINK@"])
-        .output()
-    {
-        if out.status.success() {
-            return Some(String::from_utf8_lossy(&out.stdout).contains("[MUTED]"));
-        }
-    }
-
-    // 2. PulseAudio (pactl): prints "Mute: yes" / "Mute: no".
-    // Force LC_ALL=C so a localized system still emits the parseable English
-    // "yes"/"no" instead of e.g. "ja"/"nein".
-    if let Ok(out) = Command::new("pactl")
-        .env("LC_ALL", "C")
-        .args(["get-sink-mute", "@DEFAULT_SINK@"])
-        .output()
-    {
-        if out.status.success() {
-            let s = String::from_utf8_lossy(&out.stdout).to_lowercase();
-            if s.contains("yes") {
-                return Some(true);
-            }
-            if s.contains("no") {
-                return Some(false);
-            }
-        }
-    }
-
-    // 3. ALSA (amixer): prints "[off]" for muted channels, "[on]" otherwise.
-    // LC_ALL=C keeps the "[on]"/"[off]" tokens stable across locales.
-    if let Ok(out) = Command::new("amixer")
-        .env("LC_ALL", "C")
-        .args(["get", "Master"])
-        .output()
-    {
-        if out.status.success() {
-            let s = String::from_utf8_lossy(&out.stdout);
-            if s.contains("[off]") {
-                return Some(true);
-            }
-            if s.contains("[on]") {
-                return Some(false);
-            }
-        }
-    }
-
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn get_mute() -> Option<bool> {
-    // DanyWhere: as `set_mute`, Core Audio first.
-    if let Some(muted) = core_audio_mute::read() {
-        return Some(muted);
-    }
-    use std::process::Command;
-
-    let out = Command::new("osascript")
-        .args(["-e", "output muted of (get volume settings)"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    match String::from_utf8_lossy(&out.stdout).trim() {
-        "true" => Some(true),
-        "false" => Some(false),
-        _ => None,
-    }
-}
-
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
-fn get_mute() -> Option<bool> {
-    None
-}
 
 const WHISPER_SAMPLE_RATE: usize = 16000;
 
@@ -534,44 +327,14 @@ pub struct AudioHost {
     pub is_clamshell: Arc<dyn Fn() -> bool + Send + Sync>,
     /// Spectrum levels for the overlay.
     pub on_levels: LevelCallback,
-    /// DanyWhere: the system's output mute ([`OutputMute::system`]); a
-    /// test's fake, so no test touches the sound of the computer it runs
-    /// on.
+    /// DanyWhere: the system's output devices and the note of a mute
+    /// ([`OutputMute::system`]); a test's fakes, so no test touches the
+    /// sound of the computer it runs on.
     pub output_mute: OutputMute,
     /// DanyWhere: the microphone's input level and the note of a raised
     /// one ([`InputLevelHost::system`]); a test's fakes, so no test touches
     /// the level of the computer it runs on.
     pub input_level: InputLevelHost,
-}
-
-/// DanyWhere: the system's output mute as the manager uses it while
-/// recording: `read` it (`None`: unknown) and `set` it.
-#[derive(Clone)]
-pub struct OutputMute {
-    pub read: Arc<dyn Fn() -> Option<bool> + Send + Sync>,
-    pub set: Arc<dyn Fn(bool) + Send + Sync>,
-}
-
-impl OutputMute {
-    /// This computer's output (`set_mute`, `get_mute`).
-    pub fn system() -> Self {
-        Self {
-            read: Arc::new(get_mute),
-            set: Arc::new(set_mute),
-        }
-    }
-
-    /// Restores the system mute state after our forced mute, given the
-    /// state captured just before we muted. We only ever need to unmute —
-    /// and only when the system was NOT already muted beforehand. If the
-    /// prior state was muted, we leave it muted (the user's own state). If
-    /// it's unknown (`None`), we default to unmuting so audio is never left
-    /// stranded muted by us.
-    fn restore(&self, prev_muted: Option<bool>) {
-        if prev_muted != Some(true) {
-            (self.set)(false);
-        }
-    }
 }
 
 /// Keep persisted settings and the UI aligned with a successful runtime
@@ -640,6 +403,9 @@ pub struct AudioRecordingManager {
     is_open: Arc<Mutex<bool>>,
     is_recording: Arc<Mutex<bool>>,
     mute_state: Arc<Mutex<MuteState>>,
+    /// DanyWhere: which device the mute is on and its note
+    /// (`output_mute`); locked inside `mute_state`, never around it.
+    mute_keeper: Arc<Mutex<MuteKeeper>>,
     close_generation: Arc<AtomicU64>,
     cancel_generation: Arc<AtomicU64>,
     /// Lock-free mirror of "is the state in {Recording, Stopping}",
@@ -699,6 +465,7 @@ impl AudioRecordingManager {
         surface: Arc<dyn Surface>,
         microphone: OpenRecorder,
         input_level: InputLevelHost,
+        output_mute: OutputMute,
     ) -> Result<Self, anyhow::Error> {
         let forget_settings = Arc::clone(&settings);
         let host = AudioHost {
@@ -711,7 +478,7 @@ impl AudioRecordingManager {
             list_microphones: Arc::new(crate::audio_toolkit::audio::list_microphones),
             is_clamshell: Arc::new(|| clamshell::is_clamshell().unwrap_or(false)),
             on_levels: Arc::new(move |levels| surface.show_levels(&levels)),
-            output_mute: OutputMute::system(),
+            output_mute,
             input_level,
         };
         Self::with_host(host, Arc::new(move |frame| live_frames.feed(frame)))
@@ -730,6 +497,20 @@ impl AudioRecordingManager {
         // DanyWhere: its first job puts back a level that a run which
         // ended without its put-back raised.
         let level = LevelWorker::start(&host.input_level);
+        let mute_keeper = Arc::new(Mutex::new(MuteKeeper::new(&host.output_mute)));
+        // DanyWhere: gives back an output that a run which ended without
+        // giving it back muted, on a thread of its own, so a slow device
+        // (a process on Linux) doesn't delay the start; a recording's mute
+        // waits for it.
+        {
+            let keeper = Arc::clone(&mute_keeper);
+            let spawned = std::thread::Builder::new()
+                .name("output-mute".into())
+                .spawn(move || keeper.lock().unwrap().recover());
+            if let Err(error) = spawned {
+                warn!("No thread to give back a muted output ({error}); the next mute does");
+            }
+        }
         let manager = Self {
             state: Arc::new(Mutex::new(RecordingState::Idle)),
             mode: Arc::new(Mutex::new(mode.clone())),
@@ -743,6 +524,7 @@ impl AudioRecordingManager {
             is_open: Arc::new(Mutex::new(false)),
             is_recording: Arc::new(Mutex::new(false)),
             mute_state: Arc::new(Mutex::new(MuteState::default())),
+            mute_keeper,
             close_generation: Arc::new(AtomicU64::new(0)),
             cancel_generation: Arc::new(AtomicU64::new(0)),
             recording_active: Arc::new(AtomicBool::new(false)),
@@ -1025,19 +807,25 @@ impl AudioRecordingManager {
         if mute_guard.did_mute {
             return;
         }
-        mute_guard.prev_muted = (self.host.output_mute.read)();
-        (self.host.output_mute.set)(true);
+        // Noted before it is muted (`output_mute`).
+        let Some(before) = self.mute_keeper.lock().unwrap().mute() else {
+            debug!("No output to mute");
+            return;
+        };
+        mute_guard.prev_muted = before.as_read();
         mute_guard.did_mute = true;
         mute_guard.lifted = false;
         debug!("Mute applied (prev_muted={:?})", mute_guard.prev_muted);
     }
 
     /// Removes mute if it was applied, restoring the system's prior mute state
-    /// (a system already muted before recording stays muted).
+    /// (a system already muted before recording stays muted, one the person
+    /// turned on meanwhile isn't touched), and the note with it.
     pub fn remove_mute(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
-        if mute_guard.end() {
-            self.host.output_mute.restore(mute_guard.prev_muted);
+        let give_back = mute_guard.end();
+        self.mute_keeper.lock().unwrap().end(give_back);
+        if give_back {
             debug!(
                 "Mute removed (restored prev_muted={:?})",
                 mute_guard.prev_muted
@@ -1051,7 +839,7 @@ impl AudioRecordingManager {
     pub fn lift_mute(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
         if mute_guard.lift() {
-            self.host.output_mute.restore(mute_guard.prev_muted);
+            self.mute_keeper.lock().unwrap().lift();
             debug!("Mute lifted for a feedback sound");
         }
     }
@@ -1061,9 +849,52 @@ impl AudioRecordingManager {
     pub fn put_mute_back(&self) {
         let mut mute_guard = self.mute_state.lock().unwrap();
         if mute_guard.put_back() {
-            (self.host.output_mute.set)(true);
+            self.mute_keeper.lock().unwrap().put_back();
             debug!("Mute put back after a feedback sound");
         }
+    }
+
+    /// DanyWhere: at the app's end, however it ends (`RunEvent::Exit`, a
+    /// restart, the updater, a signal): gives back what DanyWhere changed
+    /// in the system, a muted output and a raised input level, waiting for
+    /// each two seconds at most (the level's own thread works while the
+    /// sound is given back). A recording still running keeps recording.
+    pub fn put_back_at_exit(&self) {
+        // The level's put-back runs on its own thread meanwhile.
+        self.level.put_back();
+        self.put_sound_back_now();
+        self.put_input_level_back_now();
+    }
+
+    /// DanyWhere: gives back an output the recording muted, and one an
+    /// earlier run left muted where it can go now, on a thread of its own,
+    /// waiting for it two seconds at most: a device that doesn't answer
+    /// doesn't hold the app's end up, and the note stays for the next
+    /// start.
+    pub fn put_sound_back_now(&self) {
+        let manager = self.clone();
+        let (done, finished) = mpsc::channel();
+        let spawned = std::thread::Builder::new()
+            .name("output-mute-exit".into())
+            .spawn(move || {
+                manager.remove_mute();
+                manager.mute_keeper.lock().unwrap().recover();
+                let _ = done.send(());
+            });
+        if let Err(error) = spawned {
+            warn!("No thread to give the sound back ({error}); the next start does");
+            return;
+        }
+        if finished.recv_timeout(Duration::from_secs(2)).is_err() {
+            warn!("The sound wasn't given back in time; the next start gives it back");
+        }
+    }
+
+    /// DanyWhere: waits until a muted output left by an earlier run was
+    /// given back, as the start's own thread does.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn settle_output_mute(&self) {
+        self.mute_keeper.lock().unwrap().recover();
     }
 
     /// DanyWhere: raises the input level of the microphone the recording
@@ -1090,9 +921,9 @@ impl AudioRecordingManager {
         drop(state);
     }
 
-    /// DanyWhere: at the app's end: puts a raised input level back now,
-    /// waiting for it two seconds at most. A recording still running
-    /// keeps recording at the level as it was.
+    /// DanyWhere: puts a raised input level back now, waiting for it two
+    /// seconds at most. A recording still running keeps recording at the
+    /// level as it was.
     pub fn put_input_level_back_now(&self) {
         self.level.put_back();
         if !self.level.settle(Duration::from_secs(2)) {
@@ -1233,12 +1064,7 @@ impl AudioRecordingManager {
             return;
         }
 
-        {
-            let mut mute_guard = self.mute_state.lock().unwrap();
-            if mute_guard.end() {
-                self.host.output_mute.restore(mute_guard.prev_muted);
-            }
-        }
+        self.remove_mute();
 
         let microphone = self.recorder.lock().unwrap().take();
         if let Some(microphone) = microphone {

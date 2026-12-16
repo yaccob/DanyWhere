@@ -1,6 +1,7 @@
 //! DanyWhere: the input level of this computer's microphones, by the
 //! recorder's id of the device, `<host>:<device>` (cpal's `DeviceId`), the
-//! same ways "Mute While Recording" reaches the output (`set_mute`):
+//! same ways "Mute While Recording" reaches the output
+//! (`output_mute::system`):
 //!
 //! - macOS, `coreaudio:<UID>`: Core Audio's input volume of the device
 //!   (`macos.rs`), the main one or each channel's;
@@ -10,8 +11,9 @@
 //!   pulse server, the host the recorder takes wherever one runs): the
 //!   source's volume per channel through `pactl`; `alsa:<PCM>`: the
 //!   control `Capture` of the PCM's card through `amixer` (`linux.rs`).
-//!   `wpctl`, which the output's mute tries first, names a source by its
-//!   node number only, not by the name the recorder knows.
+//!   `wpctl`, which the output's mute takes where there is no `pactl`,
+//!   names a source by its node number only, not by the name the recorder
+//!   knows.
 //!
 //! Anything else (a device without an id, another host, a test's fake)
 //! has no level. The parsing of the ids and of the programs' answers is
@@ -22,7 +24,7 @@ use super::InputLevel;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
-mod macos;
+pub(crate) mod macos;
 #[cfg(windows)]
 mod windows;
 

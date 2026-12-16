@@ -88,10 +88,7 @@ impl Raised {
     /// A note's text; `None` for one that doesn't read as a whole.
     pub fn from_text(text: &str) -> Option<Self> {
         let (mut device, mut before, mut set) = (None, None, None);
-        for line in text.lines() {
-            let Some((name, value)) = line.split_once('=') else {
-                continue;
-            };
+        for (name, value) in super::note_file::fields(text) {
             match name {
                 "device" => device = Some(value.to_string()),
                 "before" => before = parse_levels(value),
@@ -121,8 +118,7 @@ pub fn notes_text(notes: &[Raised]) -> String {
 /// The raised levels of a note's text, those that read as a whole; an
 /// entry that doesn't is left out.
 pub fn notes_from_text(text: &str) -> Vec<Raised> {
-    text.split("\n\n")
-        .filter(|entry| !entry.trim().is_empty())
+    super::note_file::entries(text)
         .filter_map(Raised::from_text)
         .collect()
 }
@@ -368,51 +364,32 @@ impl InputLevelHost {
     pub fn system(note_file: PathBuf) -> Self {
         Self {
             level: Arc::new(system::SystemLevel),
-            note: Arc::new(NoteFile(note_file)),
+            note: Arc::new(NoteFile::new(note_file)),
         }
     }
 }
 
 /// The note as a file of its own, written whole or not at all, and removed
-/// once the level is back.
-pub struct NoteFile(pub PathBuf);
+/// once the level is back (`note_file`).
+pub struct NoteFile(super::note_file::NoteFile);
 
 impl NoteFile {
-    fn remove(&self) {
-        match std::fs::remove_file(&self.0) {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => warn!("Can't remove the note of a raised microphone level: {error}"),
-        }
+    pub fn new(path: PathBuf) -> Self {
+        Self(super::note_file::NoteFile::new(
+            path,
+            "a raised microphone level",
+        ))
     }
 }
 
 impl RaiseNote for NoteFile {
     fn load(&self) -> Vec<Raised> {
-        let Ok(text) = std::fs::read_to_string(&self.0) else {
-            return Vec::new();
-        };
-        let noted = notes_from_text(&text);
-        if noted.is_empty() && !text.trim().is_empty() {
-            warn!("The note of a raised microphone level doesn't read; it is dropped");
-            self.remove();
-        }
-        noted
+        self.0.load(Raised::from_text)
     }
 
     fn save(&self, all: &[Raised]) {
-        if all.is_empty() {
-            self.remove();
-            return;
-        }
-        let temporary = self.0.with_extension("partial");
-        let written = std::fs::write(&temporary, notes_text(all))
-            .and_then(|()| std::fs::rename(&temporary, &self.0));
-        if let Err(error) = written {
-            warn!(
-                "Can't note the raised microphone level ({error}); a crash would leave it raised"
-            );
-        }
+        self.0
+            .write(&all.iter().map(Raised::to_text).collect::<Vec<_>>());
     }
 }
 

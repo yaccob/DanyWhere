@@ -971,6 +971,50 @@ pub fn input_level(app: &AppHandle) -> danywhere_audio::recorder::input_level::I
     danywhere_audio::recorder::input_level::InputLevelHost::system(note)
 }
 
+/// The file in the app's data folder that notes an output a recording
+/// muted, until its sound is back (`danywhere_audio::recorder::output_mute`).
+pub const MUTED_OUTPUT_FILE: &str = "muted_output.txt";
+
+/// The recorder's output devices: the system's, with the note of a muted
+/// one in the app's data folder ([`MUTED_OUTPUT_FILE`]), or in the
+/// temporary folder where the data folder is unknown.
+pub fn output_mute(app: &AppHandle) -> danywhere_audio::recorder::OutputMute {
+    let note = app
+        .state::<AppPaths>()
+        .data_file(MUTED_OUTPUT_FILE)
+        .unwrap_or_else(|_| {
+            log::warn!("No data folder for the muted output's note; using the temporary folder");
+            std::env::temp_dir().join(format!("danywhere-{MUTED_OUTPUT_FILE}"))
+        });
+    danywhere_audio::recorder::OutputMute::system(note)
+}
+
+/// Gives back what the recorder changed in the system (a muted output, a
+/// raised microphone level) when Tauri cleans up before the process ends,
+/// also where that never reaches `RunEvent::Exit`: the updater on Windows,
+/// which ends the process itself to run the installer
+/// (`tauri_plugin_updater`'s `on_before_exit`), and a restart that falls
+/// back to ending at once. It lies in the app's resource table, which
+/// `AppHandle::cleanup_before_exit` clears; at a normal end `RunEvent::Exit`
+/// has given everything back already, and this finds nothing left.
+struct PutBackAtCleanup(Arc<danywhere_audio::recorder::AudioRecordingManager>);
+
+impl tauri::Resource for PutBackAtCleanup {}
+
+impl Drop for PutBackAtCleanup {
+    fn drop(&mut self) {
+        self.0.put_back_at_exit();
+    }
+}
+
+/// Puts `recorder`'s [`PutBackAtCleanup`] into the app's resource table.
+pub fn put_back_at_cleanup(
+    app: &AppHandle,
+    recorder: Arc<danywhere_audio::recorder::AudioRecordingManager>,
+) {
+    app.resources_table().add(PutBackAtCleanup(recorder));
+}
+
 /// The recorder's microphone in a build with bundle `identifier` while the
 /// test switch has `value` (`danywhere_core::test_audio`): `None` for the
 /// system's, else the file's (or one that fails every recording).
