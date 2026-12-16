@@ -739,7 +739,8 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: the dictation's text: its text pieces and what was spoken,
     // in the order of the time of collecting (`context_collection::text`);
     // without text pieces, what was spoken exactly. It goes where the
-    // transcript went before: into post-processing's request, through the
+    // transcript went before: into post-processing (whose request carries
+    // each of its parts by itself, `ContextQuery::text_parts`), through the
     // hook and in. The word lists, their check and the text replacements
     // above treated what was spoken alone, and History keeps that as the
     // transcript, with the pieces beside it.
@@ -820,6 +821,10 @@ async fn finish_transcribed<P: DictationPorts>(
         .with_selection(prompt_selection.clone())
         // DanyWhere: the collected context taken when the recording ended.
         .with_pieces(snapshot.pieces_to_send())
+        // DanyWhere: the parts of its text, each by itself, where it has
+        // text pieces: the request sends each part by itself, and its
+        // answer gives each back (`llm_request`).
+        .with_text_parts(snapshot.parts_of(&transcription))
         // DanyWhere: the language the speech recognition named for it.
         .with_dictation_language(
             language

@@ -516,9 +516,11 @@ async fn asked<M: Model>(
     asked_in_the_form(request, spoken_instruction, model, answer_limit).await
 }
 
-/// The parts of the text `request` carries: what was dictated, or the
-/// selection a spoken instruction reworks (`selected_text`); none for an
-/// instruction alone.
+/// The parts of the text `request` carries: what was spoken and each text
+/// piece, each by itself, where the dictation has text pieces
+/// (`ContextBlock::text_parts`), else what was dictated as one part; then
+/// the selection a spoken instruction reworks (`selected_text`); none for
+/// an instruction alone.
 fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
     let rework = request.context.and_then(|block| {
         block
@@ -531,6 +533,16 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
                 text: selection.text,
             })
     });
+    let in_parts = request
+        .context
+        .map_or(&[][..], |block| block.text_parts.as_slice());
+    if !in_parts.is_empty() {
+        return in_parts
+            .iter()
+            .map(danywhere_core::context_collection::TextPart::for_request)
+            .chain(rework)
+            .collect();
+    }
     let spoken = (!is_blank_transcription(request.text)).then_some(llm_request::Part {
         kind: llm_request::PartKind::Spoken,
         text: request.text,

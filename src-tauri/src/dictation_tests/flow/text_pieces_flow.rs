@@ -1,7 +1,7 @@
 //! DanyWhere: a dictation with text pieces, as a whole, from the
 //! collection to the inserted text: the pieces collected with "Add to
 //! Text" are put in with what was spoken, go into post-processing's
-//! request where the transcript alone went, and are used up once the
+//! request each as a part of its own beside it, and are used up once the
 //! result is in; after a cancel or a failed post-processing they stay.
 //! Fakes as in the other flow tests, real History, a real collection in a
 //! folder of its own, and real post-processing against a local server.
@@ -163,20 +163,24 @@ fn dictation(
 // ---- Case 2: a paragraph added to the text, two sentences dictated --------
 
 #[test]
-fn case_2_with_post_processing_the_paragraph_and_the_sentences_go_out_as_the_one_text() {
+fn case_2_with_post_processing_the_paragraph_and_the_sentences_go_out_as_two_parts() {
     let spoken = "und noch zwei Sätze. Der zweite Satz.";
     let joined = format!("{PARAGRAPH}\n\n{spoken}");
-    // The request of a dictation whose transcript was the joined text,
-    // without pieces: what the transcript alone sent before.
-    let (_, _, plain) = dictation(&[], &joined, post_process_settings(""), post_processing());
-    let plain = plain.expect("a request");
     let (ports, collection, request) = dictation(
         &[(PARAGRAPH, Role::Text, BEGAN - 5_000)],
         spoken,
         post_process_settings(""),
         post_processing(),
     );
-    assert_eq!(request.as_deref(), Some(plain.as_str()));
+    // The paragraph and what was spoken, each a part of its own
+    // (`dictation_tests::flow::text_parts_flow` has the whole request).
+    let request = request.expect("a request");
+    assert!(
+        request.contains(&format!(
+            "<part number=\"1\" kind=\"selected\" from=\"Mail\">\n{PARAGRAPH}\n</part>\n<part number=\"2\" kind=\"spoken\">\n{spoken}\n</part>"
+        )),
+        "{request}"
+    );
     let events = ports.take_events();
     assert_eq!(pasted(&events), [ANSWERED]);
     // Used up, the moment the result was in.
@@ -334,9 +338,13 @@ fn instruction_in(
 
 #[test]
 fn case_1_translate_that_works_on_the_mail_added_to_the_text_without_anything_dictated() {
-    // The same request as an instruction on the mail dictated as the text.
+    // The same request as an instruction on the mail dictated as the text,
+    // with the mail as a part selected in Mail.
     let (_, _, dictated) = instruction(&[], MAIL, POLISHED);
-    let dictated = dictated.expect("a request");
+    let dictated = dictated.expect("a request").replace(
+        "<part number=\"1\" kind=\"spoken\">",
+        "<part number=\"1\" kind=\"selected\" from=\"Mail\">",
+    );
     let (ports, collection, request) =
         instruction(&[(MAIL, Role::Text, BEGAN - 5_000)], "", POLISHED);
     assert_eq!(request.as_deref(), Some(dictated.as_str()));

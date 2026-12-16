@@ -1130,7 +1130,10 @@ impl TranscriptionJobManager {
             hm.entry_pieces_or_none(entry.id)
         } else {
             Vec::new()
-        });
+        })
+        // DanyWhere: the parts of its text, each by itself, with the new
+        // transcript as what was spoken.
+        .with_text_parts(text_pieces.parts_with(&text));
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = if post_process {
             request_instruction_for(
@@ -1243,6 +1246,7 @@ impl TranscriptionJobManager {
         let prompts = work.prompt_ids.as_deref();
         let typed = work.typed_instruction().is_some();
         let (transcript, replacements) = post_process_input(entry, work.version)?;
+        let spoken = transcript;
         // DanyWhere: the transcript goes with the text pieces its dictation
         // put in with it; a version made from it has them in already.
         let text_pieces = hm.entry_text_pieces_or_none(entry.id);
@@ -1269,9 +1273,17 @@ impl TranscriptionJobManager {
         } else {
             Vec::new()
         };
+        // DanyWhere: the parts of its text, each by itself, where the
+        // pieces go in with what was spoken.
+        let text_parts = if takes_text_pieces(entry, work.version) {
+            text_pieces.parts_with(spoken)
+        } else {
+            Vec::new()
+        };
         let context_query =
             post_process_again_query(entry, transcript, replacements, instruction, with_context)
-                .with_pieces(pieces);
+                .with_pieces(pieces)
+                .with_text_parts(text_parts);
         let settings = match run {
             Some(run) => run.settings.clone(),
             None => self.stored_settings(),

@@ -315,7 +315,11 @@ fn anthropic_gets_one_message_that_keeps_several_parts_apart() {
     );
     assert_eq!(done.request.system, None);
     // The same request to a model with a schema: the list, without it.
-    let model = Scripted::new("openai", true, vec![entries(&[WRITTEN, WRITTEN])]);
+    let model = Scripted::new(
+        "openai",
+        true,
+        vec![entries(&[WRITTEN, "The marked sentence."])],
+    );
     done_text(block_on(run(&request, &model)));
     let (system, user) = structured(&model.asked(), 0);
     assert!(

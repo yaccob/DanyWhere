@@ -1333,7 +1333,12 @@ mod tests {
         let value = serde_json::to_value(&current).expect("JSON");
         assert_eq!(
             value["knows"],
-            serde_json::json!(["openrouter_way", "collected_context", "name_check"])
+            serde_json::json!([
+                "openrouter_way",
+                "collected_context",
+                "name_check",
+                "text_parts"
+            ])
         );
         let read: PostProcessOffer = serde_json::from_value(value).expect("read back");
         assert_eq!(read, current);

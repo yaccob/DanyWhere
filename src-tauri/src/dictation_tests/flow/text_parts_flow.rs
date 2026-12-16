@@ -410,3 +410,52 @@ fn without_text_pieces_the_request_is_what_it_was() {
         llm_request::answer_schema(1, false, llm_request::Counts::InSchema)
     );
 }
+
+#[test]
+fn the_names_check_and_its_hints_look_at_what_was_spoken_only() {
+    // A piece with words that sound like the word lists' terms, and what
+    // was spoken without any.
+    const LIKE_A_TERM: &str = "Deniware zeigt das Bild.";
+    for check in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let collection = collection_with(dir.path(), &[(LIKE_A_TERM, Role::Text, BEGAN - 5_000)]);
+        let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+        let ports = FakePorts::new(Script {
+            transcription: Ok("hallo zusammen".to_string()),
+            word_list_check: Ok(vec!["Deniware", "Bild"]),
+            ..Script::default()
+        })
+        .with_collection(collection.clone());
+        finish(
+            &ports,
+            taking(
+                word_list_settings(&url, check),
+                post_processing(),
+                collection.as_ref(),
+            ),
+        );
+        let events = ports.take_events();
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::CheckWordList(_))),
+            "check {check}: {events:?}"
+        );
+        let request = messages_of(&requests.recv_timeout(LONG).expect("a request"));
+        // The piece goes as a part, its words unmarked.
+        assert!(
+            request.contains(&format!(
+                "<part number=\"1\" kind=\"selected\" from=\"Mail\">\n{LIKE_A_TERM}\n</part>"
+            )),
+            "{request}"
+        );
+        assert!(
+            !request.contains("(DanyWhere?)"),
+            "check {check}: {request}"
+        );
+        assert!(
+            !request.contains("may have been misheard."),
+            "check {check}: {request}"
+        );
+    }
+}

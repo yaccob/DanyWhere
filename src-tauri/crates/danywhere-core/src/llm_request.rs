@@ -731,6 +731,9 @@ pub enum Malformed {
     WrongCount { got: usize, parts: usize },
     /// An entry is empty where its part had words.
     EmptyEntry { at: usize },
+    /// Two entries are the same where their parts differ: one part's text
+    /// stands twice, and the other's is lost.
+    SameEntries { first: usize, second: usize },
 }
 
 /// `content` without the Markdown code fence around all of it, as models
@@ -746,7 +749,11 @@ fn without_fence(content: &str) -> &str {
 
 /// The text of an answer after [`answer_schema`] to a request with
 /// `parts` and a spoken instruction or not (`commanded`): its entries
-/// joined with an empty line.
+/// joined as the dictation joins its parts
+/// (`context_collection::join_parts`) where there is one per part, else
+/// with what stands between two parts
+/// (`context_collection::BETWEEN_PARTS`); an instruction's one entry for
+/// several parts stands as it is.
 pub fn read_answer(
     content: &str,
     parts: &[Part<'_>],
@@ -792,7 +799,58 @@ pub fn read_answer(
             return Err(Malformed::EmptyEntry { at });
         }
     }
-    Ok(entries.join("\n\n"))
+    // One entry per part: each stands for its part, joined as the
+    // dictation joins its parts.
+    if entries.len() == parts.len() && parts.len() > 1 {
+        if let Some((first, second)) = same_entries(&entries, parts) {
+            return Err(Malformed::SameEntries { first, second });
+        }
+        return Ok(joined_as_parts(&entries, parts));
+    }
+    Ok(entries.join(crate::context_collection::BETWEEN_PARTS))
+}
+
+/// The first two of `entries`, one per part of `parts`, that are the same
+/// where their parts are not: parts whose words are the same, whatever
+/// their case and punctuation ("Ja." and "ja"), may well come back the
+/// same.
+fn same_entries(entries: &[&str], parts: &[Part<'_>]) -> Option<(usize, usize)> {
+    let words: Vec<String> = parts.iter().map(|part| words_of(part.text)).collect();
+    (0..entries.len()).find_map(|first| {
+        (first + 1..entries.len())
+            .find(|&second| {
+                entries[first].trim() == entries[second].trim() && words[first] != words[second]
+            })
+            .map(|second| (first, second))
+    })
+}
+
+/// The letters and digits of `text`, in lower case.
+fn words_of(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// `entries`, one per part of `parts`, joined as the dictation joins its
+/// parts (`context_collection::join_parts`): each entry in its part's
+/// place.
+fn joined_as_parts(entries: &[&str], parts: &[Part<'_>]) -> String {
+    let as_parts: Vec<crate::context_collection::TextPart> = entries
+        .iter()
+        .zip(parts)
+        .map(|(entry, part)| crate::context_collection::TextPart {
+            kind: match part.kind {
+                PartKind::Spoken => crate::context_collection::PartKind::Spoken,
+                PartKind::Selected { app } => crate::context_collection::PartKind::Piece {
+                    app: app.map(str::to_string),
+                },
+            },
+            text: (*entry).to_string(),
+        })
+        .collect();
+    crate::context_collection::join_parts(&as_parts)
 }
 
 #[cfg(test)]

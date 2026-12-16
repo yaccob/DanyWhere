@@ -186,9 +186,21 @@ pub struct JobContext {
 }
 
 impl JobContext {
+    /// This context without the parts of the text, for a server that
+    /// doesn't know them (`server_protocol::TEXT_PARTS`): the job's text
+    /// goes as the one text it was before; `None` where nothing else is
+    /// left.
+    pub fn without_parts(self) -> Option<Self> {
+        let left = Self {
+            parts: Vec::new(),
+            ..self
+        };
+        (left != Self::default()).then_some(left)
+    }
+
     /// The parts of `block`, as a job carries them: its earlier dictations,
-    /// what the word list replaced, and its selection. `None` for a block
-    /// that carries no part.
+    /// what the word list replaced, its selection, the collected pieces and
+    /// the parts of the text. `None` for a block that carries no part.
     pub fn of(block: &ContextBlock) -> Option<Self> {
         let selection = block
             .selected_text
@@ -199,11 +211,15 @@ impl JobContext {
                 used,
                 app: block.selection_app.clone(),
             });
-        if block.earlier.is_empty() && selection.is_none() && block.pieces.is_empty() {
+        if block.earlier.is_empty()
+            && selection.is_none()
+            && block.pieces.is_empty()
+            && block.text_parts.is_empty()
+        {
             return None;
         }
         Some(Self {
-            parts: Vec::new(),
+            parts: block.text_parts.clone(),
             earlier: block.earlier.clone(),
             word_replacements: block.word_replacements.clone(),
             selection,
@@ -212,21 +228,22 @@ impl JobContext {
     }
 
     /// The block of these parts for `prompt`, with the pieces for a
-    /// request with `transcript` and `spoken_instruction`, as the app
-    /// builds it (`collected_context::with_pieces`); `None` without a
-    /// part.
+    /// request with `transcript` and `spoken_instruction` and the parts of
+    /// the text, as the app builds it (`collected_context::with_pieces`,
+    /// `collected_context::with_text_parts`); `None` without a part.
     pub fn block_for(
         &self,
         prompt: &str,
         transcript: &str,
         spoken_instruction: Option<&str>,
     ) -> Option<ContextBlock> {
-        crate::collected_context::with_pieces(
+        let block = crate::collected_context::with_pieces(
             self.block(prompt),
             self.pieces.clone(),
             transcript,
             spoken_instruction,
-        )
+        );
+        crate::collected_context::with_text_parts(block, self.parts.clone())
     }
 
     /// The block of these parts for `prompt`, as whoever runs the job
