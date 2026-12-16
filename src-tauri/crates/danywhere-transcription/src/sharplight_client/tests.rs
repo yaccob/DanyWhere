@@ -1782,12 +1782,19 @@ fn the_map_is_read_while_the_links_state_changes() {
         .0
         .status
         .send_modify(|status| status.state = offering(&["parakeet-ultra"]));
-    let until = Instant::now() + Duration::from_secs(2);
+    // Half a second of changes and reads as fast as they go: a second
+    // borrow met a waiting change within microseconds.
+    let until = Instant::now() + Duration::from_millis(500);
     let changes = {
         let client = client.clone();
         std::thread::spawn(move || {
             while Instant::now() < until {
-                client.0.status.send_modify(|_| {});
+                // Connected each time: the link, which has no target, sets
+                // itself off meanwhile.
+                client
+                    .0
+                    .status
+                    .send_modify(|status| status.state = offering(&["parakeet-ultra"]));
             }
         })
     };
@@ -1804,10 +1811,10 @@ fn the_map_is_read_while_the_links_state_changes() {
             let _ = done.send(read);
         });
     }
-    let read = finished.recv_timeout(Duration::from_secs(5));
+    let read = finished.recv_timeout(Duration::from_secs(4));
     assert!(
         read.is_ok_and(|read| read > 0),
-        "reading the map stood still behind a change of the link's state"
+        "reading the map stood still behind a change of the link's state: {read:?}"
     );
     changes.join().unwrap();
 }
