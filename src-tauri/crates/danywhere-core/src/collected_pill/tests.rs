@@ -8,6 +8,9 @@ struct Collection {
     lengths: Mutex<Vec<usize>>,
     /// The text pieces' lengths.
     text: Mutex<Vec<usize>>,
+    /// How many of the text pieces a running dictation reserved, the first
+    /// ones.
+    reserved: Mutex<usize>,
     fails: bool,
 }
 
@@ -16,6 +19,7 @@ impl Collection {
         Self {
             lengths: Mutex::new(lengths.to_vec()),
             text: Mutex::new(Vec::new()),
+            reserved: Mutex::new(0),
             fails: false,
         }
     }
@@ -24,6 +28,7 @@ impl Collection {
         Self {
             lengths: Mutex::new(vec![12, 30]),
             text: Mutex::new(vec![5]),
+            reserved: Mutex::new(0),
             fails: true,
         }
     }
@@ -93,6 +98,17 @@ impl CollectedPieces for Collection {
             return Err("the collection's lock is gone".to_string());
         }
         Ok(self.tally_now())
+    }
+
+    fn free_tallies(&self) -> Result<Tallies, String> {
+        let mut tallies = self.tallies()?;
+        let text = self.text.lock().unwrap();
+        let free = &text[(*self.reserved.lock().unwrap()).min(text.len())..];
+        tallies.text = Tally {
+            pieces: free.len(),
+            chars: free.iter().sum(),
+        };
+        Ok(tallies)
     }
 }
 
@@ -389,4 +405,30 @@ fn the_tally_of_pieces_counts_characters_not_bytes() {
             chars: 8
         }
     );
+}
+
+#[test]
+fn the_next_dictation_counts_no_text_piece_a_running_one_took() {
+    let surface = RecordingSurface::default();
+    let pill = CollectedPill::default();
+    let collection = Collection::holding(&[]);
+    collection.add_text(40);
+    collection.add_text(7);
+    *collection.reserved.lock().unwrap() = 1;
+    pill.begin(&surface, 3, &collection, true);
+    assert_eq!(
+        surface.take(),
+        vec![SurfaceCall::DictationPieces(Some(DictationPieces {
+            text: Some(PiecesSign {
+                pieces: 1,
+                chars: 7,
+                goes: true
+            }),
+            context: None,
+        }))]
+    );
+    // All text pieces taken by the running one: no sign.
+    *collection.reserved.lock().unwrap() = 2;
+    pill.begin(&surface, 4, &collection, true);
+    assert_eq!(surface.take(), vec![NONE]);
 }

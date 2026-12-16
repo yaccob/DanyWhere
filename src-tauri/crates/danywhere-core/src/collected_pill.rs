@@ -120,7 +120,8 @@ impl CollectedPill {
         collection: &dyn CollectedPieces,
         goes: bool,
     ) {
-        let tallies = collection.tallies().unwrap_or_else(|reason| {
+        // The text pieces a running dictation took are that one's.
+        let tallies = collection.free_tallies().unwrap_or_else(|reason| {
             log::warn!("The collected context can't be counted for the pill: {reason}");
             Tallies::default()
         });

@@ -19,7 +19,7 @@ use std::sync::Arc;
 use log::warn;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::app_ports::AppSide;
@@ -73,9 +73,16 @@ impl EventSink for AppSide {
             crate::tray::sync_tray(&self.0);
             // The pill of a dictation that records counts along
             // (`collected_pill`).
+            // The text pieces a running dictation took are that one's,
+            // so the pill counts the free ones (`free_tallies`).
+            let free = self
+                .0
+                .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>()
+                .map(|collection| collection.free_tallies())
+                .unwrap_or_else(|| tally.into());
             crate::app_ports::dictation_state(&self.0)
                 .collected_pill()
-                .changed(self, tally.into());
+                .changed(self, free);
         }
     }
 }
