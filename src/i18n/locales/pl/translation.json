@@ -1402,6 +1402,9 @@
           "active": "Aktywny",
           "activeFor": "Aktywny: {{name}}",
           "move": "Przenieś „{{name}}”: przeciągnij albo naciśnij ↑ lub ↓",
+          "place": "Pozycja „{{name}}”",
+          "placeTip": "Wpisz pozycję i naciśnij Enter, aby przenieść tam prompt",
+          "movedTo": "„{{name}}” jest teraz na pozycji {{place}}.",
           "edit": "Edytuj „{{name}}”",
           "empty": "Nie ma jeszcze promptów.",
           "noActive": "W tym profilu żaden prompt nie jest aktywny, więc przetwarzanie końcowe nie ma nic do zrobienia. Zaznacz Aktywny przy co najmniej jednym.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Tylko wpisy z instrukcją",
         "invalidPattern": "Nieprawidłowe wyrażenie regularne",
         "noMatches": "Żaden wpis nie pasuje do wyszukiwania.",
+        "found_zero": "{{count}} wpisów",
+        "found_one": "{{count}} wpis",
+        "found_two": "{{count}} wpisów",
+        "found_few": "{{count}} wpisy",
+        "found_many": "{{count}} wpisów",
+        "found_other": "{{count}} wpisu",
         "clear": "Wyczyść"
       },
       "versions": {
@@ -2524,9 +2533,6 @@
     "serverNeededSignIn": "Zaloguj się",
     "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
     "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
-    "wrongPackageTitle": "Wersja dla innego procesora",
-    "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
-    "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie.",
     "serverNeededReason": {
       "noServer": "Nie skonfigurowano żadnego serwera.",
       "notSignedIn": "Nie jesteś zalogowany na serwerze: zaloguj się ponownie.",
@@ -2619,7 +2625,10 @@
       "fileDamaged": "Uszkodzony model mowy"
     },
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
-    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku."
+    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku.",
+    "wrongPackageTitle": "Wersja dla innego procesora",
+    "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
+    "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie."
   },
   "notices": {
     "errorOne": "{{n}} błąd",
@@ -2720,16 +2729,16 @@
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
   },
-  "signInBrowser": {
-    "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
-    "signedIn": "To logowanie zostało ukończone. Możesz zamknąć to okno.",
-    "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "To jest DanyWhere dla Maców z procesorem Intel, ale ten Mac ma Apple silicon. Z DanyWhere dla Apple silicon ten Mac sam zamienia mowę na tekst.",
     "windows_arm64": "To jest DanyWhere dla procesorów Intel i AMD, ale ten komputer ma procesor ARM. Z DanyWhere dla procesorów ARM zamienia mowę na tekst znacznie szybciej.",
     "stays": "Twoje ustawienia, modele i historia zostają bez zmian: obie wersje używają tych samych folderów.",
     "download": "Pobierz właściwą wersję",
     "computerCard": "Nie w tej wersji DanyWhere: jest ona przeznaczona dla innego procesora."
+  },
+  "signInBrowser": {
+    "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
+    "signedIn": "To logowanie zostało ukończone. Możesz zamknąć to okno.",
+    "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
   }
 }

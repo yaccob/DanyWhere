@@ -58,7 +58,10 @@ pub const MACHINE_ARM64: u16 = 0xAA64;
 pub enum RightPackage {
     /// DanyWhere for Macs with Apple silicon, running here as the Intel one.
     MacAppleSilicon,
-    /// DanyWhere for Windows on ARM64, running here as the x64 one.
+    /// DanyWhere for Windows on ARM64, running here as the x64 one. Named
+    /// here, since the generated bindings would split the digits off
+    /// (`windows_arm_64`), which nothing sends.
+    #[serde(rename = "windows_arm64")]
     WindowsArm64,
 }
 

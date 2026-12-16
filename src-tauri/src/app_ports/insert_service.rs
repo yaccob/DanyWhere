@@ -13,6 +13,8 @@ use danywhere_platform::insert_service::{
     plan_call, plan_end_call, service_reply, shows_not_ready_notice, CallPlan, EndCallPlan,
     ServiceKind, ServiceReply, WaitStep, WAIT_FOR_DICTATION,
 };
+use danywhere_transcription::transcription::TranscriptionManager;
+use std::sync::Arc;
 
 /// How long the "Not ready yet" notice stays.
 const NOT_READY_NOTICE: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -37,6 +39,8 @@ fn redo_for_caller(
     let spawned = std::thread::Builder::new()
         .name("insert-redo".into())
         .spawn(move || {
+            let transcription = tauri::Manager::state::<Arc<TranscriptionManager>>(&worker_app);
+            let _runs = transcription.runs_of_newest_dictation();
             let _ = sender.send(danywhere_core::profile_redo::for_insert_outside_dictation(
                 &AppSide::of(&worker_app),
                 &entry,

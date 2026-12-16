@@ -149,7 +149,7 @@ describe("Try it with other keys", () => {
     await screen.findByText(/again when you're done/);
 
     expect(keycaps("ctrl+option+k").length).toBeGreaterThan(0);
-    expectSameList(keycaps("ctrl+space"), []);
+    expect(keycaps("ctrl+space").length).toBe(0);
   });
 
   test("keys another shortcut has are refused as the settings refuse them", async () => {

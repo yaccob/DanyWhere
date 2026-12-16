@@ -135,12 +135,6 @@ pub(super) struct SharplightSide {
     /// (`TranscriptionManager::runs_of_dictation`); a thread without an
     /// entry runs for nobody's sign (History's, a file's).
     dictation_runs: Mutex<HashMap<ThreadId, Option<u64>>>,
-    /// DanyWhere: for each thread that transcribes a dictation's recording
-    /// now ([`TranscriptionManager::transcribe_recording`]), what a server
-    /// had to do with each of its runs whose audio reached it, so that one
-    /// that ends without a text still says the server got the recording
-    /// (`danywhere_core::sent_recording`). Only those threads collect.
-    audio_at_server: Mutex<HashMap<ThreadId, Vec<StepServer>>>,
     /// How long a model this computer took back from a server that refused
     /// its piece, or was busy, stays here before it goes back
     /// ([`server::BACK_AFTER_REFUSAL`]; tests shorten it).
@@ -148,6 +142,12 @@ pub(super) struct SharplightSide {
     /// A thread waits for the end of that pause to give the model back
     /// (`TranscriptionManager::give_back_to_server`).
     back_waits: AtomicBool,
+    /// DanyWhere: for each thread that transcribes a dictation's recording
+    /// now ([`TranscriptionManager::transcribe_recording`]), what a server
+    /// had to do with each of its runs whose audio reached it, so that one
+    /// that ends without a text still says the server got the recording
+    /// (`danywhere_core::sent_recording`). Only those threads collect.
+    audio_at_server: Mutex<HashMap<ThreadId, Vec<StepServer>>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

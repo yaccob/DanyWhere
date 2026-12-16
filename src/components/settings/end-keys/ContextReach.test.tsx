@@ -28,7 +28,7 @@ import {
 import { switchTestLanguage } from "@/test/i18n";
 import arabic from "@/i18n/locales/ar/translation.json";
 import { press, renderPage, withValue } from "@/test/render";
-import { rawTextIn, rowToggles, visibleText } from "@/test/visible";
+import { rawTextIn, visibleText } from "@/test/visible";
 
 type Kind = "end" | "hold" | "instruction";
 type Answer = "yes" | "after_instruction" | "never";
@@ -165,7 +165,8 @@ const renderCase = async (c: Case, level: Level, acceptWrites = false) => {
   return settings;
 };
 
-const rowButton = () => rowToggles()[0];
+const rowButton = () =>
+  document.querySelector<HTMLElement>("li button[aria-expanded]")!;
 const contextMark = () => document.querySelector('[data-mark="context"]');
 const box = (name: string) =>
   screen.queryByRole("checkbox", { name }) as HTMLInputElement | null;
@@ -396,7 +397,9 @@ describe("the settings stay as they are", () => {
           settings: settingsWith(spec),
           scope,
         });
-        for (const button of rowToggles()) {
+        for (const button of document.querySelectorAll<HTMLElement>(
+          "li button[aria-expanded]",
+        )) {
           await press(button);
           await press(button);
         }
