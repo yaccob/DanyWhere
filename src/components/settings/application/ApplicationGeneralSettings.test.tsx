@@ -148,7 +148,7 @@ describe("the shortcuts of the whole app", () => {
     });
 
     expect(keysOf("Add to Context")).toBe("⌃⇧C");
-    expect(keysOf("Add to Text")).toBe("⌃⇧X");
+    expect(keysOf("Add to Text")).toBe("⌃⇧T");
     expect(keysOf("Remove Last Piece")).toBe("⌃⇧⌫");
     expect(keysOf("End Without Inserting")).toBe("None");
   });

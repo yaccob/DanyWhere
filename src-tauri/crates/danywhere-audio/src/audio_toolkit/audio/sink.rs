@@ -11,6 +11,9 @@ use crate::audio_toolkit::{
 // DanyWhere: where a recording is cut for a text piece.
 use danywhere_core::piece_cuts::Timeline;
 
+// DanyWhere: where the platform lost audio before the recorder got it.
+use super::arrival_gaps::{ArrivalGap, Arrivals};
+
 /// DanyWhere: now, in milliseconds since the Unix epoch, as a text piece's
 /// press is noted.
 fn now_ms() -> i64 {
@@ -85,6 +88,14 @@ pub struct CapturedAudio {
     pub heard_speech: bool,
     /// DanyWhere: when how much of it was kept (its last section's).
     pub timeline: Timeline,
+    /// DanyWhere: where audio of the whole recording, both sections after
+    /// a cut, is missing because it arrived that much later for good
+    /// (`arrival_gaps`), by the audio received before it, before voice
+    /// activity detection left anything out.
+    pub arrival_gaps: Vec<ArrivalGap>,
+    /// DanyWhere: how much audio the recording received, before voice
+    /// activity detection left anything out.
+    pub received: std::time::Duration,
     /// The detector the recording borrowed, for the next one.
     pub vad: CaptureVad,
 }
@@ -210,6 +221,8 @@ pub struct CaptureSink {
     ready: Option<mpsc::Sender<()>>,
     /// DanyWhere: what it kept, in the section it records into now.
     sections: RecordingSections,
+    /// DanyWhere: when each chunk came, for the audio the platform lost.
+    arrivals: Arrivals,
 }
 
 /// Spectrum window at 16 kHz: 32 ms, near the overlay's ~30 Hz refresh.
@@ -245,6 +258,7 @@ impl CaptureSink {
             on_audio,
             ready: Some(ready),
             sections: RecordingSections::default(),
+            arrivals: Arrivals::default(),
         }
     }
 
@@ -284,6 +298,8 @@ impl CaptureSink {
             heard_speech: section.heard_speech,
             samples: section.samples,
             timeline: section.timeline,
+            arrival_gaps: self.arrivals.gaps(),
+            received: self.arrivals.received(),
             vad: self.vad,
         }
     }
@@ -303,6 +319,12 @@ impl Sink for CaptureSink {
         if let Some(ready) = self.ready.take() {
             let _ = ready.send(());
         }
+        // DanyWhere: the moment first, before anything this chunk costs.
+        self.arrivals.note(
+            std::time::Instant::now(),
+            chunk.valid_frames,
+            chunk.sample_rate,
+        );
 
         // Mono by construction: the recorder mixes down or picks one channel.
         let real = &chunk.samples[..chunk.valid_frames];
