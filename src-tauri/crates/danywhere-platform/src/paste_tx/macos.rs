@@ -154,7 +154,7 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
                     .0
                     .lock()
                     .map_err(|_| "input state unusable".to_string())?;
-                send(&mut *e);
+                send(&mut e);
             }
         }
         Ok(())
