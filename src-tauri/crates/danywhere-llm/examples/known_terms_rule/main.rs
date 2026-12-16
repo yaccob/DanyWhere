@@ -2,7 +2,9 @@
 //! (`danywhere_core::llm_request::TERMS_RULE`) against a model: how often a
 //! right word stays and how often a misheard term is mended.
 //!
-//! Each case (`danywhere-core/src/llm_request/known_terms_cases.json`) goes
+//! Each case (`danywhere-core/src/llm_request/known_terms_cases.json`, the
+//! cases the wording was chosen by; `--cases` takes another file, such as
+//! `known_terms_cases_unseen.json` beside it, which it was not) goes
 //! through the app's own flow (`danywhere_llm::flow::run`), which builds the
 //! request with `llm_request::build`, asks the model through the app's
 //! client (`danywhere_llm::client`) and checks its answer as a dictation's.
@@ -69,13 +71,14 @@ Options:
   --parallel N           requests at once; default 4
   --only ID,ID           only these wordings
   --prompt factory|none|FILE  the profile's prompt; default factory (Improve Transcriptions)
-  --misheard app|none    the hint on words like a term, as the app gives it, or none; default app
+  --misheard app|none    the hint on words like a term, as the app gives it, or none; default none
   --effort LEVEL         the reasoning effort; default none (the model's own)
   --price-in USD         price per million input tokens, for the cost column
   --price-out USD        price per million output tokens
   --answers FILE         writes every answer as a line of JSON (no key)
   --details              lists, per wording, each case that didn't come out right every time
-  --cases FILE           default danywhere-core/src/llm_request/known_terms_cases.json
+  --cases FILE           default danywhere-core/src/llm_request/known_terms_cases.json; the cases the
+                         wording was not chosen by are known_terms_cases_unseen.json beside it
   --wordings FILE        default danywhere-core/src/llm_request/known_terms_wordings.json
 
 The key comes from the environment variable DANYWHERE_MEASURE_API_KEY.";
@@ -125,7 +128,7 @@ impl Config {
             parallel: 4,
             only: Vec::new(),
             prompt: Some(IMPROVE_TRANSCRIPTIONS.to_string()),
-            misheard: true,
+            misheard: false,
             effort: None,
             price_in: None,
             price_out: None,

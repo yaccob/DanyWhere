@@ -1,29 +1,54 @@
 {
-  "about": "Wordings of the rule of the section known_terms, for the measurement (danywhere-llm's example known_terms_rule). rule null is the app's wording of today (TERMS_RULE in llm_request.rs), the measure the others are compared with. terms says which of the list's terms the request carries: all, as the app does today, or near: only those the app's own search for similar words (transcript_text::word_list_candidates, at the word list check's threshold) finds close to words of the text, and those that stand in the text already. thought says why the wording might help.",
+  "about": "Wordings of the rule of the section known_terms, for the measurement (danywhere-llm's example known_terms_rule). rule null is the app's wording of today (TERMS_RULE in llm_request.rs), the measure the others are compared with. terms says which of the list's terms the request carries: all, as the app does, or near: only those the app's own search for similar words (transcript_text::word_list_candidates, at the word list check's threshold) finds close to words of the text, and those that stand in the text already. thought says why the wording might help. measured says what came of it, where it was measured: wrongly exchanged of 96 right names and mended of 72 misheard terms, 42 cases four times each with the factory prompt, Gemma 4 26B on a server (user, 2026-12-16).",
   "wordings": [
     {
       "id": "today",
       "rule": null,
       "terms": "all",
-      "thought": "The rule as it is: exchange a word that sounds like a term and does not fit the context. It leaves both how alike the words must be and whether a word fits to a model that may not know the other name."
+      "thought": "The rule since the measurement of 2026-12-16, the wording decide-first: it says first that most texts name no term, then the one case where a term is written (the same name, spelt differently: split, joined, a letter that sounds the same), and last that a word which is or could be a real word or name stays, however much it resembles a term.",
+      "measured": "15 / 71, again 18 / 68 (without the hint on misheard words; 31 / 70 with it)"
+    },
+    {
+      "id": "before",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Where the text has a word or phrase that sounds like one of them but does not fit the context, write the term as listed; keep every word that fits the context as dictated.",
+      "terms": "all",
+      "thought": "The rule up to 2026-12-16: exchange a word that sounds like a term and does not fit the context. It leaves both how alike the words must be and whether a word fits to a model that may not know the other name.",
+      "measured": "44 / 72 (52 / 68 with the hint on misheard words)"
     },
     {
       "id": "nearly-same",
       "rule": "Names and terms from the speaker's word lists, written as they should appear. Write a term as listed only where the text has a word or phrase that sounds nearly the same when spoken and makes no sense where it stands, not even as a name of its own; where in doubt, keep the words as dictated.",
       "terms": "all",
-      "thought": "Two conditions instead of one, both strict: nearly the same sound, and no sense as it stands, also not as another name. The tie goes to the dictation, since a right name that is exchanged is worse than a misheard one that stays."
+      "thought": "Two conditions instead of one, both strict: nearly the same sound, and no sense as it stands, also not as another name. The tie goes to the dictation, since a right name that is exchanged is worse than a misheard one that stays.",
+      "measured": "45 / 68 (52 / 68 with the hint)"
     },
     {
       "id": "other-names-exist",
       "rule": "Names and terms from the speaker's word lists, written as they should appear. The text may name people, companies, places and things that are not on the list. Write a term as listed only where a word or phrase of the text sounds almost exactly like it when spoken (the same syllables, perhaps one sound different, or split or joined differently) and cannot be meant as it stands; a word or name that makes sense as dictated stays, even where a term sounds a little like it.",
       "terms": "all",
-      "thought": "Tells the model what it can't know: that the text may hold other names than the list's. Says what nearly the same sound means in the cases that are real mishearings (one sound off, split, joined), so that those still get mended."
+      "thought": "Tells the model what it can't know: that the text may hold other names than the list's. Says what nearly the same sound means in the cases that are real mishearings (one sound off, split, joined), so that those still get mended.",
+      "measured": "29 / 69 (39 / 68 with the hint)"
     },
     {
       "id": "nearly-same-near-terms",
       "rule": "Names and terms from the speaker's word lists, written as they should appear. Write a term as listed only where the text has a word or phrase that sounds nearly the same when spoken and makes no sense where it stands, not even as a name of its own; where in doubt, keep the words as dictated.",
       "terms": "near",
-      "thought": "The wording nearly-same, and the app hands over only the terms its search finds close to a word of the text: a term nothing in the text is like can't be written in. It costs the mishearings the search misses."
+      "thought": "The wording nearly-same, and the app hands over only the terms its search finds close to a word of the text: a term nothing in the text is like can't be written in. It costs the mishearings the search misses.",
+      "measured": "24 / 61 (33 / 61 with the hint)"
+    },
+    {
+      "id": "decide-first",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Most texts don't mention any of them. Write one as listed only if the speaker said exactly that name and the text merely spells it differently: split, joined, or with a letter that sounds the same. If the text's word is a real word, first name, surname, town, company or product, or could be one, it was heard rightly and stays, however much it resembles a term.",
+      "terms": "all",
+      "thought": "Proposed by the user after the first measurement: most texts name no term; a term is written only where the text merely spells the same name differently; a word that is or could be a real word or name stays. The wording of today, kept here by its text, so that a measurement of it stays repeatable once today changes.",
+      "measured": "15 / 71, again 18 / 68 (31 / 70 with the hint)"
+    },
+    {
+      "id": "decide-first-near",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Most texts don't mention any of them. Write one as listed only if the speaker said exactly that name and the text merely spells it differently: split, joined, or with a letter that sounds the same. If the text's word is a real word, first name, surname, town, company or product, or could be one, it was heard rightly and stays, however much it resembles a term.",
+      "terms": "near",
+      "thought": "The wording decide-first, and the app hands over only the terms its search finds close to a word of the text. Measured as no better against wrong exchanges, and it loses the mishearings the search misses.",
+      "measured": "16 / 60"
     }
   ]
 }

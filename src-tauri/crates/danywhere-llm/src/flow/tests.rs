@@ -1381,7 +1381,7 @@ fn the_misheard_words_of_a_dictation_come_where_the_warm_up_s_terms_rule_ends() 
     };
     assert!(!asked.misheard.is_empty() && !asked.known_terms.is_empty());
     let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
-    let rule = "keep every word that fits the context as dictated.";
+    let rule = "however much it resembles a term.";
     let up_to_the_terms = &start[..start.rfind(rule).expect("the terms' rule") + rule.len()];
     let system = system_of(&asked, LOCAL_MODEL_PROVIDER_ID);
     assert!(system.starts_with(up_to_the_terms), "{system}");

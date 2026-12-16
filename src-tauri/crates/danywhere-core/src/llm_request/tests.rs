@@ -691,3 +691,17 @@ mod answer_parts;
 
 #[path = "tests/known_terms_cases.rs"]
 mod known_terms_cases;
+
+// DanyWhere: the rule of the section `known_terms` as a measurement chose
+// it (user, 2026-12-16; `known_terms_wordings.json`, the wording
+// `decide-first`): with Gemma 4 26B and without the hint of possibly
+// misheard words, 15 of 96 right names were exchanged instead of 44, and
+// 71 of 72 misheard terms mended instead of 72. A change of it is measured
+// again with `danywhere-llm`'s example `known_terms_rule` first.
+#[test]
+fn the_rule_of_the_known_terms_is_the_measured_wording() {
+    assert_eq!(
+        TERMS_RULE,
+        "Names and terms from the speaker's word lists, written as they should appear. Most texts don't mention any of them. Write one as listed only if the speaker said exactly that name and the text merely spells it differently: split, joined, or with a letter that sounds the same. If the text's word is a real word, first name, surname, town, company or product, or could be one, it was heard rightly and stays, however much it resembles a term."
+    );
+}

@@ -137,15 +137,46 @@ async fn each_wording_goes_out_in_the_place_of_the_apps_rule() {
         assert!(carrying > 0, "{}", result.wording.id);
         assert_eq!(with(rule), sharing, "{}", result.wording.id);
     }
-    // Today's wording goes out only where it is measured.
-    let today = results
-        .iter()
-        .find(|result| result.wording.id == "today")
-        .unwrap();
-    assert_eq!(
-        with(TERMS_RULE),
-        today.rows.iter().filter(|row| row.terms_sent > 0).count()
-    );
+    // Today's wording is the app's rule, decide-first is it by its text,
+    // and before is the rule it replaced, kept to measure again.
+    let rule_of = |id: &str| {
+        results
+            .iter()
+            .find(|result| result.wording.id == id)
+            .unwrap_or_else(|| panic!("the wording {id}"))
+            .wording
+            .rule()
+            .to_string()
+    };
+    assert_eq!(rule_of("today"), TERMS_RULE);
+    assert_eq!(rule_of("decide-first"), TERMS_RULE);
+    assert_ne!(rule_of("before"), TERMS_RULE);
+    assert!(rule_of("before").contains("does not fit the context"));
+}
+
+#[tokio::test]
+async fn the_unseen_cases_run_with_the_cases_option() {
+    let mut config = config("custom", "yes");
+    config.cases = beside_the_core("known_terms_cases_unseen.json");
+    config.only = vec!["today".to_string(), "before".to_string()];
+    let results = dry_run(&config, KEY, http::Fake::Swap, Arc::default())
+        .await
+        .expect("the dry run");
+    assert_eq!(results.len(), 2);
+    for result in &results {
+        assert_eq!(result.rows.len(), 30, "{}", result.wording.id);
+        assert_eq!(of(&result.rows, Kind::Keep).len(), 15);
+        assert_eq!(of(&result.rows, Kind::Mend).len(), 12);
+        for row in &result.rows {
+            let expected = match row.case.kind {
+                Kind::Keep => Verdict::ExchangedWrongly,
+                Kind::Mend => Verdict::Mended,
+                Kind::Neither => Verdict::Kept,
+            };
+            assert_eq!(row.judged.verdict, expected, "{}", row.case.id);
+            assert!(!row.judged.else_changed, "{}", row.case.id);
+        }
+    }
 }
 
 #[tokio::test]
@@ -271,4 +302,18 @@ fn an_answer_is_judged_by_its_words() {
         Verdict::ExchangedWrongly
     );
     assert_eq!(cases::judge(&neither, None).verdict, Verdict::Failed);
+}
+
+// The app's request has no hint on misheard words unless asked for (user,
+// 2026-12-16: the hint pushed a model to exchange right names).
+#[test]
+fn the_hint_on_misheard_words_is_off_unless_asked_for() {
+    assert!(!config("custom", "yes").misheard);
+    let mut args: Vec<String> = ["--dry-run", "--misheard", "app"]
+        .iter()
+        .map(|arg| arg.to_string())
+        .collect();
+    assert!(Config::from_args(&args).unwrap().misheard);
+    args[2] = "sometimes".to_string();
+    assert!(Config::from_args(&args).is_err());
 }
