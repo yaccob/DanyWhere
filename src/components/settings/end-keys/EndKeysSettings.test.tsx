@@ -247,40 +247,38 @@ describe("End Shortcuts under the defaults", () => {
     await openRow("⌃ Space");
     expect([box().checked, box().disabled]).toEqual([false, false]);
     expect(box().closest("label")?.getAttribute("title")).toBe(
-      "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
+      "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
     );
 
     await press(box());
     expect(storedEnds()[0]).toEqual({ ...PLAIN, send_context: true });
   });
 
-  // Where the selected text goes along (sidecar qa
-  // 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D).
+  // "Send Context" sends earlier dictations only: a dictation no longer
+  // looks at what is selected, on no system and with or without
+  // Accessibility (the user, 2026-12-16).
   const contextHint = () =>
     screen
       .getAllByRole("checkbox", { name: "Send Context" })[0]
       .closest("label")
       ?.getAttribute("title");
 
-  test("without Accessibility, Send Context's hint names where the selected text is read", async () => {
-    await renderEnds([WITH_CONTEXT], DEFAULTS_SCOPE, {
-      app: { accessibility_skipped: true },
-    });
-    await openRow("⌥⌃K");
-
-    expect(contextHint()).toBe(
-      "Earlier dictations from the same window or the same app go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
-    );
-  });
-
-  test("on Linux and Windows, Send Context's hint promises no selected text", async () => {
-    for (const os of ["linux", "windows"] as const) {
+  test("Send Context's hint promises no selected text, on any system or without Accessibility", async () => {
+    const cases = [
+      ["macos", false],
+      ["macos", true],
+      ["linux", false],
+      ["windows", false],
+    ] as const;
+    for (const [os, skipped] of cases) {
       setOsType(os);
-      await renderEnds([WITH_CONTEXT]);
+      await renderEnds([WITH_CONTEXT], DEFAULTS_SCOPE, {
+        app: { accessibility_skipped: skipped },
+      });
       await openRowAt(0);
 
-      expect(contextHint()).toBe(
-        "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
+      expect(`${os} ${skipped}: ${contextHint()}`).toBe(
+        `${os} ${skipped}: Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.`,
       );
       cleanup();
     }

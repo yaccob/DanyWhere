@@ -68,13 +68,13 @@ A post-processed dictation sends, in one request:
 - the opening, in English,
 - the prompts active in the dictation's profile,
 - the words from your word lists, as known terms ([Speech models and word lists](../speech-models-and-word-lists/)),
-- with **Send Context**, earlier dictations and the text you had selected, and with **Send Pieces**, your pieces ([Setting up post-processing](../post-processing/)),
+- with **Send Context**, earlier dictations, and with **Send Pieces**, your pieces ([Setting up post-processing](../post-processing/)),
 - your spoken instruction, if you gave one,
 - the dictation's text.
 
 The recording never goes to the language model, and neither do the prompts that aren't active in that profile. A model on this computer or one of DanyWhere's own models on a server may get **Improve Transcriptions** in the language you dictated in, where DanyWhere measured that the model does better with it; that happens only as long as you haven't changed the prompt.
 
-Each of these goes in a section of its own, with a name, the rule that says what the model is to do with it, and then the text itself: one **instructions** section per active prompt, in the profile's order, then **known_terms**, **earlier_dictations**, **spoken_instruction**, the **text** with the dictation and, where your instruction reworks it, the selected text, and the **context** with your pieces and a selection that only helps to understand. A text that looks like such a section, in a dictation or a piece, stays text. The model answers with one entry per part of the text; where that answer doesn't fit, DanyWhere inserts the text as you dictated it, shows the notice for a failed post-processing, and the History keeps what came back. A model that takes no answer format, Anthropic's for example, gets the same request as one message and answers with the text itself.
+Each of these goes in a section of its own, with a name, the rule that says what the model is to do with it, and then the text itself: one **instructions** section per active prompt, in the profile's order, then **known_terms**, **earlier_dictations**, **spoken_instruction**, the **text** with the dictation, and the **context** with your pieces; with nothing dictated, the instruction works on the pieces. A text that looks like such a section, in a dictation or a piece, stays text. The model answers with one entry per part of the text; where that answer doesn't fit, DanyWhere inserts the text as you dictated it, shows the notice for a failed post-processing, and the History keeps what came back. A model that takes no answer format, Anthropic's for example, gets the same request as one message and answers with the text itself.
 
 ## When the result isn't what you wanted
 

@@ -24,7 +24,6 @@ import {
   postProcessBox,
   postProcessingOn,
   removeEndKey,
-  sendContextHintKey,
   updateEndKey,
 } from "./endKeys";
 import { formatKeyCombination } from "./utils/keyboard";
@@ -333,61 +332,16 @@ cases.push([
         undefined,
       );
     }
-    // The text selected at the start goes along with the same switch
-    // (user, 2026-11-29). Earlier dictations come from the same window or,
-    // where a profile says so, from the same app, and the hint names both
-    // (user, 2026-12-08, "C 8": one fixed wording).
+    // Earlier dictations come from the same window or, where a profile
+    // says so, from the same app, and the hint names both (user,
+    // 2026-12-08, "C 8": one fixed wording). They are all it sends: a
+    // dictation no longer looks at what is selected (user, 2026-12-16).
     assert.equal(
       t("settings.endKeys.sendContextHint"),
-      "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
-    );
-    assert.equal(
-      tDe("settings.endKeys.sendContextHint"),
-      "Frühere Diktate aus demselben Fenster oder derselben App und der beim Start markierte Text gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
-    );
-  },
-]);
-
-// Where the selected text goes along (sidecar qa
-// 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D): only
-// macOS reads it, with Accessibility everywhere it can, without it only from
-// fields one can type into once DanyWhere's input source is added; Windows
-// and Linux don't read it yet, so their hint promises only earlier
-// dictations.
-cases.push([
-  "Send Context's hint says where the selected text goes along",
-  () => {
-    assert.equal(
-      sendContextHintKey("macos", false),
-      "settings.endKeys.sendContextHint",
-    );
-    assert.equal(
-      sendContextHintKey("macos", true),
-      "settings.endKeys.sendContextHintWithoutAccessibility",
-    );
-    for (const os of ["windows", "linux", "unknown"]) {
-      for (const without of [false, true]) {
-        assert.equal(
-          sendContextHintKey(os, without),
-          "settings.endKeys.sendContextHintWithoutSelection",
-          `${os}, without Accessibility ${without}`,
-        );
-      }
-    }
-    assert.equal(
-      t("settings.endKeys.sendContextHintWithoutAccessibility"),
-      "Earlier dictations from the same window or the same app go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
-    );
-    assert.equal(
-      tDe("settings.endKeys.sendContextHintWithoutAccessibility"),
-      "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Markierten Text liest DanyWhere ohne Bedienungshilfen aus Feldern, in die du schreiben kannst (mit hinzugefügter Eingabequelle DanyWhere), und aus iTerm2. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
-    );
-    assert.equal(
-      t("settings.endKeys.sendContextHintWithoutSelection"),
       "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
     );
     assert.equal(
-      tDe("settings.endKeys.sendContextHintWithoutSelection"),
+      tDe("settings.endKeys.sendContextHint"),
       "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
     );
   },

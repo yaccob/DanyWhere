@@ -161,70 +161,75 @@ describe("the notice of an app that needs a restart for the input source", () =>
   });
 });
 
-// DanyWhere: an instruction spoken alone that got no text back, with no
-// selected text going along, says so instead of silence, and why no
-// selection went along should one have been meant (sidecar qa
-// 2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen, way D; an
-// instruction alone is an ordinary use, user 2026-12-01). The reason comes as
-// the detail (src-tauri/src/dictation_flow/missing_selection.rs) and shows
-// only as its sentence.
+// DanyWhere: an instruction spoken alone, nothing dictated, that came to
+// nothing says so without speaking of a selection, which no dictation looks
+// at any more (user, 2026-12-16): the pieces went along and the answer was
+// empty, or there was nothing to work on, and how a text gets there by the
+// key "Add Selected Text" has (src/lib/instructionGaveNoText.ts). The detail
+// never shows as it is.
 describe("the notice of an instruction alone that gave no text", () => {
-  const INTRO =
-    "No text came back for the instruction. If it was meant to rework selected text:";
+  const NOTHING =
+    "There was nothing to work on: nothing was dictated, and no pieces went along.";
 
-  test("names each reason in its sentence", async () => {
-    for (const [code, reason] of [
+  test("says the pieces went along and the answer was empty", async () => {
+    const detail = JSON.stringify({ reason: "pieces-gave-nothing" });
+    await showToast(notice("InstructionGaveNoText", "dictation", detail));
+
+    const text = visibleText();
+    expect(text).toContain("Instruction Gave No Text");
+    expect(text).toContain(
+      "The pieces went along with the instruction, but the answer came back empty.",
+    );
+    expect(text).not.toContain("selected");
+    expect(text).not.toContain("pieces-gave-nothing");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("says there was nothing to work on and names the key that adds a piece", async () => {
+    for (const [key, howTo] of [
       [
-        "end-sends-no-context",
-        "The shortcut that ended the recording sends no context; turn on Send Context for it.",
+        "ctrl+shift+c",
+        "To work on a text, select it and press ⌃⇧C (“Add Selected Text”) before the instruction.",
       ],
       [
-        "not-read-here",
-        "On Windows and Linux, DanyWhere doesn't read selected text yet.",
-      ],
-      [
-        "without-accessibility",
-        "Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2.",
-      ],
-      [
-        "nothing-selected",
-        "Nothing was selected, or DanyWhere couldn't read it.",
+        "",
+        "To work on a text, give “Add Selected Text” a shortcut, then select the text and press it before the instruction.",
       ],
     ]) {
-      await showToast(notice("InstructionGaveNoText", "dictation", code));
+      const detail = JSON.stringify({ reason: "nothing-to-work-on", key });
+      await showToast(notice("InstructionGaveNoText", "dictation", detail));
 
       const text = visibleText();
-      expect(text).toContain("Instruction Gave No Text");
-      expect(text).toContain(`${INTRO} ${reason}`);
-      // The code itself never shows.
-      expect(text).not.toContain(code);
+      expect(text).toContain(`${NOTHING} ${howTo}`);
+      expect(text).not.toContain("nothing-to-work-on");
       expect(rawTextIn()).toEqual([]);
       cleanup();
     }
   });
 
-  test("without a reason it knows, says nothing was selected or read", async () => {
+  test("a detail it can't read says only that there was nothing to work on", async () => {
     await showToast(
-      notice("InstructionGaveNoText", "dictation", "something-new"),
+      notice("InstructionGaveNoText", "dictation", "nothing-selected"),
     );
 
     const text = visibleText();
-    expect(text).toContain(
-      `${INTRO} Nothing was selected, or DanyWhere couldn't read it.`,
-    );
-    expect(text).not.toContain("something-new");
+    expect(text).toContain(NOTHING);
+    expect(text).not.toContain("nothing-selected");
+    expect(text).not.toContain("selected text");
   });
 
   test("says it in German", async () => {
     await switchTestLanguage("de");
-    await showToast(
-      notice("InstructionGaveNoText", "dictation", "end-sends-no-context"),
-    );
+    const detail = JSON.stringify({
+      reason: "nothing-to-work-on",
+      key: "ctrl+shift+c",
+    });
+    await showToast(notice("InstructionGaveNoText", "dictation", detail));
 
     const text = visibleText();
     expect(text).toContain("Anweisung ohne Ergebnis");
     expect(text).toContain(
-      "Auf die Anweisung kam kein Text zurück. Sollte sie markierten Text überarbeiten: Die Taste, mit der die Aufnahme endete, schickt keinen Kontext mit; schalte bei ihr „Kontext senden“ ein.",
+      "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit. Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung ⌃⇧C („Markierten Text hinzufügen“).",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -284,31 +289,6 @@ describe("the notices of the settings file", () => {
     expect(text).toContain("Einstellungen zurückgesetzt");
     expect(text).toContain(
       `DanyWhere konnte seine Einstellungsdatei nicht lesen und hat keine Sicherung gefunden, deshalb gelten jetzt die Werkseinstellungen. Die unlesbare Datei liegt hier: ${SET_ASIDE}`,
-    );
-    expect(rawTextIn()).toEqual([]);
-  });
-});
-
-describe("the notice of a cut selection kept from being replaced", () => {
-  test("says the selection was too long and where the result is", async () => {
-    await showToast(notice("CutSelectionKept", "dictation", "8000"));
-
-    const text = visibleText();
-    expect(text).toContain("Copied – Selection Too Long");
-    expect(text).toContain(
-      "The selected text is longer than 8000 characters, so the instruction reworked only its beginning. To keep the rest from being lost, the result didn't replace the selection; it's on the clipboard.",
-    );
-    expect(rawTextIn()).toEqual([]);
-  });
-
-  test("says it in German", async () => {
-    await switchTestLanguage("de");
-    await showToast(notice("CutSelectionKept", "dictation", "8000"));
-
-    const text = visibleText();
-    expect(text).toContain("Kopiert – Markierung zu lang");
-    expect(text).toContain(
-      "Die Markierung ist länger als 8000 Zeichen, daher hat die Anweisung nur ihren Anfang überarbeitet. Damit der Rest nicht verloren geht, hat das Ergebnis die Markierung nicht ersetzt; es liegt in der Zwischenablage.",
     );
     expect(rawTextIn()).toEqual([]);
   });

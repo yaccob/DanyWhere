@@ -21,7 +21,6 @@ import type { ShownProblem } from "./describeEndKeyError";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import { useOsType } from "@/hooks/useOsType";
-import { useAccessibility } from "@/hooks/useAccessibility";
 import { useSettings } from "@/hooks/useSettings";
 import {
   canRemove,
@@ -33,7 +32,6 @@ import {
   postProcessBox,
   postProcessingOn,
   removeEndKey,
-  sendContextHintKey,
   updateEndKey,
   type ContextReach,
   type FormatShortcut,
@@ -164,10 +162,10 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
 }) => {
   const { t } = useTranslation();
   const osType = useOsType();
-  const { runsWithoutAccessibility } = useAccessibility();
   const { getSetting } = useSettings();
-  // Where the selected text goes along, which differs by system.
-  const contextHint = t(sendContextHintKey(osType, runsWithoutAccessibility));
+  // "Send Context" sends earlier dictations only: a dictation no longer
+  // looks at what is selected (user, 2026-12-16).
+  const contextHint = t("settings.endKeys.sendContextHint");
   const texts = KINDS[kind];
   // The mode of the level being edited (the page's scope: the defaults or
   // a profile) says what the box "Post-process" does; instruction keys

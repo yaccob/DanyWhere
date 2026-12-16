@@ -47,7 +47,7 @@ Instruction shortcuts know both ways too. Tap one, and an end shortcut sends the
 <Diagram
   name="how-a-recording-ends"
   caption="How a recording ends"
-  alt="The ways a recording ends. While it runs, you speak. You tap an end shortcut: the recording ends with that end shortcut's values. You tap a start or hold shortcut: it ends like the end shortcut with the same combination, if there is one. You let go of a hold shortcut: it ends with that hold shortcut's values. You press an instruction shortcut, unless Post Processing is set to Never, and speak the instruction: if you tapped it, you then tap an end shortcut, which ends the recording; if you hold it, you let go of it, and the recording ends with the instruction shortcut's values. You press the Cancel Shortcut (Esc), or click the ✕ on the overlay or Cancel in the tray: the recording is cancelled. Then the text is post-processed if an instruction shortcut was pressed or the end has Post-process ticked, or if Post Processing is set to Always, with earlier dictations and, on a Mac with Accessibility, the selected text as context if the end asks for them, and what Append says follows. On Linux, an end shortcut's own combination isn't taken, an instruction shortcut needs a start or hold shortcut's combination, and Esc doesn't cancel."
+  alt="The ways a recording ends. While it runs, you speak. You tap an end shortcut: the recording ends with that end shortcut's values. You tap a start or hold shortcut: it ends like the end shortcut with the same combination, if there is one. You let go of a hold shortcut: it ends with that hold shortcut's values. You press an instruction shortcut, unless Post Processing is set to Never, and speak the instruction: if you tapped it, you then tap an end shortcut, which ends the recording; if you hold it, you let go of it, and the recording ends with the instruction shortcut's values. You press the Cancel Shortcut (Esc), or click the ✕ on the overlay or Cancel in the tray: the recording is cancelled. Then the text is post-processed if an instruction shortcut was pressed or the end has Post-process ticked, or if Post Processing is set to Always, with earlier dictations as context if the end asks for them, and what Append says follows. On Linux, an end shortcut's own combination isn't taken, an instruction shortcut needs a start or hold shortcut's combination, and Esc doesn't cancel."
 />
 
 ## What hold, instruction and end shortcuts are made of
@@ -61,7 +61,7 @@ Opened, an entry has these parts:
 - **Append:** what comes after the text. In the text field, `\s` is a space, `\n` a line break and `\t` a tab; anything else is appended as written. Next to it, you can choose a key press such as Enter, which is sent after the text has gone in, and after it another one, such as Tab, then Enter: each key press has its own selection, the empty one after them (**Then a key press…**) adds one, and **No key press** takes one out. A line underneath says in words what will be appended.
 - **Post-process** (hold and end shortcuts): a dictation that ends with this entry is post-processed, as after an instruction shortcut, with no instruction to speak. It counts while **Post Processing** is set to **On Request**; with **Never** or **Always** the box is greyed out, and a line under it says why. Out of the box, no entry has it ticked.
 - **Prompt** (hold and end shortcuts), next to **Post-process**: **Only the profile's prompts**, or a prompt from the library under **Defaults › Post Process**. That prompt goes along with the profile's prompts, in the place of a spoken instruction, so rules such as your paragraph rule still apply; where it disagrees with them, it wins, as a spoken instruction does. If you also speak an instruction, it follows the prompt. Choosing a prompt ticks **Post-process**; unticking the box takes the prompt off. A prompt deleted since shows as **Prompt missing**, and the dictation is post-processed with the profile's prompts alone.
-- **Send Context:** earlier dictations from the same window or the same app go along, so the model knows what you've been writing about, and on a Mac with Accessibility the text you had selected when the recording started. **Earlier Dictations From**, under **Defaults › Post Process › Context from Earlier Dictations**, says which of the two; out of the box it's **the Same Window**. This only counts when the dictation is post-processed. A selection that goes along is never replaced: the text goes after it, or waits on the clipboard. Only a dictation that is nothing but an instruction reworks the selection and replaces it.
+- **Send Context:** earlier dictations from the same window or the same app go along, so the model knows what you've been writing about. **Earlier Dictations From**, under **Defaults › Post Process › Context from Earlier Dictations**, says which of the two; out of the box it's **the Same Window**. This only counts when the dictation is post-processed. What you have selected never goes along with it; a text from another app goes along as a piece (**Send Pieces**).
 - **Send Pieces:** your pieces, listed under **Defaults › Post Process › Pieces**, go along. It's ticked out of the box and doesn't depend on **Send Context**. This only counts when the dictation is post-processed. So both boxes show only where they can have an effect: with **Never** they're gone, and with **On Request** on an entry without **Post-process** they show only while the level has an instruction shortcut with a key combination, with a line under them saying they count only after it; without one, a line says that context goes along only with post-processing. A box that isn't shown keeps its value and has it again when it shows again.
 
 Whether a dictation is post-processed is up to **Post Processing**, under **When** at the top of **Defaults › Post Process**, set to **On Request** out of the box: then a dictation is post-processed when you press an instruction shortcut during it, or when it ends with a hold or end shortcut that has **Post-process** ticked. **Never** and **Always** decide on their own. [The spoken instruction](../spoken-instruction/) shows all three choices.
@@ -90,7 +90,7 @@ On a Mac, one combination starts and holds, and the end shortcuts follow one rul
 | | <kbd>↩</kbd> | **Send Enter** | a press of Enter |
 | | <kbd>⇧↩</kbd> | **Send Shift+Enter** | a press of Shift+Enter |
 
-All of them have **Send Context** ticked, so a post-processed dictation sees what you wrote before in the same window and what you had selected.
+All of them have **Send Context** ticked, so a post-processed dictation sees what you wrote before in the same window.
 
 In practice: for a longer text, tap <kbd>⌃ Space</kbd> to start and again to end, and each piece gets its space, ready for the next. In an email, end with <kbd>⌥↩</kbd>, and the next paragraph is ready.
 
@@ -99,7 +99,7 @@ In practice: for a longer text, tap <kbd>⌃ Space</kbd> to start and again to e
 
 Windows starts with <kbd>Ctrl+Space</kbd> as start and hold shortcut, <kbd>Ctrl+Shift+Space</kbd> as a second hold shortcut, and <kbd>Tab</kbd> as instruction shortcut. Two end shortcuts have the combinations of the two hold shortcuts. None of them appends anything, so you tap <kbd>Ctrl+Space</kbd> again to end, or hold it and let go.
 
-Only the instruction shortcut has **Send Context** ticked: a dictation you polish with <kbd>Tab</kbd> sees earlier dictations from the same window. Windows doesn't send the selected text. For anything else, add end shortcuts of your own, as shown further down.
+Only the instruction shortcut has **Send Context** ticked: a dictation you polish with <kbd>Tab</kbd> sees earlier dictations from the same window. For anything else, add end shortcuts of your own, as shown further down.
 
 </TabItem>
 <TabItem label="Linux">
@@ -108,7 +108,7 @@ Linux starts with <kbd>Ctrl+Alt+Space</kbd> as start and hold shortcut and <kbd>
 
 So you tap <kbd>Ctrl+Alt+Space</kbd> to start and again to end, or hold it and let go. During a recording, <kbd>Ctrl+Alt+Shift+Space</kbd> switches to the spoken instruction: hold it while you speak and let go, or tap it and end with <kbd>Ctrl+Alt+Space</kbd>.
 
-None of them has **Send Context** ticked, and on Linux ticking it changes nothing: DanyWhere doesn't know there which window a dictation went to, and doesn't send the selected text. See also the limits at the end of this chapter.
+None of them has **Send Context** ticked, and on Linux ticking it changes nothing: DanyWhere doesn't know there which window a dictation went to. See also the limits at the end of this chapter.
 
 </TabItem>
 </Tabs>

@@ -1,3 +1,10 @@
+## A selected text goes along only as a piece
+
+- **A dictation no longer looks at what you have selected,** on no system and with no setting. Until now, on a Mac, the text you had selected when you started went along to post-processing with **Send Context**, and an instruction alone reworked it. **Send Context** now sends earlier dictations only.
+- **To work on a text from another app, add it as a piece:** select it and press **Add Selected Text** (⌃⇧C on a Mac), then speak your instruction alone. The model works on your pieces, and the result goes in where the cursor is, as typed text does.
+- **When an instruction alone brings nothing back,** the notice now says whether your pieces went along and the answer was empty, or whether there was nothing to work on, with the key that adds a piece.
+- **Entries in History keep the selection an earlier version sent,** and the wand still sends it along again.
+
 ## Whisper loses text in long dictations far less often
 
 - **With a word list, Whisper now rarely leaves out sentences of long dictations.** In 0.10.0 that could happen in every dictation of more than 30 seconds. In our test with 48 recordings of 48 seconds to 5 minutes, read aloud in English and German and transcribed with Whisper Small and Whisper Large v3 Turbo on the graphics card of a Mac, a passage was missing in 1 of 96 texts; with 0.10.0 it was 17, with 0.9.10 it was 4. You can use your word lists with Whisper again.
