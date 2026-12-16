@@ -5,6 +5,7 @@
 // setting that isn't there. happy-dom applies no stylesheet, so hidden
 // means what the app's markup says: Tailwind's `hidden`, the `hidden`
 // attribute, `aria-hidden`.
+import en from "@/i18n/locales/en/translation.json";
 
 const isHidden = (element: Element): boolean =>
   element.classList.contains("hidden") ||
@@ -71,6 +72,55 @@ export const readableTexts = (root: Node = document.body): string[] => {
   return texts;
 };
 
+/** The English locale, whose roots and keys a raw translation key is told
+ * by: i18next shows a key it can't find as the key itself. A dotted name
+ * under any other root counts as no key. */
+const LOCALE = en as Record<string, unknown>;
+
+/** Whether `key` names a text or a group of texts in the English locale. */
+const inLocale = (key: string): boolean => {
+  let node: unknown = LOCALE;
+  for (const part of key.split(".")) {
+    if (typeof node !== "object" || node === null || !(part in node)) {
+      return false;
+    }
+    node = (node as Record<string, unknown>)[part];
+  }
+  return true;
+};
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A dotted name under a root of the locale, every root of it, so that a new
+ * one counts by itself. It doesn't start inside a word, a path, an address
+ * or a mail address (`/manual.pdf`, `www.settings.example`, `a@common.org`),
+ * and it is the whole name: not followed by a word, a slash or a dot with
+ * more after it, while a sentence's full stop may follow. */
+const DOTTED_NAME = new RegExp(
+  `(?<![\\w./@:-])(?:${Object.keys(LOCALE).map(escape).join("|")})(?:\\.[\\w-]+)+(?!\\.?[\\w/@-])`,
+  "g",
+);
+
+/** The last part of a file name: a few small letters or digits (`css`,
+ * `json`, `mp3`). */
+const EXTENSION = /^[a-z0-9]{1,4}$/;
+
+/** Whether `text` shows a translation key. A dotted name of three or more
+ * parts under a root of the locale is one wherever it stands. One of two
+ * parts (`theme.dark`) is one where the locale has it, or where it is the
+ * whole text and its last part is no file's extension; so "Open theme.css"
+ * and "settings.json" stay quiet. A missing key of two parts inside a
+ * sentence, or alone with a last part like an extension, goes unseen. */
+const holdsTranslationKey = (text: string): boolean => {
+  const whole = text.trim().replace(/^\(|\)?[:.…]?$/g, "");
+  for (const [name] of text.matchAll(DOTTED_NAME)) {
+    const parts = name.split(".");
+    if (parts.length > 2 || inLocale(name)) return true;
+    if (name === whole && !EXTENSION.test(parts[1])) return true;
+  }
+  return false;
+};
+
 /** The binding ids of the shortcuts, and the ids of the start, hold and
  * instruction shortcuts out of the box, which a page names, never shows. */
 const BINDING_IDS = [
@@ -84,13 +134,9 @@ const BINDING_IDS = [
   "instruction_tab",
 ];
 
-const PROBLEMS: { what: string; pattern: RegExp }[] = [
+const PROBLEMS: { what: string; pattern: { test(text: string): boolean } }[] = [
   { what: "unfilled placeholder", pattern: /\{\{[^}]*\}\}/ },
-  {
-    what: "translation key",
-    pattern:
-      /\b(?:settings|common|tray|errors|onboarding|accessibility|footer|sidebar)\.[A-Za-z0-9_]+\.[A-Za-z0-9_.]+/,
-  },
+  { what: "translation key", pattern: { test: holdsTranslationKey } },
   { what: "profile id", pattern: /\bprofile_\d+/ },
   { what: "end shortcut id", pattern: /\bend_\d{6,}/ },
   {

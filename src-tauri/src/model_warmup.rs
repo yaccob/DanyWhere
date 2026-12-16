@@ -147,6 +147,20 @@ pub fn start_through(
     settings: &AppSettings,
     post_process: bool,
 ) {
+    if let Some(warmup) = start_with(crate::local_llm::server(), server, settings, post_process) {
+        send(warmup);
+    }
+}
+
+/// [`start_through`] with `local` as the local model's server (`None`:
+/// none runs here): tells it whether the recording that begins now will
+/// need its model, and gives the warm-up to send, if any.
+pub(crate) fn start_with(
+    local: Option<&crate::local_llm::server::LocalServer>,
+    server: Option<&dyn danywhere_core::post_process_place::ServerPostProcess>,
+    settings: &AppSettings,
+    post_process: bool,
+) -> Option<Warmup> {
     let warmup = if may_post_process(settings, post_process)
         && crate::actions::warm_up_at_server(server, settings) != crate::actions::WarmUp::Here
     {
@@ -157,10 +171,10 @@ pub fn start_through(
     // DanyWhere: only a recording that will need the local model keeps it
     // loaded while it runs (`local_llm::server`'s idle time); said at its
     // start and again when an instruction key came.
-    crate::local_llm::recording_needs(needs_local_model(warmup.as_ref()));
-    if let Some(warmup) = warmup {
-        send(warmup);
+    if let Some(local) = local {
+        local.recording_needs(needs_local_model(warmup.as_ref()));
     }
+    warmup
 }
 
 /// Whether the dictation that `warmup` was made for is post-processed by
@@ -385,6 +399,49 @@ mod tests {
             .post_process_models
             .insert("openai".to_string(), "gpt-5-mini".to_string());
         assert!(!needs_local_model(warmup_for(&cloud, true).as_ref()));
+    }
+
+    // From a dictation's start to the local model's idle time, through the
+    // app's own code: the start's warm-up step (`start_with`, which the
+    // dictation's start runs through `start_through`) tells the local
+    // model's server whether the recording will need the model, and the
+    // server keeps it past its idle time while that recording runs. A
+    // recording whose profile post-processes elsewhere doesn't keep it.
+    #[tokio::test]
+    async fn a_dictation_start_tells_the_local_models_idle_time_whether_it_needs_it() {
+        use crate::local_llm::server::testing::{server, Behaviour, FakeLauncher, HOST};
+        use crate::local_llm::server::IDLE_UNLOAD;
+        use std::path::Path;
+        use std::sync::atomic::Ordering;
+
+        let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+        let alive = launcher.alive.clone();
+        let helper_runs = || alive.lock().unwrap()[0].load(Ordering::SeqCst);
+        let local = server(launcher, std::time::Duration::from_secs(10));
+        local
+            .ensure(
+                Path::new(HOST),
+                Path::new("/m/a.gguf"),
+                crate::local_llm::Asker::Request,
+            )
+            .await
+            .expect("the local model loads");
+        let idle_ends = Instant::now() + IDLE_UNLOAD;
+
+        let warmup = start_with(Some(&local), None, &local_model_settings(), true);
+        assert!(warmup.is_some(), "the local model warms up");
+        local.unload_if_idle(idle_ends, true).await;
+        assert!(helper_runs(), "the recording keeps the model");
+
+        let mut cloud = local_model_settings();
+        cloud.post_process_provider_id = "openai".to_string();
+        cloud
+            .post_process_models
+            .insert("openai".to_string(), "gpt-5-mini".to_string());
+        assert!(start_with(Some(&local), None, &cloud, true).is_none());
+        // The recording before was a use until the last look.
+        local.unload_if_idle(idle_ends + IDLE_UNLOAD, true).await;
+        assert!(!helper_runs(), "a recording that won't need it lets it go");
     }
 
     #[test]
