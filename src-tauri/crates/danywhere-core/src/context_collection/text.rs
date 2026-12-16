@@ -229,7 +229,8 @@ pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Strin
 
 /// Whether `text` ends a sentence or a clause that stands by itself: a
 /// closing mark at its end, of Latin, CJK, Arabic, Devanagari, Ethiopic or
-/// Armenian script, also behind closing quotes and brackets. An ellipsis
+/// Armenian script, also behind closing quotes and brackets (German ones
+/// close with “ and ‘). An ellipsis
 /// ("…" or "...") doesn't: speech models write it where a recording or a
 /// thought breaks off, which a part cut for a piece does. Spanish "¡" and
 /// "¿" open a sentence and don't close one.
@@ -239,8 +240,8 @@ pub fn ends_a_sentence(text: &str) -> bool {
         '፧', '՝', '։', '‼', '⁇', '⁈', '⁉',
     ];
     const CLOSING_QUOTES: &[char] = &[
-        '"', '\'', '”', '’', '»', '«', '›', ')', ']', '}', '」', '』', '）', '】', '〕', '》',
-        '〉', '*', '_',
+        '"', '\'', '”', '’', '“', '‘', '»', '«', '›', ')', ']', '}', '」', '』', '）', '】', '〕',
+        '》', '〉', '*', '_',
     ];
     let end = text.trim_end().trim_end_matches(CLOSING_QUOTES);
     !end.ends_with("...") && !end.ends_with('…') && end.ends_with(CLOSING_MARKS)
