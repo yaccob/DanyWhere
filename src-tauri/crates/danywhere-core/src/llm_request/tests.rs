@@ -670,14 +670,16 @@ mod known_terms_cases;
 
 // DanyWhere: the rule of the section `known_terms` as a measurement chose
 // it (user, 2026-12-16; `known_terms_wordings.json`, the wording
-// `decide-first`): with Gemma 4 26B and without the hint of possibly
-// misheard words, 15 of 96 right names were exchanged instead of 44, and
-// 71 of 72 misheard terms mended instead of 72. A change of it is measured
-// again with `danywhere-llm`'s example `known_terms_rule` first.
+// `misspelled`, with only the terms near the text, `known_terms_choice`):
+// of the 72 cases, Gemma 4 26B exchanged 8 of 84 right names and mended
+// 53 of 60 misheard terms, Claude Haiku 5.5 2 of 42 and 26 of 30, Claude
+// Sonnet 5.5 4 of 42 and 27 of 30; the rule before with every term, 44 to
+// 52 of 96 and 68 to 72 of 72 with Gemma (42 cases). A change of it is
+// measured again with `danywhere-llm`'s example `known_terms_rule` first.
 #[test]
 fn the_rule_of_the_known_terms_is_the_measured_wording() {
     assert_eq!(
         TERMS_RULE,
-        "Names and terms from the speaker's word lists, written as they should appear. Most texts don't mention any of them. Write one as listed only if the speaker said exactly that name and the text merely spells it differently: split, joined, or with a letter that sounds the same. If the text's word is a real word, first name, surname, town, company or product, or could be one, it was heard rightly and stays, however much it resembles a term."
+        "Names and terms from the speaker's word lists, written as they should appear. The speech recognizer doesn't know them, so it writes them the way they sound: split, joined, with another letter, without an umlaut or accent, or as a word that sounds the same. Write such a spelling as listed. But most names in a text are not on the list, and the recognizer hears those rightly: a word or name that would sound clearly different from the term when spoken stays as dictated, however alike the two look."
     );
 }

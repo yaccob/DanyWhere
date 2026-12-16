@@ -3,9 +3,8 @@
 
 use std::path::Path;
 
+use danywhere_core::known_terms_choice;
 use danywhere_core::llm_request::TERMS_RULE;
-use danywhere_core::transcript_text::word_list_candidates;
-use danywhere_core::word_list_check::CANDIDATE_THRESHOLD;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -35,13 +34,14 @@ pub struct Case {
     pub watch: Option<Watch>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
+/// Which of a case's terms a request carries (`--terms`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Terms {
-    /// Every term of the list, as the app hands them over today.
+    /// Every term of the list, as the app handed them over up to
+    /// 2026-12-16.
     All,
-    /// Only the terms the app's search finds near a word of the text, and
-    /// those that stand in it already.
+    /// Only those near the text, as the app chooses them
+    /// (`known_terms_choice`).
     Near,
 }
 
@@ -50,7 +50,6 @@ pub struct Wording {
     pub id: String,
     /// `None`: the app's wording of today.
     pub rule: Option<String>,
-    pub terms: Terms,
 }
 
 impl Wording {
@@ -106,20 +105,13 @@ fn has(text: &str, phrase: &str) -> bool {
     words(text).contains(&words(phrase))
 }
 
-/// The terms a request for `case` carries with `terms`.
+/// The terms a request for `case` carries with `terms`: the app's own
+/// choice for [`Terms::Near`], which the flow makes once more as it builds
+/// the request.
 pub fn terms_for(case: &Case, terms: Terms) -> Vec<String> {
     match terms {
         Terms::All => case.terms.clone(),
-        Terms::Near => {
-            let near = word_list_candidates(&case.text, &case.terms, CANDIDATE_THRESHOLD);
-            case.terms
-                .iter()
-                .filter(|term| {
-                    has(&case.text, term) || near.iter().any(|found| &found.term == *term)
-                })
-                .cloned()
-                .collect()
-        }
+        Terms::Near => known_terms_choice::chosen(&case.terms, &[case.text.as_str()]),
     }
 }
 

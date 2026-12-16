@@ -20,6 +20,7 @@ use danywhere_core::collected_context::{self, ContextPiece};
 use danywhere_core::dictation_context::{prompt_with_context, ContextBlock};
 use danywhere_core::failed_request::Reached;
 use danywhere_core::history_versions::SentRequest;
+use danywhere_core::known_terms_choice;
 use danywhere_core::llm_request;
 use danywhere_core::llm_timeouts::{self, RequestSize};
 use danywhere_core::post_process_failure::FailureReason;
@@ -105,6 +106,14 @@ pub trait Model: Sync {
     /// (`llm_request::read_answer`): the post-processing fails, and
     /// whoever runs it may keep `answer` for History ([`Logged`]).
     fn answer_unusable(&self, _answer: &str) {}
+
+    /// The request is to carry every term of the word lists, not only
+    /// those near its text ([`terms_for`]): only for a measurement that
+    /// compares the two (`danywhere-llm`'s example `known_terms_rule`,
+    /// `--terms all`).
+    fn every_term(&self) -> bool {
+        false
+    }
 }
 
 /// One post-processing, as the values the flow works on.
@@ -547,6 +556,28 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
     spoken.into_iter().chain(rework).collect()
 }
 
+/// The word lists' terms `request` carries in its section `known_terms`,
+/// on every way: those near its text, its text pieces or the spoken
+/// instruction (`known_terms_choice`), so that a right name that only looks
+/// a little like an entry never meets that entry; none, and no section,
+/// where nothing is near one.
+fn terms_for<M: Model>(
+    request: &Request<'_>,
+    spoken_instruction: Option<&str>,
+    model: &M,
+) -> Vec<String> {
+    if model.every_term() {
+        return request.known_terms.to_vec();
+    }
+    let parts = parts_of(request);
+    let texts: Vec<&str> = parts
+        .iter()
+        .map(|part| part.text)
+        .chain(spoken_instruction)
+        .collect();
+    known_terms_choice::chosen(request.known_terms, &texts)
+}
+
 /// The pieces of context `request` carries: the collected ones, and the
 /// selection where it only helps to understand the text, as the last.
 fn pieces_of(request: &Request<'_>) -> Vec<ContextPiece> {
@@ -578,13 +609,13 @@ async fn asked_in_the_form<M: Model>(
 ) -> Result<Answered, FailureReason> {
     let context = request.context;
     let provider_id = model.provider_id();
-    let terms = request.known_terms;
+    let terms = terms_for(request, spoken_instruction, model);
     let parts = parts_of(request);
     let pieces = pieces_of(request);
     let contents = llm_request::Contents {
         id: request.id,
         prompts: request.prompts,
-        terms,
+        terms: &terms,
         replaced: context.map_or(&[], |block| block.word_replacements.as_slice()),
         earlier: context.map_or(&[], |block| block.earlier.as_slice()),
         parts: &parts,
@@ -815,7 +846,8 @@ async fn asked_in_its_own_form<M: Model>(
     let transcription = request.text;
     let context = request.context;
     let provider_id = model.provider_id();
-    let prompt = prompt_frame::append_known_terms(request.instructions, request.known_terms);
+    let terms = terms_for(request, spoken_instruction, model);
+    let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
     let selection = context.and_then(ContextBlock::request_selection);
     let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());
     let for_history = prompt_frame::with_spoken_instruction_carrying(
@@ -980,9 +1012,10 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 
 /// What a model can read ahead of `job`, before its dictation has ended:
 /// the fixed start of the system message that [`run_job`] sends for it to a
-/// model that takes a schema. That is the frame and the job's prompts with
-/// its word lists' terms; the context and the spoken instruction come after
-/// it, so whatever the job carries of them is left out. A model that keeps what it has read
+/// model that takes a schema. That is the frame and the job's prompts;
+/// the word lists' terms near the text, the context and the spoken
+/// instruction come after it, so whatever the job carries of them is left
+/// out. A model that keeps what it has read
 /// (the helper `danywhere-llm-host`) reads this while the user still speaks,
 /// and only the rest once the recording has ended.
 ///
@@ -991,10 +1024,11 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 /// its dictation.
 ///
 /// Two requests begin otherwise than this, and are read from where they
-/// differ: one with words a word list replaced, which go into the section
-/// of the terms before it closes, and a rework of the selected text, whose
-/// frame differs in one sentence (`prompt_frame::frame_text`). The app's
-/// own warm-up (`model_warmup::warmup_system`) has the same two.
+/// differ: one with terms near its text or words a word list replaced,
+/// which go into the section of the terms after the prompts, and a rework
+/// of the selected text, whose frame differs in one sentence
+/// (`prompt_frame::frame_text`). The app's own warm-up
+/// (`model_warmup::warmup_system`) has the same two.
 pub fn warm_up_system(job: &Job) -> Option<String> {
     let instructions = instructions_of(job);
     if instructions.trim().is_empty() || prompt_frame::uses_output_placeholder(&instructions) {
@@ -1004,7 +1038,6 @@ pub fn warm_up_system(job: &Job) -> Option<String> {
     Some(llm_request::warm_up_system(
         job.request_id.as_deref().unwrap_or_default(),
         &prompts,
-        &job.known_terms,
     ))
 }
 

@@ -304,10 +304,12 @@ fn the_word_lists_go_to_post_processing_as_known_terms_before_the_context() {
     for provider in settings.post_process_providers.iter_mut() {
         provider.supports_structured_output = true;
     }
-    settings.custom_words = vec!["BeThLi".to_string()];
+    // "Beth Lee" sounds nearly like "BeThLi", nothing like "Mareck": only
+    // that term goes along (`known_terms_choice`).
+    settings.custom_words = vec!["BeThLi".to_string(), "Mareck".to_string()];
     let outcome = danywhere_core::runtime::block_on(post_process_transcription(
         &settings,
-        "hello",
+        "hello beth lee",
         None,
         Some(&earlier_block()),
     ))
@@ -331,6 +333,7 @@ fn the_word_lists_go_to_post_processing_as_known_terms_before_the_context() {
         .find("name=\"earlier_dictations\"")
         .expect("the earlier dictations");
     assert!(terms < term && term < context, "{system}");
+    assert!(!system.contains("Mareck"), "{system}");
 }
 
 // The fixed form builds the earlier dictations' section itself: the old
@@ -1817,7 +1820,8 @@ fn messages_of_the_example(structured: bool) -> (AppSettings, Vec<(String, Strin
     for provider in settings.post_process_providers.iter_mut() {
         provider.supports_structured_output = structured;
     }
-    settings.custom_words = vec!["BeThLi".to_string()];
+    // Only a term near the text goes along (`known_terms_choice`).
+    settings.custom_words = vec!["BeThLi".to_string(), "Mareck".to_string()];
     let outcome = danywhere_core::runtime::block_on(post_process_transcription(
         &settings,
         "hallo Marek",
@@ -1858,15 +1862,17 @@ fn in_one_message_the_request_is_the_fixed_form_with_each_prompt_in_order() {
             "name=\"instructions\"",
             "name=\"instructions\"",
             "name=\"known_terms\"",
-            "BeThLi",
+            "Mareck",
             "name=\"spoken_instruction\"",
             "name=\"text\"",
             "hallo Marek",
             "name=\"spoken_instruction\"",
         ],
     );
-    // The markers of the old form's context stay out of the new one.
+    // The markers of the old form's context stay out of the new one, and
+    // so does the term nothing in the text is near.
     assert!(!content.contains("LEGACY-MARKER"), "{content}");
+    assert!(!content.contains("BeThLi"), "{content}");
     assert!(content.ends_with(&format!("<data>\n{SAID}\n</data>\n</section>")));
 }
 
@@ -2176,7 +2182,8 @@ fn example_settings(url: &str, structured: bool) -> AppSettings {
     for provider in settings.post_process_providers.iter_mut() {
         provider.supports_structured_output = structured;
     }
-    settings.custom_words = vec!["BeThLi".to_string()];
+    // Only a term near the text goes along (`known_terms_choice`).
+    settings.custom_words = vec!["BeThLi".to_string(), "Mareck".to_string()];
     settings
 }
 
@@ -2195,7 +2202,6 @@ fn form_of(
         .iter()
         .map(|prompt| prompt.prompt.clone())
         .collect();
-    let terms = danywhere_core::word_lists::merged_vocabulary(settings);
     // The selection: a part where the instruction reworks it, else the
     // last piece of the context.
     let selection = block.and_then(|block| block.request_selection());
@@ -2219,6 +2225,13 @@ fn form_of(
         }),
         None => {}
     }
+    // The terms near the parts and the spoken instruction, as the flow
+    // chooses them.
+    let texts: Vec<&str> = parts.iter().map(|part| part.text).chain(said).collect();
+    let terms = danywhere_core::known_terms_choice::chosen(
+        &danywhere_core::word_lists::merged_vocabulary(settings),
+        &texts,
+    );
     let contents = Contents {
         id: llm_request::id_of(settings),
         prompts: &prompts,
@@ -2276,7 +2289,7 @@ fn history_gets_the_structured_request_word_for_word() {
             "name=\"instructions\"",
             "name=\"instructions\"",
             "name=\"known_terms\"",
-            "BeThLi",
+            "Mareck",
             "name=\"earlier_dictations\"",
             "Gestern schrieb Marek.",
             "name=\"spoken_instruction\"",

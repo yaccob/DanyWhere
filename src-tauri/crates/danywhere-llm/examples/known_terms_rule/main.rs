@@ -11,7 +11,9 @@
 //! The one thing changed is the rule's text in the request, put in place of
 //! today's for each wording
 //! (`danywhere-core/src/llm_request/known_terms_wordings.json`; the wording
-//! `today` is the app's own). The app's client asks a counter on 127.0.0.1
+//! `today` is the app's own), and with `--terms all` which terms go along:
+//! every term of a case's list, as up to 2026-12-16, instead of those the
+//! app chooses near the text (`danywhere_core::known_terms_choice`). The app's client asks a counter on 127.0.0.1
 //! in the provider's place, which hands every request on and adds up the
 //! tokens the answers report.
 //!
@@ -26,6 +28,29 @@
 //! The key is read from the environment variable `DANYWHERE_MEASURE_API_KEY`
 //! only, and written nowhere: not in the table, the answers' file or a log.
 //! `--help` lists every option.
+//!
+//! What came of it (user, 2026-12-16), the factory prompt, right names
+//! exchanged wrongly and misheard terms mended rightly:
+//!
+//! | wording, terms, cases | model, rounds | exchanged wrongly | mended rightly |
+//! |---|---|---|---|
+//! | `before`, all, 42 | Gemma 4 26B, 4 | 44 to 52 of 96 | 68 to 72 of 72 |
+//! | `decide-first`, all, 42 | Gemma 4 26B, 4 | 15 of 96 | 71 of 72 |
+//! | `decide-first`, all, 42 | Claude Haiku 5.5, 2 | 0 of 48 | 17 of 36 |
+//! | `decide-first`, all, 42 | Claude Sonnet 5.5, 2 | 0 of 48 | 28 of 36 |
+//! | `misspelled` (today), all, 42 | Claude Haiku 5.5, 2 | 1 of 48 | 36 of 36 |
+//! | `misspelled` (today), near, 72 | Gemma 4 26B, 2 | 8 of 84 | 53 of 60 |
+//! | `misspelled` (today), near, 72 | Claude Haiku 5.5, 1 | 2 of 42 | 26 of 30 |
+//! | `misspelled` (today), near, 72 | Claude Sonnet 5.5, 1 | 4 of 42 | 27 of 30 |
+//!
+//! No wording alone did for every model: what kept Gemma from exchanging
+//! right names kept Haiku from mending misheard ones. Hence the choice of
+//! the terms near the text, with which Shivon (Siobhan), Niev (Niamh) and
+//! Parlay (Parlo) were no longer mended in that measurement, too far from
+//! their terms; a misheard name that stays shows when read, a right name
+//! exchanged goes out unnoticed. The app's choice as built takes Siobhan
+//! and Parlo along after all, since its search for similar words finds
+//! them (`danywhere-core/src/known_terms_choice/table.json`).
 
 mod cases;
 mod http;
@@ -68,6 +93,8 @@ Options:
   --repeat N             how often each case is asked for each wording; default 4
   --parallel N           requests at once; default 4
   --only ID,ID           only these wordings
+  --terms near|all       which terms of a case's list go along: near, those the app chooses near the
+                         text (default, as the app does); all, every term, as up to 2026-12-16
   --prompt factory|none|FILE  the profile's prompt; default factory (Improve Transcriptions)
   --effort LEVEL         the reasoning effort; default none (the model's own)
   --price-in USD         price per million input tokens, for the cost column
@@ -89,6 +116,7 @@ pub struct Config {
     pub repeat: usize,
     pub parallel: usize,
     pub only: Vec<String>,
+    pub terms: cases::Terms,
     pub prompt: Option<String>,
     pub effort: Option<String>,
     pub price_in: Option<f64>,
@@ -123,6 +151,7 @@ impl Config {
             repeat: 4,
             parallel: 4,
             only: Vec::new(),
+            terms: cases::Terms::Near,
             prompt: Some(IMPROVE_TRANSCRIPTIONS.to_string()),
             effort: None,
             price_in: None,
@@ -161,6 +190,13 @@ impl Config {
                 "--repeat" => config.repeat = number(value()?)? as usize,
                 "--parallel" => config.parallel = (number(value()?)? as usize).max(1),
                 "--only" => config.only = value()?.split(',').map(str::to_string).collect(),
+                "--terms" => {
+                    config.terms = match value()?.as_str() {
+                        "near" => cases::Terms::Near,
+                        "all" => cases::Terms::All,
+                        other => return Err(format!("--terms: near or all, not {other}")),
+                    }
+                }
                 "--prompt" => {
                     config.prompt = match value()?.as_str() {
                         "factory" => Some(IMPROVE_TRANSCRIPTIONS.to_string()),
@@ -208,6 +244,8 @@ struct Measured {
     effort: Option<String>,
     /// The request carries the section `known_terms`.
     has_terms: bool,
+    /// The request carries every term of the case's list (`--terms all`).
+    every_term: bool,
 }
 
 impl Measured {
@@ -244,6 +282,10 @@ impl flow::Model for Measured {
 
     fn structured(&self) -> bool {
         self.provider.supports_structured_output
+    }
+
+    fn every_term(&self) -> bool {
+        self.every_term
     }
 
     async fn ask_structured(
@@ -320,7 +362,7 @@ async fn ask_once(
     case: Case,
     round: usize,
 ) -> Row {
-    let terms = cases::terms_for(&case, wording.terms);
+    let terms = cases::terms_for(&case, config.terms);
     let prompts: Vec<String> = config.prompt.iter().cloned().collect();
     let instructions = config.prompt.clone().unwrap_or_default();
     let request = flow::Request {
@@ -340,6 +382,7 @@ async fn ask_once(
         rule: wording.rule().to_string(),
         effort: config.effort.clone(),
         has_terms: !terms.is_empty(),
+        every_term: config.terms == cases::Terms::All,
     };
     let answer = match flow::run(&request, &model).await {
         Outcome::Done(done) => Ok(done.text),
@@ -437,10 +480,14 @@ fn of_kinds(rows: &[Row], kinds: &[cases::Kind]) -> usize {
 pub fn table(config: &Config, results: &[WordingResult]) -> String {
     use cases::Kind::{Keep, Mend, Neither};
     let mut out = format!(
-        "provider {} · model {} · {} round(s) per case · prompt {}\n\n",
+        "provider {} · model {} · {} round(s) per case · terms {} · prompt {}\n\n",
         config.provider.id,
         config.model,
         config.repeat,
+        match config.terms {
+            cases::Terms::Near => "near",
+            cases::Terms::All => "all",
+        },
         if config.prompt.is_some() {
             "yes"
         } else {

@@ -313,7 +313,9 @@ const KNOWN_TERMS_TAG: &str = "known_terms";
 /// Opens the known terms block. It explains the terms itself, so
 /// [`FRAME_TEXT`] and its translations in the prompt editor stay as they
 /// are; always in English, like the frame.
-const KNOWN_TERMS_TEXT: &str = "Names and terms from the speaker's word lists, written as they should appear. Where the transcript has a word or phrase that sounds like one of them but does not fit the context, write the term as listed; keep every word that fits the context as dictated.";
+/// The same as `llm_request::TERMS_RULE`, with "transcript" for "text"
+/// (user, 2026-12-16).
+const KNOWN_TERMS_TEXT: &str = "Names and terms from the speaker's word lists, written as they should appear. The speech recognizer doesn't know them, so it writes them the way they sound: split, joined, with another letter, without an umlaut or accent, or as a word that sounds the same. Write such a spelling as listed. But most names in a transcript are not on the list, and the recognizer hears those rightly: a word or name that would sound clearly different from the term when spoken stays as dictated, however alike the two look.";
 
 /// `text` as a line of the known terms block: a line break becomes a
 /// space, and it can't close or reopen the block.
@@ -926,7 +928,7 @@ mod tests {
             "{text}"
         );
         // The block says what the terms are for, so the frame stays as it is.
-        assert!(text.contains("sounds like one of them"), "{text}");
+        assert!(text.contains("Write such a spelling as listed."), "{text}");
     }
 
     #[test]

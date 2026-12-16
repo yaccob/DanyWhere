@@ -11,6 +11,7 @@ mod collected;
 mod memory;
 mod parts;
 mod reach;
+mod terms;
 mod unanswered;
 mod unchanged;
 
@@ -39,6 +40,8 @@ struct Scripted {
     schemas: Mutex<Vec<serde_json::Value>>,
     /// How long it takes over each answer.
     takes: Duration,
+    /// Its requests carry every term (`Model::every_term`).
+    every_term: bool,
 }
 
 impl Scripted {
@@ -54,6 +57,16 @@ impl Scripted {
             asked: Mutex::new(Vec::new()),
             schemas: Mutex::new(Vec::new()),
             takes: Duration::ZERO,
+            every_term: false,
+        }
+    }
+
+    /// The same, asked with every term of the word lists, not only those
+    /// near the text.
+    fn with_every_term(self) -> Self {
+        Self {
+            every_term: true,
+            ..self
         }
     }
 
@@ -85,6 +98,10 @@ impl Model for Scripted {
 
     fn structured(&self) -> bool {
         self.structured
+    }
+
+    fn every_term(&self) -> bool {
+        self.every_term
     }
 
     async fn ask_structured(
@@ -795,7 +812,7 @@ fn the_known_terms_follow_the_instructions() {
     let model = Scripted::new("openai", true, vec![json(WRITTEN)]);
     let request = Request {
         known_terms: &terms,
-        ..dictation(SPOKEN)
+        ..dictation("ich teste dany where mit sharp light")
     };
     let done = done(block_on(run(&request, &model)));
     let (system, _) = structured(&model.asked(), 0);
@@ -977,7 +994,8 @@ fn job() -> Job {
                 text: "Write formally.".to_string(),
             },
         ],
-        known_terms: vec!["DanyWhere".to_string()],
+        // Near the text: "schöner tag".
+        known_terms: vec!["Schönertag".to_string()],
         context: Some(JobContext {
             parts: Vec::new(),
             earlier: vec!["Gestern war es kalt.".to_string()],
@@ -1041,7 +1059,7 @@ fn a_job_runs_as_the_values_it_carries() {
     for part in [
         CLEAN,
         "Write formally.",
-        "DanyWhere",
+        "Schönertag",
         "Gestern war es kalt.",
         "mach es förmlich",
     ] {
@@ -1255,8 +1273,8 @@ fn done_text(outcome: Outcome) -> String {
 // reads the whole prompt again after the recording.
 #[test]
 fn the_warm_up_is_word_for_word_what_the_job_s_system_message_begins_with() {
-    // Two prompts and a term; after the recording a text and a context
-    // besides. A spoken instruction puts its precedence before the
+    // Two prompts; after the recording a text, a term near it and a
+    // context besides. A spoken instruction puts its precedence before the
     // prompts: see the next test.
     let asked = Job {
         instruction: None,
@@ -1271,20 +1289,20 @@ fn the_warm_up_is_word_for_word_what_the_job_s_system_message_begins_with() {
         );
         assert!(system.len() > start.len(), "{provider}: {system}");
     }
-    // The form's beginning with the id, both prompts and the term are
-    // in it …
+    // The form's beginning with the id and both prompts are in it …
     for part in [
         "You process a text that is inserted into another program.",
         "Every section of this request carries the id t3st1d;",
         CLEAN,
         "Write formally.",
-        "DanyWhere",
     ] {
         assert!(start.contains(part), "{part} is missing in: {start}");
     }
-    // … and nothing of the one dictation, whatever the job carries.
+    // … and nothing of the one dictation, whatever the job carries, nor
+    // the terms, which go along only near its text.
     assert_eq!(warm_up_system(&asked).as_deref(), Some(start.as_str()));
     for part in [
+        "Schönertag",
         SPOKEN,
         "mach es förmlich",
         "Gestern war es kalt.",
@@ -1383,7 +1401,7 @@ fn the_misheard_words_an_older_app_sends_go_into_no_request() {
     let model = Scripted::new("openai", true, vec![json_field(WRITTEN)]);
     done(block_on(run_job(&own_form(&from_older_app), &model)));
     let asked = format!("{:?}", model.asked());
-    assert!(asked.contains("DanyWhere"), "{asked}");
+    assert!(asked.contains("Schönertag"), "{asked}");
     assert!(!asked.contains("Possibly misheard"), "{asked}");
     assert!(!asked.contains("dany wer"), "{asked}");
 }

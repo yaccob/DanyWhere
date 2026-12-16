@@ -169,7 +169,9 @@ fn the_reference_cases_with_several_parts_go_out_character_for_character() {
         } else {
             entries(&["Eins.", "Zwei.", "Drei."])
         };
-        let model = Scripted::new("openai", true, vec![answer]);
+        // The measurement's program put every term of a case in its
+        // request; which of them go along is `known_terms_choice`'s.
+        let model = Scripted::new("openai", true, vec![answer]).with_every_term();
         let outcome = block_on(run(&request, &model));
         let (system, user) = structured(&model.asked(), 0);
         assert_eq!(system, reference.system, "case {index}: the system part");

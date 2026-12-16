@@ -128,7 +128,7 @@ async fn each_wording_goes_out_in_the_place_of_the_apps_rule() {
     for result in &results {
         let carrying = result.rows.iter().filter(|row| row.terms_sent > 0).count();
         let rule = result.wording.rule();
-        // Two wordings may share a rule and differ in the terms.
+        // Two wordings may share a rule: today's and misspelled.
         let sharing: usize = results
             .iter()
             .filter(|other| other.wording.rule() == rule)
@@ -137,8 +137,9 @@ async fn each_wording_goes_out_in_the_place_of_the_apps_rule() {
         assert!(carrying > 0, "{}", result.wording.id);
         assert_eq!(with(rule), sharing, "{}", result.wording.id);
     }
-    // Today's wording is the app's rule, decide-first is it by its text,
-    // and before is the rule it replaced, kept to measure again.
+    // Today's wording is the app's rule, misspelled is it by its text,
+    // and before and decide-first are the rules it replaced, kept to
+    // measure again.
     let rule_of = |id: &str| {
         results
             .iter()
@@ -149,7 +150,9 @@ async fn each_wording_goes_out_in_the_place_of_the_apps_rule() {
             .to_string()
     };
     assert_eq!(rule_of("today"), TERMS_RULE);
-    assert_eq!(rule_of("decide-first"), TERMS_RULE);
+    assert_eq!(rule_of("misspelled"), TERMS_RULE);
+    assert_ne!(rule_of("decide-first"), TERMS_RULE);
+    assert!(rule_of("decide-first").contains("could be one"));
     assert_ne!(rule_of("before"), TERMS_RULE);
     assert!(rule_of("before").contains("does not fit the context"));
 }
@@ -179,30 +182,89 @@ async fn the_unseen_cases_run_with_the_cases_option() {
     }
 }
 
-#[tokio::test]
-async fn the_near_terms_leave_out_an_entry_nothing_in_the_text_is_close_to() {
-    let config = config("custom", "yes");
-    let results = dry_run(&config, KEY, http::Fake::Echo, Arc::default())
+/// How many terms each case's request carried with `terms`, by the
+/// case's id, and how many term lines the requests the provider saw held.
+async fn sent_with(terms: &str) -> (Vec<(String, usize)>, usize) {
+    let mut config = config("custom", "yes");
+    config.only = vec!["today".to_string()];
+    config.terms = match terms {
+        "all" => cases::Terms::All,
+        _ => cases::Terms::Near,
+    };
+    let seen = Arc::new(http::Seen::default());
+    let results = dry_run(&config, KEY, http::Fake::Echo, seen.clone())
         .await
         .expect("the dry run");
-    let near = results
+    let sent = results[0]
+        .rows
         .iter()
-        .find(|result| result.wording.terms == cases::Terms::Near)
-        .expect("a wording with the near terms");
-    let sent = |id: &str| {
-        near.rows
-            .iter()
-            .find(|row| row.case.id == id)
-            .unwrap()
-            .terms_sent
-    };
-    // The search finds nothing near "Best Sign": no section, no exchange.
+        .map(|row| (row.case.id.clone(), row.terms_sent))
+        .collect();
+    // The lines of each section known_terms' data, as the request held it.
+    let lines = seen
+        .texts
+        .lock()
+        .unwrap()
+        .iter()
+        .flat_map(|text| text.split("name=\"known_terms\"").skip(1))
+        .map(|section| {
+            let data = &section[section.find("<data>\n").expect("data") + 7..];
+            data[..data.find("\n</data>").expect("its end")]
+                .lines()
+                .count()
+        })
+        .sum();
+    (sent, lines)
+}
+
+#[tokio::test]
+async fn the_near_terms_are_the_apps_choice_and_all_are_every_term() {
+    let (near, near_lines) = sent_with("near").await;
+    let sent = |id: &str| near.iter().find(|(case, _)| case == id).unwrap().1;
+    // Nothing near "Best Sign": no section, no exchange.
     assert_eq!(sent("keep-best-sign-payment"), 0);
-    // "Dani Where" it finds, of three terms only the one meant.
+    assert_eq!(sent("keep-best-sign-contract"), 0);
+    // "Dani Where" is near, of three terms only the one meant.
     assert_eq!(sent("mend-split-danywhere"), 1);
     assert_eq!(sent("mend-split-lumenra-several"), 1);
     // A term that stands in the text goes along.
     assert_eq!(sent("neither-term-written-right"), 1);
+    // What the flow put in the requests is what the choice said.
+    assert_eq!(near_lines, near.iter().map(|(_, sent)| sent).sum::<usize>());
+
+    let (all, all_lines) = sent_with("all").await;
+    let cases = cases::read_cases(&beside_the_core("known_terms_cases.json")).unwrap();
+    assert_eq!(all.len(), cases.len());
+    for (id, sent) in &all {
+        let case = cases.iter().find(|case| &case.id == id).expect("the case");
+        assert_eq!(*sent, case.terms.len(), "{id}");
+    }
+    assert_eq!(
+        all_lines,
+        cases.iter().map(|case| case.terms.len()).sum::<usize>()
+    );
+}
+
+#[test]
+fn the_terms_are_near_unless_asked_for_all() {
+    let args = |extra: &[&str]| -> Vec<String> {
+        ["--dry-run"]
+            .iter()
+            .chain(extra)
+            .map(|arg| arg.to_string())
+            .collect()
+    };
+    assert_eq!(
+        Config::from_args(&args(&[])).unwrap().terms,
+        cases::Terms::Near
+    );
+    assert_eq!(
+        Config::from_args(&args(&["--terms", "all"])).unwrap().terms,
+        cases::Terms::All
+    );
+    assert!(Config::from_args(&args(&["--terms", "some"]))
+        .unwrap_err()
+        .contains("near or all"));
 }
 
 #[test]
