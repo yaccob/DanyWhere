@@ -335,13 +335,15 @@ impl Launcher for HostLauncher {
                 }
             }
         }
-        spawn(&self.id, command)
+        spawn(&self.id, command, &spec.api_key)
     }
 }
 
 /// A helper process the server started.
 struct HeldProcess {
     child: Child,
+    /// The port it named (`helper::hand_over`).
+    port: helper::NamedPort,
 }
 
 impl Process for HeldProcess {
@@ -363,6 +365,10 @@ impl Process for HeldProcess {
         }
         let _ = self.child.wait();
     }
+
+    fn port(&mut self) -> Option<u16> {
+        self.port.get()
+    }
 }
 
 impl Drop for HeldProcess {
@@ -382,13 +388,16 @@ fn relay(id: &str, output: impl BufRead) {
     });
 }
 
-/// Spawns `command`, a start of the helper, and relays its output.
-fn spawn(id: &str, mut command: Command) -> io::Result<Box<dyn Process>> {
+/// Spawns `command`, a start of the helper, hands it `key` and relays its
+/// output.
+fn spawn(id: &str, mut command: Command, key: &str) -> io::Result<Box<dyn Process>> {
     command
-        // The helper ends when its input closes: the pipe stays open as
-        // long as the child is held, and closes with the server.
+        // The key is the input's first line; then the helper ends when its
+        // input closes: the pipe stays open as long as the child is held,
+        // and closes with the server.
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        // It names the port it took there (`helper::PORT_LINE`).
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     #[cfg(windows)]
     {
@@ -397,6 +406,15 @@ fn spawn(id: &str, mut command: Command) -> io::Result<Box<dyn Process>> {
         command.creation_flags(0x0800_0000);
     }
     let mut child = command.spawn()?;
+    let port = match helper::hand_over(&mut child, key) {
+        Ok(port) => port,
+        Err(error) => {
+            warn!("Post-processing model: no thread for its helper's port ({error})");
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(error);
+        }
+    };
     if let Some(output) = child.stderr.take() {
         let id = id.to_string();
         let relaying = thread::Builder::new()
@@ -405,12 +423,12 @@ fn spawn(id: &str, mut command: Command) -> io::Result<Box<dyn Process>> {
         if let Err(error) = relaying {
             // Without a reader the helper would wait for a full pipe one day.
             warn!("Post-processing model: no thread for its helper's output ({error})");
-            let mut held = HeldProcess { child };
+            let mut held = HeldProcess { child, port };
             held.stop();
             return Err(error);
         }
     }
-    Ok(Box::new(HeldProcess { child }))
+    Ok(Box::new(HeldProcess { child, port }))
 }
 
 #[cfg(test)]
@@ -580,7 +598,7 @@ mod tests {
             (
                 Reply::status(
                     500,
-                    r#"{"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#,
+                    r#"{"error":{"message":"The model's tensor 'a' can't be read","type":"server_error","param":null,"code":null}}"#,
                 ),
                 (JobFailure::Other, None),
             ),
@@ -616,6 +634,40 @@ mod tests {
             assert_eq!(asked.len(), 2, "{status}: {asked:?}");
             assert!(asked[0].message("system").is_some());
             assert_eq!(asked[1].message("system"), None);
+        }
+    }
+
+    /// What the helper answers when another program holds the graphics
+    /// memory.
+    const NO_MEMORY: &str = r#"{"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
+
+    // The model held here without memory is asked once more after the
+    // pause (`danywhere_llm::flow::MEMORY_PAUSE`), as the app's is; a
+    // second failure says so by its code.
+    #[test]
+    fn a_model_held_here_without_memory_is_asked_once_more() {
+        for freed in [true, false] {
+            let rig = rig(Behaviour::LoadsAfter(0));
+            rig.launcher.exchange().reply(Reply::status(500, NO_MEMORY));
+            if freed {
+                rig.launcher.exchange().reply(Reply::completion(WRITTEN));
+            } else {
+                rig.launcher.exchange().reply(Reply::status(500, NO_MEMORY));
+            }
+            let began = Instant::now();
+            let ran = rig.host.run(&job(), &not_cancelled());
+            assert!(
+                began.elapsed() >= danywhere_llm::flow::MEMORY_PAUSE,
+                "{:?}",
+                began.elapsed()
+            );
+            if freed {
+                assert_eq!(ran.expect("asked once more").text, WRITTEN);
+            } else {
+                assert_eq!(ran, Err((JobFailure::TooLittleMemory, None)));
+            }
+            assert_eq!(rig.launcher.exchange().asked().len(), 2, "freed: {freed}");
+            assert_eq!(rig.launcher.launches(), 1, "freed: {freed}");
         }
     }
 
@@ -911,7 +963,8 @@ mod tests {
     }
 
     /// A stand-in helper that writes its arguments and its storage beside
-    /// itself, says two lines, and then reads its input until it closes.
+    /// itself, and the first line of its input, says two lines, names a
+    /// port, and then reads its input until it closes.
     #[cfg(unix)]
     fn reading_helper(dir: &Path) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
@@ -919,7 +972,10 @@ mod tests {
         std::fs::write(
             &path,
             "#!/bin/sh\n\
+             IFS= read -r key\n\
+             printf '%s' \"$key\" > \"$0.key\"\n\
              printf '%s\\n' \"home=$SHARPLIGHT_HOME\" \"$@\" > \"$0.seen\"\n\
+             echo 'danywhere-llm-host port 45678'\n\
              echo 'danywhere-llm-host: serving' >&2\n\
              echo 'a library says anything' >&2\n\
              cat > /dev/null\n",
@@ -939,7 +995,6 @@ mod tests {
         let spec = LaunchSpec {
             binary,
             model: PathBuf::from(FILE),
-            port: 54321,
             api_key: "k3y".to_string(),
         };
         let home = dir.path().join("sharplight");
@@ -957,6 +1012,11 @@ mod tests {
         assert!(process.is_running(), "its input is still open");
         let lines = std::fs::read_to_string(&seen).expect("what it saw");
         let lines: Vec<&str> = lines.lines().collect();
+        // The key came over its input, and in no argument.
+        let key = std::fs::read_to_string(dir.path().join("danywhere-llm-host.key"));
+        assert_eq!(key.expect("the key").as_str(), "k3y");
+        assert!(!lines.iter().any(|line| line.contains("k3y")), "{lines:?}");
+        assert_eq!(process.port(), Some(45678), "the port it named");
         assert_eq!(lines[0], format!("home={}", home.display()));
         assert!(home.is_dir(), "its storage is there");
         // The server's arguments: two slots, and it never unloads.
@@ -974,7 +1034,7 @@ mod tests {
             .filter_map(Result::ok)
             .map(|entry| entry.file_name().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(left.len(), 3, "{left:?}");
+        assert_eq!(left.len(), 4, "{left:?}");
     }
 
     // ---- the models of a configuration -----------------------------------

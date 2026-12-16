@@ -564,7 +564,7 @@ pub fn free_disk_bytes(path: &Path) -> Option<u64> {
 }
 
 /// Says how to tell whether a recording runs (`recording`): one that will
-/// need the local model ([`recording_needs`]) keeps it loaded
+/// need the local model (`model_warmup::start_through`) keeps it loaded
 /// (`server/idle.rs`). Nothing where no local model runs.
 pub fn count_recordings(recording: impl Fn() -> bool + Send + Sync + 'static) {
     if let Some(server) = SERVER.get() {
@@ -572,12 +572,11 @@ pub fn count_recordings(recording: impl Fn() -> bool + Send + Sync + 'static) {
     }
 }
 
-/// Says whether the recording that begins now will need the local model
-/// (`needs`), as its warm-up decided (`model_warmup::start_through`).
-pub fn recording_needs(needs: bool) {
-    if let Some(server) = SERVER.get() {
-        server.recording_needs(needs);
-    }
+/// The local model's server, once [`init`] set it up: the dictation's
+/// start tells it whether the recording will need the model
+/// (`model_warmup::start_through`).
+pub fn server() -> Option<&'static server::LocalServer> {
+    SERVER.get()
 }
 
 /// A request to `provider` that runs from now until the value is dropped:
@@ -1009,6 +1008,7 @@ mod tests {
         let paths = downloaded(dir.path());
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let specs = launcher.specs.clone();
+        let ports = launcher.ports.clone();
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
         let (resolved, key) = resolve_with(
@@ -1026,7 +1026,7 @@ mod tests {
         let spec = specs.lock().unwrap()[0].clone();
         assert_eq!(
             resolved.base_url,
-            format!("http://127.0.0.1:{}/v1", spec.port)
+            format!("http://127.0.0.1:{}/v1", ports.lock().unwrap()[0])
         );
         assert_eq!(key, spec.api_key);
         assert_eq!(
@@ -1101,7 +1101,7 @@ mod tests {
     async fn the_server_s_start_does_not_count_toward_the_post_processing_limit() {
         let dir = tempfile::tempdir().unwrap();
         let paths = downloaded(dir.path());
-        // Ready after five health checks 200 ms apart: about 1 s.
+        // Ready after five readiness questions 200 ms apart: about 1 s.
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(5));
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
@@ -1566,6 +1566,9 @@ mod tests {
             }
         }
     }
+
+    // The helper without memory: a warm-up, a dictation's load.
+    mod memory;
 
     // Several models for the same computers (user, 2026-12-04).
 

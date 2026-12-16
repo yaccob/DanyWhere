@@ -367,8 +367,11 @@ async fn a_started_helper_is_ended_after_its_idle_time_without_further_help() {
         .ensure(Path::new(HOST), model(), Asker::Request)
         .await
         .unwrap();
+    // The helper ends first, and its end is noted once its stop has
+    // returned: until then the activity says it is unloading.
     let waited = Instant::now();
-    while alive.lock().unwrap()[0].load(Ordering::SeqCst)
+    while (alive.lock().unwrap()[0].load(Ordering::SeqCst)
+        || server.activity_at(Instant::now()).activity != LocalModelActivity::Idle)
         && waited.elapsed() < Duration::from_secs(3)
     {
         tokio::time::sleep(Duration::from_millis(10)).await;

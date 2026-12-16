@@ -98,6 +98,8 @@ pub mod local_models;
 // (2026-12-05).
 pub mod log_origin;
 pub mod machinery;
+// DanyWhere: the local model's helper's words for missing memory.
+pub mod memory_shortage;
 pub mod model_families;
 pub mod model_note;
 pub mod model_removal;

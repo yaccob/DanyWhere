@@ -270,3 +270,66 @@ fn heard_by_follows_the_shortcuts_rule() {
     assert!(!heard_by("ctrl+space", AppendKey::Enter));
     assert!(!heard_by("", AppendKey::Enter));
 }
+
+#[test]
+fn handy_keys_on_linux_hears_a_key_that_comes_through_an_input_device() {
+    use KeyWay::{Dotool, Enigo, Wtype, Xdotool, Ydotool};
+    let linux = KeyPlatform::Linux;
+    let handy = KeyboardImplementation::HandyKeys;
+    // Its listener reads every keyboard under /dev/input, the uinput
+    // devices of dotool and ydotoold among them.
+    for ways in [
+        &[Dotool, Enigo][..],
+        &[Ydotool, Enigo],
+        &[Wtype, Dotool, Ydotool, Enigo],
+    ] {
+        assert_eq!(Reach::of_ways(handy, linux, ways), Reach::Taken, "{ways:?}");
+    }
+    // The virtual-keyboard protocol and XTest go to the display server.
+    for ways in [&[Enigo][..], &[Wtype, Enigo], &[Xdotool, Enigo]] {
+        assert_eq!(
+            Reach::of_ways(handy, linux, ways),
+            Reach::Unheard,
+            "{ways:?}"
+        );
+    }
+}
+
+#[test]
+fn the_ways_change_nothing_where_the_backend_doesnt_read_input_devices() {
+    use KeyPlatform::{Linux, Macos, Windows};
+    use KeyboardImplementation::{HandyKeys, None as NoShortcuts, Tauri};
+    let all = [
+        KeyWay::Wtype,
+        KeyWay::Dotool,
+        KeyWay::Ydotool,
+        KeyWay::Xdotool,
+        KeyWay::Enigo,
+    ];
+    for (implementation, platform) in [
+        (HandyKeys, Macos),
+        (HandyKeys, Windows),
+        (Tauri, Macos),
+        (Tauri, Windows),
+        (Tauri, Linux),
+        (NoShortcuts, Linux),
+        (NoShortcuts, Macos),
+    ] {
+        for ways in [&all[..], &[KeyWay::Enigo]] {
+            assert_eq!(
+                Reach::of_ways(implementation, platform, ways),
+                Reach::of(implementation, platform),
+                "{implementation:?} on {platform:?} by {ways:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn only_dotool_and_ydotool_go_through_an_input_device() {
+    assert!(KeyWay::Dotool.through_input_device());
+    assert!(KeyWay::Ydotool.through_input_device());
+    assert!(!KeyWay::Wtype.through_input_device());
+    assert!(!KeyWay::Xdotool.through_input_device());
+    assert!(!KeyWay::Enigo.through_input_device());
+}

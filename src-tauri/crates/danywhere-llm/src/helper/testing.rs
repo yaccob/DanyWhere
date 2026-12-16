@@ -1,6 +1,7 @@
 //! A stand-in for the helper `danywhere-llm-host`: a launcher that starts no
-//! process but a local HTTP server on the launch's port (`http_stub`), which
-//! answers the health path and whatever a test scripted. For this crate's
+//! process but a local HTTP server on a port of its own (`http_stub`), which
+//! it names as the helper does, and which answers the readiness question
+//! with the launch's key and whatever a test scripted. For this crate's
 //! tests and, with the feature `test-support`, for those of other crates.
 
 use std::io;
@@ -17,18 +18,28 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// How the stand-in behaves after a launch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Behaviour {
-    /// The health path answers 503 this many times, then 200.
+    /// The readiness question answers 503 this many times, then 200.
     LoadsAfter(usize),
     /// The process ends before it answers.
     Exits,
-    /// It runs but never answers.
+    /// The process says that memory was missing and ends before it
+    /// answers.
+    ExitsOutOfMemory,
+    /// It runs but never names a port, so it never answers.
     Hangs,
+    /// It names its port, where the readiness question refuses the
+    /// launch's key: it knows another one.
+    KnowsAnotherKey,
 }
 
 /// A launched stand-in.
 struct FakeProcess {
     alive: Arc<AtomicBool>,
     stub: Option<HttpStub>,
+    /// The port it named.
+    port: Option<u16>,
+    /// It said that memory was missing.
+    out_of_memory: bool,
 }
 
 impl Process for FakeProcess {
@@ -41,6 +52,14 @@ impl Process for FakeProcess {
         // Its port is free once the stub is gone.
         self.stub.take();
     }
+
+    fn ran_out_of_memory(&mut self) -> bool {
+        self.out_of_memory
+    }
+
+    fn port(&mut self) -> Option<u16> {
+        self.port
+    }
 }
 
 /// Launches stand-ins and keeps what it was asked to launch.
@@ -50,6 +69,7 @@ pub struct FakeLauncher {
     launches: AtomicUsize,
     specs: Mutex<Vec<LaunchSpec>>,
     alive: Mutex<Vec<Arc<AtomicBool>>>,
+    ports: Mutex<Vec<u16>>,
 }
 
 impl FakeLauncher {
@@ -60,6 +80,7 @@ impl FakeLauncher {
             launches: AtomicUsize::new(0),
             specs: Mutex::new(Vec::new()),
             alive: Mutex::new(Vec::new()),
+            ports: Mutex::new(Vec::new()),
         }
     }
 
@@ -82,12 +103,18 @@ impl FakeLauncher {
         lock(&self.specs).clone()
     }
 
+    /// The ports the stand-ins named, in the order of their launches (only
+    /// those that named one).
+    pub fn ports(&self) -> Vec<u16> {
+        lock(&self.ports).clone()
+    }
+
     /// Whether each launch's process runs, in their order.
     pub fn alive(&self) -> Vec<Arc<AtomicBool>> {
         lock(&self.alive).clone()
     }
 
-    /// The health paths the stand-ins were asked for, in their order.
+    /// The readiness questions (and health paths) the stand-ins were asked, in their order.
     pub fn health_paths(&self) -> Vec<String> {
         self.exchange.health_paths()
     }
@@ -108,14 +135,27 @@ impl Launcher for FakeLauncher {
         let stub = match behaviour {
             Behaviour::LoadsAfter(unavailable) => {
                 self.exchange.refuse_health(unavailable);
-                Some(HttpStub::on(spec.port, self.exchange.clone())?)
+                self.exchange.require_key(&spec.api_key);
+                Some(HttpStub::on(0, self.exchange.clone())?)
             }
-            Behaviour::Exits => {
+            Behaviour::KnowsAnotherKey => {
+                self.exchange.refuse_health(0);
+                self.exchange.require_key("another key");
+                Some(HttpStub::on(0, self.exchange.clone())?)
+            }
+            Behaviour::Exits | Behaviour::ExitsOutOfMemory => {
                 alive.store(false, Ordering::SeqCst);
                 None
             }
             Behaviour::Hangs => None,
         };
-        Ok(Box::new(FakeProcess { alive, stub }))
+        let port = stub.as_ref().map(HttpStub::port);
+        lock(&self.ports).extend(port);
+        Ok(Box::new(FakeProcess {
+            alive,
+            stub,
+            port,
+            out_of_memory: behaviour == Behaviour::ExitsOutOfMemory,
+        }))
     }
 }

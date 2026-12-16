@@ -46,8 +46,7 @@ const STEP = "Audit Linux package runtime contents";
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
-const GOOD_DEPENDS =
-  "libwebkit2gtk-4.1-0, libgtk-3-0, libssl3t64 | libssl3, libvulkan1";
+const GOOD_DEPENDS = "libwebkit2gtk-4.1-0, libgtk-3-0, libvulkan1";
 
 let failures = 0;
 function check(name: string, body: () => void) {
@@ -67,13 +66,25 @@ type Deb = {
   files?: string[];
   /** The commit the packaged program names in its --version. */
   names?: string;
+  /** The libraries the packaged program needs (readelf's NEEDED). */
+  needs?: string[];
+  /** ELF files under usr/lib/DanyWhere, each with the libraries it needs. */
+  elves?: Record<string, string[]>;
 };
+
+/** A made-up rpm: the same as a deb, with what it requires instead of what it
+ * depends on. */
+type Rpm = Omit<Deb, "depends"> & { requires?: string[] };
 
 type AppImage = {
   /** Libraries it holds in usr/lib, besides its program. */
   libraries?: string[];
   /** The version its desktop entry names. */
   version?: string;
+  /** The libraries its program needs (readelf's NEEDED). */
+  needs?: string[];
+  /** ELF files under usr/lib/DanyWhere, each with the libraries it needs. */
+  elves?: Record<string, string[]>;
 };
 
 type Run = { code: number | null; output: string; stdout: string };
@@ -93,6 +104,12 @@ function brief(run: Run): string {
   return [`exit ${run.code}`, ...lines].join("\n");
 }
 
+/** Lines a made-up program or library holds for the stand-in readelf: one
+ * "# NEEDED <library>" each, in printf's notation. */
+function needed(libraries: string[] | undefined): string {
+  return (libraries ?? []).map((name) => `# NEEDED ${name}\\n`).join("");
+}
+
 /** A made-up AppImage: a script that, called with --appimage-extract, writes
  * squashfs-root with the program, the desktop entry and the libraries. */
 function appImageStandIn(image: AppImage): string {
@@ -102,29 +119,81 @@ case "$*" in --appimage-extract) ;; *) exit 1 ;; esac
 lib=squashfs-root/usr/lib
 mkdir -p squashfs-root/usr/bin "$lib"
 printf '[Desktop Entry]\\nName=DanyWhere\\nX-AppImage-Version=${image.version ?? "0.9.8"}\\n' > squashfs-root/DanyWhere.desktop
-printf '#!/usr/bin/env bash\\nif [ "$1" = --version ]; then echo "DanyWhere 0.9.8 (commit ${COMMIT})"; else echo "devices: cpu"; fi\\n' > squashfs-root/usr/bin/danywhere
+printf '#!/usr/bin/env bash\\n${needed(image.needs)}if [ "$1" = --version ]; then echo "DanyWhere 0.9.8 (commit ${COMMIT})"; else echo "devices: cpu"; fi\\n' > squashfs-root/usr/bin/danywhere
 chmod +x squashfs-root/usr/bin/danywhere
 for name in ${(image.libraries ?? ["libgtk-layer-shell.so.0"]).join(" ")}; do : > "$lib/$name"; done
+mkdir -p "$lib/DanyWhere"
+${Object.entries(image.elves ?? {})
+  .map(
+    ([name, needs]) =>
+      `printf '\\177ELF\\n${needed(needs)}' > "$lib/DanyWhere/${name}"`,
+  )
+  .join("\n")}
 `;
 }
 
 /** Writes stand-ins for dpkg-deb and xvfb-run, a made-up deb (and AppImage)
  * in a bundle folder, and runs the script with `env` over a plain
  * environment. */
+/** A made-up deb or rpm as a text file: "depends <…>" or "requires <…>",
+ * "names <commit>", "needs <library>" for its program, "elf <name>
+ * <library,…>" for an ELF file under usr/lib/DanyWhere, "file <path>". */
+function packageText(pkg: Rpm & { depends?: string }): string {
+  const files = pkg.files ?? [
+    "usr/bin/danywhere",
+    "usr/lib/DanyWhere/resources/licenses/THIRD-PARTY-NOTICES.txt",
+  ];
+  return [
+    // A Depends value of several lines gives one "depends" line each.
+    ...(pkg.depends === undefined ? [] : pkg.depends.split("\n")).map(
+      (line) => `depends ${line}`,
+    ),
+    ...(pkg.requires ?? []).map((line) => `requires ${line}`),
+    `names ${pkg.names ?? COMMIT}`,
+    ...(pkg.needs ?? []).map((name) => `needs ${name}`),
+    ...Object.entries(pkg.elves ?? {}).map(
+      ([name, needs]) => `elf ${name} ${needs.join(",")}`,
+    ),
+    ...files.map((file) => `file ${file}`),
+    "",
+  ].join("\n");
+}
+
+/** Writes stand-ins for dpkg-deb, rpm, rpm2cpio, readelf and xvfb-run, a
+ * made-up deb, rpm and AppImage in a bundle folder (each where it is given),
+ * and runs the script with `env` over a plain environment. */
 function audit(
   deb: Deb | null,
   env: Record<string, string | undefined>,
   appimage?: AppImage,
+  rpm?: Rpm,
 ): Run {
   const dir = mkdtempSync(join(tmpdir(), "linux-package-audit-"));
   try {
     const bin = join(dir, "bin");
     mkdirSync(bin);
-    // dpkg-deb: -f <deb> <field>, -c <deb>, -x <deb> <folder>. The made-up
-    // deb is a text file: "depends <…>", "names <commit>", "file <path>".
-    writeFileSync(
-      join(bin, "dpkg-deb"),
-      `#!/usr/bin/env bash
+    const standIns: Record<string, string> = {
+      // unpack <package> <folder>: what dpkg-deb -x and rpm2cpio share.
+      unpack: `#!/usr/bin/env bash
+set -euo pipefail
+names=$(sed -n 's/^names //p' "$1")
+sed -n 's/^file //p' "$1" | while IFS= read -r path; do
+  mkdir -p "$2/$(dirname "$path")"
+  : > "$2/$path"
+done
+mkdir -p "$2/usr/bin" "$2/usr/lib/DanyWhere"
+{
+  echo '#!/usr/bin/env bash'
+  sed -n 's/^needs /# NEEDED /p' "$1"
+  echo 'if [ "$1" = --version ]; then echo "DanyWhere 0.9.8 (commit '"$names"')"; else echo "devices: cpu"; fi'
+} > "$2/usr/bin/danywhere"
+chmod +x "$2/usr/bin/danywhere"
+sed -n 's/^elf //p' "$1" | while read -r name needs; do
+  { printf '\\177ELF\\n'; tr ',' '\\n' <<< "$needs" | sed '/^$/d; s/^/# NEEDED /'; } > "$2/usr/lib/DanyWhere/$name"
+done
+`,
+      // dpkg-deb: -f <deb> <field>, -c <deb>, -x <deb> <folder>.
+      "dpkg-deb": `#!/usr/bin/env bash
 set -euo pipefail
 case "$1" in
   -f)
@@ -139,48 +208,62 @@ case "$1" in
       echo "-rw-r--r-- root/root 1 2026-12-13 00:00 ./$path"
     done
     ;;
-  -x)
-    names=$(sed -n 's/^names //p' "$2")
-    sed -n 's/^file //p' "$2" | while IFS= read -r path; do
-      mkdir -p "$3/$(dirname "$path")"
-      : > "$3/$path"
-    done
-    mkdir -p "$3/usr/bin"
-    printf '#!/usr/bin/env bash\\nif [ "$1" = --version ]; then echo "DanyWhere 0.9.8 (commit %s)"; else echo "devices: cpu"; fi\\n' "$names" > "$3/usr/bin/danywhere"
-    chmod +x "$3/usr/bin/danywhere"
-    ;;
+  -x) unpack "$2" "$3" ;;
   *) exit 1 ;;
 esac
 `,
-    );
-    // xvfb-run -a <program> <arguments…>: runs the program without a display.
-    writeFileSync(
-      join(bin, "xvfb-run"),
-      `#!/usr/bin/env bash
+      // rpm -qpl <rpm>, rpm -qpR <rpm>.
+      rpm: `#!/usr/bin/env bash
+set -euo pipefail
+case "$1" in
+  -qpl) sed -n 's/^file /\\//p' "$2" ;;
+  -qpR) sed -n 's/^requires //p' "$2" ;;
+  *) exit 1 ;;
+esac
+`,
+      // rpm2cpio <rpm>: the package as a cpio archive on standard output.
+      rpm2cpio: `#!/usr/bin/env bash
+set -euo pipefail
+tree=$(mktemp -d)
+unpack "$1" "$tree"
+cd "$tree" && find . | cpio -o -H newc --quiet
+`,
+      // readelf -d --wide <file>: the "# NEEDED <library>" lines of a
+      // made-up program (a script) or ELF file; anything else isn't ELF.
+      readelf: `#!/usr/bin/env bash
+file="\${!#}"
+case "$(head -c 4 "$file")" in
+  '#!'*|$'\\x7fELF') ;;
+  *) echo "readelf: Error: $file: Failed to read file's magic number" >&2; exit 1 ;;
+esac
+echo "Dynamic section at offset 0x1000 contains 2 entries:"
+sed -n 's/^# NEEDED \\(.*\\)/ 0x0000000000000001 (NEEDED)             Shared library: [\\1]/p' "$file"
+`,
+      // xvfb-run -a <program> <arguments…>: runs the program without a
+      // display.
+      "xvfb-run": `#!/usr/bin/env bash
 [ "$1" = -a ] && shift
 exec "$@"
 `,
-    );
-    chmodSync(join(bin, "dpkg-deb"), 0o755);
-    chmodSync(join(bin, "xvfb-run"), 0o755);
+    };
+    for (const [name, body] of Object.entries(standIns)) {
+      writeFileSync(join(bin, name), body);
+      chmodSync(join(bin, name), 0o755);
+    }
 
     const bundle = join(dir, "bundle");
     if (deb) {
       mkdirSync(join(bundle, "deb"), { recursive: true });
-      const files = deb.files ?? [
-        "usr/bin/danywhere",
-        "usr/lib/DanyWhere/resources/licenses/THIRD-PARTY-NOTICES.txt",
-      ];
-      // A Depends value of several lines gives one "depends" line each.
-      const depends = (deb.depends ?? GOOD_DEPENDS).split("\n");
       writeFileSync(
         join(bundle, "deb", "DanyWhere_0.9.8_arm64.deb"),
-        [
-          ...depends.map((line) => `depends ${line}`),
-          `names ${deb.names ?? COMMIT}`,
-          ...files.map((file) => `file ${file}`),
-          "",
-        ].join("\n"),
+        packageText({ ...deb, depends: deb.depends ?? GOOD_DEPENDS }),
+      );
+    }
+    if (rpm) {
+      mkdirSync(join(bundle, "rpm"), { recursive: true });
+      writeFileSync(
+        join(bundle, "rpm", "DanyWhere-0.9.8-1.x86_64.rpm"),
+        packageText(rpm),
       );
     }
     if (appimage) {
@@ -263,15 +346,131 @@ check("the last line says FAILED when a value is missing", () => {
 });
 
 check("a deb without libvulkan1 among its dependencies fails", () => {
-  const run = audit({ depends: "libgtk-3-0, libssl3t64 | libssl3" }, {});
+  const run = audit({ depends: "libgtk-3-0, libgtk-layer-shell0" }, {});
   assert.equal(run.code, 1, run.output);
   assert.match(run.output, /must declare 'libvulkan1'/);
 });
 
-check("a deb without 'libssl3t64 | libssl3' fails", () => {
-  const run = audit({ depends: "libgtk-3-0, libvulkan1" }, {});
+// The programs carry OpenSSL themselves (src-tauri/Cargo.toml): a dependency
+// on the system's would keep a deb off a system with another OpenSSL.
+for (const depends of [
+  "libgtk-layer-shell0, libssl3t64 | libssl3, libvulkan1",
+  "libssl3, libvulkan1",
+  "libvulkan1, libgtk-3-0 | libssl1.1",
+  "libvulkan1,libcrypto3",
+]) {
+  check(`a deb that depends on the system's OpenSSL fails: ${depends}`, () => {
+    const run = audit({ depends }, {});
+    assert.equal(run.code, 1, run.output);
+    assert.match(run.output, /depends on the system's OpenSSL/);
+  });
+}
+
+check("a deb whose program needs libssl.so.3 fails, and says so", () => {
+  const run = audit(
+    { needs: ["libgtk-3.so.0", "libssl.so.3", "libcrypto.so.3"] },
+    {},
+  );
   assert.equal(run.code, 1, run.output);
-  assert.match(run.output, /libssl3t64 \| libssl3/);
+  assert.match(
+    run.output,
+    /usr\/bin\/danywhere needs OpenSSL from the system: libssl\.so\.3, libcrypto\.so\.3/,
+  );
+  assert.match(lastLine(run.stdout), /FAILED/);
+});
+
+check("a deb whose program needs only other libraries passes", () => {
+  const run = audit(
+    { needs: ["libgtk-3.so.0", "libc.so.6", "libsslx.so.1"] },
+    {},
+  );
+  assert.equal(run.code, 0, run.output);
+  assert.match(run.output, /deb needs no OpenSSL of the system/);
+});
+
+check("a deb whose server needs libcrypto.so.3 fails", () => {
+  const run = audit(
+    { elves: { "danywhere-server": ["libc.so.6", "libcrypto.so.3"] } },
+    {},
+  );
+  assert.equal(run.code, 1, run.output);
+  assert.match(
+    run.output,
+    /usr\/lib\/DanyWhere\/danywhere-server needs OpenSSL from the system: libcrypto\.so\.3/,
+  );
+});
+
+check("an rpm passes, read through rpm2cpio", () => {
+  const run = audit(null, {}, undefined, {
+    requires: ["libgtk-layer-shell.so.0()(64bit)"],
+    elves: { "danywhere-server": ["libc.so.6"] },
+  });
+  assert.equal(run.code, 0, run.output);
+  assert.match(run.output, /rpm needs no OpenSSL of the system/);
+  assert.equal(
+    lastLine(run.stdout),
+    "RESULT linux-package-audit: passed, 1 package (rpm DanyWhere-0.9.8-1.x86_64.rpm)",
+  );
+});
+
+check("an rpm whose program needs libssl.so.3 fails", () => {
+  const run = audit(null, {}, undefined, { needs: ["libssl.so.3"] });
+  assert.equal(run.code, 1, run.output);
+  assert.match(
+    run.output,
+    /usr\/bin\/danywhere needs OpenSSL from the system: libssl\.so\.3/,
+  );
+});
+
+for (const requires of [
+  "libssl.so.3()(64bit)",
+  "openssl-libs",
+  "libcrypto.so.3",
+]) {
+  check(`an rpm that requires the system's OpenSSL fails: ${requires}`, () => {
+    const run = audit(null, {}, undefined, {
+      requires: ["libgtk-layer-shell.so.0()(64bit)", requires],
+    });
+    assert.equal(run.code, 1, run.output);
+    assert.match(run.output, /requires the system's OpenSSL/);
+  });
+}
+
+check("an AppImage whose program needs libssl.so.3 fails", () => {
+  const run = audit(null, {}, { needs: ["libssl.so.3"] });
+  assert.equal(run.code, 1, run.output);
+  assert.match(
+    run.output,
+    /usr\/bin\/danywhere needs OpenSSL from the system: libssl\.so\.3/,
+  );
+});
+
+// The image's own copies in usr/lib serve system libraries it carries
+// (libkrb5-3, libshout3); only DanyWhere's programs are held to it.
+check("an AppImage that carries libssl.so.3 for its libraries passes", () => {
+  const run = audit(
+    null,
+    {},
+    {
+      libraries: ["libgtk-layer-shell.so.0", "libssl.so.3", "libcrypto.so.3"],
+      elves: { "danywhere-server": ["libc.so.6"] },
+    },
+  );
+  assert.equal(run.code, 0, run.output);
+  assert.match(run.output, /AppImage needs no OpenSSL of the system/);
+});
+
+check("an AppImage whose helper library needs libcrypto.so.3 fails", () => {
+  const run = audit(
+    null,
+    {},
+    { elves: { "libhelper.so": ["libcrypto.so.3"] } },
+  );
+  assert.equal(run.code, 1, run.output);
+  assert.match(
+    run.output,
+    /libhelper\.so needs OpenSSL from the system: libcrypto\.so\.3/,
+  );
 });
 
 check("a library straight in /usr/lib fails (issue #1639)", () => {

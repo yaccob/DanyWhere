@@ -7,9 +7,22 @@
 // minutes on runners whose region's Ubuntu mirror crawled, where it takes
 // half a minute.
 //
-// The stand-in for apt-get "stands still" by sleeping for ten minutes. Every
-// run of the script is bounded here (HARNESS_MS): a script that still waits
-// then is stopped with its whole process group and counts as failed.
+// The stand-in for apt-get "stands still" by sleeping for ten minutes. The
+// time limit that must end it is a stand-in for timeout, which apt-get's
+// stand-in tells that it stands still: the limit strikes then, and only then.
+// So no call is stopped because the computer is busy, and none stands longer
+// than it takes to say so; the tests' verdict doesn't hang on how fast the
+// computer is. (With a real limit of one second, a busy computer stopped
+// calls that would have succeeded, and runs passed the harness's bound.) One
+// test runs the script with coreutils' timeout and a real limit, in a case
+// whose outcome doesn't depend on when the limit strikes.
+//
+// Every run of the script is bounded here (HARNESS_MS), only so that a script
+// that waits for good ends: it is stopped with its whole process group and
+// counts as failed.
+//
+// Not on Windows: the script is for Ubuntu's runners, and the stand-ins are
+// shell and Perl scripts. It runs on Linux and macOS.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -26,10 +39,20 @@ import { join, resolve } from "node:path";
 
 const SCRIPT = resolve(import.meta.dir, "apt-install.sh");
 
-/** The time limit the tests give one attempt's network phase, in seconds. */
-const LIMIT_S = 1;
-/** How long the harness lets the script run before it stops it. */
-const HARNESS_MS = 8_000;
+if (process.platform === "win32") {
+  console.log("apt-install: not on Windows, see the head of this file");
+  process.exit(0);
+}
+
+/** The time limit of one attempt's network phase, in seconds, where the
+ * stand-in for timeout keeps it: one that no call reaches. That stand-in
+ * stops a call when apt-get's stand-in says it stands still. */
+const LIMIT_S = 600;
+/** The real limit of the one test with coreutils' timeout, in seconds. */
+const REAL_LIMIT_S = 1;
+/** How long the harness lets the script run before it stops it: only an end
+ * for a script that waits for good, far beyond any run that ends. */
+const HARNESS_MS = 60_000;
 
 const SLOW = "http://slow.example/ubuntu/";
 const NEXT = "https://archive.example/ubuntu/";
@@ -88,7 +111,12 @@ if [ -f "$FAKE_APT_MIRRORS" ]; then
 fi
 echo "$phase|$first|$*" >> "$FAKE_APT_LOG"
 
-stall() { exec sleep 600; }
+# Stands still, after telling the stand-in for timeout so: the time is up.
+# Under coreutils' timeout there is nobody to tell, and its limit strikes.
+stall() {
+  if [ -n "\${FAKE_TIMEOUT_PID:-}" ]; then kill -USR1 "$FAKE_TIMEOUT_PID"; fi
+  exec sleep 600
+}
 fetches=no
 if [ "$phase" = download ]; then fetches=yes; fi
 if [ "$phase" = install ] && [ ! -f "$FAKE_APT_LOG.downloaded" ]; then fetches=yes; fi
@@ -119,23 +147,25 @@ if [ "$phase" = download ]; then : > "$FAKE_APT_LOG.downloaded"; fi
 exit 0
 `;
 
-/** A stand-in for coreutils' timeout, for a computer that has none (macOS
- * without Homebrew's coreutils): "timeout -k <s> <s> <command> ...", exit
- * 124 when the time is up. Like the real one it ends the whole group it
- * started, not only its own child. */
+/** A stand-in for coreutils' timeout, called as the script calls it:
+ * "timeout -k <s> <s> <command> ...". The time is up when apt-get's stand-in
+ * says it stands still (SIGUSR1 to FAKE_TIMEOUT_PID), not by the clock: it
+ * then ends the whole group it started, as the real one does, and exits with
+ * 124. */
 const FAKE_TIMEOUT = `#!/usr/bin/perl
 use strict; use warnings;
-my $kill_after = 0;
-if (@ARGV && $ARGV[0] eq '-k') { shift @ARGV; $kill_after = shift @ARGV; }
+if (@ARGV && $ARGV[0] eq '-k') { shift @ARGV; shift @ARGV; }
 my $limit = shift @ARGV;
-my $pid = fork();
-if ($pid == 0) { setpgrp(0, 0); exec @ARGV or exit 127; }
+die "timeout: no limit\\n" unless defined $limit && $limit =~ /^[0-9]+$/;
+$ENV{FAKE_TIMEOUT_PID} = $$;
 my $timed_out = 0;
-local $SIG{ALRM} = sub { $timed_out = 1; kill 'TERM', -$pid; };
-alarm $limit;
-waitpid($pid, 0);
+my $pid;
+local $SIG{USR1} = sub { $timed_out = 1; kill 'TERM', -$pid if $pid; };
+$pid = fork();
+die "timeout: fork: $!\\n" unless defined $pid;
+if ($pid == 0) { setpgrp(0, 0); exec @ARGV or exit 127; }
+while (waitpid($pid, 0) == -1 && $!{EINTR}) {}
 my $status = $?;
-alarm 0;
 exit 124 if $timed_out;
 exit(($status & 127) ? 128 + ($status & 127) : $status >> 8);
 `;
@@ -144,8 +174,14 @@ const sandboxes: string[] = [];
 
 /** A sandbox with the stand-ins, a mirror list (or none) and apt's sources.
  * `listed` says whether the sources fetch through the mirror list, as on the
- * x64 runners, or name an archive themselves, as on the ARM runners. */
-function sandbox(mirrors: string | null, listed = true): Sandbox {
+ * x64 runners, or name an archive themselves, as on the ARM runners.
+ * `realTimeout` leaves out the stand-in for timeout, so that coreutils'
+ * timeout runs. */
+function sandbox(
+  mirrors: string | null,
+  listed = true,
+  realTimeout = false,
+): Sandbox {
   const dir = mkdtempSync(join(tmpdir(), "apt-install-test-"));
   sandboxes.push(dir);
   const bin = join(dir, "bin");
@@ -156,10 +192,7 @@ function sandbox(mirrors: string | null, listed = true): Sandbox {
   };
   tool("sudo", FAKE_SUDO);
   tool("apt-get", FAKE_APT_GET);
-  const hasTimeout = spawnSync("sh", ["-c", "command -v timeout"]).status === 0;
-  if (!hasTimeout || process.env.APT_INSTALL_TEST_FAKE_TIMEOUT === "1") {
-    tool("timeout", FAKE_TIMEOUT);
-  }
+  if (!realTimeout) tool("timeout", FAKE_TIMEOUT);
   const list = join(dir, "apt-mirrors.txt");
   if (mirrors !== null) writeFileSync(list, mirrors);
   const sources = join(dir, "apt");
@@ -177,6 +210,7 @@ function run(
   box: Sandbox,
   scenario: Scenario,
   packages: string[],
+  limitS = LIMIT_S,
 ): Promise<Outcome> {
   const start = performance.now();
   const child = spawn("/bin/bash", [SCRIPT, ...packages], {
@@ -187,7 +221,7 @@ function run(
     env: {
       ...process.env,
       PATH: `${join(box.dir, "bin")}:${process.env.PATH}`,
-      APT_INSTALL_ATTEMPT_SECONDS: String(LIMIT_S),
+      APT_INSTALL_ATTEMPT_SECONDS: String(limitS),
       APT_INSTALL_MIRROR_LIST: box.mirrors,
       APT_INSTALL_SOURCES_DIR: box.sources,
       FAKE_APT_SCENARIO: scenario,
@@ -424,6 +458,27 @@ test("apt does not fetch through the mirror list: the log names no mirror as lef
   returned(outcome);
   assert.doesNotMatch(outcome.output, /without the mirror/);
   assert.match(outcome.output, /does not fetch through/);
+});
+
+/** Whether coreutils' timeout is there (macOS without Homebrew's coreutils
+ * has none). */
+const hasTimeout = spawnSync("sh", ["-c", "command -v timeout"]).status === 0;
+
+// The one test against the clock, with the real timeout: every call of
+// apt-get stands still at once, so whenever the limit strikes, it stops both
+// attempts. It says nothing of the calls: on a busy computer the limit may
+// strike before apt-get's stand-in noted its call.
+test("with coreutils' timeout and a real limit: every mirror stands still, both attempts are stopped", async () => {
+  if (!hasTimeout) {
+    console.log("apt-install: no timeout on this computer, one check left out");
+    return;
+  }
+  const box = sandbox(THREE_MIRRORS, true, true);
+  const outcome = await run(box, "always-stall", ["patchelf"], REAL_LIMIT_S);
+  returned(outcome);
+  assert.equal(outcome.code, 1);
+  assert.match(outcome.output, /attempt 1 was stopped after 1 s/);
+  assert.match(outcome.output, /attempt 2 was stopped after 1 s too/);
 });
 
 test("the installation itself fails: its exit code, and no second attempt", async () => {

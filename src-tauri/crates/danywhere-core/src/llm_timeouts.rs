@@ -197,9 +197,17 @@ impl Waited {
     }
 }
 
+/// The limit of a task that runs under [`within_limit_once_ready`].
+struct Limit {
+    /// Its waits for the local model's server.
+    waits: tokio::sync::watch::Sender<Waited>,
+    started: tokio::time::Instant,
+    limit: Duration,
+}
+
 tokio::task_local! {
-    /// The waits of the task that runs under [`within_limit_once_ready`].
-    static SERVER_WAITS: tokio::sync::watch::Sender<Waited>;
+    /// The limit of the task that runs under [`within_limit_once_ready`].
+    static LIMIT: Limit;
 }
 
 /// Runs `operation` under `limit`. DanyWhere (user, 2026-12-01): the time
@@ -212,9 +220,16 @@ pub async fn within_limit_once_ready<F: std::future::Future>(
     operation: F,
 ) -> Result<F::Output, LimitReached> {
     let (waits, mut changes) = tokio::sync::watch::channel(Waited::default());
-    let operation = SERVER_WAITS.scope(waits, operation);
-    tokio::pin!(operation);
     let started = tokio::time::Instant::now();
+    let operation = LIMIT.scope(
+        Limit {
+            waits,
+            started,
+            limit,
+        },
+        operation,
+    );
+    tokio::pin!(operation);
     loop {
         let waited = *changes.borrow_and_update();
         let now = tokio::time::Instant::now();
@@ -240,11 +255,25 @@ pub async fn within_limit_once_ready<F: std::future::Future>(
     }
 }
 
+/// What is left of the limit of the task that runs under
+/// [`within_limit_once_ready`]: the limit less the time that counted so
+/// far; `None` outside one, where nothing limits the task.
+pub fn time_left() -> Option<Duration> {
+    LIMIT
+        .try_with(|limit| {
+            let now = tokio::time::Instant::now();
+            let waited = limit.waits.borrow().until(now);
+            let counted = (now - limit.started).saturating_sub(waited);
+            limit.limit.saturating_sub(counted)
+        })
+        .ok()
+}
+
 /// Says that the task waits for the local model's server until the result
 /// is dropped. Outside [`within_limit_once_ready`] (the warm-up at the
 /// start of a recording) it changes nothing.
 pub fn waiting_for_local_server() -> ServerWait {
-    let waits = SERVER_WAITS.try_with(|waits| waits.clone()).ok();
+    let waits = LIMIT.try_with(|limit| limit.waits.clone()).ok();
     if let Some(waits) = &waits {
         let now = tokio::time::Instant::now();
         waits.send_modify(|waited| {
@@ -827,6 +856,30 @@ mod tests {
             Ok(7),
             "an answer in time"
         );
+    }
+
+    // What is left of the limit, for a retry that must end within it
+    // (`danywhere_llm::flow`): the limit less the time that counted; a
+    // wait for the local model's server counts as little here as for the
+    // limit itself.
+    #[tokio::test(start_paused = true)]
+    async fn the_time_left_is_the_limit_less_what_counted() {
+        assert_eq!(time_left(), None, "no limit outside one");
+        let answer = within_limit_once_ready(LIMIT, async {
+            assert_eq!(time_left(), Some(LIMIT));
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            assert_eq!(time_left(), Some(Duration::from_millis(300)));
+            {
+                let _waiting = waiting_for_local_server();
+                tokio::time::sleep(START).await;
+                assert_eq!(time_left(), Some(Duration::from_millis(300)));
+            }
+            assert_eq!(time_left(), Some(Duration::from_millis(300)));
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            time_left()
+        })
+        .await;
+        assert_eq!(answer, Ok(Some(Duration::from_millis(50))));
     }
 
     #[tokio::test]

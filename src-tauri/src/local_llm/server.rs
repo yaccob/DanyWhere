@@ -1,9 +1,11 @@
 //! DanyWhere: the server process that runs the local model, the Sharplight
 //! helper `danywhere-llm-host` ([`super::engine`]).
 //!
-//! DanyWhere starts it when a request first needs it, on `127.0.0.1` with a
-//! free port and a key of its own for each start, waits until it answers
-//! its health path, and keeps it for every request after that. It stops it
+//! DanyWhere starts it when a request first needs it, with a key of its own
+//! for each start, handed over on its standard input; the helper takes a
+//! free port on `127.0.0.1` itself and names it on its standard output.
+//! DanyWhere waits until it answers the question with the key there, and
+//! keeps it for every request after that. It stops it
 //! when another model or helper is wanted, when its model's file is deleted
 //! ([`LocalServer::delete_model`], `server/deleting.rs`) and when DanyWhere
 //! quits; the helper also ends by itself when its standard input closes,
@@ -34,15 +36,15 @@ pub use danywhere_llm::helper::is_helper_process;
 pub use danywhere_llm::helper::{
     apply_environment, arguments, end_stale, environment, environment_on, load_options, Endpoint,
     LaunchSpec, Launcher, Process, ProcessLauncher, CONTEXT_TOKENS, IDLE_UNLOAD,
-    MALLOC_SPACE_EFFICIENT_VAR, SHARPLIGHT_HOME_VAR, SHARPLIGHT_SLOTS,
+    MALLOC_SPACE_EFFICIENT_VAR, READY_PATH, SHARPLIGHT_HOME_VAR, SHARPLIGHT_SLOTS,
 };
 
 /// How long loading may take before the start counts as failed: a model
 /// read from a slow disk for the first time.
 pub const HEALTH_TIMEOUT: Duration = Duration::from_secs(180);
 
-/// Starts the helper `binary` with `model` and waits until it answers its
-/// health path; stops it when it doesn't within `health_timeout`
+/// Starts the helper `binary` with `model` and waits until it answers the
+/// question with its key; stops it when it doesn't within `health_timeout`
 /// (`danywhere_llm::helper::start`).
 async fn start(
     launcher: &dyn Launcher,
@@ -437,7 +439,7 @@ impl LocalServer {
     }
 
     /// The endpoint of the helper `binary` running `model`: the running one,
-    /// or a new one once it answers its health path. A server that has ended
+    /// or a new one once it answers the question with its key. A server that has ended
     /// or runs another model or helper is replaced.
     ///
     /// A start runs as a task of its own: when the request that started it
@@ -641,9 +643,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_launch_gets_the_endpoint_s_port_and_key() {
+    async fn the_endpoint_has_the_port_the_helper_named_and_the_launch_s_key() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let specs = launcher.specs.clone();
+        let ports = launcher.ports.clone();
         let server = server(launcher, Duration::from_secs(10));
         let endpoint = server
             .ensure(Path::new(HOST), Path::new("/m/a.gguf"), Asker::Request)
@@ -652,7 +655,7 @@ mod tests {
         let spec = specs.lock().unwrap()[0].clone();
         assert_eq!(
             endpoint.base_url,
-            format!("http://127.0.0.1:{}/v1", spec.port)
+            format!("http://127.0.0.1:{}/v1", ports.lock().unwrap()[0])
         );
         assert_eq!(endpoint.api_key, spec.api_key);
         assert_eq!(spec.binary, PathBuf::from(HOST));
@@ -756,7 +759,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_server_is_ready_once_its_live_health_path_answers() {
+    async fn the_server_is_ready_once_it_answers_the_question_with_its_key() {
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(1));
         let paths = launcher.paths.clone();
         let server = server(launcher, Duration::from_secs(10));
@@ -766,7 +769,7 @@ mod tests {
             .unwrap();
         let asked = paths.lock().unwrap().clone();
         assert!(asked.len() >= 2, "{asked:?}");
-        assert!(asked.iter().all(|path| path == "/health/live"), "{asked:?}");
+        assert!(asked.iter().all(|path| path == READY_PATH), "{asked:?}");
     }
 
     // A first Sharplight load takes 23-43 s, and a request may give up
