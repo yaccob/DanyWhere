@@ -81,6 +81,23 @@ pub struct Job {
     /// its runner allows.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub time_limit_ms: u64,
+    /// The job checks the word lists' names in [`Job::text`] instead of
+    /// post-processing it (`word_list_check`): its model is asked which of
+    /// these candidates the sentence means, and the job's text is the
+    /// model's answer as it came. Such a job carries the transcript and the
+    /// candidates only: no instruction, prompt, context or terms. It
+    /// requires a server that knows it (`server_protocol::required_by`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_check: Option<NameCheck>,
+}
+
+/// What a job that checks the word lists' names asks about
+/// ([`Job::name_check`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameCheck {
+    /// The transcript's words that resemble a term, each with its term,
+    /// numbered from 1 in this order in the question.
+    pub candidates: Vec<JobMisheard>,
 }
 
 impl Job {
@@ -101,6 +118,23 @@ impl Job {
     pub fn says_its_way_to(&self, provider_id: &str) -> bool {
         provider_id != crate::post_process_setup::OPENROUTER_PROVIDER_ID
             || self.openrouter_way.is_some()
+    }
+}
+
+/// The way a job for `model` with `settings` says it takes at OpenRouter
+/// (`Job::openrouter_way`): by what the profile's sign-in was for
+/// (`OpenRouterWay::for_provider`) where the job is handed on to OpenRouter,
+/// and none for a model of the server's own or another provider. Every job
+/// that is handed on sets it by this one function, a post-processing's and
+/// the word lists' check's alike: a server refuses a job for OpenRouter that
+/// says none.
+pub fn openrouter_way_of(
+    settings: &crate::settings::AppSettings,
+    model: &JobModel,
+) -> Option<OpenRouterWay> {
+    match model {
+        JobModel::Own { .. } => None,
+        JobModel::Forwarded { provider, .. } => OpenRouterWay::for_provider(settings, provider),
     }
 }
 
@@ -440,6 +474,8 @@ mod tests {
             // is on the wire what it was before a job could.
             openrouter_way: None,
             time_limit_ms: 60_000,
+            // A post-processing, not a check of the names.
+            name_check: None,
         }
     }
 

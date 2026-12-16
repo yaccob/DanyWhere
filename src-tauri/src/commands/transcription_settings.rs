@@ -185,6 +185,18 @@ pub fn change_word_list_llm_check_setting(app: AppHandle, enabled: bool) -> Resu
     Ok(())
 }
 
+/// DanyWhere: whom the word list check asks in `scope` now, as a dictation
+/// there would have it asked (`danywhere_core::word_list_check::whom`), for
+/// the page Word Lists; whether the switch is on or not.
+#[tauri::command]
+#[specta::specta]
+pub fn get_word_list_check_asks(
+    app: AppHandle,
+    scope: danywhere_core::profile_layers::Scope,
+) -> danywhere_core::word_list_check::CheckAsks {
+    crate::app_ports::word_list_check::asks_in(&app, &scope)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn change_chinese_script_setting(app: AppHandle, script: ChineseScript) -> Result<(), String> {

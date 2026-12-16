@@ -12,6 +12,8 @@ use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::events::testing::RecordingSink;
 use danywhere_core::failed_request::{Reached, RequestKind};
 use danywhere_core::history_versions::VersionAuthor;
+use danywhere_core::post_process_place::testing::FakeServer;
+use danywhere_core::post_process_place::{ServerOffer, ServerPostProcess};
 use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
 use danywhere_core::recognition::{Loaded, RunError, RunText, SharplightRecognition};
 use danywhere_core::settings::RecordingStorageLimit;
@@ -19,9 +21,10 @@ use danywhere_core::speech_server::testing::{offered, FakeLink};
 use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::word_list_check::testing::{
-    check_settings, pair, way_cases, FakeProvider, FIRST_CONFIRMED, HEARD, HEARD_HINT,
+    check_settings, pair, way_cases, FakeProvider, WayCase, FIRST_CONFIRMED, HEARD, HEARD_HINT,
+    SERVICE,
 };
-use danywhere_core::word_list_check::{CheckAnswer, CheckNames};
+use danywhere_core::word_list_check::{Asker, CheckAnswer, CheckNames};
 use std::sync::Weak;
 use std::time::Instant;
 use tempfile::TempDir;
@@ -46,10 +49,13 @@ fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
 type Given = (String, bool, Vec<WordListMatch>, Vec<WordReplacement>);
 
 /// A post-processing that answers "POLISHED" where it post-processes, and
-/// keeps what it was given; the word list check asks `provider` through
-/// `word_list_check::check`, and cancels the job first when told to.
+/// keeps what it was given; the word list check asks `provider` or
+/// `server` through `word_list_check::check_by`, and cancels the job first
+/// when told to.
 struct Post {
     provider: FakeProvider,
+    /// The server in use; as it comes no session is open.
+    server: FakeServer,
     /// What each call was given.
     given: Mutex<Vec<Given>>,
     /// Cancels this job of these jobs while the check is asked.
@@ -60,6 +66,18 @@ impl Post {
     fn asking(provider: FakeProvider) -> Arc<Self> {
         Arc::new(Self {
             provider,
+            server: FakeServer::default(),
+            given: Mutex::default(),
+            cancel_at_check: Mutex::default(),
+        })
+    }
+
+    /// The check asks the provider and the server of `case`.
+    fn of_case(case: &WayCase) -> Arc<Self> {
+        let checker = case.checker();
+        Arc::new(Self {
+            provider: checker.provider,
+            server: checker.server,
             given: Mutex::default(),
             cancel_at_check: Mutex::default(),
         })
@@ -74,6 +92,7 @@ impl CheckNames for Post {
     fn check_names<'a>(
         &'a self,
         settings: &'a AppSettings,
+        asker: &'a Asker,
         text: &'a str,
         candidates: &'a [WordListMatch],
     ) -> CheckAnswer<'a> {
@@ -84,12 +103,18 @@ impl CheckNames for Post {
                 jobs.upgrade().expect("the jobs").cancel(entry_id);
             });
         }
-        Box::pin(danywhere_core::word_list_check::check(
+        Box::pin(danywhere_core::word_list_check::check_by(
             &self.provider,
+            Some(&self.server),
             settings,
+            asker,
             text,
             candidates,
         ))
+    }
+
+    fn server_offer(&self) -> Option<ServerOffer> {
+        self.server.offer()
     }
 }
 
@@ -304,9 +329,9 @@ impl Built {
         self.entry().window_context.word_replacements
     }
 
-    /// How often the provider was asked.
+    /// How often the provider or the server was asked.
     fn asked(&self) -> usize {
-        self.post.provider.asked().len()
+        self.post.provider.asked().len() + self.post.server.ran().len()
     }
 }
 
@@ -638,18 +663,82 @@ fn a_cancel_during_the_check_leaves_the_entry_as_it_was() {
 #[test]
 fn transcribing_again_gives_the_text_every_way_gives() {
     for case in way_cases() {
-        let built = built(
-            case.settings("http://localhost"),
-            Made::Dictation {
-                post_processed: case.post_processed(),
-            },
-            case.heard,
-            case.takes_vocabulary,
-            Post::asking(FakeProvider::answering(case.answers())),
-        );
+        let built = built_for(&case);
         built.transcribe_again();
         assert_eq!(built.transcript(), case.text, "{}", case.name);
         assert_eq!(built.asked() > 0, case.asked, "{}", case.name);
+    }
+}
+
+/// The jobs of `case`: transcribed again by a DanyWhere server's
+/// recognition where the case's server heard the recording, else on this
+/// computer; the check asks the case's provider and server.
+fn built_for(case: &WayCase) -> Built {
+    let server = case.heard_by().map(|_| {
+        let remote = RecordingRuns::default();
+        remote.answer_run(Ok(RunText {
+            text: case.heard.to_string(),
+            language: None,
+        }));
+        let link = FakeLink::default();
+        link.connected(vec![offered("parakeet-ultra", false, true)]);
+        Arc::new(ServerRecognition::new(Arc::new(remote), Arc::new(link)))
+    });
+    let heard_there = server.is_some();
+    let built = built_on(
+        case.settings("http://localhost"),
+        Made::Dictation {
+            post_processed: case.post_processed(),
+        },
+        case.heard,
+        case.takes_vocabulary,
+        Post::of_case(case),
+        server,
+    );
+    if heard_there {
+        built
+            .jobs
+            .host
+            .transcription
+            .load_model(&descriptor(ULTRA).id)
+            .expect("the server holds the model");
+    }
+    built
+}
+
+/// History's line "Sent" names whom the check of "Transcribe Again" asked:
+/// the provider, or the server in use (user, 2026-12-15).
+#[test]
+fn transcribing_again_keeps_whom_its_word_list_check_asked() {
+    for case in way_cases() {
+        let built = built_for(&case);
+        built.transcribe_again();
+        let kept: Vec<_> = built
+            .entry()
+            .dictation
+            .map(|record| record.failed_requests)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|request| request.kind == RequestKind::WordCheck)
+            .collect();
+        assert_eq!(
+            kept.len(),
+            usize::from(case.asked),
+            "{}: {kept:?}",
+            case.name
+        );
+        for request in kept {
+            assert!(request.from_history, "{}", case.name);
+            assert_eq!(
+                request
+                    .server
+                    .as_ref()
+                    .and_then(|server| server.name.as_deref()),
+                case.server.as_ref().map(|_| SERVICE),
+                "{}: {request:?}",
+                case.name
+            );
+        }
     }
 }
 

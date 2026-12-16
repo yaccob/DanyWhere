@@ -26,6 +26,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::failed_request::Reached;
 use crate::post_process_failure::FailureReason;
 use crate::post_process_job::{Job, JobDone, JobModel};
 use crate::server_protocol::{ErrorCode, PostProcessOffer};
@@ -308,6 +309,27 @@ pub struct ServerOffer {
     pub post_process: PostProcessOffer,
 }
 
+/// How far a job that ended as `answer` got: to the server, and to the
+/// provider it was to hand the job on to (`None`: not known until the
+/// server's run ends, a job lost after a session took it). A job the
+/// server ran reached it, and one it handed on reached the provider as its
+/// reason says; one it refused reached it and no provider; one not sent
+/// reached nobody; one only this computer's time ran out for may have
+/// reached both. A post-processing and the word lists' check read it alike.
+pub fn reached_through_server(
+    answer: &Result<crate::post_process_job::JobDone, ServerJobError>,
+) -> (Reached, Option<Reached>) {
+    match answer {
+        Ok(_) => (Reached::Yes, Some(Reached::Yes)),
+        Err(ServerJobError::Failed(reason)) => (Reached::Yes, Some(reason.reached())),
+        Err(ServerJobError::TimedOut) => (Reached::Maybe, Some(Reached::Maybe)),
+        Err(ServerJobError::Refused(_)) => (Reached::Yes, Some(Reached::No)),
+        Err(ServerJobError::NotSent(_)) => (Reached::No, Some(Reached::No)),
+        Err(ServerJobError::Lost { sent: true }) => (Reached::Maybe, None),
+        Err(ServerJobError::Lost { sent: false }) => (Reached::No, Some(Reached::No)),
+    }
+}
+
 /// Why a server gave a job no text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServerJobError {
@@ -392,6 +414,8 @@ pub mod testing {
         answers: VecDeque<Result<JobDone, ServerJobError>>,
         ran: Vec<(JobModel, Job, Duration)>,
         warmed: Vec<(JobModel, Job)>,
+        /// It takes every job and never answers.
+        silent: bool,
     }
 
     /// A server that a test opens and loses, and that answers what the test
@@ -447,6 +471,11 @@ pub mod testing {
         pub fn warmed(&self) -> Vec<(JobModel, Job)> {
             self.known().warmed.clone()
         }
+
+        /// From now on it takes every job and never answers.
+        pub fn silent(&self) {
+            self.known().silent = true;
+        }
     }
 
     impl ServerPostProcess for FakeServer {
@@ -475,17 +504,24 @@ pub mod testing {
             job: Job,
             limit: Duration,
         ) -> Pin<Box<dyn Future<Output = Result<JobDone, ServerJobError>> + Send + '_>> {
-            let answer = {
+            let (answer, silent) = {
                 let mut known = self.known();
                 known.ran.push((model, job, limit));
+                let silent = known.silent;
                 // A job nobody scripted an answer for is handed over, and
                 // its session ends before the answer.
-                known
+                let answer = known
                     .answers
                     .pop_front()
-                    .unwrap_or(Err(ServerJobError::Lost { sent: true }))
+                    .unwrap_or(Err(ServerJobError::Lost { sent: true }));
+                (answer, silent)
             };
-            Box::pin(async move { answer })
+            Box::pin(async move {
+                if silent {
+                    std::future::pending::<()>().await;
+                }
+                answer
+            })
         }
 
         fn warm(&self, model: JobModel, job: Job) {
@@ -609,6 +645,7 @@ mod tests {
             forwards: vec!["anthropic".to_string(), "openai".to_string()],
             queue: 8,
             request_bytes: 262_144,
+            knows: PostProcessOffer::known_requirements(),
         }
     }
 

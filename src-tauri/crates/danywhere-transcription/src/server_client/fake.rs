@@ -435,6 +435,7 @@ pub fn llm_offer() -> PostProcessOffer {
         forwards: vec!["anthropic".to_string(), "openai".to_string()],
         queue: 8,
         request_bytes: 262_144,
+        knows: PostProcessOffer::known_requirements(),
     }
 }
 

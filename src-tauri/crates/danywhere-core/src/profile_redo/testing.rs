@@ -83,6 +83,9 @@ pub struct FakeRedo {
     /// DanyWhere: the provider the word list check asks, through
     /// `word_list_check::check`; out of the box it has no answer.
     pub provider: crate::word_list_check::testing::FakeProvider,
+    /// DanyWhere: the server in use, which the word list check asks where
+    /// `word_list_check::whom` says so; as it comes no session is open.
+    pub server: crate::post_process_place::testing::FakeServer,
     /// DanyWhere: the word replacements each record of an entry's context
     /// stored, in order.
     replacements: Mutex<Vec<Vec<WordReplacement>>>,
@@ -122,6 +125,7 @@ impl FakeRedo {
             entry_pieces: Vec::new(),
             heard_takes_vocabulary: false,
             provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
+            server: crate::post_process_place::testing::FakeServer::default(),
             replacements: Mutex::new(Vec::new()),
             misheard: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
@@ -213,15 +217,23 @@ impl crate::word_list_check::CheckNames for FakeRedo {
     fn check_names<'a>(
         &'a self,
         settings: &'a AppSettings,
+        asker: &'a crate::word_list_check::Asker,
         text: &'a str,
         candidates: &'a [crate::transcript_text::WordListMatch],
     ) -> crate::word_list_check::CheckAnswer<'a> {
-        Box::pin(crate::word_list_check::check(
+        Box::pin(crate::word_list_check::check_by(
             &self.provider,
+            Some(&self.server),
             settings,
+            asker,
             text,
             candidates,
         ))
+    }
+
+    fn server_offer(&self) -> Option<crate::post_process_place::ServerOffer> {
+        use crate::post_process_place::ServerPostProcess;
+        self.server.offer()
     }
 }
 

@@ -25,6 +25,8 @@ fn a_dictation_gives_the_text_every_way_gives() {
             transcription: Ok(case.heard.to_string()),
             takes_vocabulary: case.takes_vocabulary,
             check_answers: Some(case.answers()),
+            server: case.heard_by(),
+            server_session: Some(case.checker().server),
             ..Script::default()
         });
         finish(&ports, snapshot);
@@ -39,9 +41,10 @@ fn a_dictation_gives_the_text_every_way_gives() {
     }
 }
 
-/// DanyWhere: the check sends the transcript to the provider, also without
-/// post-processing, and no step keeps it: the entry's record does, so
-/// History's line "Sent" names the provider (`RequestKind::WordCheck`).
+/// DanyWhere: the check sends the transcript to the provider or the server,
+/// also without post-processing, and no step keeps it: the entry's record
+/// does, so History's line "Sent" names whom it asked
+/// (`RequestKind::WordCheck`; the server, user, 2026-12-15).
 #[test]
 fn a_dictation_keeps_whom_its_word_list_check_asked() {
     use danywhere_core::failed_request::RequestKind;
@@ -52,10 +55,13 @@ fn a_dictation_keeps_whom_its_word_list_check_asked() {
             transcription: Ok(case.heard.to_string()),
             takes_vocabulary: case.takes_vocabulary,
             check_answers: Some(case.answers()),
+            server: case.heard_by(),
+            server_session: Some(case.checker().server),
             ..Script::default()
         });
         finish(&ports, snapshot);
         let asked = checked(&ports.take_events());
+        assert_eq!(asked, case.asked, "{}", case.name);
         let kept: Vec<_> = ports.entries()[0]
             .dictation
             .as_ref()
@@ -66,7 +72,33 @@ fn a_dictation_keeps_whom_its_word_list_check_asked() {
             .collect();
         assert_eq!(kept.len(), usize::from(asked), "{}: {kept:?}", case.name);
         for request in kept {
-            assert!(request.left_this_computer(), "{}: {request:?}", case.name);
+            // A request whose server got nothing (signed out in the middle)
+            // didn't leave; any other did, or may have.
+            let not_sent = case.server.as_ref().is_some_and(|server| {
+                matches!(
+                    server.answer,
+                    Err(danywhere_core::post_process_place::ServerJobError::NotSent(
+                        _
+                    ))
+                )
+            });
+            assert_eq!(
+                request.left_this_computer(),
+                !not_sent,
+                "{}: {request:?}",
+                case.name
+            );
+            assert_eq!(
+                request
+                    .server
+                    .as_ref()
+                    .and_then(|server| server.name.as_deref()),
+                case.server
+                    .as_ref()
+                    .map(|_| danywhere_core::word_list_check::testing::SERVICE),
+                "{}: {request:?}",
+                case.name
+            );
         }
     }
 }

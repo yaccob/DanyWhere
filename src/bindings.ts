@@ -1317,6 +1317,14 @@ async changeWordListLlmCheckSetting(enabled: boolean) : Promise<Result<null, str
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: whom the word list check asks in `scope` now, as a dictation
+ * there would have it asked (`danywhere_core::word_list_check::whom`), for
+ * the page Word Lists; whether the switch is on or not.
+ */
+async getWordListCheckAsks(scope: Scope) : Promise<CheckAsks> {
+    return await TAURI_INVOKE("get_word_list_check_asks", { scope });
+},
 async changeChineseScriptSetting(script: ChineseScript) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_chinese_script_setting", { script }) };
@@ -2775,6 +2783,15 @@ server_post_processing?: ServerPostProcessing;
  */
 server_post_processing_chosen?: boolean; 
 /**
+ * DanyWhere: the person's choices of `server_post_processing`, each
+ * with the server it was made on
+ * (`server_post_process_choice::follow_server`): back on that server,
+ * its choice counts again. A setting stored before has none, and its
+ * `server_post_processing_chosen` is the choice for the server set
+ * then.
+ */
+server_post_processing_choices?: ServerChoice[]; 
+/**
  * DanyWhere: what follows when the server was to post-process a
  * dictation and didn't (`post_process_place`, user, 2026-12-08). As it
  * comes, the dictation's text goes out as dictated, with a notice;
@@ -3069,6 +3086,36 @@ language: string;
  * Whether it is written right to left.
  */
 rtl: boolean }
+/**
+ * [`Whom`] as the page Word Lists shows it: never a key, and a server by
+ * its name.
+ */
+export type CheckAsks = 
+/**
+ * The profile's provider, by its id in the settings.
+ */
+{ kind: "provider"; provider_id: string } | 
+/**
+ * The server in use, by its name; `own_service`: DanyWhere's own
+ * (`dictation_place::own_service`), which the page names as such;
+ * `provider_id`: the profile's provider the server hands the
+ * dictation on to, with the profile's key, by its id in the settings;
+ * `None` for a model of the server's own.
+ */
+{ kind: "server"; name: string; own_service: boolean; provider_id: string | null } | 
+/**
+ * The scope never post-processes: nothing goes to a model.
+ */
+{ kind: "never" } | 
+/**
+ * The scope's provider can't take the request (Apple Intelligence),
+ * and no server may be asked.
+ */
+{ kind: "unsupported"; provider_id: string } | 
+/**
+ * Nobody is set up who may be asked.
+ */
+{ kind: "missing" }
 /**
  * The tray's "Check for Updates": the main window checks now
  * (`UpdateChecker.tsx`).
@@ -5645,6 +5692,12 @@ export type SentTo =
  * Another server; its name.
  */
 { kind: "server"; name: string }
+/**
+ * The person's choice of `server_post_processing` on one server: the
+ * server by its kind and its address, written the same however it was
+ * typed, and the value chosen there.
+ */
+export type ServerChoice = { kind: ServerKind; address: string; value: ServerPostProcessing }
 /**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).

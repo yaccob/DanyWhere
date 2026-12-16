@@ -348,40 +348,32 @@ export const SentLine: React.FC<SentLineProps> = ({
   // a try without a connection) has a row.
   const failedLines = (send: FailedSend): string[] => {
     const lines: string[] = [];
-    // The word lists' check: the transcript went to the provider, whatever
-    // came of it.
-    if (send.kind === "word_check") {
-      const items = phraseList(language, [t(`${KEYS}.item.dictation`)]);
-      if (!send.local && send.reached !== "no") {
-        const line =
-          send.provider === null
-            ? t(`${KEYS}.wordCheckToUnknown`, { items })
-            : t(`${KEYS}.wordCheckTo`, {
-                provider: ownRunIn(
-                  items,
-                  providerWithModel(send.provider, send.model),
-                ),
-                items,
-              });
-        lines.push(
-          send.reached === "maybe"
-            ? t(`${KEYS}.notCertain`, { sent: line })
-            : line,
-        );
-      }
-    }
+    const wordCheck = send.kind === "word_check";
+    // The word lists' check carried the transcript alone; a recording, the
+    // recording; a post-processing, the dictation and what went with it.
     const items = phraseList(language, [
       t(
-        `${KEYS}.item.${send.kind === "recording" ? "recording" : "dictationAndMore"}`,
+        `${KEYS}.item.${wordCheck ? "dictation" : send.kind === "recording" ? "recording" : "dictationAndMore"}`,
       ),
     ]);
-    if (send.kind === "word_check") {
-      return send.fromHistory
-        ? lines.map((line) => t(`${KEYS}.fromHistory`, { sent: line }))
-        : lines;
-    }
     const server = send.server;
-    if (server !== null && server.reached !== "no") {
+    if (server !== null && server.reached !== "no" && wordCheck) {
+      // The check is kept whatever came of it: the server got the
+      // transcript, by the words a post-processing over a server uses
+      // for its server.
+      const line =
+        server.name === null
+          ? t(`${KEYS}.wordCheckToServerUnnamed`, { items })
+          : t(`${KEYS}.wordCheckToServer`, {
+              server: ownRunIn(items, server.name),
+              items,
+            });
+      lines.push(
+        server.reached === "maybe"
+          ? t(`${KEYS}.notCertain`, { sent: line })
+          : line,
+      );
+    } else if (server !== null && server.reached !== "no") {
       const maybe = server.reached === "maybe";
       lines.push(
         server.name === null
@@ -420,7 +412,30 @@ export const SentLine: React.FC<SentLineProps> = ({
           : t(`${KEYS}.keyToServer`, { provider: name }),
       );
     }
-    if (!send.throughServer && !send.local && send.reached !== "no") {
+    if (
+      wordCheck &&
+      !send.throughServer &&
+      !send.local &&
+      send.reached !== "no"
+    ) {
+      // The word lists' check: the transcript went to the provider,
+      // whatever came of it.
+      const line =
+        send.provider === null
+          ? t(`${KEYS}.wordCheckToUnknown`, { items })
+          : t(`${KEYS}.wordCheckTo`, {
+              provider: ownRunIn(
+                items,
+                providerWithModel(send.provider, send.model),
+              ),
+              items,
+            });
+      lines.push(
+        send.reached === "maybe"
+          ? t(`${KEYS}.notCertain`, { sent: line })
+          : line,
+      );
+    } else if (!send.throughServer && !send.local && send.reached !== "no") {
       const maybe = send.reached === "maybe";
       lines.push(
         send.provider === null

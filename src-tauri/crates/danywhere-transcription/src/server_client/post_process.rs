@@ -422,6 +422,7 @@ mod tests {
             // No job for OpenRouter: it says no way there.
             openrouter_way: None,
             time_limit_ms: 60_000,
+            name_check: None,
         }
     }
 

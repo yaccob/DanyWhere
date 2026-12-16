@@ -581,6 +581,7 @@ impl PostProcessing for TestPostProcessing {
             forwards: vec![PROVIDER.to_string()],
             queue: 8,
             request_bytes: 262_144,
+            knows: PostProcessOffer::known_requirements(),
         }
     }
 
@@ -1449,6 +1450,7 @@ fn no_line_of_the_log_holds_what_was_said() {
             models: vec![format!("frei/{IN_FALLBACK}:free")],
         }),
         time_limit_ms: 60_000,
+        name_check: None,
     };
     let with = |id: OpId, model: JobModel, requires: &[&str]| App::PostProcess {
         id,

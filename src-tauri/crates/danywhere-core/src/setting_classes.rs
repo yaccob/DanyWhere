@@ -79,6 +79,7 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     // until 2026-12-08.
     ("server_post_processing", AppPage::Server),
     ("server_post_processing_chosen", AppPage::Server),
+    ("server_post_processing_choices", AppPage::Server),
     ("server_post_processing_fallback", AppPage::Server),
     // DanyWhere: whether the switch to a Sharplight server's speech model is
     // due (`server_model_choice`); no control of its own.

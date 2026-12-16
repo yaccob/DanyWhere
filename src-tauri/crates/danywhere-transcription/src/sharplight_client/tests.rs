@@ -1335,6 +1335,8 @@ pub(super) fn gemma_offer(server: &str) -> danywhere_core::post_process_place::S
             models: vec![danywhere_core::server_protocol::OfferedLlm {
                 id: "gemma-4-12b".to_string(),
             }],
+            // The app builds the requests to a Sharplight server itself.
+            knows: danywhere_core::server_protocol::PostProcessOffer::known_requirements(),
             ..Default::default()
         },
     }

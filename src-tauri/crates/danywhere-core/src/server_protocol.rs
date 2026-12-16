@@ -26,7 +26,9 @@
 //! ([`required_by`], [`unmet`]): a server that doesn't know one of them
 //! refuses the job rather than leave something out. The first such value
 //! is the way a job's request takes at OpenRouter ([`OPENROUTER_WAY`]),
-//! the second the collected context a job carries ([`COLLECTED_CONTEXT`]).
+//! the second the collected context a job carries ([`COLLECTED_CONTEXT`]),
+//! the third a job that checks the word lists' names instead of
+//! post-processing ([`NAME_CHECK`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -141,7 +143,14 @@ pub enum ErrorCode {
 /// `requires` ([`required_by`]). A reader skips the fields it doesn't know,
 /// so this is what keeps an older server from running a job without a
 /// value it must not leave out.
-pub const REQUIREMENTS: [&str; 2] = [OPENROUTER_WAY, COLLECTED_CONTEXT];
+pub const REQUIREMENTS: [&str; 3] = [OPENROUTER_WAY, COLLECTED_CONTEXT, NAME_CHECK];
+
+/// The requirement of a job that checks the word lists' names
+/// (`Job::name_check`, `word_list_check`): a server that knows it asks its
+/// model the check's question and answers with the model's words. A server
+/// that skipped it would post-process the transcript instead, and its
+/// answer would read as no check.
+pub const NAME_CHECK: &str = "name_check";
 
 /// The requirement of a job that carries collected context
 /// (`JobContext::pieces`): a server that knows the pieces and puts them
@@ -170,6 +179,9 @@ pub fn required_by(job: &Job) -> Vec<String> {
         .is_some_and(|context| !context.pieces.is_empty());
     if carries_pieces {
         requires.push(COLLECTED_CONTEXT.to_string());
+    }
+    if job.name_check.is_some() {
+        requires.push(NAME_CHECK.to_string());
     }
     requires
 }
@@ -265,12 +277,31 @@ pub struct PostProcessOffer {
     /// no limit.
     #[serde(default)]
     pub request_bytes: u32,
+    /// What of a job it knows by name ([`REQUIREMENTS`]): a job that
+    /// requires what it doesn't name here it would refuse only after it got
+    /// it. Empty for a server of a build from before it said so, which
+    /// knows the requirements of its time but says none of them; the app
+    /// asks it nothing it would have to know by name first ([`NAME_CHECK`]:
+    /// the word lists' check goes elsewhere).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub knows: Vec<String>,
 }
 
 impl PostProcessOffer {
     /// The server post-processes nothing.
     pub fn is_empty(&self) -> bool {
         self.models.is_empty() && self.forwards.is_empty()
+    }
+
+    /// The server says it knows `requirement` ([`Self::knows`]).
+    pub fn knows(&self, requirement: &str) -> bool {
+        self.knows.iter().any(|known| known == requirement)
+    }
+
+    /// Every requirement this build knows ([`REQUIREMENTS`]), as a server
+    /// of this build says them in its offer.
+    pub fn known_requirements() -> Vec<String> {
+        REQUIREMENTS.iter().map(|name| name.to_string()).collect()
     }
 
     /// The server runs a job for `model`.
@@ -830,6 +861,7 @@ mod tests {
             forwards: vec!["anthropic".to_string(), "openai".to_string()],
             queue: 8,
             request_bytes: 262_144,
+            knows: Vec::new(),
         }
     }
 
@@ -1270,6 +1302,37 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    /// A server says what of a job it knows by name, so that the app asks
+    /// it nothing it would refuse after it got the text; an older one says
+    /// nothing and knows nothing for the app.
+    #[test]
+    fn an_offer_says_what_its_server_knows_and_an_older_one_knows_nothing() {
+        let current = PostProcessOffer {
+            knows: PostProcessOffer::known_requirements(),
+            ..offer()
+        };
+        let value = serde_json::to_value(&current).expect("JSON");
+        assert_eq!(
+            value["knows"],
+            serde_json::json!(["openrouter_way", "collected_context", "name_check"])
+        );
+        let read: PostProcessOffer = serde_json::from_value(value).expect("read back");
+        assert_eq!(read, current);
+        assert!(read.knows(NAME_CHECK));
+        // A hello of 0.9.6: no field, nothing known; and an offer that knows
+        // nothing writes no field.
+        let older: PostProcessOffer = serde_json::from_value(serde_json::json!({
+            "models": [{"id": "gemma-4-12b"}],
+            "forwards": ["openai"],
+        }))
+        .expect("read");
+        assert!(!older.knows(NAME_CHECK));
+        assert!(serde_json::to_value(offer())
+            .expect("JSON")
+            .get("knows")
+            .is_none());
     }
 
     #[test]

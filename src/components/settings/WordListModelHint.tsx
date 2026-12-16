@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { commands, events, type CheckAsks } from "../../bindings";
+import { DEFAULTS_SCOPE, type Scope } from "../../lib/profileScope";
 import { useModelStore } from "../../stores/modelStore";
 import { usePostProcessSetupStore } from "../../stores/postProcessSetupStore";
 import { useSettings } from "../../hooks/useSettings";
@@ -16,7 +18,6 @@ import {
 } from "./profiles/scope/SettingsScope";
 import {
   postProcessingGetsWordLists,
-  wordListCheckSetup,
   wordListModelLine,
 } from "./wordListModelLine";
 
@@ -24,18 +25,58 @@ import {
  * vocabulary: it takes them while it recognizes speech. */
 export const VOCABULARY_MODEL_ID = "whisper-large-v3-turbo";
 
+/** DanyWhere: whom the LLM check asks in the page's scope now, as a
+ * dictation there would have it asked: the backend's one rule
+ * (`word_list_check::whom`, the command `get_word_list_check_asks`), with
+ * the server's offer and whether it transcribes the scope's model. Asked
+ * again when the settings change and when the place of a dictation does
+ * (a sign-in, the server reached); `null` until it answered. Outside a
+ * scope, for the values in use. */
+const useCheckAsks = (): CheckAsks | null => {
+  const scope = useSettingsScope();
+  const { settings } = useSettings();
+  const activeProfile = settings?.active_profile_id;
+  const asked: Scope =
+    scope ??
+    (activeProfile ? { kind: "profile", id: activeProfile } : DEFAULTS_SCOPE);
+  const key = JSON.stringify(asked);
+  const [asks, setAsks] = useState<CheckAsks | null>(null);
+  const [placeChanged, setPlaceChanged] = useState(0);
+  useEffect(() => {
+    const unlisten = events.dictationPlaceChanged.listen(() =>
+      setPlaceChanged((n) => n + 1),
+    );
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, []);
+  useEffect(() => {
+    let current = true;
+    void commands
+      .getWordListCheckAsks(JSON.parse(key) as Scope)
+      .then((answer) => {
+        if (current) setAsks(answer);
+      });
+    return () => {
+      current = false;
+    };
+  }, [key, settings, placeChanged]);
+  return asks;
+};
+
 /** The speech model of the page's scope (the defaults' or a profile's),
- * what the word lists do with it, and whether the LLM check can run there.
- * The two don't hang on the same value: a model of a DanyWhere server's own
+ * what the word lists do with it, and whom the LLM check asks there. The
+ * two don't hang on the same value: a model of a DanyWhere server's own
  * post-processes with the word lists without any provider (the line,
- * `postProcessingGetsWordLists`), while the LLM check asks the scope's
- * provider itself (the switch, `wordListCheckSetup`). */
+ * `postProcessingGetsWordLists`), while the LLM check asks whom the
+ * backend's rule names (the switch, `useCheckAsks`): the scope's provider,
+ * or the server that post-processes or transcribes the dictation. */
 const useWordListModel = () => {
   const { t } = useTranslation();
   const models = useModelStore((s) => s.models);
   const chosen = useChosenModel();
   const { settings } = useSettings();
-  const setup = wordListCheckSetup(settings);
+  const asks = useCheckAsks();
   const info = models.find((m) => m.id === chosen);
   const line = wordListModelLine(
     info && {
@@ -44,7 +85,7 @@ const useWordListModel = () => {
     },
     postProcessingGetsWordLists(settings),
   );
-  return { line, setup };
+  return { line, asks };
 };
 
 /** DanyWhere: under the word lists' heading, whether the speech model of the
@@ -164,31 +205,56 @@ interface WordListLlmCheckProps {
 /** DanyWhere: the switch `word_list_llm_check`, shown while the scope's
  * speech model takes no vocabulary: a word that resembles a word list
  * entry in a dictation without post-processing goes to the LLM, which
- * confirms or rejects the entry. It needs a provider with a model that
- * isn't Apple Intelligence and post-processing other than "never", and
- * says why when either is missing. */
+ * confirms or rejects the entry. Its note says whom the backend's rule
+ * asks (`useCheckAsks`): the scope's provider, or the language model of the
+ * server that post-processes or transcribes the dictation; or why nobody:
+ * post-processing "never", Apple Intelligence, nothing set up. */
 export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
   ({ descriptionMode = "inline", grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
-    const { line, setup } = useWordListModel();
+    const { getSetting, updateSetting, isUpdating, settings } = useSettings();
+    const { line, asks } = useWordListModel();
     if (!line || line.state === "vocabulary") return null;
     const enabled = getSetting("word_list_llm_check") ?? false;
+    const ready = asks?.kind === "provider" || asks?.kind === "server";
+    const provider = (id: string) => {
+      const known = settings?.post_process_providers?.find((p) => p.id === id);
+      return providerName(known ?? { id, label: id }, t);
+    };
 
-    const description =
-      setup.kind === "ready"
-        ? t("settings.advanced.wordLists.llmCheckDescription", {
-            provider: providerName(setup.provider, t),
-          })
-        : setup.kind === "unsupported"
-          ? t("settings.advanced.wordLists.llmCheckNotWith", {
-              provider: providerName(setup.provider, t),
-            })
-          : setup.kind === "never"
-            ? t("settings.advanced.wordLists.llmCheckNever", {
-                mode: t("settings.postProcessing.mode.options.never"),
-              })
-            : t("settings.advanced.wordLists.llmCheckNeedsProvider");
+    const description = (() => {
+      switch (asks?.kind) {
+        case "provider":
+          return t("settings.advanced.wordLists.llmCheckDescription", {
+            provider: provider(asks.provider_id),
+          });
+        case "server":
+          // A server that hands the dictation on (a DanyWhere server; the
+          // service hands nothing on): it and the provider behind it, with
+          // the key that goes along.
+          if (asks.provider_id) {
+            return t(
+              "settings.advanced.wordLists.llmCheckDescriptionServerForward",
+              { server: asks.name, provider: provider(asks.provider_id) },
+            );
+          }
+          return asks.own_service
+            ? t("settings.advanced.wordLists.llmCheckDescriptionOwnServer")
+            : t("settings.advanced.wordLists.llmCheckDescriptionServer", {
+                server: asks.name,
+              });
+        case "unsupported":
+          return t("settings.advanced.wordLists.llmCheckNotWith", {
+            provider: provider(asks.provider_id),
+          });
+        case "never":
+          return t("settings.advanced.wordLists.llmCheckNever", {
+            mode: t("settings.postProcessing.mode.options.never"),
+          });
+        default:
+          return t("settings.advanced.wordLists.llmCheckNeedsModel");
+      }
+    })();
 
     return (
       <ToggleSwitch
@@ -196,7 +262,7 @@ export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
         onChange={(next) => updateSetting("word_list_llm_check", next)}
         isUpdating={isUpdating("word_list_llm_check")}
         // A switch that is on can always be turned off.
-        disabled={setup.kind !== "ready" && !enabled}
+        disabled={!ready && !enabled}
         label={t("settings.advanced.wordLists.llmCheckTitle")}
         description={description}
         descriptionMode={descriptionMode}

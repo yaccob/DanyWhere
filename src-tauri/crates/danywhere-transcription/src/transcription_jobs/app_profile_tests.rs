@@ -62,6 +62,7 @@ impl danywhere_core::word_list_check::CheckNames for Recorder {
     fn check_names<'a>(
         &'a self,
         _settings: &'a AppSettings,
+        _asker: &'a danywhere_core::word_list_check::Asker,
         _text: &'a str,
         _candidates: &'a [danywhere_core::transcript_text::WordListMatch],
     ) -> danywhere_core::word_list_check::CheckAnswer<'a> {

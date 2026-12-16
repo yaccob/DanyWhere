@@ -20,7 +20,6 @@ use danywhere_core::failed_request::{
     FailedRequest, ProviderReached, ReachLog, Reached, ServerReached,
 };
 use danywhere_core::history_versions::{ServerPart, StepServer};
-use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::post_process_job::{
     Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt,
@@ -243,10 +242,7 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
     // the data policy with credit or the free models to fall back on, and
     // a server that doesn't know the way refuses the job. No other job
     // says one.
-    let openrouter_way = match model {
-        JobModel::Own { .. } => None,
-        JobModel::Forwarded { provider, .. } => OpenRouterWay::for_provider(settings, provider),
-    };
+    let openrouter_way = danywhere_core::post_process_job::openrouter_way_of(settings, model);
     Job {
         text: dictation.text.to_string(),
         instruction: danywhere_core::prompt_frame::spoken_instruction_text(dictation.instruction)
@@ -258,6 +254,8 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
         effort,
         openrouter_way,
         time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
+        // A post-processing, not a check of the names.
+        name_check: None,
     }
 }
 
@@ -349,17 +347,8 @@ pub(super) async fn attempt(
     // it refused reached it; one lost on the way may have, if a session
     // took it.
     let handed_on = matches!(model, JobModel::Forwarded { .. });
-    let (server_reached, provider_reached) = match &answer {
-        Ok(_) => (Reached::Yes, Some(Reached::Yes)),
-        Err(ServerJobError::Failed(reason)) => (Reached::Yes, Some(reason.reached())),
-        // Only this computer's time ran out: the job may have reached the
-        // server, and gone on.
-        Err(ServerJobError::TimedOut) => (Reached::Maybe, Some(Reached::Maybe)),
-        Err(ServerJobError::Refused(_)) => (Reached::Yes, Some(Reached::No)),
-        Err(ServerJobError::NotSent(_)) => (Reached::No, Some(Reached::No)),
-        Err(ServerJobError::Lost { sent: true }) => (Reached::Maybe, None),
-        Err(ServerJobError::Lost { sent: false }) => (Reached::No, Some(Reached::No)),
-    };
+    let (server_reached, provider_reached) =
+        danywhere_core::post_process_place::reached_through_server(&answer);
     at_server.server_answered(server_reached, provider_reached.filter(|_| handed_on));
     log::info!(
         "{}",

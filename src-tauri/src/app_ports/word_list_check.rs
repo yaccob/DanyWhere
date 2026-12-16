@@ -2,12 +2,61 @@
 //! (`word_list_check::AskProvider`, layer rework, strand W6): a request
 //! goes out through `llm_client`, with the fields the provider's sign-in
 //! adds (`post_process_signin::openrouter_account::openrouter_request_fields`);
-//! and the check as "Transcribe Again" and the redo ask it.
+//! the server the settings choose (`chosen_server::PostProcessServer`),
+//! where the check asks it (`word_list_check::whom`); and the check as
+//! "Transcribe Again" and the redo ask it.
 
+use crate::chosen_server::PostProcessServer;
 use crate::llm_client::{Completion, ReasoningRequest};
+use danywhere_core::dictation_place::DictationPlace;
+use danywhere_core::post_process_place::ServerOffer;
+use danywhere_core::profile_layers::Scope;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::transcript_text::WordListMatch;
-use danywhere_core::word_list_check::{AskProvider, CheckAnswer, CheckNames, CheckRequest};
+use danywhere_core::word_list_check::{
+    AskProvider, Asker, CheckAnswer, CheckAsks, CheckNames, CheckRequest, ServerSide,
+};
+use tauri::AppHandle;
+
+/// The server the settings choose, where `asker` is it; `None` for the
+/// provider, and in a run without a window, which has no link.
+pub fn server_for(
+    app: &AppHandle,
+    settings: &AppSettings,
+    asker: &Asker,
+) -> Option<PostProcessServer> {
+    match asker {
+        Asker::Server { .. } => PostProcessServer::of(app, settings),
+        Asker::Provider => None,
+    }
+}
+
+/// What the server `settings` choose post-processes with now, for whom the
+/// check asks; `None` without a session with it, or without a link.
+pub fn server_offer(app: &AppHandle, settings: &AppSettings) -> Option<ServerOffer> {
+    PostProcessServer::of(app, settings)?.port().offer()
+}
+
+/// Whom the check asks in `scope` now (`word_list_check::whom`): with the
+/// scope's values over the stored settings, what the server they choose
+/// offers now, and whether it transcribes the scope's speech model now
+/// (`dictation_place`), as a dictation there would find it.
+pub fn asks_in(app: &AppHandle, scope: &Scope) -> CheckAsks {
+    let stored = crate::settings_store::get_settings(app);
+    let values = danywhere_core::dictation_key_inserts::values_of_scope(&stored, Some(scope));
+    let settings = danywhere_core::app_profiles::with_values(&stored, Some(&values));
+    let heard_there = matches!(
+        crate::dictation_place::now(app, &settings),
+        Some(DictationPlace::DanywhereServer | DictationPlace::Server { .. })
+    );
+    CheckAsks::of(
+        &settings,
+        &ServerSide {
+            offer: server_offer(app, &settings),
+            heard_there,
+        },
+    )
+}
 
 /// The provider, asked with `llm_client`.
 pub struct LlmProvider;
@@ -66,15 +115,26 @@ impl CheckNames for crate::app_ports::AppSide {
     fn check_names<'a>(
         &'a self,
         settings: &'a AppSettings,
+        asker: &'a Asker,
         text: &'a str,
         candidates: &'a [WordListMatch],
     ) -> CheckAnswer<'a> {
-        Box::pin(danywhere_core::word_list_check::check(
-            &LlmProvider,
-            settings,
-            text,
-            candidates,
-        ))
+        let server = server_for(&self.0, settings, asker);
+        Box::pin(async move {
+            danywhere_core::word_list_check::check_by(
+                &LlmProvider,
+                server.as_ref().map(PostProcessServer::port),
+                settings,
+                asker,
+                text,
+                candidates,
+            )
+            .await
+        })
+    }
+
+    fn server_offer(&self) -> Option<ServerOffer> {
+        server_offer(&self.0, &crate::settings_store::get_settings(&self.0))
     }
 }
 
