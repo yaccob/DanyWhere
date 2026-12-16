@@ -75,6 +75,9 @@ struct Script {
     in_the_way: bool,
     /// The key's events carry only their own modifiers (macOS).
     own_flags: bool,
+    /// The shortcuts hear the key's modifiers alone (handy-keys on Linux
+    /// with dotool or ydotool).
+    modifiers_heard: bool,
 }
 
 impl Default for Script {
@@ -89,6 +92,7 @@ impl Default for Script {
             take_off_fails: false,
             in_the_way: true,
             own_flags: false,
+            modifiers_heard: false,
         }
     }
 }
@@ -125,6 +129,9 @@ impl KeySender for Script {
     }
     fn can_mark(&mut self) -> bool {
         !self.no_mark
+    }
+    fn modifiers_heard(&mut self) -> bool {
+        self.modifiers_heard
     }
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
         self.note(Press(key, marked));
@@ -1298,5 +1305,30 @@ fn right_before_the_paste_and_without_a_wait_a_key_goes_out_without_a_look() {
             "{reach:?}: {:?}",
             script.calls()
         );
+    }
+}
+
+/// A key's modifiers count as ours only where the shortcuts hear them
+/// alone: under Tauri's shortcuts, which need a main key, the person's
+/// release of a hold on Ctrl while our Ctrl+Enter is out is theirs.
+#[test]
+fn a_keys_modifiers_count_as_ours_only_where_they_are_heard() {
+    for heard in [false, true] {
+        let own = OwnKeys::new();
+        let script = Script {
+            modifiers_heard: heard,
+            ..Script::default()
+        };
+        own.send(
+            &[AppendKey::CtrlEnter],
+            Place::default(),
+            &mut script.clone(),
+            &mut Aside(script.clone()),
+            PACE,
+        )
+        .unwrap();
+        let now = Instant::now();
+        assert_eq!(own.is_own("ctrl+space", UP, now), heard, "heard: {heard}");
+        assert_eq!(own.is_own("ctrl", DOWN, now), heard, "heard: {heard}");
     }
 }

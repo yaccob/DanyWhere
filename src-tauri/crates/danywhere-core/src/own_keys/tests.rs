@@ -341,7 +341,7 @@ fn only_dotool_and_ydotool_go_through_an_input_device() {
 fn the_modifier_of_a_key_sent_starts_no_shortcut_on_that_modifier_alone() {
     let t0 = Instant::now();
     let own = OwnKeys::new();
-    let outgoing = own.sending(AppendKey::CtrlEnter);
+    let outgoing = own.sending_heard(AppendKey::CtrlEnter);
     assert!(own.is_own("ctrl", DOWN, t0 + ms(1)), "our Ctrl's press");
     assert!(own.is_own("ctrl", UP, t0 + ms(3)), "and its release");
     outgoing.went_out(t0 + ms(35));
@@ -355,22 +355,27 @@ fn the_modifier_of_a_key_sent_starts_no_shortcut_on_that_modifier_alone() {
 }
 
 /// The person holds a hold shortcut on Ctrl for the next dictation while
-/// DanyWhere's Ctrl+Enter goes out: the release of our Ctrl ends no hold,
-/// and a shortcut on Ctrl with another modifier the person holds doesn't
-/// start on our Ctrl either.
+/// DanyWhere's Ctrl+Enter goes out: the release of our Ctrl ends no hold
+/// now, and a shortcut on Ctrl with another modifier the person holds
+/// doesn't start on our Ctrl either. handy-keys reports no second release
+/// once the person lets go: the one held back here goes on then
+/// (`hold_tests`).
 #[test]
 fn the_release_of_a_modifier_sent_ends_no_hold_the_person_began() {
     let t0 = Instant::now();
-    let own = OwnKeys::new();
+    let own = OwnKeys::by_hand();
     assert!(!own.is_own("ctrl", DOWN, t0), "the person's hold begins");
-    let outgoing = own.sending(AppendKey::CtrlEnter);
+    let outgoing = own.sending_heard(AppendKey::CtrlEnter);
     assert!(own.is_own("ctrl", UP, t0 + ms(20)), "our Ctrl went up");
     assert!(own.is_own("ctrl+shift", DOWN, t0 + ms(21)));
     assert!(own.is_own("ctrl+shift", Edge::Held, t0 + ms(22)));
-    assert!(own.is_own("ctrl+space", UP, t0 + ms(23)));
+    assert!(
+        own.is_own("ctrl+shift", UP, t0 + ms(23)),
+        "its press was ours"
+    );
+    assert!(own.is_own("ctrl+space", UP, t0 + ms(24)));
     outgoing.went_out(t0 + ms(30));
-    // The person's release after that is theirs.
-    assert!(!own.is_own("ctrl", UP, t0 + ms(31) + RETURN_WITHIN));
+    assert_eq!(own.ledger().held_back.len(), 2, "ctrl and ctrl+space");
 }
 
 /// Our Shift's press joined to a Shift the person holds makes Ctrl+Shift
@@ -380,7 +385,7 @@ fn the_release_of_a_modifier_sent_ends_no_hold_the_person_began() {
 fn a_modifier_sent_releases_no_shortcut_on_other_modifiers() {
     let t0 = Instant::now();
     let own = OwnKeys::new();
-    let _outgoing = own.sending(AppendKey::CtrlEnter);
+    let _outgoing = own.sending_heard(AppendKey::CtrlEnter);
     assert!(own.is_own("shift", UP, t0 + ms(2)));
     // A press on a modifier we don't send is the person's.
     assert!(!own.is_own("shift", DOWN, t0 + ms(3)));
@@ -395,7 +400,7 @@ fn a_modifier_sent_releases_no_shortcut_on_other_modifiers() {
 fn a_key_without_modifiers_lends_none() {
     let t0 = Instant::now();
     let own = OwnKeys::new();
-    let _outgoing = own.sending(AppendKey::Enter);
+    let _outgoing = own.sending_heard(AppendKey::Enter);
     assert!(!own.is_own("ctrl", DOWN, t0 + ms(1)));
     assert!(!own.is_own("ctrl", UP, t0 + ms(2)));
     assert!(!own.is_own("shift+space", UP, t0 + ms(3)));
