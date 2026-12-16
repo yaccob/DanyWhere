@@ -1014,10 +1014,14 @@ impl TranscriptionJobManager {
                 &text,
                 takes_vocabulary,
                 post_process,
+                &danywhere_core::word_list_check::ServerSide::of(
+                    self.host.post_processing.server_offer(),
+                    server.as_ref(),
+                ),
             )
         };
         // The check shows as post-processing does, as in a dictation.
-        if post_process || names.checks {
+        if post_process || names.checks() {
             self.tell_status(entry.id, TranscriptionJobStatus::PostProcessing);
         }
         let mut check_sent = None;

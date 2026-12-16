@@ -280,12 +280,15 @@ fn post_processing_gets_the_candidates_as_the_hint_and_no_check() {
 #[test]
 fn the_redo_gives_the_text_every_way_gives() {
     for case in way_cases() {
-        let (ports, e) = transcribing_again(
+        let checker = case.checker();
+        let (mut ports, e) = transcribing_again(
             case.settings("http://localhost"),
             case.heard,
             case.takes_vocabulary,
-            FakeProvider::answering(case.answers()),
+            checker.provider,
         );
+        ports.server = checker.server;
+        ports.heard_by = case.heard_by();
         let target = values_of(&ports.settings, "mail").expect("mail");
         let made = ports.made_with(e.id).expect("the last dictation");
         assert_eq!(
@@ -302,11 +305,58 @@ fn the_redo_gives_the_text_every_way_gives() {
             case.name
         );
         assert_eq!(
-            !ports.provider.asked().is_empty(),
+            !ports.provider.asked().is_empty() || !ports.server.ran().is_empty(),
             case.asked,
             "{}",
             case.name
         );
+    }
+}
+
+/// History's line "Sent" names whom the redo's check asked: the provider,
+/// or the server in use (user, 2026-12-15, on 134).
+#[test]
+fn the_redo_keeps_whom_its_word_list_check_asked() {
+    use crate::failed_request::RequestKind;
+    for case in way_cases() {
+        let checker = case.checker();
+        let (mut ports, e) = transcribing_again(
+            case.settings("http://localhost"),
+            case.heard,
+            case.takes_vocabulary,
+            checker.provider,
+        );
+        ports.server = checker.server;
+        ports.heard_by = case.heard_by();
+        redo_of(&ports, &e);
+        let kept: Vec<_> = ports
+            .failed_requests_kept()
+            .into_iter()
+            .map(|(_, request)| request)
+            .filter(|request| request.kind == RequestKind::WordCheck)
+            .collect();
+        assert_eq!(
+            kept.len(),
+            usize::from(case.asked),
+            "{}: {kept:?}",
+            case.name
+        );
+        for request in kept {
+            assert_eq!(
+                request.server.is_some(),
+                case.server.is_some(),
+                "{}: {request:?}",
+                case.name
+            );
+            if let Some(server) = &request.server {
+                assert_eq!(
+                    server.name.as_deref(),
+                    Some(crate::word_list_check::testing::SERVICE),
+                    "{}",
+                    case.name
+                );
+            }
+        }
     }
 }
 
