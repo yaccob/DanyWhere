@@ -38,8 +38,12 @@ pub const FAILED_REQUESTS_COLUMN: &str = "failed_requests";
 
 /// An entry's record from its row (`HistoryManager::map_history_entry`);
 /// `None` when nothing is recorded. A part this build can't read is left
-/// out, with a log line.
-pub fn record_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<DictationRecord>> {
+/// out, with a log line. `server_was_set`: the entry's steps name a server,
+/// so one was set when it was made (`FailedRequest::inferred`).
+pub fn record_from_row(
+    row: &rusqlite::Row<'_>,
+    server_was_set: bool,
+) -> rusqlite::Result<Option<DictationRecord>> {
     fn part<T: serde::de::DeserializeOwned>(
         row: &rusqlite::Row<'_>,
         column: &str,
@@ -58,7 +62,11 @@ pub fn record_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Dicta
     let post_process_failure: Option<String> = row.get(FAILURE_COLUMN)?;
     let failed_requests = match part(row, FAILED_REQUESTS_COLUMN)? {
         Some(requests) => requests,
-        None => kept_before(post_process_failure.as_deref(), row.get("timestamp")?),
+        None => kept_before(
+            post_process_failure.as_deref(),
+            row.get("timestamp")?,
+            server_was_set,
+        ),
     };
     let record = DictationRecord {
         profile: part(row, PROFILE_COLUMN)?,
@@ -72,42 +80,50 @@ pub fn record_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Dicta
 
 /// The failed request of an entry whose `failure` was kept before its
 /// requests were (0.9.2 to 0.10.1), at the entry's `timestamp`: what the
-/// failure's reason tells; none without a failure.
-fn kept_before(failure: Option<&str>, timestamp: i64) -> Vec<FailedRequest> {
+/// failure's reason tells, over a server where `server_was_set`; none
+/// without a failure.
+fn kept_before(failure: Option<&str>, timestamp: i64, server_was_set: bool) -> Vec<FailedRequest> {
     failure
-        .map(|detail| FailedRequest::inferred(detail, timestamp))
+        .map(|detail| FailedRequest::inferred(detail, timestamp, server_was_set))
         .into_iter()
         .collect()
 }
 
 /// Adds `request`, a post-processing of entry `id` that gave no text, to
-/// its failed requests. An entry from before they were kept keeps what its
-/// failure tells first.
+/// its failed requests, in one transaction that holds the database from
+/// the read to the write, so two that end at once both stay. An entry from
+/// before they were kept keeps what its failure tells first. A list this
+/// build can't read (a later build's) is left as it is, without this one.
 pub fn add_failed_request(conn: &Connection, id: i64, request: &FailedRequest) -> Result<()> {
-    let (stored, failure, timestamp): (Option<String>, Option<String>, i64) = conn.query_row(
-        &format!(
-            "SELECT {FAILED_REQUESTS_COLUMN}, {FAILURE_COLUMN}, timestamp \
-             FROM transcription_history WHERE id = ?1"
-        ),
+    let transaction =
+        rusqlite::Transaction::new_unchecked(conn, rusqlite::TransactionBehavior::Immediate)?;
+    let stored: Option<String> = transaction.query_row(
+        &format!("SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"),
         params![id],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        |row| row.get(0),
     )?;
-    let mut requests = match stored
-        .as_deref()
-        .map(serde_json::from_str::<Vec<FailedRequest>>)
-    {
-        Some(Ok(requests)) => requests,
-        Some(Err(e)) => {
-            log::warn!("Can't read an entry's {FAILED_REQUESTS_COLUMN} ({e}); starting it anew");
-            Vec::new()
-        }
-        None => kept_before(failure.as_deref(), timestamp),
+    let mut requests = match stored.as_deref() {
+        Some(json) => match serde_json::from_str::<Vec<FailedRequest>>(json) {
+            Ok(requests) => requests,
+            Err(e) => {
+                log::warn!(
+                    "Can't read an entry's {FAILED_REQUESTS_COLUMN} ({e}); leaving it as it is"
+                );
+                return Ok(());
+            }
+        },
+        // What reading the entry tells of a failure kept before.
+        None => HistoryManager::entry_with_conn(&transaction, id)?
+            .dictation
+            .map(|record| record.failed_requests)
+            .unwrap_or_default(),
     };
     requests.push(request.clone());
-    conn.execute(
+    transaction.execute(
         &format!("UPDATE transcription_history SET {FAILED_REQUESTS_COLUMN} = ?1 WHERE id = ?2"),
         params![serde_json::to_string(&requests)?, id],
     )?;
+    transaction.commit()?;
     Ok(())
 }
 
@@ -679,6 +695,102 @@ mod tests {
             failed_requests(&conn, bare),
             vec![sent_again(1_795_300_300)]
         );
+    }
+
+    #[test]
+    fn an_entry_of_0_10_made_with_a_server_set_may_have_sent_what_found_no_connection() {
+        use danywhere_core::history_versions::StepServer;
+        // A server was set when it was made: its transcription step names
+        // it. A job the server got and whose provider it couldn't reach was
+        // kept as "unreachable" too.
+        let conn = database();
+        let id = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"unreachable","providerId":"openai","provider":"OpenAI","model":"gpt-x"}"#,
+        );
+        let mut versions = danywhere_core::history_versions::versions_of_new_entry(
+            "eins",
+            None,
+            Some(1_795_300_000_000),
+            None,
+        );
+        danywhere_core::history_versions::note_the_server(
+            &mut versions,
+            Some(&StepServer::ran(Some("Büro".to_string()))),
+        );
+        conn.execute(
+            "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
+            params![serde_json::to_string(&versions).unwrap(), id],
+        )
+        .unwrap();
+        let read = failed_requests(&conn, id);
+        assert_eq!(read[0].provider.as_ref().unwrap().reached, Reached::Maybe);
+        // History's try appended later keeps that reading.
+        add_failed_request(&conn, id, &sent_again(1_795_300_100)).expect("added");
+        let read = failed_requests(&conn, id);
+        assert_eq!(read.len(), 2);
+        assert_eq!(read[0].provider.as_ref().unwrap().reached, Reached::Maybe);
+        // Without a server in its steps, nothing went.
+        let here = as_0_10_wrote_it(
+            &conn,
+            r#"{"reason":"unreachable","providerId":"openai","provider":"OpenAI"}"#,
+        );
+        assert!(!failed_requests(&conn, here)[0].went_out());
+    }
+
+    #[test]
+    fn a_list_this_build_cannot_read_is_left_as_it_is() {
+        let conn = database();
+        let id = insert(&conn, "vier");
+        conn.execute(
+            &format!(
+                "UPDATE transcription_history SET {FAILED_REQUESTS_COLUMN} = '[{{\"from a later build\"' WHERE id = ?1"
+            ),
+            [id],
+        )
+        .unwrap();
+        let _ = add_failed_request(&conn, id, &sent_again(1_795_300_100));
+        let stored: Option<String> = conn
+            .query_row(
+                &format!(
+                    "SELECT {FAILED_REQUESTS_COLUMN} FROM transcription_history WHERE id = ?1"
+                ),
+                [id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored.as_deref(), Some(r#"[{"from a later build""#));
+    }
+
+    #[test]
+    fn requests_added_at_the_same_time_are_all_kept() {
+        // A job from History and a redo for another profile end at the same
+        // time, each on a connection of its own.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("history.db");
+        let id = {
+            let mut conn = Connection::open(&path).unwrap();
+            HistoryManager::apply_migrations(&mut conn).expect("migrate");
+            insert(&conn, "fünf")
+        };
+        const EACH: i64 = 25;
+        let threads: Vec<_> = (0..2)
+            .map(|thread| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    let conn = Connection::open(&path).unwrap();
+                    for n in 0..EACH {
+                        add_failed_request(&conn, id, &sent_again(thread * 1_000 + n))
+                            .expect("added");
+                    }
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+        let conn = Connection::open(&path).unwrap();
+        assert_eq!(failed_requests(&conn, id).len() as i64, 2 * EACH);
     }
 
     #[test]

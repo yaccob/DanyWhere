@@ -13,7 +13,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use crate::history::HistoryManager;
 use danywhere_core::dictation_context::{
     is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryContextOutcome,
-    EntryWindowContext, SamePlace, WordReplacement,
+    EntryWindowContext, SamePlace, SentAsContext, WordReplacement,
 };
 use danywhere_core::history_entry::HistoryEntry;
 
@@ -202,17 +202,25 @@ pub fn record_entry_context(
         "UPDATE transcription_history SET context_entry_ids = ?1 WHERE id = ?2",
         params![serde_json::to_string(context_ids)?, id],
     )?;
+    let others: Vec<i64> = context_ids
+        .iter()
+        .copied()
+        .filter(|context_id| *context_id != id)
+        .collect();
+    mark_sent_as_context(conn, &others, now)
+}
+
+/// DanyWhere: marks the entries `ids` as sent as context at `now`
+/// (`SentAsContext`). Returns the ids of those there are.
+pub fn mark_sent_as_context(conn: &Connection, ids: &[i64], now: i64) -> Result<Vec<i64>> {
     let mut changed = Vec::new();
-    for context_id in context_ids {
-        if *context_id == id {
-            continue;
-        }
+    for id in ids {
         let updated = conn.execute(
             "UPDATE transcription_history SET sent_as_context = ?1 WHERE id = ?2",
-            params![now.to_string(), context_id],
+            params![now.to_string(), id],
         )?;
-        if updated > 0 {
-            changed.push(*context_id);
+        if updated > 0 && !changed.contains(id) {
+            changed.push(*id);
         }
     }
     Ok(changed)
@@ -264,6 +272,26 @@ pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entr
         context_outcome: json_list(OUTCOME_COLUMN)?
             .and_then(|json| serde_json::from_str(&json).ok()),
     })
+}
+
+/// DanyWhere: a post-processing's request goes out with the entries as
+/// context: they are marked now, and the frontend hears of each.
+impl SentAsContext for HistoryManager {
+    fn sent_as_context(&self, ids: &[i64]) {
+        let marked = self.get_connection().and_then(|conn| {
+            let changed = mark_sent_as_context(&conn, ids, chrono::Utc::now().timestamp())?;
+            for id in changed {
+                match HistoryManager::entry_with_conn(&conn, id) {
+                    Ok(entry) => self.emit_entry(&entry),
+                    Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
+                }
+            }
+            Ok(())
+        });
+        if let Err(e) = marked {
+            log::warn!("Failed to mark the entries sent as context: {e}");
+        }
+    }
 }
 
 impl EarlierDictations for HistoryManager {
@@ -700,6 +728,19 @@ mod tests {
         assert_eq!(entry.window_context.sent_as_context_at, None);
         let sent = HistoryManager::entry_with_conn(&conn, a).expect("entry");
         assert_eq!(sent.window_context.sent_as_context_at, Some(1_000));
+    }
+
+    #[test]
+    fn entries_sent_as_context_are_marked_alone() {
+        let conn = database();
+        let a = insert(&conn, 100, "eins", None);
+        let b = insert(&conn, 110, "zwei", None);
+        let changed = mark_sent_as_context(&conn, &[a, a, 4_711], 2_000).expect("mark");
+        assert_eq!(changed, vec![a], "an entry once, and none that is gone");
+        let sent = HistoryManager::entry_with_conn(&conn, a).expect("entry");
+        assert_eq!(sent.window_context.sent_as_context_at, Some(2_000));
+        let other = HistoryManager::entry_with_conn(&conn, b).expect("entry");
+        assert_eq!(other.window_context.sent_as_context_at, None);
     }
 
     #[test]

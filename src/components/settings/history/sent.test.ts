@@ -9,12 +9,15 @@
 // post-processing line says for the version shown.
 import assert from "node:assert/strict";
 import type {
+  DictationRecord,
   EntryWindowContext,
+  FailedRequest,
   HistoryEntry,
   HistoryVersion,
   VersionStep,
 } from "@/bindings";
 import {
+  cloudTooltip,
   contextUsersOf,
   keyWentToServer,
   postProcessState,
@@ -1460,6 +1463,179 @@ check(
     assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
   },
 );
+
+// ---- whether it went out: one value for the line and the cloud ---------------
+
+const recordWith = (
+  fields: Partial<DictationRecord> = {},
+): DictationRecord => ({
+  profile: { id: "profile_1795300000001", name: "Arbeit" },
+  end: null,
+  post_process_failure: null,
+  delivered: null,
+  ...fields,
+});
+
+const failedTo = (
+  reached: "yes" | "maybe" | "no",
+  fields: Partial<FailedRequest> = {},
+): FailedRequest => ({
+  at: 1_795_301_900,
+  provider: { id: "anthropic", model: "claude-fable-5-2", reached },
+  ...fields,
+});
+
+/** A fake `t`: the key and its values, so a check sees which text. */
+const fakeT = (key: string, options?: Record<string, unknown>): string =>
+  options === undefined
+    ? key
+    : `${key}(${Object.entries(options)
+        .map(([name, value]) => `${name}=${String(value)}`)
+        .join(",")})`;
+const cloudOf = (summary: ReturnType<typeof sentSummary>) =>
+  cloudTooltip(summary, fakeT, (id) => `[${id}]`, "en");
+
+check(
+  "a request that reached a provider went out, and the cloud says so",
+  () => {
+    const summary = sentSummary(
+      {
+        ...entry(1901, { post_process_requested: true }),
+        dictation: recordWith({ failed_requests: [failedTo("yes")] }),
+      },
+      [],
+    );
+    assert.equal(summary.wentOut, "yes");
+    assert.equal(
+      cloudOf(summary),
+      "settings.history.sent.leftTo(providers=[anthropic])",
+    );
+  },
+);
+
+check(
+  "a request without an answer may have gone, and the cloud says may",
+  () => {
+    const summary = sentSummary(
+      {
+        ...entry(1902, { post_process_requested: true }),
+        dictation: recordWith({
+          failed_requests: [
+            failedTo("maybe", {
+              server: { name: "trooper-frankfurt", reached: "maybe" },
+            }),
+          ],
+        }),
+      },
+      [],
+    );
+    assert.equal(summary.wentOut, "maybe");
+    assert.equal(
+      cloudOf(summary),
+      [
+        "settings.history.sent.mayHaveLeftToServer(server=trooper-frankfurt)",
+        "settings.history.sent.mayHaveLeftTo(providers=[anthropic])",
+      ].join("\n"),
+    );
+  },
+);
+
+check("what surely went and what may have are said apart", () => {
+  const summary = sentSummary(
+    {
+      ...entry(1903, {
+        post_process_requested: true,
+        versions: [transcription, version(recorded())],
+      }),
+      dictation: recordWith({
+        failed_requests: [
+          failedTo("maybe", {
+            from_history: true,
+            provider: { id: "openai", reached: "maybe" },
+          }),
+        ],
+      }),
+    },
+    [],
+  );
+  assert.equal(summary.wentOut, "yes");
+  assert.equal(
+    cloudOf(summary),
+    [
+      "settings.history.sent.leftTo(providers=[anthropic])",
+      "settings.history.sent.mayHaveLeftTo(providers=[openai])",
+    ].join("\n"),
+  );
+});
+
+check("a request that never went out leaves it at no, without a cloud", () => {
+  const summary = sentSummary(
+    {
+      ...entry(1904, { post_process_requested: true }),
+      dictation: recordWith({
+        post_process_failure: '{"reason":"unreachable"}',
+        failed_requests: [failedTo("no")],
+      }),
+    },
+    [],
+  );
+  assert.equal(summary.wentOut, "no");
+  assert.equal(cloudOf(summary), null);
+});
+
+check(
+  "a dictation that ended before its post-processing's end was kept isn't known",
+  () => {
+    // Restored after the app ended during post-processing, or an entry up
+    // to 0.10.1 whose post-processing failed only when it was transcribed
+    // again: post-processing asked for, no step, no reason, no request.
+    for (const dictation of [
+      recordWith(),
+      recordWith({ failed_requests: [] }),
+      null,
+    ]) {
+      const summary = sentSummary(
+        { ...entry(1905, { post_process_requested: true }), dictation },
+        [],
+      );
+      assert.equal(summary.wentOut, "unknown", JSON.stringify(dictation));
+      assert.equal(summary.unknownWhetherSent, true);
+      assert.equal(
+        cloudOf(summary),
+        "settings.history.sent.unknownWhetherLeft",
+      );
+    }
+  },
+);
+
+check("a try of History's that sent nothing keeps the unknown unknown", () => {
+  // 0.9.0 kept no record; a new try that found no key sent nothing. Of the
+  // dictation's own post-processing nothing is known still.
+  const summary = sentSummary(
+    {
+      ...entry(1906, { post_process_requested: true }),
+      dictation: recordWith({
+        profile: null,
+        failed_requests: [failedTo("no", { from_history: true })],
+      }),
+    },
+    [],
+  );
+  assert.equal(summary.unknownWhetherSent, true);
+  assert.equal(summary.wentOut, "unknown");
+});
+
+check("a dictation's own request that went nowhere is known: no", () => {
+  const summary = sentSummary(
+    {
+      ...entry(1907, { post_process_requested: true }),
+      dictation: recordWith({ failed_requests: [{ at: 1_795_301_907 }] }),
+    },
+    [],
+  );
+  assert.equal(summary.unknownWhetherSent, false);
+  assert.equal(summary.wentOut, "no");
+});
 
 console.log(`${checks - failures} of ${checks} checks passed`);
 if (failures > 0) process.exit(1);

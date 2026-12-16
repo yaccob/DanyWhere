@@ -159,6 +159,12 @@ impl AtServer {
         &self.provider
     }
 
+    /// Whether the request got to anybody, or may have, as it stands now:
+    /// what [`Self::failed_request`] says of it.
+    pub fn went_out(&self) -> bool {
+        self.failed_request(0).went_out()
+    }
+
     /// Whom the request was for, and how far it got to each, as it stands
     /// now (`failed_request`): a try still under way may have reached
     /// them. A job to hand on took the profile's API key as far as the job
@@ -338,7 +344,9 @@ pub(super) async fn attempt(
     let (server_reached, provider_reached) = match &answer {
         Ok(_) => (Reached::Yes, Some(Reached::Yes)),
         Err(ServerJobError::Failed(reason)) => (Reached::Yes, Some(reason.reached())),
-        Err(ServerJobError::TimedOut) => (Reached::Yes, Some(Reached::Maybe)),
+        // Only this computer's time ran out: the job may have reached the
+        // server, and gone on.
+        Err(ServerJobError::TimedOut) => (Reached::Maybe, Some(Reached::Maybe)),
         Err(ServerJobError::Refused(_)) => (Reached::Yes, Some(Reached::No)),
         Err(ServerJobError::NotSent(_)) => (Reached::No, Some(Reached::No)),
         Err(ServerJobError::Lost { sent: true }) => (Reached::Maybe, None),

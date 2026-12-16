@@ -1604,6 +1604,55 @@ fn a_failed_transcription_says_so_and_keeps_an_empty_entry_to_retry() {
     assert_eq!(entries[0].transcription_text, "");
 }
 
+#[test]
+fn a_failed_transcription_keeps_that_the_server_got_its_recording() {
+    use danywhere_core::failed_request::FailedRequest;
+    use danywhere_core::history_versions::{ServerPart, StepServer};
+    // The server got the recording and failed it, and this computer failed
+    // it too: the entry says the recording went to the server, and that
+    // its post-processing, asked for, sent nothing, since it never began.
+    let got_it = StepServer::here(Some("Büro".to_string()), ServerPart::Failed, true);
+    let ports = FakePorts::new(Script {
+        transcription: Err("the model crashed".to_string()),
+        server: Some(got_it.clone()),
+        ..Script::default()
+    });
+    let mut snapshot = snapshot_with(get_default_settings());
+    snapshot.post_process = true;
+    finish(&ports, snapshot);
+    let events = ports.take_events();
+    // The notice is the one the error gives, as without a server.
+    assert!(
+        events.contains(&Event::Raise(
+            notice(NoticeCode::TranscriptionFailed).with_detail("the model crashed".to_string())
+        )),
+        "{events:?}"
+    );
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 1);
+    let servers: Vec<_> = entries[0]
+        .versions
+        .iter()
+        .flat_map(|version| version.steps.iter())
+        .filter_map(|step| step.server.clone())
+        .collect();
+    assert_eq!(servers, vec![got_it]);
+    let requests = entries[0]
+        .dictation
+        .as_ref()
+        .map(|record| record.failed_requests.clone())
+        .unwrap_or_default();
+    assert_eq!(requests.len(), 1, "{requests:?}");
+    assert!(!requests[0].went_out());
+    assert_eq!(
+        FailedRequest {
+            at: 0,
+            ..requests[0].clone()
+        },
+        FailedRequest::new(0)
+    );
+}
+
 // ---- Where the text goes -----------------------------------------------
 
 #[test]

@@ -134,6 +134,7 @@ fn process_with(
 ) -> ProcessedTranscription {
     danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(server),
+        None,
         settings,
         text,
         instruction,
@@ -812,6 +813,7 @@ fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
     let asked = std::sync::Mutex::new(Vec::new());
     let processed = danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(&server as &dyn ServerPostProcess),
+        None,
         &settings,
         "hello",
         None,
@@ -1307,10 +1309,14 @@ fn a_server_that_did_not_run_it_says_whether_it_got_it() {
 
 #[test]
 fn a_post_processing_that_failed_at_the_server_reached_it() {
-    // The server's own model.
-    for answer in [
-        ServerJobError::Failed(FailureReason::EmptyReply),
-        ServerJobError::TimedOut,
+    // The server's own model. A job without an answer in its time ran out
+    // of this computer's time, not the server's: it may have reached it.
+    for (answer, reached) in [
+        (
+            ServerJobError::Failed(FailureReason::EmptyReply),
+            Reached::Yes,
+        ),
+        (ServerJobError::TimedOut, Reached::Maybe),
     ] {
         let (url, _provider) = Untouched::new();
         let settings = settings_at(&url, model_setting());
@@ -1320,7 +1326,7 @@ fn a_post_processing_that_failed_at_the_server_reached_it() {
         assert_eq!(
             failed_request(&processed),
             FailedRequest {
-                server: at_server(Some(SERVER), Reached::Yes, false),
+                server: at_server(Some(SERVER), reached, false),
                 ..FailedRequest::new(0)
             },
             "{answer:?}"
@@ -1340,7 +1346,7 @@ fn a_post_processing_that_failed_at_the_server_reached_it() {
             Reached::Yes,
             Reached::No,
         ),
-        (ServerJobError::TimedOut, Reached::Yes, Reached::Maybe),
+        (ServerJobError::TimedOut, Reached::Maybe, Reached::Maybe),
         (
             ServerJobError::Lost { sent: true },
             Reached::Maybe,
