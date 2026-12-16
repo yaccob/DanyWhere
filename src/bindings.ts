@@ -5037,7 +5037,7 @@ export type RightPackage =
 /**
  * DanyWhere for Windows on ARM64, running here as the x64 one.
  */
-"windows_arm_64"
+"windows_arm64"
 /**
  * One window, as History's "same window" filter names it.
  */
