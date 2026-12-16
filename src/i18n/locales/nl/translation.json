@@ -329,6 +329,29 @@
       "waitingLine": "De server van DanyWhere laat je nog niet toe.",
       "waitingFinish": "Rond nu af. DanyWhere laat het je weten zodra je kunt dicteren."
     },
+    "names": {
+      "say": "Zeg nu je naam: houd <keys/> ingedrukt en zeg ‘Ik heet …’",
+      "sayAgain": "Nog een keer: houd <keys/> ingedrukt en zeg je naam.",
+      "check": "Is je naam goed geschreven?",
+      "wrote": "DanyWhere schreef: ‘{{text}}’",
+      "right": "Ja, dat klopt",
+      "wrong": "Nee, je schrijft hem zo:",
+      "fixLine": "Hoe schrijf je je naam?",
+      "add": "Toevoegen",
+      "suggestion": "{{name}} toevoegen",
+      "promiseRecognition": "Vanaf nu schrijft DanyWhere ze goed.",
+      "promiseCheck": "DanyWhere schrijft ze goed wanneer het je tekst controleert.",
+      "rightAgain": "Nu klopt je naam.",
+      "privacy": "De termen blijven op deze computer. Als een server of aanbieder je dictaat schrijft of verbetert, krijgt die ze ook.",
+      "more": "Meer namen en termen",
+      "placeholder": "Je naam, bedrijf, collega’s, klanten, producten, vaktermen",
+      "listLabel": "Namen en termen",
+      "remove": "{{term}} verwijderen",
+      "full": "Dat zijn er 10. Later kun je er meer toevoegen in de instellingen.",
+      "again": "Nog een keer zeggen",
+      "done": "Klaar",
+      "skip": "Overslaan"
+    },
     "done": {
       "title": "Alles is klaar",
       "subMac": "DanyWhere staat nu in je menubalk. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
@@ -344,7 +367,9 @@
         "model": "Spraakmodel",
         "shortcut": "Sneltoets",
         "changeLanguages": "Talen wijzigen, {{languages}}",
-        "changeModel": "Spraakmodel wijzigen, {{model}}"
+        "changeModel": "Spraakmodel wijzigen, {{model}}",
+        "terms": "Namen en termen",
+        "openTerms": "Namen en termen: {{count}}. Afronden en de woordenlijst openen"
       }
     },
     "linux": {

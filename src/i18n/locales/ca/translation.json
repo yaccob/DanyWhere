@@ -329,6 +329,29 @@
       "waitingLine": "El servidor del DanyWhere encara no us deixa entrar.",
       "waitingFinish": "Acabeu ara. El DanyWhere us avisarà quan pugueu dictar."
     },
+    "names": {
+      "say": "Ara digues el teu nom: mantén <keys/> i digues «Em dic …»",
+      "sayAgain": "Un altre cop: mantén <keys/> i digues el teu nom.",
+      "check": "El teu nom està ben escrit?",
+      "wrote": "DanyWhere ha escrit: «{{text}}»",
+      "right": "Sí, és correcte",
+      "wrong": "No, s’escriu:",
+      "fixLine": "Com s’escriu el teu nom?",
+      "add": "Afegeix",
+      "suggestion": "Afegeix {{name}}",
+      "promiseRecognition": "A partir d’ara, DanyWhere els escriu bé.",
+      "promiseCheck": "DanyWhere els escriu bé quan revisa el teu text.",
+      "rightAgain": "Ara el teu nom és correcte.",
+      "privacy": "Els termes es queden en aquest ordinador. Quan un servidor o proveïdor escriu o millora el teu dictat, també els rep.",
+      "more": "Més noms i termes",
+      "placeholder": "El teu nom, empresa, companys, clients, productes, termes tècnics",
+      "listLabel": "Noms i termes",
+      "remove": "Treu {{term}}",
+      "full": "Ja en són 10. En pots afegir més després a la configuració.",
+      "again": "Torna-ho a dir",
+      "done": "Fet",
+      "skip": "Omet"
+    },
     "done": {
       "title": "Tot a punt",
       "subMac": "El DanyWhere ja és a la barra de menús. Manteniu premut o toqueu <keys/> a qualsevol aplicació per parlar.",
@@ -344,7 +367,9 @@
         "model": "Model de veu",
         "shortcut": "Drecera",
         "changeLanguages": "Canvia les llengües, {{languages}}",
-        "changeModel": "Canvia el model de veu, {{model}}"
+        "changeModel": "Canvia el model de veu, {{model}}",
+        "terms": "Noms i termes",
+        "openTerms": "Noms i termes: {{count}}. Acaba i obre la llista de paraules"
       }
     },
     "linux": {
