@@ -427,6 +427,10 @@ impl KeySender for Keys<'_, '_> {
         held
     }
 
+    fn held_modifiers_join(&mut self) -> bool {
+        true
+    }
+
     fn pause(&mut self, _time: Duration) {
         let moment = self.0.state.borrow_mut().in_the_moment.take();
         match moment {

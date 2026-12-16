@@ -1,0 +1,1165 @@
+use super::*;
+use crate::own_keys::{Edge, FocusedWindow, Heard, SameWindow, RETURN_WITHIN};
+
+const DOWN: Edge = Edge::Down;
+const UP: Edge = Edge::Up;
+
+fn ms(n: u64) -> Duration {
+    Duration::from_millis(n)
+}
+
+// How a key goes out: the calls in their order, not the clock.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Call {
+    Window,
+    Modifiers,
+    AskReach,
+    Pause(Duration),
+    TakeOff(AppendKey),
+    Press(AppendKey, bool),
+    PutBack,
+}
+use Call::*;
+
+/// Answers in turn: each call takes the first, the last stays.
+#[derive(Clone)]
+struct Turns<T: Clone>(Rc<RefCell<Vec<T>>>);
+
+impl<T: Clone> Turns<T> {
+    fn of(answers: &[T]) -> Self {
+        Self(Rc::new(RefCell::new(answers.to_vec())))
+    }
+    fn next(&self) -> T {
+        let mut answers = self.0.borrow_mut();
+        if answers.len() > 1 {
+            answers.remove(0)
+        } else {
+            answers[0].clone()
+        }
+    }
+}
+
+fn chat() -> Option<FrontWindow> {
+    Some(FrontWindow::named("chat"))
+}
+
+fn mail() -> Option<FrontWindow> {
+    Some(FrontWindow::named("mail"))
+}
+
+/// The browser, its window `focused` with the keyboard focus (`None`:
+/// the browser didn't answer).
+fn browser(focused: Option<&str>) -> Option<FrontWindow> {
+    Some(FrontWindow {
+        front: "browser".into(),
+        focused: focused.map(FocusedWindow::named),
+    })
+}
+
+/// The system, answering as a test sets it up, writing each call down.
+#[derive(Clone)]
+struct Script {
+    calls: Rc<RefCell<Vec<Call>>>,
+    /// `modifiers_held` says yes this many times.
+    held: Rc<RefCell<usize>>,
+    reaches: Turns<Reach>,
+    windows: Turns<Option<FrontWindow>>,
+    no_mark: bool,
+    press_fails: bool,
+    take_off_fails: bool,
+    /// Whether a shortcut is on the key, to be taken off.
+    in_the_way: bool,
+    /// The key's events carry only their own modifiers (macOS).
+    own_flags: bool,
+}
+
+impl Default for Script {
+    fn default() -> Self {
+        Self {
+            calls: Rc::default(),
+            held: Rc::default(),
+            reaches: Turns::of(&[Reach::Taken]),
+            windows: Turns::of(&[chat()]),
+            no_mark: false,
+            press_fails: false,
+            take_off_fails: false,
+            in_the_way: true,
+            own_flags: false,
+        }
+    }
+}
+
+impl Script {
+    fn calls(&self) -> Vec<Call> {
+        self.calls.borrow().clone()
+    }
+    fn note(&self, call: Call) {
+        self.calls.borrow_mut().push(call);
+    }
+    fn held_for(self, times: usize) -> Self {
+        *self.held.borrow_mut() = times;
+        self
+    }
+    fn windows(mut self, windows: &[Option<FrontWindow>]) -> Self {
+        self.windows = Turns::of(windows);
+        self
+    }
+    fn reaches(mut self, reaches: &[Reach]) -> Self {
+        self.reaches = Turns::of(reaches);
+        self
+    }
+}
+
+impl KeySender for Script {
+    fn reach(&mut self) -> Reach {
+        self.note(AskReach);
+        self.reaches.next()
+    }
+    fn front_window(&mut self) -> Option<FrontWindow> {
+        self.note(Window);
+        self.windows.next()
+    }
+    fn can_mark(&mut self) -> bool {
+        !self.no_mark
+    }
+    fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
+        self.note(Press(key, marked));
+        if self.press_fails {
+            Err("refused".into())
+        } else {
+            Ok(())
+        }
+    }
+    fn modifiers_held(&mut self) -> bool {
+        self.note(Modifiers);
+        let mut held = self.held.borrow_mut();
+        let now = *held > 0;
+        *held = held.saturating_sub(1);
+        now
+    }
+    fn held_modifiers_join(&mut self) -> bool {
+        !self.own_flags
+    }
+    fn pause(&mut self, time: Duration) {
+        self.note(Pause(time));
+    }
+}
+
+/// The step aside of the same script.
+struct Aside(Script);
+
+impl StepAside for Aside {
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+        self.0.note(TakeOff(key));
+        if self.0.take_off_fails {
+            Err("busy".into())
+        } else {
+            Ok(self.0.in_the_way)
+        }
+    }
+    fn put_back(&mut self) {
+        self.0.note(PutBack);
+    }
+}
+
+const PACE: Pace = Pace::WORKER;
+
+fn send_with(
+    script: &Script,
+    own: &OwnKeys,
+    keys: &[AppendKey],
+    reach: Reach,
+) -> Result<(), Unsent> {
+    let mut sender = script.clone().reaches(&[reach]);
+    let mut aside = Aside(script.clone());
+    // The window when the text went in, asked of the same system.
+    let window = sender.front_window();
+    own.send(keys, window, &mut sender, &mut aside, PACE)
+}
+
+#[test]
+fn a_taken_key_has_its_shortcuts_step_aside_for_the_moment_of_the_key() {
+    let script = Script::default();
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Taken),
+        Ok(())
+    );
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, true),
+            Pause(PACE.settle),
+            PutBack,
+        ]
+    );
+}
+
+#[test]
+fn each_taken_key_has_a_moment_of_its_own() {
+    let script = Script::default();
+    let own = OwnKeys::new();
+    send_with(
+        &script,
+        &own,
+        &[AppendKey::Tab, AppendKey::Enter],
+        Reach::Taken,
+    )
+    .unwrap();
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Tab),
+            Press(AppendKey::Tab, true),
+            Pause(PACE.settle),
+            PutBack,
+            Pause(PACE.gap),
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, true),
+            Pause(PACE.settle),
+            PutBack,
+        ],
+        "the gap lies outside the moments"
+    );
+}
+
+#[test]
+fn the_shortcuts_come_back_after_a_failed_press() {
+    let script = Script {
+        press_fails: true,
+        ..Script::default()
+    };
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(
+            &script,
+            &own,
+            &[AppendKey::Enter, AppendKey::Tab],
+            Reach::Taken
+        ),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter, AppendKey::Tab],
+            why: Why::Failed("refused".into()),
+        })
+    );
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, true),
+            Pause(PACE.settle),
+            PutBack,
+        ],
+        "and nothing after it goes out"
+    );
+}
+
+#[test]
+fn a_key_whose_shortcuts_cant_step_aside_is_not_sent_at_all() {
+    let script = Script {
+        take_off_fails: true,
+        ..Script::default()
+    };
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Taken),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::ShortcutsStay("busy".into()),
+        })
+    );
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            PutBack
+        ],
+        "what was taken off before the error comes back; no key"
+    );
+    assert!(
+        !own.is_own("enter", DOWN, Instant::now()),
+        "nothing waits for a key that didn't go out"
+    );
+}
+
+#[test]
+fn the_shortcuts_come_back_after_a_panic_too() {
+    struct Panics;
+    impl KeySender for Panics {
+        fn reach(&mut self) -> Reach {
+            Reach::Taken
+        }
+        fn front_window(&mut self) -> Option<FrontWindow> {
+            chat()
+        }
+        fn can_mark(&mut self) -> bool {
+            false
+        }
+        fn press(&mut self, _: AppendKey, _: bool) -> Result<(), String> {
+            panic!("the platform panicked");
+        }
+        fn modifiers_held(&mut self) -> bool {
+            false
+        }
+        fn held_modifiers_join(&mut self) -> bool {
+            true
+        }
+        fn pause(&mut self, _: Duration) {}
+    }
+    let script = Script::default();
+    let own = OwnKeys::new();
+    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut sender = Panics;
+        let mut aside = Aside(script.clone());
+        own.send(
+            &[AppendKey::Enter],
+            sender.front_window(),
+            &mut sender,
+            &mut aside,
+            PACE,
+        )
+    }));
+    assert!(caught.is_err());
+    assert_eq!(script.calls(), vec![TakeOff(AppendKey::Enter), PutBack]);
+}
+
+#[test]
+fn a_marked_key_goes_out_marked_and_nothing_steps_aside() {
+    let script = Script::default();
+    let own = OwnKeys::new();
+    send_with(&script, &own, &[AppendKey::Enter], Reach::Marked).unwrap();
+    assert_eq!(
+        script.calls(),
+        vec![Window, Modifiers, AskReach, Press(AppendKey::Enter, true)]
+    );
+    assert!(
+        !own.is_own("enter", DOWN, Instant::now()),
+        "the person's Enter right after is the person's"
+    );
+}
+
+#[test]
+fn a_key_that_cant_carry_the_mark_never_goes_out_plainly_past_the_shortcuts() {
+    let script = Script {
+        no_mark: true,
+        ..Script::default()
+    };
+    let own = OwnKeys::new();
+    send_with(&script, &own, &[AppendKey::Enter], Reach::Marked).unwrap();
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, false),
+            Pause(PACE.settle),
+            PutBack,
+        ],
+        "its shortcuts step aside, as for Tauri's"
+    );
+    assert!(
+        own.is_own("enter", DOWN, Instant::now()),
+        "and the ledger knows it, in case it still comes back"
+    );
+}
+
+#[test]
+fn an_unheard_key_goes_out_plainly_and_nothing_waits_for_it() {
+    let script = Script::default();
+    let own = OwnKeys::new();
+    send_with(&script, &own, &[AppendKey::Enter], Reach::Unheard).unwrap();
+    assert_eq!(
+        script.calls(),
+        vec![Window, Modifiers, AskReach, Press(AppendKey::Enter, false)]
+    );
+    assert!(!own.is_own("enter", DOWN, Instant::now()));
+}
+
+#[test]
+fn a_key_waits_for_the_modifiers_to_go_up() {
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default().held_for(2);
+        let own = OwnKeys::new();
+        send_with(&script, &own, &[AppendKey::Enter], reach).unwrap();
+        let calls = script.calls();
+        assert_eq!(
+            calls[..7],
+            [
+                Window,
+                Modifiers,
+                Pause(MODIFIER_POLL),
+                Modifiers,
+                Pause(MODIFIER_POLL),
+                Modifiers,
+                AskReach,
+            ],
+            "{reach:?}: the window before the wait, the way after it"
+        );
+        assert!(
+            matches!(calls[7], TakeOff(_) | Window),
+            "{reach:?}: then the key"
+        );
+    }
+}
+
+#[test]
+fn a_modifier_still_held_keeps_the_key_and_those_after_it_from_going_out() {
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default().held_for(usize::MAX);
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(&script, &own, &[AppendKey::Enter, AppendKey::Tab], reach),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter, AppendKey::Tab],
+                why: Why::ModifiersHeld
+            }),
+            "{reach:?}"
+        );
+        let calls = script.calls();
+        let polls = (PACE.modifiers_wait.as_millis() / MODIFIER_POLL.as_millis()) as usize;
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| **call == Pause(MODIFIER_POLL))
+                .count(),
+            polls,
+            "{reach:?}: it waited modifiers_wait"
+        );
+        assert!(
+            calls
+                .iter()
+                .all(|call| matches!(call, Window | Modifiers | Pause(_))),
+            "{reach:?}: nothing taken off, nothing pressed: {calls:?}"
+        );
+    }
+}
+
+#[test]
+fn on_the_main_thread_a_held_modifier_keeps_the_key_at_once() {
+    let script = Script::default().held_for(1).reaches(&[Reach::Marked]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = CannotStepAside("on the main thread");
+    assert_eq!(
+        own.send(
+            &[AppendKey::Enter],
+            sender.front_window(),
+            &mut sender,
+            &mut aside,
+            Pace::MAIN_THREAD
+        ),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::ModifiersHeld
+        })
+    );
+    assert_eq!(script.calls(), vec![Window, Modifiers]);
+}
+
+#[test]
+fn where_nothing_can_step_aside_no_key_goes_out() {
+    let script = Script::default();
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = CannotStepAside("on the main thread");
+    assert_eq!(
+        own.send(
+            &[AppendKey::Tab, AppendKey::Enter],
+            sender.front_window(),
+            &mut sender,
+            &mut aside,
+            PACE
+        ),
+        Err(Unsent {
+            keys: vec![AppendKey::Tab, AppendKey::Enter],
+            why: Why::ShortcutsStay("on the main thread".into())
+        })
+    );
+    assert_eq!(script.calls(), vec![Window, Modifiers, AskReach]);
+}
+
+/// What a test says lies on each key, writing each question down.
+struct Lies(Script, Option<bool>);
+
+impl ShortcutsOnKey for Lies {
+    fn on_key(&mut self, key: AppendKey) -> Option<bool> {
+        self.0.note(TakeOff(key));
+        self.1
+    }
+}
+
+fn send_from_main_thread(script: &Script, own: &OwnKeys, lies: Option<bool>) -> Result<(), Unsent> {
+    let mut sender = script.clone();
+    let mut aside = StayPut {
+        why: "on the main thread",
+        shortcuts: Lies(script.clone(), lies),
+    };
+    own.send(
+        &[AppendKey::Enter],
+        sender.front_window(),
+        &mut sender,
+        &mut aside,
+        Pace::MAIN_THREAD,
+    )
+}
+
+#[test]
+fn on_the_main_thread_a_taken_key_no_shortcut_lies_on_goes_out() {
+    // "Reliable Paste" with Tauri's shortcuts or under Secure Input: the
+    // way is Taken, nothing can be taken off, and nothing needs to be.
+    let script = Script::default();
+    let own = OwnKeys::new();
+    assert_eq!(send_from_main_thread(&script, &own, Some(false)), Ok(()));
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, true),
+            Pause(Pace::MAIN_THREAD.settle),
+        ]
+    );
+    assert!(
+        own.is_own("enter", DOWN, Instant::now()),
+        "a shortcut registered meanwhile that takes it is told"
+    );
+}
+
+#[test]
+fn on_the_main_thread_a_key_a_shortcut_lies_on_is_not_sent() {
+    for lies in [Some(true), None] {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        let unsent = send_from_main_thread(&script, &own, lies).unwrap_err();
+        assert!(
+            matches!(&unsent.why, Why::ShortcutsStay(why) if why.contains("on the main thread")),
+            "{lies:?}: {unsent}"
+        );
+        assert!(
+            !script.calls().iter().any(|call| matches!(call, Press(..))),
+            "{lies:?}"
+        );
+    }
+}
+
+#[test]
+fn where_a_keys_events_carry_only_their_own_modifiers_a_held_one_keeps_nothing() {
+    // macOS: Enigo sets each event's flags itself, so the next dictation's
+    // Ctrl, held already, doesn't make the Enter a Ctrl+Enter.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script {
+            own_flags: true,
+            in_the_way: false,
+            ..Script::default()
+        }
+        .held_for(usize::MAX)
+        .windows(&[mail()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter, AppendKey::Tab],
+                chat(),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Ok(()),
+            "{reach:?}"
+        );
+        let calls = script.calls();
+        assert!(
+            !calls.contains(&Modifiers) && !calls.contains(&Window),
+            "{reach:?}: nothing waited for, no window asked: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| matches!(call, Press(..)))
+                .count(),
+            2,
+            "{reach:?}"
+        );
+    }
+}
+
+// The window: the key goes only where the text went.
+
+#[test]
+fn a_key_goes_out_only_into_the_window_the_text_went_into() {
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        // The person switches windows (⌘Tab) while holding the
+        // modifier the key waits for.
+        let script = Script::default().held_for(1).windows(&[chat(), mail()]);
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(&script, &own, &[AppendKey::Enter, AppendKey::Tab], reach),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter, AppendKey::Tab],
+                why: Why::WindowChanged
+            }),
+            "{reach:?}"
+        );
+        let calls = script.calls();
+        assert!(
+            !calls.iter().any(|call| matches!(call, Press(..))),
+            "{reach:?}: nothing pressed: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| **call == TakeOff(AppendKey::Enter))
+                .count(),
+            calls.iter().filter(|call| **call == PutBack).count(),
+            "{reach:?}: whatever stepped aside came back"
+        );
+        assert!(
+            !own.is_own("enter", DOWN, Instant::now()),
+            "{reach:?}: nothing waits for a key that didn't go out"
+        );
+    }
+}
+
+#[test]
+fn a_window_switch_between_two_keys_keeps_the_second() {
+    // Chat at the start and for Tab, mail for Enter; a modifier held
+    // before Tab, so each key looks at the window.
+    let script = Script::default()
+        .held_for(1)
+        .windows(&[chat(), chat(), mail()]);
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(
+            &script,
+            &own,
+            &[AppendKey::Tab, AppendKey::Enter],
+            Reach::Unheard
+        ),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::WindowChanged
+        })
+    );
+    assert_eq!(
+        script
+            .calls()
+            .iter()
+            .filter(|call| matches!(call, Press(..)))
+            .count(),
+        1,
+        "Tab went out"
+    );
+}
+
+#[test]
+fn a_window_no_longer_known_is_another_window() {
+    let script = Script::default().held_for(1).windows(&[chat(), None]);
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(&script, &own, &[AppendKey::Enter], Reach::Marked),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::WindowChanged
+        })
+    );
+}
+
+#[test]
+fn where_the_system_doesnt_say_the_window_a_key_goes_out_if_nothing_waited() {
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script {
+            in_the_way: false,
+            ..Script::default()
+        }
+        .windows(&[None]);
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(&script, &own, &[AppendKey::Tab, AppendKey::Enter], reach),
+            Ok(()),
+            "{reach:?}"
+        );
+        assert_eq!(
+            script
+                .calls()
+                .iter()
+                .filter(|call| matches!(call, Press(..)))
+                .count(),
+            2,
+            "{reach:?}"
+        );
+    }
+}
+
+#[test]
+fn where_the_system_doesnt_say_the_window_a_key_that_waited_isnt_sent() {
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default().windows(&[None]).held_for(1);
+        let own = OwnKeys::new();
+        assert_eq!(
+            send_with(&script, &own, &[AppendKey::Enter], reach),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::WindowUnknown
+            }),
+            "{reach:?}"
+        );
+        assert!(
+            !script.calls().iter().any(|call| matches!(call, Press(..))),
+            "{reach:?}"
+        );
+    }
+}
+
+#[test]
+fn a_later_key_that_waited_isnt_sent_where_the_window_is_unknown() {
+    // The modifier comes down between Tab and Enter.
+    let script = Script::default().windows(&[None]);
+    let own = OwnKeys::new();
+    let sender = script.clone().reaches(&[Reach::Unheard]);
+    struct HeldLater(Script, usize);
+    impl KeySender for HeldLater {
+        fn reach(&mut self) -> Reach {
+            self.0.reach()
+        }
+        fn front_window(&mut self) -> Option<FrontWindow> {
+            self.0.front_window()
+        }
+        fn can_mark(&mut self) -> bool {
+            self.0.can_mark()
+        }
+        fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
+            self.0.press(key, marked)
+        }
+        fn modifiers_held(&mut self) -> bool {
+            self.1 += 1;
+            self.0.note(Modifiers);
+            self.1 == 2
+        }
+        fn held_modifiers_join(&mut self) -> bool {
+            true
+        }
+        fn pause(&mut self, time: Duration) {
+            self.0.pause(time)
+        }
+    }
+    let mut held_later = HeldLater(sender, 0);
+    let mut aside = Aside(script.clone());
+    assert_eq!(
+        own.send(
+            &[AppendKey::Tab, AppendKey::Enter],
+            held_later.front_window(),
+            &mut held_later,
+            &mut aside,
+            PACE
+        ),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::WindowUnknown
+        })
+    );
+}
+
+// The way: decided for each key once its wait is over.
+
+#[test]
+fn the_way_is_decided_after_the_wait_for_the_modifiers() {
+    // Carbon's hot keys still held when the keys were handed over, let
+    // go of while the person held Shift: the key goes out marked.
+    let script = Script::default().held_for(1);
+    let own = OwnKeys::new();
+    let mut sender = script.clone().reaches(&[Reach::Marked]);
+    let mut aside = Aside(script.clone());
+    own.send(
+        &[AppendKey::Enter],
+        sender.front_window(),
+        &mut sender,
+        &mut aside,
+        PACE,
+    )
+    .unwrap();
+    let calls = script.calls();
+    let asked = calls.iter().position(|call| *call == AskReach).unwrap();
+    let last_wait = calls.iter().rposition(|call| *call == Modifiers).unwrap();
+    assert!(last_wait < asked, "asked after the wait: {calls:?}");
+    assert_eq!(calls.last(), Some(&Press(AppendKey::Enter, true)));
+}
+
+#[test]
+fn each_key_takes_the_way_of_its_own_moment() {
+    // The Carbon hot keys come (Secure Input on) between Tab and Enter.
+    let script = Script::default().reaches(&[Reach::Marked, Reach::Taken]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = Aside(script.clone());
+    own.send(
+        &[AppendKey::Tab, AppendKey::Enter],
+        sender.front_window(),
+        &mut sender,
+        &mut aside,
+        PACE,
+    )
+    .unwrap();
+    let calls = script.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|call| matches!(call, TakeOff(_)))
+            .collect::<Vec<_>>(),
+        vec![&TakeOff(AppendKey::Enter)],
+        "only Enter's shortcuts stepped aside: {calls:?}"
+    );
+    assert!(own.is_own("enter", DOWN, Instant::now()));
+    assert!(!own.is_own("tab", DOWN, Instant::now()));
+}
+
+#[test]
+fn a_taken_key_that_comes_back_all_the_same_is_said_to_be_taken() {
+    let own = OwnKeys::new();
+    let script = Script::default();
+    send_with(&script, &own, &[AppendKey::Enter], Reach::Taken).unwrap();
+    let now = Instant::now();
+    assert_eq!(
+        own.heard("enter", DOWN, now),
+        Heard::OwnTaken(AppendKey::Enter)
+    );
+    assert_eq!(own.heard("enter", UP, now), Heard::Own);
+    assert_eq!(own.heard("enter", DOWN, now), Heard::Persons, "once");
+}
+
+#[test]
+fn the_persons_press_after_return_within_is_the_persons() {
+    let own = OwnKeys::new();
+    let script = Script::default();
+    send_with(&script, &own, &[AppendKey::Enter], Reach::Taken).unwrap();
+    let later = Instant::now() + RETURN_WITHIN + ms(1);
+    assert_eq!(own.heard("enter", DOWN, later), Heard::Persons);
+}
+
+// The window is the one the text went into, handed over as a value.
+
+#[test]
+fn the_window_is_the_one_the_text_went_into_not_the_one_when_the_keys_go() {
+    // The person switched to the mail between the paste and the keys,
+    // holding the modifier the key waited for.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default().held_for(1).windows(&[mail()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(&[AppendKey::Enter], chat(), &mut sender, &mut aside, PACE),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::WindowChanged
+            }),
+            "{reach:?}"
+        );
+        assert!(
+            !script.calls().iter().any(|call| matches!(call, Press(..))),
+            "{reach:?}: {:?}",
+            script.calls()
+        );
+    }
+}
+
+#[test]
+fn a_window_unknown_when_the_text_went_in_lets_no_key_out_after_a_wait() {
+    let script = Script::default().held_for(1).reaches(&[Reach::Marked]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = Aside(script.clone());
+    assert_eq!(
+        own.send(&[AppendKey::Enter], None, &mut sender, &mut aside, PACE),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::WindowUnknown
+        })
+    );
+}
+
+#[test]
+fn after_a_wait_the_same_window_as_when_the_text_went_in_gets_the_key() {
+    let script = Script::default().held_for(1).reaches(&[Reach::Marked]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = Aside(script.clone());
+    assert_eq!(
+        own.send(&[AppendKey::Enter], chat(), &mut sender, &mut aside, PACE),
+        Ok(())
+    );
+    assert_eq!(
+        script.calls(),
+        vec![
+            Modifiers,
+            Pause(MODIFIER_POLL),
+            Modifiers,
+            AskReach,
+            Window,
+            Press(AppendKey::Enter, true)
+        ],
+        "the window isn't asked before the keys, only after the wait"
+    );
+}
+
+// Where nothing was waited for, a key goes out as it did before
+// DanyWhere compared windows; after a wait, the window with the
+// keyboard focus decides.
+
+#[test]
+fn where_nothing_was_waited_for_a_key_goes_out_without_a_look_at_the_window() {
+    // Chrome's address bar: the paste opened the list of suggestions, a
+    // window of its own in front, and the window list says another
+    // window. Nothing waited: no modifier held, no shortcut on the key.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script {
+            in_the_way: false,
+            ..Script::default()
+        }
+        .windows(&[mail()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Tab, AppendKey::Enter],
+                chat(),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Ok(()),
+            "{reach:?}"
+        );
+        let calls = script.calls();
+        assert!(
+            !calls.contains(&Window),
+            "{reach:?}: the window isn't asked: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| matches!(call, Press(..)))
+                .count(),
+            2,
+            "{reach:?}: {calls:?}"
+        );
+    }
+}
+
+#[test]
+fn a_shortcut_taken_off_is_no_wait() {
+    // Taking a shortcut off takes a few milliseconds: no time to switch
+    // windows. Another window in front, as a list of suggestions the paste
+    // opened would be, doesn't keep the key.
+    let script = Script::default().windows(&[mail()]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone().reaches(&[Reach::Taken]);
+    let mut aside = Aside(script.clone());
+    assert_eq!(
+        own.send(&[AppendKey::Enter], chat(), &mut sender, &mut aside, PACE),
+        Ok(())
+    );
+    assert_eq!(
+        script.calls(),
+        vec![
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, true),
+            Pause(PACE.settle),
+            PutBack
+        ],
+        "the window isn't asked"
+    );
+}
+
+#[test]
+fn where_the_system_doesnt_say_the_window_a_shortcut_taken_off_doesnt_keep_the_key() {
+    // Wayland with Tauri's shortcuts: the person's end shortcut on Enter,
+    // the next recording running. The window is unknown, and nothing but
+    // the shortcut was in the way.
+    let script = Script::default().windows(&[None]);
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(
+            &script,
+            &own,
+            &[AppendKey::Enter, AppendKey::Tab],
+            Reach::Taken
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        script
+            .calls()
+            .iter()
+            .filter(|call| matches!(call, Press(..)))
+            .count(),
+        2
+    );
+    assert!(own.is_own("enter", DOWN, Instant::now()), "in the ledger");
+}
+
+#[test]
+fn where_the_window_is_unknown_only_a_modifier_waited_for_keeps_a_key_and_says_so() {
+    // The shortcut taken off and a modifier waited for: the modifier is
+    // what keeps it, and the log says a modifier was waited for.
+    let script = Script::default().windows(&[None]).held_for(1);
+    let own = OwnKeys::new();
+    let unsent = send_with(&script, &own, &[AppendKey::Enter], Reach::Taken).unwrap_err();
+    assert_eq!(unsent.why, Why::WindowUnknown);
+    assert!(
+        unsent.to_string().contains("a modifier key was waited for"),
+        "{unsent}"
+    );
+}
+
+#[test]
+fn after_a_wait_a_list_of_suggestions_leaves_the_focused_window_and_the_key_goes() {
+    // The list, a tooltip or a palette doesn't take the keyboard focus.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default()
+            .held_for(1)
+            .windows(&[browser(Some("search"))]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                browser(Some("search")),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Ok(()),
+            "{reach:?}"
+        );
+    }
+}
+
+#[test]
+fn after_a_wait_another_window_of_the_same_application_keeps_the_key() {
+    // ⌘` to the browser's other window while a modifier was held.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script::default()
+            .held_for(1)
+            .windows(&[browser(Some("other"))]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                browser(Some("search")),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::WindowChanged
+            }),
+            "{reach:?}"
+        );
+        assert!(
+            !script.calls().iter().any(|call| matches!(call, Press(..))),
+            "{reach:?}"
+        );
+    }
+}
+
+#[test]
+fn after_a_wait_an_application_that_doesnt_answer_is_compared_by_its_process() {
+    let cases = [
+        (browser(Some("search")), browser(None), Ok(())),
+        (browser(None), browser(Some("search")), Ok(())),
+        (browser(None), browser(None), Ok(())),
+        (
+            browser(None),
+            mail(),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::WindowChanged,
+            }),
+        ),
+    ];
+    for (then, now, sent) in cases {
+        let script = Script::default()
+            .held_for(1)
+            .windows(std::slice::from_ref(&now))
+            .reaches(&[Reach::Marked]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone();
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                then.clone(),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            sent,
+            "{then:?} then, {now:?} now"
+        );
+    }
+}
+
+#[test]
+fn the_same_place_is_the_same_front_and_the_same_focused_window_where_known() {
+    let place = |front: &str, focused: Option<&str>| FrontWindow {
+        front: front.into(),
+        focused: focused.map(FocusedWindow::named),
+    };
+    let table = [
+        (place("a", Some("1")), place("a", Some("1")), true),
+        (place("a", Some("1")), place("a", Some("2")), false),
+        (place("a", Some("1")), place("b", Some("1")), false),
+        (place("a", Some("1")), place("a", None), true),
+        (place("a", None), place("a", Some("1")), true),
+        (place("a", None), place("a", None), true),
+        (place("a", None), place("b", None), false),
+    ];
+    for (then, now, same) in table {
+        assert_eq!(then.still(&now), same, "{then:?} then, {now:?} now");
+    }
+}
+
+#[test]
+fn a_focused_window_of_another_kind_is_another_window() {
+    struct Other;
+    impl SameWindow for Other {
+        fn same_as(&self, _: &dyn SameWindow) -> bool {
+            true
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+    assert!(!FocusedWindow::named("1").same_as(&FocusedWindow::new(Other)));
+}
