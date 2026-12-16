@@ -594,7 +594,6 @@
     "general": {
       "title": "General",
       "startShortcuts": "Dreceres d'inici",
-      "otherShortcuts": "Altres dreceres",
       "shortcut": {
         "title": "Dreceres del DanyWhere",
         "description": "Configura les dreceres de teclat per iniciar l'enregistrament de veu per a la transcripció",
@@ -617,10 +616,6 @@
             "name": "Acaba sense inserir",
             "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt."
           },
-          "cycle_word_list": {
-            "name": "Canvia la llista de paraules",
-            "description": "Activa la següent llista de paraules addicional del perfil actiu; després de l'última, no n'hi ha cap d'activa."
-          },
           "toggle_profile_auto": {
             "name": "Tria el perfil segons l'aplicació",
             "description": "Activa o desactiva la tria del perfil segons l'aplicació. Funciona mentre hi hagi aplicacions assignades a un perfil."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Elimina totes les peces",
             "description": "Elimina totes les peces. Sense drecera de sèrie."
+          },
+          "cycle_profile": {
+            "name": "Canvia de perfil",
+            "description": "Canvia al perfil següent en l'ordre de la configuració, com triar-lo al menú de la safata; després de l'últim tornen els valors per defecte. Igual a tots els perfils."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Comença un enregistrament",
           "doNothing": "No facis res"
         }
-      }
+      },
+      "appShortcuts": "Dreceres de tota l'aplicació"
     },
     "startKeys": {
       "description": "Toca per iniciar una gravació. Continua fins que una drecera de final l'acaba.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Fa servir les llistes de paraules mentre reconeix la parla, però transcriu notablement més a poc a poc.",
         "profileDescription": "Paraules que només afegeix aquest perfil, abans de la llista de paraules. Poseu aquí les paraules d'un context i les que necessiteu a tot arreu a la llista de paraules de la configuració bàsica.",
         "activeTitle": "Llista addicional activa",
-        "activeDescription": "Les seves paraules arriben primer al model, abans de les paraules addicionals i de la llista de paraules, que sempre s'apliquen. Canvieu-la amb la drecera o des del menú de la safata.",
+        "activeDescription": "Les seves paraules arriben primer al model, abans de les paraules addicionals i de la llista de paraules, que sempre s'apliquen. Canvieu-la des del menú de la safata.",
         "onlyGlobal": "Cap",
         "description": "Llistes amb nom d'aquest perfil que podeu activar a més, p. ex. una per tema. Només una alhora.",
         "selectList": "Seleccioneu una llista",
@@ -2483,7 +2483,7 @@
       "title": "Peces",
       "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
-      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a General › Altres dreceres.",
+      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
       "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
       "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
@@ -2748,8 +2748,6 @@
     "ready": "A punt – {{keys}} per inserir",
     "readyNoShortcut": "A punt – inseriu-lo des del menú Serveis",
     "notReady": "Encara no està a punt",
-    "wordList": "Llista de paraules: {{name}}",
-    "wordListGlobalOnly": "Cap llista addicional",
     "cancel": "Cancel·la",
     "instruction": "Instrucció",
     "instructionLine": "Instrucció: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Res d'això surt d'aquest ordinador.",
       "serviceName": "servidor del DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Només un perfil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

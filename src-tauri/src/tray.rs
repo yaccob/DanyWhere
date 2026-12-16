@@ -35,14 +35,12 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
-use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::settings;
 use danywhere_core::tray_i18n::get_tray_translations;
 use danywhere_core::words_go::LineRecipient;
-use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
@@ -1131,12 +1129,6 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     Ok((menu, tooltip))
 }
 
-pub(crate) fn last_transcript_text(entry: &HistoryEntry) -> &str {
-    // DanyWhere: the entry's top version, which the user may have edited in
-    // History (`history_versions`).
-    danywhere_core::history_versions::entry_text(entry)
-}
-
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
     let tray = app.state::<TrayIcon>();
     if let Err(e) = tray.set_visible(visible) {
@@ -1180,34 +1172,15 @@ pub fn press_collected(app: &AppHandle, key: ContextKey) {
     }
 }
 
-/// "Copy Last Transcript" from the tray's menu: the last transcript as
-/// History shows it, without waiting for a paste under way
-/// (`app_delivery::copy_for_person`).
-pub fn copy_last_transcript(app: &AppHandle) {
-    let history_manager = app.state::<Arc<HistoryManager>>();
-    match history_manager.get_latest_completed_entry() {
-        Ok(Some(entry)) => crate::app_delivery::copy_for_person(
-            app,
-            last_transcript_text(&entry).to_string(),
-            false,
-            "the last transcript (tray)",
-        ),
-        Ok(None) => warn!("No completed transcription history entries available for tray copy."),
-        Err(err) => error!("Failed to fetch last completed transcription entry: {err}"),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        active_language_label, get_icon_path, icon_path_for, language_menu, last_transcript_text,
-        load_tray_icon, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu,
-        TrayDesired, WordListMenu,
+        active_language_label, get_icon_path, icon_path_for, language_menu, load_tray_icon,
+        profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired, WordListMenu,
     };
     use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::context_keys::tray::{tray_count, TrayCount};
     use danywhere_core::dictation_place::DictationPlace;
-    use danywhere_core::history_entry::HistoryEntry;
     use danywhere_core::model_spec::{ModelInfo, ModelSource};
     use danywhere_core::settings::{get_default_settings, AppSettings};
     use danywhere_core::tray_i18n::get_tray_translations;
@@ -1358,39 +1331,6 @@ mod tests {
             language_menu(&settings("auto", "en"), &model("en", false), true),
             None
         );
-    }
-
-    fn build_entry(transcription: &str, post_processed: Option<&str>) -> HistoryEntry {
-        HistoryEntry {
-            id: 1,
-            file_name: "handy-1.wav".to_string(),
-            timestamp: 0,
-            saved: false,
-            title: "Recording".to_string(),
-            transcription_text: transcription.to_string(),
-            post_processed_text: post_processed.map(|text| text.to_string()),
-            post_process_prompt: None,
-            post_process_requested: false,
-            own_post_process_requested: None,
-            source_name: None,
-            language: None,
-            language_source: None,
-            transcription_model: None,
-            recording_removed: false,
-            recording_not_saved: false,
-            versions: danywhere_core::history_versions::versions_of_new_entry(
-                transcription,
-                post_processed,
-                None,
-                None,
-            ),
-            window_context: Default::default(),
-            spoken_instruction: None,
-            spoken_instruction_file: None,
-            selection: None,
-            dictation: None,
-            recording_servers: Vec::new(),
-        }
     }
 
     fn inputs(busy: bool) -> MenuInputs {
@@ -1654,40 +1594,6 @@ mod tests {
         assert_eq!(idle(&settings), "resources/tray_idle_manual.png");
         danywhere_core::app_profiles::toggle_auto(&mut settings);
         assert_eq!(idle(&settings), "resources/tray_idle.png");
-    }
-
-    #[test]
-    fn uses_post_processed_text_when_available() {
-        let entry = build_entry("raw", Some("processed"));
-        assert_eq!(last_transcript_text(&entry), "processed");
-    }
-
-    #[test]
-    fn falls_back_to_raw_transcription() {
-        let entry = build_entry("raw", None);
-        assert_eq!(last_transcript_text(&entry), "raw");
-    }
-
-    // DanyWhere: the top version, which the user may have edited in History,
-    // is what gets pasted again.
-    #[test]
-    fn uses_the_top_version() {
-        use danywhere_core::history_versions::{test_version, VersionAuthor};
-        let mut entry = build_entry("raw", Some("processed"));
-        entry
-            .versions
-            .push(test_version("processed, corrected", VersionAuthor::User));
-        assert_eq!(last_transcript_text(&entry), "processed, corrected");
-    }
-
-    #[test]
-    fn uses_the_users_version_of_the_transcription() {
-        use danywhere_core::history_versions::{test_version, VersionAuthor};
-        let mut entry = build_entry("raw", None);
-        entry
-            .versions
-            .push(test_version("raw, corrected", VersionAuthor::User));
-        assert_eq!(last_transcript_text(&entry), "raw, corrected");
     }
 
     #[test]

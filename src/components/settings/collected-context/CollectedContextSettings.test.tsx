@@ -10,7 +10,8 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { CollectedContext, ListedPiece } from "@/bindings";
 import { CollectedContextSettings } from "./CollectedContextSettings";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
-import { binding, defaultValues, settingsWith } from "@/test/fixtures";
+import { appBindings, binding, settingsWith } from "@/test/fixtures";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { switchTestLanguage } from "@/test/i18n";
 import { setOsType } from "@/test/tauri-mock";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
@@ -23,7 +24,7 @@ const TITLE = "Pieces";
 const EMPTY =
   "No pieces yet. Select text in any app and press ⌃⇧C to add it as a piece.";
 const EMPTY_WITHOUT_KEYS =
-  "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.";
+  "No pieces yet. Add Selected Text has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.";
 const SET_ASIDE =
   "Your pieces couldn't be read and their file was set aside. Remove All deletes it.";
 const BLOCKED =
@@ -97,24 +98,26 @@ const hold = (next: CollectedContext) => {
 
 const renderGroup = async (shown: CollectedContext, addKeys?: string) => {
   hold(shown);
-  const bindings = defaultValues().bindings as Record<string, unknown>;
+  // The page Post Process shows the group in the defaults' or a profile's
+  // scope; "Add Selected Text" is the whole app's shortcut all the same.
   const result = await renderPage(<CollectedContextSettings />, {
     settings: settingsWith(
       addKeys === undefined
         ? {}
         : {
-            defaults: {
+            app: {
               bindings: {
-                ...bindings,
+                ...appBindings(),
                 add_collected_context: binding(
                   "add_collected_context",
                   addKeys,
                   { default_binding: "ctrl+shift+c" },
                 ),
               },
-            },
+            } as never,
           },
     ),
+    scope: DEFAULTS_SCOPE,
   });
   return result;
 };

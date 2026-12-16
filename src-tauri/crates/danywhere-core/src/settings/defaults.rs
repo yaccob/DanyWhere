@@ -603,24 +603,15 @@ pub(super) fn default_bindings_on(
     for binding in crate::context_keys::factory_bindings(platform, reads_selection) {
         bindings.insert(binding.id.clone(), binding);
     }
-    // DanyWhere: steps through the additional word lists. L for "list";
+    // DanyWhere: goes to the next profile (`app_keys`), with the
+    // combination "Switch Word List" had, which it replaced. L for "list";
     // Control/Alt+Shift like the paste-last shortcut. Not W: on German Mac
     // keyboards Option+Shift+W types the opening quote „ (when it was ⌥).
-    let default_cycle_word_list_shortcut = format!("{modifier}+shift+l");
-
-    bindings.insert(
-        "cycle_word_list".to_string(),
-        ShortcutBinding {
-            id: "cycle_word_list".to_string(),
-            name: "Switch Word List".to_string(),
-            description: "Switches on the next additional word list.".to_string(),
-            default_binding: default_cycle_word_list_shortcut.to_string(),
-            current_binding: default_cycle_word_list_shortcut.to_string(),
-        },
-    );
+    let cycle_profile = crate::app_keys::factory_cycle_profile(modifier);
+    bindings.insert(cycle_profile.id.clone(), cycle_profile);
     // DanyWhere: turns choosing the profile by application on and off
     // (`app_profiles`). A for "application"; Control/Alt+Shift like the
-    // word list shortcut. Registered only while applications are assigned.
+    // profile shortcut. Registered only while applications are assigned.
     let default_toggle_profile_auto_shortcut = format!("{modifier}+shift+a");
 
     bindings.insert(

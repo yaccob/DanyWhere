@@ -594,7 +594,6 @@
     "general": {
       "title": "Chung",
       "startShortcuts": "Phím tắt bắt đầu",
-      "otherShortcuts": "Phím tắt khác",
       "shortcut": {
         "title": "Phím tắt DanyWhere",
         "description": "Cấu hình phím tắt để kích hoạt ghi âm chuyển đổi giọng nói thành văn bản",
@@ -617,10 +616,6 @@
             "name": "Kết thúc không chèn",
             "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng."
           },
-          "cycle_word_list": {
-            "name": "Đổi danh sách từ",
-            "description": "Bật danh sách từ bổ sung tiếp theo của hồ sơ đang dùng; sau danh sách cuối cùng, không danh sách nào được bật."
-          },
           "toggle_profile_auto": {
             "name": "Chọn hồ sơ theo ứng dụng",
             "description": "Bật hoặc tắt việc chọn hồ sơ theo ứng dụng. Có tác dụng khi có ứng dụng được gán cho một hồ sơ."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Xóa tất cả các mẩu",
             "description": "Xóa mọi mẩu. Mặc định không có phím tắt."
+          },
+          "cycle_profile": {
+            "name": "Chuyển hồ sơ",
+            "description": "Chuyển sang hồ sơ tiếp theo theo thứ tự trong cài đặt, như khi chọn trong menu khay; sau hồ sơ cuối là giá trị mặc định. Giống nhau trong mọi hồ sơ."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Bắt đầu ghi âm",
           "doNothing": "Không làm gì"
         }
-      }
+      },
+      "appShortcuts": "Phím tắt cho toàn bộ ứng dụng"
     },
     "startKeys": {
       "description": "Nhấn nhanh để bắt đầu ghi âm. Bản ghi chạy cho đến khi một phím tắt kết thúc dừng nó lại.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Dùng danh sách từ ngay khi nhận dạng giọng nói, nhưng chép lời chậm hơn rõ rệt.",
         "profileDescription": "Các từ chỉ hồ sơ này thêm vào, trước danh sách từ. Đặt từ cho một ngữ cảnh ở đây và từ bạn cần ở mọi nơi vào danh sách từ của cài đặt cơ bản.",
         "activeTitle": "Danh sách bổ sung đang dùng",
-        "activeDescription": "Các từ của nó đến mô hình trước, trước các từ bổ sung và danh sách từ luôn áp dụng. Chuyển bằng phím tắt hoặc từ menu khay.",
+        "activeDescription": "Các từ của nó đến mô hình trước, trước các từ bổ sung và danh sách từ luôn áp dụng. Chuyển từ menu khay.",
         "onlyGlobal": "Không có",
         "description": "Các danh sách có tên của hồ sơ này mà bạn có thể bật thêm, ví dụ mỗi chủ đề một danh sách. Mỗi lần chỉ một.",
         "selectList": "Chọn danh sách",
@@ -2483,7 +2483,7 @@
       "title": "Các mẩu",
       "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Nó được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
-      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Chung › Phím tắt khác.",
+      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
       "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
       "setAside": "Không đọc được các mẩu của bạn và tệp của chúng đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
       "blocked": "Không mở được tệp của các mẩu, nên hiện không thể thêm mẩu nào. “Xóa tất cả” sẽ xóa tệp đó.",
@@ -2748,8 +2748,6 @@
     "ready": "Sẵn sàng – {{keys}} để chèn",
     "readyNoShortcut": "Sẵn sàng – chèn từ menu Dịch vụ",
     "notReady": "Chưa sẵn sàng",
-    "wordList": "Danh sách từ: {{name}}",
-    "wordListGlobalOnly": "Không có danh sách bổ sung",
     "cancel": "Hủy",
     "instruction": "Hướng dẫn",
     "instructionLine": "Hướng dẫn: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Không có gì rời khỏi máy tính này.",
       "serviceName": "máy chủ của DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Chỉ có một hồ sơ"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

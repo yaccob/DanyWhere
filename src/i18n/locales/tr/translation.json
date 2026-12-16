@@ -594,7 +594,6 @@
     "general": {
       "title": "Genel",
       "startShortcuts": "Başlatma Kısayolları",
-      "otherShortcuts": "Diğer Kısayollar",
       "shortcut": {
         "title": "DanyWhere Kısayolları",
         "description": "Sesle yazma kaydını başlatmak için klavye kısayollarını yapılandırın",
@@ -617,10 +616,6 @@
             "name": "Eklemeden Bitir",
             "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar."
           },
-          "cycle_word_list": {
-            "name": "Kelime Listesini Değiştir",
-            "description": "Etkin profilin sonraki ek kelime listesini açar; sonuncusundan sonra hiçbiri açık kalmaz."
-          },
           "toggle_profile_auto": {
             "name": "Profili uygulamaya göre seç",
             "description": "Profilin uygulamaya göre seçilmesini açar veya kapatır. Bir profile uygulama atanmış olduğu sürece çalışır."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Tüm Parçaları Kaldır",
             "description": "Tüm parçaları kaldırır. Varsayılan olarak kısayol yok."
+          },
+          "cycle_profile": {
+            "name": "Profil değiştir",
+            "description": "Ayarlardaki sıraya göre sonraki profile geçer, tepsi menüsünden seçmek gibi; sonuncudan sonra yeniden varsayılanlar gelir. Her profilde aynıdır."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Kaydı başlat",
           "doNothing": "Hiçbir şey yapma"
         }
-      }
+      },
+      "appShortcuts": "Tüm uygulamanın kısayolları"
     },
     "startKeys": {
       "description": "Kayıt başlatmak için dokunun. Kayıt, bir bitirme kısayolu onu bitirene kadar sürer.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Konuşmayı tanırken kelime listelerini kullanır, ancak belirgin şekilde daha yavaş yazıya döker.",
         "profileDescription": "Yalnızca bu profilin eklediği sözcükler, sözcük listesinden önce. Tek bir bağlamın sözcüklerini buraya, her yerde gereken sözcükleri temel ayarların sözcük listesine koyun.",
         "activeTitle": "Etkin Ek Liste",
-        "activeDescription": "Sözcükleri modele ilk gider, her zaman geçerli olan ek sözcüklerden ve sözcük listesinden önce. Kısayolla veya tepsi menüsünden değiştirin.",
+        "activeDescription": "Sözcükleri modele ilk gider, her zaman geçerli olan ek sözcüklerden ve sözcük listesinden önce. Tepsi menüsünden değiştirin.",
         "onlyGlobal": "Hiçbiri",
         "description": "Bu profile ait, ek olarak açabileceğiniz adlandırılmış listeler, örneğin her konu için bir tane. Aynı anda yalnızca bir tane.",
         "selectList": "Bir liste seçin",
@@ -2483,7 +2483,7 @@
       "title": "Parçalar",
       "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
-      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Genel › Diğer Kısayollar altında bir kısayol belirleyin.",
+      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
       "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
@@ -2748,8 +2748,6 @@
     "ready": "Hazır – eklemek için {{keys}}",
     "readyNoShortcut": "Hazır – Servisler menüsünden ekleyin",
     "notReady": "Henüz hazır değil",
-    "wordList": "Kelime listesi: {{name}}",
-    "wordListGlobalOnly": "Ek liste yok",
     "cancel": "İptal",
     "instruction": "Talimat",
     "instructionLine": "Talimat: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Hiçbiri bu bilgisayardan çıkmaz.",
       "serviceName": "DanyWhere sunucusu ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Yalnızca bir profil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

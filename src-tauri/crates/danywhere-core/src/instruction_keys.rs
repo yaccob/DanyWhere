@@ -395,7 +395,7 @@ pub fn set_instruction_keys(
     settings: &mut AppSettings,
     instruction_keys: Vec<EndKey>,
 ) -> Result<(), String> {
-    let mut after = ProfileValues::from_settings(settings);
+    let mut after = crate::app_keys::values_to_check(settings);
     after.instruction_keys = instruction_keys;
     check_instruction_keys(&mut after, settings.keyboard_implementation)?;
     settings.instruction_keys = after.instruction_keys;

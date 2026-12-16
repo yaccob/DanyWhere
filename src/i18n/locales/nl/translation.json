@@ -594,7 +594,6 @@
     "general": {
       "title": "Algemeen",
       "startShortcuts": "Startsneltoetsen",
-      "otherShortcuts": "Overige sneltoetsen",
       "shortcut": {
         "title": "Sneltoetsen",
         "description": "Configureer sneltoetsen om spraak-naar-tekst-opnames te starten",
@@ -617,10 +616,6 @@
             "name": "Beëindigen zonder invoegen",
             "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is."
           },
-          "cycle_word_list": {
-            "name": "Woordenlijst wisselen",
-            "description": "Zet de volgende extra woordenlijst van het actieve profiel aan; na de laatste staat er geen meer aan."
-          },
           "toggle_profile_auto": {
             "name": "Profiel kiezen per app",
             "description": "Zet het kiezen van het profiel per app aan of uit. Werkt zolang er apps aan een profiel zijn toegewezen."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Alle stukjes verwijderen",
             "description": "Verwijdert alle stukjes. Standaard geen sneltoets."
+          },
+          "cycle_profile": {
+            "name": "Profiel wisselen",
+            "description": "Wisselt naar het volgende profiel in de volgorde van de instellingen, zoals de keuze in het menu in het systeemvak; na het laatste komen de standaardwaarden weer. In elk profiel hetzelfde."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Opname starten",
           "doNothing": "Niets doen"
         }
-      }
+      },
+      "appShortcuts": "Sneltoetsen voor de hele app"
     },
     "startKeys": {
       "description": "Tikken start een opname. Die loopt door tot een eindsneltoets haar beëindigt.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Gebruikt de woordenlijsten al bij het herkennen van spraak, maar transcribeert merkbaar trager.",
         "profileDescription": "Woorden die alleen dit profiel toevoegt, vóór de woordenlijst. Zet hier woorden voor één context en woorden die je overal nodig hebt in de woordenlijst van de basisinstellingen.",
         "activeTitle": "Actieve extra lijst",
-        "activeDescription": "De woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijst, die altijd gelden. Wissel met de sneltoets of via het menu in het systeemvak.",
+        "activeDescription": "De woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijst, die altijd gelden. Wissel via het menu in het systeemvak.",
         "onlyGlobal": "Geen",
         "description": "Lijsten met een naam in dit profiel die je er extra bij kunt aanzetten, bijv. één per onderwerp. Steeds maar één.",
         "selectList": "Kies een lijst",
@@ -2483,7 +2483,7 @@
       "title": "Stukjes",
       "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Het gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Stukjes verlopen nooit en blijven na een herstart bewaard.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
-      "emptyWithoutKeys": "Nog geen stukjes. Geselecteerde tekst toevoegen heeft geen sneltoets; stel er een in onder Algemeen › Overige sneltoetsen.",
+      "emptyWithoutKeys": "Nog geen stukjes. Geselecteerde tekst toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
       "setAside": "Je stukjes konden niet worden gelezen en hun bestand is apart gezet. ‘Alles verwijderen’ wist het.",
       "blocked": "Het bestand van de stukjes kan niet worden geopend, dus er kan nu geen stukje worden toegevoegd. ‘Alles verwijderen’ wist het.",
@@ -2748,8 +2748,6 @@
     "ready": "Klaar – {{keys}} om in te voegen",
     "readyNoShortcut": "Klaar – voeg in via het menu Voorzieningen",
     "notReady": "Nog niet klaar",
-    "wordList": "Woordenlijst: {{name}}",
-    "wordListGlobalOnly": "Geen extra lijst",
     "cancel": "Annuleren",
     "instruction": "Instructie",
     "instructionLine": "Instructie: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Niets ervan verlaat deze computer.",
       "serviceName": "server van DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Maar één profiel"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

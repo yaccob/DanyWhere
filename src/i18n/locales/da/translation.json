@@ -594,7 +594,6 @@
     "general": {
       "title": "Generelt",
       "startShortcuts": "Startgenveje",
-      "otherShortcuts": "Andre genveje",
       "shortcut": {
         "title": "DanyWhere-genveje",
         "description": "Konfigurer tastaturgenveje til at udløse tale-til-tekst-optagelse",
@@ -617,10 +616,6 @@
             "name": "Afslut uden at indsætte",
             "description": "Lægger den seneste transskription på udklipsholderen i stedet for at indsætte den, f.eks. til apps, hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten på udklipsholderen, når den er klar."
           },
-          "cycle_word_list": {
-            "name": "Skift ordliste",
-            "description": "Slår den næste ekstra ordliste i den aktive profil til; efter den sidste er ingen slået til."
-          },
           "toggle_profile_auto": {
             "name": "Vælg profil efter program",
             "description": "Slår valg af profil efter program til eller fra. Virker, så længe programmer er tildelt en profil."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Fjern alle brikker",
             "description": "Fjerner alle brikker. Ingen genvej som standard."
+          },
+          "cycle_profile": {
+            "name": "Skift profil",
+            "description": "Skifter til den næste profil i indstillingernes rækkefølge, ligesom valget i menuen i statuslinjen; efter den sidste kommer standardværdierne igen. Den samme i alle profiler."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Start en optagelse",
           "doNothing": "Gør ingenting"
         }
-      }
+      },
+      "appShortcuts": "Genveje for hele appen"
     },
     "startKeys": {
       "description": "Tryk kort for at starte en optagelse. Den kører, indtil en afslutningsgenvej afslutter den.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Bruger ordlisterne, mens den genkender talen, men transskriberer mærkbart langsommere.",
         "profileDescription": "Ord, som kun denne profil tilføjer, før ordlisten. Læg ord til én sammenhæng her og ord, du har brug for overalt, i grundindstillingernes ordliste.",
         "activeTitle": "Aktiv ekstra liste",
-        "activeDescription": "Dens ord går først til modellen, før de ekstra ord og ordlisten, som altid gælder. Skift den med genvejen eller fra menuen i statuslinjen.",
+        "activeDescription": "Dens ord går først til modellen, før de ekstra ord og ordlisten, som altid gælder. Skift den fra menuen i statuslinjen.",
         "onlyGlobal": "Ingen",
         "description": "Navngivne lister i denne profil, som du kan slå til derudover, f.eks. én pr. emne. Kun én ad gangen.",
         "selectList": "Vælg en liste",
@@ -2483,7 +2483,7 @@
       "title": "Brikker",
       "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
-      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Generelt › Andre genveje.",
+      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
       "setAside": "Dine brikker kunne ikke læses, og deres fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med brikkerne kan ikke åbnes, så ingen brik kan tilføjes nu. »Fjern alle« sletter den.",
@@ -2748,8 +2748,6 @@
     "ready": "Klar – {{keys}} for at indsætte",
     "readyNoShortcut": "Klar – indsæt fra menuen Tjenester",
     "notReady": "Ikke klar endnu",
-    "wordList": "Ordliste: {{name}}",
-    "wordListGlobalOnly": "Ingen ekstra liste",
     "cancel": "Annuller",
     "instruction": "Instruktion",
     "instructionLine": "Instruktion: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Intet af det forlader denne computer.",
       "serviceName": "DanyWheres server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Kun én profil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

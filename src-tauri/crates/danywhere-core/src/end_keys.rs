@@ -1286,7 +1286,7 @@ pub fn set_end_keys(
     end_keys: Vec<EndKey>,
     platform: KeyPlatform,
 ) -> Result<(), String> {
-    let before = ProfileValues::from_settings(settings);
+    let before = crate::app_keys::values_to_check(settings);
     let mut after = before.clone();
     after.end_keys = end_keys;
     check_end_keys(&mut after, settings.keyboard_implementation)?;

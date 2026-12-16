@@ -594,7 +594,6 @@
     "general": {
       "title": "Generale",
       "startShortcuts": "Scorciatoie di avvio",
-      "otherShortcuts": "Altre scorciatoie",
       "shortcut": {
         "title": "Scorciatoie di DanyWhere",
         "description": "Configura le scorciatoie per attivare la trascrizione vocale",
@@ -617,10 +616,6 @@
             "name": "Termina senza inserire",
             "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto."
           },
-          "cycle_word_list": {
-            "name": "Cambia elenco di parole",
-            "description": "Attiva l'elenco di parole aggiuntivo successivo del profilo attivo; dopo l'ultimo non ne resta attivo nessuno."
-          },
           "toggle_profile_auto": {
             "name": "Scegli il profilo in base all'applicazione",
             "description": "Attiva o disattiva la scelta del profilo in base all'applicazione. Funziona finché ci sono applicazioni assegnate a un profilo."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Rimuovi tutti i pezzi",
             "description": "Rimuove tutti i pezzi. Nessuna scorciatoia di default."
+          },
+          "cycle_profile": {
+            "name": "Cambia profilo",
+            "description": "Passa al profilo successivo nell'ordine delle impostazioni, come la scelta nel menu della barra; dopo l'ultimo tornano i valori predefiniti. Uguale in ogni profilo."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Avvia una registrazione",
           "doNothing": "Non fare nulla"
         }
-      }
+      },
+      "appShortcuts": "Scorciatoie di tutta l'app"
     },
     "startKeys": {
       "description": "Tocca per avviare una registrazione. Continua finché una scorciatoia di fine non la termina.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Usa gli elenchi di parole mentre riconosce il parlato, ma trascrive in modo sensibilmente più lento.",
         "profileDescription": "Parole che aggiunge solo questo profilo, prima dell'elenco di parole. Metti qui le parole di un contesto e quelle che ti servono ovunque nell'elenco di parole delle impostazioni di base.",
         "activeTitle": "Elenco aggiuntivo attivo",
-        "activeDescription": "Le sue parole arrivano per prime al modello, prima delle parole aggiuntive e dell'elenco di parole, che valgono sempre. Cambialo con la scorciatoia o dal menu della barra.",
+        "activeDescription": "Le sue parole arrivano per prime al modello, prima delle parole aggiuntive e dell'elenco di parole, che valgono sempre. Cambialo dal menu della barra.",
         "onlyGlobal": "Nessuno",
         "description": "Elenchi con nome di questo profilo da attivare in aggiunta, ad esempio uno per argomento. Uno alla volta.",
         "selectList": "Seleziona un elenco",
@@ -2483,7 +2483,7 @@
       "title": "Pezzi",
       "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. I pezzi non scadono e restano dopo un riavvio.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
-      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Generale › Altre scorciatoie.",
+      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
       "setAside": "Non è stato possibile leggere i tuoi pezzi e il loro file è stato messo da parte. «Rimuovi tutto» lo elimina.",
       "blocked": "Il file dei pezzi non si può aprire, quindi ora non si può aggiungere nessun pezzo. «Rimuovi tutto» lo elimina.",
@@ -2748,8 +2748,6 @@
     "ready": "Pronto – {{keys}} per inserire",
     "readyNoShortcut": "Pronto – inseriscilo dal menu Servizi",
     "notReady": "Non ancora pronto",
-    "wordList": "Elenco di parole: {{name}}",
-    "wordListGlobalOnly": "Nessun elenco aggiuntivo",
     "cancel": "Annulla",
     "instruction": "Istruzione",
     "instructionLine": "Istruzione: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Nulla di tutto ciò lascia questo computer.",
       "serviceName": "server di DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Un solo profilo"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

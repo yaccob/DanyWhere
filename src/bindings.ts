@@ -2585,7 +2585,6 @@ overlayGivenBack: OverlayGivenBack,
 overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
-overlayWordList: OverlayWordList,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
@@ -2635,7 +2634,6 @@ overlayGivenBack: "overlay-given-back",
 overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
-overlayWordList: "overlay-word-list",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
@@ -5246,11 +5244,6 @@ export type OverlayReady = { keys: string | null }
  * streaming mode (that is driven purely by model capability).
  */
 export type OverlayStyle = "none" | "minimal" | "live"
-/**
- * The word list switched on, or `None` for none (sent before the state
- * `word_list`).
- */
-export type OverlayWordList = { name: string | null }
 /**
  * A profile's own entries of one list field (P10).
  */

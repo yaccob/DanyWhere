@@ -594,7 +594,6 @@
     "general": {
       "title": "Splošno",
       "startShortcuts": "Bližnjice za začetek",
-      "otherShortcuts": "Druge bližnjice",
       "shortcut": {
         "title": "Bližnjice aplikacije DanyWhere",
         "description": "Nastavite bližnjice na tipkovnici za snemanje in pretvorbo govora v besedilo",
@@ -617,10 +616,6 @@
             "name": "Končaj brez vstavljanja",
             "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno."
           },
-          "cycle_word_list": {
-            "name": "Zamenjaj seznam besed",
-            "description": "Vklopi naslednji dodatni seznam besed aktivnega profila; po zadnjem ni vklopljen noben."
-          },
           "toggle_profile_auto": {
             "name": "Izbira profila po aplikaciji",
             "description": "Vklopi ali izklopi izbiro profila po aplikaciji. Deluje, dokler so profilu dodeljene aplikacije."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Odstrani vse koščke",
             "description": "Odstrani vse koščke. Privzeto brez bližnjice."
+          },
+          "cycle_profile": {
+            "name": "Zamenjaj profil",
+            "description": "Preklopi na naslednji profil v vrstnem redu nastavitev, kot izbira v meniju v sistemski vrstici; za zadnjim spet pridejo privzete vrednosti. Enako v vsakem profilu."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Začni snemanje",
           "doNothing": "Ne naredi ničesar"
         }
-      }
+      },
+      "appShortcuts": "Bližnjice za vso aplikacijo"
     },
     "startKeys": {
       "description": "Kratek pritisk začne snemanje. Traja, dokler ga ne konča bližnjica za konec.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Sezname besed uporablja že pri prepoznavanju govora, a prepisuje opazno počasneje.",
         "profileDescription": "Besede, ki jih doda samo ta profil, pred seznamom besed. Sem vpišite besede za določen kontekst, besede, ki jih potrebujete povsod, pa na seznam besed v osnovnih nastavitvah.",
         "activeTitle": "Aktivni dodatni seznam",
-        "activeDescription": "Njegove besede dobi model najprej, pred dodatnimi besedami in seznamom besed, ki veljajo vedno. Preklopite ga z bližnjico ali v meniju v sistemski vrstici.",
+        "activeDescription": "Njegove besede dobi model najprej, pred dodatnimi besedami in seznamom besed, ki veljajo vedno. Preklopite ga v meniju v sistemski vrstici.",
         "onlyGlobal": "Brez",
         "description": "Poimenovani seznami tega profila, ki jih lahko dodatno vklopite, npr. po enega za vsako temo. Vklopljen je lahko samo eden naenkrat.",
         "selectList": "Izberite seznam",
@@ -2483,7 +2483,7 @@
       "title": "Koščki",
       "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Pošilja se z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
-      "emptyWithoutKeys": "Še ni koščkov. Dodaj izbrano besedilo nima bližnjice; nastavite jo v Splošno › Druge bližnjice.",
+      "emptyWithoutKeys": "Še ni koščkov. Dodaj izbrano besedilo nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
       "setAside": "Vaših koščkov ni bilo mogoče prebrati, njihova datoteka je bila odložena na stran. »Odstrani vse« jo izbriše.",
       "blocked": "Datoteke s koščki ni mogoče odpreti, zato zdaj ni mogoče dodati nobenega koščka. »Odstrani vse« jo izbriše.",
@@ -2748,8 +2748,6 @@
     "ready": "Pripravljeno – {{keys}} za vstavitev",
     "readyNoShortcut": "Pripravljeno – v meniju Storitve",
     "notReady": "Še ni pripravljeno",
-    "wordList": "Seznam besed: {{name}}",
-    "wordListGlobalOnly": "Brez dodatnega seznama",
     "cancel": "Prekliči",
     "instruction": "Navodilo",
     "instructionLine": "Navodilo: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Nič od tega ne zapusti tega računalnika.",
       "serviceName": "strežnik DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Samo en profil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

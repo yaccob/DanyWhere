@@ -69,7 +69,7 @@ type OverlayState =
   | "clipboard"
   | "ready"
   | "not_ready"
-  | "word_list"
+  | "one_profile"
   | "profile"
   | "collected"
   | "key_hint";
@@ -142,9 +142,6 @@ const RecordingOverlay: React.FC = () => {
   // while overflowing, so the resting first line stays crisp flush under the pill.
   const [overflowing, setOverflowing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  // The additional word list the switch shortcut just turned on; null: only
-  // the global list.
-  const [wordListName, setWordListName] = useState<string | null>(null);
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
@@ -222,10 +219,6 @@ const RecordingOverlay: React.FC = () => {
         clearTimeout(fadeTimerRef.current);
         setNotice(event.payload);
       });
-
-      const unlistenWordList = await events.overlayWordList.listen((event) =>
-        setWordListName(event.payload.name),
-      );
 
       const unlistenCollected = await events.collectedContextNotice.listen(
         (event) => setCollected(event.payload.notice),
@@ -408,7 +401,6 @@ const RecordingOverlay: React.FC = () => {
 
       return () => {
         unlistenNotice();
-        unlistenWordList();
         unlistenCollected();
         unlistenKeyHint();
         unlistenProfile();
@@ -1122,20 +1114,15 @@ const RecordingOverlay: React.FC = () => {
     );
   }
 
-  // ---- Word list notice: the switch shortcut turned another list on.
-  if (state === "word_list") {
+  // ---- DanyWhere: "Switch Profile" with no other profile to switch to
+  // (`danywhere_core::app_keys::switch_to_next`).
+  if (state === "one_profile") {
     return (
       <div
         dir={direction}
         className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
       >
-        <LabelPill
-          label={
-            wordListName
-              ? t("overlay.wordList", { name: wordListName })
-              : t("overlay.wordListGlobalOnly")
-          }
-        />
+        <LabelPill label={t("overlay.onlyOneProfile")} />
       </div>
     );
   }

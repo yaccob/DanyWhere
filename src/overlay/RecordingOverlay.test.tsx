@@ -849,3 +849,23 @@ describe("a notice over a running recording", () => {
     expect(document.querySelector(".stimer")?.textContent).toBe("0:00");
   });
 });
+
+describe("Switch Profile with one profile only", () => {
+  test("the overlay says that there is no other profile", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("showOverlay", "one_profile");
+
+    expect(visibleText()).toBe("Only one profile");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    render(<RecordingOverlay />);
+    await settle();
+    await send("showOverlay", "one_profile");
+
+    expect(visibleText()).toBe("Nur ein Profil");
+  });
+});

@@ -1,3 +1,36 @@
 {
-  "about": "What became of the values of 0.10.2's file today. Every value not named here must be where it was, with the value it had."
+  "about": "What became of the values of 0.10.2's file today. Every value not named here must be where it was, with the value it had.",
+  "moved": {
+    "/bindings/cycle_word_list": "/bindings/cycle_profile"
+  },
+  "changed": {
+    "/bindings/cycle_word_list/id": {
+      "now": "cycle_profile",
+      "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
+    },
+    "/bindings/cycle_word_list/name": {
+      "now": "Switch Profile",
+      "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
+    },
+    "/bindings/cycle_word_list/description": {
+      "now": "Switches to the next profile.",
+      "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
+    }
+  },
+  "gone": {
+    "/default_values/bindings/paste_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/copy_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/toggle_profile_auto": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/add_collected_context": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/remove_newest_collected_context": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/remove_all_collected_context": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/cycle_word_list": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/paste_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/copy_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/toggle_profile_auto": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/add_collected_context": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/remove_newest_collected_context": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/remove_all_collected_context": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/cycle_word_list": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log"
+  }
 }

@@ -781,7 +781,7 @@ pub fn set_start_keys(
     start_keys: Vec<StartKey>,
     platform: KeyPlatform,
 ) -> Result<(), String> {
-    let before = ProfileValues::from_settings(settings);
+    let before = crate::app_keys::values_to_check(settings);
     let mut after = before.clone();
     after.start_keys = start_keys;
     check_start_keys(&after, settings.keyboard_implementation)?;
@@ -796,7 +796,7 @@ pub fn set_hold_keys(
     hold_keys: Vec<EndKey>,
     platform: KeyPlatform,
 ) -> Result<(), String> {
-    let before = ProfileValues::from_settings(settings);
+    let before = crate::app_keys::values_to_check(settings);
     let mut after = before.clone();
     after.hold_keys = hold_keys;
     check_hold_keys(&mut after, settings.keyboard_implementation)?;
@@ -1430,8 +1430,9 @@ mod tests {
 
     #[test]
     fn another_shortcuts_combination_is_a_conflict() {
-        let v = ProfileValues::from_settings(&get_default_settings());
-        for id in ["cancel", "paste_last_transcript", "cycle_word_list"] {
+        // With the whole app's shortcuts beside the profile's (`app_keys`).
+        let v = crate::app_keys::values_to_check(&get_default_settings());
+        for id in ["cancel", "paste_last_transcript", "cycle_profile"] {
             let taken = v.bindings[id].current_binding.clone();
             for list in [KeyList::Start, KeyList::Hold, KeyList::End] {
                 assert_eq!(
@@ -1613,9 +1614,8 @@ mod tests {
             set_value(&mut s, &Scope::Defaults, "start_keys", twice),
             Err("start-key-shortcut-twice:f13".to_string())
         );
-        let paste = defaults_of(&s).bindings["paste_last_transcript"]
-            .current_binding
-            .clone();
+        // One of the whole app's shortcuts (`app_keys`).
+        let paste = s.bindings["paste_last_transcript"].current_binding.clone();
         assert_eq!(
             set_entry(
                 &mut s,
@@ -1627,15 +1627,15 @@ mod tests {
             Err("conflict:paste_last_transcript".to_string())
         );
         // Another shortcut on a start shortcut's combination.
-        let mut cycle = defaults_of(&s).bindings["cycle_word_list"].clone();
-        cycle.current_binding = defaults_of(&s).start_keys[0].shortcut.clone();
+        let mut cancel = defaults_of(&s).bindings["cancel"].clone();
+        cancel.current_binding = defaults_of(&s).start_keys[0].shortcut.clone();
         assert_eq!(
             set_entry(
                 &mut s,
                 &Scope::Defaults,
                 "bindings",
-                "cycle_word_list",
-                serde_json::to_value(cycle).unwrap()
+                "cancel",
+                serde_json::to_value(cancel).unwrap()
             ),
             Err(format!("conflict:start_key:{FACTORY_START_ID}"))
         );
@@ -2105,9 +2105,9 @@ mod tests {
         let mut read = get_default_settings();
         read.start_keys = vec![start("start", "fn+space")];
         read.hold_keys = vec![key("hold", "fn+shift+space"), key("other", "fn+f5")];
-        let cycle = read.bindings["cycle_word_list"].clone();
+        let cycle = read.bindings["cycle_profile"].clone();
         read.bindings
-            .get_mut("cycle_word_list")
+            .get_mut("cycle_profile")
             .unwrap()
             .current_binding = "fn+l".into();
 
@@ -2117,7 +2117,7 @@ mod tests {
         planned.hold_keys[1].shortcut = "ctrl+f5".into();
         planned
             .bindings
-            .insert("cycle_word_list".into(), cycle.clone());
+            .insert("cycle_profile".into(), cycle.clone());
 
         let mut stored = read.clone();
         stored.hold_keys[1].shortcut = "alt+f5".into();
@@ -2127,7 +2127,7 @@ mod tests {
             start_binding_id("start"),
             hold_binding_id("hold"),
             hold_binding_id("other"),
-            "cycle_word_list".into(),
+            "cycle_profile".into(),
         ];
         let carried = keep_planned_resets(&mut stored, &read, &planned, &reset);
 
@@ -2136,14 +2136,14 @@ mod tests {
             [
                 start_binding_id("start"),
                 hold_binding_id("hold"),
-                "cycle_word_list".to_string()
+                "cycle_profile".to_string()
             ]
         );
         assert_eq!(stored.start_keys[0].shortcut, "ctrl+space");
         assert_eq!(stored.hold_keys[0].shortcut, "ctrl+shift+space");
         assert_eq!(stored.hold_keys[1].shortcut, "alt+f5", "changed meanwhile");
         assert_eq!(
-            stored.bindings["cycle_word_list"].current_binding,
+            stored.bindings["cycle_profile"].current_binding,
             cycle.current_binding
         );
         assert_eq!(stored.selected_model, "parakeet-tdt-0.6b-v3");

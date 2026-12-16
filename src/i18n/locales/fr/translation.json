@@ -594,7 +594,6 @@
     "general": {
       "title": "Général",
       "startShortcuts": "Raccourcis de début",
-      "otherShortcuts": "Autres raccourcis",
       "shortcut": {
         "title": "Raccourcis DanyWhere",
         "description": "Configurer les raccourcis clavier pour déclencher l'enregistrement de la reconnaissance vocale",
@@ -617,10 +616,6 @@
             "name": "Terminer sans insérer",
             "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt."
           },
-          "cycle_word_list": {
-            "name": "Changer de liste de mots",
-            "description": "Active la liste de mots supplémentaire suivante du profil actif ; après la dernière, aucune n'est active."
-          },
           "toggle_profile_auto": {
             "name": "Choisir le profil selon l'application",
             "description": "Active ou désactive le choix du profil selon l'application. Fonctionne tant que des applications sont attribuées à un profil."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Retirer tous les morceaux",
             "description": "Retire tous les morceaux. Pas de raccourci par défaut."
+          },
+          "cycle_profile": {
+            "name": "Changer de profil",
+            "description": "Passe au profil suivant dans l'ordre des réglages, comme le choix dans le menu de la barre d'état ; après le dernier reviennent les valeurs par défaut. Identique dans chaque profil."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Démarrer un enregistrement",
           "doNothing": "Ne rien faire"
         }
-      }
+      },
+      "appShortcuts": "Raccourcis de toute l'application"
     },
     "startKeys": {
       "description": "Un appui bref démarre un enregistrement. Il continue jusqu'à ce qu'un raccourci de fin le termine.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Utilise les listes de mots pendant la reconnaissance de la parole, mais transcrit nettement plus lentement.",
         "profileDescription": "Mots que seul ce profil ajoute, avant la liste de mots. Mettez ici les mots d'un contexte et ceux dont vous avez besoin partout dans la liste de mots des réglages de base.",
         "activeTitle": "Liste supplémentaire active",
-        "activeDescription": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et la liste de mots, qui s'appliquent toujours. Changez-la avec le raccourci ou depuis le menu de la barre d'état.",
+        "activeDescription": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et la liste de mots, qui s'appliquent toujours. Changez-la depuis le menu de la barre d'état.",
         "onlyGlobal": "Aucune",
         "description": "Listes nommées de ce profil à activer en plus, par exemple une par sujet. Une seule à la fois.",
         "selectList": "Choisir une liste",
@@ -2483,7 +2483,7 @@
       "title": "Morceaux",
       "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Il accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Les morceaux n'expirent jamais et restent après un redémarrage.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
-      "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Général › Autres raccourcis.",
+      "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
       "setAside": "Vos morceaux n'ont pas pu être lus et leur fichier a été mis de côté. « Tout retirer » le supprime.",
       "blocked": "Le fichier des morceaux ne peut pas être ouvert, donc aucun morceau ne peut être ajouté pour l'instant. « Tout retirer » le supprime.",
@@ -2748,8 +2748,6 @@
     "ready": "Prêt – {{keys}} pour insérer",
     "readyNoShortcut": "Prêt – insérez-le depuis le menu Services",
     "notReady": "Pas encore prêt",
-    "wordList": "Liste de mots : {{name}}",
-    "wordListGlobalOnly": "Aucune liste supplémentaire",
     "cancel": "Annuler",
     "instruction": "Instruction",
     "instructionLine": "Instruction : {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Rien de tout cela ne quitte cet ordinateur.",
       "serviceName": "serveur de DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Un seul profil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

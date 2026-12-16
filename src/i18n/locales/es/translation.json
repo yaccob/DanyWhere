@@ -594,7 +594,6 @@
     "general": {
       "title": "General",
       "startShortcuts": "Atajos de inicio",
-      "otherShortcuts": "Otros atajos",
       "shortcut": {
         "title": "Atajos de DanyWhere",
         "description": "Configura atajos de teclado para activar la grabación de voz a texto",
@@ -617,10 +616,6 @@
             "name": "Terminar sin insertar",
             "description": "Pone la última transcripción en el portapapeles en lugar de insertarla, p. ej. para apps donde no se puede insertar. Durante un dictado lo termina y pone el texto en el portapapeles cuando está listo."
           },
-          "cycle_word_list": {
-            "name": "Cambiar lista de palabras",
-            "description": "Activa la siguiente lista de palabras adicional del perfil activo; después de la última, no queda ninguna activa."
-          },
           "toggle_profile_auto": {
             "name": "Elegir perfil según la aplicación",
             "description": "Activa o desactiva la elección del perfil según la aplicación. Funciona mientras haya aplicaciones asignadas a un perfil."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Quitar todas las piezas",
             "description": "Quita todas las piezas. Sin atajo de fábrica."
+          },
+          "cycle_profile": {
+            "name": "Cambiar de perfil",
+            "description": "Cambia al siguiente perfil en el orden de los ajustes, como elegirlo en el menú de la bandeja; después del último vuelven los valores predeterminados. Igual en todos los perfiles."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Empezar una grabación",
           "doNothing": "No hacer nada"
         }
-      }
+      },
+      "appShortcuts": "Atajos de toda la aplicación"
     },
     "startKeys": {
       "description": "Toca para iniciar una grabación. Sigue hasta que un atajo de fin la termina.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Usa las listas de palabras mientras reconoce el habla, pero transcribe notablemente más lento.",
         "profileDescription": "Palabras que solo añade este perfil, antes de la lista de palabras. Pon aquí las palabras de un contexto y las que necesitas en todas partes en la lista de palabras de los ajustes básicos.",
         "activeTitle": "Lista adicional activa",
-        "activeDescription": "Sus palabras llegan primero al modelo, antes de las palabras adicionales y la lista de palabras, que siempre se aplican. Cámbiala con el atajo o desde el menú de la bandeja.",
+        "activeDescription": "Sus palabras llegan primero al modelo, antes de las palabras adicionales y la lista de palabras, que siempre se aplican. Cámbiala desde el menú de la bandeja.",
         "onlyGlobal": "Ninguna",
         "description": "Listas con nombre de este perfil que puedes activar además, p. ej. una por tema. Solo una a la vez.",
         "selectList": "Selecciona una lista",
@@ -2483,7 +2483,7 @@
       "title": "Piezas",
       "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
-      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en General › Otros atajos.",
+      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
@@ -2748,8 +2748,6 @@
     "ready": "Listo – {{keys}} para insertar",
     "readyNoShortcut": "Listo – insértalo desde el menú Servicios",
     "notReady": "Aún no está listo",
-    "wordList": "Lista de palabras: {{name}}",
-    "wordListGlobalOnly": "Ninguna lista adicional",
     "cancel": "Cancelar",
     "instruction": "Instrucción",
     "instructionLine": "Instrucción: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Nada de ello sale de este ordenador.",
       "serviceName": "servidor de DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Solo un perfil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",

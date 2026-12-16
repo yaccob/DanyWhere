@@ -594,7 +594,6 @@
     "general": {
       "title": "General",
       "startShortcuts": "Start Shortcuts",
-      "otherShortcuts": "Other Shortcuts",
       "shortcut": {
         "title": "DanyWhere Shortcuts",
         "description": "Configure keyboard shortcuts to trigger speech-to-text recording",
@@ -617,10 +616,6 @@
             "name": "End Without Inserting",
             "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready."
           },
-          "cycle_word_list": {
-            "name": "Switch Word List",
-            "description": "Switches on the next additional word list of the active profile; after the last one, none is on."
-          },
           "toggle_profile_auto": {
             "name": "Choose Profile by Application",
             "description": "Turns choosing the profile by application on or off. Works while applications are assigned to a profile."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Remove All Pieces",
             "description": "Removes every piece. No shortcut out of the box."
+          },
+          "cycle_profile": {
+            "name": "Switch Profile",
+            "description": "Switches to the next profile in the order of the settings, as choosing it in the tray menu does; after the last one come the defaults again. The same in every profile."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Start a recording",
           "doNothing": "Do nothing"
         }
-      }
+      },
+      "appShortcuts": "Shortcuts for the Whole App"
     },
     "startKeys": {
       "description": "Tap to start a recording. It runs until an end shortcut ends it.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Uses the word lists while it recognizes speech, but transcribes noticeably slower.",
         "profileDescription": "Words only this profile adds, before the word list. Put words for one context here and words you need everywhere in the word list of the defaults.",
         "activeTitle": "Active Additional List",
-        "activeDescription": "Its words go to the model first, before the additional words and the word list, which always apply. Switch it with the shortcut or from the tray menu.",
+        "activeDescription": "Its words go to the model first, before the additional words and the word list, which always apply. Switch it from the tray menu.",
         "onlyGlobal": "None",
         "description": "Named lists of this profile to switch on in addition, e.g. one per topic. One at a time.",
         "selectList": "Select a list",
@@ -2483,7 +2483,7 @@
       "title": "Pieces",
       "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
-      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.",
+      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",
       "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
       "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
@@ -2748,8 +2748,6 @@
     "ready": "Ready – {{keys}} to insert",
     "readyNoShortcut": "Ready – insert it from the Services menu",
     "notReady": "Not ready yet",
-    "wordList": "Word list: {{name}}",
-    "wordListGlobalOnly": "No additional list",
     "cancel": "Cancel",
     "instruction": "Instruction",
     "instructionLine": "Instruction: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Nothing of it leaves this computer.",
       "serviceName": "DanyWhere's server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Only one profile"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

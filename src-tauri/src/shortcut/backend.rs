@@ -411,7 +411,7 @@ mod tests {
         let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
         let bindings = [
             binding("transcribe", "ctrl+space"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ];
         let mut failures = 0;
         let report = register_all(&backend, &bindings, |_, _| failures += 1);
@@ -419,10 +419,10 @@ mod tests {
             log.lines(),
             [
                 "tauri: register transcribe ctrl+space",
-                "tauri: register cycle_word_list ctrl+shift+l"
+                "tauri: register cycle_profile ctrl+shift+l"
             ]
         );
-        assert_eq!(ids(&report.registered), ["transcribe", "cycle_word_list"]);
+        assert_eq!(ids(&report.registered), ["transcribe", "cycle_profile"]);
         assert!(report.failed.is_empty());
         assert_eq!(failures, 0);
     }
@@ -481,7 +481,7 @@ mod tests {
             .refusing_unregister("transcribe");
         let bindings = [
             binding("transcribe", "ctrl+space"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ];
         let mut logged = Vec::new();
         unregister_all(&backend, &bindings, |b, err| {
@@ -491,7 +491,7 @@ mod tests {
             log.lines(),
             [
                 "tauri: unregister transcribe ctrl+space",
-                "tauri: unregister cycle_word_list ctrl+shift+l"
+                "tauri: unregister cycle_profile ctrl+shift+l"
             ]
         );
         assert_eq!(logged, ["transcribe: transcribe refused"]);
@@ -516,7 +516,7 @@ mod tests {
             .unwrap()
             .current_binding = "f13".to_string();
         settings.start_keys[0].shortcut = "f14".to_string();
-        settings.bindings.remove("cycle_word_list");
+        settings.bindings.remove("cycle_profile");
         let start = start_bindings(&settings, true);
         let found = |id: &str| start.iter().find(|b| b.id == id).cloned();
         assert!(found("cancel").is_none());
@@ -528,8 +528,8 @@ mod tests {
         assert_eq!(found("start_key:start").unwrap().current_binding, "f14");
         // Missing from the store: the default.
         assert_eq!(
-            found("cycle_word_list").unwrap().current_binding,
-            get_default_settings().bindings["cycle_word_list"].current_binding
+            found("cycle_profile").unwrap().current_binding,
+            get_default_settings().bindings["cycle_profile"].current_binding
         );
         // The same order on every start.
         assert_eq!(ids(&start), ids(&start_bindings(&settings, true)));
@@ -570,7 +570,7 @@ mod tests {
         settings.start_keys[0].shortcut = "fn+space".to_string();
         settings
             .bindings
-            .get_mut("cycle_word_list")
+            .get_mut("cycle_profile")
             .unwrap()
             .current_binding = "ctrl+shift+k".to_string();
         let start = danywhere_core::start_keys::bindings_to_register(
@@ -578,7 +578,7 @@ mod tests {
             &settings.hold_keys,
         );
         let mut bindings = vec![
-            settings.bindings["cycle_word_list"].clone(),
+            settings.bindings["cycle_profile"].clone(),
             settings.bindings["copy_last_transcript"].clone(),
             start[0].clone(),
         ];
@@ -600,7 +600,7 @@ mod tests {
         // Valid ones stay as they are.
         assert_eq!(bindings[0].current_binding, "ctrl+shift+k");
         assert_eq!(
-            settings.bindings["cycle_word_list"].current_binding,
+            settings.bindings["cycle_profile"].current_binding,
             "ctrl+shift+k"
         );
         assert!(log.lines().is_empty(), "validating registers nothing");
@@ -643,7 +643,7 @@ mod tests {
             .unwrap()
             .current_binding = "ctrl+shift+x".to_string();
         assert!(registers_binding("copy_last_transcript", &settings, true));
-        assert!(registers_binding("cycle_word_list", &settings, true));
+        assert!(registers_binding("cycle_profile", &settings, true));
     }
 
     #[test]
@@ -817,6 +817,6 @@ mod tests {
             super::super::may_have_none(ADD_BINDING),
             !danywhere_core::selection_request::reads_on_request(platform)
         );
-        assert!(!super::super::may_have_none("cycle_word_list"));
+        assert!(!super::super::may_have_none("cycle_profile"));
     }
 }

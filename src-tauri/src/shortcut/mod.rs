@@ -329,6 +329,16 @@ pub fn change_binding_to(
         }
     }
 
+    // DanyWhere: one of the whole app's shortcuts may share no press with
+    // another of them nor with a shortcut of the defaults or any profile
+    // (`app_keys`), as a profile's shortcut is checked against them.
+    if danywhere_core::app_keys::is_app_binding(&id) {
+        if let Err(e) = danywhere_core::app_keys::check(&settings, &id, &binding) {
+            warn!("change_binding: refused {binding} for {id}: {e}");
+            return Err(e);
+        }
+    }
+
     // Create an updated binding
     let mut updated_binding = binding_to_modify.clone();
     updated_binding.current_binding = binding;
@@ -590,12 +600,12 @@ mod tests {
     /// Older stores get it too: `get_settings` fills in every default binding
     /// a store doesn't have yet.
     #[test]
-    fn has_a_default_shortcut_to_switch_word_lists() {
+    fn has_a_default_shortcut_to_switch_profiles_and_none_for_word_lists() {
         let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
-            .get("cycle_word_list")
-            .expect("default binding 'cycle_word_list'");
+            .get("cycle_profile")
+            .expect("default binding 'cycle_profile'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
         assert_eq!(
@@ -604,9 +614,12 @@ mod tests {
         );
         assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
-            crate::actions::ACTION_MAP.contains_key("cycle_word_list"),
+            crate::actions::ACTION_MAP.contains_key("cycle_profile"),
             "the shortcut has an action"
         );
+        // "Switch Word List" went (`app_keys`).
+        assert!(!crate::actions::ACTION_MAP.contains_key("cycle_word_list"));
+        assert!(!settings.bindings.contains_key("cycle_word_list"));
     }
 
     /// DanyWhere: turns choosing the profile by application on and off.
@@ -670,7 +683,7 @@ mod tests {
             settings.start_keys[0].shortcut = "fn+space".into();
             settings
                 .bindings
-                .get_mut("cycle_word_list")
+                .get_mut("cycle_profile")
                 .unwrap()
                 .current_binding = "fn+l".into();
             settings
@@ -710,13 +723,13 @@ mod tests {
             let reset = apply_no_accessibility_mode(&mut settings);
             let defaults = get_default_settings();
             assert_eq!(
-                settings.bindings["cycle_word_list"].current_binding,
-                defaults.bindings["cycle_word_list"].current_binding
+                settings.bindings["cycle_profile"].current_binding,
+                defaults.bindings["cycle_profile"].current_binding
             );
             assert_eq!(settings.start_keys, defaults.start_keys);
             assert_eq!(
                 reset,
-                vec!["cycle_word_list".to_string(), "start_key:start".to_string()]
+                vec!["cycle_profile".to_string(), "start_key:start".to_string()]
             );
         }
 
@@ -857,7 +870,7 @@ mod tests {
             settings.start_keys[0].shortcut = "ctrl+shift+d".into();
             settings
                 .bindings
-                .get_mut("cycle_word_list")
+                .get_mut("cycle_profile")
                 .unwrap()
                 .current_binding = "ctrl+shift+l".into();
             let reset = apply_no_accessibility_mode(&mut settings);

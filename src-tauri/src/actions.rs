@@ -1330,16 +1330,22 @@ impl ShortcutAction for CopyLastTranscriptAction {
     }
 }
 
-// Switch Word List Action (DanyWhere)
-struct CycleWordListAction;
+// Switch Profile Action (DanyWhere, `app_keys`), which replaced "Switch
+// Word List".
+struct CycleProfileAction;
 
-impl ShortcutAction for CycleWordListAction {
+impl ShortcutAction for CycleProfileAction {
     fn start(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
         // Switched on release, so a held key or key repeat switches once.
     }
 
     fn stop(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
-        danywhere_core::word_lists::switch_to_next(&AppSide::of(app));
+        // Switching registers and unregisters shortcuts, which the handler
+        // thread itself serves: off that thread, or it waits for itself.
+        let app = app.clone();
+        crate::shortcut::off_handler_thread(move || {
+            danywhere_core::app_keys::switch_to_next(&AppSide::of(&app));
+        });
     }
 }
 
@@ -1403,8 +1409,8 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         Arc::new(CopyLastTranscriptAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
-        "cycle_word_list".to_string(),
-        Arc::new(CycleWordListAction) as Arc<dyn ShortcutAction>,
+        danywhere_core::app_keys::CYCLE_PROFILE_BINDING.to_string(),
+        Arc::new(CycleProfileAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
         danywhere_core::app_profiles::TOGGLE_BINDING.to_string(),

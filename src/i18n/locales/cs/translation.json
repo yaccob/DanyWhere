@@ -594,7 +594,6 @@
     "general": {
       "title": "Obecné",
       "startShortcuts": "Spouštěcí zkratky",
-      "otherShortcuts": "Další zkratky",
       "shortcut": {
         "title": "Zkratky DanyWhere",
         "description": "Nastavte klávesové zkratky pro spuštění nahrávání řeči na text",
@@ -617,10 +616,6 @@
             "name": "Ukončit bez vložení",
             "description": "Místo vložení dá poslední přepis do schránky, např. pro aplikace, kam ho vložit nejde. Během diktování diktování ukončí a text dá do schránky, jakmile je hotový."
           },
-          "cycle_word_list": {
-            "name": "Přepnout seznam slov",
-            "description": "Zapne další doplňkový seznam slov aktivního profilu; po posledním není zapnutý žádný."
-          },
           "toggle_profile_auto": {
             "name": "Vybírat profil podle aplikace",
             "description": "Zapne nebo vypne výběr profilu podle aplikace. Funguje, dokud jsou nějakému profilu přiřazeny aplikace."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Odebrat všechny kousky",
             "description": "Odebere všechny kousky. Ve výchozím stavu bez zkratky."
+          },
+          "cycle_profile": {
+            "name": "Přepnout profil",
+            "description": "Přepne na další profil v pořadí nastavení, stejně jako volba v nabídce v oznamovací oblasti; po posledním přijdou znovu výchozí hodnoty. Ve všech profilech stejná."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Spustit nahrávání",
           "doNothing": "Nedělat nic"
         }
-      }
+      },
+      "appShortcuts": "Zkratky pro celou aplikaci"
     },
     "startKeys": {
       "description": "Klepnutím spustíte nahrávání. Běží, dokud ho neukončí ukončovací zkratka.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Používá seznamy slov už při rozpoznávání řeči, ale přepisuje znatelně pomaleji.",
         "profileDescription": "Slova, která přidává jen tento profil, před seznamem slov. Sem patří slova pro jeden kontext, slova potřebná všude do seznamu slov základního nastavení.",
         "activeTitle": "Aktivní doplňkový seznam",
-        "activeDescription": "Jeho slova jdou do modelu jako první, před dalšími slovy a seznamem slov, které platí vždy. Přepněte ho klávesovou zkratkou nebo v nabídce v oznamovací oblasti.",
+        "activeDescription": "Jeho slova jdou do modelu jako první, před dalšími slovy a seznamem slov, které platí vždy. Přepněte ho v nabídce v oznamovací oblasti.",
         "onlyGlobal": "Žádný",
         "description": "Pojmenované seznamy tohoto profilu, které můžete navíc zapnout, např. jeden pro každé téma. Vždy jen jeden.",
         "selectList": "Vyberte seznam",
@@ -2483,7 +2483,7 @@
       "title": "Kousky",
       "description": "Kousek je text, který přidáte z libovolné aplikace. Posílá se s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat kousky“, poskytovateli, kterého profil používá. Kousky nevyprší a zůstanou i po restartu.",
       "emptyWithKeys": "Zatím žádné kousky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako kousek.",
-      "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Obecné › Další zkratky.",
+      "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Nastavení aplikace › Obecné › Zkratky pro celou aplikaci.",
       "notOnThisSystem": "Přidávání kousků v tomto systému zatím nefunguje: DanyWhere zde nedokáže přečíst vybraný text.",
       "setAside": "Vaše kousky nešlo přečíst a jejich soubor byl odložen stranou. „Odebrat vše“ ho smaže.",
       "blocked": "Soubor s kousky nejde otevřít, takže teď nelze přidat žádný kousek. „Odebrat vše“ ho smaže.",
@@ -2748,8 +2748,6 @@
     "ready": "Připraveno – {{keys}} pro vložení",
     "readyNoShortcut": "Připraveno – vložte z nabídky Služby",
     "notReady": "Ještě není hotovo",
-    "wordList": "Seznam slov: {{name}}",
-    "wordListGlobalOnly": "Žádný doplňkový seznam",
     "cancel": "Zrušit",
     "instruction": "Pokyn",
     "instructionLine": "Pokyn: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Nic z toho neopustí tento počítač.",
       "serviceName": "server DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Jen jeden profil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

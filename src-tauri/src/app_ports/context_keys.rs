@@ -108,7 +108,7 @@ pub fn put_back_at_exit(app: &AppHandle) {
 }
 
 /// A shortcut of the collected context: it acts on its release, so a held
-/// key or its repeat counts once, as the word list's shortcut does.
+/// key or its repeat counts once, as "Switch Profile" does.
 struct ContextKeyAction(ContextKey);
 
 impl ShortcutAction for ContextKeyAction {

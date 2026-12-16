@@ -157,7 +157,8 @@ pub struct ProfileValues {
     pub vad_enabled: bool,
     pub long_form_chunking: bool,
     /// The shortcuts (`bindings`), entry by binding id: the start shortcuts
-    /// apply only while this profile does (`shortcut::profile_sync`).
+    /// apply only while this profile does (`shortcut::profile_sync`). The
+    /// whole app's shortcuts are never here (`app_keys`).
     pub bindings: HashMap<String, crate::settings::ShortcutBinding>,
     /// The end shortcuts (`end_keys`), each with a stable id. A stored
     /// profile without them reads the ends of a store from before them,
@@ -241,7 +242,8 @@ impl ProfileValues {
             post_process_timeout_secs: settings.post_process_timeout_secs,
             vad_enabled: settings.vad_enabled,
             long_form_chunking: settings.long_form_chunking,
-            bindings: settings.bindings.clone(),
+            // The whole app's shortcuts are no profile value (`app_keys`).
+            bindings: crate::app_keys::profile_bindings(&settings.bindings),
             end_keys: settings.end_keys.clone(),
             start_keys: settings.start_keys.clone(),
             hold_keys: settings.hold_keys.clone(),
@@ -275,7 +277,9 @@ impl ProfileValues {
         settings.dictation_context.char_budget = self.context_char_budget;
         settings.filler_word_removal_enabled = self.filler_word_removal_enabled;
         settings.custom_filler_words = self.custom_filler_words.clone();
-        settings.bindings = self.bindings.clone();
+        // The whole app's shortcuts stay as they are (`app_keys`).
+        settings.bindings =
+            crate::app_keys::with_profile_bindings(&settings.bindings, &self.bindings);
         settings.end_keys = self.end_keys.clone();
         settings.start_keys = self.start_keys.clone();
         settings.hold_keys = self.hold_keys.clone();
@@ -1062,9 +1066,11 @@ mod tests {
             vad_enabled: false,
             long_form_chunking: false,
             bindings: {
-                let mut bindings = crate::settings::get_default_settings().bindings;
+                let mut bindings = crate::app_keys::profile_bindings(
+                    &crate::settings::get_default_settings().bindings,
+                );
                 bindings
-                    .get_mut("copy_last_transcript")
+                    .get_mut("cancel")
                     .expect("a shortcut")
                     .current_binding = "option+c".to_string();
                 bindings
@@ -1658,20 +1664,21 @@ mod tests {
     #[test]
     fn shortcuts_and_end_shortcuts_are_profile_values() {
         let mut s = two_profiles();
-        let own = s.bindings["copy_last_transcript"].current_binding.clone();
+        let own = s.bindings["cancel"].current_binding.clone();
         let own_starts = s.start_keys.clone();
+        let paste = s.bindings["paste_last_transcript"].clone();
         switch_to(&mut s, "work", false).expect("switched");
-        assert_eq!(
-            s.bindings["copy_last_transcript"].current_binding,
-            "option+c"
-        );
+        assert_eq!(s.bindings["cancel"].current_binding, "option+c");
         assert_eq!(s.end_keys, crate::end_keys::builtin(r"\n\n", true));
         assert_eq!(s.start_keys[0].shortcut, "option+space");
         assert!(s.hold_keys.is_empty());
+        // The whole app's shortcuts stay as they are (`app_keys`).
+        assert_eq!(s.bindings["paste_last_transcript"], paste);
         switch_to(&mut s, DEFAULT_PROFILE_ID, false).expect("switched back");
-        assert_eq!(s.bindings["copy_last_transcript"].current_binding, own);
+        assert_eq!(s.bindings["cancel"].current_binding, own);
         assert_eq!(s.start_keys, own_starts);
         assert_eq!(s.end_keys, crate::end_keys::default_end_keys());
+        assert_eq!(s.bindings["paste_last_transcript"], paste);
     }
 
     #[test]
@@ -1698,18 +1705,21 @@ mod tests {
     fn every_profile_gets_every_shortcut_the_settings_have() {
         let mut s = two_profiles();
         let index = s.profiles.iter().position(|p| p.id == "work").unwrap();
-        s.profiles[index].values.bindings.remove("cycle_word_list");
+        // A profile's shortcut a new version brings: here Cancel, the only
+        // one beside the start, hold, end and instruction shortcuts.
+        s.profiles[index].values.bindings.remove("cancel");
+        s.profiles[index].own_entries.remove("bindings");
+        // The defaults are in use: the flat values are theirs.
+        s.bindings.get_mut("cancel").unwrap().current_binding = "f13".to_string();
         assert!(ensure_profiles(&mut s));
         // A shortcut it follows the defaults in comes back from them.
-        assert_eq!(
-            work(&s).values.bindings.get("cycle_word_list"),
-            s.bindings.get("cycle_word_list")
-        );
-        // Its own ones stay.
-        assert_eq!(
-            work(&s).values.bindings["copy_last_transcript"].current_binding,
-            "option+c"
-        );
+        assert_eq!(work(&s).values.bindings["cancel"].current_binding, "f13");
+        // The whole app's never come in (`app_keys`).
+        assert!(!work(&s)
+            .values
+            .bindings
+            .keys()
+            .any(|id| crate::app_keys::is_app_binding(id)));
         assert!(!ensure_profiles(&mut s));
     }
 

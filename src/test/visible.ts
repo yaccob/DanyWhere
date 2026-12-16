@@ -138,7 +138,7 @@ const BINDING_IDS = [
   "add_collected_context",
   "remove_newest_collected_context",
   "remove_all_collected_context",
-  "cycle_word_list",
+  "cycle_profile",
   "toggle_profile_auto",
   "hold_direct",
   "hold_post",

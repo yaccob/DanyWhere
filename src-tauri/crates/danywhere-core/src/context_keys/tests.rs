@@ -68,7 +68,7 @@ fn the_factory_combinations_collide_with_nothing_on_any_system() {
     for platform in PLATFORMS {
         let mut s = get_default_settings_for(&facts_on(platform));
         crate::profiles::ensure_profiles(&mut s);
-        let values = crate::profiles::default_values(&s);
+        let values = crate::app_keys::values_to_check(&s);
         for id in [ADD_BINDING, REMOVE_NEWEST_BINDING] {
             let keys = values.bindings[id].current_binding.clone();
             assert!(
@@ -99,7 +99,7 @@ fn each_binding_names_its_key() {
         assert_eq!(ContextKey::of(key.binding()), Some(key));
     }
     assert_eq!(ContextKey::of(COPY_LAST_BINDING), None);
-    assert_eq!(ContextKey::of("cycle_word_list"), None);
+    assert_eq!(ContextKey::of("cycle_profile"), None);
 }
 
 // --- Settings from before ------------------------------------------------
@@ -149,6 +149,8 @@ fn old_store_on(
     let mut s = get_default_settings_for(facts);
     crate::profiles::ensure_profiles(&mut s);
     let mut values = crate::profiles::default_values(&s);
+    // A store from before held the whole app's shortcuts in every layer.
+    values.bindings = s.bindings.clone();
     rewind_on(&mut values, facts.platform());
     defaults(&mut values);
     let mut own = values.clone();
@@ -159,6 +161,7 @@ fn old_store_on(
     }
     s.active_profile_id = DEFAULT_PROFILE_ID.to_string();
     values.apply_to(&mut s);
+    s.bindings = values.bindings.clone();
     s.default_values = Some(values);
     s.profiles = vec![work];
     let json = serde_json::to_value(&s).expect("serializes");
@@ -166,9 +169,9 @@ fn old_store_on(
     json
 }
 
-/// The keys of binding `id` in the flat values, the defaults and the
-/// profile, after a start with `stored`.
-fn keys_after(stored: &serde_json::Value, id: &str) -> [String; 3] {
+/// The keys of binding `id` after a start with `stored`: one of the whole
+/// app's shortcuts, in the flat values alone (`app_keys`).
+fn keys_after(stored: &serde_json::Value, id: &str) -> String {
     keys_in(&read(stored.clone()), id)
 }
 
@@ -177,27 +180,30 @@ fn read(stored: serde_json::Value) -> AppSettings {
     crate::settings::loaded_for(&reading_here(), stored)
 }
 
-fn keys_in(s: &AppSettings, id: &str) -> [String; 3] {
+fn keys_in(s: &AppSettings, id: &str) -> String {
     let defaults = s.default_values.as_ref().expect("defaults");
     let profile = s
         .profiles
         .iter()
         .find(|p| p.id == PROFILE)
         .expect("profile");
-    [&s.bindings, &defaults.bindings, &profile.values.bindings].map(|bindings| {
-        bindings
-            .get(id)
-            .map(|b| b.current_binding.clone())
-            .unwrap_or_else(|| "missing".to_string())
-    })
+    assert!(!defaults.bindings.contains_key(id), "{id} in the defaults");
+    assert!(
+        !profile.values.bindings.contains_key(id),
+        "{id} in the profile"
+    );
+    s.bindings
+        .get(id)
+        .map(|b| b.current_binding.clone())
+        .unwrap_or_else(|| "missing".to_string())
 }
 
-fn all(keys: &str) -> [String; 3] {
-    [keys.to_string(), keys.to_string(), keys.to_string()]
+fn all(keys: &str) -> String {
+    keys.to_string()
 }
 
 #[test]
-fn the_factory_combination_moves_to_add_once_in_every_layer() {
+fn the_factory_combination_moves_to_add_once() {
     let stored = old_store(|_| {}, |_| {});
     let s = read(stored);
     assert_eq!(keys_in(&s, COPY_LAST_BINDING), all(""));
@@ -206,7 +212,7 @@ fn the_factory_combination_moves_to_add_once_in_every_layer() {
     assert_eq!(keys_in(&s, REMOVE_ALL_BINDING), all(""));
     // "Copy Last Transcript"'s factory button gives it no combination.
     assert_eq!(s.bindings[COPY_LAST_BINDING].default_binding, "");
-    // The profile still follows the defaults in its shortcuts.
+    // The profile follows the defaults in its shortcuts.
     let profile = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
     assert!(
         profile
@@ -232,9 +238,7 @@ fn a_second_start_changes_nothing() {
     // Also when the person gave the new shortcut away meanwhile.
     let mut changed = file.stored().unwrap();
     changed["bindings"][ADD_BINDING]["current_binding"] = "f13".into();
-    changed["default_values"]["bindings"][ADD_BINDING]["current_binding"] = "f13".into();
     changed["bindings"][COPY_LAST_BINDING]["current_binding"] = add_keys().into();
-    changed["default_values"]["bindings"][COPY_LAST_BINDING]["current_binding"] = add_keys().into();
     let s = read(changed);
     assert_eq!(s.bindings[COPY_LAST_BINDING].current_binding, add_keys());
     assert_eq!(s.bindings[ADD_BINDING].current_binding, "f13");
@@ -284,9 +288,8 @@ fn a_profile_with_its_own_combination_keeps_it() {
                 .current_binding = "alt+f12".into()
         },
     );
-    let [flat, defaults, profile] = keys_after(&stored, COPY_LAST_BINDING);
-    assert_eq!((flat.as_str(), defaults.as_str()), ("", ""));
-    assert_eq!(profile, "alt+f12");
+    // The defaults' keys count for the whole app (`app_keys`).
+    assert_eq!(keys_after(&stored, COPY_LAST_BINDING), "");
     assert_eq!(keys_after(&stored, ADD_BINDING), all(&add_keys()));
 }
 
@@ -313,29 +316,11 @@ fn an_end_shortcut_on_the_combination_keeps_it_and_add_gets_none() {
     assert_eq!(keys_after(&stored, COPY_LAST_BINDING), all("f13"));
     let s = read(stored.clone());
     assert!(s.end_keys.iter().any(|end| end.shortcut == add_keys()));
-    // In the profile alone: the profile holds "no combination" as its own.
+    // In the profile alone: the defaults' keys count for the whole app
+    // (`app_keys`).
     let stored = old_store(|_| {}, end_on_add_keys);
     let s = read(stored);
-    assert_eq!(
-        keys_in(&s, ADD_BINDING),
-        [add_keys(), add_keys(), String::new()]
-    );
-    let profile = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
-    assert!(profile.own_entries["bindings"].own.contains(ADD_BINDING));
-}
-
-#[test]
-fn an_imported_profile_from_before_gets_the_same_step() {
-    let mut values = crate::profiles::default_values(&{
-        let mut s = get_default_settings_for(&reading_here());
-        crate::profiles::ensure_profiles(&mut s);
-        s
-    });
-    rewind_on(&mut values, KeyPlatform::current());
-    prepare_import(&mut values, KeyPlatform::current(), true);
-    assert_eq!(values.bindings[COPY_LAST_BINDING].current_binding, "");
-    assert_eq!(values.bindings[ADD_BINDING].current_binding, add_keys());
-    assert_eq!(values.bindings[REMOVE_ALL_BINDING].current_binding, "");
+    assert_eq!(keys_in(&s, ADD_BINDING), add_keys());
 }
 
 // --- Presses -------------------------------------------------------------

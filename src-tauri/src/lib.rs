@@ -441,8 +441,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
             }
+            // DanyWhere: the same as the shortcut of that name, with what
+            // the end shortcut appends, the sound and the notice; during a
+            // dictation it ends it onto the clipboard.
             "copy_last_transcript" => {
-                tray::copy_last_transcript(app);
+                crate::app_dictation_keys::copy_last_transcript(
+                    app,
+                    crate::actions::current_recording_session(app),
+                );
             }
             // DanyWhere: the collected context's lines
             // (`danywhere_core::context_keys::tray`).
@@ -941,7 +947,6 @@ pub fn run(cli_args: CliArgs) {
             app_events::overlay::MicLevel,
             app_events::overlay::OverlayNotice,
             app_events::overlay::OverlayReady,
-            app_events::overlay::OverlayWordList,
             app_events::overlay::ProfileSwitchShown,
             app_events::overlay::OverlayDictationProfile,
             app_events::overlay::OverlayDictationContext,

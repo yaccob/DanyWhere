@@ -594,7 +594,6 @@
     "general": {
       "title": "Allmänt",
       "startShortcuts": "Startkortkommandon",
-      "otherShortcuts": "Övriga kortkommandon",
       "shortcut": {
         "title": "DanyWhere-kortkommandon",
         "description": "Konfigurera kortkommandon för att starta tal-till-text-inspelning",
@@ -617,10 +616,6 @@
             "name": "Avsluta utan att infoga",
             "description": "Lägger den senaste transkriptionen på urklipp i stället för att infoga den, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten på urklipp när den är klar."
           },
-          "cycle_word_list": {
-            "name": "Byt ordlista",
-            "description": "Slår på nästa extra ordlista i den aktiva profilen; efter den sista är ingen påslagen."
-          },
           "toggle_profile_auto": {
             "name": "Välj profil efter app",
             "description": "Slår på eller av valet av profil efter app. Fungerar så länge appar är tilldelade en profil."
@@ -636,6 +631,10 @@
           "remove_all_collected_context": {
             "name": "Ta bort alla bitar",
             "description": "Tar bort alla bitar. Inget kortkommando som standard."
+          },
+          "cycle_profile": {
+            "name": "Byt profil",
+            "description": "Byter till nästa profil i inställningarnas ordning, som valet i menyn i menyfältet; efter den sista kommer standardvärdena igen. Samma i alla profiler."
           }
         },
         "errors": {
@@ -681,7 +680,8 @@
           "startRecording": "Starta en inspelning",
           "doNothing": "Gör ingenting"
         }
-      }
+      },
+      "appShortcuts": "Kortkommandon för hela appen"
     },
     "startKeys": {
       "description": "Tryck kort för att starta en inspelning. Den pågår tills ett avslutningskortkommando avslutar den.",
@@ -1308,7 +1308,7 @@
         "switchModelNote": "Använder ordlistorna redan när den känner igen talet, men transkriberar märkbart långsammare.",
         "profileDescription": "Ord som bara den här profilen lägger till, före ordlistan. Lägg ord för ett sammanhang här och ord som du behöver överallt i grundinställningarnas ordlista.",
         "activeTitle": "Aktiv extra lista",
-        "activeDescription": "Dess ord går först till modellen, före de extra orden och ordlistan, som alltid gäller. Byt med kortkommandot eller från menyn i menyfältet.",
+        "activeDescription": "Dess ord går först till modellen, före de extra orden och ordlistan, som alltid gäller. Byt från menyn i menyfältet.",
         "onlyGlobal": "Ingen",
         "description": "Namngivna listor i den här profilen som du kan slå på därutöver, t.ex. en per ämne. En i taget.",
         "selectList": "Välj en lista",
@@ -2483,7 +2483,7 @@
       "title": "Bitar",
       "description": "En bit är en text som du lägger till från valfri app. Den skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. Bitar går aldrig ut och finns kvar efter en omstart.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
-      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Allmänt › Övriga kortkommandon.",
+      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
       "notOnThisSystem": "Att lägga till bitar fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här.",
       "setAside": "Dina bitar kunde inte läsas och deras fil lades åt sidan. ”Ta bort alla” raderar den.",
       "blocked": "Filen med bitarna kan inte öppnas, så ingen bit kan läggas till nu. ”Ta bort alla” raderar den.",
@@ -2748,8 +2748,6 @@
     "ready": "Klar – {{keys}} för att infoga",
     "readyNoShortcut": "Klar – infoga från menyn Tjänster",
     "notReady": "Inte klar än",
-    "wordList": "Ordlista: {{name}}",
-    "wordListGlobalOnly": "Ingen extra lista",
     "cancel": "Avbryt",
     "instruction": "Instruktion",
     "instructionLine": "Instruktion: {{text}}",
@@ -2826,7 +2824,8 @@
       "alongHere": "Inget av det lämnar den här datorn.",
       "serviceName": "DanyWheres server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "onlyOneProfile": "Bara en profil"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

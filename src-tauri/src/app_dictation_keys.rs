@@ -340,6 +340,25 @@ pub fn show_on_clipboard_notice(
 mod tests {
     use super::*;
 
+    /// "Copy Last Transcript" in the menu bar runs the one function its
+    /// shortcut runs, [`copy_last_transcript`]: with what the end shortcut
+    /// appends, with the sound and the notice; the tray has no copy of its
+    /// own any more.
+    #[test]
+    fn the_menu_bars_copy_last_transcript_is_the_shortcuts() {
+        let lib = include_str!("lib.rs");
+        let item = lib
+            .split("\"copy_last_transcript\" => {")
+            .nth(1)
+            .expect("the menu bar's item");
+        let body = &item[..item.find('}').expect("its end")];
+        assert!(
+            body.contains("crate::app_dictation_keys::copy_last_transcript("),
+            "{body}"
+        );
+        assert!(!include_str!("tray.rs").contains("pub fn copy_last_transcript"));
+    }
+
     /// The service bindings of `pairs`, in order.
     fn services(pairs: &[(&str, &str)]) -> Vec<ShortcutBinding> {
         pairs
@@ -398,7 +417,7 @@ mod tests {
             "ctrl+shift+v"
         );
         assert_eq!(
-            settings.bindings["cycle_word_list"].default_binding,
+            settings.bindings["cycle_profile"].default_binding,
             "ctrl+shift+l"
         );
     }

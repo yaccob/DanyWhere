@@ -6,9 +6,12 @@ import { StartHidden } from "../StartHidden";
 import { ShowTrayIcon } from "../ShowTrayIcon";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ThemeSelector } from "../ThemeSelector";
+import { ShortcutInput } from "../ShortcutInput";
+import { APP_BINDINGS } from "@/lib/appKeys";
 
 /** DanyWhere: Application settings › General (qa 2026-11-19_1711 P11): how
- * the app starts and looks. Formerly in Advanced › App and About. */
+ * the app starts and looks, and the shortcuts of the whole app. Formerly
+ * in Advanced › App and About. */
 export const ApplicationGeneralSettings: React.FC = () => {
   const { t } = useTranslation();
   return (
@@ -19,6 +22,16 @@ export const ApplicationGeneralSettings: React.FC = () => {
         <ShowTrayIcon descriptionMode="tooltip" grouped={true} />
         <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
         <ThemeSelector descriptionMode="tooltip" grouped={true} />
+      </SettingsGroup>
+      {/* DanyWhere: the shortcuts that do the same in every profile and
+          leave it as it is (`danywhere_core::app_keys`): kept once, outside
+          any scope, so they read and write the app's own bindings. Without
+          Accessibility, on macOS, the paste shortcut is the "Insert Last
+          Dictation" service's (insert_service.rs). */}
+      <SettingsGroup title={t("settings.general.appShortcuts")}>
+        {APP_BINDINGS.map((id) => (
+          <ShortcutInput key={id} shortcutId={id} grouped={true} />
+        ))}
       </SettingsGroup>
     </div>
   );

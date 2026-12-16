@@ -191,6 +191,8 @@ pub fn migrate(
         return false;
     };
     let mut flat = ProfileValues::from_settings(settings);
+    // With the whole app's shortcuts, which the profile values leave out.
+    flat.bindings = settings.bindings.clone();
     step(&mut flat, platform, reads_selection);
     settings.bindings = flat.bindings;
     let Some(defaults) = settings.default_values.as_mut() else {
@@ -205,46 +207,6 @@ pub fn migrate(
         crate::profile_layers::own_where_different(profile, &defaults, "bindings");
     }
     true
-}
-
-/// [`migrate`] for one profile's values read from a file to import: the
-/// first step where they lack the bindings, else the later one where it is
-/// due, as for a stored profile. Where no selection can be read, a file from
-/// a system that reads one brings no key for pieces ([`without_reading`]).
-pub fn prepare_import(values: &mut ProfileValues, platform: KeyPlatform, reads_selection: bool) {
-    if !values.bindings.contains_key(ADD_BINDING) {
-        introduce(values, platform, reads_selection);
-    } else if !reads_selection {
-        without_reading(values, platform);
-    } else if values.bindings[ADD_BINDING].default_binding.is_empty() {
-        give_later(values, platform, reads_selection);
-    }
-}
-
-/// An imported profile's shortcuts where no selection can be read: the three
-/// of the collected context without a combination, since the settings show
-/// them switched off and nobody could take a key off them, and "Copy Last
-/// Transcript" with the factory one again where the file's system had given
-/// it away (its `default_binding` is empty) and it is free. A combination
-/// given to it by hand stays.
-fn without_reading(values: &mut ProfileValues, platform: KeyPlatform) {
-    for binding in factory_bindings(platform, false) {
-        values.bindings.insert(binding.id.clone(), binding);
-    }
-    let factory = factory_copy_last(platform, false);
-    let Some(copy_last) = values.bindings.get(COPY_LAST_BINDING) else {
-        return;
-    };
-    let gave_away = copy_last.default_binding.is_empty();
-    let takes = gave_away
-        && copy_last.current_binding.trim().is_empty()
-        && free_in(&factory.default_binding, values, &[COPY_LAST_BINDING]);
-    if let Some(copy_last) = values.bindings.get_mut(COPY_LAST_BINDING) {
-        if takes {
-            copy_last.current_binding = factory.current_binding;
-        }
-        copy_last.default_binding = factory.default_binding;
-    }
 }
 
 /// One layer's first step of [`migrate`].

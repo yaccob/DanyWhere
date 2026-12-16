@@ -32,7 +32,7 @@ pub fn practice_change(
     shortcut: &str,
     platform: KeyPlatform,
 ) -> Result<(), String> {
-    let before = ProfileValues::from_settings(settings);
+    let before = crate::app_keys::values_to_check(settings);
     let Some(old) = practised(&before).map(str::to_string) else {
         return Ok(());
     };
