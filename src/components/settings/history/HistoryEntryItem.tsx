@@ -70,7 +70,7 @@ import { InstructionField } from "./InstructionField";
 import {
   missingButton,
   missingText as missingTextOf,
-  type ServerMissing,
+  serverMissingOf,
 } from "./serverMissing";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { SERVER_PAGE } from "@/lib/navigation";
@@ -319,10 +319,6 @@ export interface HistoryEntryItemProps {
   // (`computePlace`); a row without one keeps the sign's place then.
   placeColumn?: boolean;
   cancelTranscription: (id: number) => Promise<void>;
-  // DanyWhere: what keeps the server from taking a dictation now
-  // (`serverMissingOf`), which an entry without text names; `null` or
-  // left out: nothing of the server.
-  serverMissing?: ServerMissing | null;
   // DanyWhere: the entry's versions (`history_versions`).
   saveVersion: (
     id: number,
@@ -370,7 +366,6 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   providers,
   contextUsers = NO_CONTEXT_USERS,
   placeColumn = false,
-  serverMissing = null,
   cancelTranscription,
   saveVersion,
   moveVersion,
@@ -660,9 +655,9 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     });
   }
   // Cancelled, interrupted by a quit, or failed. DanyWhere: a dictation
-  // the server can't take now says why (`serverMissing`); a file's entry
-  // keeps its words.
-  const missingBecause = entry.source_name ? null : serverMissing;
+  // the server didn't take says why, as its notice did (`serverMissingOf`);
+  // a file's entry keeps its words.
+  const missingBecause = serverMissingOf(entry);
   const missingText = entry.source_name
     ? t("settings.history.notTranscribed")
     : missingBecause

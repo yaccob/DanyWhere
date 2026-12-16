@@ -102,6 +102,15 @@ impl ServerNeeded {
         }
     }
 
+    /// The reason whose [`id`](Self::id) is `id`; an id this build doesn't
+    /// know (a later build's) is [`Self::Unknown`].
+    pub fn from_id(id: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|reason| reason.id() == id)
+            .unwrap_or(Self::Unknown)
+    }
+
     /// The notice's detail: the reason's id, and on a computer that runs no
     /// speech models itself (`runs_speech_here`: false) [`SERVER_ONLY`]
     /// after it, since a download wouldn't help there.

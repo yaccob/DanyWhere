@@ -546,11 +546,14 @@ impl SelectionPlatform for MacPlatform {
         // DanyWhere: the copy saves and puts back the clipboard; while the
         // last paste's restore is pending, that is the dictation, so the
         // user's content goes back first (`clipboard_restore`).
-        let mut run = || {
-            if let Some(host) = host() {
+        // Its ⌘C and its putting back are DanyWhere's own writes for a copy
+        // that waits (`clipboard_copy`).
+        let mut run = || match host() {
+            Some(host) => {
                 crate::clipboard_restore::settle_now(&*host);
+                crate::clipboard_copy::own_write(&*host, &mut *run);
             }
-            run();
+            None => run(),
         };
         loop {
             match lock.try_lock() {
