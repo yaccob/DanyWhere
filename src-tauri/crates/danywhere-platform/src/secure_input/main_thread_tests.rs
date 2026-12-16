@@ -222,6 +222,6 @@ fn asking_who_holds_secure_input_never_waits_for_a_reconciliation() {
             })
         },
         "asking who holds it",
-        |state| imp::refresh_culprit(state),
+        imp::refresh_culprit,
     );
 }
