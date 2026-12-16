@@ -778,6 +778,9 @@ fn the_wand_sends_a_piece_in_a_cut_recording_where_it_was_spoken() {
                     recording_place: Some(8_000),
                     // After "hello" in "hello world".
                     text_place: Some(5),
+                    text_checksum: Some(danywhere_core::history_entry::transcript_checksum(
+                        "hello world",
+                    )),
                 }],
                 spoken_from_ms: 1_000,
             },
