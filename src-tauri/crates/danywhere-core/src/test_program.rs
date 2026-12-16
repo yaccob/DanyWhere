@@ -5,7 +5,8 @@
 use std::path::Path;
 use std::process::Command;
 
-/// Writes `text` to the new file `path` through a process of its own.
+/// Writes `text` to the new file `path` through a process of its own and
+/// makes it executable.
 ///
 /// Written by the test's own process, the file is open for writing in it for
 /// a moment. A process that another test starts in that moment inherits the
@@ -17,7 +18,7 @@ use std::process::Command;
 /// that way.
 pub fn write(path: &Path, text: &str) {
     let written = Command::new("/bin/sh")
-        .args(["-c", r#"printf '%s' "$1" > "$0""#])
+        .args(["-c", r#"printf '%s' "$1" > "$0" && chmod 755 "$0""#])
         .arg(path)
         .arg(text)
         .status()
@@ -25,14 +26,18 @@ pub fn write(path: &Path, text: &str) {
     assert!(written.success(), "{} is written", path.display());
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
     #[test]
-    fn the_file_holds_the_text_as_it_is() {
+    fn the_file_holds_the_text_as_it_is_and_runs() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("program");
         let text = "#!/bin/sh\necho '{\"event\":\"hello\"}' \"$1\" %s \\n `date`\n";
         super::write(&path, text);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
     }
 }
