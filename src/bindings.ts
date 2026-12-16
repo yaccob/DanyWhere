@@ -5635,7 +5635,14 @@ export type RecordingPhase =
 /**
  * The session was cancelled.
  */
-"cancelled"
+"cancelled" | 
+/**
+ * DanyWhere: a press was heard, but its recording didn't begin (no
+ * microphone, one that won't open, a model that doesn't load); the
+ * app says why with its notice. The first setup's key test takes it
+ * as heard keys, not as keys that didn't arrive.
+ */
+"start_failed"
 /**
  * The microphone delivers: the recording's clock starts and the overlay
  * stops arming.
@@ -6871,9 +6878,10 @@ export type Unheard =
 /**
  * Linux on Wayland, where DanyWhere listens through the system's
  * shortcuts: the desktop hands out the shortcuts, and an app gets keys
- * across the desktop only from it.
+ * across the desktop only from it. `command` is what a desktop's
+ * shortcut runs ([`desktop_command`]).
  */
-{ kind: "desktop" } | 
+{ kind: "desktop"; command: string } | 
 /**
  * macOS Secure Input is on: the app that probably holds it, where
  * macOS names one.

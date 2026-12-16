@@ -242,7 +242,10 @@ export const TryIt: React.FC<TryItProps> = ({
   waiting,
 }) => {
   const { t, i18n } = useTranslation();
-  const e = useTryEngine({ os });
+  // DanyWhere: only tapping works where the desktop hands out the keys
+  // (Wayland); set once the key test knows it, below.
+  const tapOnly = useRef(false);
+  const e = useTryEngine({ os, tapOnly });
   const anyDone = e.lessons.hold || e.lessons.tap;
   const { languages, atLogin, set, names, terms } = useOnboardingStore();
   // DanyWhere: the names exercise after both ways (`firstTerms.ts`).
@@ -438,6 +441,14 @@ export const TryIt: React.FC<TryItProps> = ({
     waits: !testing,
     preview: e.preview,
   });
+  tapOnly.current = keyTest.reason?.unheard.kind === "desktop";
+  // Holding is asked for where it can work; else a second tap.
+  const todoKey =
+    e.todo === "hold"
+      ? tapOnly.current
+        ? "onboarding.try.tapOnceMore"
+        : "onboarding.try.hold"
+      : "onboarding.try.tapNext";
   const keyProblem = useKeyProblem({
     view: keyTest.view,
     heard: keyTest.heard,
@@ -580,7 +591,11 @@ export const TryIt: React.FC<TryItProps> = ({
               shape: "outcome",
               id: "doneTap",
               line: t("onboarding.try.doneTap"),
-              sub: t("onboarding.try.doneTapNext"),
+              sub: t(
+                tapOnly.current
+                  ? "onboarding.try.doneTapOnlyNext"
+                  : "onboarding.try.doneTapNext",
+              ),
               mood: "cheer",
             };
       // Silent mic: offer the picker inline, keeping focus in the note.
@@ -635,9 +650,7 @@ export const TryIt: React.FC<TryItProps> = ({
       };
     if (testing && keyProblem && e.todo)
       return {
-        ...instruction(
-          e.todo === "hold" ? "onboarding.try.hold" : "onboarding.try.tapNext",
-        ),
+        ...instruction(todoKey),
         id: keyProblem.id,
         mood: "oops",
         tint: "problem",
@@ -733,9 +746,7 @@ export const TryIt: React.FC<TryItProps> = ({
         ),
         mood: "ready",
       };
-    return instruction(
-      e.todo === "hold" ? "onboarding.try.hold" : "onboarding.try.tapNext",
-    );
+    return instruction(todoKey);
   })();
 
   // DanyWhere: the time the keys were held stays under the line until the

@@ -28,8 +28,9 @@ pub enum Unheard {
     Keys { problem: KeyChoiceProblem },
     /// Linux on Wayland, where DanyWhere listens through the system's
     /// shortcuts: the desktop hands out the shortcuts, and an app gets keys
-    /// across the desktop only from it.
-    Desktop,
+    /// across the desktop only from it. `command` is what a desktop's
+    /// shortcut runs ([`desktop_command`]).
+    Desktop { command: String },
     /// macOS Secure Input is on: the app that probably holds it, where
     /// macOS names one.
     SecureInput { holder: Option<String> },
@@ -54,6 +55,20 @@ pub struct KeyTestFacts {
     /// Secure Input is on (macOS only), with the app that probably holds
     /// it; `None` while it is off.
     pub secure_input: Option<Option<String>>,
+    /// The AppImage's file DanyWhere runs from (`APPIMAGE`, Linux only);
+    /// `None` for a package that puts `danywhere` on the path.
+    pub appimage: Option<String>,
+}
+
+/// The command a desktop's shortcut runs to start and end a dictation:
+/// `danywhere --toggle-transcription`, or, from an AppImage, which puts
+/// nothing on the path, its file's path in single quotes (a quote in it as
+/// `'\''`), which the desktops' command lines read as a shell does.
+pub fn desktop_command(appimage: Option<&str>) -> String {
+    match appimage.filter(|path| !path.trim().is_empty()) {
+        None => "danywhere --toggle-transcription".to_string(),
+        Some(path) => format!("'{}' --toggle-transcription", path.replace('\'', "'\\''")),
+    }
 }
 
 /// Why a press of `combination`, practised as `binding_id`, doesn't reach
@@ -74,7 +89,9 @@ pub fn reason(
         && facts.implementation == KeyboardImplementation::Tauri
     {
         return Some(KeyTestReason {
-            unheard: Unheard::Desktop,
+            unheard: Unheard::Desktop {
+                command: desktop_command(facts.appimage.as_deref()),
+            },
             before_press: true,
         });
     }
@@ -130,7 +147,40 @@ mod tests {
             implementation,
             wayland: false,
             secure_input: None,
+            appimage: None,
         }
+    }
+
+    #[test]
+    fn the_desktop_s_command_names_the_appimage_where_danywhere_runs_from_one() {
+        assert_eq!(desktop_command(None), "danywhere --toggle-transcription");
+        assert_eq!(
+            desktop_command(Some("")),
+            "danywhere --toggle-transcription"
+        );
+        assert_eq!(
+            desktop_command(Some("/home/sayuri/Apps/DanyWhere 0.10.AppImage")),
+            "'/home/sayuri/Apps/DanyWhere 0.10.AppImage' --toggle-transcription"
+        );
+        assert_eq!(
+            desktop_command(Some("/home/o'brien/DanyWhere.AppImage")),
+            "'/home/o'\\''brien/DanyWhere.AppImage' --toggle-transcription"
+        );
+        let system = FakeSystem::default();
+        let appimage = KeyTestFacts {
+            wayland: true,
+            appimage: Some("/opt/DanyWhere.AppImage".to_string()),
+            ..facts(Linux, Tauri)
+        };
+        assert_eq!(
+            reason(START, "ctrl+alt+space", &appimage, &system),
+            Some(KeyTestReason {
+                unheard: Unheard::Desktop {
+                    command: "'/opt/DanyWhere.AppImage' --toggle-transcription".to_string()
+                },
+                before_press: true,
+            })
+        );
     }
 
     fn keys(problem: KeyChoiceProblem, before_press: bool) -> Option<KeyTestReason> {
@@ -213,7 +263,9 @@ mod tests {
             ..facts(Linux, Tauri)
         };
         let desktop = Some(KeyTestReason {
-            unheard: Unheard::Desktop,
+            unheard: Unheard::Desktop {
+                command: "danywhere --toggle-transcription".to_string(),
+            },
             before_press: true,
         });
         assert_eq!(reason(START, "ctrl+alt+space", &wayland, &system), desktop);

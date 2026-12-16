@@ -209,7 +209,13 @@ fn after_every_end_the_dictation_is_idle_and_its_shortcuts_are_gone() {
 fn a_start_that_fails_shows_only_while_it_runs() {
     let run = running(&[(TRANSCRIBE, "send")], &[false]);
     run.toggle_press();
-    assert_eq!(run.next(1), vec![Did::Start(TRANSCRIBE.into())]);
+    assert_eq!(
+        run.next(2),
+        vec![
+            Did::Start(TRANSCRIBE.into()),
+            Did::Phase(RecordingPhase::StartFailed)
+        ]
+    );
     assert_eq!(run.coordinator.phase(), DictationPhase::Idle);
     let phases = run.phases();
     assert_eq!(phases, vec![DictationPhase::Starting, DictationPhase::Idle]);

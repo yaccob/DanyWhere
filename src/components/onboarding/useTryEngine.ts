@@ -50,7 +50,16 @@ const WAIT_AFTER_MS = 400;
 /** Minimum time the wait message stays up, so it never just flashes. */
 const WAIT_SHOWN_MS = 500;
 
-export const useTryEngine = ({ os }: { os: OSType }) => {
+export const useTryEngine = ({
+  os,
+  tapOnly,
+}: {
+  os: OSType;
+  /** DanyWhere: only tapping works (Wayland, through a command on a key
+   * of the desktop's): a second tap takes holding's place. Read when a
+   * take ends. */
+  tapOnly?: { readonly current: boolean };
+}) => {
   const { getSetting } = useSettings();
   const { preview, lessons, setLessons } = useOnboardingStore();
   const threshold = getSetting("hold_threshold_ms") ?? 300;
@@ -152,7 +161,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
       } else {
         clearTimeout(holdTimer.current);
         setRecordDown(false);
-        if (p === "cancelled") {
+        if (p === "cancelled" || p === "start_failed") {
           stopWaiting();
           setPhase("idle");
           setWay(null);
@@ -205,8 +214,14 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
         }
         // Read fresh: this listener outlives the render it was made in.
         const before = useOnboardingStore.getState().lessons;
-        const fresh = !before[way];
-        if (fresh) setLessons({ [way]: true });
+        // DanyWhere: where only tapping works, the second tap stands for
+        // holding.
+        const lesson: Mode =
+          tapOnly?.current && way === "tap" && before.tap && !before.hold
+            ? "hold"
+            : way;
+        const fresh = !before[lesson];
+        if (fresh) setLessons({ [lesson]: true });
         // Slow still counts; Try it suggests a faster model.
         if (isTooSlow(payload.audio_seconds, payload.wait_seconds))
           setSlowWait(payload.wait_seconds);
@@ -244,7 +259,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
           return;
         }
         // The finale does its own high five, so no fives++ here.
-        if (!WAYS.some((w) => w !== way && !before[w])) {
+        if (!WAYS.some((w) => w !== lesson && !before[w])) {
           setResult({ kind: "finale" });
           return;
         }
