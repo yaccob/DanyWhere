@@ -891,6 +891,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::ShowSettingsPage,
             app_events::DictationPlaceChanged,
             app_events::ServerSignChanged,
+            app_events::OverlayGivenBack,
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,

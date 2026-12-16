@@ -107,7 +107,13 @@ impl NoticeReturn {
     pub fn showed(&self, look: OverlayLook) -> NoticeTicket {
         let mut shown = self.shown();
         shown.looks += 1;
-        shown.covered = None;
+        // A notice covers the recording under it, also under the notice
+        // it replaces; anything else covers nothing.
+        shown.covered = match (look, shown.now) {
+            (OverlayLook::Notice, OverlayLook::Recording(recording)) => Some(recording),
+            (OverlayLook::Notice, OverlayLook::Notice) => shown.covered,
+            _ => None,
+        };
         shown.now = look;
         NoticeTicket(shown.looks)
     }
@@ -123,16 +129,27 @@ impl NoticeReturn {
         now: OverlayNow,
         give_back: impl FnOnce(bool),
     ) -> AfterNotice {
-        let shown = self.shown();
-        let _ = (now, give_back);
+        let mut shown = self.shown();
         let its_own = match end {
             NoticeEnd::TimeUp(NoticeTicket(looks)) => looks == shown.looks,
             NoticeEnd::Closed => shown.now == OverlayLook::Notice,
         };
-        if its_own {
-            AfterNotice::Hide
-        } else {
-            AfterNotice::Leave
+        if !its_own {
+            return AfterNotice::Leave;
+        }
+        match shown.covered {
+            // The recording it covered still runs and is still the newest:
+            // its overlay comes back, before anything else can show.
+            Some(recording) if now.enabled && now.recording == Some(recording.session) => {
+                give_back(recording.live);
+                shown.looks += 1;
+                shown.covered = None;
+                shown.now = OverlayLook::Recording(recording);
+                AfterNotice::Return {
+                    live: recording.live,
+                }
+            }
+            _ => AfterNotice::Hide,
         }
     }
 }
