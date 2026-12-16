@@ -11,7 +11,7 @@ interface InfoTooltipProps {
    * say what it explains (the legend of a profile's page). */
   label?: string;
   /** The id of the element whose text names what the button explains (a
-   * setting's title); its name is then "More information" and that text.
+   * setting's title); its name is then the generic label and that text.
    * Without it, the title of the `SettingsGroup` it stands beside. */
   about?: string;
 }
