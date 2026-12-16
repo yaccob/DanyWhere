@@ -50,6 +50,7 @@ pub fn asks_in(app: &AppHandle, scope: &Scope) -> CheckAsks {
         &ServerSide {
             offer: server_offer(app, &settings),
             heard_there,
+            shut_out: crate::chosen_server::shut_out(app, &settings),
         },
     )
 }

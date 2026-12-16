@@ -21,6 +21,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use danywhere_core::app_profiles::SeenFrom;
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
 use danywhere_core::server_sign::{AudioSent, Holder, ServerSign, SignPort, Signs};
@@ -43,6 +44,11 @@ use crate::app_events::{DictationPlaceChanged, ServerSignChanged};
 pub struct Line {
     pub place: Option<DictationPlace>,
     pub text_to: Vec<LineRecipient>,
+    /// Whom the sentence one sees when pointing at the line adds as
+    /// getting the text where the server can't (the way back,
+    /// `danywhere_core::words_go::line_fallback`), which the line itself
+    /// doesn't name.
+    pub text_fallback: Option<LineRecipient>,
 }
 
 /// The application whose profile the line follows
@@ -55,16 +61,24 @@ pub struct FrontFollowed(Mutex<danywhere_core::app_profiles::LastFront>);
 
 /// The settings of a dictation as it would start now: the stored ones with
 /// the values of the profile the application in front gets
-/// ([`FrontFollowed`]), for the line, the footer and the pages that ask
-/// for the profile in use.
+/// ([`FrontFollowed`]), for the tray's line and the pages that ask for the
+/// profile in use.
 pub fn settings_now(app: &AppHandle) -> AppSettings {
+    settings_seen_from(app, SeenFrom::Tray)
+}
+
+/// The settings of a dictation as it would start now, as `seen_from`
+/// answers for it (`danywhere_core::app_profiles::SeenFrom`): the tray for
+/// the application one worked in before, the main window's footer for a
+/// dictation into that window, with the profile in use.
+pub fn settings_seen_from(app: &AppHandle, seen_from: SeenFrom) -> AppSettings {
     let stored = crate::settings_store::get_settings(app);
     match app.try_state::<FrontFollowed>() {
         Some(front) => front
             .0
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .settings_now(&stored),
+            .settings_seen_from(&stored, seen_from),
         None => stored,
     }
 }
@@ -89,16 +103,21 @@ pub fn front_seen(app: &AppHandle, settings: &AppSettings, front: Option<String>
 /// The line about a dictation with `settings` as it would start now.
 pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
     let place = place_now(app, settings);
-    let text_to = place
+    let (text_to, text_fallback) = place
         .as_ref()
         .map(|place| {
-            danywhere_core::words_go::line_recipients(
-                place,
-                &text_goes_now(app, settings, Some(place)),
+            let text = text_goes_now(app, settings, Some(place));
+            (
+                danywhere_core::words_go::line_recipients(place, &text),
+                danywhere_core::words_go::line_fallback(place, &text),
             )
         })
         .unwrap_or_default();
-    Line { place, text_to }
+    Line {
+        place,
+        text_to,
+        text_fallback,
+    }
 }
 
 /// The way of the names' check of a dictation with `settings` as it would
@@ -127,6 +146,7 @@ pub fn text_goes_now(
     let server = ServerSide {
         offer: crate::app_ports::word_list_check::server_offer(app, settings),
         heard_there: place.is_some_and(danywhere_core::words_go::speech_at_server),
+        shut_out: crate::chosen_server::shut_out(app, settings),
     };
     danywhere_core::words_go::text_goes(
         settings,
@@ -230,6 +250,7 @@ impl SignPort for AppSign<'_> {
         let server = ServerSide {
             offer: crate::app_ports::word_list_check::server_offer(app, settings),
             heard_there: danywhere_core::words_go::sign::audio_at_server(audio),
+            shut_out: crate::chosen_server::shut_out(app, settings),
         };
         danywhere_core::words_go::text_goes(
             settings,
@@ -321,6 +342,7 @@ pub fn announce(app: &AppHandle, look: u64, line: &Line) {
     let event = DictationPlaceChanged {
         place: line.place.clone(),
         text_to: line.text_to.clone(),
+        text_fallback: line.text_fallback.clone(),
     };
     if let Err(e) = event.emit(app) {
         warn!("Failed to send DictationPlaceChanged: {e}");

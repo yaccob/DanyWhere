@@ -19,6 +19,7 @@ fn heard_there(with_model: bool) -> ServerSide {
     ServerSide {
         offer: Some(service_offer(with_model)),
         heard_there: true,
+        shut_out: false,
     }
 }
 
@@ -26,6 +27,7 @@ fn heard_here(with_model: bool) -> ServerSide {
     ServerSide {
         offer: Some(service_offer(with_model)),
         heard_there: false,
+        shut_out: false,
     }
 }
 
@@ -104,6 +106,7 @@ fn a_dictation_transcribed_here_goes_to_the_server_only_where_the_person_chose_i
     let side = ServerSide {
         offer: Some(offer),
         heard_there: false,
+        shut_out: false,
     };
     assert_eq!(
         asker(&forward, false, &side),
@@ -172,6 +175,7 @@ fn a_server_without_a_language_model_is_asked_nothing() {
     let no_session = ServerSide {
         offer: None,
         heard_there: true,
+        shut_out: false,
     };
     assert_eq!(whom(&settings, &no_session), Whom::Missing);
 }
@@ -234,6 +238,7 @@ fn a_danywhere_server_with_a_model_of_its_own_checks_what_it_transcribed() {
             },
         }),
         heard_there: true,
+        shut_out: false,
     };
     assert_eq!(
         asker(&settings, false, &side),
@@ -745,6 +750,7 @@ fn a_danywhere_server_that_doesnt_say_it_checks_names_is_not_asked() {
             post_process: serde_json::from_value(offer).expect("an offer"),
         }),
         heard_there: true,
+        shut_out: false,
     };
     // The offer of a server from before the check: it would refuse the
     // job, after it got the text.
@@ -804,6 +810,7 @@ fn the_service_out_of_reach_leaves_the_check_where_it_would_go_with_the_service_
     let out_of_reach = ServerSide {
         offer: None,
         heard_there: false,
+        shut_out: false,
     };
     assert_eq!(
         whom(&settings, &heard_here(true)),
@@ -857,6 +864,7 @@ fn the_page_names_the_provider_a_server_hands_the_dictation_on_to() {
             .expect("an offer"),
         }),
         heard_there: true,
+        shut_out: false,
     };
     let page = serde_json::to_value(CheckAsks::of(&settings, &side)).expect("the page's value");
     assert_eq!(
@@ -884,6 +892,7 @@ fn the_page_names_the_provider_a_server_hands_the_dictation_on_to() {
             .expect("an offer"),
         }),
         heard_there: true,
+        shut_out: false,
     };
     let page = serde_json::to_value(CheckAsks::of(&own, &own_side)).expect("the page's value");
     assert_eq!(page.get("provider_id"), Some(&serde_json::Value::Null));

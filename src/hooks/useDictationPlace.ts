@@ -13,6 +13,10 @@ import { useModelStore } from "@/stores/modelStore";
 export interface DictationLine {
   place: DictationPlace | null;
   textTo: LineRecipient[];
+  /** Whom the sentence one sees when pointing at the line adds as getting
+   * the text where the server can't (the way back); `null` where there is
+   * none or the line names it already. */
+  textFallback: LineRecipient | null;
 }
 
 /**
@@ -31,6 +35,7 @@ export const useDictationLine = (): DictationLine => {
   const [line, setLine] = useState<DictationLine>({
     place: null,
     textTo: [],
+    textFallback: null,
   });
   const currentModel = useModelStore((store) => store.currentModel);
   // Counts what the backend told, so an answer asked for before a newer
@@ -45,11 +50,16 @@ export const useDictationLine = (): DictationLine => {
         Promise.all([
           commands.getDictationPlace(),
           commands.getDictationTextTo(),
+          commands.getDictationTextFallback(),
         ]),
       )
-      .then(([place, textTo]) => {
+      .then(([place, textTo, textFallback]) => {
         if (current && told.current === toldBefore) {
-          setLine({ place: place ?? null, textTo: textTo ?? [] });
+          setLine({
+            place: place ?? null,
+            textTo: textTo ?? [],
+            textFallback: textFallback ?? null,
+          });
         }
       })
       // Without an answer the line stays what it was.
@@ -62,7 +72,11 @@ export const useDictationLine = (): DictationLine => {
   useEffect(() => {
     const stop = events.dictationPlaceChanged.listen(({ payload }) => {
       told.current += 1;
-      setLine({ place: payload.place, textTo: payload.text_to ?? [] });
+      setLine({
+        place: payload.place,
+        textTo: payload.text_to ?? [],
+        textFallback: payload.text_fallback ?? null,
+      });
     });
     return () => {
       stop.then((unlisten) => unlisten());

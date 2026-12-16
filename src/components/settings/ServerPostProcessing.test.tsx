@@ -1145,7 +1145,11 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     await renderGroup(connected([GEMMA]), MODEL);
     const asked = callsOf("getServerTextHands").length;
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
+      emitEvent("dictationPlaceChanged", {
+        place: null,
+        text_to: [],
+        text_fallback: null,
+      });
     });
     await settle();
     expect(callsOf("getServerTextHands").length).toBeGreaterThan(asked);

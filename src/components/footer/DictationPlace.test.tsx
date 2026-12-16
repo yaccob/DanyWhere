@@ -144,6 +144,7 @@ describe("the footer's dictation place line", () => {
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         text_to: [],
+        text_fallback: null,
         place: { kind: "danywhere_server" },
       });
     });
@@ -151,6 +152,7 @@ describe("the footer's dictation place line", () => {
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         text_to: [],
+        text_fallback: null,
         place: { kind: "waits_in_history", reason: "unreachable" },
       });
     });
@@ -158,7 +160,11 @@ describe("the footer's dictation place line", () => {
       "⚠ Server can't be reached: dictations wait in History",
     );
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
+      emitEvent("dictationPlaceChanged", {
+        place: null,
+        text_to: [],
+        text_fallback: null,
+      });
     });
     expect(visibleText()).toBe("");
   });
@@ -191,6 +197,7 @@ describe("the footer's dictation place line", () => {
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         text_to: [],
+        text_fallback: null,
         place: { kind: "danywhere_server" },
       });
     });
@@ -307,14 +314,94 @@ describe("the footer's line names whom the text goes to", () => {
     await renderWith(local, []);
     expect(visibleText()).toBe("Local dictation (model Parakeet V3)");
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: local, text_to: [openai] });
+      emitEvent("dictationPlaceChanged", {
+        place: local,
+        text_to: [openai],
+        text_fallback: null,
+      });
     });
     expect(visibleText()).toBe(
       "Speech here (model Parakeet V3) · text to OpenAI",
     );
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: local, text_to: [] });
+      emitEvent("dictationPlaceChanged", {
+        place: local,
+        text_to: [],
+        text_fallback: null,
+      });
     });
     expect(visibleText()).toBe("Local dictation (model Parakeet V3)");
+  });
+});
+
+// The way back: the provider gets the text only where the server can't, so
+// the line names the server alone and the sentence one sees when pointing
+// at it adds the provider.
+describe("the footer's line and the way back", () => {
+  const local: Place = { kind: "local", model: MODEL };
+  const openai: LineRecipient = { kind: "named", name: "OpenAI" };
+
+  const renderWith = async (
+    place: Place,
+    textTo: LineRecipient[],
+    fallback: LineRecipient | null,
+  ) => {
+    mockCommand("getDictationPlace", async () => place);
+    mockCommand("getDictationTextTo", async () => textTo);
+    mockCommand("getDictationTextFallback", async () => fallback);
+    return renderPage(<DictationPlace />);
+  };
+
+  /** The sentence one sees when pointing at the line. */
+  const pointing = () => screen.getByRole("button").getAttribute("title");
+
+  test("names the server; pointing adds the provider if it can't", async () => {
+    await renderWith({ kind: "danywhere_server" }, [], openai);
+    expect(visibleText()).toBe("Dictation via DanyWhere's server");
+    expect(pointing()).toBe(
+      "Dictation via DanyWhere's server. If it can't, OpenAI gets the text.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("speech here, the server's model: the same", async () => {
+    await renderWith(local, [{ kind: "danywhere_service" }], openai);
+    expect(visibleText()).toBe(
+      "Speech here (model Parakeet V3) · text to DanyWhere's server",
+    );
+    expect(pointing()).toBe(
+      "Speech here (model Parakeet V3) · text to DanyWhere's server. If it can't, OpenAI gets the text.",
+    );
+  });
+
+  test("on request, in German", async () => {
+    await switchTestLanguage("de");
+    await renderWith({ kind: "danywhere_server" }, [], {
+      kind: "on_request",
+      to: openai,
+    });
+    expect(pointing()).toBe(
+      "Diktat über den Server von DanyWhere. Wenn er es nicht kann, bekommt OpenAI auf Wunsch den Text.",
+    );
+  });
+
+  test("without a way back, pointing says the line alone", async () => {
+    await renderWith({ kind: "danywhere_server" }, [], null);
+    expect(pointing()).toBe("Dictation via DanyWhere's server");
+  });
+
+  test("follows the way back as the backend tells it", async () => {
+    await renderWith({ kind: "danywhere_server" }, [], null);
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: { kind: "danywhere_server" },
+        text_to: [],
+        text_fallback: openai,
+      });
+    });
+    expect(visibleText()).toBe("Dictation via DanyWhere's server");
+    expect(pointing()).toBe(
+      "Dictation via DanyWhere's server. If it can't, OpenAI gets the text.",
+    );
   });
 });

@@ -66,8 +66,13 @@ pub enum Seat {
 ///   the company behind the service, not the subsidiary that signs the
 ///   terms (JINGSHENG HENGXING TECHNOLOGY PTE. LTD, Singapore).
 ///   <https://docs.z.ai/legal-agreement/terms-of-use> and
-///   <https://docs.z.ai/legal-agreement/privacy-policy>, read 2026-12-16;
-///   the operator's decision of 2026-12-16.
+///   <https://docs.z.ai/legal-agreement/privacy-policy>, read 2026-12-16,
+///   name only that subsidiary in Singapore; the company behind it and its
+///   seat in Beijing: Zhipu's own site lists Z.ai among its products and
+///   gives its address in Beijing (Haidian District, Zhongguancun East
+///   Road) and the company as 北京智谱华章科技股份有限公司 (Beijing Zhipu
+///   Huazhang Technology Co., Ltd.), <https://www.zhipuai.cn/>, read
+///   2026-12-16; the operator's decision of 2026-12-16.
 /// - `openrouter`: passes a request on to one of many providers.
 ///   <https://openrouter.ai/docs/features/provider-routing>, 2026-12-16.
 /// - `huggingface`: Hugging Face's own router (`router.huggingface.co`, "a
