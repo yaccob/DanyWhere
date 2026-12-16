@@ -53,7 +53,10 @@ const goesTo = (
   t: TFunction,
   language: string,
 ): string => {
-  const key = purpose === "post_processing" ? "postProcessing" : "nameCheck";
+  // The check asks only where a word resembles a word list's term, which
+  // the transcript shows at the end: until then the text may go.
+  const key =
+    purpose === "post_processing" ? "postProcessing" : "mayCheckNames";
   const country = serviceCountry(recipient);
   if (country) {
     return t(`${KEYS}.${key}Service`, {
@@ -99,7 +102,7 @@ export const withAudioSentence = (sign: TextSign, t: TFunction): string =>
     ? t(
         sign.with_audio === "post_processing"
           ? `${KEYS}.withAudio.postProcessing`
-          : `${KEYS}.withAudio.nameCheck`,
+          : `${KEYS}.withAudio.mayCheckNames`,
       )
     : "";
 

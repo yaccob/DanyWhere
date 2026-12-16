@@ -34,12 +34,12 @@
         "id": "copy_last_transcript",
         "name": "End Without Inserting"
       },
-      "cycle_word_list": {
+      "cycle_profile": {
         "current_binding": "alt+shift+l",
         "default_binding": "alt+shift+l",
-        "description": "Switches on the next additional word list.",
-        "id": "cycle_word_list",
-        "name": "Switch Word List"
+        "description": "Switches to the next profile.",
+        "id": "cycle_profile",
+        "name": "Switch Profile"
       },
       "paste_last_transcript": {
         "current_binding": "alt+shift+v",
@@ -86,61 +86,12 @@
       "audio_feedback": true,
       "audio_feedback_volume": 1.0,
       "bindings": {
-        "add_collected_context": {
-          "current_binding": "alt+shift+c",
-          "default_binding": "alt+shift+c",
-          "description": "Adds the selected text to the collected context.",
-          "id": "add_collected_context",
-          "name": "Add Selected Text"
-        },
         "cancel": {
           "current_binding": "escape",
           "default_binding": "escape",
           "description": "Cancels the current recording.",
           "id": "cancel",
           "name": "Cancel"
-        },
-        "copy_last_transcript": {
-          "current_binding": "",
-          "default_binding": "",
-          "description": "Puts the most recent transcript on the clipboard.",
-          "id": "copy_last_transcript",
-          "name": "End Without Inserting"
-        },
-        "cycle_word_list": {
-          "current_binding": "alt+shift+l",
-          "default_binding": "alt+shift+l",
-          "description": "Switches on the next additional word list.",
-          "id": "cycle_word_list",
-          "name": "Switch Word List"
-        },
-        "paste_last_transcript": {
-          "current_binding": "alt+shift+v",
-          "default_binding": "alt+shift+v",
-          "description": "Pastes the most recent transcript again.",
-          "id": "paste_last_transcript",
-          "name": "Paste Last Transcript"
-        },
-        "remove_all_collected_context": {
-          "current_binding": "",
-          "default_binding": "",
-          "description": "Removes every piece of the collected context.",
-          "id": "remove_all_collected_context",
-          "name": "Remove All Pieces"
-        },
-        "remove_newest_collected_context": {
-          "current_binding": "alt+shift+backspace",
-          "default_binding": "alt+shift+backspace",
-          "description": "Removes the newest piece of the collected context.",
-          "id": "remove_newest_collected_context",
-          "name": "Remove Newest Piece"
-        },
-        "toggle_profile_auto": {
-          "current_binding": "alt+shift+a",
-          "default_binding": "alt+shift+a",
-          "description": "Turns choosing the profile by application on or off.",
-          "id": "toggle_profile_auto",
-          "name": "Choose Profile by Application"
         }
       },
       "chinese_script": "as_transcribed",
@@ -656,6 +607,7 @@
         "supports_structured_output": false
       }
     ],
+    "post_process_request_id": "nmfd91",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,

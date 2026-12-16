@@ -473,3 +473,108 @@ describe("in the user's language", () => {
     ]);
   });
 });
+
+// ---- a request of the fixed form (`llm_request.rs`) ------------------------------
+
+const ID = "7kq4xw";
+const section = (
+  name: string,
+  role: string,
+  rule: string,
+  data: string,
+  reminder?: string,
+): string =>
+  `<section id="${ID}" name="${name}" role="${role}">\n<rule>${rule}</rule>\n<data>\n${data}\n</data>\n` +
+  (reminder === undefined ? "" : `<reminder>${reminder}</reminder>\n`) +
+  "</section>";
+const FORM_OPENING =
+  "You process a text that is inserted into another program. The speaker dictated it.\n\nWhat the roles mean:\n- instruction: What to do with the text.";
+const FIRST_PROMPT = "Clean up the transcript.";
+const SECOND_PROMPT = "Make it formal.";
+const INSTRUCTIONS_RULE = "Carry out these instructions on the text.";
+const FORM_TERMS = 'Sharplight\nDanyWhere\n"dany wer" (DanyWhere?)';
+const FORM_PART =
+  '<part number="1" kind="spoken">\nalso die mail kannst du abschicken\n</part>';
+const TEXT_RULE = "This is the text to work on.";
+const TEXT_END = "The text ends here.";
+const FORM_SYSTEM = [
+  FORM_OPENING,
+  section("instructions", "instruction", INSTRUCTIONS_RULE, FIRST_PROMPT),
+  section("instructions", "instruction", INSTRUCTIONS_RULE, SECOND_PROMPT),
+  section("known_terms", "reference", "Names and terms.", FORM_TERMS),
+].join("\n\n");
+const FORM_USER = section("text", "text", TEXT_RULE, FORM_PART, TEXT_END);
+const FORM_REQUEST: SentRequest = {
+  system: FORM_SYSTEM,
+  user: FORM_USER,
+  context_entry_ids: [],
+};
+const formStep: Partial<VersionStep> = {
+  request: FORM_REQUEST,
+  prompts: [
+    { name: "Grammar", text: FIRST_PROMPT },
+    { name: "Formal", text: SECOND_PROMPT },
+  ],
+};
+
+/** The names and what each section holds, as the list shows them. */
+const sectionLines = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("section li > div")).map(
+    (line) => visibleText(line).trim(),
+  );
+
+describe("a request of the fixed form", () => {
+  test("lists its sections by their names, the opening first", async () => {
+    await shownWith(formStep);
+    expect(rowTexts()[0]).toBe(
+      `Opening block ${count(FORM_OPENING)} characters`,
+    );
+    expect(sectionLines()).toEqual([
+      `Your instructions Grammar · ${count(FIRST_PROMPT)} characters`,
+      `Your instructions Formal · ${count(SECOND_PROMPT)} characters`,
+      "Known terms 2 known terms",
+      `Text ${count(FORM_PART)} characters`,
+    ]);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("shows each section's data, and its rule only when asked", async () => {
+    await shownWith(formStep);
+    expect(blocks()).toEqual([
+      FIRST_PROMPT,
+      SECOND_PROMPT,
+      FORM_TERMS,
+      FORM_PART,
+    ]);
+    expect(shows(INSTRUCTIONS_RULE)).toBe(false);
+    // The opening and each section's rule start folded.
+    expect(expanded()).toEqual(["false", "false", "false", "false", "false"]);
+    const textRule = rows()[4];
+    expect(visibleText(textRule).trim()).toBe("Rule");
+    await press(textRule);
+    expect(textRule.getAttribute("aria-expanded")).toBe("true");
+    // The rule with its reminder.
+    expect(blocks()).toContain(`${TEXT_RULE}\n\n${TEXT_END}`);
+    await press(textRule);
+    expect(shows(TEXT_RULE)).toBe(false);
+  });
+
+  test("names its sections in the user's language", async () => {
+    await switchTestLanguage("de");
+    line(entryWith(formStep));
+    await press(
+      screen.getByRole("button", { name: "Zeigen, was gesendet wurde" }),
+    );
+    expect(sectionLines()[3]).toBe(`Text ${count(FORM_PART)} Zeichen`);
+    expect(sectionLines()[2]).toBe("Bekannte Begriffe 2 bekannte Begriffe");
+    expect(visibleText(rows()[1]).trim()).toBe("Regel");
+  });
+
+  test("in one field, exactly as it went out", async () => {
+    await shownWith(formStep);
+    const box = oneField();
+    expect(box).not.toBeNull();
+    if (box !== null) await press(box);
+    expect(blocks()).toEqual([FORM_SYSTEM, FORM_USER]);
+  });
+});

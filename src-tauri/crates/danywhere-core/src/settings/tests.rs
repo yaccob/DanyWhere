@@ -44,9 +44,16 @@ fn the_platform_defaults_follow_the_facts_on_every_system() {
         assert_eq!(settings.keyboard_implementation, keyboard, "{at}");
         assert_eq!(settings.overlay_style, overlay, "{at}");
         assert_eq!(settings.paste_delay_after_ms, delay_after, "{at}");
+        // "C" goes to "Add Selected Text" where a selection can be read,
+        // else it stays with "Copy Last Transcript" (`context_keys`).
+        let c_binding = if crate::selection_request::reads_on_request(platform) {
+            crate::context_keys::ADD_BINDING
+        } else {
+            crate::context_keys::COPY_LAST_BINDING
+        };
         for (binding, key) in [
             ("paste_last_transcript", "v"),
-            (crate::context_keys::ADD_BINDING, "c"),
+            (c_binding, "c"),
             (crate::app_keys::CYCLE_PROFILE_BINDING, "l"),
             (crate::app_profiles::TOGGLE_BINDING, "a"),
         ] {
@@ -189,28 +196,33 @@ fn the_start_shortcuts_are_no_bindings_any_more() {
 }
 
 #[test]
-fn add_selected_text_has_the_shortcut_copy_last_had_and_copy_last_none() {
-    // User, 2026-11-14: ⌃⇧V pastes and ⌃⇧C copies; since the collected
-    // context ⌃⇧C adds the selection to it, and "Copy Last Transcript"
-    // ("End Without Inserting") has no combination out of the box.
-    for (platform, expected) in [
-        (KeyPlatform::Macos, "ctrl+shift+c"),
-        (KeyPlatform::Windows, "alt+shift+c"),
-        (KeyPlatform::Linux, "alt+shift+c"),
+fn add_selected_text_has_the_shortcut_copy_last_had_where_a_selection_can_be_read() {
+    // User, 2026-11-14: ⌃⇧V pastes and ⌃⇧C copies; ⌃⇧C adds the selection
+    // to the pieces where one can be read, else "End Without Inserting"
+    // keeps it.
+    for (platform, keys, reads) in [
+        (KeyPlatform::Macos, "ctrl+shift+c", true),
+        (KeyPlatform::Windows, "alt+shift+c", false),
+        (KeyPlatform::Linux, "alt+shift+c", true),
     ] {
+        let at = format!("{platform:?}");
+        assert_eq!(crate::selection_request::reads_on_request(platform), reads);
         let defaults = get_default_settings_for(&facts_on(platform));
-        let copy = defaults.bindings.get("copy_last_transcript");
-        assert_eq!(copy.map(|b| b.default_binding.as_str()), Some(""));
-        assert_eq!(copy.map(|b| b.current_binding.as_str()), Some(""));
-        assert_eq!(copy.map(|b| b.name.as_str()), Some("End Without Inserting"));
-        let add = &defaults.bindings[crate::context_keys::ADD_BINDING];
-        assert_eq!(add.current_binding, expected);
+        let (has, without) = if reads {
+            (crate::context_keys::ADD_BINDING, "copy_last_transcript")
+        } else {
+            ("copy_last_transcript", crate::context_keys::ADD_BINDING)
+        };
+        for (id, expected) in [(has, keys), (without, "")] {
+            assert_eq!(defaults.bindings[id].default_binding, expected, "{at} {id}");
+            assert_eq!(defaults.bindings[id].current_binding, expected, "{at} {id}");
+        }
         let others = defaults
             .bindings
             .values()
-            .filter(|b| b.id != add.id && b.default_binding == expected)
+            .filter(|b| b.id != has && b.default_binding == keys)
             .count();
-        assert_eq!(others, 0, "{expected} is taken");
+        assert_eq!(others, 0, "{at}: {keys} is taken");
     }
 }
 

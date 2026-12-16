@@ -68,8 +68,7 @@ pub trait ShortcutAction: Send + Sync {
 use danywhere_llm::flow::is_blank_transcription;
 #[cfg(test)]
 use danywhere_llm::flow::{
-    answer_limit, ends_without_fallback, non_blank_post_processed_text, single_message_request,
-    strip_invisible_chars, structured_request,
+    answer_limit, ends_without_fallback, non_blank_post_processed_text, strip_invisible_chars,
 };
 
 // DanyWhere: the request a post-processing sent, for History's AI step.
@@ -93,7 +92,13 @@ enum PostProcessOutcome {
     /// DanyWhere: the text, and the request that produced it, as it went
     /// out (user, 2026-12-06): the single message when the structured
     /// request fell back to it.
-    Done { text: String, request: SentRequest },
+    /// DanyWhere: and the instructions it carried, the spoken
+    /// instruction's included, for History's step.
+    Done {
+        text: String,
+        request: SentRequest,
+        prompt: String,
+    },
     /// The user asked for it, but it couldn't run or produced nothing, so the
     /// transcript goes out as it is. DanyWhere: with the reason, for the
     /// notice (`post_process_failure`).
@@ -564,6 +569,9 @@ async fn post_process_outcome(
                         .map(|block| block.entry_ids.clone())
                         .unwrap_or_default(),
                 },
+                // DanyWhere: a DanyWhere server that ran it built the
+                // request itself.
+                prompt: run.done.prompt.clone(),
             };
             beyond.server = Some(run);
             return outcome;
@@ -638,10 +646,13 @@ async fn post_process_outcome(
     // DanyWhere: the word lists in effect go along as known terms, with the
     // dictation's possibly misheard words (`prompt_frame`).
     let known_terms = danywhere_core::word_lists::merged_vocabulary(settings);
+    let prompt_texts: Vec<String> = prompts.iter().map(|prompt| prompt.prompt.clone()).collect();
     let request = danywhere_llm::flow::Request {
         text: transcription,
         instruction: spoken_instruction,
         instructions: &instructions,
+        prompts: &prompt_texts,
+        id: danywhere_core::llm_request::id_of(settings),
         known_terms: &known_terms,
         misheard,
         context,
@@ -680,6 +691,7 @@ async fn post_process_outcome(
             PostProcessOutcome::Done {
                 text: answered.text,
                 request: answered.request,
+                prompt: answered.prompt,
             }
         }
         Ok(None) => PostProcessOutcome::Skipped,
@@ -703,7 +715,12 @@ use danywhere_core::post_processing::ProcessedTranscription;
 ///
 /// DanyWhere: `settings` are those the work runs with: the stored ones for
 /// History's own actions, a redo's target profile's values over them for a
-/// redo (`profile_redo`).
+/// redo (`profile_redo`). `way_back` is told at the moment the profile's
+/// provider takes the post-processing over from a server that didn't run
+/// it (`process_transcription_through`); `None`: nobody is.
+// More arguments than Clippy likes: the way back's hook joins the seven
+// the function had, a value of its own as in `process_transcription_through`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_output_with(
     app: &AppHandle,
     settings: &AppSettings,
@@ -712,6 +729,7 @@ pub(crate) async fn process_transcription_output_with(
     context: &danywhere_core::dictation_context::ContextQuery,
     prompt_ids: Option<&[String]>,
     spoken_instruction: Option<&str>,
+    way_back: Option<on_server::WayBack>,
 ) -> ProcessedTranscription {
     let mut settings = settings.clone();
     if let Some(ids) = prompt_ids {
@@ -757,7 +775,7 @@ pub(crate) async fn process_transcription_output_with(
             context_outcome = found.outcome;
             found.block
         },
-        None,
+        way_back,
     )
     .await;
     processed.context_outcome =
@@ -968,16 +986,6 @@ pub(crate) async fn process_transcription_through(
             } else {
                 context_for(&instructions)
             };
-        // DanyWhere: the spoken instruction's block as the request carries
-        // it, for History (the same for every provider).
-        let framing = danywhere_core::prompt_frame::instruction_framing(
-            &instructions,
-            spoken_instruction,
-            context_block
-                .as_ref()
-                .and_then(danywhere_core::dictation_context::ContextBlock::request_selection),
-            &final_text,
-        );
         // DanyWhere: its tries are told here, and the earlier dictations
         // the request takes as context count as sent once it went out or
         // may have, however it ends: also when the dictation is cancelled
@@ -1019,12 +1027,18 @@ pub(crate) async fn process_transcription_through(
         };
         // The checks of the answer are the flow's too (`flow::checked`).
         let outcome = match report.outcome {
-            PostProcessOutcome::Done { text, request } => {
-                match danywhere_llm::flow::checked(text, &material) {
-                    Ok(text) => PostProcessOutcome::Done { text, request },
-                    Err(reason) => failed(settings, reason),
-                }
-            }
+            PostProcessOutcome::Done {
+                text,
+                request,
+                prompt,
+            } => match danywhere_llm::flow::checked(text, &material) {
+                Ok(text) => PostProcessOutcome::Done {
+                    text,
+                    request,
+                    prompt,
+                },
+                Err(reason) => failed(settings, reason),
+            },
             outcome => outcome,
         };
         if matches!(outcome, PostProcessOutcome::Done { .. }) {
@@ -1058,22 +1072,16 @@ pub(crate) async fn process_transcription_through(
             PostProcessOutcome::Done {
                 text: processed_text,
                 request,
+                prompt,
             } => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
                 // DanyWhere: what the request carried, the spoken
-                // instruction's block included, and the names of all its
-                // prompts for History's step.
-                // DanyWhere: a DanyWhere server that ran it framed the
-                // instruction itself, for its own model.
-                post_process_prompt = Some(match &server_run {
-                    Some(run) => run.done.prompt.clone(),
-                    None => danywhere_core::prompt_frame::with_spoken_instruction_as(
-                        &instructions,
-                        spoken_instruction,
-                        framing,
-                    ),
-                });
+                // instruction's section included, as whoever built the
+                // request says (this computer, or a DanyWhere server that
+                // ran it), and the names of all its prompts for History's
+                // step.
+                post_process_prompt = Some(prompt);
                 post_process_prompt_name = prompt_names;
                 // DanyWhere: and what else made it (user, 2026-11-29): the
                 // profile's provider and model, or what computed at the

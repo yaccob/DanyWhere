@@ -89,6 +89,12 @@ pub(crate) const IN_THE_WAY: &str = "Natternkopf";
 /// content of a dictation, and no line of the log holds it all the same.
 pub(crate) const MARKED_FALLBACK: &str = "wiese/Natternkopf:free";
 
+/// What of [`IN_A_JOB`] goes out with a request: everything but the
+/// prompt's name.
+pub(crate) fn sent_of_a_job() -> impl Iterator<Item = &'static str> {
+    IN_A_JOB.into_iter().filter(|word| *word != IN_A_JOB[2])
+}
+
 /// A job with one of [`IN_A_JOB`] in each thing it carries: its text, its
 /// spoken instruction, a prompt's name and text, a term, a misheard word,
 /// an earlier dictation, what the word list replaced, the selection, and a
@@ -102,7 +108,8 @@ pub(crate) fn marked_job() -> Job {
     Job {
         text: format!("die {text} blüht"),
         instruction: Some(format!("schreib es der {instruction}")),
-        // Two prompts: only then do their names go out with the request.
+        // Two prompts, each a section of its own. Their names stay here:
+        // the request's form has none (`llm_request`).
         prompts: vec![
             JobPrompt {
                 name: prompt_name.to_string(),
@@ -127,6 +134,7 @@ pub(crate) fn marked_job() -> Job {
             selection: Some(JobSelection {
                 text: format!("der Satz mit {selection}"),
                 used: SelectionUse::Context,
+                app: None,
             }),
             pieces: vec![ContextPiece {
                 text: format!("Ein Strauß {piece} auf dem Tisch."),
@@ -141,8 +149,13 @@ pub(crate) fn marked_job() -> Job {
         }),
         time_limit_ms: 30_000,
         name_check: None,
+        request_id: Some(MARKED_ID.to_string()),
     }
 }
+
+/// The computer's id a [`marked_job`] carries (`llm_request`): never in
+/// the log either.
+pub(crate) const MARKED_ID: &str = "r1tt3r";
 
 /// An error answer that repeats everything a marked job carried and its
 /// key, as a provider or the helper may.

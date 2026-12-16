@@ -20,7 +20,7 @@ import { Alert } from "../../ui/Alert";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
 import { Tooltip } from "../../ui/Tooltip";
-import { PromptFrameText, PromptFrameTip } from "./PromptFrame";
+import { PromptFrameTip } from "./PromptFrame";
 import { followPointer } from "@/lib/dragCancel";
 import { cancelOnEscape } from "@/lib/escapeLayers";
 import {
@@ -312,7 +312,6 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
         <label className="text-sm font-semibold">
           {t("settings.postProcessing.prompts.promptInstructions")}
         </label>
-        <PromptFrameText />
         <Textarea
           value={draftText}
           onChange={(e) => setDraftText(e.target.value)}
