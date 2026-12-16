@@ -2584,7 +2584,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instrucción fallida – texto listo",
     "instructionTranscriptionFailed": "No se pudo transcribir la instrucción hablada, así que no se insertó nada. El texto de antes está listo: «Pegar la última transcripción» lo inserta y «Copiar la última transcripción» lo pone en el portapapeles.",
-    "wrongPackageTitle": "Versión para otro procesador"
+    "wrongPackageTitle": "Versión para otro procesador",
+    "keyNotSentTitle": "Texto insertado, tecla no enviada",
+    "keyNotSent": "El texto ya está, pero DanyWhere no pudo pulsar la tecla que lo sigue, así que puede que el mensaje no se haya enviado. Pulsa la tecla tú."
   },
   "notices": {
     "errorOne": "{{n}} error",

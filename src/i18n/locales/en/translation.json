@@ -2584,7 +2584,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
     "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard.",
-    "wrongPackageTitle": "Version for Another Processor"
+    "wrongPackageTitle": "Version for Another Processor",
+    "keyNotSentTitle": "Text Inserted, Key Not Sent",
+    "keyNotSent": "The text is in, but DanyWhere couldn't press the key that follows it, so a message may not have been sent. Press the key yourself."
   },
   "notices": {
     "errorOne": "{{n}} error",

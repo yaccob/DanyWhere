@@ -3,8 +3,8 @@ use crate::input;
 use crate::platform_host::{ClipboardImage, Host, PlatformHost};
 #[cfg(target_os = "linux")]
 use danywhere_core::settings::TypingTool;
-use danywhere_core::settings::{AppSettings, AutoSubmitKey, PasteMethod};
-use enigo::{Direction, Enigo, Key, Keyboard};
+use danywhere_core::settings::{AppSettings, PasteMethod};
+use enigo::Enigo;
 use log::info;
 use std::process::Command;
 #[cfg(target_os = "linux")]
@@ -34,7 +34,7 @@ pub fn paste_lock() -> &'static Mutex<()> {
 
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
 /// and waits for the result. Runs inline if already on the main thread, so no deadlock.
-fn with_enigo<T: Send + 'static>(
+pub(crate) fn with_enigo<T: Send + 'static>(
     host: &Host,
     f: impl FnOnce(&mut Enigo) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
@@ -998,100 +998,18 @@ fn keys_after_paste_for(
     )
 }
 
-/// Pause between two key presses, so the app in front handles each one.
-const KEY_GAP: std::time::Duration = std::time::Duration::from_millis(30);
-
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
-/// `append_text`). Each is written into `own` before it goes out
-/// (`own_keys`), so a shortcut with its combination doesn't take it for
-/// the person's press.
-pub fn send_keys(
-    enigo: &mut Enigo,
+/// `append_text`), each the way the host's reach lets it reach the
+/// application in front past the shortcuts (`own_keys_out`), only into
+/// `window`, the one in front right before the text went in. Call from a
+/// worker thread, with [`PASTE_LOCK`] held, so it can't fall into the next
+/// text's paste.
+fn send_keys(
+    host: &Host,
     keys: &[danywhere_core::append_text::AppendKey],
-    own: Option<&danywhere_core::own_keys::OwnKeys>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
 ) -> Result<(), String> {
-    for (index, key) in keys.iter().enumerate() {
-        if index > 0 {
-            std::thread::sleep(KEY_GAP);
-        }
-        // Went out when dropped, after the key's release, or on an error.
-        let _outgoing = own.map(|own| own.sending(*key));
-        match key {
-            danywhere_core::append_text::AppendKey::Enter => {
-                send_return_key(enigo, AutoSubmitKey::Enter)?
-            }
-            danywhere_core::append_text::AppendKey::CtrlEnter => {
-                send_return_key(enigo, AutoSubmitKey::CtrlEnter)?
-            }
-            danywhere_core::append_text::AppendKey::CmdEnter => {
-                send_return_key(enigo, AutoSubmitKey::CmdEnter)?
-            }
-            danywhere_core::append_text::AppendKey::Tab => tap(enigo, Key::Tab)?,
-            danywhere_core::append_text::AppendKey::ShiftEnter => {
-                enigo
-                    .key(Key::Shift, Direction::Press)
-                    .map_err(|e| format!("Failed to press Shift key: {e}"))?;
-                let tapped = tap(enigo, Key::Return);
-                enigo
-                    .key(Key::Shift, Direction::Release)
-                    .map_err(|e| format!("Failed to release Shift key: {e}"))?;
-                tapped?
-            }
-        }
-    }
-    Ok(())
-}
-
-fn tap(enigo: &mut Enigo, key: Key) -> Result<(), String> {
-    enigo
-        .key(key, Direction::Press)
-        .map_err(|e| format!("Failed to press {key:?}: {e}"))?;
-    enigo
-        .key(key, Direction::Release)
-        .map_err(|e| format!("Failed to release {key:?}: {e}"))
-}
-
-pub fn send_return_key(enigo: &mut Enigo, key_type: AutoSubmitKey) -> Result<(), String> {
-    match key_type {
-        AutoSubmitKey::Enter => {
-            enigo
-                .key(Key::Return, Direction::Press)
-                .map_err(|e| format!("Failed to press Return key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Release)
-                .map_err(|e| format!("Failed to release Return key: {}", e))?;
-        }
-        AutoSubmitKey::CtrlEnter => {
-            enigo
-                .key(Key::Control, Direction::Press)
-                .map_err(|e| format!("Failed to press Control key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Press)
-                .map_err(|e| format!("Failed to press Return key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Release)
-                .map_err(|e| format!("Failed to release Return key: {}", e))?;
-            enigo
-                .key(Key::Control, Direction::Release)
-                .map_err(|e| format!("Failed to release Control key: {}", e))?;
-        }
-        AutoSubmitKey::CmdEnter => {
-            enigo
-                .key(Key::Meta, Direction::Press)
-                .map_err(|e| format!("Failed to press Meta/Cmd key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Press)
-                .map_err(|e| format!("Failed to press Return key: {}", e))?;
-            enigo
-                .key(Key::Return, Direction::Release)
-                .map_err(|e| format!("Failed to release Return key: {}", e))?;
-            enigo
-                .key(Key::Meta, Direction::Release)
-                .map_err(|e| format!("Failed to release Meta/Cmd key: {}", e))?;
-        }
-    }
-
-    Ok(())
+    crate::own_keys_out::send(host, keys, window).map_err(|unsent| unsent.to_string())
 }
 
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
@@ -1116,6 +1034,25 @@ pub fn paste_with_values(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
 ) -> Result<PasteOutcome, String> {
+    paste_into(text, host, values, append_text, KeyWindow::BeforeThePaste)
+}
+
+/// DanyWhere: where the "Append" value's key presses after a text go only
+/// (`own_keys_out`): the place in front right before the paste, or the one
+/// the caller took before an earlier part of the same text went in.
+enum KeyWindow {
+    BeforeThePaste,
+    Taken(Option<danywhere_core::own_keys::FrontWindow>),
+}
+
+/// [`paste_with_values`] with the place its key presses go to.
+fn paste_into(
+    text: String,
+    host: Host,
+    values: Option<danywhere_core::profiles::ProfileValues>,
+    append_text: &str,
+    key_window: KeyWindow,
+) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = danywhere_core::app_profiles::with_values(
         &danywhere_core::settings_access::read(&*host),
@@ -1127,7 +1064,7 @@ pub fn paste_with_values(
     // paste still runs as usual; only what Handy reports changes.
     let blocked =
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
-    let result = paste_as_configured(text, host, settings, append_text);
+    let result = paste_as_configured(text, host, settings, append_text, key_window);
     if !blocked {
         return result.map(|()| PasteOutcome::Pasted);
     }
@@ -1142,14 +1079,23 @@ pub fn paste_with_values(
 /// own and the keys typed before the end shortcut followed it
 /// (`typed_keys::paste_around_typed`). An "Append" value without text only
 /// presses its keys: an empty paste would put nothing on the clipboard.
+/// The keys go only into `window`, the place taken before the dictation's
+/// text went in.
 pub fn paste_append_with_values(
     host: Host,
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
 ) -> Result<PasteOutcome, String> {
     let append = danywhere_core::append_text::for_value(append_text);
     if !append.text.is_empty() {
-        return paste_with_values(String::new(), host, values, append_text);
+        return paste_into(
+            String::new(),
+            host,
+            values,
+            append_text,
+            KeyWindow::Taken(window),
+        );
     }
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = danywhere_core::app_profiles::with_values(
@@ -1159,8 +1105,11 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        let own = host.own_keys();
-        with_enigo(&host, move |enigo| send_keys(enigo, &keys, own.as_ref()))?;
+        // DanyWhere: the text is in; a key that isn't sent is told as such
+        // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
+        if let Err(error) = send_keys(&host, &keys, window) {
+            log::warn!("The text is in, but the appended key presses weren't sent: {error}");
+        }
     }
     Ok(PasteOutcome::Pasted)
 }
@@ -1177,18 +1126,20 @@ pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), Str
 
 /// DanyWhere: sends `keys`, an "Append" value's key presses, after a text
 /// was inserted through DanyWhere's input method, as `paste_as_configured`
-/// sends them after a paste. Needs Accessibility (Enigo). Call from a worker
-/// thread.
+/// sends them after a paste, and takes its turn with pastes as they do.
+/// They go only into `window`, the place taken before the text went in.
+/// Needs Accessibility (Enigo). Call from a worker thread.
 pub fn press_keys(
     host: &Host,
     keys: Vec<danywhere_core::append_text::AppendKey>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
 ) -> Result<(), String> {
     if keys.is_empty() {
         return Ok(());
     }
+    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     std::thread::sleep(Duration::from_millis(50));
-    let own = host.own_keys();
-    with_enigo(host, move |enigo| send_keys(enigo, &keys, own.as_ref()))
+    send_keys(host, &keys, window)
 }
 
 fn paste_as_configured(
@@ -1196,6 +1147,7 @@ fn paste_as_configured(
     host: Host,
     settings: AppSettings,
     append_text: &str,
+    key_window: KeyWindow,
 ) -> Result<(), String> {
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
@@ -1211,6 +1163,16 @@ fn paste_as_configured(
         "Using paste method: {:?}, delay before: {}ms, delay after: {}ms",
         paste_method, paste_delay_ms, paste_delay_after_ms
     );
+
+    // DanyWhere: the place the text goes into, taken right before the
+    // paste, the typing or the script, unless the caller took it before an
+    // earlier part of the text; the keys go only there after a wait
+    // (`own_keys_out`).
+    let window = match key_window {
+        _ if append_keys.is_empty() => None,
+        KeyWindow::BeforeThePaste => crate::own_keys_out::front_window(),
+        KeyWindow::Taken(window) => window,
+    };
 
     // Perform the paste operation
     match paste_method {
@@ -1238,8 +1200,11 @@ fn paste_as_configured(
                 crate::clipboard_restore::settle_now(&*host);
                 // Runs entirely on the main thread, as it requires.
                 let (text, app) = (text.clone(), host.clone());
-                let (append_keys, clipboard_handling) =
-                    (append_keys.clone(), settings.clipboard_handling);
+                let (append_keys, clipboard_handling, window) = (
+                    append_keys.clone(),
+                    settings.clipboard_handling,
+                    window.clone(),
+                );
                 let reliable_result = with_enigo(&host, move |enigo| {
                     crate::paste_tx::try_reliable_paste(
                         &text,
@@ -1247,6 +1212,7 @@ fn paste_as_configured(
                         &paste_method,
                         enigo,
                         append_keys,
+                        window,
                         clipboard_handling,
                     )
                 });
@@ -1278,10 +1244,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        let own = host.own_keys();
-        if let Err(error) = with_enigo(&host, move |enigo| {
-            send_keys(enigo, &append_keys, own.as_ref())
-        }) {
+        if let Err(error) = send_keys(&host, &append_keys, window) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1972,11 +1935,56 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
 
         #[test]
         fn key_presses_need_the_shared_enigo() {
-            let (_, host) = FakeHost::with_settings(&get_default_settings()).host();
-            assert_eq!(press_keys(&host, Vec::new()), Ok(()));
+            // No shortcuts, so the key goes straight to Enigo.
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::None;
+            let (_, host) = FakeHost::with_settings(&settings).host();
+            assert_eq!(press_keys(&host, Vec::new(), None), Ok(()));
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter]),
-                Err("Enigo state not initialized".to_string())
+                press_keys(&host, vec![AppendKey::Enter], None),
+                Err("[Enter] not sent: Enigo state not initialized".to_string())
+            );
+        }
+
+        #[test]
+        fn keys_appended_alone_that_arent_sent_leave_the_paste_done_and_are_told() {
+            // The text went in before; only the end shortcut's Enter is left,
+            // and it can't go out (no Enigo). That isn't a failed paste.
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::None;
+            settings.paste_method = PasteMethod::CtrlV;
+            let (fake, host) = FakeHost::with_settings(&settings).host();
+            let pasted =
+                danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
+                    super::super::paste_append_with_values(host.clone(), None, "{Enter}", None)
+                });
+            assert_eq!(pasted, Ok(PasteOutcome::Pasted));
+            assert_eq!(
+                *fake.keys_told.lock().unwrap(),
+                vec![Err(danywhere_core::own_keys::Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: danywhere_core::own_keys::Why::Failed(
+                        "Enigo state not initialized".into()
+                    )
+                })]
+            );
+        }
+
+        #[test]
+        fn a_key_whose_shortcuts_cant_step_aside_is_not_pressed() {
+            // Tauri's shortcuts and a host that can't take them off: the
+            // key never reaches Enigo.
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::Tauri;
+            let (_, host) = FakeHost::with_settings(&settings).host();
+            assert_eq!(
+                press_keys(&host, vec![AppendKey::Enter], None),
+                Err("[Enter] not sent: the shortcuts on it couldn't step aside \
+                     (no shortcuts to step aside)"
+                    .to_string())
             );
         }
     }

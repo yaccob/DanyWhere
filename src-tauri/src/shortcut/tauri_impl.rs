@@ -39,6 +39,13 @@ impl ShortcutBackend for TauriBackend {
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
         unregister_shortcut(&self.app, binding)
     }
+
+    fn let_go(&self, last: &ShortcutBinding) {
+        let Ok(shortcut) = accelerator(&last.current_binding).parse::<Shortcut>() else {
+            return;
+        };
+        let_go(|| self.app.global_shortcut().unregister(shortcut));
+    }
 }
 
 /// Register a shortcut using Tauri's global-shortcut plugin
@@ -157,6 +164,28 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
     Ok(())
 }
 
+/// DanyWhere: on X11 the plugin's global-hotkey ungrabs a key with an
+/// `UngrabKey` that waits in its connection's write buffer, since x11rb
+/// sends what it buffered only when a request waits for its answer; until
+/// then the grab still takes the key, also a key DanyWhere presses right
+/// after taking its shortcuts off (`own_keys`). DanyWhere's own connection
+/// can't send another's buffer, so the last shortcut unregistered is
+/// unregistered once more (`unregister_again`): global-hotkey begins every
+/// unregister with `GetKeyboardMapping`, whose answer it waits for, which
+/// sends every `UngrabKey` buffered before it, in order, and comes back
+/// only once the server handled them. That call's own `UngrabKey`, of a key
+/// no longer grabbed, changes nothing, and its result counts for nothing.
+/// One such request after several unregistered together is enough; each
+/// takes about one turn of global-hotkey's X11 thread (it looks for work
+/// every 50 ms). Linux only: there the plugin runs global-hotkey's X11 side
+/// (XWayland on Wayland); macOS and Windows let go of a hot key before the
+/// unregister returns, and the call there would only fail.
+fn let_go<E>(unregister_again: impl FnOnce() -> Result<(), E>) {
+    if cfg!(target_os = "linux") {
+        let _ = unregister_again();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use danywhere_core::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
@@ -267,5 +296,166 @@ mod tests {
             "ctrl+option+shift+enter".parse::<Shortcut>().ok()
         );
         assert_eq!(accelerator("ctrl+space"), "ctrl+space");
+    }
+
+    /// Against a real X server: a key pressed right after the shortcut on it
+    /// was taken off reaches the window in front, and the shortcut takes the
+    /// key again once it is back. Run with an X server, such as
+    /// `xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored`.
+    #[cfg(target_os = "linux")]
+    mod on_x11 {
+        use std::time::{Duration, Instant};
+
+        use global_hotkey::hotkey::{Code, HotKey};
+        use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xproto::{
+            ConnectionExt as _, CreateWindowAux, EventMask, InputFocus, Window, WindowClass,
+            KEY_PRESS_EVENT, KEY_RELEASE_EVENT,
+        };
+        use x11rb::protocol::xtest::ConnectionExt as _;
+        use x11rb::protocol::Event;
+        use x11rb::rust_connection::RustConnection;
+        use x11rb::{COPY_DEPTH_FROM_PARENT, CURRENT_TIME};
+
+        /// The person's application: a window with the focus that hears
+        /// the keys pressed in it.
+        struct Window1 {
+            conn: RustConnection,
+            root: Window,
+            window: Window,
+            enter: u8,
+        }
+
+        impl Window1 {
+            fn open() -> Self {
+                let (conn, screen) = RustConnection::connect(None).expect("an X server (DISPLAY)");
+                let root = conn.setup().roots[screen].root;
+                let window = conn.generate_id().unwrap();
+                conn.create_window(
+                    COPY_DEPTH_FROM_PARENT,
+                    window,
+                    root,
+                    0,
+                    0,
+                    200,
+                    200,
+                    0,
+                    WindowClass::INPUT_OUTPUT,
+                    0,
+                    &CreateWindowAux::new()
+                        .event_mask(EventMask::KEY_PRESS | EventMask::STRUCTURE_NOTIFY),
+                )
+                .unwrap();
+                conn.map_window(window).unwrap();
+                conn.flush().unwrap();
+                loop {
+                    if let Event::MapNotify(_) = conn.wait_for_event().unwrap() {
+                        break;
+                    }
+                }
+                conn.set_input_focus(InputFocus::POINTER_ROOT, window, CURRENT_TIME)
+                    .unwrap();
+                let enter = keycode_of(&conn, 0xff0d);
+                conn.get_input_focus().unwrap().reply().unwrap();
+                Self {
+                    conn,
+                    root,
+                    window,
+                    enter,
+                }
+            }
+
+            /// Presses and releases Enter through XTest, as Enigo does.
+            fn press_enter(&self) {
+                for kind in [KEY_PRESS_EVENT, KEY_RELEASE_EVENT] {
+                    self.conn
+                        .xtest_fake_input(kind, self.enter, CURRENT_TIME, self.root, 0, 0, 0)
+                        .unwrap();
+                }
+                // Handled by the server once this answer is back.
+                self.conn.get_input_focus().unwrap().reply().unwrap();
+            }
+
+            /// Whether the window heard an Enter within `time`.
+            fn heard_enter(&self, time: Duration) -> bool {
+                let until = Instant::now() + time;
+                while Instant::now() < until {
+                    match self.conn.poll_for_event().unwrap() {
+                        Some(Event::KeyPress(press))
+                            if press.event == self.window && press.detail == self.enter =>
+                        {
+                            return true
+                        }
+                        Some(_) => {}
+                        None => std::thread::sleep(Duration::from_millis(5)),
+                    }
+                }
+                false
+            }
+        }
+
+        fn keycode_of(conn: &RustConnection, keysym: u32) -> u8 {
+            let setup = conn.setup();
+            let (min, max) = (setup.min_keycode, setup.max_keycode);
+            let mapping = conn
+                .get_keyboard_mapping(min, max - min + 1)
+                .unwrap()
+                .reply()
+                .unwrap();
+            let per = usize::from(mapping.keysyms_per_keycode);
+            let index = mapping
+                .keysyms
+                .chunks(per)
+                .position(|syms| syms.contains(&keysym))
+                .expect("a key code for Return");
+            min + u8::try_from(index).unwrap()
+        }
+
+        /// Whether the shortcut heard a press within `time`.
+        fn shortcut_heard(time: Duration) -> bool {
+            let heard = GlobalHotKeyEvent::receiver().recv_timeout(time).is_ok();
+            while GlobalHotKeyEvent::receiver().try_recv().is_ok() {}
+            heard
+        }
+
+        #[test]
+        #[ignore = "needs an X server"]
+        fn a_shortcut_taken_off_lets_the_next_key_through_at_once_and_comes_back() {
+            let app = Window1::open();
+            let manager = GlobalHotKeyManager::new().unwrap();
+            let enter = HotKey::new(None, Code::Enter);
+
+            manager.register(enter).unwrap();
+            app.press_enter();
+            assert!(
+                shortcut_heard(Duration::from_secs(2)),
+                "the shortcut has it"
+            );
+            assert!(
+                !app.heard_enter(Duration::from_millis(200)),
+                "the grab keeps it from the window"
+            );
+
+            manager.unregister(enter).unwrap();
+            super::super::let_go(|| manager.unregister(enter));
+            app.press_enter();
+            assert!(
+                app.heard_enter(Duration::from_millis(500)),
+                "the key right after reaches the window"
+            );
+            assert!(
+                !shortcut_heard(Duration::from_millis(200)),
+                "not the shortcut"
+            );
+
+            manager.register(enter).unwrap();
+            app.press_enter();
+            assert!(
+                shortcut_heard(Duration::from_secs(2)),
+                "the shortcut is back"
+            );
+            assert!(!app.heard_enter(Duration::from_millis(200)));
+        }
     }
 }

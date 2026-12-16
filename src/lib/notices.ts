@@ -203,6 +203,13 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       t("errors.modelNoLongerSupported", { models: detail ?? "" }),
     detailInExplanation: true,
   },
+  // DanyWhere: the text went in, but the key DanyWhere was to press after
+  // it (an end shortcut's "Then a key press") didn't reach the application
+  // (src-tauri/crates/danywhere-core/src/own_keys.rs); the log says why.
+  KeyNotSent: {
+    title: "errors.keyNotSentTitle",
+    explanation: (t) => t("errors.keyNotSent"),
+  },
   // DanyWhere: that server was to post-process the dictation and didn't,
   // and the profile's provider did from this computer, as the setting
   // `server_post_processing_fallback` allows

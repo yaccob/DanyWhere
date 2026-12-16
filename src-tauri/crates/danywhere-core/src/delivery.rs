@@ -33,6 +33,7 @@ use crate::append_text::{AppendKey, KeyPlatform};
 use crate::end_keys::EndKey;
 use crate::history_entry::HistoryEntry;
 use crate::insertion::{InputMethod, PasteOutcome};
+use crate::own_keys::FrontWindow;
 use crate::profile_redo::ForInsert;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ClipboardHandling, PasteMethod};
@@ -418,9 +419,13 @@ pub trait PasteLastPorts {
     fn dictating(&self) -> bool;
     /// DanyWhere's input method (`input_method::current`).
     fn input_method(&self) -> Arc<dyn InputMethod>;
+    /// The place a text is about to go into, for the "Append" value's key
+    /// presses after it (`own_keys_out::front_window`).
+    fn key_window(&self) -> Option<FrontWindow>;
     /// Sends `keys`, the "Append" value's key presses, after a text was
-    /// inserted through the input method (`clipboard::press_keys`).
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String>;
+    /// inserted through the input method into `window`, the place
+    /// [`PasteLastPorts::key_window`] named before it (`clipboard::press_keys`).
+    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String>;
 }
 
 /// Delivers `entry`'s `text` for "Paste Last Transcript": pasted, or left on
@@ -522,6 +527,12 @@ pub fn paste_last<P: PasteLastPorts>(
             let with_append = crate::append_text::text_to_paste(text.clone(), &append_text);
             // Its own hold: a dictation may hold the source at the same time.
             let hold = InputSourceHold::begin(Arc::clone(&input_method));
+            // The place the keys after it go to, before the text goes in.
+            let window = if then_keys {
+                key_window_for(&append_text, || ports.key_window())
+            } else {
+                None
+            };
             let outcome = match input_method.insert(&with_append, false) {
                 Ok(inserted) => {
                     info!(
@@ -529,7 +540,7 @@ pub fn paste_last<P: PasteLastPorts>(
                         inserted.client
                     );
                     if then_keys {
-                        press_append_keys(&append_text, |keys| ports.press_keys(keys));
+                        press_append_keys(&append_text, |keys| ports.press_keys(keys, window));
                     }
                     if then_copy {
                         // Quietly, as a paste copies.
@@ -583,6 +594,20 @@ fn paste_last_as_before<P: PasteLastPorts>(
             error!("Failed to paste the last transcript: {}", err);
             PasteLastOutcome::Failed(err)
         }
+    }
+}
+
+/// The place a text is about to go into, asked of `ask` only where
+/// `append_text` presses keys after it: they go only there after a wait
+/// (`own_keys`).
+pub fn key_window_for(
+    append_text: &str,
+    ask: impl FnOnce() -> Option<FrontWindow>,
+) -> Option<FrontWindow> {
+    if crate::append_text::for_value(append_text).keys.is_empty() {
+        None
+    } else {
+        ask()
     }
 }
 
@@ -718,8 +743,8 @@ mod tests {
         dictation_target_with, dictation_waits_for_user, goes_into_app_in_front, insertion,
         inserts_through_input_method, overlay_after, overlay_after_dictation, paste_last,
         plays_waiting_sound, sound_after_dictation, text_to_copy, Delivery, DictationEnd,
-        DictationNotice, DictationTarget, InputSourceHold, Insertion, InsertionContext,
-        PasteLastOutcome, PasteLastPorts,
+        DictationNotice, DictationTarget, FrontWindow, InputSourceHold, Insertion,
+        InsertionContext, PasteLastOutcome, PasteLastPorts,
     };
     use crate::accessibility_choice::testing::{with_choice, with_system_trusted, STATES};
     use crate::append_text::AppendKey;
@@ -1355,6 +1380,8 @@ mod tests {
         },
         /// A call of DanyWhere's input method.
         InputMethod(ImCall),
+        /// Asked for the place the text is about to go into.
+        KeyWindow,
         /// Sent the "Append" value's key presses.
         Keys(Vec<AppendKey>),
     }
@@ -1479,7 +1506,17 @@ mod tests {
             ))
         }
 
-        fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
+        fn key_window(&self) -> Option<FrontWindow> {
+            self.did.lock().unwrap().push(Did::KeyWindow);
+            Some(FrontWindow::named("the application in front"))
+        }
+
+        fn press_keys(
+            &self,
+            keys: Vec<AppendKey>,
+            window: Option<FrontWindow>,
+        ) -> Result<(), String> {
+            assert!(window.is_some(), "the keys get the place");
             self.did.lock().unwrap().push(Did::Keys(keys));
             Ok(())
         }
@@ -2380,10 +2417,12 @@ mod tests {
             ports.did(),
             vec![
                 begun(),
+                Did::KeyWindow,
                 insert("Hallo "),
                 Did::Keys(vec![AppendKey::Enter]),
                 im(ImCall::End)
-            ]
+            ],
+            "the place the keys go to is taken before the text goes in"
         );
     }
 
@@ -2397,7 +2436,8 @@ mod tests {
         assert_eq!(paste_last_with(&ports), PasteLastOutcome::Pasted);
         assert_eq!(
             ports.did(),
-            vec![begun(), insert("Hallo "), im(ImCall::End)]
+            vec![begun(), Did::KeyWindow, insert("Hallo "), im(ImCall::End)],
+            "the place, asked before the text, goes unused"
         );
     }
 
@@ -2442,6 +2482,8 @@ mod tests {
                 ports.did(),
                 vec![
                     begun(),
+                    // Asked before the text; the paste takes its own.
+                    Did::KeyWindow,
                     insert("Hallo "),
                     Did::Pasted {
                         text: "Hallo".to_string(),

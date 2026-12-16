@@ -2584,7 +2584,9 @@
     },
     "instructionTranscriptionFailedTitle": "Échec de l'instruction – texte prêt",
     "instructionTranscriptionFailed": "L'instruction orale n'a pas pu être transcrite, donc rien n'a été inséré. Le texte qui la précède est prêt : « Coller la dernière transcription » l'insère, « Copier la dernière transcription » le place dans le presse-papiers.",
-    "wrongPackageTitle": "Version pour un autre processeur"
+    "wrongPackageTitle": "Version pour un autre processeur",
+    "keyNotSentTitle": "Texte inséré, touche non envoyée",
+    "keyNotSent": "Le texte est inséré, mais DanyWhere n'a pas pu appuyer sur la touche qui le suit : un message n'a peut-être pas été envoyé. Appuyez vous-même sur la touche."
   },
   "notices": {
     "errorOne": "{{n}} erreur",

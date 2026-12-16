@@ -2584,7 +2584,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
     "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord.",
-    "wrongPackageTitle": "Versie voor een andere processor"
+    "wrongPackageTitle": "Versie voor een andere processor",
+    "keyNotSentTitle": "Tekst ingevoegd, toets niet verstuurd",
+    "keyNotSent": "De tekst staat erin, maar DanyWhere kon de toets erna niet indrukken, dus een bericht is misschien niet verstuurd. Druk zelf op de toets."
   },
   "notices": {
     "errorOne": "{{n}} fout",

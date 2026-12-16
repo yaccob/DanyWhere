@@ -2584,7 +2584,9 @@
     },
     "instructionTranscriptionFailedTitle": "Talimat başarısız – metin hazır",
     "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar.",
-    "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm"
+    "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
+    "keyNotSentTitle": "Metin eklendi, tuş gönderilmedi",
+    "keyNotSent": "Metin eklendi ancak DanyWhere ardından gelen tuşa basamadı, bu yüzden mesaj gönderilmemiş olabilir. Tuşa kendiniz basın."
   },
   "notices": {
     "errorOne": "{{n}} hata",

@@ -2584,7 +2584,9 @@
     },
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
     "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm.",
-    "wrongPackageTitle": "Phiên bản cho bộ xử lý khác"
+    "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
+    "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",
+    "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",
