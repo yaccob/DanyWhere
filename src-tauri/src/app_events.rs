@@ -133,9 +133,9 @@ pub fn deliver(event: CoreEvent, bus: &impl Bus) {
             free_tier: finished.free_tier,
         }),
         CoreEvent::ShowSettingsPage(page) => bus.put(ShowSettingsPage { page }),
-        CoreEvent::CollectedContextChanged(tally) => bus.put(CollectedContextChanged {
-            pieces: tally.pieces,
-            chars: tally.chars,
+        CoreEvent::CollectedContextChanged(tallies) => bus.put(CollectedContextChanged {
+            text: tallies.text,
+            context: tallies.context,
         }),
     }
 }
@@ -317,6 +317,14 @@ pub struct ShowSettingsPage {
     pub page: SettingsPage,
 }
 
+/// DanyWhere: the tray's "Look at It …" of a piece asks the window to show
+/// the page "Pieces" with that piece open
+/// (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ShowCollectedPiece {
+    pub id: String,
+}
+
 /// DanyWhere: where a dictation with the selected model is transcribed now
 /// (`danywhere_core::dictation_place`), or whom its text goes to
 /// (`danywhere_core::words_go`), changed; the main window's footer
@@ -401,15 +409,15 @@ pub struct KeyHintShown {
     pub hint: danywhere_core::key_hints::KeyHint,
 }
 
-/// DanyWhere: the collected context changed
-/// (`danywhere_core::context_collection::listing`): how many pieces it
-/// holds now, with how many characters, and never a text. The settings'
-/// group asks for the list again
+/// DanyWhere: the collected pieces changed
+/// (`danywhere_core::context_collection::listing`): how many pieces each
+/// collection, text and context, holds now, with how many characters, and
+/// never a text. The settings' group asks for the list again
 /// (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct CollectedContextChanged {
-    pub pieces: u32,
-    pub chars: u32,
+    pub text: danywhere_core::context_collection::listing::ContextTally,
+    pub context: danywhere_core::context_collection::listing::ContextTally,
 }
 
 /// DanyWhere: the collected context in the pill of the dictation in
@@ -785,17 +793,25 @@ mod tests {
     }
 
     #[test]
-    fn the_collected_context_says_its_tally_only() {
+    fn the_collected_context_says_both_tallies_only() {
+        use danywhere_core::context_collection::listing::{CollectionTallies, ContextTally};
         assert_eq!(
-            wire(CoreEvent::CollectedContextChanged(
-                danywhere_core::context_collection::listing::ContextTally {
+            wire(CoreEvent::CollectedContextChanged(CollectionTallies {
+                text: ContextTally {
+                    pieces: 2,
+                    chars: 1240,
+                },
+                context: ContextTally {
                     pieces: 3,
                     chars: 80,
-                }
-            )),
+                },
+            })),
             (
                 "collected-context-changed",
-                json!({ "pieces": 3, "chars": 80 })
+                json!({
+                    "text": { "pieces": 2, "chars": 1240 },
+                    "context": { "pieces": 3, "chars": 80 }
+                })
             )
         );
     }
