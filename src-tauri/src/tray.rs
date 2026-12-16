@@ -251,12 +251,47 @@ impl KeptTheme {
         *self.0.lock().unwrap_or_else(|e| e.into_inner()) = theme;
     }
 
+    /// The person chose `chosen` in the app, which the window was just set
+    /// to: on macOS that sends no `ThemeChanged`. "System" is the window's
+    /// theme now (`window_now`, asked on the main thread), else the kept
+    /// one stays. Linux sets no window theme and its tray is colored.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    pub fn keep_chosen(
+        &self,
+        chosen: danywhere_core::settings::Theme,
+        window_now: impl FnOnce() -> Option<Theme>,
+    ) {
+        use danywhere_core::settings::Theme as Chosen;
+        let theme = match chosen {
+            Chosen::Light => Some(Theme::Light),
+            Chosen::Dark => Some(Theme::Dark),
+            Chosen::System => window_now(),
+        };
+        if let Some(theme) = theme {
+            self.keep(theme);
+        }
+    }
+
     fn app_theme(&self) -> AppTheme {
         match *self.0.lock().unwrap_or_else(|e| e.into_inner()) {
             Theme::Light => AppTheme::Light,
             _ => AppTheme::Dark,
         }
     }
+}
+
+/// DanyWhere: the theme the person chose in the app is kept for the tray
+/// ([`KeptTheme::keep_chosen`]), and the tray's icon follows it. Call it on
+/// the main thread.
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub fn keep_chosen_theme(app: &AppHandle, chosen: danywhere_core::settings::Theme) {
+    if let Some(kept) = app.try_state::<KeptTheme>() {
+        kept.keep_chosen(chosen, || {
+            app.get_webview_window("main")
+                .and_then(|window| window.theme().ok())
+        });
+    }
+    refresh_tray_icon(app);
 }
 
 /// Reads the Windows taskbar theme from the registry.
@@ -1675,6 +1710,61 @@ mod tests {
     #[test]
     fn idle_and_busy_menus_differ() {
         assert_ne!(inputs(false), inputs(true));
+    }
+}
+
+/// DanyWhere: the tray's sync runs on any thread, and asking the window for
+/// its theme waits for the main thread on macOS, which may be waiting for
+/// that thread: the tray reads the theme it keeps.
+#[cfg(test)]
+mod kept_theme_tests {
+    use super::{AppTheme, KeptTheme};
+    use danywhere_core::settings::Theme as Chosen;
+    use tauri::Theme;
+
+    /// The body of the function `name` in this file, up to its end at
+    /// `indent`.
+    fn body<'a>(source: &'a str, name: &str, indent: &str) -> &'a str {
+        source
+            .split(&format!("fn {name}("))
+            .nth(1)
+            .and_then(|rest| rest.split(&format!("\n{indent}}}\n")).next())
+            .unwrap_or_default()
+    }
+
+    /// Only the main thread's two places ask the window: the start
+    /// (`KeptTheme::of_window`) and a theme chosen in the app
+    /// (`keep_chosen_theme`, a synchronous command's); the tray's sync
+    /// (`get_current_theme`) reads what is kept.
+    #[test]
+    fn the_tray_asks_the_window_for_its_theme_only_on_the_main_thread() {
+        let source = include_str!("tray.rs");
+        let asks = |line: &str| line.contains(".theme()") && !line.contains("contains(");
+        let on_main = [
+            body(source, "of_window", "    "),
+            body(source, "keep_chosen_theme", ""),
+        ];
+        assert!(on_main.iter().all(|body| body.lines().any(asks)));
+        let elsewhere: Vec<&str> = source
+            .lines()
+            .filter(|line| asks(line))
+            .filter(|line| !on_main.iter().any(|body| body.contains(*line)))
+            .collect();
+        assert_eq!(elsewhere, Vec::<&str>::new());
+        assert!(!body(source, "get_current_theme", "").contains(".theme()"));
+    }
+
+    #[test]
+    fn a_theme_chosen_in_the_app_is_kept() {
+        let kept = KeptTheme::new(Theme::Dark);
+        kept.keep_chosen(Chosen::Light, || panic!("not asked"));
+        assert_eq!(kept.app_theme(), AppTheme::Light);
+        kept.keep_chosen(Chosen::Dark, || panic!("not asked"));
+        assert_eq!(kept.app_theme(), AppTheme::Dark);
+        kept.keep_chosen(Chosen::System, || Some(Theme::Light));
+        assert_eq!(kept.app_theme(), AppTheme::Light);
+        kept.keep_chosen(Chosen::System, || None);
+        assert_eq!(kept.app_theme(), AppTheme::Light);
     }
 }
 
