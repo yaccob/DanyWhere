@@ -259,6 +259,16 @@ impl OwnKeys {
         }
     }
 
+    /// DanyWhere is about to press and release `modifiers` around a key no
+    /// shortcut is to take (the paste's). Not yet counted.
+    pub fn modifiers_going(&self, _modifiers: Modifiers) -> Outgoing {
+        Outgoing {
+            keys: self.clone(),
+            id: 0,
+            settled: true,
+        }
+    }
+
     /// What `edge` of a shortcut with `combination` (as its backend names
     /// it) at `at` is: the person's, or a key DanyWhere sent itself, which
     /// was taken from the application and is dropped.
