@@ -689,6 +689,20 @@ describe("the focus goes on to what comes next", () => {
     expect(focused() === button("Done")).toBe(true);
   });
 
+  test("ten terms as the first entry, while the bubble changes, go on to Done", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    await enter(
+      "More names and terms",
+      "Ada, Ben, Cleo, Dov, Ema, Finn, Gus, Hal, Ida, Jun",
+    );
+
+    expect(chips().length).toBe(MAX_SETUP_TERMS);
+    expect(focused() === button("Done")).toBe(true);
+  });
+
   test("the grey name taken under “More names” hands it to Done", async () => {
     bothDone();
     await renderAt("try", CHECK);

@@ -174,6 +174,18 @@ export const NameTools: React.FC<NameToolsProps> = ({
     const next = removes[Math.min(refocus, removes.length - 1)];
     (next ?? moreField.current)?.focus({ preventScroll: true });
   }, [terms]);
+  // The first entry may fill the list and change the bubble, which mounts
+  // these tools anew without the field: a focus left on nothing goes on
+  // to the first button there too.
+  useEffect(() => {
+    if (names.stage !== "terms" || terms.length < MAX_SETUP_TERMS) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    buttonRow.current
+      ?.querySelector<HTMLButtonElement>("button")
+      ?.focus({ preventScroll: true });
+    // Only at mount: later changes go through `refocus`.
+  }, []);
   const add = (text: string) => {
     setRefocus("added");
     onAdd(text);
