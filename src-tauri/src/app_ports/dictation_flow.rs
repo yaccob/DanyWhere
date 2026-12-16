@@ -822,7 +822,7 @@ impl OverlayVoice for AppVoice<'_> {
     }
 
     fn overlay_taken(&self) -> bool {
-        super::own_keys::recording(self.0) || crate::overlay::is_session_showing()
+        recording(self.0) || crate::overlay::is_session_showing()
     }
 }
 
@@ -833,10 +833,7 @@ pub fn overlay_hidden(app: &AppHandle) {
     let Some(state) = app.try_state::<danywhere_core::dictation_state::DictationState>() else {
         return;
     };
-    let Some(owed) = state
-        .sessions()
-        .overlay_free(super::own_keys::recording(app))
-    else {
+    let Some(owed) = state.sessions().overlay_free(recording(app)) else {
         return;
     };
     let side = AppSide::of(app);
@@ -848,4 +845,10 @@ pub fn overlay_hidden(app: &AppHandle) {
     if still {
         crate::overlay::show_overlay_notice(app, &owed);
     }
+}
+
+/// Whether the microphone records now.
+fn recording(app: &AppHandle) -> bool {
+    app.try_state::<Arc<AudioRecordingManager>>()
+        .is_some_and(|recorder| recorder.is_recording())
 }
