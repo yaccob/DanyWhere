@@ -13,10 +13,15 @@ use super::*;
 use danywhere_core::context_collection::{ContextCollection, NewPiece, Outcome, Role};
 use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 
+// DanyWhere: the text of such a dictation in parts, each to the language
+// model by itself.
+#[path = "text_parts_flow.rs"]
+mod text_parts_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.
-pub(super) const BEGAN: i64 = 1_797_000_100_000;
+const BEGAN: i64 = 1_797_000_100_000;
 
 /// A mail, selected and added to the text before the recording.
 const MAIL: &str = "Können wir das Treffen auf Donnerstag um zehn verschieben?";
@@ -33,7 +38,7 @@ const TRANSLATED: &str = "polished";
 
 /// A collection of a folder of its own with `pieces` (text, role, when),
 /// each from the application "Mail".
-pub(super) fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextCollection> {
+fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextCollection> {
     let (collection, _) = danywhere_storage::context_file::open(dir);
     for (text, role, at) in pieces {
         collection
@@ -55,7 +60,7 @@ pub(super) fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<C
 /// The snapshot of a dictation with `settings`, begun at [`BEGAN`], that
 /// ends as `end`, taking from `collection` what it takes when its
 /// recording ends.
-pub(super) fn taking(
+fn taking(
     settings: AppSettings,
     end: EndChoice,
     collection: &dyn danywhere_core::context_collection::CollectedPieces,
@@ -77,7 +82,7 @@ pub(super) fn taking(
 }
 
 /// `settings` at the provider `url`.
-pub(super) fn at(url: &str, mut settings: AppSettings) -> AppSettings {
+fn at(url: &str, mut settings: AppSettings) -> AppSettings {
     for provider in settings.post_process_providers.iter_mut() {
         provider.base_url = url.to_string();
     }
@@ -85,7 +90,7 @@ pub(super) fn at(url: &str, mut settings: AppSettings) -> AppSettings {
 }
 
 /// Every message of a request, each after its role, as one text.
-pub(super) fn messages_of(request: &serde_json::Value) -> String {
+fn messages_of(request: &serde_json::Value) -> String {
     request["messages"]
         .as_array()
         .expect("messages")
@@ -102,7 +107,7 @@ pub(super) fn messages_of(request: &serde_json::Value) -> String {
 }
 
 /// The texts pasted, in order.
-pub(super) fn pasted(events: &[Event]) -> Vec<String> {
+fn pasted(events: &[Event]) -> Vec<String> {
     events
         .iter()
         .filter_map(|event| match event {
@@ -113,7 +118,7 @@ pub(super) fn pasted(events: &[Event]) -> Vec<String> {
 }
 
 /// The notices raised, in order.
-pub(super) fn raised(events: &[Event]) -> Vec<Notice> {
+fn raised(events: &[Event]) -> Vec<Notice> {
     events
         .iter()
         .filter_map(|event| match event {
@@ -124,7 +129,7 @@ pub(super) fn raised(events: &[Event]) -> Vec<Notice> {
 }
 
 /// The texts of `role` in `collection`, in order.
-pub(super) fn left(collection: &ContextCollection, role: Role) -> Vec<String> {
+fn left(collection: &ContextCollection, role: Role) -> Vec<String> {
     collection
         .pieces()
         .into_iter()
@@ -173,7 +178,7 @@ fn case_2_with_post_processing_the_paragraph_and_the_sentences_go_out_as_two_par
         post_processing(),
     );
     // The paragraph and what was spoken, each a part of its own
-    // (`dictation_tests::flow::text_parts_flow` has the whole request).
+    // (`text_parts_flow` below has the whole request).
     let request = request.expect("a request");
     assert!(
         request.contains(&format!(

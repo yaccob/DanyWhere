@@ -3759,8 +3759,6 @@ mod collected_context_flow;
 
 // DanyWhere: text pieces, from the collection to the inserted text.
 mod text_pieces_flow;
-// DanyWhere: a text in parts, each to the language model by itself.
-mod text_parts_flow;
 // DanyWhere: a dictation's language on its way to post-processing (`tests/language_flow.rs`).
 mod language_flow;
 
