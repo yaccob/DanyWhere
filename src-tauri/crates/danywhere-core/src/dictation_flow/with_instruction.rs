@@ -124,7 +124,9 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 &planned,
                 snapshot.recording_began_ms,
                 &snapshot.settings,
-                snapshot.transcribed_with_end_values,
+                // The model stays for the instruction: it unloads below.
+                (snapshot.transcribed_with_end_values, false),
+                &|| ports.cancelled(),
             );
             spoken_parts = Some(parts);
             transcription

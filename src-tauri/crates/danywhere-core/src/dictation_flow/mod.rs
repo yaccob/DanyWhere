@@ -425,7 +425,8 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                 &planned,
                 snapshot.recording_began_ms,
                 &snapshot.settings,
-                snapshot.transcribed_with_end_values,
+                (snapshot.transcribed_with_end_values, true),
+                &|| ports.cancelled(),
             );
 
             // Await the saved and verified recording
@@ -710,7 +711,14 @@ async fn finish_transcribed<P: DictationPorts>(
             }
             None => part.to_string(),
         });
-        text
+        // DanyWhere: a recording cut for its pieces keeps its checked
+        // parts as its transcript, so that History knows where in it each
+        // piece stands (`EntryTextPiece::text_place`).
+        if spoken.parts.len() > 1 {
+            crate::context_collection::spoken_text(&spoken.parts)
+        } else {
+            text
+        }
     } else {
         transcription
     };
@@ -873,6 +881,19 @@ async fn finish_transcribed<P: DictationPorts>(
     // 2026-12-05, finding 24).
     let mut saved_entry_id: Option<i64> = None;
     let mut history_notice: Option<Notice> = None;
+    // DanyWhere: its text pieces as History keeps them, each at its cut in
+    // the recording and its place in the transcript.
+    // DanyWhere: kept where they went in: after a post-processing that
+    // failed only what was spoken did, and they stay collected.
+    let kept_text_pieces = (!snapshot.text_pieces.is_empty() && !pieces_kept).then(|| {
+        crate::history_entry::EntryTextPieces::of(
+            &snapshot.text_pieces,
+            snapshot.recording_began_ms,
+            &spoken.places,
+            &spoken.parts,
+            &transcription,
+        )
+    });
     {
         // DanyWhere: with the spoken instruction's text and audio, if
         // any (`HistoryManager::save_entry_with_instruction`).
@@ -958,19 +979,9 @@ async fn finish_transcribed<P: DictationPorts>(
                 if let Err(err) = ports.record_entry_pieces(entry.id, &processed.pieces_sent) {
                     warn!("Failed to store the dictation's collected context: {err}");
                 }
-                // DanyWhere: and its text pieces, beside the transcript,
-                // where they went in: after a post-processing that failed
-                // only what was spoken did, and they stay collected.
-                if !snapshot.text_pieces.is_empty() && !pieces_kept {
-                    if let Err(err) = ports.record_entry_text_pieces(
-                        entry.id,
-                        &crate::history_entry::EntryTextPieces::of(
-                            &snapshot.text_pieces,
-                            snapshot.recording_began_ms,
-                            &spoken.places,
-                        )
-                        .with_spoken_parts(&spoken.parts),
-                    ) {
+                // DanyWhere: and its text pieces, beside the transcript.
+                if let Some(kept) = &kept_text_pieces {
+                    if let Err(err) = ports.record_entry_text_pieces(entry.id, kept) {
                         warn!("Failed to store the dictation's text pieces: {err}");
                     }
                 }

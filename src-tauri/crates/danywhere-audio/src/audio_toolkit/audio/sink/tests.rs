@@ -374,8 +374,52 @@ fn after_a_cut_the_second_section_has_a_timeline_of_its_own() {
     h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
     h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
     let first = sections.split().expect("the recording is cut");
-    assert_eq!(first.timeline.place_at(super::now_ms()), FRAME);
+    // A press after its last frame stands behind all of it.
+    assert_eq!(first.timeline.place_at(super::now_ms()), 2 * FRAME);
     h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
     let second = h.sink.finish();
-    assert_eq!(second.timeline.place_at(super::now_ms()), 0);
+    assert_eq!(second.timeline.place_at(super::now_ms()), FRAME);
+}
+
+#[test]
+fn a_press_after_the_last_frame_stands_behind_all_the_recording_kept() {
+    let mut h = harness(VadPolicy::Offline);
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    let captured = h.sink.finish();
+    assert_eq!(captured.timeline.place_at(super::now_ms()), 2 * FRAME);
+}
+
+#[test]
+fn the_timeline_says_which_samples_a_voice_was_heard_in_not_the_hangover() {
+    let mut h = harness(VadPolicy::Offline);
+    // Voice, the hangover after it, a frame left out, voice again.
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[HANGOVER; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    let captured = h.sink.finish();
+    assert_eq!(captured.samples.len(), 3 * FRAME);
+    let heard: Vec<bool> = (0..3)
+        .map(|frame| {
+            captured
+                .timeline
+                .voice_in(&captured.samples, frame * FRAME..(frame + 1) * FRAME)
+        })
+        .collect();
+    assert_eq!(heard, [true, false, true]);
+    // Without a detector any sound is a voice, digital silence none.
+    let mut h = harness(VadPolicy::Disabled);
+    h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.5; FRAME], FRAME));
+    let captured = h.sink.finish();
+    let heard: Vec<bool> = (0..2)
+        .map(|frame| {
+            captured
+                .timeline
+                .voice_in(&captured.samples, frame * FRAME..(frame + 1) * FRAME)
+        })
+        .collect();
+    assert_eq!(heard, [false, true]);
 }

@@ -156,12 +156,21 @@ pub struct EntryTextPiece {
     /// entry's text in later uses it up there too; `None` for a piece kept
     /// without one.
     pub piece_id: Option<String>,
-    /// Where in the entry's recording its key was pressed: the number of
-    /// samples the recording kept by then, which leave out the pauses its
-    /// voice activity detection left out (`piece_cuts`); `None` for a
-    /// piece added before the recording began. "Transcribe Again" cuts the
-    /// recording there as the dictation did.
+    /// Where in the entry's recording it stands: the cut its dictation made
+    /// there (`piece_cuts::settle`), counted in the samples the recording
+    /// kept, which leave out the pauses its voice activity detection left
+    /// out; 0 before what was spoken, the recording's length behind it;
+    /// `None` for a piece added before the recording began. "Transcribe
+    /// Again" cuts the recording there as the dictation did
+    /// (`piece_cuts::parts_at`).
     pub recording_place: Option<i64>,
+    /// Where in the entry's transcript it stands, in characters: the end
+    /// of what was spoken before it (0 before all of it, the transcript's
+    /// length behind it), so that whatever puts the entry's text in later,
+    /// without hearing it again, puts it where its dictation did
+    /// ([`EntryTextPieces::spoken_parts`]); `None` for a piece added before
+    /// the recording began, and where it isn't known.
+    pub text_place: Option<i64>,
 }
 
 /// Without the text.
@@ -173,6 +182,7 @@ impl std::fmt::Debug for EntryTextPiece {
             .field("taken_at_ms", &self.taken_at_ms)
             .field("piece_id", &self.piece_id)
             .field("recording_place", &self.recording_place)
+            .field("text_place", &self.text_place)
             .finish()
     }
 }
@@ -187,46 +197,80 @@ pub struct EntryTextPieces {
     /// When the entry's recording began, in milliseconds since the Unix
     /// epoch.
     pub spoken_from_ms: i64,
-    /// What was spoken in the parts the dictation cut its recording into
-    /// for the pieces (`dictation_flow::spoken_parts`), where it cut it;
-    /// empty for a recording heard as one.
-    pub spoken_parts: Vec<crate::context_collection::SpokenPart>,
 }
 
 impl EntryTextPieces {
     /// The text pieces a dictation took, its recording begun at
-    /// `spoken_from_ms`, each at its place in the recording (`places`, in
-    /// the same order; `piece_cuts::PiecePlace`).
+    /// `spoken_from_ms`, each at its cut in the recording (`places`, in the
+    /// same order; `piece_cuts::PiecePlace`) and at its place in
+    /// `transcript`, what was spoken in the parts `spoken` ([`placed`]).
+    ///
+    /// [`placed`]: Self::placed
     pub fn of(
         taken: &crate::context_collection::TextPieces,
         spoken_from_ms: i64,
         places: &[crate::piece_cuts::PiecePlace],
+        spoken: &[crate::context_collection::SpokenPart],
+        transcript: &str,
     ) -> Self {
         Self {
-            spoken_parts: Vec::new(),
             pieces: taken
                 .pieces()
                 .iter()
-                .enumerate()
-                .map(|(index, piece)| EntryTextPiece {
+                .map(|piece| EntryTextPiece {
                     text: piece.text.clone(),
                     app: piece.app_name.clone(),
                     taken_at_ms: piece.taken_at_ms,
                     piece_id: Some(piece.id.clone()),
-                    recording_place: places
-                        .get(index)
-                        .and_then(|place| place.place)
-                        .and_then(|place| i64::try_from(place).ok()),
+                    recording_place: None,
+                    text_place: None,
                 })
                 .collect(),
             spoken_from_ms,
         }
+        .placed(places, spoken, transcript)
     }
 
-    /// Where each piece lies in the entry's recording, for cutting it as
-    /// its dictation did (`piece_cuts::plan`). A piece collected during
-    /// the recording that has no place (kept by a build before places)
-    /// goes behind what was spoken.
+    /// These pieces at `places` in the recording (in their order), and in
+    /// `transcript`, what was spoken in the parts `spoken`
+    /// (`context_collection::spoken_text` of them, as the dictation, "Transcribe
+    /// Again" and the redo keep it): each where the dictation's text has it
+    /// (`context_collection::dictation_parts`), behind the spoken parts that
+    /// began before its press. A transcript that isn't those parts leaves
+    /// the place in it unknown.
+    pub fn placed(
+        mut self,
+        places: &[crate::piece_cuts::PiecePlace],
+        spoken: &[crate::context_collection::SpokenPart],
+        transcript: &str,
+    ) -> Self {
+        for (index, piece) in self.pieces.iter_mut().enumerate() {
+            let place = places.get(index).and_then(|place| place.place);
+            piece.recording_place = place.and_then(|place| i64::try_from(place).ok());
+            piece.text_place = place.and_then(|_| {
+                let span = spoken
+                    .iter()
+                    .take_while(|part| part.from_ms < piece.taken_at_ms)
+                    .count();
+                let chars = if span >= spoken.len() {
+                    transcript.chars().count()
+                } else {
+                    let before = crate::context_collection::spoken_text(&spoken[..span]);
+                    if !transcript.starts_with(&before) {
+                        return None;
+                    }
+                    before.chars().count()
+                };
+                i64::try_from(chars).ok()
+            });
+        }
+        self
+    }
+
+    /// Where each piece stands in the entry's recording of `samples`
+    /// samples, for cutting it as its dictation did (`piece_cuts::parts_at`).
+    /// A piece collected during the recording that has no place goes behind
+    /// what was spoken.
     pub fn places(&self, samples: usize) -> Vec<crate::piece_cuts::PiecePlace> {
         self.pieces
             .iter()
@@ -237,6 +281,42 @@ impl EntryTextPieces {
                     None if piece.taken_at_ms < self.spoken_from_ms => None,
                     None => Some(samples),
                 },
+            })
+            .collect()
+    }
+
+    /// What was spoken in `transcript`, the entry's, in the parts its
+    /// pieces stand between, each with the moment it counts as begun: the
+    /// parts its dictation had (`text_place`), for what puts the entry's
+    /// text in without hearing it again ("Insert Last Dictation", "Copy
+    /// Last", post-processing it again, the redo for another profile) and
+    /// for a request that names each part. A piece without a place in it
+    /// stands before what was spoken where it did in the recording, else
+    /// behind it.
+    pub fn spoken_parts(&self, transcript: &str) -> Vec<crate::context_collection::SpokenPart> {
+        let chars: Vec<char> = transcript.chars().collect();
+        let places: Vec<crate::piece_cuts::PiecePlace> = self
+            .pieces
+            .iter()
+            .map(|piece| crate::piece_cuts::PiecePlace {
+                taken_at_ms: piece.taken_at_ms,
+                place: match (piece.text_place, piece.recording_place) {
+                    (Some(place), _) => Some(usize::try_from(place).unwrap_or(0)),
+                    (None, Some(0)) => Some(0),
+                    (None, _) if piece.taken_at_ms < self.spoken_from_ms => None,
+                    (None, _) => Some(chars.len()),
+                },
+            })
+            .collect();
+        crate::piece_cuts::parts_at(chars.len(), self.spoken_from_ms, &places)
+            .into_iter()
+            .map(|part| crate::context_collection::SpokenPart {
+                text: chars[part.samples]
+                    .iter()
+                    .collect::<String>()
+                    .trim()
+                    .to_string(),
+                from_ms: part.from_ms,
             })
             .collect()
     }
@@ -263,29 +343,60 @@ impl EntryTextPieces {
         heard.trim().is_empty() && (self.is_empty() || !before.trim().is_empty())
     }
 
-    /// The entry's text with `spoken` as what was spoken: the dictation's
-    /// order of pieces and speech (`context_collection::dictation_text`),
-    /// in the parts its dictation cut the recording into where `spoken` is
-    /// still what they make ([`spoken`](Self::spoken)), else as one part, a
-    /// piece pressed before anything was heard before it, any other
-    /// collected during the recording behind it; without pieces, `spoken`
-    /// exactly.
-    pub fn text_with(&self, spoken: &str) -> String {
-        self.text_with_parts(&self.spoken(spoken))
+    /// The entry's text with `transcript`, its transcript: each piece where
+    /// its dictation had it ([`spoken_parts`](Self::spoken_parts)); without
+    /// pieces, `transcript` exactly.
+    pub fn text_with(&self, transcript: &str) -> String {
+        if self.pieces.is_empty() {
+            return transcript.to_string();
+        }
+        self.text_with_parts(&self.spoken_parts(transcript))
     }
 
-    /// The entry's text with what was spoken in `parts`, the parts its
-    /// recording was cut into for the pieces (`piece_cuts::plan` with
-    /// [`places`](Self::places)), each piece where its dictation had it.
-    pub fn text_with_parts(&self, parts: &[crate::context_collection::SpokenPart]) -> String {
-        crate::context_collection::dictation_text(&self.collected(), parts)
+    /// The entry's text with `text` as what was spoken, `transcript` being
+    /// the entry's transcript: [`text_with`](Self::text_with) where `text`
+    /// is the transcript, whose places the pieces know; another text (an
+    /// older version, one the person changed) has each piece collected
+    /// during the recording behind it, one before anything was spoken
+    /// before it.
+    pub fn text_with_in(&self, text: &str, transcript: &str) -> String {
+        if text == transcript {
+            return self.text_with(text);
+        }
+        let mut unplaced = self.clone();
+        for piece in &mut unplaced.pieces {
+            piece.text_place = None;
+        }
+        unplaced.text_with(text)
     }
 
-    /// The parts of [`EntryTextPieces::text_with`], each by itself, for a
-    /// request to a language model (`context_collection::dictation_parts`);
+    /// The parts of the entry's text with `transcript`, its transcript, in
+    /// their order ([`spoken_parts`](Self::spoken_parts),
+    /// `context_collection::dictation_parts`), each by itself for a request
+    /// to a language model; none without pieces, where the transcript goes
+    /// as the one text it always was.
+    pub fn parts_with(&self, transcript: &str) -> Vec<crate::context_collection::TextPart> {
+        if self.is_empty() {
+            return Vec::new();
+        }
+        self.parts_of(&self.spoken_parts(transcript))
+    }
+
+    /// The parts of [`text_with_in`](Self::text_with_in), each by itself;
     /// none without pieces.
-    pub fn parts_with(&self, spoken: &str) -> Vec<crate::context_collection::TextPart> {
-        self.parts_of(&self.spoken(spoken))
+    pub fn parts_with_in(
+        &self,
+        text: &str,
+        transcript: &str,
+    ) -> Vec<crate::context_collection::TextPart> {
+        if text == transcript {
+            return self.parts_with(text);
+        }
+        let mut unplaced = self.clone();
+        for piece in &mut unplaced.pieces {
+            piece.text_place = None;
+        }
+        unplaced.parts_with(text)
     }
 
     /// The parts of [`EntryTextPieces::text_with_parts`], each by itself;
@@ -300,11 +411,11 @@ impl EntryTextPieces {
         crate::context_collection::dictation_parts(&self.collected(), spoken)
     }
 
-    /// The parts of the entry's text with `spoken` as what was spoken, as
+    /// The parts of the entry's text with `transcript`, its transcript, as
     /// History shows them ([`HistoryEntry::text_parts`]); none without
     /// pieces.
-    pub fn shown_parts(&self, spoken: &str) -> Vec<EntryPart> {
-        self.parts_with(spoken)
+    pub fn shown_parts(&self, transcript: &str) -> Vec<EntryPart> {
+        self.parts_with(transcript)
             .into_iter()
             .map(|part| match part.kind {
                 crate::context_collection::PartKind::Spoken => EntryPart {
@@ -321,38 +432,15 @@ impl EntryTextPieces {
             .collect()
     }
 
-    /// What was spoken, `spoken`, in its parts: those the dictation cut
-    /// the recording into ([`spoken_parts`](Self::spoken_parts)) while
-    /// `spoken` is still their texts joined as the transcript joins them
-    /// (`Transcription::of_parts`); else one part, begun where the first
-    /// part of the recording's cut begins.
-    pub fn spoken(&self, spoken: &str) -> Vec<crate::context_collection::SpokenPart> {
-        if self.spoken_parts.len() > 1
-            && crate::transcription_result::joined_spoken(&self.spoken_parts) == spoken.trim()
-        {
-            return self.spoken_parts.clone();
-        }
-        let from_ms = crate::piece_cuts::plan(&[], self.spoken_from_ms, &self.places(usize::MAX))
-            .first()
-            .map_or(self.spoken_from_ms, |part| part.from_ms);
-        vec![crate::context_collection::SpokenPart {
-            text: spoken.to_string(),
-            from_ms,
-        }]
+    /// The entry's text with what was spoken in `parts`, the parts its
+    /// recording was cut into for the pieces (`piece_cuts::parts_at` with
+    /// [`places`](Self::places)), each piece where its dictation had it.
+    pub fn text_with_parts(&self, parts: &[crate::context_collection::SpokenPart]) -> String {
+        crate::context_collection::dictation_text(&self.collected(), parts)
     }
 
-    /// These pieces with `parts`, what was spoken in the parts its
-    /// recording was cut into, kept where there are several.
-    pub fn with_spoken_parts(mut self, parts: &[crate::context_collection::SpokenPart]) -> Self {
-        self.spoken_parts = if parts.len() > 1 {
-            parts.to_vec()
-        } else {
-            Vec::new()
-        };
-        self
-    }
-
-    /// The pieces as the collection held them.
+    /// The pieces as the collection's, for the order of the dictation's
+    /// text.
     fn collected(&self) -> Vec<crate::context_collection::CollectedPiece> {
         self.pieces
             .iter()
@@ -377,7 +465,6 @@ mod text_piece_tests {
 
     fn one_piece() -> EntryTextPieces {
         EntryTextPieces {
-            spoken_parts: Vec::new(),
             pieces: vec![EntryTextPiece {
                 text: "Der Vertrag läuft bis März.".to_string(),
                 ..Default::default()
@@ -426,6 +513,11 @@ mod text_piece_tests {
             &crate::context_collection::TextPieces::of(pieces),
             1_000,
             &places,
+            &[crate::context_collection::SpokenPart {
+                text: "hallo".to_string(),
+                from_ms: 1_000,
+            }],
+            "hallo",
         );
         let places: Vec<(Option<String>, Option<i64>)> = kept
             .pieces
@@ -455,10 +547,117 @@ mod text_piece_tests {
         }
     }
 
+    fn part(text: &str, from_ms: i64) -> crate::context_collection::SpokenPart {
+        crate::context_collection::SpokenPart {
+            text: text.to_string(),
+            from_ms,
+        }
+    }
+
+    fn collected(text: &str, taken_at_ms: i64) -> crate::context_collection::CollectedPiece {
+        crate::context_collection::CollectedPiece {
+            id: format!("{taken_at_ms}"),
+            text: text.to_string(),
+            app_name: None,
+            app_id: None,
+            window_title: None,
+            taken_at_ms,
+            role: crate::context_collection::Role::Text,
+            other: serde_json::Map::new(),
+        }
+    }
+
+    /// A dictation cut twice: "Ich schicke dir", a piece, "den Brief", two
+    /// pieces in a row, "morgen zurück.", and one piece before and one
+    /// behind all of it.
+    fn cut_twice() -> (EntryTextPieces, String) {
+        let spoken = [
+            part("Ich schicke dir", 1_000),
+            part("den Brief", 4_000),
+            part("morgen zurück.", 7_100),
+        ];
+        let transcript = crate::context_collection::spoken_text(&spoken);
+        let pieces = [
+            collected("Vorweg", 500),
+            collected("den Vertrag", 4_000),
+            collected("und", 7_000),
+            collected("das Angebot", 7_100),
+            collected("Grüße", 9_000),
+        ];
+        let places = [None, Some(30_000), Some(70_000), Some(70_000), Some(96_000)].map(|place| {
+            crate::piece_cuts::PiecePlace {
+                taken_at_ms: 0,
+                place,
+            }
+        });
+        let kept = EntryTextPieces::of(
+            &crate::context_collection::TextPieces::of(pieces.to_vec()),
+            1_000,
+            &places,
+            &spoken,
+            &transcript,
+        );
+        (kept, transcript)
+    }
+
+    #[test]
+    fn without_hearing_it_again_each_piece_stands_where_its_dictation_had_it() {
+        let (kept, transcript) = cut_twice();
+        assert_eq!(transcript, "Ich schicke dir den Brief morgen zurück.");
+        let text_places: Vec<Option<i64>> = kept.pieces.iter().map(|p| p.text_place).collect();
+        assert_eq!(text_places, [None, Some(15), Some(25), Some(25), Some(40)]);
+        let dictated = crate::context_collection::dictation_text(
+            &[
+                collected("Vorweg", 500),
+                collected("den Vertrag", 4_000),
+                collected("und", 7_000),
+                collected("das Angebot", 7_100),
+                collected("Grüße", 9_000),
+            ],
+            &[
+                part("Ich schicke dir", 1_000),
+                part("den Brief", 4_000),
+                part("morgen zurück.", 7_100),
+            ],
+        );
+        assert_eq!(kept.text_with(&transcript), dictated);
+        assert_eq!(
+            kept.text_with(&transcript),
+            "Vorweg\n\nIch schicke dir den Vertrag den Brief und das Angebot morgen zurück.\n\nGrüße"
+        );
+        let spoken: Vec<String> = kept
+            .spoken_parts(&transcript)
+            .into_iter()
+            .map(|part| part.text)
+            .collect();
+        assert_eq!(spoken, ["Ich schicke dir", "den Brief", "morgen zurück."]);
+        assert_eq!(kept.parts_with(&transcript).len(), 8);
+    }
+
+    #[test]
+    fn a_transcript_the_parts_dont_make_leaves_the_place_in_it_unknown() {
+        let spoken = [part("Ich schicke dir", 1_000), part("morgen.", 4_000)];
+        let kept = EntryTextPieces::of(
+            &crate::context_collection::TextPieces::of(vec![collected("X", 4_000)]),
+            1_000,
+            &[crate::piece_cuts::PiecePlace {
+                taken_at_ms: 4_000,
+                place: Some(30_000),
+            }],
+            &spoken,
+            "Ganz etwas anderes.",
+        );
+        assert_eq!(kept.pieces[0].text_place, None);
+        // Then behind it, as before places were kept.
+        assert_eq!(
+            kept.text_with("Ganz etwas anderes."),
+            "Ganz etwas anderes.\n\nX"
+        );
+    }
+
     #[test]
     fn a_piece_kept_without_a_place_goes_before_or_behind_by_its_press() {
         let kept = EntryTextPieces {
-            spoken_parts: Vec::new(),
             pieces: vec![placed("vorher", 500, None), placed("während", 2_000, None)],
             spoken_from_ms: 1_000,
         };
@@ -469,7 +668,6 @@ mod text_piece_tests {
     #[test]
     fn as_one_part_a_piece_pressed_before_anything_was_heard_stays_before_it() {
         let kept = EntryTextPieces {
-            spoken_parts: Vec::new(),
             pieces: vec![
                 placed("Liebe Frau Okafor", 1_400, Some(0)),
                 placed("Grüße", 9_000, Some(64_000)),
@@ -485,7 +683,6 @@ mod text_piece_tests {
     #[test]
     fn in_its_parts_each_piece_stands_where_its_dictation_had_it() {
         let kept = EntryTextPieces {
-            spoken_parts: Vec::new(),
             pieces: vec![placed("den Vertrag", 4_000, Some(48_000))],
             spoken_from_ms: 1_000,
         };

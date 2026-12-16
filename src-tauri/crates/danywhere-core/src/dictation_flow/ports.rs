@@ -122,7 +122,10 @@ pub trait Transcribe {
     /// each in a run of its own and never from the live decode, which ends
     /// unused; `settings` and `load_end_model` as for
     /// [`transcribe`](Self::transcribe). One that fails fails them all.
-    /// Out of the box each part is run as a spoken instruction is.
+    /// The model stays loaded afterwards, whatever "Unload Model" says: the
+    /// caller lets go of it ([`release_model`](Self::release_model)) once
+    /// it is done, after a spoken instruction too. Out of the box each part
+    /// is run as a spoken instruction is.
     fn transcribe_parts(
         &self,
         parts: Vec<Vec<f32>>,
@@ -139,7 +142,8 @@ pub trait Transcribe {
             .collect()
     }
     /// DanyWhere: the dictation is done with the speech model (both sections
-    /// of a cut recording are transcribed, or one wasn't needed): unloads it
+    /// of a cut recording are transcribed, or one wasn't needed, or the
+    /// parts of a recording cut for its text pieces): unloads it
     /// if it unloads right after use, as [`transcribe`](Self::transcribe)
     /// does after a dictation without a cut
     /// (`TranscriptionManager::maybe_unload_immediately`).

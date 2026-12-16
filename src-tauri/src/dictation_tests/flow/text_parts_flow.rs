@@ -517,18 +517,18 @@ fn a_piece_in_a_cut_recording_stands_in_the_middle_in_the_request_the_text_and_h
         ["Ich schicke dir. den Vertrag den Brief morgen zurück."]
     );
     assert!(left(&collection, Role::Text).is_empty());
-    // History keeps what was spoken in its two parts, and shows the piece
-    // between them.
+    // History keeps where the piece stands in the transcript, and shows
+    // it between the two spoken parts.
     let entry = &ports.entries()[0];
     assert_eq!(
         entry.transcription_text,
         "Ich schicke dir den Brief morgen zurück."
     );
     let kept = ports.history().entry_text_pieces(entry.id).unwrap();
-    let spoken: Vec<&str> = kept
-        .spoken_parts
-        .iter()
-        .map(|part| part.text.as_str())
+    let spoken: Vec<String> = kept
+        .spoken_parts(&entry.transcription_text)
+        .into_iter()
+        .map(|part| part.text)
         .collect();
     assert_eq!(spoken, ["Ich schicke dir", "den Brief morgen zurück."]);
     let shown = danywhere_core::runtime::block_on(ports.history().get_entry_by_id(entry.id))
@@ -562,8 +562,13 @@ fn a_piece_in_a_cut_recording_stands_in_the_middle_in_the_request_the_text_and_h
         kept.text_with(&entry.transcription_text),
         "Ich schicke dir den Vertrag den Brief morgen zurück."
     );
-    // A transcript changed since (by hand, say) no longer is the parts:
-    // the piece goes behind it, as before the parts were kept.
-    assert_eq!(kept.parts_with("Ich schicke dir den Brief.").len(), 2);
+    // A text that isn't the transcript (an older version, one changed by
+    // hand) has the piece behind it, as its text does.
+    let other = kept.parts_with_in("Ich schicke dir den Brief.", &entry.transcription_text);
+    assert_eq!(other.len(), 2);
+    assert_eq!(
+        danywhere_core::context_collection::join_parts(&other),
+        kept.text_with_in("Ich schicke dir den Brief.", &entry.transcription_text)
+    );
     drop(dir);
 }

@@ -544,6 +544,17 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     fn entry_text_pieces(&self, _entry_id: i64) -> crate::history_entry::EntryTextPieces {
         crate::history_entry::EntryTextPieces::default()
     }
+    /// DanyWhere: stores `pieces` as entry `entry_id`'s text pieces in
+    /// place of what it kept (`HistoryManager::record_entry_text_pieces`):
+    /// after its recording was transcribed again, where they stand in the
+    /// new transcript.
+    fn record_entry_text_pieces(
+        &self,
+        _entry_id: i64,
+        _pieces: &crate::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
     /// The entry's recording (`HistoryManager::recording_samples_in`).
     fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>>;
     /// Transcribes `samples` with `settings`, after loading their model once
@@ -811,7 +822,7 @@ fn run(
             } else {
                 ports
                     .entry_text_pieces(entry.id)
-                    .text_with(transcript_text(entry))
+                    .text_with_in(transcript_text(entry), &entry.transcription_text)
             }),
             None,
         ),
@@ -820,7 +831,9 @@ fn run(
             let transcription = transcript_text(entry);
             // DanyWhere: the text pieces go in with what was spoken; where
             // post-processing fails, what was spoken goes in alone.
-            let text = ports.entry_text_pieces(entry.id).text_with(transcription);
+            let text = ports
+                .entry_text_pieces(entry.id)
+                .text_with_in(transcription, &entry.transcription_text);
             match post_process_again(ports, target, entry, &text, where_to) {
                 Ok(text) => {
                     // Its transcript stays the one it had.
@@ -918,7 +931,7 @@ fn post_process_again(
     .with_text_parts(
         ports
             .entry_text_pieces(entry.id)
-            .parts_with(transcript_text(entry)),
+            .parts_with_in(transcript_text(entry), &entry.transcription_text),
     );
     // DanyWhere: the dictation's spoken instruction goes along, after the
     // prompt of the end it takes in the target (`end_steps`).
@@ -1044,8 +1057,24 @@ fn transcribe_again(
             }
         }
     };
-    let transcribed = match ports.transcribe(samples, settings) {
-        Ok(transcribed) => transcribed,
+    // DanyWhere: the text pieces the entry's dictation put in with what was
+    // spoken, which stay its own: the recording is heard again in the
+    // parts they cut it into, at the samples its dictation cut it
+    // (`heard_again`).
+    let text_pieces = ports.entry_text_pieces(entry.id);
+    let heard = crate::heard_again::hear(
+        samples,
+        &text_pieces,
+        &mut |part| ports.transcribe(part, settings).map(Some),
+        &|| false,
+    );
+    let crate::heard_again::HeardAgain {
+        transcription: transcribed,
+        mut parts,
+        places,
+    } = match heard {
+        Ok(Some(heard)) => heard,
+        Ok(None) => anyhow::bail!("the transcription was cancelled"),
         Err(error) => {
             let (error, server) = crate::sent_recording::RecordingSent::split(error);
             keep_recording(server);
@@ -1060,9 +1089,6 @@ fn transcribe_again(
         takes_vocabulary,
         server,
     } = transcribed;
-    // DanyWhere: the text pieces the entry's dictation put in with what was
-    // spoken, which stay its own.
-    let text_pieces = ports.entry_text_pieces(entry.id);
     if text_pieces.heard_nothing_stops(&text, &entry.transcription_text) {
         keep_recording(server);
         anyhow::bail!("the recording contains no speech for this profile");
@@ -1080,11 +1106,13 @@ fn transcribe_again(
     }
     // A redo can't be cancelled: it runs while the text is inserted.
     let mut check_sent = None;
-    let checked = crate::word_list_check::settle_waiting(
+    // DanyWhere: the names it confirms replaced in each part too.
+    let checked = crate::word_list_check::settle_waiting_in_parts(
         ports,
         settings,
         &names,
         text,
+        &mut parts,
         &mut word_replacements,
         &|| false,
         &mut check_sent,
@@ -1101,6 +1129,9 @@ fn transcribe_again(
     let Some(text) = checked else {
         anyhow::bail!("the word list check was cancelled");
     };
+    if let [part] = parts.as_mut_slice() {
+        part.text = text.clone();
+    }
     let transcription = Transcription {
         text,
         language,
@@ -1112,8 +1143,9 @@ fn transcribe_again(
     if post_process {
         show(Working::PostProcessing);
     }
-    // DanyWhere: the text with its pieces, where the transcript alone went.
-    let joined = text_pieces.text_with(&transcription.text);
+    // DanyWhere: the text with its pieces, each where its dictation had it,
+    // where the transcript alone went.
+    let joined = text_pieces.text_with_parts(&parts);
     // DanyWhere: with the language the new transcription names, and its
     // possibly misheard names as a dictation's.
     let query = redo_query(
@@ -1135,8 +1167,8 @@ fn transcribe_again(
         Vec::new()
     })
     // DanyWhere: the parts of its text, each by itself, with the new
-    // transcript as what was spoken.
-    .with_text_parts(text_pieces.parts_with(&transcription.text));
+    // transcript in the parts it was heard in.
+    .with_text_parts(text_pieces.parts_of(&parts));
     // DanyWhere: the dictation's spoken instruction goes along, after the
     // prompt of the end it takes in the target when it post-processes
     // (`end_steps`).
@@ -1171,6 +1203,15 @@ fn transcribe_again(
         },
         post_process,
     )?;
+    // DanyWhere: its pieces where they stand in the new transcript.
+    if !text_pieces.is_empty() {
+        let placed = text_pieces
+            .clone()
+            .placed(&places, &parts, &transcription.text);
+        if let Err(e) = ports.record_entry_text_pieces(entry.id, &placed) {
+            warn!("Failed to store where the entry's text pieces stand: {e}");
+        }
+    }
     if let Err(e) = ports.record_entry_context(
         entry.id,
         &transcription.word_replacements,

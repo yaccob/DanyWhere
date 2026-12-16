@@ -36,7 +36,7 @@ impl Transcription {
     /// run took the word lists, and what a server had to do with any of
     /// them.
     pub fn of_parts(parts: &[crate::context_collection::SpokenPart], runs: Vec<Self>) -> Self {
-        let text = joined_spoken(parts);
+        let text = crate::context_collection::spoken_text(parts);
         let takes_vocabulary = !runs.is_empty() && runs.iter().all(|run| run.takes_vocabulary);
         let mut language = None;
         let mut model_id = None;
@@ -57,16 +57,4 @@ impl Transcription {
             server: crate::history_versions::StepServer::of_runs(servers),
         }
     }
-}
-
-/// DanyWhere: the transcript of what was spoken in `parts`, the parts a
-/// recording was cut into: each trimmed, the empty ones left out, a space
-/// between them.
-pub fn joined_spoken(parts: &[crate::context_collection::SpokenPart]) -> String {
-    parts
-        .iter()
-        .map(|part| part.text.trim())
-        .filter(|text| !text.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
 }

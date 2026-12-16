@@ -751,7 +751,7 @@ pub fn entry_text_with_pieces(
                 .iter()
                 .all(|step| step.by == VersionAuthor::Transcription) =>
         {
-            pieces.text_with(&top.text)
+            pieces.text_with_in(&top.text, &entry.transcription_text)
         }
         Some(top) => top.text.clone(),
         None => pieces.text_with(&entry.transcription_text),

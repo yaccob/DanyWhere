@@ -123,30 +123,29 @@ impl TranscriptionManager {
     /// while it ran (`danywhere_core::piece_cuts`), each in a batch run
     /// of its own, one after the other on the one model: the recording's
     /// live decode ends unused, since its text runs across the cuts, and
-    /// the live overlay keeps what it showed. The model stays loaded until
-    /// the last part, and unloads after it if it unloads right after use.
-    /// One that fails fails them all, and says what reached a server.
+    /// the live overlay keeps what it showed; what a server got for its
+    /// preview or of the pieces sent while it was spoken counts for the
+    /// first part, or for the error. The model stays loaded, whatever
+    /// "Unload Model" says: the dictation lets go of it once it is done
+    /// with it, after its spoken instruction too
+    /// (`maybe_unload_immediately`). One that fails fails them all, and
+    /// says what reached a server.
     pub fn transcribe_parts(
         &self,
         parts: Vec<Vec<f32>>,
         settings: &AppSettings,
     ) -> Result<Vec<Transcription>> {
         let started = Instant::now();
-        self.cancel_stream();
-        let last = parts.len().saturating_sub(1);
         let count = parts.len();
-        let heard = self.noting_audio_at_server(|_| {
+        let heard = self.noting_audio_at_server(|sent| {
+            let live = self.end_live_unused();
+            sent.note(&live);
+            let mut live = Some(live);
             parts
                 .into_iter()
-                .enumerate()
-                .map(|(index, part)| {
-                    self.complete_with(
-                        Instant::now(),
-                        part,
-                        LiveEnd::none(),
-                        index == last,
-                        settings,
-                    )
+                .map(|part| {
+                    let live = live.take().unwrap_or_else(LiveEnd::none);
+                    self.complete_with(Instant::now(), part, live, false, settings)
                 })
                 .collect::<Result<Vec<_>>>()
         });
