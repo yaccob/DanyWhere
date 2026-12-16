@@ -337,6 +337,12 @@ impl Following {
         taken.map(|()| any)
     }
 
+    /// DanyWhere: whether a shortcut registered now `hears` a key of
+    /// DanyWhere's, without taking it off.
+    pub fn lies_on(&self, hears: impl Fn(&ShortcutBinding) -> bool) -> bool {
+        self.registered.values().any(hears)
+    }
+
     /// DanyWhere: the next pass registers what [`Following::take_off`]
     /// took off, where it is still wanted.
     pub fn put_back(&mut self) {
@@ -452,6 +458,22 @@ pub fn take_off(
     following_lock().take_off(backend.as_ref(), |binding| {
         danywhere_core::own_keys::heard_by(&binding.current_binding, key)
     })
+}
+
+/// DanyWhere: whether a shortcut registered now would hear `key`, asked
+/// where nothing can be taken off (the main thread): never waiting for the
+/// lock, which a pass holds while a registration may wait for the main
+/// thread; `None` while a pass holds it.
+pub fn lies_on(key: danywhere_core::append_text::AppendKey) -> Option<bool> {
+    let following = match FOLLOWING.try_lock() {
+        Ok(following) => following,
+        Err(std::sync::TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => return None,
+    };
+    Some(
+        following
+            .lies_on(|binding| danywhere_core::own_keys::heard_by(&binding.current_binding, key)),
+    )
 }
 
 /// DanyWhere: registers what [`take_off`] took off, where it is still
@@ -1374,6 +1396,30 @@ mod tests {
                 "tauri: register end_key:send ctrl+enter",
             ]
         );
+    }
+
+    #[test]
+    fn whether_a_shortcut_lies_on_the_key_is_told_without_taking_it_off() {
+        let (log, following) = b_records();
+        assert!(following.lies_on(hears_enter), "B's end shortcut on Enter");
+        assert!(
+            log.all().is_empty(),
+            "nothing unregistered: {:?}",
+            log.all()
+        );
+        let nothing = self::following(&[("transcribe", "ctrl+space")]);
+        assert!(!nothing.lies_on(hears_enter));
+    }
+
+    #[test]
+    fn while_a_pass_holds_the_shortcuts_whether_one_lies_on_a_key_isnt_told() {
+        let pass = following_lock();
+        let on_another_thread =
+            std::thread::spawn(|| lies_on(danywhere_core::append_text::AppendKey::Enter))
+                .join()
+                .expect("no panic");
+        drop(pass);
+        assert_eq!(on_another_thread, None, "without waiting for the pass");
     }
 
     #[test]

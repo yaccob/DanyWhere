@@ -413,14 +413,32 @@ const aiStepsOf = (step: VersionStep): VersionStep[] => [
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
   entry.versions.flatMap((version) => version.steps.flatMap(aiStepsOf));
 
-/** The step of `user` that sent entry `id` as context: the one whose
- * recorded request names it, else its earliest AI step (its own
- * post-processing; History may have added more since). */
+/** DanyWhere: how far the request of AI step `step` took what went with
+ * it: out of this computer surely (2), perhaps (1: a server that may
+ * have got the job, the local model answering in its place), or not (0:
+ * the local model alone). */
+const reach = (step: VersionStep): number => {
+  const provider = filled(step.provider);
+  const server = serverOfRequest(step);
+  const local = runsOnThisComputer(provider);
+  if ((!local && provider !== null) || (server !== null && !server.maybe)) {
+    return 2;
+  }
+  return server !== null ? 1 : 0;
+};
+
+/** The step of `user` that sent entry `id` as context: of those whose
+ * recorded request names it, the one that took it furthest (the dictation's
+ * own step on the local model and a redo's in its place on a provider both
+ * name it: it left this computer), the first of those; else its earliest
+ * AI step (its own post-processing; History may have added more since). */
 const stepThatTook = (user: ContextUser, id: number): VersionStep | null => {
   const steps = aiSteps(user);
-  const named = steps.find((step) =>
-    step.request?.context_entry_ids?.includes(id),
-  );
+  let named: VersionStep | null = null;
+  for (const step of steps) {
+    if (!step.request?.context_entry_ids?.includes(id)) continue;
+    if (named === null || reach(step) > reach(named)) named = step;
+  }
   if (named) return named;
   let earliest: VersionStep | null = null;
   for (const step of steps) {
