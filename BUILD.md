@@ -88,6 +88,8 @@ bun run check:layers
 bun run check:version
 ```
 
+On macOS raise the limit of open files first, `ulimit -n 4096`: a shell there starts with 256, and the transcription's tests fail with "Too many open files".
+
 `src-tauri/` is a Cargo workspace: the app crate plus the crates under `src-tauri/crates/` (see [AGENTS.md](AGENTS.md#backend-layers-crates)). `--workspace` tests all of them; [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests) lists the other checks to run before a pull request.
 
 ### 6. Compile for Windows on Linux

@@ -3148,7 +3148,7 @@ delivered?: RecordedDelivery | null;
  * "Sent" names them. A failure kept before this was reads as what its
  * reason tells (`FailedRequest::inferred`, by the storage).
  */
-failed_requests: FailedRequest[] }
+failed_requests?: FailedRequest[] }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
@@ -3424,16 +3424,16 @@ at: number;
  * as in a record from before this was kept. An older build reads every
  * kind as a post-processing's, and so still says that it went out.
  */
-kind: RequestKind; 
+kind?: RequestKind; 
 /**
  * History ran it again for an entry; otherwise the dictation did.
  */
-from_history: boolean; server?: ServerReached | null; provider?: ProviderReached | null; 
+from_history?: boolean; server?: ServerReached | null; provider?: ProviderReached | null; 
 /**
  * Read from a failure kept before this was (`Self::inferred`), not
  * kept as it happened.
  */
-inferred: boolean }
+inferred?: boolean }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that
@@ -4823,7 +4823,7 @@ id: string; model?: string | null; reached: Reached;
  * The server was to hand the request on to it; otherwise this
  * computer asked it.
  */
-through_server: boolean }
+through_server?: boolean }
 /**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
@@ -5011,9 +5011,11 @@ export type RightPackage =
  */
 "mac_apple_silicon" | 
 /**
- * DanyWhere for Windows on ARM64, running here as the x64 one.
+ * DanyWhere for Windows on ARM64, running here as the x64 one. Named
+ * here, since the generated bindings would split the digits off
+ * (`windows_arm_64`), which nothing sends.
  */
-"windows_arm_64"
+"windows_arm64"
 /**
  * One window, as History's "same window" filter names it.
  */
@@ -5262,7 +5264,7 @@ name?: string | null; reached: Reached;
  * (`post_process_job::JobModel::Forwarded`): the key went as far as
  * the job did.
  */
-with_key: boolean }
+with_key?: boolean }
 /**
  * Who is signed in, and where.
  */
@@ -5972,8 +5974,6 @@ server?: StepServer | null;
 added_later?: boolean; 
 /**
  * DanyWhere: the dictation's own AI step it took the place of (`replaced`).
- * Its exported type is the step's alone: the exporter never comes to an
- * end in an `Option` of the type it is in.
  */
 replaced?: VersionStep }
 /**
