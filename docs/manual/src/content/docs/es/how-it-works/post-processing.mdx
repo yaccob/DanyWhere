@@ -47,7 +47,7 @@ Las preguntas aparecen en la pantalla **Mejorar tus textos** hacia el final de l
 
 Por la vía gratuita, DanyWhere prueba primero Particle 1 y luego Nemotron 3.5 Super, de Nvidia; si OpenRouter ya no ofrece alguno, otro modelo gratuito ocupa su lugar, como Gemma 4, de Google. Con ChatGPT después de la segunda respuesta, la configuración añade: **OpenAI no explica cómo trata las solicitudes que paga tu suscripción.**
 
-Lo que sale es la transcripción, con tus prompts activos, tus listas de palabras y tu instrucción hablada, y con **Enviar contexto**, los dictados anteriores de la misma ventana, o de la misma app si elegiste eso, y con **Enviar piezas**, tus piezas. La grabación en sí se queda en tu equipo; solo la recibe un [servidor DanyWhere](../danywhere-server/) que hayas introducido tú, para transcribirla. Solo un interruptor envía texto sin posprocesamiento: **Comprobar nombres con el LLM, también sin post proceso**, desactivado de fábrica ([Modelos de voz y listas de palabras](../speech-models-and-word-lists/)).
+Lo que sale es la transcripción, con tus prompts activos, tus listas de palabras y tu instrucción hablada, y con **Enviar contexto**, los dictados anteriores de la misma ventana, o de la misma app si elegiste eso, y con **Enviar piezas**, tus piezas del contexto; tus piezas del texto forman parte del texto de todos modos. La grabación en sí se queda en tu equipo; solo la recibe un [servidor DanyWhere](../danywhere-server/) que hayas introducido tú, para transcribirla. Solo un interruptor envía texto sin posprocesamiento: **Comprobar nombres con el LLM, también sin post proceso**, desactivado de fábrica ([Modelos de voz y listas de palabras](../speech-models-and-word-lists/)).
 
 ## Conectar OpenRouter
 
@@ -117,7 +117,7 @@ Si los modelos gratuitos están ocupados o un proveedor limita cuánto puede ir 
 
 ## Piezas
 
-A veces lo que un dictado necesita saber está en varios sitios: un párrafo de una especificación, una línea de un chat, un pasaje de un correo. Añádelos primero y dicta después. Una pieza es un texto que añades desde cualquier app y que va con tus dictados hasta que la quites. Selecciona un texto en cualquier app y pulsa el atajo **Añadir al contexto**: pasa a ser una pieza más. Todo dictado posprocesado cuyo atajo tenga marcado **Enviar piezas**, como lo tiene de fábrica cada atajo de fin, de mantener y de instrucción, envía todas las piezas, hasta que las quites.
+A veces lo que un dictado necesita saber está en varios sitios: un párrafo de una especificación, una línea de un chat, un pasaje de un correo. Añádelos primero y dicta después. Una pieza es un texto que añades desde cualquier app. Una pieza del contexto va con tus dictados hasta que la quites; una pieza del texto se inserta una vez, con el próximo dictado, lo termine el atajo que lo termine, posprocesado o no (ver [Piezas del texto](#piezas-del-texto)). Selecciona un texto en cualquier app y pulsa el atajo **Añadir al contexto**: pasa a ser una pieza más del contexto. Todo dictado posprocesado cuyo atajo tenga marcado **Enviar piezas**, como lo tiene de fábrica cada atajo de fin, de mantener y de instrucción, envía todas las piezas del contexto, hasta que las quites.
 
 | Atajo | En un Mac | En Linux |
 |---|---|---|

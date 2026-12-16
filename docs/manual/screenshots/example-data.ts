@@ -529,6 +529,8 @@ export const answerAsFreshMac = (
   }
   if (scene === "pieces") {
     answerCommand("getCollectedContext", async () => examplePieces(language));
+    // A Mac reads the selection on request (`selection_request`).
+    answerCommand("getSelectionOnRequest", async () => true);
   }
   const setup = SETUP_SCENES[scene];
   if (setup) {
