@@ -806,7 +806,7 @@
         "shiftEnter": "Shift+Enter sturen"
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
-      "notSetUp": "Naverwerking is nog niet ingesteld: een eindsneltoets met „Naverwerken” aangevinkt voegt de tekst in zoals hij gehoord is, en een melding biedt aan het in te stellen.",
+      "notSetUp": "Naverwerking is nog niet ingesteld: een eindsneltoets met „Naverwerken” aangevinkt voegt de tekst in zoals hij gehoord is, en een melding biedt aan het in te stellen. Bij de eindsneltoets van een nieuwe installatie komt de melding alleen de eerste keer.",
       "linuxNotTaken": "Werkt niet op Linux: deze combinatie is tijdens een opname niet bezet, en geen start- of vasthoudsneltoets heeft haar.",
       "errors": {
         "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",

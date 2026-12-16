@@ -806,7 +806,7 @@
         "shiftEnter": "Invia Maiusc+Invio"
       },
       "linuxNoShortcuts": "Su Linux le combinazioni delle scorciatoie di fine non vengono occupate durante la registrazione. Lì una registrazione termina quando si rilascia una scorciatoia da tenere premuta, o quando si tocca di nuovo una scorciatoia di avvio la cui combinazione appartiene anche a una scorciatoia di fine.",
-      "notSetUp": "La post-elaborazione non è ancora configurata: una scorciatoia di fine con «Post-elabora» selezionato inserisce il testo così come è stato sentito, e un avviso propone di configurarla.",
+      "notSetUp": "La post-elaborazione non è ancora configurata: una scorciatoia di fine con «Post-elabora» selezionato inserisce il testo così come è stato sentito, e un avviso propone di configurarla. Con la scorciatoia di fine di una nuova installazione, l'avviso compare solo la prima volta.",
       "linuxNotTaken": "Non funziona su Linux: questa combinazione non è occupata durante una registrazione e nessuna scorciatoia di avvio o da tenere premuta ce l'ha.",
       "errors": {
         "save": "Impossibile salvare le scorciatoie di fine: {{error}}",

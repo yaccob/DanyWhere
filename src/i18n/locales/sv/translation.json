@@ -806,7 +806,7 @@
         "shiftEnter": "Skicka Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux tas avslutningskortkommandonas tangentkombinationer inte upp under en inspelning. Där slutar en inspelning när ett hållkortkommando släpps, eller när man åter trycker kort på ett startkortkommando vars tangentkombination ett avslutningskortkommando har.",
-      "notSetUp": "Efterbearbetning är inte inställd än: ett slutkortkommando med ”Efterbearbeta” markerat infogar texten som den hördes, och ett meddelande erbjuder att ställa in den.",
+      "notSetUp": "Efterbearbetning är inte inställd än: ett slutkortkommando med ”Efterbearbeta” markerat infogar texten som den hördes, och ett meddelande erbjuder att ställa in den. För slutkortkommandot som följer med en ny installation visas meddelandet bara första gången.",
       "linuxNotTaken": "Fungerar inte på Linux: den här kombinationen tas inte upp under en inspelning, och inget start- eller hållkortkommando har den.",
       "errors": {
         "save": "Avslutningskortkommandona kunde inte sparas: {{error}}",

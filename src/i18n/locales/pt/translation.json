@@ -806,7 +806,7 @@
         "shiftEnter": "Enviar Shift+Enter"
       },
       "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
-      "notSetUp": "O pós-processamento ainda não está configurado: um atalho de fim com “Pós-processar” marcado insere o texto como foi ouvido, e um aviso oferece configurá-lo.",
+      "notSetUp": "O pós-processamento ainda não está configurado: um atalho de fim com “Pós-processar” marcado insere o texto como foi ouvido, e um aviso oferece configurá-lo. No atalho de fim que vem com uma instalação nova, o aviso aparece só na primeira vez.",
       "linuxNotTaken": "Não funciona no Linux: esta combinação não fica ocupada durante uma gravação, e nenhum atalho de início ou de segurar a tem.",
       "errors": {
         "save": "Não foi possível salvar os atalhos de fim: {{error}}",

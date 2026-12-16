@@ -806,7 +806,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "On Linux, the combinations of end shortcuts aren't taken while recording. A recording ends there when a hold shortcut is released, or when a start shortcut is tapped again whose combination an end shortcut has.",
-      "notSetUp": "Nothing is set up for post-processing yet: an end shortcut with Post-process ticked inserts the text as heard, and a notice offers to set it up.",
+      "notSetUp": "Nothing is set up for post-processing yet: an end shortcut with Post-process ticked inserts the text as heard, and a notice offers to set it up. For the end shortcut a new installation comes with, the notice comes only the first time.",
       "linuxNotTaken": "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
       "errors": {
         "save": "Couldn't save the end shortcuts: {{error}}",

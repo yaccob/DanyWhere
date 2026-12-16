@@ -105,7 +105,7 @@ Seul le raccourci d'instruction a **Envoyer le contexte** coché.
 | **Raccourcis d'instruction** | <kbd>Ctrl+Alt+Maj+Espace</kbd> | rien |
 | **Raccourcis de fin** | <kbd>Ctrl+Alt+Espace</kbd>, avec **Post-traiter** coché | rien |
 
-Linux ne prend aucune combinaison seulement pendant un enregistrement, donc <kbd>⇥</kbd> ne peut pas y passer à l'instruction : c'est <kbd>Ctrl+Alt+Maj+Espace</kbd> qui le fait, et c'est aussi un raccourci de maintien. Pendant un enregistrement, maintenez-la pendant que vous dites l'instruction et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>. Sous Wayland, DanyWhere n'entend que le raccourci que vous lui donnez dans les réglages du bureau (`danywhere --toggle-transcription`) : chaque appui commence ou termine un enregistrement, qui est alors post-traité, et le maintien ne fonctionne pas.
+Linux ne prend aucune combinaison seulement pendant un enregistrement, donc <kbd>⇥</kbd> ne peut pas y passer à l'instruction : c'est <kbd>Ctrl+Alt+Maj+Espace</kbd> qui le fait, et c'est aussi un raccourci de maintien. Pendant un enregistrement, maintenez-la pendant que vous dites l'instruction et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>. Sous Wayland, DanyWhere n'entend que le raccourci que vous lui donnez dans les réglages du bureau (`danywhere --toggle-transcription` et `danywhere --toggle-post-process`) : chaque appui commence ou termine un enregistrement ; avec le premier, le texte entre tel que vous l'avez dit, comme quand vous relâchez le raccourci de maintien, avec le second il est post-traité. Le maintien ne fonctionne pas.
 
 Aucun n'a **Envoyer le contexte** coché, et sous Linux cocher la case ne change rien : DanyWhere n'y sait pas vers quelle fenêtre une dictée est partie. Voyez aussi les limites à la fin de ce chapitre.
 
@@ -117,7 +117,7 @@ Aucun n'a **Envoyer le contexte** coché, et sous Linux cocher la case ne change
 Tout autre raccourci de fin, comme <kbd>↩</kbd> pour envoyer un message de chat ou <kbd>⌥↩</kbd> pour un nouveau paragraphe, vous l'ajoutez vous-même quand vous le voulez, comme le montrent les recettes ci-dessous.
 
 :::note
-Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez déjà DanyWhere, une mise à jour garde vos raccourcis exactement tels qu'ils sont, ceux d'usine d'avant compris : sur un Mac, c'étaient six raccourcis de fin (<kbd>⌃ Espace</kbd> avec une espace, <kbd>⌃⇧ Espace</kbd> sans, <kbd>⌥↩</kbd> un paragraphe, <kbd>⌥⇧↩</kbd> une ligne, <kbd>↩</kbd> et <kbd>⇧↩</kbd> appuyant sur Entrée) et un deuxième raccourci de maintien <kbd>⌃⇧ Espace</kbd>, aucun d'eux ne post-traitant.
+Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez déjà DanyWhere, cette mise à jour laisse vos raccourcis tels qu'ils sont ; une mise à jour depuis une version plus ancienne n'apporte aux raccourcis d'usine inchangés que les changements des versions intermédiaires. Ceux d'usine d'avant étaient, sur un Mac, six raccourcis de fin (<kbd>⌃ Espace</kbd> avec une espace, <kbd>⌃⇧ Espace</kbd> sans, <kbd>⌥↩</kbd> un paragraphe, <kbd>⌥⇧↩</kbd> une ligne, <kbd>↩</kbd> et <kbd>⇧↩</kbd> appuyant sur Entrée) et un deuxième raccourci de maintien <kbd>⌃⇧ Espace</kbd>, aucun d'eux ne post-traitant.
 :::
 
 ## Ajouter ou modifier un raccourci

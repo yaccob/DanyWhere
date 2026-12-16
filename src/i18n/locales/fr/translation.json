@@ -806,7 +806,7 @@
         "shiftEnter": "Envoyer Maj+Entrée"
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
-      "notSetUp": "Le post-traitement n'est pas encore configuré : un raccourci de fin avec « Post-traiter » coché insère le texte tel qu'il a été entendu, et une notification propose de le configurer.",
+      "notSetUp": "Le post-traitement n'est pas encore configuré : un raccourci de fin avec « Post-traiter » coché insère le texte tel qu'il a été entendu, et une notification propose de le configurer. Pour le raccourci de fin d'une nouvelle installation, la notification n'apparaît que la première fois.",
       "linuxNotTaken": "Ne fonctionne pas sous Linux : cette combinaison n'est pas prise pendant un enregistrement, et aucun raccourci de début ou de maintien ne l'a.",
       "errors": {
         "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",

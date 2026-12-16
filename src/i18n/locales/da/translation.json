@@ -806,7 +806,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux optages afslutningsgenvejenes tastekombinationer ikke under en optagelse. Der slutter en optagelse, når en holdegenvej slippes, eller når der igen trykkes kort på en startgenvej, hvis tastekombination en afslutningsgenvej har.",
-      "notSetUp": "Efterbehandling er ikke sat op endnu: en slutgenvej med „Efterbehandl“ markeret indsætter teksten, som den blev hørt, og en meddelelse tilbyder at sætte det op.",
+      "notSetUp": "Efterbehandling er ikke sat op endnu: en slutgenvej med „Efterbehandl“ markeret indsætter teksten, som den blev hørt, og en meddelelse tilbyder at sætte det op. Ved den slutgenvej, en ny installation har med, kommer meddelelsen kun første gang.",
       "linuxNotTaken": "Virker ikke på Linux: denne kombination optages ikke under en optagelse, og ingen start- eller holdegenvej har den.",
       "errors": {
         "save": "Afslutningsgenvejene kunne ikke gemmes: {{error}}",

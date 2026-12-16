@@ -806,7 +806,7 @@
         "shiftEnter": "Odeslat Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu se kombinace kláves ukončovacích zkratek během nahrávání neobsazují. Nahrávání tam skončí, když uvolníte zkratku pro podržení, nebo když znovu klepnete na spouštěcí zkratku, jejíž kombinaci kláves má některá ukončovací zkratka.",
-      "notSetUp": "Dodatečné zpracování zatím není nastaveno: ukončovací zkratka se zaškrtnutým „Dodatečně zpracovat“ vloží text tak, jak byl slyšen, a oznámení nabídne jeho nastavení.",
+      "notSetUp": "Dodatečné zpracování zatím není nastaveno: ukončovací zkratka se zaškrtnutým „Dodatečně zpracovat“ vloží text tak, jak byl slyšen, a oznámení nabídne jeho nastavení. U ukončovací zkratky, se kterou přichází nová instalace, se oznámení zobrazí jen poprvé.",
       "linuxNotTaken": "V Linuxu nefunguje: tato kombinace není během nahrávání obsazena a žádná spouštěcí zkratka ani zkratka pro podržení ji nemá.",
       "errors": {
         "save": "Ukončovací zkratky se nepodařilo uložit: {{error}}",

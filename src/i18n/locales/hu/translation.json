@@ -806,7 +806,7 @@
         "shiftEnter": "Shift-Enter küldése"
       },
       "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra röviden megnyom egy olyan indítóbillentyűt, amelynek a kombinációját egy záróbillentyű is használja.",
-      "notSetUp": "Az utófeldolgozás még nincs beállítva: a bejelölt „Utófeldolgozás” beállítású befejező billentyűparancs úgy illeszti be a szöveget, ahogy elhangzott, és egy értesítés felajánlja a beállítását.",
+      "notSetUp": "Az utófeldolgozás még nincs beállítva: a bejelölt „Utófeldolgozás” beállítású befejező billentyűparancs úgy illeszti be a szöveget, ahogy elhangzott, és egy értesítés felajánlja a beállítását. Az új telepítéssel érkező befejező billentyűparancsnál az értesítés csak az első alkalommal jelenik meg.",
       "linuxNotTaken": "Linuxon nem működik: ez a kombináció felvétel közben nincs lefoglalva, és egyik indító- vagy nyomva tartott billentyűnek sincs meg.",
       "errors": {
         "save": "Nem sikerült menteni a záróbillentyűket: {{error}}",

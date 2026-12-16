@@ -806,7 +806,7 @@
         "shiftEnter": "Enviar Mayús+Enter"
       },
       "linuxNoShortcuts": "En Linux, las combinaciones de los atajos de fin no se ocupan mientras se graba. Allí una grabación termina al soltar un atajo de mantener, o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin.",
-      "notSetUp": "El posprocesado aún no está configurado: un atajo de fin con «Posprocesar» marcado inserta el texto tal como se oyó, y un aviso ofrece configurarlo.",
+      "notSetUp": "El posprocesado aún no está configurado: un atajo de fin con «Posprocesar» marcado inserta el texto tal como se oyó, y un aviso ofrece configurarlo. Con el atajo de fin que trae una instalación nueva, el aviso solo aparece la primera vez.",
       "linuxNotTaken": "No funciona en Linux: esta combinación no se ocupa durante una grabación y ningún atajo de inicio o de mantener la tiene.",
       "errors": {
         "save": "No se pudieron guardar los atajos de fin: {{error}}",

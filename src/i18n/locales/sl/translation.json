@@ -806,7 +806,7 @@
         "shiftEnter": "Pošlji Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu kombinacije tipk bližnjic za konec med snemanjem niso zasedene. Snemanje se tam konča, ko spustite bližnjico za držanje ali ko znova na kratko pritisnete bližnjico za začetek, katere kombinacijo ima tudi kakšna bližnjica za konec.",
-      "notSetUp": "Naknadna obdelava še ni nastavljena: bližnjica za konec z označenim »Naknadno obdelaj« vstavi besedilo tako, kot je bilo slišano, obvestilo pa ponudi nastavitev.",
+      "notSetUp": "Naknadna obdelava še ni nastavljena: bližnjica za konec z označenim »Naknadno obdelaj« vstavi besedilo tako, kot je bilo slišano, obvestilo pa ponudi nastavitev. Pri bližnjici za konec, ki jo prinese nova namestitev, se obvestilo pokaže le prvič.",
       "linuxNotTaken": "V Linuxu ne deluje: ta kombinacija med snemanjem ni zasedena in je nima nobena bližnjica za začetek ali za držanje.",
       "errors": {
         "save": "Bližnjic za konec ni bilo mogoče shraniti: {{error}}",
