@@ -633,7 +633,7 @@ mod tests {
             &conn,
             r#"{"reason":"unreachable","providerId":"openai","provider":"OpenAI"}"#,
         );
-        assert!(!failed_requests(&conn, unreachable)[0].went_out());
+        assert!(!failed_requests(&conn, unreachable)[0].left_this_computer());
         // A reason not known: it may have.
         let unknown = as_0_10_wrote_it(&conn, "{}");
         let read = failed_requests(&conn, unknown);
@@ -735,7 +735,7 @@ mod tests {
             &conn,
             r#"{"reason":"unreachable","providerId":"openai","provider":"OpenAI"}"#,
         );
-        assert!(!failed_requests(&conn, here)[0].went_out());
+        assert!(!failed_requests(&conn, here)[0].left_this_computer());
     }
 
     #[test]

@@ -3609,7 +3609,15 @@ export type HistoryBoxKind =
  * Every other entry.
  */
 "other"
-export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
+export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; /**
+ * DanyWhere: whether the dictation, or the file's transcription,
+ * itself asked for post-processing, kept once History's wand, a
+ * transcription again or the redo changed `post_process_requested`
+ * (which then says whether the entry counts as post-processed); `None`
+ * while nothing changed it, or where it was changed before this was
+ * kept: then `post_process_requested` is all there is to go by.
+ */
+own_post_process_requested?: boolean | null; 
 /**
  * The name of the file this entry was transcribed from; `None` for a
  * dictation.
@@ -6247,7 +6255,11 @@ server?: StepServer | null;
  * own, and for every step stored before this was kept. Left out of
  * the column when false.
  */
-added_later?: boolean }
+added_later?: boolean; 
+/**
+ * DanyWhere: the dictation's own AI step it took the place of (`replaced`).
+ */
+replaced?: VersionStep | null }
 /**
  * DanyWhere: how many keys typed during the dictation in progress wait for
  * its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);

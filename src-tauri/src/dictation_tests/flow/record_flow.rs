@@ -223,7 +223,7 @@ fn a_broken_connection_may_have_reached_the_provider_and_none_did_not() {
     assert_eq!(reached, Some(Reached::Maybe));
     let (record, reached) = reached_with(&no_server());
     assert_eq!(reached, Some(Reached::No));
-    assert!(!record.failed_requests[0].went_out());
+    assert!(!record.failed_requests[0].left_this_computer());
 }
 
 /// DanyWhere: a provider that takes the request and never answers: when
@@ -266,7 +266,7 @@ fn a_post_processing_that_never_began_keeps_that_nothing_went() {
     finish(&ports, snapshot);
     let record = record_of(&ports);
     let request = failed_request_of(&record);
-    assert!(!request.went_out(), "{request:?}");
+    assert!(!request.left_this_computer(), "{request:?}");
 }
 
 /// DanyWhere: a post-processing that gave its text keeps no failed request:

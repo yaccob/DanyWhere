@@ -154,14 +154,14 @@ fn a_failure_kept_before_says_what_its_reason_tells() {
             .active_post_process_provider()
             .map(|provider| provider.id.as_str())
     );
-    assert!(refused.went_out());
+    assert!(refused.left_this_computer());
 
     let timeout = provider(FailureReason::Timeout);
     assert_eq!(timeout.provider.unwrap().reached, Reached::Maybe);
 
     let unreachable = provider(FailureReason::Unreachable);
     assert_eq!(unreachable.provider.as_ref().unwrap().reached, Reached::No);
-    assert!(!unreachable.went_out());
+    assert!(!unreachable.left_this_computer());
 
     // A reason not known, a detail that isn't JSON, a reason of a later
     // build: it may have gone.
@@ -220,7 +220,7 @@ fn a_failure_kept_before_over_a_server_may_have_reached_it() {
             Some(Reached::Maybe),
             "{reason}"
         );
-        assert!(over_server.went_out(), "{reason}");
+        assert!(over_server.left_this_computer(), "{reason}");
         // Without a server set, nothing left this computer.
         let here = FailedRequest::inferred(&detail, 1, false);
         assert_eq!(
@@ -281,7 +281,8 @@ fn what_is_kept_holds_no_key_no_address_and_no_text() {
     // The fields left out read as off.
     let bare: FailedRequest = serde_json::from_str(r#"{"at":1}"#).unwrap();
     assert_eq!(bare, FailedRequest::new(1));
-    assert!(!bare.went_out());
+    assert!(!bare.left_this_computer());
+    assert!(!bare.reached_anybody());
 }
 
 #[test]
@@ -303,7 +304,9 @@ fn a_provider_on_this_computer_keeps_what_it_got_here() {
             ..FailedRequest::new(1)
         };
         assert_eq!(request.left(), Reached::No, "{id} {reached:?}");
-        assert!(!request.went_out(), "{id} {reached:?}");
+        assert!(!request.left_this_computer(), "{id} {reached:?}");
+        // It got there all the same: the model read what it carried.
+        assert!(request.reached_anybody(), "{id} {reached:?}");
     }
     // A provider elsewhere, and a server, as far as they got.
     let elsewhere = FailedRequest {
