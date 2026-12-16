@@ -2783,7 +2783,9 @@
       "noAccessibility": "Tidak ada yang ditambahkan: izinkan DanyWhere di Aksesibilitas",
       "unavailable": "Menambah teks terpilih belum tersedia di sini",
       "reading": "Membaca pilihan …",
-      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan"
+      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan",
+      "noPrimarySelection": "Tidak ada yang terbaca: desktop ini tidak mengizinkan DanyWhere membaca pilihan",
+      "alreadyAdded": "Tidak ditambahkan lagi: teks ini sudah menjadi potongan terbaru"
     },
     "keyLock": {
       "insert": "Sisipkan",

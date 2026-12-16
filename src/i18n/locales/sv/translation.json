@@ -2783,7 +2783,9 @@
       "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
       "unavailable": "Att lägga till markerad text finns inte här än",
       "reading": "Läser markeringen …",
-      "appChanged": "Inget tillagt: en annan app kom fram"
+      "appChanged": "Inget tillagt: en annan app kom fram",
+      "noPrimarySelection": "Inget läst: den här skrivbordsmiljön låter inte DanyWhere läsa markeringen",
+      "alreadyAdded": "Inte tillagt igen: den här texten är redan den nyaste biten"
     },
     "keyLock": {
       "insert": "Infoga",

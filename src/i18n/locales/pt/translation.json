@@ -2783,7 +2783,9 @@
       "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
       "unavailable": "Adicionar texto selecionado ainda não está disponível aqui",
       "reading": "Lendo a seleção …",
-      "appChanged": "Nada adicionado: outro app veio para a frente"
+      "appChanged": "Nada adicionado: outro app veio para a frente",
+      "noPrimarySelection": "Nada lido: este ambiente de trabalho não deixa o DanyWhere ler a seleção",
+      "alreadyAdded": "Não adicionado de novo: este texto já é o bloco mais recente"
     },
     "keyLock": {
       "insert": "Inserir",

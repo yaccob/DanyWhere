@@ -2783,7 +2783,9 @@
       "noAccessibility": "Kein Baustein: Bedienungshilfen erlauben",
       "unavailable": "Bausteine hinzufügen geht hier noch nicht",
       "reading": "Markierung wird gelesen …",
-      "appChanged": "Kein Baustein: eine andere App kam nach vorn"
+      "appChanged": "Kein Baustein: eine andere App kam nach vorn",
+      "noPrimarySelection": "Kein Baustein: Dieser Desktop lässt DanyWhere die Markierung nicht lesen",
+      "alreadyAdded": "Kein neuer Baustein: Dieser Text ist schon der neueste"
     },
     "keyLock": {
       "insert": "Einfügen",

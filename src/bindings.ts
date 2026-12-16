@@ -4760,7 +4760,7 @@ export type NextStep =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | "no_primary_selection" | "already_added"
 /**
  * A model on this computer with its note.
  */

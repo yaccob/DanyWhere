@@ -2783,7 +2783,9 @@
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
       "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet",
       "reading": "Selectie wordt gelezen …",
-      "appChanged": "Niets toegevoegd: een andere app kwam naar voren"
+      "appChanged": "Niets toegevoegd: een andere app kwam naar voren",
+      "noPrimarySelection": "Niets gelezen: dit bureaublad laat DanyWhere de selectie niet lezen",
+      "alreadyAdded": "Niet opnieuw toegevoegd: deze tekst is al het nieuwste stuk"
     },
     "keyLock": {
       "insert": "Invoegen",

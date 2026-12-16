@@ -2783,7 +2783,9 @@
       "noAccessibility": "未添加：请在辅助功能中允许 DanyWhere",
       "unavailable": "此处暂不支持添加所选文本",
       "reading": "正在读取所选内容 …",
-      "appChanged": "未添加：另一个应用切换到了前台"
+      "appChanged": "未添加：另一个应用切换到了前台",
+      "noPrimarySelection": "未读取到内容：此桌面不允许 DanyWhere 读取选中内容",
+      "alreadyAdded": "未重复添加：此文本已是最新的片段"
     },
     "keyLock": {
       "insert": "插入",

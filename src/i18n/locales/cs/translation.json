@@ -2780,7 +2780,9 @@
       "noAccessibility": "Nic nepřidáno: povolte DanyWhere v Usnadnění",
       "unavailable": "Přidání vybraného textu zde zatím není k dispozici",
       "reading": "Čtení výběru …",
-      "appChanged": "Nic nepřidáno: do popředí se dostala jiná aplikace"
+      "appChanged": "Nic nepřidáno: do popředí se dostala jiná aplikace",
+      "noPrimarySelection": "Nic nepřečteno: toto prostředí nedovolí DanyWhere číst výběr",
+      "alreadyAdded": "Znovu nepřidáno: tento text už je nejnovější kousek"
     },
     "keyLock": {
       "insert": "Vložit",

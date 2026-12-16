@@ -2783,7 +2783,9 @@
       "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
       "unavailable": "L'ajout du texte sélectionné n'est pas encore disponible ici",
       "reading": "Lecture de la sélection …",
-      "appChanged": "Rien d'ajouté : une autre appli est passée devant"
+      "appChanged": "Rien d'ajouté : une autre appli est passée devant",
+      "noPrimarySelection": "Rien lu : ce bureau ne laisse pas DanyWhere lire la sélection",
+      "alreadyAdded": "Pas ajouté une seconde fois : ce texte est déjà le morceau le plus récent"
     },
     "keyLock": {
       "insert": "Insérer",

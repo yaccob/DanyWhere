@@ -2783,7 +2783,9 @@
       "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
       "unavailable": "Adding selected text isn't available here yet",
       "reading": "Reading the selection …",
-      "appChanged": "Nothing added: another app came to the front"
+      "appChanged": "Nothing added: another app came to the front",
+      "noPrimarySelection": "Nothing read: this desktop doesn't let DanyWhere read the selection",
+      "alreadyAdded": "Not added again: this text is already the newest piece"
     },
     "keyLock": {
       "insert": "Insert",

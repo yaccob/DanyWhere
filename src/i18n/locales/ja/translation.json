@@ -2783,7 +2783,9 @@
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
       "unavailable": "選択テキストの追加はここではまだ使えません",
       "reading": "選択を読み取り中 …",
-      "appChanged": "追加なし: 別のアプリが前面に来ました"
+      "appChanged": "追加なし: 別のアプリが前面に来ました",
+      "noPrimarySelection": "読み取れませんでした: このデスクトップでは DanyWhere が選択範囲を読めません",
+      "alreadyAdded": "再追加しません: このテキストはすでに最新のピースです"
     },
     "keyLock": {
       "insert": "挿入",

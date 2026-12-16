@@ -2783,7 +2783,9 @@
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
       "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu",
       "reading": "Læser markeringen …",
-      "appChanged": "Intet tilføjet: en anden app kom frem"
+      "appChanged": "Intet tilføjet: en anden app kom frem",
+      "noPrimarySelection": "Intet læst: dette skrivebord lader ikke DanyWhere læse markeringen",
+      "alreadyAdded": "Ikke tilføjet igen: denne tekst er allerede det nyeste stykke"
     },
     "keyLock": {
       "insert": "Indsæt",

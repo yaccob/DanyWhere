@@ -6,7 +6,7 @@
 //! only in a display of their own, one at a time:
 //!
 //! ```text
-//! xvfb-run -a cargo test -p danywhere-platform --lib primary_selection::tests::x11 -- --include-ignored --test-threads=1
+//! xvfb-run -a -s -noreset cargo test -p danywhere-platform --lib primary_selection::tests::x11 -- --include-ignored --test-threads=1
 //! ```
 //!
 //! (`xclip` is needed.) Without an X server they fail, never pass.
@@ -176,7 +176,8 @@ mod x11 {
         assert_eq!(piece.window_title.as_deref(), Some("~/notizen – bash"));
 
         // Excluded, the same selection gives nothing.
-        let excluded = RequestedSelection::new(None).read_now(&["XTerm".to_string()], false, &|| {});
+        let excluded =
+            RequestedSelection::new(None).read_now(&["XTerm".to_string()], false, &|| {});
         assert_eq!(excluded, SelectionAnswer::None(NoSelection::ExcludedApp));
         fresh();
     }
@@ -188,10 +189,7 @@ mod x11 {
     fn danywheres_own_transcript_is_nothing_selected() {
         fresh();
         crate::primary_selection::write("Das Diktat für Shift+Insert").unwrap();
-        assert_eq!(
-            press(),
-            SelectionAnswer::None(NoSelection::NothingSelected)
-        );
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
         xclip_selects("danach markiert");
         assert_eq!(text_of(&press()), Some("danach markiert"));
     }
@@ -208,20 +206,14 @@ mod x11 {
         crate::primary_selection::write("Das Diktat").unwrap();
         crate::primary_selection::restore(saved);
         assert_eq!(xclip_reads().as_deref(), Some("vorher markiert"));
-        assert_eq!(
-            press(),
-            SelectionAnswer::None(NoSelection::NothingSelected)
-        );
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
     }
 
     #[test]
     #[ignore = "needs an X server of its own and xclip"]
     fn nobody_owning_it_is_nothing_selected() {
         fresh();
-        assert_eq!(
-            press(),
-            SelectionAnswer::None(NoSelection::NothingSelected)
-        );
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
     }
 
     // Acceptance 2: an owner that never hands its text over costs the
@@ -256,13 +248,84 @@ mod x11 {
         let took = started.elapsed();
         assert_eq!(answer, SelectionAnswer::None(NoSelection::NotGivenAway));
         assert!(took >= READ_LIMIT / 2, "gave up after {took:?}");
-        assert!(took < READ_LIMIT + Duration::from_millis(300), "took {took:?}");
+        assert!(
+            took < READ_LIMIT + Duration::from_millis(300),
+            "took {took:?}"
+        );
 
         let started = Instant::now();
         assert_eq!(crate::primary_selection::read(), None);
         let took = started.elapsed();
-        assert!(took < READ_LIMIT + Duration::from_millis(300), "took {took:?}");
+        assert!(
+            took < READ_LIMIT + Duration::from_millis(300),
+            "took {took:?}"
+        );
         drop(conn);
         fresh();
+    }
+}
+
+/// The same against a headless Wayland compositor with the data-control
+/// protocol (`sway` with `WLR_BACKENDS=headless`), where `wl-copy` is the
+/// other program and DanyWhere reads without a window of its own:
+///
+/// ```text
+/// WAYLAND_DISPLAY=<the compositor's> cargo test -p danywhere-platform --lib primary_selection::tests::wayland -- --include-ignored --test-threads=1
+/// ```
+mod wayland {
+    use super::*;
+
+    /// Selects `text` in `wl-copy`, which stays the owner in the
+    /// background; with `--clear`, empties the primary selection.
+    fn wl_copy(args: &[&str], text: &str) {
+        let mut child = Command::new("wl-copy")
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("wl-copy is there");
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(text.as_bytes())
+            .unwrap();
+        assert!(child.wait().unwrap().success());
+        std::thread::sleep(Duration::from_millis(100));
+    }
+
+    fn selects(text: &str) {
+        wl_copy(&["--primary"], text);
+    }
+
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn another_program_selects_and_danywhere_reads_it_whole() {
+        let text = "  Wayland,\nzweite Zeile: äöü ✓  ";
+        selects(text);
+        let SelectionAnswer::Text(piece) = press() else {
+            panic!("no text")
+        };
+        assert_eq!(piece.text, text);
+        // Wayland names no owner.
+        assert_eq!((piece.app_name, piece.window_title), (None, None));
+    }
+
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn danywheres_own_transcript_is_nothing_selected() {
+        crate::primary_selection::write("Das Diktat unter Wayland").unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
+        selects("danach markiert");
+        assert_eq!(text_of(&press()), Some("danach markiert"));
+    }
+
+    #[test]
+    #[ignore = "needs a Wayland compositor with data-control and wl-clipboard"]
+    fn an_empty_primary_selection_is_nothing_selected() {
+        wl_copy(&["--primary", "--clear"], "");
+        assert_eq!(press(), SelectionAnswer::None(NoSelection::NothingSelected));
     }
 }
