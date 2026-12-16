@@ -33,6 +33,8 @@ mod recognition;
 mod run_setup;
 mod stream;
 mod text;
+// DanyWhere: an unload nobody asked for, put off while a recording runs.
+pub(crate) mod unasked_unload;
 // DanyWhere: a model without files on this computer, which only the server
 // in use holds (`danywhere_core::server_dictation`).
 mod without_files;
@@ -372,6 +374,7 @@ impl Drop for TranscriptionManager {
 #[cfg(test)]
 pub(crate) mod testing {
     use super::{TranscriptionHost, TranscriptionManager};
+    use crate::language_detection::identifier::LanguageIdentifier;
     use crate::model::ModelManager;
     use danywhere_core::app_paths::{AppPaths, SystemDirs};
     use danywhere_core::events::testing::RecordingSink;
@@ -406,7 +409,7 @@ pub(crate) mod testing {
         data: &Path,
         preview: Option<Arc<dyn PreviewEngine>>,
     ) -> (TranscriptionManager, Fakes) {
-        build(data, preview, None, None, MemoryFile::default())
+        build(data, preview, None, None, None, MemoryFile::default())
     }
 
     /// [`manager`] with `stored` as its settings and `recognition` as
@@ -421,6 +424,7 @@ pub(crate) mod testing {
             data,
             None,
             Some(recognition),
+            None,
             None,
             MemoryFile::holding(stored),
         )
@@ -440,6 +444,27 @@ pub(crate) mod testing {
             Some(preview),
             Some(recognition),
             None,
+            None,
+            MemoryFile::holding(stored),
+        )
+    }
+
+    /// [`manager_with_recognition_and_preview`] with `language` as the
+    /// identifier of the spoken language, which is let go with the model.
+    pub(crate) fn manager_with_recognition_preview_and_identifier(
+        data: &Path,
+        stored: &AppSettings,
+        recognition: Arc<SharplightRecognition>,
+        preview: Arc<dyn PreviewEngine>,
+        language: Arc<dyn LanguageIdentifier>,
+    ) -> (TranscriptionManager, Fakes) {
+        let stored = serde_json::to_value(stored).expect("settings as JSON");
+        build(
+            data,
+            Some(preview),
+            Some(recognition),
+            None,
+            Some(language),
             MemoryFile::holding(stored),
         )
     }
@@ -458,6 +483,7 @@ pub(crate) mod testing {
             None,
             Some(recognition),
             Some(server),
+            None,
             MemoryFile::holding(stored),
         )
     }
@@ -467,6 +493,7 @@ pub(crate) mod testing {
         preview: Option<Arc<dyn PreviewEngine>>,
         recognition: Option<Arc<SharplightRecognition>>,
         server: Option<Arc<ServerRecognition>>,
+        language: Option<Arc<dyn LanguageIdentifier>>,
         settings: MemoryFile,
     ) -> (TranscriptionManager, Fakes) {
         let paths = AppPaths::new(
@@ -498,7 +525,7 @@ pub(crate) mod testing {
                 preview,
                 recognition,
                 server,
-                language: None,
+                language,
             },
         )
         .expect("a transcription manager without the app");
