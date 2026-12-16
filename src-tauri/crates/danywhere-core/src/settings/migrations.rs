@@ -31,6 +31,21 @@ pub(super) fn loaded(stored: Option<serde_json::Value>) -> (AppSettings, bool) {
     loaded_with(system_facts(), stored)
 }
 
+/// The settings in `stored` as a start where `facts` hold reads them.
+#[cfg(test)]
+pub(crate) fn loaded_for(facts: &SystemFacts, stored: serde_json::Value) -> AppSettings {
+    loaded_with(facts, Some(stored)).0
+}
+
+/// [`loaded_for`] with whether the start changed them.
+#[cfg(test)]
+pub(crate) fn loaded_with_change(
+    facts: &SystemFacts,
+    stored: serde_json::Value,
+) -> (AppSettings, bool) {
+    loaded_with(facts, Some(stored))
+}
+
 /// [`loaded`] where `facts` hold.
 pub(super) fn loaded_with(
     facts: &SystemFacts,

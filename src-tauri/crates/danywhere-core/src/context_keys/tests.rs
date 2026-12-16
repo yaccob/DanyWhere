@@ -106,6 +106,12 @@ fn newest_keys() -> String {
 /// the collected context, "Copy Last Transcript" on its factory
 /// combination.
 fn rewind(values: &mut ProfileValues) {
+    rewind_on(values, KeyPlatform::current());
+}
+
+/// [`rewind`] for a store written on `platform`.
+fn rewind_on(values: &mut ProfileValues, platform: KeyPlatform) {
+    let factory = factory_add_keys(platform);
     for id in [ADD_BINDING, REMOVE_NEWEST_BINDING, REMOVE_ALL_BINDING] {
         values.bindings.remove(id);
     }
@@ -113,8 +119,8 @@ fn rewind(values: &mut ProfileValues) {
         .bindings
         .get_mut(COPY_LAST_BINDING)
         .expect("copy last");
-    copy.default_binding = add_keys();
-    copy.current_binding = add_keys();
+    copy.default_binding = factory.clone();
+    copy.current_binding = factory;
     copy.name = "Copy Last Transcript".to_string();
 }
 
@@ -125,12 +131,21 @@ fn old_store(
     defaults: impl FnOnce(&mut ProfileValues),
     profile: impl FnOnce(&mut ProfileValues),
 ) -> serde_json::Value {
-    let mut s = crate::settings::get_default_settings();
+    old_store_on(&SystemFacts::default(), defaults, profile)
+}
+
+/// [`old_store`] written on the system of `facts`.
+fn old_store_on(
+    facts: &SystemFacts,
+    defaults: impl FnOnce(&mut ProfileValues),
+    profile: impl FnOnce(&mut ProfileValues),
+) -> serde_json::Value {
+    let mut s = get_default_settings_for(facts);
     crate::profiles::ensure_profiles(&mut s);
     let mut values = crate::profiles::default_values(&s);
     // A store from before held the whole app's shortcuts in every layer.
     values.bindings = s.bindings.clone();
-    rewind(&mut values);
+    rewind_on(&mut values, facts.platform());
     defaults(&mut values);
     let mut own = values.clone();
     profile(&mut own);
@@ -910,3 +925,5 @@ fn after_a_restart_the_tray_has_the_number_at_once() {
         Some("12")
     );
 }
+
+mod systems;

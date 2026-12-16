@@ -25,6 +25,7 @@
 //! Neither the answer's `Debug` output nor a reason holds a text or a
 //! window's title; [`NewPiece`] prints their lengths only.
 
+use crate::append_text::KeyPlatform;
 use crate::context_collection::NewPiece;
 
 pub mod patience;
@@ -83,6 +84,17 @@ pub trait SelectionOnRequest: Send + Sync {
 /// reading after it.
 pub const ANSWER_LIMIT_MS: u64 = 6500;
 
+/// Whether a selection can be read on request on `platform` at all: the
+/// one answer for the shortcuts of the collected context
+/// (`context_keys`), the settings and the first setup. Where it is no, the
+/// platform's [`SelectionOnRequest`] answers every request with
+/// [`NoSelection::Unavailable`] (`danywhere-platform`'s `selected_text`,
+/// whose test holds the two together). macOS reads through Accessibility;
+/// Windows and Linux read nothing yet.
+pub const fn reads_on_request(platform: KeyPlatform) -> bool {
+    matches!(platform, KeyPlatform::Macos)
+}
+
 /// A system that reads nothing: the answer is always
 /// [`NoSelection::Unavailable`].
 pub struct NoSelectionReading;
@@ -96,6 +108,13 @@ impl SelectionOnRequest for NoSelectionReading {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_macos_reads_a_selection_on_request() {
+        assert!(reads_on_request(KeyPlatform::Macos));
+        assert!(!reads_on_request(KeyPlatform::Windows));
+        assert!(!reads_on_request(KeyPlatform::Linux));
+    }
 
     #[test]
     fn a_system_without_reading_says_so() {
