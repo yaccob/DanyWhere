@@ -94,12 +94,29 @@ pub fn factory_start_keys_on(platform: KeyPlatform) -> Vec<StartKey> {
     }]
 }
 
-/// A new installation's hold shortcuts on `platform` (recommendation 2 i of
+/// A new installation's hold shortcuts on `platform` (user, 2026-12-16):
+/// the first of [`variant_b_hold_keys_on`], on the start combination, which
+/// inserts at once, as that hold shortcut did; the end on the same
+/// combination post-processes (`end_keys::factory_end_keys_on`). Linux
+/// keeps the second as well: its combination is the instruction
+/// shortcut's, which reaches DanyWhere there only as a start or hold
+/// shortcut's (`instruction_keys::taken`).
+pub fn factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
+    let mut holds = variant_b_hold_keys_on(platform);
+    if platform != KeyPlatform::Linux {
+        holds.truncate(1);
+    }
+    holds
+}
+
+/// The hold shortcuts a new installation had on `platform` from variant b
+/// until 2026-12-16, which a store that never changed them still holds
+/// (recommendation 2 i of
 /// the sidecar note `2026-11-26_1841`), both unnamed (they follow their
 /// combination): on macOS ⌃Space appends a space and ⌃⇧Space nothing ("⇧
 /// picks the smaller variant"), both with "Send Context" (recommendation 3
 /// i); elsewhere neither appends anything nor sends context, as before.
-pub fn factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
+pub fn variant_b_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
     let (first, second) = factory_combinations_on(platform);
     let macos = platform == KeyPlatform::Macos;
     let hold = |id: &str, shortcut: &str, append_text: &str| EndKey {
@@ -148,7 +165,7 @@ pub fn replace_old_factory_holds(hold_keys: &mut Vec<EndKey>, platform: KeyPlatf
         return false;
     }
     log::info!("The factory hold shortcuts take variant b's: ⇧ appends nothing");
-    *hold_keys = factory_hold_keys_on(platform);
+    *hold_keys = variant_b_hold_keys_on(platform);
     true
 }
 
@@ -319,13 +336,32 @@ pub fn roles_now(settings: &AppSettings, frontmost_app: Option<&str>, binding_id
 /// shortcut, locked). With `post_process` it ends as after an instruction
 /// shortcut without an instruction (variant b, user, 2026-11-26): the
 /// profile's prompts, unless it never post-processes.
+///
+/// Without `post_process`, where a press of that start shortcut ends with
+/// post-processing and a hold shortcut on the same combination ends
+/// without, as in a new installation (user, 2026-12-16), it ends as letting
+/// go of that hold does: a command can't be held, and this is its way to
+/// the plain text. An installation from before ends there without
+/// post-processing anyway, and its toggles stay as they were.
 pub fn remote_toggle(values: &ProfileValues, post_process: bool) -> Option<(String, EndChoice)> {
     let as_hold = |hold: &EndKey| (hold_binding_id(&hold.id), EndChoice::Held(hold.id.clone()));
     let (binding_id, end) = match values.start_keys.first() {
-        Some(start) => (
-            start_binding_id(&start.id),
-            EndChoice::Start(start.id.clone()),
-        ),
+        Some(start) => {
+            let binding_id = start_binding_id(&start.id);
+            let plain_hold = (!post_process
+                && crate::end_keys::expected_end(values, &binding_id).post_processes)
+                .then(|| {
+                    values.hold_keys.iter().find(|hold| {
+                        !hold.post_processes && identical_press(&start.shortcut, &hold.shortcut)
+                    })
+                })
+                .flatten();
+            let end = match plain_hold {
+                Some(hold) => EndChoice::Held(hold.id.clone()),
+                None => EndChoice::Start(start.id.clone()),
+            };
+            (binding_id, end)
+        }
         None => values.hold_keys.first().map(as_hold)?,
     };
     Some((binding_id, after_instruction_key_if(end, post_process)))
@@ -670,7 +706,12 @@ pub fn reset_to_factory(
         })
     } else {
         let id = hold_id_of(binding_id)?;
-        let factory = default_hold_keys().into_iter().find(|key| key.id == id)?;
+        // A hold shortcut of variant b's a new installation no longer has
+        // keeps its factory combination too.
+        let factory = default_hold_keys()
+            .into_iter()
+            .chain(variant_b_hold_keys_on(crate::settings::system_platform()))
+            .find(|key| key.id == id)?;
         let key = settings.hold_keys.iter_mut().find(|key| key.id == id)?;
         valid(&factory.shortcut).then(|| {
             key.shortcut = factory.shortcut.clone();
@@ -1157,14 +1198,14 @@ mod tests {
     // ---- Out of the box ----------------------------------------------------
 
     #[test]
-    fn out_of_the_box_one_start_and_two_hold_shortcuts_on_macos_and_windows() {
+    fn variant_b_had_one_start_and_two_hold_shortcuts_on_macos_and_windows() {
         for platform in [MAC, KeyPlatform::Windows] {
             assert_eq!(
                 factory_start_keys_on(platform),
                 vec![start(FACTORY_START_ID, "ctrl+space")],
                 "{platform:?}"
             );
-            let holds = factory_hold_keys_on(platform);
+            let holds = variant_b_hold_keys_on(platform);
             let ids: Vec<(&str, &str)> = holds
                 .iter()
                 .map(|h| (h.id.as_str(), h.shortcut.as_str()))
@@ -1182,8 +1223,8 @@ mod tests {
     }
 
     #[test]
-    fn on_macos_the_first_hold_shortcut_appends_a_space_the_second_nothing() {
-        let holds = factory_hold_keys_on(MAC);
+    fn in_variant_b_on_macos_the_first_hold_shortcut_appends_a_space_the_second_nothing() {
+        let holds = variant_b_hold_keys_on(MAC);
         assert_eq!(holds.len(), 2);
         assert_eq!(
             (holds[0].append_text.as_str(), holds[0].send_context),
@@ -1194,7 +1235,7 @@ mod tests {
             ("", true)
         );
         for platform in [KeyPlatform::Windows, KeyPlatform::Linux] {
-            let holds = factory_hold_keys_on(platform);
+            let holds = variant_b_hold_keys_on(platform);
             assert_eq!(holds.len(), 2, "{platform:?}");
             assert!(
                 holds
@@ -1976,23 +2017,23 @@ mod tests {
     }
 
     #[test]
-    fn out_of_the_box_the_hold_shortcuts_are_named_by_what_they_append() {
+    fn variant_bs_hold_shortcuts_are_named_by_what_they_append() {
         assert_eq!(
-            factory_hold_keys_on(MAC),
+            variant_b_hold_keys_on(MAC),
             vec![
                 hold_b(HOLD_SPACE_ID, "ctrl+space", " ", true),
                 hold_b(HOLD_NO_SPACE_ID, "ctrl+shift+space", "", true),
             ]
         );
         assert_eq!(
-            factory_hold_keys_on(KeyPlatform::Windows),
+            variant_b_hold_keys_on(KeyPlatform::Windows),
             vec![
                 hold_b(HOLD_SPACE_ID, "ctrl+space", "", false),
                 hold_b(HOLD_NO_SPACE_ID, "ctrl+shift+space", "", false),
             ]
         );
         assert_eq!(
-            factory_hold_keys_on(KeyPlatform::Linux),
+            variant_b_hold_keys_on(KeyPlatform::Linux),
             vec![
                 hold_b(HOLD_SPACE_ID, "ctrl+alt+space", "", false),
                 hold_b(HOLD_NO_SPACE_ID, "ctrl+alt+shift+space", "", false),

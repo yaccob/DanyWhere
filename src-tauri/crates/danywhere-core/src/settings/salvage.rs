@@ -56,15 +56,36 @@ pub(super) struct Salvaged {
     pub json: Value,
 }
 
+/// The factory's settings a salvage fills in with: a new installation's,
+/// with the end and hold shortcuts of an installation from before the
+/// simple workflow of 2026-12-16 (`end_keys::variant_b_end_keys_on`,
+/// `start_keys::variant_b_hold_keys_on`). A store that is salvaged belongs
+/// to somebody who used DanyWhere before, whose shortcuts a migration never
+/// turned into the new installation's one combination; an unreadable list
+/// or entry of theirs takes the value it most likely held.
+pub(super) fn factory_of_before(facts: &SystemFacts) -> AppSettings {
+    let mut settings = get_default_settings_for(facts);
+    let platform = facts.platform();
+    settings.end_keys = crate::end_keys::variant_b_end_keys_on(
+        platform,
+        &crate::end_keys::FactoryEndNames::for_locale(&settings.app_language),
+    );
+    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(platform);
+    settings
+}
+
 /// Rebuilds the settings from `stored`, which failed to deserialize as a
 /// whole (module comment).
 pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
-    let factory_settings = get_default_settings_for(facts);
+    let factory_settings = factory_of_before(facts);
     let Some(stored_map) = stored.as_object() else {
+        // Nothing of the person's is left, not even that the first setup
+        // was finished: it runs again, as in a new installation, and so the
+        // shortcuts are a new installation's.
         warn!("Stored settings are not a JSON object; falling back to defaults");
         return Salvaged {
             json: Value::Object(Map::new()),
-            settings: factory_settings,
+            settings: get_default_settings_for(facts),
         };
     };
     let factory = to_object(&factory_settings);

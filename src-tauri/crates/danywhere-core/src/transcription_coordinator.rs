@@ -61,6 +61,9 @@ enum PressMode {
 struct Press {
     mode: PressMode,
     hold_id: Option<String>,
+    /// A key's press, not remote control's or a service's
+    /// ([`EffectRunner::tapped`]).
+    by_key: bool,
 }
 
 impl Press {
@@ -70,6 +73,7 @@ impl Press {
         Self {
             mode: PressMode::Tap,
             hold_id: None,
+            by_key: false,
         }
     }
 
@@ -290,6 +294,7 @@ impl InputEvent {
         Some(Press {
             mode,
             hold_id: self.roles.hold.clone(),
+            by_key: true,
         })
     }
 }
@@ -687,6 +692,24 @@ impl CoordinatorState {
     /// A recording is running and outlives its key (a tap, or toggle mode).
     fn is_recording_locked(&self) -> bool {
         self.recording_binding().is_some() && self.hold.as_ref().is_some_and(|h| h.locked)
+    }
+
+    /// DanyWhere: the binding of a recording that counts as tapped by a key
+    /// ([`EffectRunner::tapped`]): locked, recording, not cut for an
+    /// instruction, and started by a key.
+    fn tapped_binding(&self) -> Option<&str> {
+        match &self.stage {
+            Stage::Recording(binding_id)
+                if self.instruction.is_none()
+                    && self
+                        .hold
+                        .as_ref()
+                        .is_some_and(|h| h.locked && h.press.by_key) =>
+            {
+                Some(binding_id)
+            }
+            _ => None,
+        }
     }
 
     /// Whether the press of the current session (recording, or remembered
@@ -1517,6 +1540,13 @@ pub trait EffectRunner: Send + 'static {
     fn held_too_short(&mut self, _binding_id: &str) {}
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
+    /// DanyWhere: the recording of `binding_id` came to count as tapped by
+    /// a key (a start shortcut's press, or a press of a start and hold
+    /// combination released before the threshold): it will end with the end
+    /// on its combination, which what shows may follow now
+    /// (`dictation_start::plan_tapped`). Never for remote control or a
+    /// service, which end with an end of their own.
+    fn tapped(&mut self, _binding_id: &str) {}
     /// DanyWhere: the dictation's phase changed from `from` to `to`, told
     /// once per change and in order, after the step's effects ran
     /// ([`PhaseChange::between`] says what that means to whom).
@@ -1585,6 +1615,7 @@ fn handle_step(
             }
             if !was_locked && state.is_recording_locked() {
                 runner.phase(RecordingPhase::Locked);
+                tell_tapped(runner, state);
             }
             publish_phase(runner, state, reported);
             return;
@@ -1658,8 +1689,17 @@ fn handle_step(
     }
     if !was_locked && state.is_recording_locked() {
         runner.phase(RecordingPhase::Locked);
+        tell_tapped(runner, state);
     }
     publish_phase(runner, state, reported);
+}
+
+/// DanyWhere: a recording that just locked and counts as tapped by a key
+/// is told as such ([`EffectRunner::tapped`]).
+fn tell_tapped(runner: &mut impl EffectRunner, state: &CoordinatorState) {
+    if let Some(binding_id) = state.tapped_binding() {
+        runner.tapped(binding_id);
+    }
 }
 
 /// DanyWhere: after a panic while handling a step, the take it was about is

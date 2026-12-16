@@ -14,6 +14,18 @@ fn factory_on(platform: KeyPlatform) -> AppSettings {
     })
 }
 
+/// The settings of an installation from before 2026-12-16 on `platform`
+/// that never changed its keys: the end and hold shortcuts of variant b.
+fn variant_b_on(platform: KeyPlatform) -> AppSettings {
+    let mut settings = factory_on(platform);
+    settings.end_keys = crate::end_keys::variant_b_end_keys_on(
+        platform,
+        &crate::end_keys::FactoryEndNames::default(),
+    );
+    settings.hold_keys = variant_b_hold_keys_on(platform);
+    settings
+}
+
 /// The start, hold, end and instruction shortcuts of `settings` as (id,
 /// combination), list by list.
 fn lists(settings: &AppSettings) -> [Vec<(String, String)>; 4] {
@@ -44,13 +56,18 @@ fn replaced(list: &[(String, String)], from: &str, to: &str) -> Vec<(String, Str
         .collect()
 }
 
-/// Factory settings, another shortcut chosen: the start shortcut, the hold
-/// shortcut on its keys and the end shortcut on its keys hold the new one;
-/// every other entry stays.
+/// Factory settings, and those of variant b, another shortcut chosen: the
+/// start shortcut, the hold shortcut on its keys and the end shortcut on
+/// its keys hold the new one; every other entry stays.
 #[test]
 fn the_factory_end_on_the_start_keys_takes_the_chosen_keys_on_every_system() {
-    for platform in SYSTEMS {
-        let mut settings = factory_on(platform);
+    let both = SYSTEMS.into_iter().flat_map(|platform| {
+        [
+            (platform, factory_on(platform)),
+            (platform, variant_b_on(platform)),
+        ]
+    });
+    for (platform, mut settings) in both {
         let [starts, holds, ends, instructions] = lists(&settings);
         let (old, _) = factory_combinations_on(platform);
 
@@ -123,7 +140,7 @@ fn keys_another_shortcut_has_are_refused_and_nothing_changes() {
         (mac, mac_binding.0, format!("conflict:{}", mac_binding.1)),
     ];
     for (platform, keys, conflict) in cases {
-        let mut settings = factory_on(platform);
+        let mut settings = variant_b_on(platform);
         let before = lists(&settings);
         assert_eq!(
             practice_change(&mut settings, &keys, platform),
@@ -139,7 +156,7 @@ fn keys_another_shortcut_has_are_refused_and_nothing_changes() {
 #[test]
 fn keys_that_overlap_another_end_are_refused_too() {
     let mac = KeyPlatform::Macos;
-    let mut settings = factory_on(mac);
+    let mut settings = variant_b_on(mac);
     let before = lists(&settings);
     assert_eq!(
         practice_change(&mut settings, "shift_left+return", mac),
@@ -293,6 +310,68 @@ fn keys_that_can_t_work_here_are_refused_and_the_old_ones_stay() {
         practice_choice(&mut mac, "f8", Macos, &Taken(&["f8"])),
         Ok(())
     );
+}
+
+/// The same with a new installation's lists (one end, one hold shortcut on
+/// the start combination; Linux a second on the instruction's): an
+/// instruction, Linux' second hold and an app shortcut still refuse their
+/// keys, and keys an end of before had are free now and taken.
+#[test]
+fn a_new_installation_refuses_what_its_own_shortcuts_have() {
+    let mac = KeyPlatform::Macos;
+    let windows = KeyPlatform::Windows;
+    let linux = KeyPlatform::Linux;
+    let instruction = format!(
+        "conflict:instruction_key:{}",
+        crate::instruction_keys::FACTORY_ID
+    );
+    let app_binding = |settings: &AppSettings| {
+        let mut ids: Vec<&String> = settings
+            .bindings
+            .iter()
+            .filter(|(_, binding)| !binding.current_binding.trim().is_empty())
+            .map(|(id, _)| id)
+            .collect();
+        ids.sort();
+        let id = ids[0].clone();
+        (settings.bindings[&id].current_binding.clone(), id)
+    };
+    let mut cases: Vec<(KeyPlatform, String, String)> = vec![
+        (mac, "tab".into(), instruction.clone()),
+        (windows, "tab".into(), instruction),
+        (
+            linux,
+            "ctrl+alt+shift+space".into(),
+            "conflict:hold_key:hold_no_space".into(),
+        ),
+    ];
+    for platform in SYSTEMS {
+        let (keys, id) = app_binding(&factory_on(platform));
+        cases.push((platform, keys, format!("conflict:{id}")));
+    }
+    for (platform, keys, conflict) in cases {
+        let mut settings = factory_on(platform);
+        let before = lists(&settings);
+        assert_eq!(
+            practice_change(&mut settings, &keys, platform),
+            Err(conflict),
+            "{platform:?} {keys}"
+        );
+        assert_eq!(lists(&settings), before, "{platform:?} {keys}");
+    }
+    // ↩ and ⌃⇧Space were ends and a hold shortcut of before.
+    for (platform, keys) in [(mac, "return"), (windows, "ctrl+shift+space")] {
+        let mut settings = factory_on(platform);
+        assert_eq!(
+            practice_change(&mut settings, keys, platform),
+            Ok(()),
+            "{platform:?} {keys}"
+        );
+        let [starts, holds, ends, _] = lists(&settings);
+        for list in [starts, holds, ends] {
+            assert_eq!(list[0].1, keys, "{platform:?}");
+        }
+    }
 }
 
 /// The system as asked before the settings' lock: every question noted.

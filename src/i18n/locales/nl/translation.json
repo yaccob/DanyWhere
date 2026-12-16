@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Alles is klaar",
-      "subMac": "DanyWhere staat nu in je menubalk. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
-      "subTray": "DanyWhere staat nu in je systeemvak. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
+      "placeMac": "DanyWhere staat nu in je menubalk.",
+      "placeTray": "DanyWhere staat nu in je systeemvak.",
+      "howBoth": "Tik in elke app op <keys/>, praat en tik nog eens om je tekst te laten verbeteren, of houd ze ingedrukt terwijl je praat om je woorden in te voegen zoals ze zijn.",
+      "howNoSetup": "Tik in elke app op <keys/>, praat en tik nog eens, of houd ze ingedrukt terwijl je praat, om je woorden in te voegen zoals ze zijn. Stel naverwerking in bij Instellingen om je tekst te laten verbeteren.",
+      "howTap": "Tik in elke app op <keys/>, praat en tik nog eens om je woorden in te voegen zoals ze zijn.",
+      "howOld": "Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
       "hint": "Je kunt dit later wijzigen in de instellingen",
       "highFiveLabel": "High five",
       "atLogin": "DanyWhere starten als ik inlog",
@@ -826,6 +830,7 @@
         "shiftEnter": "Shift+Enter sturen"
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
+      "notSetUp": "Naverwerking is nog niet ingesteld: een eindsneltoets met „Naverwerken” aangevinkt voegt de tekst in zoals hij gehoord is, en een melding biedt aan het in te stellen. Bij de eindsneltoets van een nieuwe installatie komt de melding alleen de eerste keer.",
       "linuxNotTaken": "Werkt niet op Linux: deze combinatie is tijdens een opname niet bezet, en geen start- of vasthoudsneltoets heeft haar.",
       "errors": {
         "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",

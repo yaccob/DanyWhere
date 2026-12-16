@@ -14,9 +14,11 @@ use crate::sharplight_server::ServerKind;
 const SERVER_MODEL: &str = "gemma-4-26b";
 
 /// Settings that post-process with OpenAI, set up (a model and a key), no
-/// server, the check off.
+/// server, the check off, with the ends that don't post-process of before
+/// 2026-12-16 (`end_keys::with_builtin_ends`), so "On Request" waits for a
+/// request.
 fn openai() -> AppSettings {
-    let mut settings = crate::settings::get_default_settings();
+    let mut settings = crate::end_keys::with_builtin_ends(crate::settings::get_default_settings());
     settings.post_process_provider_id = "openai".to_string();
     settings
         .post_process_models

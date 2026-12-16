@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Hotovo",
-      "subMac": "DanyWhere je teď na řádku nabídek. Podržte nebo klepněte na <keys/> v jakékoli aplikaci a mluvte.",
-      "subTray": "DanyWhere je teď v oznamovací oblasti. Podržte nebo klepněte na <keys/> v jakékoli aplikaci a mluvte.",
+      "placeMac": "DanyWhere je teď na řádku nabídek.",
+      "placeTray": "DanyWhere je teď v oznamovací oblasti.",
+      "howBoth": "V jakékoli aplikaci klepněte na <keys/>, mluvte a klepněte znovu, aby se text vylepšil, nebo klávesy během mluvení podržte a slova se vloží tak, jak jsou.",
+      "howNoSetup": "V jakékoli aplikaci klepněte na <keys/>, mluvte a klepněte znovu, nebo klávesy během mluvení podržte, a slova se vloží tak, jak jsou. Aby se text vylepšil, nastavte v Nastavení následné zpracování.",
+      "howTap": "V jakékoli aplikaci klepněte na <keys/>, mluvte a klepněte znovu a slova se vloží tak, jak jsou.",
+      "howOld": "Podržte nebo klepněte na <keys/> v jakékoli aplikaci a mluvte.",
       "hint": "Tohle můžete později změnit v Nastavení",
       "highFiveLabel": "Plácnout si",
       "atLogin": "Spustit DanyWhere po přihlášení",
@@ -826,6 +830,7 @@
         "shiftEnter": "Odeslat Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu se kombinace kláves ukončovacích zkratek během nahrávání neobsazují. Nahrávání tam skončí, když uvolníte zkratku pro podržení, nebo když znovu klepnete na spouštěcí zkratku, jejíž kombinaci kláves má některá ukončovací zkratka.",
+      "notSetUp": "Dodatečné zpracování zatím není nastaveno: ukončovací zkratka se zaškrtnutým „Dodatečně zpracovat“ vloží text tak, jak byl slyšen, a oznámení nabídne jeho nastavení. U ukončovací zkratky, se kterou přichází nová instalace, se oznámení zobrazí jen poprvé.",
       "linuxNotTaken": "V Linuxu nefunguje: tato kombinace není během nahrávání obsazena a žádná spouštěcí zkratka ani zkratka pro podržení ji nemá.",
       "errors": {
         "save": "Ukončovací zkratky se nepodařilo uložit: {{error}}",

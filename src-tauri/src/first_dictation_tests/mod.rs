@@ -177,6 +177,20 @@ impl App {
     /// A new installation after the onboarding's choice "On DanyWhere's
     /// server", in the person's languages, with `service` as the server.
     pub fn new(service: &Service) -> App {
+        Self::with_keys(
+            service,
+            danywhere_core::end_keys::with_builtin_ends(fake_microphone::settings()),
+        )
+    }
+
+    /// [`App::new`] with a new installation's own end and hold shortcuts:
+    /// one combination, tapped twice it post-processes, held it inserts at
+    /// once (`end_keys::factory_end_keys_on`).
+    pub fn with_factory_keys(service: &Service) -> App {
+        Self::with_keys(service, fake_microphone::settings())
+    }
+
+    fn with_keys(service: &Service, mut settings: AppSettings) -> App {
         let way = service::the_way();
         let store = Arc::new(MemoryStore::default());
         let sign_ins = ServerSignIns::with_clock(store.clone(), service.clock());
@@ -184,7 +198,6 @@ impl App {
         let told = told_let_in.clone();
         sign_ins.when_let_in(move || *told.lock().unwrap_or_else(PoisonError::into_inner) += 1);
 
-        let mut settings = danywhere_core::end_keys::with_builtin_ends(fake_microphone::settings());
         danywhere_core::profiles::ensure_profiles(&mut settings);
         let settings = Arc::new(MemoryFile::holding(
             serde_json::to_value(settings).expect("settings as JSON"),
@@ -453,6 +466,14 @@ impl App {
     /// from the fake microphone begins. `meanwhile` runs while the person
     /// speaks.
     pub fn dictate(&self, meanwhile: impl FnOnce()) -> Dictated {
+        self.dictate_ending(
+            EndChoice::Key(POST_PROCESS_ID.to_string()).with_instruction_key(),
+            meanwhile,
+        )
+    }
+
+    /// [`App::dictate`], the recording ended with `end`.
+    pub fn dictate_ending(&self, end: EndChoice, meanwhile: impl FnOnce()) -> Dictated {
         let manager = self.manager();
         let settings = self.settings();
         self.inner.link.before_use();
@@ -486,7 +507,7 @@ impl App {
             )),
             ..Script::default()
         });
-        let snapshot = snapshot_of(&self.settings());
+        let snapshot = snapshot_of(&self.settings(), &end);
         stopped(&snapshot, &ports);
         danywhere_core::runtime::block_on(finish_dictation(
             Dictation {
@@ -613,16 +634,16 @@ impl Speech for AppSpeech {
 }
 
 /// The snapshot of a dictation with `settings`, started with the factory's
-/// first start shortcut and ended with the end shortcut that
-/// post-processes after the instruction key: as a setup leaves
-/// post-processing (`post_process_setup::make_usable`, "With the
-/// instruction key"), that is the dictation that comes out post-processed.
-fn snapshot_of(settings: &AppSettings) -> DictationSnapshot {
+/// first start shortcut and ended with `end` ([`App::dictate`]: the end
+/// shortcut that post-processes after the instruction key: as a setup
+/// leaves post-processing, `post_process_setup::make_usable`, "With the
+/// instruction key", that is the dictation that comes out post-processed).
+fn snapshot_of(settings: &AppSettings, end: &EndChoice) -> DictationSnapshot {
     build(SnapshotInputs {
         recording_began_ms: 0,
         stored: settings,
         own_profile: None,
-        end: &EndChoice::Key(POST_PROCESS_ID.to_string()).with_instruction_key(),
+        end,
         binding_id: BINDING,
         transcribed_with_end_values: false,
         streaming: false,

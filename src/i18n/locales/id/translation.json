@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Semua siap",
-      "subMac": "DanyWhere kini ada di bilah menu Anda. Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
-      "subTray": "DanyWhere kini ada di baki sistem Anda. Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
+      "placeMac": "DanyWhere kini ada di bilah menu Anda.",
+      "placeTray": "DanyWhere kini ada di baki sistem Anda.",
+      "howBoth": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi agar teks Anda diperbaiki, atau tahan selama Anda bicara untuk menyisipkan kata-kata Anda apa adanya.",
+      "howNoSetup": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi, atau tahan selama Anda bicara, untuk menyisipkan kata-kata Anda apa adanya. Agar teks Anda diperbaiki, siapkan pascaproses di Pengaturan.",
+      "howTap": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi untuk menyisipkan kata-kata Anda apa adanya.",
+      "howOld": "Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
       "hint": "Anda dapat mengubahnya nanti di Pengaturan",
       "highFiveLabel": "Tos",
       "atLogin": "Jalankan DanyWhere saat saya masuk",
@@ -826,6 +830,7 @@
         "shiftEnter": "Kirim Shift+Enter"
       },
       "linuxNoShortcuts": "Di Linux, kombinasi tombol pintasan akhir tidak dipakai selama merekam. Di sana rekaman berakhir saat pintasan tahan dilepas, atau saat pintasan mulai yang kombinasinya juga dimiliki sebuah pintasan akhir diketuk lagi.",
+      "notSetUp": "Pascaproses belum disiapkan: pintasan akhir dengan “Pascaproses” dicentang menyisipkan teks seperti yang terdengar, dan sebuah pemberitahuan menawarkan untuk menyiapkannya. Untuk pintasan akhir bawaan instalasi baru, pemberitahuan hanya muncul pertama kali.",
       "linuxNotTaken": "Tidak berfungsi di Linux: kombinasi ini tidak dipakai selama perekaman, dan tidak ada pintasan mulai atau pintasan tahan yang memilikinya.",
       "errors": {
         "save": "Pintasan akhir tidak dapat disimpan: {{error}}",

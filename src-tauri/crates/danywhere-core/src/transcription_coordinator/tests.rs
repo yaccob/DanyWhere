@@ -1097,9 +1097,18 @@ struct FakeEffects {
     start_gate: Option<mpsc::Receiver<()>>,
     /// Every phase the coordinator published, in order.
     phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
+    /// The bindings whose recordings came to count as tapped, in order.
+    taps: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 impl EffectRunner for FakeEffects {
+    fn tapped(&mut self, binding_id: &str) {
+        self.taps
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(binding_id.to_string());
+    }
+
     fn start(&mut self, binding_id: &str, _hotkey: &str) -> bool {
         let _ = self.did.send(Did::Start(binding_id.to_string()));
         if self.panicking_starts > 0 {
@@ -1208,6 +1217,8 @@ struct Running {
     open_microphone: Option<mpsc::Sender<()>>,
     /// The phases published (`FakeEffects::phases`).
     phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
+    /// The recordings that came to count as tapped (`FakeEffects::taps`).
+    taps: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 fn running(keys_ends: &[(&str, &str)], start_results: &[bool]) -> Running {
@@ -1262,6 +1273,7 @@ fn running_built(
     let cleanups = Arc::new(std::sync::Mutex::new(Vec::new()));
     let cancellings = Arc::new(std::sync::Mutex::new(Vec::new()));
     let phases = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let taps = Arc::new(std::sync::Mutex::new(Vec::new()));
     let (open_microphone, start_gate) = if gated {
         let (open, gate) = mpsc::channel();
         (Some(open), Some(gate))
@@ -1285,6 +1297,7 @@ fn running_built(
         cancellings: Arc::clone(&cancellings),
         start_gate,
         phases: Arc::clone(&phases),
+        taps: Arc::clone(&taps),
     });
     Running {
         coordinator,
@@ -1295,6 +1308,7 @@ fn running_built(
         cancellings,
         open_microphone,
         phases,
+        taps,
     }
 }
 
@@ -2106,3 +2120,67 @@ mod practice;
 
 #[path = "short_hold_tests.rs"]
 mod short_hold;
+
+// ---- a recording that comes to count as tapped ----------------------------
+
+impl Running {
+    fn taps(&self) -> Vec<String> {
+        self.taps
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+}
+
+/// A press of a start and hold combination released before the threshold
+/// is a tap: the executor hears of it once, so the overlay can show what
+/// the end on that combination does (a new installation's post-processes).
+#[test]
+fn a_tapped_start_and_hold_combination_is_told_once() {
+    let run = running(&[], &[]);
+    // Long, so that a busy machine never makes the tap a hold.
+    let threshold = Duration::from_secs(30);
+    run.key(ShortcutActivation::HoldOrToggle, true, threshold);
+    run.next(2);
+    assert!(run.taps().is_empty(), "a press alone is no tap yet");
+    run.key(ShortcutActivation::HoldOrToggle, false, threshold);
+    run.next(2);
+    assert_eq!(run.taps(), vec![TRANSCRIBE.to_string()]);
+}
+
+#[test]
+fn a_held_start_and_hold_combination_is_no_tap() {
+    let run = running(&[], &[]);
+    let threshold = Duration::from_millis(1);
+    run.key(ShortcutActivation::HoldOrToggle, true, threshold);
+    run.next(2);
+    std::thread::sleep(Duration::from_millis(20));
+    run.key(ShortcutActivation::HoldOrToggle, false, threshold);
+    run.next(3);
+    assert!(run.taps().is_empty());
+}
+
+#[test]
+fn a_start_shortcut_alone_counts_as_tapped_from_its_press() {
+    let run = running(&[], &[]);
+    run.key(ShortcutActivation::Toggle, true, Duration::ZERO);
+    assert_eq!(run.next(4), locked_start());
+    assert_eq!(run.taps(), vec![TRANSCRIBE.to_string()]);
+}
+
+/// Remote control and the services end with an end of their own, never the
+/// one on the start combination: what shows stays as their start planned.
+#[test]
+fn remote_control_and_the_services_are_no_tap_of_a_key() {
+    let run = running(&[], &[]);
+    run.coordinator
+        .send_external_input(TRANSCRIBE, "cli", EndChoice::Start(TRANSCRIBE.into()));
+    assert_eq!(run.next(4), locked_start());
+    run.coordinator
+        .send_external_input(TRANSCRIBE, "cli", EndChoice::Start(TRANSCRIBE.into()));
+    run.next(3);
+    run.flow_finished();
+    run.coordinator.start_locked_recording(TRANSCRIBE);
+    run.next(4);
+    assert!(run.taps().is_empty());
+}

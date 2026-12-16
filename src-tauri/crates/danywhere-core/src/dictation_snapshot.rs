@@ -232,7 +232,11 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     };
     let end = crate::end_keys::resolve(&values, inputs.end, inputs.binding_id);
     let instruction_key = inputs.end.after_instruction_key();
-    let post_process = wants_post_processing(&values, instruction_key, end.post_processes);
+    // A new installation's end asks for post-processing (`end_keys`): once
+    // the notice said that it isn't set up, such a dictation goes in as
+    // dictated without asking anybody (`not_set_up_notice`).
+    let post_process = wants_post_processing(&values, instruction_key, end.post_processes)
+        && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
     let (collected, collected_tally, text_pieces) =
         collected_at_end(inputs.collected, &values, &end);
     DictationSnapshot {

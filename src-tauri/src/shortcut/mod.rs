@@ -809,7 +809,8 @@ mod tests {
 
         #[test]
         fn drops_the_factory_ends_that_press_a_key() {
-            let mut settings = get_default_settings();
+            let mut settings =
+                danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
             let factory = settings.end_keys.clone();
             apply_no_accessibility_mode(&mut settings);
             assert_eq!(settings.end_keys, without_key_presses(&factory));
@@ -843,6 +844,16 @@ mod tests {
             }
         }
 
+        /// A new installation's one end presses no key and stays
+        /// (2026-12-16).
+        #[test]
+        fn a_new_installations_end_stays() {
+            let mut settings = get_default_settings();
+            let factory = settings.end_keys.clone();
+            apply_no_accessibility_mode(&mut settings);
+            assert_eq!(settings.end_keys, factory);
+        }
+
         #[test]
         fn the_factory_ends_left_without_accessibility_suit_its_backend() {
             let mut settings = get_default_settings();
@@ -865,7 +876,8 @@ mod tests {
         /// now, and a typed name changes nothing an end does.
         #[test]
         fn drops_them_whatever_the_factory_ends_are_named() {
-            let mut settings = get_default_settings();
+            let mut settings =
+                danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
             for end in settings.end_keys.iter_mut() {
                 end.name = format!("Renamed {}", end.id);
             }
@@ -890,7 +902,8 @@ mod tests {
         /// and on to every profile that follows them.
         #[test]
         fn the_defaults_and_the_profiles_following_them_lose_them_too() {
-            let mut settings = get_default_settings();
+            let mut settings =
+                danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
             danywhere_core::profiles::ensure_profiles(&mut settings);
             danywhere_core::profiles::duplicate(
                 &mut settings,

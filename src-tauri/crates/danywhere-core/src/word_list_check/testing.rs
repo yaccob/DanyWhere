@@ -28,9 +28,11 @@ pub fn words(list: &[&str]) -> Vec<String> {
 
 /// Settings that check with the default provider at `base_url`, with
 /// the model "model", structured output as `structured` says, the
-/// switch on and "DanyWhere" and "Build" in the global word list.
+/// switch on and "DanyWhere" and "Build" in the global word list, and the
+/// ends that don't post-process of before 2026-12-16
+/// (`end_keys::with_builtin_ends`).
 pub fn check_settings(base_url: &str, structured: bool) -> AppSettings {
-    let mut settings = get_default_settings();
+    let mut settings = crate::end_keys::with_builtin_ends(get_default_settings());
     settings.word_list_llm_check = true;
     settings.custom_words = words(&["DanyWhere", "Build"]);
     let provider = settings

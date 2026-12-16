@@ -2993,6 +2993,13 @@ post_process_request_id?: string;
  */
 too_short_hold_told?: number; 
 /**
+ * DanyWhere: whether a dictation said that post-processing isn't set
+ * up (`not_set_up_notice`): from then on a dictation that asks for it
+ * only through its end's box goes in as dictated without saying so
+ * again; one with an instruction still says it.
+ */
+not_set_up_told?: boolean; 
+/**
  * DanyWhere: the programs, by their file, of which the overlay said
  * that DanyWhere can't hear the keys while they are in front, since
  * they run as administrator (Windows; `key_hints::ElevatedFront`):

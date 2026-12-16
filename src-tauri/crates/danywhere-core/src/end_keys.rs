@@ -20,10 +20,13 @@
 //! an end shortcut's form; releasing it ends with its own values
 //! ([`EndChoice::Held`]).
 //!
-//! Out of the box macOS has six ends, named by what they do, Windows and
-//! Linux two, `plain` and `post_process`, with the factory start and hold
-//! combinations. The first read of an older store carries over what it had
-//! ([`migrate`]).
+//! Out of the box (since 2026-12-16) every system has one end, on the
+//! start combination, with the box "Post-process": tapped on and pressed
+//! again a recording is post-processed, held it inserts at once
+//! ([`factory_end_keys_on`]). Until then macOS had six ends, named by what
+//! they do, and Windows and Linux `plain` (and Windows `post_process`)
+//! ([`variant_b_end_keys_on`]); a store keeps what it has. The first read of
+//! an older store carries over what it had ([`migrate`]).
 
 use std::collections::HashMap;
 
@@ -40,6 +43,9 @@ pub const PLAIN_ID: &str = "plain";
 /// The end with the second factory combination (⇧) on Windows and Linux
 /// out of the box; it post-processed until variant b, hence its id.
 pub const POST_PROCESS_ID: &str = "post_process";
+/// A new installation's one end (since 2026-12-16), on the start
+/// combination: pressed again, the recording is post-processed.
+pub const PRESS_ID: &str = "press";
 /// The prefix of an end shortcut's binding id while it is registered.
 pub const BINDING_PREFIX: &str = "end_key:";
 /// The prefix of the id an end by holding took in History up to
@@ -134,11 +140,11 @@ pub fn builtin(append_text: &str, send_context: bool) -> Vec<EndKey> {
     builtin_for_keys(factory_keys(), append_text, send_context)
 }
 
-/// This system's factory hold shortcuts with `append_text` and
-/// `send_context` (tests).
+/// This system's two hold shortcuts of variant b (a new installation's
+/// until 2026-12-16) with `append_text` and `send_context` (tests).
 #[cfg(any(test, feature = "test-support"))]
 pub fn builtin_hold_keys(append_text: &str, send_context: bool) -> Vec<EndKey> {
-    crate::start_keys::default_hold_keys()
+    crate::start_keys::variant_b_hold_keys_on(crate::settings::system_platform())
         .into_iter()
         .map(|hold| EndKey {
             append_text: append_text.to_string(),
@@ -157,6 +163,20 @@ pub fn builtin_hold_keys(append_text: &str, send_context: bool) -> Vec<EndKey> {
 pub fn with_builtin_ends(mut settings: AppSettings) -> AppSettings {
     settings.end_keys = builtin("", false);
     settings.hold_keys = builtin_hold_keys("", false);
+    settings
+}
+
+/// `settings` with this system's end and hold shortcuts of variant b, as
+/// an installation from before 2026-12-16 that never changed them holds
+/// them, the ends named in its language (tests).
+#[cfg(any(test, feature = "test-support"))]
+pub fn with_variant_b_keys(mut settings: AppSettings) -> AppSettings {
+    let platform = crate::settings::system_platform();
+    settings.end_keys = variant_b_end_keys_on(
+        platform,
+        &FactoryEndNames::for_locale(&settings.app_language),
+    );
+    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(platform);
     settings
 }
 
@@ -280,7 +300,35 @@ fn six_name(names: &FactoryEndNames, index: usize) -> &str {
     ][index]
 }
 
-/// A new installation's end shortcuts on `platform`.
+/// A new installation's end shortcuts on `platform` (user, 2026-12-16:
+/// proposal B of the simple workflows, with its roles swapped): one end on
+/// the factory start combination, which post-processes, so that a
+/// recording tapped on and pressed again is post-processed, while the hold
+/// shortcut on the same combination inserts at once
+/// ([`crate::start_keys::factory_hold_keys_on`]). What follows the text is
+/// what that combination's end appended until then: a space on macOS,
+/// nothing on Windows and Linux. Every other end of before is free; a store
+/// keeps its own ([`variant_b_end_keys_on`] is what one that never changed
+/// them holds).
+pub fn factory_end_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
+    let (start, _) = crate::start_keys::factory_combinations_on(platform);
+    let macos = platform == KeyPlatform::Macos;
+    vec![EndKey {
+        id: PRESS_ID.to_string(),
+        name: String::new(),
+        shortcut: start.to_string(),
+        append_text: if macos { " " } else { "" }.to_string(),
+        send_context: macos,
+        post_processes: true,
+        prompt_id: String::new(),
+        send_collected_context: true,
+    }]
+}
+
+/// The end shortcuts a new installation had on `platform` from variant b
+/// (2026-11-26) until the simple workflow of 2026-12-16, which a store that
+/// never changed them still holds, and to which the migrations before then
+/// lead.
 ///
 /// macOS (variant b, user, 2026-11-26; recommendation 2 i): the six ends
 /// without post-processing of the user's twelve of 2026-11-24 (qa note
@@ -304,7 +352,7 @@ fn six_name(names: &FactoryEndNames, index: usize) -> &str {
 /// written once, in the language of a new installation, and from then on
 /// names like typed ones, which follow neither a change of language nor a
 /// changed end. Windows' and Linux' ends stay unnamed.
-pub fn factory_end_keys_on(platform: KeyPlatform, names: &FactoryEndNames) -> Vec<EndKey> {
+pub fn variant_b_end_keys_on(platform: KeyPlatform, names: &FactoryEndNames) -> Vec<EndKey> {
     if platform != KeyPlatform::Macos {
         let mut ends = builtin_for_keys(
             crate::start_keys::factory_combinations_on(platform),
@@ -348,7 +396,7 @@ fn old_macos_twelve() -> Vec<EndKey> {
 
 /// The step to variant b for one layer's end shortcuts on macOS: a list
 /// that is still the twelve factory ends of before (but for their names)
-/// becomes the six of [`factory_end_keys_on`], named in the language of
+/// becomes the six of [`variant_b_end_keys_on`], named in the language of
 /// `names` (migration may stay cheap: a name of one's own goes with it); a
 /// list of one's own keeps its ends, only without the box. Returns whether
 /// it changed.
@@ -364,14 +412,15 @@ fn twelve_to_six(end_keys: &mut Vec<EndKey>, names: &FactoryEndNames) -> bool {
         return false;
     }
     log::info!("The twelve factory ends become the six of variant b");
-    *end_keys = factory_end_keys_on(KeyPlatform::Macos, names);
+    *end_keys = variant_b_end_keys_on(KeyPlatform::Macos, names);
     true
 }
 
 /// Without Accessibility DanyWhere can't press keys, not even with its
 /// input method, so the factory ends whose "Append" presses one go; the
 /// others stay in their order. A list that isn't this system's factory list
-/// is the user's and stays as it is; the names don't count, as they are
+/// of variant b (a new installation's since 2026-12-16 presses no key) is
+/// the user's and stays as it is; the names don't count, as they are
 /// written in the language of the first start and a name changes nothing an
 /// end does. Returns whether any went.
 pub fn drop_factory_key_presses(end_keys: &mut Vec<EndKey>) -> bool {
@@ -383,7 +432,11 @@ pub fn drop_factory_key_presses(end_keys: &mut Vec<EndKey>) -> bool {
             })
             .collect()
     };
-    if unnamed(end_keys) != unnamed(&default_end_keys()) {
+    let variant_b = variant_b_end_keys_on(
+        crate::settings::system_platform(),
+        &FactoryEndNames::default(),
+    );
+    if unnamed(end_keys) != unnamed(&variant_b) {
         return false;
     }
     let before = end_keys.len();

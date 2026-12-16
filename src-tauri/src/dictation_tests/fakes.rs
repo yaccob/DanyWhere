@@ -332,6 +332,8 @@ impl Default for Script {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     StopRecording,
+    /// `Report::not_set_up_told`.
+    NotSetUpTold,
     CancelStream,
     Transcribe {
         samples: usize,
@@ -1616,6 +1618,10 @@ impl Report for FakePorts {
 
     fn after_text_inserted(&self) {
         self.0.texts_inserted.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn not_set_up_told(&self) {
+        self.record(Event::NotSetUpTold);
     }
 
     fn raise(&self, notice: Notice) {

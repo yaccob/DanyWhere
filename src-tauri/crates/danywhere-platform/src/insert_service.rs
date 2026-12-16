@@ -1700,9 +1700,40 @@ mod tests {
         assert_eq!(ServiceKind::InsertLastDictation.post_processes(), None);
     }
 
+    /// The settings of an installation from before the simple workflow of
+    /// 2026-12-16, whose hold shortcuts include one with keys of its own.
+    fn settings_of_before() -> danywhere_core::settings::AppSettings {
+        let mut settings = danywhere_core::settings::get_default_settings();
+        settings.hold_keys = danywhere_core::start_keys::variant_b_hold_keys_on(
+            danywhere_core::append_text::KeyPlatform::current(),
+        );
+        settings
+    }
+
+    /// A new installation holds on its start combination only: no shortcut
+    /// is left for the second service.
+    #[test]
+    fn in_a_new_installation_the_post_processing_service_stands_for_no_shortcut() {
+        let services = service_bindings(&danywhere_core::settings::get_default_settings());
+        let ids: Vec<(ServiceKind, Option<String>)> = services
+            .into_iter()
+            .map(|(kind, binding)| (kind, binding.map(|b| b.id)))
+            .collect();
+        assert_eq!(
+            ids,
+            vec![
+                (
+                    ServiceKind::EndDictation,
+                    Some("start_key:start".to_string())
+                ),
+                (ServiceKind::EndDictationWithPostProcess, None),
+            ]
+        );
+    }
+
     #[test]
     fn the_end_services_stand_for_the_first_start_and_post_processing_hold_shortcut() {
-        let settings = danywhere_core::settings::get_default_settings();
+        let settings = settings_of_before();
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
             .into_iter()
@@ -1728,7 +1759,7 @@ mod tests {
     /// own, whatever the profile's mode (later for NoAX).
     #[test]
     fn the_post_processing_service_stands_for_the_first_hold_shortcut_of_its_own() {
-        let mut settings = danywhere_core::settings::get_default_settings();
+        let mut settings = settings_of_before();
         settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services

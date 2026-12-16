@@ -3745,16 +3745,13 @@ fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     );
 }
 
-// DanyWhere: a dictation with a spoken instruction, as a whole
-// (`tests/instruction_flow.rs`).
+// DanyWhere: a dictation with a spoken instruction, as a whole.
 mod instruction_flow;
 
-// DanyWhere: a dictation with the selected text, as a whole
-// (`tests/selection_flow.rs`).
+// DanyWhere: a dictation with the selected text, as a whole.
 mod selection_flow;
 
-// DanyWhere: a dictation with collected context, as a whole
-// (`flow/collected_context_flow.rs`).
+// DanyWhere: a dictation with collected context, as a whole.
 mod collected_context_flow;
 
 // DanyWhere: text pieces, from the collection to the inserted text.
@@ -3798,3 +3795,6 @@ mod live_text_flow;
 // what the dictation does (`flow/words_go_flow.rs`,
 // `danywhere_core::words_go`).
 mod words_go_flow;
+
+// DanyWhere: a new installation's dictation, pressed and held, with and without a setup.
+mod new_installation_flow;

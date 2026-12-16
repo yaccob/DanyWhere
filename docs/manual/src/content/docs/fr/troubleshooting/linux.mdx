@@ -49,7 +49,7 @@ Une mise à jour n'y change rien pour vous : DanyWhere garde l'overlay qu'une in
 
 Dans les réglages de votre bureau, associez une combinaison de touches à l'une des commandes de DanyWhere :
 
-- `danywhere --toggle-transcription` démarre une dictée, et la termine la fois suivante, comme un appui bref sur le raccourci de début ;
+- `danywhere --toggle-transcription` démarre une dictée, et la termine la fois suivante, sans post-traitement sauf si **Post-traitement** est sur **Toujours** ;
 - `danywhere --toggle-post-process` fait de même, mais post-traite la dictée avec les prompts actifs, sauf si **Post-traitement** est sur **Jamais** ;
 - `danywhere --cancel` annule la dictée en cours.
 
@@ -75,7 +75,7 @@ Sous Linux, un raccourci de début ou de maintien a besoin de <kbd>Ctrl</kbd>, <
 Certaines choses que DanyWhere fait sur un Mac ou sous Windows n'existent pas encore sous Linux :
 
 - **Annuler avec une touche.** Linux n'a pas de **Raccourci d'Annulation**, donc <kbd>Esc</kbd> n'annule pas un enregistrement. Choisissez plutôt **Annuler** dans le menu de la barre système, ou lancez `danywhere --cancel`.
-- **Des raccourcis de fin avec leur propre combinaison.** DanyWhere ne peut pas prendre une combinaison seulement le temps d'un enregistrement, donc un raccourci de fin comme Retour ne réagit pas. Un enregistrement se termine quand vous appuyez de nouveau brièvement sur le raccourci de début <kbd>Ctrl+Alt+Espace</kbd> ou que vous relâchez un raccourci de maintien. Pour une instruction orale, appuyez pendant l'enregistrement sur <kbd>Ctrl+Alt+Maj+Espace</kbd>, le raccourci d'instruction d'une nouvelle installation ; un raccourci d'instruction à vous a besoin de la combinaison d'un raccourci de début ou de maintien. [Raccourcis de début, de maintien, d'instruction et de fin](../../how-it-works/start-and-end-shortcuts/) les explique. Pour une dictée post-traitée d'un seul geste, cochez **Post-traiter** sur un raccourci de maintien.
+- **Des raccourcis de fin avec leur propre combinaison.** DanyWhere ne peut pas prendre une combinaison seulement le temps d'un enregistrement, donc un raccourci de fin comme Retour ne réagit pas. Un enregistrement se termine quand vous appuyez de nouveau brièvement sur le raccourci de début <kbd>Ctrl+Alt+Espace</kbd> ou que vous relâchez un raccourci de maintien. Pour une instruction orale, appuyez pendant l'enregistrement sur <kbd>Ctrl+Alt+Maj+Espace</kbd>, le raccourci d'instruction d'une nouvelle installation ; un raccourci d'instruction à vous a besoin de la combinaison d'un raccourci de début ou de maintien. [Raccourcis de début, de maintien, d'instruction et de fin](../../how-it-works/start-and-end-shortcuts/) les explique. Dans une nouvelle installation, un enregistrement que vous terminez par un nouvel appui bref sur <kbd>Ctrl+Alt+Espace</kbd> est post-traité, et un que vous terminez en la relâchant entre tel que vous l'avez dit.
 - **Tout ce qui demande de connaître l'app au premier plan.** DanyWhere ne sait pas encore quelle app est au premier plan. Il ne [choisit donc pas de profil selon l'application](../../how-it-works/defaults-and-profiles/), n'envoie au [post-traitement](../../how-it-works/post-processing/) aucun contexte des dictées précédentes et n'affiche aucun titre de fenêtre dans l'[Historique](../../how-it-works/history/).
 
 ## Quand DanyWhere ne démarre pas

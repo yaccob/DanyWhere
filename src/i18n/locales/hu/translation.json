@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Minden kész",
-      "subMac": "A DanyWhere most már a menüsorban van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
-      "subTray": "A DanyWhere most már a rendszertálcán van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
+      "placeMac": "A DanyWhere most már a menüsorban van.",
+      "placeTray": "A DanyWhere most már a rendszertálcán van.",
+      "howBoth": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, és a szöveg javítva kerül be; vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta.",
+      "howNoSetup": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, vagy tartsa lenyomva beszéd közben, és a szavai úgy kerülnek be, ahogy mondta. Ha javítani szeretné a szöveget, állítsa be az utófeldolgozást a Beállításokban.",
+      "howTap": "Bármelyik appban nyomja meg ezt: <keys/>, beszéljen, majd nyomja meg újra, és a szavai úgy kerülnek be, ahogy mondta.",
+      "howOld": "Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
       "hint": "Ezeket később a Beállításokban módosíthatja",
       "highFiveLabel": "Pacsi",
       "atLogin": "A DanyWhere indítása bejelentkezéskor",
@@ -826,6 +830,7 @@
         "shiftEnter": "Shift-Enter küldése"
       },
       "linuxNoShortcuts": "Linuxon a záróbillentyűk billentyűkombinációi felvétel közben nincsenek lefoglalva. Ott a felvétel akkor ér véget, ha felenged egy nyomva tartott billentyűt, vagy ha újra röviden megnyom egy olyan indítóbillentyűt, amelynek a kombinációját egy záróbillentyű is használja.",
+      "notSetUp": "Az utófeldolgozás még nincs beállítva: a bejelölt „Utófeldolgozás” beállítású befejező billentyűparancs úgy illeszti be a szöveget, ahogy elhangzott, és egy értesítés felajánlja a beállítását. Az új telepítéssel érkező befejező billentyűparancsnál az értesítés csak az első alkalommal jelenik meg.",
       "linuxNotTaken": "Linuxon nem működik: ez a kombináció felvétel közben nincs lefoglalva, és egyik indító- vagy nyomva tartott billentyűnek sincs meg.",
       "errors": {
         "save": "Nem sikerült menteni a záróbillentyűket: {{error}}",

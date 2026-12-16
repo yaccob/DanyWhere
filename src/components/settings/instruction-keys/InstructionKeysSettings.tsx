@@ -46,7 +46,7 @@ export const instructionKeysNote = (
 /** The readiness of the page's scope: the backend's for the defaults
  * (`get_post_process_setup_status`, asked again whenever the settings
  * change), a profile's from its values. */
-const useScopeReadiness = (): Readiness => {
+export const useScopeReadiness = (): Readiness => {
   const scope = useSettingsScope();
   const { settings } = useSettings();
   const stored = useSettingsStore((s) => s.settings);

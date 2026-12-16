@@ -635,8 +635,9 @@ mod tests {
 
     #[test]
     fn the_start_bindings_leave_out_what_registers_binding_leaves_out() {
-        // No profile with applications post-processes either.
-        let mut settings = get_default_settings();
+        // No profile with applications post-processes either; the hold
+        // shortcuts of variant b.
+        let mut settings = danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
         settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         assert!(!danywhere_core::app_profiles::post_processing_reachable(
             &settings
@@ -817,9 +818,10 @@ mod tests {
     }
 
     /// DanyWhere: the defaults (in use, never post-processing) and "mail"
-    /// (post-processing with an instruction key) assigned to Mail.
+    /// (post-processing with an instruction key) assigned to Mail, with the
+    /// start and hold shortcuts of variant b.
     fn with_mail_profile() -> AppSettings {
-        let mut settings = get_default_settings();
+        let mut settings = danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
         settings.post_process_mode = PostProcessMode::Never;
         danywhere_core::profiles::ensure_profiles(&mut settings);
         let mut mail =
@@ -844,7 +846,7 @@ mod tests {
     /// own, so both are taken whatever the mode.
     #[test]
     fn the_start_and_hold_shortcuts_are_registered_whatever_the_mode() {
-        let mut settings = get_default_settings();
+        let mut settings = danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
         for mode in [
             PostProcessMode::Never,
             PostProcessMode::WithInstructionKey,

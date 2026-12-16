@@ -189,8 +189,8 @@ pub fn redo_from_with_instruction(
         return RedoFrom::Transcription;
     }
     // As the dictation decided, and as it would decide in the target.
-    let made_post_processed = post_processes_in(made_with, instruction_key, made_end);
-    let target_post_processes = post_processes_in(target, instruction_key, target_end);
+    let made_post_processed = post_processes_in(base, made_with, instruction_key, made_end);
+    let target_post_processes = post_processes_in(base, target, instruction_key, target_end);
     if made_post_processed != target_post_processes
         || (made_post_processed
             && post_processing_differs(
@@ -234,11 +234,21 @@ pub fn with_word_list_check(
 }
 
 /// DanyWhere: whether a dictation post-processes in the profile with
-/// `values`, after an instruction key (`instruction_key`) or without one,
-/// ending with `end` there, whose box "Post-process" counts
-/// (`dictation_snapshot::wants_post_processing`).
-pub fn post_processes_in(values: &ProfileValues, instruction_key: bool, end: &EndKey) -> bool {
+/// `values` over the stored settings `base`, after an instruction key
+/// (`instruction_key`) or without one, ending with `end` there, whose box
+/// "Post-process" counts (`dictation_snapshot::wants_post_processing`), as
+/// the dictation itself decides: a new installation's end without a setup
+/// goes in as dictated once the notice was told
+/// (`not_set_up_notice::stays_quiet`).
+pub fn post_processes_in(
+    base: &AppSettings,
+    values: &ProfileValues,
+    instruction_key: bool,
+    end: &EndKey,
+) -> bool {
+    let settings = crate::app_profiles::with_values(base, Some(values));
     crate::dictation_snapshot::wants_post_processing(values, instruction_key, end.post_processes)
+        && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id)
 }
 
 /// DanyWhere: whether an instruction key was pressed during the recording
@@ -656,7 +666,8 @@ fn redo_for_insert(
         &target_end,
         instruction_key,
     );
-    let target_post_processes = post_processes_in(&target_values, instruction_key, &target_end);
+    let target_post_processes =
+        post_processes_in(&settings, &target_values, instruction_key, &target_end);
     let from = with_word_list_check(from, &made, &target_values, target_post_processes);
     let plan = plan(from, entry, target_post_processes);
     // The settings the redo runs with: the target profile's values over the
@@ -844,6 +855,7 @@ fn run(
         RedoPlan::Transcribe => {
             show(Working::Transcribing);
             let (post_process, with_context) = post_processing_after_transcribing_again(
+                target.settings,
                 target.values,
                 target.instruction_key,
                 target.end,
@@ -885,11 +897,12 @@ fn run(
 /// "never", spoken instruction or not; and whether earlier dictations go
 /// along as context (only then, and as the end says).
 fn post_processing_after_transcribing_again(
+    settings: &AppSettings,
     target: &ProfileValues,
     instruction_key: bool,
     target_end: &EndKey,
 ) -> (bool, bool) {
-    let post_process = post_processes_in(target, instruction_key, target_end);
+    let post_process = post_processes_in(settings, target, instruction_key, target_end);
     (post_process, post_process && target_end.send_context)
 }
 

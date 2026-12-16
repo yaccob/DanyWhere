@@ -415,7 +415,8 @@ mod tests {
             .map(|key| key.shortcut.as_str())
             .chain(settings.hold_keys.iter().map(|key| key.shortcut.as_str()))
             .collect();
-        assert_eq!(keys, ["ctrl+space", "ctrl+space", "ctrl+shift+space"]);
+        // A new installation has one combination (2026-12-16).
+        assert_eq!(keys, ["ctrl+space", "ctrl+space"]);
         assert_eq!(
             settings.bindings["paste_last_transcript"].default_binding,
             "ctrl+shift+v"
@@ -432,6 +433,15 @@ mod tests {
         let settings = danywhere_core::settings::get_default_settings();
         let services: Vec<ShortcutBinding> =
             danywhere_platform::insert_service::service_bindings(&settings)
+                .into_iter()
+                .filter_map(|(_, binding)| binding)
+                .collect();
+        // One combination since 2026-12-16 (⌃Space), two of variant b.
+        assert_eq!(services.len(), 1);
+        assert_eq!(bindings_to_release(&services, can_call_a_service).len(), 1);
+        let before = danywhere_core::end_keys::with_variant_b_keys(settings);
+        let services: Vec<ShortcutBinding> =
+            danywhere_platform::insert_service::service_bindings(&before)
                 .into_iter()
                 .filter_map(|(_, binding)| binding)
                 .collect();

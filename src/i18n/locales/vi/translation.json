@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Mọi thứ đã sẵn sàng",
-      "subMac": "DanyWhere giờ đã ở trên thanh menu. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
-      "subTray": "DanyWhere giờ đã ở trong khay hệ thống. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
+      "placeMac": "DanyWhere giờ đã ở trên thanh menu.",
+      "placeTray": "DanyWhere giờ đã ở trong khay hệ thống.",
+      "howBoth": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại để văn bản được cải thiện, hoặc giữ trong khi nói để chèn lời của bạn đúng như đã nói.",
+      "howNoSetup": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại, hoặc giữ trong khi nói, để chèn lời của bạn đúng như đã nói. Để văn bản được cải thiện, hãy thiết lập xử lý sau trong Cài đặt.",
+      "howTap": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại để chèn lời của bạn đúng như đã nói.",
+      "howOld": "Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
       "hint": "Bạn có thể thay đổi những mục này sau trong Cài đặt",
       "highFiveLabel": "Đập tay",
       "atLogin": "Khởi động DanyWhere khi tôi đăng nhập",
@@ -826,6 +830,7 @@
         "shiftEnter": "Gửi Shift+Enter"
       },
       "linuxNoShortcuts": "Trên Linux, tổ hợp phím của các phím tắt kết thúc không được chiếm trong khi ghi. Ở đó bản ghi kết thúc khi thả một phím tắt giữ, hoặc khi nhấn nhanh lại một phím tắt bắt đầu có cùng tổ hợp phím với một phím tắt kết thúc.",
+      "notSetUp": "Xử lý sau chưa được thiết lập: phím tắt kết thúc có đánh dấu “Xử lý sau” sẽ chèn văn bản như đã nghe, và một thông báo đề nghị thiết lập. Với phím tắt kết thúc đi kèm bản cài đặt mới, thông báo chỉ xuất hiện lần đầu.",
       "linuxNotTaken": "Không hoạt động trên Linux: tổ hợp này không được chiếm trong khi ghi âm, và không có phím tắt bắt đầu hoặc phím tắt giữ nào có nó.",
       "errors": {
         "save": "Không thể lưu các phím tắt kết thúc: {{error}}",

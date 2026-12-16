@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Alles bereit",
-      "subMac": "DanyWhere ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
-      "subTray": "DanyWhere ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
+      "placeMac": "DanyWhere ist jetzt in deiner Menüleiste.",
+      "placeTray": "DanyWhere ist jetzt in deinem Infobereich.",
+      "howBoth": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann wird dein Text nachbearbeitet; oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howNoSetup": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
+      "howTap": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howOld": "Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern",
       "highFiveLabel": "High Five",
       "atLogin": "DanyWhere beim Anmelden starten",
@@ -826,6 +830,7 @@
         "shiftEnter": "Shift-Enter senden"
       },
       "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut antippt, deren Tastenkombination eine Endtaste hat.",
+      "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet: Eine Endtaste mit „Nachbearbeiten“ fügt den Text so ein, wie er gehört wurde, und ein Hinweis bietet an, sie einzurichten. Bei der Endtaste, die eine neue Installation mitbringt, kommt der Hinweis nur beim ersten Mal.",
       "linuxNotTaken": "Wirkt unter Linux nicht: Diese Tastenkombination ist während einer Aufnahme nicht belegt, und keine Start- oder Haltetaste hat sie.",
       "errors": {
         "save": "Die Endtasten konnten nicht gespeichert werden: {{error}}",

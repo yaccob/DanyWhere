@@ -1352,6 +1352,16 @@ mod tests {
         s
     }
 
+    /// [`factory`] with the end and hold shortcuts of variant b, as an
+    /// installation from before 2026-12-16 holds them.
+    fn variant_b() -> AppSettings {
+        let mut s = danywhere_core::end_keys::with_variant_b_keys(
+            danywhere_core::settings::get_default_settings(),
+        );
+        ensure_profiles(&mut s);
+        s
+    }
+
     fn factory_keys() -> (&'static str, &'static str) {
         danywhere_core::start_keys::factory_combinations_on(
             danywhere_core::append_text::KeyPlatform::current(),
@@ -1361,7 +1371,7 @@ mod tests {
     #[test]
     fn start_and_hold_shortcuts_are_taken_also_without_a_recording() {
         let (start, post) = factory_keys();
-        let wanted = desired(&factory(), false, true);
+        let wanted = desired(&variant_b(), false, true);
         assert_eq!(keys(&wanted, "start_key:start").as_deref(), Some(start));
         assert_eq!(
             keys(&wanted, "hold_key:hold_no_space").as_deref(),
@@ -1382,7 +1392,7 @@ mod tests {
             shortcut: keys.to_string(),
             ..send_key(keys)
         };
-        let mut s = factory();
+        let mut s = variant_b();
         s.end_keys = vec![
             end("on_start", start),
             end("on_post", post),
@@ -1506,7 +1516,9 @@ mod tests {
     /// A new installation's settings in `mode`, with a provider and its
     /// model, ⇥ as the instruction key.
     fn with_instruction_key(mode: danywhere_core::settings::PostProcessMode) -> AppSettings {
-        let mut s = danywhere_core::settings::get_default_settings();
+        let mut s = danywhere_core::end_keys::with_variant_b_keys(
+            danywhere_core::settings::get_default_settings(),
+        );
         s.post_process_mode = mode;
         s.post_process_provider_id = "anthropic".to_string();
         s.post_process_models

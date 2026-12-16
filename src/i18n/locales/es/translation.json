@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Todo listo",
-      "subMac": "DanyWhere ya está en la barra de menús. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
-      "subTray": "DanyWhere ya está en la bandeja del sistema. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
+      "placeMac": "DanyWhere ya está en la barra de menús.",
+      "placeTray": "DanyWhere ya está en la bandeja del sistema.",
+      "howBoth": "En cualquier app, toca <keys/>, habla y vuelve a tocar para que tu texto se mejore, o mantenlo pulsado mientras hablas para insertar tus palabras tal cual.",
+      "howNoSetup": "En cualquier app, toca <keys/>, habla y vuelve a tocar, o mantenlo pulsado mientras hablas, para insertar tus palabras tal cual. Para que tu texto se mejore, configura el posproceso en Ajustes.",
+      "howTap": "En cualquier app, toca <keys/>, habla y vuelve a tocar para insertar tus palabras tal cual.",
+      "howOld": "Mantén pulsado o toca <keys/> en cualquier app para hablar.",
       "hint": "Puedes cambiar esto más tarde en Configuración",
       "highFiveLabel": "Choca esos cinco",
       "atLogin": "Iniciar DanyWhere al iniciar sesión",
@@ -826,6 +830,7 @@
         "shiftEnter": "Enviar Mayús+Enter"
       },
       "linuxNoShortcuts": "En Linux, las combinaciones de los atajos de fin no se ocupan mientras se graba. Allí una grabación termina al soltar un atajo de mantener, o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin.",
+      "notSetUp": "El posprocesado aún no está configurado: un atajo de fin con «Posprocesar» marcado inserta el texto tal como se oyó, y un aviso ofrece configurarlo. Con el atajo de fin que trae una instalación nueva, el aviso solo aparece la primera vez.",
       "linuxNotTaken": "No funciona en Linux: esta combinación no se ocupa durante una grabación y ningún atajo de inicio o de mantener la tiene.",
       "errors": {
         "save": "No se pudieron guardar los atajos de fin: {{error}}",

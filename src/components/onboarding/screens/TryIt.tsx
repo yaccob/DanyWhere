@@ -21,6 +21,7 @@ import { useOnboardingStore } from "../onboardingStore";
 import { useTryEngine } from "../useTryEngine";
 import { MicrophoneDropdown } from "../../settings/MicrophoneSelector";
 import { useSettings } from "@/hooks/useSettings";
+import { DONE_HOW_KEY, doneHow } from "../doneText";
 import type { CatalogModel } from "@/lib/models/catalog";
 import {
   afterTake,
@@ -453,6 +454,26 @@ export const TryIt: React.FC<TryItProps> = ({
     preview: e.preview,
   });
   tapOnly.current = keyTest.reason?.unheard.kind === "desktop";
+  // DanyWhere: the last screen says what the practised keys do, by what is
+  // so (`doneHow`).
+  const doneHowKey =
+    DONE_HOW_KEY[
+      doneHow(
+        {
+          end_keys: getSetting("end_keys"),
+          hold_keys: getSetting("hold_keys"),
+          post_process_mode: getSetting("post_process_mode"),
+          post_process_setup: getSetting("post_process_setup"),
+          server_post_processing: getSetting("server_post_processing"),
+          server_address: getSetting("server_address"),
+          server_enabled: getSetting("server_enabled"),
+          server_kind: getSetting("server_kind"),
+          sharplight_address: getSetting("sharplight_address"),
+        },
+        e.shortcut,
+        tapOnly.current,
+      )
+    ];
   // Holding is asked for where it can work; else a second tap.
   const todoKey =
     e.todo === "hold"
@@ -833,22 +854,27 @@ export const TryIt: React.FC<TryItProps> = ({
           className={swapped ? "try-swap" : ""}
         >
           {after ? (
-            <Trans
-              i18nKey={
-                isMac ? "onboarding.done.subMac" : "onboarding.done.subTray"
-              }
-              components={{
-                keys: (
-                  <Keycaps
-                    className="try-sub-keys"
-                    binding={e.shortcut}
-                    osType={os}
-                    size="line"
-                    pressed={e.keysDown}
-                  />
-                ),
-              }}
-            />
+            <>
+              {t(
+                isMac
+                  ? "onboarding.done.placeMac"
+                  : "onboarding.done.placeTray",
+              )}{" "}
+              <Trans
+                i18nKey={doneHowKey}
+                components={{
+                  keys: (
+                    <Keycaps
+                      className="try-sub-keys"
+                      binding={e.shortcut}
+                      osType={os}
+                      size="line"
+                      pressed={e.keysDown}
+                    />
+                  ),
+                }}
+              />
+            </>
           ) : (
             t("onboarding.try.subtitle")
           )}

@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Tudo pronto",
-      "subMac": "O DanyWhere agora está na barra de menus. Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
-      "subTray": "O DanyWhere agora está na bandeja do sistema. Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
+      "placeMac": "O DanyWhere agora está na barra de menus.",
+      "placeTray": "O DanyWhere agora está na bandeja do sistema.",
+      "howBoth": "Em qualquer app, toque em <keys/>, fale e toque de novo para que seu texto seja melhorado, ou mantenha pressionado enquanto fala para inserir suas palavras como estão.",
+      "howNoSetup": "Em qualquer app, toque em <keys/>, fale e toque de novo, ou mantenha pressionado enquanto fala, para inserir suas palavras como estão. Para que seu texto seja melhorado, configure o Pós-Processamento nas Configurações.",
+      "howTap": "Em qualquer app, toque em <keys/>, fale e toque de novo para inserir suas palavras como estão.",
+      "howOld": "Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
       "hint": "Você pode alterar isso depois nos Ajustes",
       "highFiveLabel": "Toca aqui",
       "atLogin": "Abrir o DanyWhere quando eu entrar",
@@ -826,6 +830,7 @@
         "shiftEnter": "Enviar Shift+Enter"
       },
       "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
+      "notSetUp": "O pós-processamento ainda não está configurado: um atalho de fim com “Pós-processar” marcado insere o texto como foi ouvido, e um aviso oferece configurá-lo. No atalho de fim que vem com uma instalação nova, o aviso aparece só na primeira vez.",
       "linuxNotTaken": "Não funciona no Linux: esta combinação não fica ocupada durante uma gravação, e nenhum atalho de início ou de segurar a tem.",
       "errors": {
         "save": "Não foi possível salvar os atalhos de fim: {{error}}",

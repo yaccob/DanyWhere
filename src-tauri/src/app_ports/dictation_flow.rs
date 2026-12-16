@@ -621,6 +621,19 @@ impl Report for AppPorts {
         danywhere_core::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
     }
 
+    fn not_set_up_told(&self) {
+        let noted = crate::settings_store::update_settings(&self.app, |settings| {
+            if danywhere_core::not_set_up_notice::note_told(settings) {
+                Ok(())
+            } else {
+                Err("told before".to_string())
+            }
+        });
+        if noted.is_ok() {
+            log::debug!("Post-processing isn't set up: said so once");
+        }
+    }
+
     fn collected_context(
         &self,
         session: u64,

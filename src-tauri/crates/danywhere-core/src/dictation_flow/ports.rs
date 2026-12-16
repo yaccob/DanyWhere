@@ -473,6 +473,10 @@ pub trait Report {
     /// window title (`window_capture::ask_pending_consent`), so its dialog
     /// never takes the focus before the text is there.
     fn after_text_inserted(&self);
+    /// DanyWhere: a dictation said that post-processing isn't set up: from
+    /// now on one that asks only through its end's box doesn't say it again
+    /// (`not_set_up_notice`, `AppSettings::not_set_up_told`).
+    fn not_set_up_told(&self);
     /// A dictation notice, in place of the overlay.
     fn raise(&self, notice: Notice);
     /// A dictation notice, leaving the overlay to a newer session.

@@ -395,8 +395,12 @@
     },
     "done": {
       "title": "Vse je pripravljeno",
-      "subMac": "DanyWhere je zdaj v menijski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
-      "subTray": "DanyWhere je zdaj v sistemski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
+      "placeMac": "DanyWhere je zdaj v menijski vrstici.",
+      "placeTray": "DanyWhere je zdaj v sistemski vrstici.",
+      "howBoth": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova, da se besedilo izboljša, ali jih med govorjenjem pridržite, da se besede vstavijo takšne, kot so.",
+      "howNoSetup": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova ali jih med govorjenjem pridržite, da se besede vstavijo takšne, kot so. Da se besedilo izboljša, v Nastavitvah nastavite naknadno obdelavo.",
+      "howTap": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova, da se besede vstavijo takšne, kot so.",
+      "howOld": "Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
       "hint": "To lahko pozneje spremenite v nastavitvah",
       "highFiveLabel": "Petka",
       "atLogin": "Zaženi aplikacijo DanyWhere ob prijavi",
@@ -826,6 +830,7 @@
         "shiftEnter": "Pošlji Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu kombinacije tipk bližnjic za konec med snemanjem niso zasedene. Snemanje se tam konča, ko spustite bližnjico za držanje ali ko znova na kratko pritisnete bližnjico za začetek, katere kombinacijo ima tudi kakšna bližnjica za konec.",
+      "notSetUp": "Naknadna obdelava še ni nastavljena: bližnjica za konec z označenim »Naknadno obdelaj« vstavi besedilo tako, kot je bilo slišano, obvestilo pa ponudi nastavitev. Pri bližnjici za konec, ki jo prinese nova namestitev, se obvestilo pokaže le prvič.",
       "linuxNotTaken": "V Linuxu ne deluje: ta kombinacija med snemanjem ni zasedena in je nima nobena bližnjica za začetek ali za držanje.",
       "errors": {
         "save": "Bližnjic za konec ni bilo mogoče shraniti: {{error}}",
