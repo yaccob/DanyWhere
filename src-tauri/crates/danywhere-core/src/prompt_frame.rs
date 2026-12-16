@@ -917,8 +917,8 @@ pub fn replace_untouched_handy_default(prompts: &mut [LLMPrompt]) -> bool {
             .any(|original| original.trim() == text)
         {
             log::info!(
-                "Prompt '{}' is Handy's untouched default; using the version for the fixed frame",
-                prompt.name
+                "Prompt {} is Handy's untouched default; using the version for the fixed frame",
+                prompt.id
             );
             prompt.prompt = IMPROVE_TRANSCRIPTIONS.to_string();
             changed = true;

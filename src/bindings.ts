@@ -2326,6 +2326,16 @@ async reportUpdateAvailable(version: string | null) : Promise<void> {
     await TAURI_INVOKE("report_update_available", { version });
 },
 /**
+ * DanyWhere: the update file named an installer for the portable version
+ * at an address that isn't one of DanyWhere's releases, and the button
+ * opens the releases page instead (`isOwnReleaseUrl` in
+ * `src/components/update-checker/portableInstaller.ts`). The log says so
+ * without the address: whoever changed the file chose it.
+ */
+async reportUpdateAddressNotOurs() : Promise<void> {
+    await TAURI_INVOKE("report_update_address_not_ours");
+},
+/**
  * At startup: raises the warning, or clears it. The frontend calls this
  * once its notices listen, so the warning also pops up in the window; after
  * a dismissal it comes back at the next start while a prompt still has old
@@ -5236,6 +5246,18 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * The server part of a dictation's audio went to.
+ */
+export type SentTo = 
+/**
+ * DanyWhere's own server.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server; its name.
+ */
+{ kind: "server"; name: string }
+/**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
  */
@@ -5396,9 +5418,17 @@ export type ServerSign =
 /**
  * The server is to transcribe it and can't now, for `reason`, as the
  * tray's line and a dictation's notice name it, and the model's files
- * aren't here: the recording waits in History.
+ * aren't here: the recording waits in History. `sent`: part of its
+ * audio went to the server before.
  */
-{ kind: "waiting"; reason: ServerNeeded }
+{ kind: "waiting"; reason: ServerNeeded; sent: boolean } | 
+/**
+ * Part of the dictation's audio went to the server `to` (its live
+ * preview, a piece, a run that failed), and this computer transcribes
+ * it now: once audio went out, the overlay says so until the dictation
+ * ends.
+ */
+{ kind: "partly_sent"; to: SentTo }
 /**
  * DanyWhere: the overlay's sign that the dictation's audio goes to a server
  * changed (`danywhere_core::server_sign`); only the overlay listens

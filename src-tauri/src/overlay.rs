@@ -1038,14 +1038,16 @@ pub fn set_dictation_profile(
     crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .begin(settings);
-    // DanyWhere: and the sign of the server its model goes to, if any.
-    crate::dictation_place::begin_sign(app_handle, settings);
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
     {
+        crate::dictation_place::no_sign(app_handle);
         return;
     }
+    // DanyWhere: and the sign of the server its model goes to, if any; only
+    // where an overlay shows it.
+    crate::dictation_place::begin_sign(app_handle, settings);
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         let _ = overlay_window.emit("overlay-dictation-profile", profile);
     }
@@ -1365,6 +1367,26 @@ pub fn emit_levels(app_handle: &AppHandle, levels: &[f32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// DanyWhere: every hide of the recording overlay hands a `KeyNotSent`
+    /// that a recording kept from it to the overlay
+    /// (`app_ports::own_keys::overlay_hidden`, by the core's
+    /// `OwnKeys::overlay_free`). The hide needs a window, so this reads the
+    /// function's own text: the call is there, after the window is hidden.
+    #[test]
+    fn every_hide_of_the_recording_overlay_hands_it_an_owed_notice() {
+        let source = include_str!("overlay.rs");
+        let start = source
+            .find("pub fn hide_recording_overlay(app_handle: &AppHandle) {")
+            .expect("hide_recording_overlay");
+        let body = &source[start..];
+        let body = &body[..body.find("\n}\n").expect("its end")];
+        let call = body
+            .find("crate::app_ports::own_keys::overlay_hidden(app_handle);")
+            .expect("hide_recording_overlay hands an owed notice to the overlay");
+        let hidden = body.find("hide-overlay").expect("the hide itself");
+        assert!(hidden < call, "after the overlay is hidden");
+    }
 
     #[test]
     fn a_notice_keeps_the_size_of_its_session() {

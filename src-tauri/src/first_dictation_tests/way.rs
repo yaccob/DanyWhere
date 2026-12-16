@@ -1,0 +1,233 @@
+//! The way from the sign-in to the first dictation: the one that works and
+//! the four that go wrong most often.
+
+use super::service::{the_way, Service};
+use super::*;
+use crate::server_signin::commands::ServerSignInFailure;
+use crate::server_signin::session::SignInStore;
+use danywhere_core::notices::NoticeCode;
+
+/// A value of the table.
+fn table(path: &[&str]) -> Value {
+    path.iter()
+        .fold(the_way(), |value, key| value[*key].clone())
+}
+
+fn text(path: &[&str]) -> String {
+    table(path)
+        .as_str()
+        .expect("a text in the table")
+        .to_string()
+}
+
+fn as_json(state: &ServerSignInState) -> Value {
+    serde_json::to_value(state).expect("the state as JSON")
+}
+
+/// Signs the person in through the browser, from the press on "Sign in
+/// with GitHub" to the sign-in's end; how it ended.
+fn sign_in(app: &App) -> Option<ServerSignInFailure> {
+    let page = app.start_sign_in();
+    assert_eq!(
+        as_json(&app.sign_in_state()),
+        table(&["window", "signing_in"])
+    );
+    assert_eq!(app.browse(&page), 200, "the app's loopback page answers");
+    app.sign_in_finished().error
+}
+
+/// A dictation went through as the first one does: the post-processed
+/// text inserted, and History's entry with what was heard and the text.
+fn went_through(dictated: &Dictated) {
+    assert_eq!(
+        dictated.inserted(),
+        [text(&["service", "post_processed"])],
+        "{:#?}",
+        dictated.events
+    );
+    assert_eq!(dictated.notices(), []);
+    let entries = dictated.entries();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(
+        entries[0].transcription_text,
+        text(&["service", "transcript"])
+    );
+    assert_eq!(
+        entries[0].post_processed_text.as_deref(),
+        Some(text(&["service", "post_processed"]).as_str())
+    );
+    assert!(entries[0].saved || !entries[0].file_name.is_empty());
+}
+
+/// The way that works: somebody new signs in, the server lets them in,
+/// the app chooses the server's models for their languages, and their
+/// first dictation comes out post-processed and stands in History.
+#[test]
+fn somebody_new_signs_in_and_the_first_dictation_comes_out_post_processed() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(
+        as_json(&app.sign_in_state()),
+        table(&["window", "signed_out"])
+    );
+    // The link asked with nothing, and the server refused it.
+    assert_eq!(app.answered_state(), table(&["window", "before_sign_in"]));
+
+    assert_eq!(sign_in(&app), None);
+    assert_eq!(as_json(&app.sign_in_state()), table(&["window", "let_in"]));
+    let stored = app.store().load().expect("the sign-in is kept");
+    assert_eq!(stored.provider, text(&["person", "provider"]));
+    assert_eq!(stored.subject, text(&["person", "subject"]));
+    assert!(app.connected(), "the link reads the models");
+    assert_eq!(
+        app.choose_the_servers_models(),
+        Some(text(&["window", "speech_model"]))
+    );
+    let settings = app.settings();
+    assert_eq!(
+        settings.server_post_processing,
+        danywhere_core::post_process_place::ServerPostProcessing::Model {
+            id: text(&["window", "post_process_model"])
+        }
+    );
+    assert_eq!(app.server_state(), table(&["window", "connected"]));
+
+    assert_eq!(app.live_words(), [text(&["service", "live_words"])]);
+    let dictated = app.dictate(|| {});
+    went_through(&dictated);
+    assert!(!service.seen_at("/v1/audio/transcriptions").is_empty());
+    assert_eq!(service.seen_at("/v1/chat/completions").len(), 1);
+    assert_eq!(service.ran_out(), Vec::<String>::new());
+    // One browser page for all of it.
+    assert_eq!(app.opened().len(), 1);
+}
+
+/// The person signs in before the server lets them in: the page says
+/// "Almost there", the sign-in stays, and once the server lets them in
+/// the app finds out by itself, says so, and the dictation goes through;
+/// the person did nothing in between.
+#[test]
+fn a_person_let_in_later_needs_to_do_nothing() {
+    let service = Service::start(false);
+    let app = App::new(&service);
+
+    assert_eq!(sign_in(&app), Some(ServerSignInFailure::NotUnlocked));
+    assert_eq!(
+        as_json(&app.sign_in_state()),
+        table(&["window", "not_let_in"])
+    );
+    assert!(app.store().load().is_some(), "the sign-in stays");
+    assert_eq!(app.answered_state(), table(&["window", "waiting"]));
+    assert_eq!(app.told_let_in(), 0);
+
+    service.let_in();
+    // The sign-in asks again a minute after the refusal, by its clock.
+    service.advance(crate::server_signin::session::REFUSED_PAUSE + 1);
+    assert!(app.connected(), "the link finds out by itself");
+    assert_eq!(app.told_let_in(), 1, "the person hears it once");
+    assert_eq!(as_json(&app.sign_in_state()), table(&["window", "let_in"]));
+    assert_eq!(
+        app.choose_the_servers_models(),
+        Some(text(&["window", "speech_model"]))
+    );
+    went_through(&app.dictate(|| {}));
+    assert_eq!(app.opened().len(), 1, "no second sign-in");
+}
+
+/// The server's token, and the provider's ID token under it, run out while
+/// the person speaks: the dictation's piece goes out with a renewed token,
+/// and the dictation notices nothing.
+#[test]
+fn a_token_that_runs_out_in_the_middle_of_a_dictation_is_renewed_unnoticed() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected());
+    app.choose_the_servers_models();
+    let handed_out = service.tokens_handed_out();
+    let renewals_before = service.seen_at("/dex/token").len();
+
+    // Past the server's token and close to the end of the ID token.
+    let id_token_lifetime = table(&["service", "id_token_lifetime_s"]).as_i64().unwrap();
+    let dictated = app.dictate(|| service.advance(id_token_lifetime - 60));
+
+    went_through(&dictated);
+    assert!(
+        service.tokens_handed_out() > handed_out,
+        "a new token was exchanged"
+    );
+    assert!(
+        service.seen_at("/dex/token").len() > renewals_before,
+        "the ID token was renewed at the provider"
+    );
+    assert_eq!(
+        service.ran_out(),
+        Vec::<String>::new(),
+        "no request went out with a token that ran out"
+    );
+}
+
+/// The provider refuses the renewal (the person took DanyWhere's access
+/// back): the sign-in ends, the dictation's recording waits in History,
+/// and the notice says that the sign-in ended.
+#[test]
+fn a_refused_renewal_leaves_the_dictation_waiting_in_history() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected());
+    app.choose_the_servers_models();
+
+    let id_token_lifetime = table(&["service", "id_token_lifetime_s"]).as_i64().unwrap();
+    let dictated = app.dictate(|| {
+        service.refuse_renewals();
+        service.advance(id_token_lifetime - 60);
+    });
+
+    assert_eq!(dictated.inserted(), Vec::<String>::new());
+    let notices = dictated.notices();
+    assert_eq!(
+        notices
+            .iter()
+            .map(|notice| (notice.code, notice.detail.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            NoticeCode::ServerNeededForDictation,
+            Some(ServerNeeded::SignInExpired.id().to_string())
+        )]
+    );
+    let entries = dictated.entries();
+    assert_eq!(entries.len(), 1, "the dictation waits in History");
+    assert_eq!(entries[0].transcription_text, "");
+    assert!(!entries[0].recording_not_saved, "with its recording");
+    assert_eq!(app.store().load(), None, "the sign-in has ended");
+    assert_eq!(service.seen_at("/v1/chat/completions").len(), 0);
+}
+
+/// The person closes the browser's tab without signing in and presses
+/// "Sign in" again: the new try signs in, the first one is gone without a
+/// word, and the dictation goes through.
+#[test]
+fn a_sign_in_started_again_after_the_browser_was_closed_signs_in() {
+    let service = Service::start(true);
+    let app = App::new(&service);
+
+    let abandoned = app.start_sign_in();
+    assert_eq!(
+        as_json(&app.sign_in_state()),
+        table(&["window", "signing_in"])
+    );
+    assert_eq!(sign_in(&app), None, "the second try signs in");
+    assert_eq!(app.opened().len(), 2);
+    assert_ne!(app.opened()[0], app.opened()[1]);
+    assert_eq!(app.opened()[0], abandoned);
+    assert_eq!(
+        service.seen_at("/dex/auth").len(),
+        1,
+        "only the second page was asked"
+    );
+    assert_eq!(as_json(&app.sign_in_state()), table(&["window", "let_in"]));
+    assert!(app.connected());
+    app.choose_the_servers_models();
+    went_through(&app.dictate(|| {}));
+}

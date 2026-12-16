@@ -3,6 +3,7 @@
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
+  GIVE_WAY_TO_CLOUD,
   LABEL_KEPT,
   OVERLAY_WINDOW,
   PILL,
@@ -1278,7 +1279,7 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "the order in which things give way: length, count, name, label, then the cloud",
+    "the order in which things give way: length, count, name, label, the other signs, then the cloud",
     () => {
       const all = {
         named: true,
@@ -1297,18 +1298,65 @@ const cases: Array<[string, () => void]> = [
       assert.strictEqual(working.nameMax, 0);
       assert.ok(working.labelMax! < 140);
       assert.ok(working.labelMax! >= LABEL_KEPT);
+      assert.strictEqual(working.gaveWay, undefined);
       assert.ok(fits(working.width, OVERLAY_WINDOW.session));
       // The instruction's pill with everything: past the label's last
-      // letter the cloud gives way, and the pill is the one without it.
+      // letter the keys that wait give way, then the selection, and the
+      // cloud stays.
       const instruction = instructionPill(70, 80, all);
-      assert.strictEqual(instruction.server, false);
+      assert.strictEqual(instruction.server, true);
+      assert.ok(fits(instruction.width, OVERLAY_WINDOW.session));
+      assert.deepStrictEqual(instruction.gaveWay, ["waiting", "selection"]);
+      // Wider still: each sign in its turn, the paperclip last of them.
+      const crowded = { ...all, pieces: { count: 60, length: 34 } };
+      const gone = instructionPill(140, 80, crowded).gaveWay!;
       assert.deepStrictEqual(
-        { ...instruction, server: undefined },
-        {
-          ...instructionPill(70, 80, { ...all, server: false }),
-          server: undefined,
-        },
+        gone,
+        GIVE_WAY_TO_CLOUD.slice(0, gone.length),
+        "in the order named",
       );
+      assert.deepStrictEqual(GIVE_WAY_TO_CLOUD, [
+        "waiting",
+        "selection",
+        "context",
+        "profile",
+        "pieces",
+      ]);
+    },
+  ],
+  [
+    "without the live text, an instruction with a profile, its glyph, context, selection and the paperclip keeps the cloud",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+      };
+      const instruction = instructionPill(70, 90, { ...s, server: true });
+      assert.ok(
+        !fits(instructionPill(70, 90, s).width + 20, OVERLAY_WINDOW.session),
+        "the cloud has no room of its own here",
+      );
+      assert.strictEqual(instruction.server, true);
+      assert.ok(fits(instruction.width, OVERLAY_WINDOW.session));
+      assert.deepStrictEqual(instruction.gaveWay, ["selection"]);
+    },
+  ],
+  [
+    "with the cloud and room for everything, nothing gives way",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        waiting: 14,
+        server: true,
+      };
+      assert.strictEqual(recordingPill(40, s).gaveWay, undefined);
+      assert.strictEqual(recordingPill(40, s, true).gaveWay, undefined);
     },
   ],
   [

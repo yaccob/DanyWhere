@@ -318,8 +318,13 @@ impl<'a> Desktop<'a> {
 
     /// Dictation A's paste thread sends `keys` after A's text.
     fn a_sends(&self, keys: &[AppendKey]) -> Result<(), Unsent> {
-        self.own
-            .send(keys, &mut Keys(self), &mut Aside(self), Pace::WORKER)
+        self.own.send(
+            keys,
+            Keys(self).front_window(),
+            &mut Keys(self),
+            &mut Aside(self),
+            Pace::WORKER,
+        )
     }
 
     /// The person presses and releases `combination` at `at`.
@@ -681,6 +686,7 @@ fn a_taken_key_that_comes_back_all_the_same_ends_nothing_and_is_told() {
     }
     own.send(
         &[AppendKey::Enter],
+        Keys(&desktop).front_window(),
         &mut Keys(&desktop),
         &mut Stays,
         Pace::WORKER,

@@ -104,9 +104,17 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
         setShowUpToDate(false);
         // Portable installs can't self-update in place — the manual dialog links
         // straight at the matching installer from this manifest instead.
-        setPortableInstallerUrl(
-          resolvePortableInstallerUrl(update.rawJson, platform(), arch()),
+        // DanyWhere: only an address of DanyWhere's own releases; the log
+        // hears of another one, without it (`isOwnReleaseUrl`).
+        const installer = resolvePortableInstallerUrl(
+          update.rawJson,
+          platform(),
+          arch(),
         );
+        setPortableInstallerUrl(installer.url);
+        if (installer.notOurs) {
+          void commands.reportUpdateAddressNotOurs();
+        }
         reportVersion(update.version);
       } else {
         setUpdateAvailable(false);

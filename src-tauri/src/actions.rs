@@ -414,7 +414,10 @@ impl<'a> ProfileModel<'a> {
                     form: AnswerForm::Text,
                 }),
                 Err(err) => {
-                    error!("Apple Intelligence post-processing failed: {}", err);
+                    error!(
+                        "Apple Intelligence post-processing failed: {}",
+                        danywhere_core::log_without_words::error_without_words(&err.to_string())
+                    );
                     Err(AskError::Final(FailureReason::other(&err.to_string())))
                 }
             }
@@ -466,12 +469,13 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
             }),
             Err(e) => {
                 let reason = self.reason(&e).await;
-                // DanyWhere: without the account's id (`redact_secrets`).
+                // DanyWhere: what happened, without the provider's words
+                // (`log_without_words`); the notice keeps them.
                 warn!(
                     "Structured output failed for provider '{}' ({:?}): {}",
                     self.provider.id,
                     reason,
-                    danywhere_core::post_process_failure::redact_secrets(&e)
+                    danywhere_core::log_without_words::error_without_words(&e)
                 );
                 Err(AskError::Failed(reason))
             }
@@ -497,7 +501,7 @@ impl danywhere_llm::flow::Model for ProfileModel<'_> {
                 error!(
                     "LLM post-processing failed for provider '{}': {}. Falling back to original transcription.",
                     self.provider.id,
-                    danywhere_core::post_process_failure::redact_secrets(&e)
+                    danywhere_core::log_without_words::error_without_words(&e)
                 );
                 Err(AskError::Failed(self.reason(&e).await))
             }
