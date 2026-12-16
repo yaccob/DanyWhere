@@ -57,7 +57,9 @@
     "pieceUp": "Mou amunt",
     "pieceRemove": "Elimina",
     "clearText": "Buida el text",
-    "clearContext": "Buida el context"
+    "clearContext": "Buida el context",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
     "general": "General",
@@ -805,7 +807,7 @@
       "sendContext": "Envia el context",
       "contextShort": "Context",
       "sendCollectedContext": "Envia les peces",
-      "sendCollectedContextHint": "Les vostres peces s'envien també. Només compta quan el dictat es posprocessa.",
+      "sendCollectedContextHint": "Les vostres peces del context s'envien també. Només compta quan el dictat es posprocessa. Les peces del text s'insereixen amb cada dictat, marcat o no.",
       "contextAfterInstruction": "Tots dos només compten després d'una drecera d'instrucció, que demana el posprocessament.",
       "contextOnlyWithPostProcessing": "El context només s'envia quan el dictat es posprocessa. Marca Posprocessa per enviar-lo.",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Peces",
-      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Les peces no caduquen i es mantenen després de reiniciar.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",

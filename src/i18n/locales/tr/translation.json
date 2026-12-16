@@ -57,7 +57,9 @@
     "pieceUp": "Yukarı Taşı",
     "pieceRemove": "Kaldır",
     "clearText": "Metni Temizle",
-    "clearContext": "Bağlamı Temizle"
+    "clearContext": "Bağlamı Temizle",
+    "pieceInText": "Metin: {{piece}}",
+    "pieceInContext": "Bağlam: {{piece}}"
   },
   "sidebar": {
     "general": "Genel",
@@ -805,7 +807,7 @@
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
       "sendCollectedContext": "Parçaları Gönder",
-      "sendCollectedContextHint": "Parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
+      "sendCollectedContextHint": "Bağlamdaki parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir. Metindeki parçalar, işaretli olsun ya da olmasın, her dikteyle eklenir.",
       "contextAfterInstruction": "İkisi de yalnızca son işlem isteyen bir talimat kısayolundan sonra geçerlidir.",
       "contextOnlyWithPostProcessing": "Bağlam yalnızca dikte son işlemden geçtiğinde gönderilir. Göndermek için Son işle'yi işaretleyin.",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",

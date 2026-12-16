@@ -57,7 +57,9 @@
     "pieceUp": "Move Up",
     "pieceRemove": "Remove",
     "clearText": "Clear Text",
-    "clearContext": "Clear Context"
+    "clearContext": "Clear Context",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
     "general": "General",
@@ -805,7 +807,7 @@
       "sendContext": "Send Context",
       "contextShort": "Context",
       "sendCollectedContext": "Send Pieces",
-      "sendCollectedContextHint": "Your pieces go along. It counts only when the dictation is post-processed.",
+      "sendCollectedContextHint": "Your context pieces go along. It counts only when the dictation is post-processed. Text pieces go in with every dictation, ticked or not.",
       "contextAfterInstruction": "Both count only after an instruction shortcut, which asks for post-processing.",
       "contextOnlyWithPostProcessing": "Context goes along only when the dictation is post-processed. Tick Post-process to send it.",
       "sendContextHint": "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Pieces",
-      "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
+      "description": "A piece is a text you add from any app. A piece in the context goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. A piece in the text goes in once, with the next dictation, whichever shortcut ends it, post-processed or not. Pieces never expire and stay across restarts.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
       "emptyWithoutKeys": "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",

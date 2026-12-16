@@ -127,15 +127,12 @@ fn role_items(
     Ok(())
 }
 
-/// A piece's line as the menu shows it: on Windows and Linux an "&" marks
-/// the next letter as the item's key, so it is doubled there to stand for
-/// itself.
+/// A piece's line as the menu shows it: an "&" marks the next letter as
+/// the item's key on Windows and Linux, and muda takes a single one out on
+/// macOS too (`strip_mnemonic`), so it is doubled on every system to stand
+/// for itself.
 fn menu_text(label: &str) -> String {
-    if cfg!(target_os = "macos") {
-        label.to_string()
-    } else {
-        label.replace('&', "&&")
-    }
+    label.replace('&', "&&")
 }
 
 /// What the menu item `id` asks for, if it is one of this part's.
@@ -281,11 +278,7 @@ mod tests {
 
     #[test]
     fn an_ampersand_in_a_piece_stands_for_itself() {
-        let shown = menu_text("Mail · Tom & Jerry");
-        if cfg!(target_os = "macos") {
-            assert_eq!(shown, "Mail · Tom & Jerry");
-        } else {
-            assert_eq!(shown, "Mail · Tom && Jerry");
-        }
+        // On every system: muda reads "&&" as one "&", also on macOS.
+        assert_eq!(menu_text("Mail · Tom & Jerry"), "Mail · Tom && Jerry");
     }
 }

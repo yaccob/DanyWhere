@@ -57,7 +57,9 @@
     "pieceUp": "Mover para Cima",
     "pieceRemove": "Remover",
     "clearText": "Limpar Texto",
-    "clearContext": "Limpar Contexto"
+    "clearContext": "Limpar Contexto",
+    "pieceInText": "Texto: {{piece}}",
+    "pieceInContext": "Contexto: {{piece}}"
   },
   "sidebar": {
     "general": "Geral",
@@ -805,7 +807,7 @@
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar peças",
-      "sendCollectedContextHint": "Suas peças vão junto. Só conta quando o ditado é pós-processado.",
+      "sendCollectedContextHint": "Suas peças do contexto vão junto. Só conta quando o ditado é pós-processado. As peças do texto entram com cada ditado, marcado ou não.",
       "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
       "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Peças",
-      "description": "Uma peça é um texto que você adiciona de qualquer app. Ela vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. As peças nunca expiram e permanecem após reiniciar.",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. As peças nunca expiram e permanecem após reiniciar.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",

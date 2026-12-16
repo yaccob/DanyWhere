@@ -57,7 +57,9 @@
     "pieceUp": "Przesuń w górę",
     "pieceRemove": "Usuń",
     "clearText": "Wyczyść tekst",
-    "clearContext": "Wyczyść kontekst"
+    "clearContext": "Wyczyść kontekst",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Ogólne",
@@ -805,7 +807,7 @@
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Wysyłaj kawałki",
-      "sendCollectedContextHint": "Twoje kawałki są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "sendCollectedContextHint": "Twoje kawałki w kontekście są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane. Kawałki w tekście są wstawiane z każdym dyktowaniem, zaznaczone czy nie.",
       "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
       "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Kawałki",
-      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
+      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
       "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",

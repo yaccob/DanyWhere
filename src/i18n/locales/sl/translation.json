@@ -57,7 +57,9 @@
     "pieceUp": "Premakni gor",
     "pieceRemove": "Odstrani",
     "clearText": "Izprazni besedilo",
-    "clearContext": "Izprazni kontekst"
+    "clearContext": "Izprazni kontekst",
+    "pieceInText": "Besedilo: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Splošno",
@@ -805,7 +807,7 @@
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Pošlji koščke",
-      "sendCollectedContextHint": "Vaši koščki se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendCollectedContextHint": "Vaši koščki v kontekstu se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela. Koščki v besedilu se vstavijo z vsakim narekom, označeno ali ne.",
       "contextAfterInstruction": "Oboje učinkuje samo po bližnjici za navodila, ki zahteva naknadno obdelavo.",
       "contextOnlyWithPostProcessing": "Kontekst se pošlje samo, kadar se narek naknadno obdela. Za pošiljanje označite Naknadno obdelaj.",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Koščki",
-      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Pošilja se z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
+      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
       "emptyWithoutKeys": "Še ni koščkov. Dodaj v kontekst nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",

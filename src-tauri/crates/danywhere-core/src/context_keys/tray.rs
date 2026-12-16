@@ -139,7 +139,7 @@ fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRol
         .enumerate()
         .map(|(index, piece)| TrayPiece {
             id: piece.id.clone(),
-            label: label(piece, strings),
+            label: label(piece, role, strings),
             first: index == 0,
         })
         .collect();
@@ -158,15 +158,21 @@ fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRol
     }
 }
 
-/// A piece's line: its application and the beginning of its text, its
-/// white space (line breaks too) made single spaces.
-pub fn label(piece: &CollectedPiece, strings: &TrayStrings) -> String {
+/// A piece's line: its collection, its application and the beginning of its
+/// text, its white space (line breaks too) made single spaces. The
+/// collection comes first, so a screen reader that reads the line alone
+/// says where the piece is.
+pub fn label(piece: &CollectedPiece, role: Role, strings: &TrayStrings) -> String {
     let app = piece
         .app_name
         .as_deref()
         .filter(|name| !name.trim().is_empty())
         .unwrap_or(&strings.piece_unknown_app);
-    format!("{app} · {}", beginning(&piece.text))
+    let in_role = match role {
+        Role::Text => &strings.piece_in_text,
+        Role::Context => &strings.piece_in_context,
+    };
+    in_role.replace("{{piece}}", &format!("{app} · {}", beginning(&piece.text)))
 }
 
 /// The first [`BEGINNING_CHARS`] characters of `text` on one line, with

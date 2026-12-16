@@ -57,7 +57,9 @@
     "pieceUp": "Flyt op",
     "pieceRemove": "Fjern",
     "clearText": "Ryd tekst",
-    "clearContext": "Ryd kontekst"
+    "clearContext": "Ryd kontekst",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Generelt",
@@ -805,7 +807,7 @@
       "sendContext": "Send kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Send brikker",
-      "sendCollectedContextHint": "Dine brikker sendes med. Det gælder kun, når dikteringen efterbehandles.",
+      "sendCollectedContextHint": "Dine brikker i konteksten sendes med. Det gælder kun, når dikteringen efterbehandles. Brikker i teksten indsættes med hver diktering, markeret eller ej.",
       "contextAfterInstruction": "Begge gælder kun efter en instruktionsgenvej, som beder om efterbehandling.",
       "contextOnlyWithPostProcessing": "Kontekst sendes kun med, når dikteringen efterbehandles. Sæt flueben ved Efterbehandl for at sende den.",
       "sendContextHint": "Tidligere dikteringer fra samme vindue eller samme app sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Brikker",
-      "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
+      "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. En brik i konteksten sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. En brik i teksten indsættes én gang med den næste diktering, uanset hvilken genvej der afslutter den, og om den efterbehandles eller ej. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
       "emptyWithoutKeys": "Ingen brikker endnu. Tilføj til kontekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",

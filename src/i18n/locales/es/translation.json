@@ -57,7 +57,9 @@
     "pieceUp": "Subir",
     "pieceRemove": "Quitar",
     "clearText": "Vaciar texto",
-    "clearContext": "Vaciar contexto"
+    "clearContext": "Vaciar contexto",
+    "pieceInText": "Texto: {{piece}}",
+    "pieceInContext": "Contexto: {{piece}}"
   },
   "sidebar": {
     "general": "General",
@@ -805,7 +807,7 @@
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar piezas",
-      "sendCollectedContextHint": "Tus piezas se envían también. Solo cuenta cuando el dictado se posprocesa.",
+      "sendCollectedContextHint": "Tus piezas del contexto se envían también. Solo cuenta cuando el dictado se posprocesa. Las piezas del texto se insertan con cada dictado, marcado o no.",
       "contextAfterInstruction": "Ambas solo cuentan tras un atajo de instrucción, que pide el posprocesamiento.",
       "contextOnlyWithPostProcessing": "El contexto solo se envía cuando el dictado se posprocesa. Marca Posprocesar para enviarlo.",
       "sendContextHint": "Los dictados anteriores de la misma ventana o de la misma app se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Piezas",
-      "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
+      "description": "Una pieza es un texto que añades desde cualquier app. Una pieza del contexto va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Una pieza del texto se inserta una vez, con el próximo dictado, lo termine el atajo que lo termine, posprocesado o no. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
       "emptyWithoutKeys": "Aún no hay piezas. Añadir al contexto no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",

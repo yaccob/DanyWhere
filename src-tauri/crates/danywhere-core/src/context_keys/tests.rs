@@ -1046,19 +1046,20 @@ fn the_menu_lists_each_collections_pieces_with_their_beginning_and_the_rest_on_t
         vec![
             (
                 "t1".to_string(),
-                "Mail · Sehr geehrte Frau Varga, vielen…".to_string(),
+                "Text: Mail · Sehr geehrte Frau Varga, vielen…".to_string(),
                 true
             ),
             (
                 "t2".to_string(),
-                "Terminal · cargo test -p danywhere-core".to_string(),
+                "Text: Terminal · cargo test -p danywhere-core".to_string(),
                 false
             ),
         ]
     );
     assert_eq!(shown.text.more, None);
     assert_eq!(shown.context.pieces.len(), super::tray::MENU_PIECES);
-    assert_eq!(shown.context.pieces[0].label, "Unknown app · kurz");
+    // Each line names its collection, which a screen reader says first.
+    assert_eq!(shown.context.pieces[0].label, "Context: Unknown app · kurz");
     assert!(shown.context.pieces[0].first);
     assert!(!shown.context.pieces[1].first);
     assert_eq!(shown.context.more.as_deref(), Some("3 more …"));

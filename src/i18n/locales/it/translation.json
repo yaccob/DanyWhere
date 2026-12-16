@@ -57,7 +57,9 @@
     "pieceUp": "Sposta su",
     "pieceRemove": "Rimuovi",
     "clearText": "Svuota testo",
-    "clearContext": "Svuota contesto"
+    "clearContext": "Svuota contesto",
+    "pieceInText": "Testo: {{piece}}",
+    "pieceInContext": "Contesto: {{piece}}"
   },
   "sidebar": {
     "general": "Generale",
@@ -805,7 +807,7 @@
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
       "sendCollectedContext": "Invia i pezzi",
-      "sendCollectedContextHint": "I tuoi pezzi vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata.",
+      "sendCollectedContextHint": "I tuoi pezzi del contesto vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata. I pezzi del testo vengono inseriti con ogni dettatura, spuntato o no.",
       "contextAfterInstruction": "Entrambe contano solo dopo una scorciatoia di istruzione, che chiede la post-elaborazione.",
       "contextOnlyWithPostProcessing": "Il contesto viene inviato solo quando la dettatura viene post-elaborata. Spunta Post-elabora per inviarlo.",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Pezzi",
-      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. I pezzi non scadono e restano dopo un riavvio.",
+      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. I pezzi non scadono e restano dopo un riavvio.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
       "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",

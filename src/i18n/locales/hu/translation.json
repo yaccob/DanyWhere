@@ -57,7 +57,9 @@
     "pieceUp": "Feljebb",
     "pieceRemove": "Eltávolítás",
     "clearText": "Szöveg ürítése",
-    "clearContext": "Kontextus ürítése"
+    "clearContext": "Kontextus ürítése",
+    "pieceInText": "Szöveg: {{piece}}",
+    "pieceInContext": "Kontextus: {{piece}}"
   },
   "sidebar": {
     "general": "Általános",
@@ -805,7 +807,7 @@
       "sendContext": "Kontextus küldése",
       "contextShort": "Kontextus",
       "sendCollectedContext": "Darabok küldése",
-      "sendCollectedContextHint": "A darabjaid is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "sendCollectedContextHint": "A kontextus darabjai is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át. A szöveg darabjai minden diktálással bekerülnek, bejelölve vagy sem.",
       "contextAfterInstruction": "Mindkettő csak egy utasításbillentyű után számít, amely utófeldolgozást kér.",
       "contextOnlyWithPostProcessing": "A kontextus csak akkor megy vele, ha a diktálás utófeldolgozáson megy át. Jelöld be az Utófeldolgozást, hogy elküldje.",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Darabok",
-      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A darabok nem járnak le, és újraindítás után is megmaradnak.",
+      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A kontextus egy darabja a diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A szöveg egy darabja egyszer kerül be, a következő diktálással, bármelyik billentyűparancs fejezi is be, utófeldolgozással vagy anélkül. A darabok nem járnak le, és újraindítás után is megmaradnak.",
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
       "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "notOnThisSystem": "Darabok hozzáadása ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget.",

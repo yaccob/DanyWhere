@@ -57,7 +57,9 @@
     "pieceUp": "上移",
     "pieceRemove": "移除",
     "clearText": "清空文字",
-    "clearContext": "清空上下文"
+    "clearContext": "清空上下文",
+    "pieceInText": "文字：{{piece}}",
+    "pieceInContext": "上下文：{{piece}}"
   },
   "sidebar": {
     "general": "一般",
@@ -805,7 +807,7 @@
       "sendContext": "傳送上下文",
       "contextShort": "上下文",
       "sendCollectedContext": "一併傳送片段",
-      "sendCollectedContextHint": "你的片段會一併傳送。僅在聽寫進行後處理時才有作用。",
+      "sendCollectedContextHint": "你的上下文片段會一併傳送。僅在聽寫進行後處理時才有作用。文字片段隨每次聽寫插入，無論是否勾選。",
       "contextAfterInstruction": "兩者僅在按下指令快捷鍵之後才有作用，指令快捷鍵會要求後處理。",
       "contextOnlyWithPostProcessing": "僅在聽寫進行後處理時才會傳送上下文。勾選「後處理」即可傳送。",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
@@ -2513,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "片段",
-      "description": "片段是你從任意應用程式加入的一段文字。在你移除之前，它會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。片段不會過期，重新啟動後仍會保留。",
+      "description": "片段是你從任意應用程式加入的一段文字。上下文中的片段在你移除之前會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。文字中的片段隨下一次聽寫插入一次，無論用哪個快捷鍵結束，也無論是否進行後處理。片段不會過期，重新啟動後仍會保留。",
       "emptyWithKeys": "還沒有片段。在任意應用程式中選取文字，按 {{keys}} 即可將其加入為片段。",
       "emptyWithoutKeys": "還沒有片段。「加入上下文」沒有快捷鍵；請在 應用程式設定 › 一般 › 整個應用程式的快捷鍵 中設定。",
       "notOnThisSystem": "在此系統上暫不能加入片段：DanyWhere 無法在此讀取所選文字。",
