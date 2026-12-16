@@ -379,6 +379,7 @@ impl Deliver for AppPorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         danywhere_core::profile_redo::for_insert(
             &AppSide::of(&self.app),
             entry,

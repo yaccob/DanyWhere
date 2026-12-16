@@ -36,11 +36,11 @@
     "noServerNoFiles": "⚠ Model {{model}} není v tomto počítači: diktáty čekají v Historii",
     "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil.",
     "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat.",
-    "collectedContextTally": "Dílky: {{pieces}} · znaky: {{chars}}",
-    "collectedContextEmpty": "Zatím žádné dílky",
-    "collectedContextTooltip": "Dílky: {{pieces}}",
-    "removeNewestPiece": "Odebrat poslední dílek",
-    "removeAllPieces": "Odebrat všechny dílky"
+    "collectedContextTally": "Kousky: {{pieces}} · znaky: {{chars}}",
+    "collectedContextEmpty": "Zatím žádné kousky",
+    "collectedContextTooltip": "Kousky: {{pieces}}",
+    "removeNewestPiece": "Odebrat poslední kousek",
+    "removeAllPieces": "Odebrat všechny kousky"
   },
   "sidebar": {
     "general": "Obecné",
@@ -564,15 +564,15 @@
           },
           "add_collected_context": {
             "name": "Přidat vybraný text",
-            "description": "Přidá text vybraný v aplikaci v popředí jako dílek. Funguje kdykoli, i během diktování, které vezme dílky, jež tam jsou, když skončí jeho nahrávání."
+            "description": "Přidá text vybraný v aplikaci v popředí jako kousek. Funguje kdykoli, i během diktování, které vezme kousky, jež tam jsou, když skončí jeho nahrávání."
           },
           "remove_newest_collected_context": {
-            "name": "Odebrat poslední dílek",
-            "description": "Odebere naposledy přidaný dílek."
+            "name": "Odebrat poslední kousek",
+            "description": "Odebere naposledy přidaný kousek."
           },
           "remove_all_collected_context": {
-            "name": "Odebrat všechny dílky",
-            "description": "Odebere všechny dílky. Ve výchozím stavu bez zkratky."
+            "name": "Odebrat všechny kousky",
+            "description": "Odebere všechny kousky. Ve výchozím stavu bez zkratky."
           }
         },
         "errors": {
@@ -715,8 +715,8 @@
       },
       "sendContext": "Posílat kontext",
       "contextShort": "Kontext",
-      "sendCollectedContext": "Posílat dílky",
-      "sendCollectedContextHint": "Vaše dílky se pošlou s ním. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
+      "sendCollectedContext": "Posílat kousky",
+      "sendCollectedContextHint": "Vaše kousky se pošlou s ním. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "contextAfterInstruction": "Obojí se uplatní jen po zkratce pro pokyn, která o dodatečné zpracování žádá.",
       "contextOnlyWithPostProcessing": "Kontext se posílá, jen když se diktát dodatečně zpracuje. Zaškrtněte Dodatečně zpracovat, aby se poslal.",
       "sendContextHint": "Předchozí diktáty ze stejného okna nebo stejné aplikace a text označený při spuštění se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
@@ -2383,19 +2383,19 @@
       }
     },
     "collectedContext": {
-      "title": "Dílky",
-      "description": "Dílek je text, který přidáte z libovolné aplikace. Posílá se s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat dílky“, poskytovateli, kterého profil používá. Dílky nevyprší a zůstanou i po restartu.",
-      "emptyWithKeys": "Zatím žádné dílky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako dílek.",
-      "emptyWithoutKeys": "Zatím žádné dílky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Obecné › Další zkratky.",
-      "setAside": "Vaše dílky nešlo přečíst a jejich soubor byl odložen stranou. „Odebrat vše“ ho smaže.",
-      "blocked": "Soubor s dílky nejde otevřít, takže teď nelze přidat žádný dílek. „Odebrat vše“ ho smaže.",
+      "title": "Kousky",
+      "description": "Kousek je text, který přidáte z libovolné aplikace. Posílá se s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat kousky“, poskytovateli, kterého profil používá. Kousky nevyprší a zůstanou i po restartu.",
+      "emptyWithKeys": "Zatím žádné kousky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako kousek.",
+      "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Obecné › Další zkratky.",
+      "setAside": "Vaše kousky nešlo přečíst a jejich soubor byl odložen stranou. „Odebrat vše“ ho smaže.",
+      "blocked": "Soubor s kousky nejde otevřít, takže teď nelze přidat žádný kousek. „Odebrat vše“ ho smaže.",
       "tally": "{{pieces}}, {{characters}}",
-      "pieces_zero": "{{n}} dílků",
-      "pieces_one": "{{n}} dílek",
-      "pieces_two": "{{n}} dílků",
-      "pieces_few": "{{n}} dílky",
-      "pieces_many": "{{n}} dílku",
-      "pieces_other": "{{n}} dílků",
+      "pieces_zero": "{{n}} kousků",
+      "pieces_one": "{{n}} kousek",
+      "pieces_two": "{{n}} kousků",
+      "pieces_few": "{{n}} kousky",
+      "pieces_many": "{{n}} kousku",
+      "pieces_other": "{{n}} kousků",
       "characters_zero": "{{n}} znaků",
       "characters_one": "{{n}} znak",
       "characters_two": "{{n}} znaků",
@@ -2403,19 +2403,19 @@
       "characters_many": "{{n}} znaku",
       "characters_other": "{{n}} znaků",
       "removeAll": "Odebrat vše",
-      "removeAllQuestion_zero": "Odebrat všech {{n}} dílků?",
-      "removeAllQuestion_one": "Odebrat {{n}} dílek?",
-      "removeAllQuestion_two": "Odebrat všech {{n}} dílků?",
-      "removeAllQuestion_few": "Odebrat všechny {{n}} dílky?",
-      "removeAllQuestion_many": "Odebrat všech {{n}} dílku?",
-      "removeAllQuestion_other": "Odebrat všech {{n}} dílků?",
+      "removeAllQuestion_zero": "Odebrat všech {{n}} kousků?",
+      "removeAllQuestion_one": "Odebrat {{n}} kousek?",
+      "removeAllQuestion_two": "Odebrat všech {{n}} kousků?",
+      "removeAllQuestion_few": "Odebrat všechny {{n}} kousky?",
+      "removeAllQuestion_many": "Odebrat všech {{n}} kousku?",
+      "removeAllQuestion_other": "Odebrat všech {{n}} kousků?",
       "removeFileQuestion": "Smazat soubor, který nešlo přečíst?",
       "fileGoesToo": "Smaže se i soubor, který nešlo přečíst.",
       "cancel": "Zrušit",
-      "removePiece": "Odebrat dílek z {{app}}, {{time}}",
+      "removePiece": "Odebrat kousek z {{app}}, {{time}}",
       "unknownApp": "Neznámá aplikace",
       "wholeText": "Celý text z {{app}}",
-      "removeFailed": "Dílky nebyly odebrány"
+      "removeFailed": "Kousky nebyly odebrány"
     }
   },
   "footer": {
@@ -2533,9 +2533,6 @@
     "serverNeededSignIn": "Přihlásit se",
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
-    "wrongPackageTitle": "Verze pro jiný procesor",
-    "keyNotSentTitle": "Text vložen, klávesa neodeslána",
-    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami.",
     "serverNeededReason": {
       "noServer": "Není nastaven žádný server.",
       "notSignedIn": "Nejste přihlášeni k serveru: přihlaste se znovu.",
@@ -2628,7 +2625,10 @@
       "fileDamaged": "Poškozený model řeči"
     },
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
-    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky."
+    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky.",
+    "wrongPackageTitle": "Verze pro jiný procesor",
+    "keyNotSentTitle": "Text vložen, klávesa neodeslána",
+    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami."
   },
   "notices": {
     "errorOne": "{{n}} chyba",
@@ -2666,21 +2666,18 @@
     "textReady": "Text přepsán",
     "selectionGoesAlong": "Označený text ({{length}}) se pošle jako kontext",
     "selectionStays": "Označený text ({{length}}) se nepošle",
-    "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
-    "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
-    "partAlreadySent": "Část už šla na server",
-    "piecesGoAlong_zero": "{{count}} dílků ({{size}}) se pošle",
-    "piecesGoAlong_one": "{{count}} dílek ({{size}}) se pošle",
-    "piecesGoAlong_two": "{{count}} dílků ({{size}}) se pošle",
-    "piecesGoAlong_few": "{{count}} dílky ({{size}}) se pošlou",
-    "piecesGoAlong_many": "{{count}} dílku ({{size}}) se pošle",
-    "piecesGoAlong_other": "{{count}} dílků ({{size}}) se pošle",
-    "piecesStay_zero": "{{count}} dílků ({{size}}) se nepošle",
-    "piecesStay_one": "{{count}} dílek ({{size}}) se nepošle",
-    "piecesStay_two": "{{count}} dílků ({{size}}) se nepošle",
-    "piecesStay_few": "{{count}} dílky ({{size}}) se nepošlou",
-    "piecesStay_many": "{{count}} dílku ({{size}}) se nepošle",
-    "piecesStay_other": "{{count}} dílků ({{size}}) se nepošle",
+    "piecesGoAlong_zero": "{{count}} kousků ({{size}}) se pošle",
+    "piecesGoAlong_one": "{{count}} kousek ({{size}}) se pošle",
+    "piecesGoAlong_two": "{{count}} kousků ({{size}}) se pošle",
+    "piecesGoAlong_few": "{{count}} kousky ({{size}}) se pošlou",
+    "piecesGoAlong_many": "{{count}} kousku ({{size}}) se pošle",
+    "piecesGoAlong_other": "{{count}} kousků ({{size}}) se pošle",
+    "piecesStay_zero": "{{count}} kousků ({{size}}) se nepošle",
+    "piecesStay_one": "{{count}} kousek ({{size}}) se nepošle",
+    "piecesStay_two": "{{count}} kousků ({{size}}) se nepošle",
+    "piecesStay_few": "{{count}} kousky ({{size}}) se nepošlou",
+    "piecesStay_many": "{{count}} kousku ({{size}}) se nepošle",
+    "piecesStay_other": "{{count}} kousků ({{size}}) se nepošle",
     "loadingLocalModel": "Načítání místního modelu...",
     "collected": {
       "addedFrom": "Přidáno z {{app}}: {{chars}} · {{pieces}}",
@@ -2690,9 +2687,9 @@
       "removedLastFrom": "Odebráno z {{app}}: {{chars}} · už žádné",
       "removedLast": "Odebráno: {{chars}} · už žádné",
       "removedAll": "Odebráno {{pieces}} · už žádné",
-      "empty": "Zatím žádné dílky",
-      "notAdded": "Nic nepřidáno: dílky nelze uložit",
-      "notRemoved": "Nic neodebráno: dílky nelze uložit",
+      "empty": "Zatím žádné kousky",
+      "notAdded": "Nic nepřidáno: kousky nelze uložit",
+      "notRemoved": "Nic neodebráno: kousky nelze uložit",
       "nothingSelected": "Nic nepřidáno: nejdřív vyberte text",
       "notGivenAway": "Nic nepřidáno: aplikace nesdílí výběr",
       "excludedApp": "Nic nepřidáno: aplikace je z kontextu vyloučena",
@@ -2713,7 +2710,10 @@
       "itermMenu": "V nabídce iTerm2 vypněte „Secure Keyboard Entry“.",
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
-    }
+    },
+    "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
+    "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
+    "partAlreadySent": "Část už šla na server"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
@@ -2729,16 +2729,16 @@
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
   },
-  "signInBrowser": {
-    "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
-    "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
-    "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "Toto je DanyWhere pro Macy s procesorem Intel, ale tento Mac má Apple silicon. S DanyWhere pro Apple silicon tento Mac sám převádí řeč na text.",
     "windows_arm64": "Toto je DanyWhere pro procesory Intel a AMD, ale tento počítač má procesor ARM. S DanyWhere pro procesory ARM převádí řeč na text mnohem rychleji.",
     "stays": "Vaše nastavení, modely a historie zůstanou, jak jsou: obě verze používají stejné složky.",
     "download": "Stáhnout správnou verzi",
     "computerCard": "Ne s touto verzí DanyWhere: je to verze pro jiný procesor."
+  },
+  "signInBrowser": {
+    "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
+    "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
+    "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
   }
 }

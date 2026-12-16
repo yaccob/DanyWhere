@@ -109,6 +109,8 @@ use crate::server_client::{Down, Hello, LinkState, ServerState};
 use form::{boundary_for, end_of_form, file_head, form_field, samples_of, wav_head};
 use piece::{fields_of, text_of, token_of, Piece};
 
+#[cfg(test)]
+mod answer_tests;
 mod form;
 mod known;
 mod live;

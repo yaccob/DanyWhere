@@ -2533,9 +2533,6 @@
     "serverNeededSignIn": "Log ind",
     "modelNoLongerSupportedTitle": "Talemodel understøttes ikke længere",
     "modelNoLongerSupported": "DanyWhere kører ikke længere {{models}}, som du havde valgt: nogle modelfamilier og Whisper-filer i det gamle .bin-format understøttes ikke længere. Tjek dit valg under Modeller.",
-    "wrongPackageTitle": "Version til en anden processor",
-    "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
-    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten.",
     "serverNeededReason": {
       "noServer": "Der er ikke sat nogen server op.",
       "notSignedIn": "Du er ikke logget ind på serveren: log ind igen.",
@@ -2628,7 +2625,10 @@
       "fileDamaged": "Talemodel beskadiget"
     },
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
-    "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen."
+    "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen.",
+    "wrongPackageTitle": "Version til en anden processor",
+    "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
+    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten."
   },
   "notices": {
     "errorOne": "{{n}} fejl",
@@ -2729,16 +2729,16 @@
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
   },
-  "signInBrowser": {
-    "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
-    "signedIn": "Dette login er gennemført. Du kan lukke dette vindue.",
-    "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "Dette er DanyWhere til Mac med Intel-processor, men denne Mac har Apple silicon. Med DanyWhere til Apple silicon laver denne Mac selv tale om til tekst.",
     "windows_arm64": "Dette er DanyWhere til Intel- og AMD-processorer, men denne computer har en ARM-processor. Med DanyWhere til ARM-processorer laver den tale om til tekst meget hurtigere.",
     "stays": "Dine indstillinger, modeller og din historik forbliver, som de er: begge versioner bruger de samme mapper.",
     "download": "Hent den rigtige version",
     "computerCard": "Ikke med denne version af DanyWhere: den er til en anden processor."
+  },
+  "signInBrowser": {
+    "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
+    "signedIn": "Dette login er gennemført. Du kan lukke dette vindue.",
+    "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
   }
 }

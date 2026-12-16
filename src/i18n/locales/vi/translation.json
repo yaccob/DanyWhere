@@ -2533,9 +2533,6 @@
     "serverNeededSignIn": "Đăng nhập",
     "modelNoLongerSupportedTitle": "Mô hình giọng nói không còn được hỗ trợ",
     "modelNoLongerSupported": "DanyWhere không còn chạy {{models}} mà bạn đã chọn: một số họ mô hình và tệp Whisper ở định dạng .bin cũ không còn được hỗ trợ. Hãy kiểm tra lựa chọn của bạn trong Mô hình.",
-    "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
-    "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",
-    "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó.",
     "serverNeededReason": {
       "noServer": "Chưa thiết lập máy chủ nào.",
       "notSignedIn": "Bạn chưa đăng nhập vào máy chủ: hãy đăng nhập lại.",
@@ -2628,7 +2625,10 @@
       "fileDamaged": "Mô hình giọng nói bị hỏng"
     },
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
-    "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm."
+    "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm.",
+    "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
+    "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",
+    "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",
@@ -2729,16 +2729,16 @@
     "recorderBlocked": "Hiện không thể ghi phím tắt — Secure Input của macOS đang chặn các sự kiện phím. Hãy xử lý cảnh báo Secure Input trước.",
     "dismiss": "Bỏ qua"
   },
-  "signInBrowser": {
-    "replaced": "Trang này thuộc về một lần thử trước. Hãy tiếp tục ở thẻ mới hơn.",
-    "signedIn": "Lần đăng nhập này đã hoàn tất. Bạn có thể đóng cửa sổ này.",
-    "ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "Đây là DanyWhere cho máy Mac dùng bộ xử lý Intel, nhưng máy Mac này dùng Apple silicon. Với DanyWhere cho Apple silicon, máy Mac này tự chuyển giọng nói thành văn bản.",
     "windows_arm64": "Đây là DanyWhere cho bộ xử lý Intel và AMD, nhưng máy tính này dùng bộ xử lý ARM. Với DanyWhere cho bộ xử lý ARM, máy chuyển giọng nói thành văn bản nhanh hơn nhiều.",
     "stays": "Cài đặt, mô hình và lịch sử của bạn vẫn giữ nguyên: cả hai phiên bản dùng chung các thư mục.",
     "download": "Tải phiên bản phù hợp",
     "computerCard": "Không dùng được với phiên bản DanyWhere này: đây là bản cho bộ xử lý khác."
+  },
+  "signInBrowser": {
+    "replaced": "Trang này thuộc về một lần thử trước. Hãy tiếp tục ở thẻ mới hơn.",
+    "signedIn": "Lần đăng nhập này đã hoàn tất. Bạn có thể đóng cửa sổ này.",
+    "ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong DanyWhere."
   }
 }
