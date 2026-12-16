@@ -27,10 +27,16 @@ import {
   nameFixed,
   nameRight,
   namesDue,
-  PROMISE_KEYS,
+  namesOver,
+  termsLineKey,
   withTerms,
 } from "../firstTerms";
-import { setSetupTerms, useAccountName, useTermsWay } from "../useFirstTerms";
+import {
+  setSetupTerms,
+  useAccountName,
+  useTermsNotFound,
+  useTermsWay,
+} from "../useFirstTerms";
 import { NameTools } from "./NameExercise";
 import { useKeyTest } from "../useKeyTest";
 import { HeardLine, useKeyProblem } from "./KeyTest";
@@ -243,6 +249,7 @@ export const TryIt: React.FC<TryItProps> = ({
   const termsWay = useTermsWay();
   const exercise = namesDue(termsWay, !e.todo, names);
   const suggestion = useAccountName(exercise);
+  const notFound = useTermsNotFound(exercise ? termsWay : null, terms);
   const { refreshAudioDevices, getSetting } = useSettings();
 
   // The mic list isn't loaded until onboarding ends; load it for the picker.
@@ -276,6 +283,11 @@ export const TryIt: React.FC<TryItProps> = ({
 
   const start = (by: How) => {
     if (stage !== "try") return;
+    // DanyWhere: going on while the names exercise shows (the glove)
+    // counts as done: after Back it doesn't come again.
+    const progress = useOnboardingStore.getState().names;
+    if (exercise && !namesOver(progress))
+      set({ names: { ...progress, stage: "done" } });
     setHow(by);
     setSwapped(true);
     if (prefersReducedMotion()) {
@@ -549,6 +561,11 @@ export const TryIt: React.FC<TryItProps> = ({
       e.result.kind === "nothingTyped"
         ? ({ kind: "none" } as const)
         : e.result;
+    // DanyWhere: Skip stays while the take of the name went wrong.
+    const skipToo =
+      exercise && (names.stage === "say" || names.stage === "again")
+        ? nameTools
+        : undefined;
     switch (r.kind) {
       case "done":
         return r.way === "hold"
@@ -593,6 +610,7 @@ export const TryIt: React.FC<TryItProps> = ({
             </>
           ),
           mood: "oops",
+          tools: skipToo,
         };
       case "nothingTyped":
       case "noWords":
@@ -602,6 +620,7 @@ export const TryIt: React.FC<TryItProps> = ({
           line: t(`onboarding.try.${r.kind}`),
           sub: t(`onboarding.try.${r.kind}Sub`),
           mood: "oops",
+          tools: skipToo,
         };
     }
     // DanyWhere: keys that didn't arrive, beside the instruction.
@@ -666,11 +685,27 @@ export const TryIt: React.FC<TryItProps> = ({
         case "terms":
           return {
             shape: "outcome",
-            id: names.rightAgain ? "nameRightAgain" : "nameTerms",
-            line: names.rightAgain
-              ? t("onboarding.names.rightAgain")
-              : t(PROMISE_KEYS[termsWay.help]),
-            sub: t("onboarding.names.privacy"),
+            id: names.rightAgain
+              ? "nameRightAgain"
+              : terms.length === 0
+                ? "nameRight"
+                : "nameTerms",
+            line: t(termsLineKey(termsWay.help, names, terms)),
+            sub:
+              notFound.length > 0 ? (
+                <>
+                  {t("onboarding.names.privacy")}
+                  <span className="try-names-unfound">
+                    {t("onboarding.names.notFound", {
+                      terms: new Intl.ListFormat(i18n.language, {
+                        type: "conjunction",
+                      }).format(notFound),
+                    })}
+                  </span>
+                </>
+              ) : (
+                t("onboarding.names.privacy")
+              ),
             mood: "cheer",
             tools: nameTools,
           };
@@ -994,6 +1029,7 @@ export const TryIt: React.FC<TryItProps> = ({
               onChangeLanguages={() => onEdit("welcome")}
               onChangeModel={() => onEdit("model")}
               terms={terms.length}
+              termsHelp={termsWay?.help ?? null}
               onOpenTerms={onOpenTerms}
               tailAt={tail}
             />
