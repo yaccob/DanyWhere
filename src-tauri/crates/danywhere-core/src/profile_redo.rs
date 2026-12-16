@@ -49,6 +49,7 @@ use crate::notices::{NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::post_processing::ProcessedTranscription;
 use crate::profiles::ProfileValues;
+use crate::server_sign::SignRun;
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::surface::Surface;
 use crate::transcription_result::Transcription;
@@ -558,6 +559,9 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
 struct RedoTarget<'a> {
     id: &'a str,
     values: &'a ProfileValues,
+    /// The settings the redo runs with: [`Self::values`] over the stored
+    /// ones, read once when it starts; the overlay's sign asks with them.
+    settings: &'a AppSettings,
     end: &'a EndKey,
     instruction_key: bool,
     /// Whether the dictation's transcript had a candidate of the word list
@@ -575,6 +579,27 @@ pub fn for_insert(
     entry: &HistoryEntry,
     look: &AppSettings,
     show: &dyn Fn(Working),
+) -> Option<ForInsert> {
+    redo_for_insert(ports, entry, look, show, Within::Dictation)
+}
+
+/// Where a redo runs, for the overlay's sign of a server
+/// (`server_sign::told`) when it sends no audio itself: within the
+/// dictation, whose own audio the sign goes on saying, or outside one,
+/// where nothing of it goes out.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Within {
+    Dictation,
+    Nothing,
+}
+
+/// [`for_insert`], `within` a dictation or outside one.
+fn redo_for_insert(
+    ports: &dyn RedoPorts,
+    entry: &HistoryEntry,
+    look: &AppSettings,
+    show: &dyn Fn(Working),
+    within: Within,
 ) -> Option<ForInsert> {
     let settings = ports.stored_settings();
     let frontmost = crate::app_profiles::frontmost_if_choosing(&settings, ports.frontmost());
@@ -603,12 +628,23 @@ pub fn for_insert(
     let target_post_processes = post_processes_in(&target_values, instruction_key, &target_end);
     let from = with_word_list_check(from, &made, &target_values, target_post_processes);
     let plan = plan(from, entry, target_post_processes);
+    // The settings the redo runs with: the target profile's values over the
+    // stored ones. The overlay's sign asks about the very same run.
+    let run_settings = crate::app_profiles::with_values(&settings, Some(&target_values));
     if plan != RedoPlan::Keep {
         info!(
             "Inserting into {} (profile {target_id}), made with profile {}: {from:?} differs, {plan:?}",
             frontmost.as_deref().unwrap_or("?"),
             made.profile_id
         );
+        let run = match (plan, within) {
+            // The recording goes out again, with the target's model.
+            (RedoPlan::Transcribe, _) => SignRun::Audio(&run_settings),
+            // No audio of the redo's own: within a dictation the sign goes
+            // on saying what the dictation's did.
+            (_, Within::Dictation) => SignRun::Audio(look),
+            (_, Within::Nothing) => SignRun::NoAudio,
+        };
         ports.surface().set_dictation_profile(
             look,
             crate::app_profiles::dictation_overlay_profile(
@@ -616,11 +652,13 @@ pub fn for_insert(
                 &target_id,
                 &crate::profiles::default_profile_name(&settings),
             ),
+            run,
         );
     }
     let target = RedoTarget {
         id: &target_id,
         values: &target_values,
+        settings: &run_settings,
         end: &target_end,
         instruction_key,
         misheard: made.misheard,
@@ -652,7 +690,7 @@ pub fn for_insert_outside_dictation(
     };
     // The pills keep the look of a dictation in progress, if any.
     let look = ports.dictation_look(&ports.stored_settings());
-    let insert = for_insert(ports, entry, &look, &show)?;
+    let insert = redo_for_insert(ports, entry, &look, &show, Within::Nothing)?;
     let dictating = ports.surface().dictation_in_progress();
     if let Some(failure) = &insert.post_process_failure {
         // DanyWhere: naming why (`post_process_failure`).
@@ -668,8 +706,9 @@ pub fn for_insert_outside_dictation(
     Some(insert)
 }
 
-/// Carries out `plan` for `entry` with the target profile's values (over
-/// the stored settings, read when it runs); returns the new text, if any,
+/// Carries out `plan` for `entry` with the target profile's settings
+/// (`target.settings`, its values over the stored settings, read when the
+/// redo started); returns the new text, if any,
 /// and why its post-processing failed, if it did.
 fn run(
     ports: &dyn RedoPorts,
@@ -678,10 +717,6 @@ fn run(
     plan: RedoPlan,
     show: &dyn Fn(Working),
 ) -> (Option<String>, Option<PostProcessFailure>) {
-    // The settings the redo runs with: the target profile's values over the
-    // stored ones.
-    let target_settings =
-        || crate::app_profiles::with_values(&ports.stored_settings(), Some(target.values));
     let redone = |misheard: bool| MadeWith {
         entry_id: entry.id,
         profile_id: target.id.to_string(),
@@ -698,7 +733,7 @@ fn run(
             let transcription = transcript_text(entry);
             match post_process_again(
                 ports,
-                &target_settings(),
+                target.settings,
                 entry,
                 transcription,
                 where_to,
@@ -728,7 +763,7 @@ fn run(
             );
             match transcribe_again(
                 ports,
-                &target_settings(),
+                target.settings,
                 entry,
                 (post_process, with_context),
                 target.end,
