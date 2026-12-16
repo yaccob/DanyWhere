@@ -7,6 +7,12 @@
 //!   in `dwExtraInfo` on Windows. A marked key goes out through an Enigo of
 //!   its own that sets it, so the paste chord and typed text keep Enigo's
 //!   usual mark. Linux has no mark.
+//! - The window in front ([`front_window`]), so a key goes only where the
+//!   text went: macOS the application's id with its frontmost window's
+//!   frame, Windows the foreground window's handle, X11
+//!   `_NET_ACTIVE_WINDOW`; Wayland doesn't say.
+//! - The way each key takes is asked of the host for each key, once it
+//!   waited for the modifier keys (`PlatformHost::own_key_reach`).
 //! - The modifier keys held now ([`modifiers_held`]): macOS asks the HID
 //!   system's state key by key, Windows `GetAsyncKeyState`, X11 the
 //!   keyboard's map against its modifier mapping; Wayland can't be asked
@@ -21,7 +27,9 @@
 use std::time::Duration;
 
 use danywhere_core::append_text::AppendKey;
-use danywhere_core::own_keys::{CannotStepAside, KeySender, OwnKeys, Pace, Unsent};
+use danywhere_core::own_keys::{
+    CannotStepAside, FrontWindow, KeySender, OwnKeys, Pace, Reach, Unsent, Why,
+};
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
 use crate::platform_host::{Host, PlatformHost};
@@ -41,13 +49,7 @@ pub fn send(host: &Host, keys: &[AppendKey]) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
     let mut sender = WorkerKeys { host, mark: None };
     let mut aside = host.step_aside();
-    let sent = own.send(
-        keys,
-        host.own_key_reach(),
-        &mut sender,
-        aside.as_mut(),
-        Pace::WORKER,
-    );
+    let sent = own.send(keys, &mut sender, aside.as_mut(), Pace::WORKER);
     host.own_keys_sent(&sent);
     sent
 }
@@ -61,17 +63,20 @@ pub fn send_on_main_thread(
     keys: &[AppendKey],
 ) -> Result<(), Unsent> {
     let own: OwnKeys = host.own_keys().unwrap_or_default();
-    let mut sender = MainKeys { plain: enigo };
+    let mut sender = MainKeys { host, plain: enigo };
     let mut aside = CannotStepAside("the shortcuts can't step aside from the main thread");
-    let sent = own.send(
-        keys,
-        host.own_key_reach(),
-        &mut sender,
-        &mut aside,
-        Pace::MAIN_THREAD,
-    );
+    let sent = own.send(keys, &mut sender, &mut aside, Pace::MAIN_THREAD);
     host.own_keys_sent(&sent);
     sent
+}
+
+/// Tells `host` that `keys` weren't sent, for `why`: where a paste never
+/// got as far as [`send`] or [`send_on_main_thread`].
+pub fn not_sent(host: &dyn PlatformHost, keys: &[AppendKey], why: Why) {
+    host.own_keys_sent(&Err(Unsent {
+        keys: keys.to_vec(),
+        why,
+    }));
 }
 
 /// The keys from a worker thread: each press on the main thread.
@@ -82,6 +87,14 @@ struct WorkerKeys<'a> {
 }
 
 impl KeySender for WorkerKeys<'_> {
+    fn reach(&mut self) -> Reach {
+        self.host.own_key_reach()
+    }
+
+    fn front_window(&mut self) -> Option<FrontWindow> {
+        front_window()
+    }
+
     fn can_mark(&mut self) -> bool {
         if !MARKS {
             return false;
@@ -116,10 +129,19 @@ impl KeySender for WorkerKeys<'_> {
 
 /// The keys on the main thread, with Enigo in hand.
 struct MainKeys<'a> {
+    host: &'a dyn PlatformHost,
     plain: &'a mut Enigo,
 }
 
 impl KeySender for MainKeys<'_> {
+    fn reach(&mut self) -> Reach {
+        self.host.own_key_reach()
+    }
+
+    fn front_window(&mut self) -> Option<FrontWindow> {
+        front_window()
+    }
+
     fn can_mark(&mut self) -> bool {
         MARKS && Enigo::new(&marked_settings()).is_ok()
     }
@@ -195,10 +217,28 @@ pub fn modifiers_held() -> bool {
     platform::modifiers_held()
 }
 
+/// The window in front, named so that two names are equal only for the
+/// same window: macOS the application's id with its frontmost window's
+/// frame (the window list gives no id without Screen Recording), Windows
+/// the foreground window's handle, Linux on X11 `_NET_ACTIVE_WINDOW`.
+/// `None` where the system doesn't say: Wayland, no window in front.
+pub fn front_window() -> Option<FrontWindow> {
+    platform::front_window().map(FrontWindow)
+}
+
 #[cfg(target_os = "macos")]
 mod platform {
     pub fn modifiers_held() -> bool {
         crate::selected_text::modifier_keys_held()
+    }
+
+    pub fn front_window() -> Option<String> {
+        let (id, _) = crate::window_capture::frontmost_app()?;
+        let frame = crate::window_capture::frontmost_window_frame()?;
+        Some(format!(
+            "{id} {},{} {}x{}",
+            frame.x, frame.y, frame.width, frame.height
+        ))
     }
 }
 
@@ -215,12 +255,42 @@ mod platform {
             // is down now.
             .any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0)
     }
+
+    pub fn front_window() -> Option<String> {
+        use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        // SAFETY: no arguments; a null handle when no window is in front.
+        let window = unsafe { GetForegroundWindow() };
+        (!window.is_invalid()).then(|| format!("{:#x}", window.0 as usize))
+    }
 }
 
 #[cfg(target_os = "linux")]
 mod platform {
-    use x11rb::protocol::xproto::ConnectionExt;
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
     use x11rb::rust_connection::RustConnection;
+
+    pub fn front_window() -> Option<String> {
+        if crate::utils::is_wayland() {
+            // XWayland's active window says nothing of a Wayland window.
+            return None;
+        }
+        let (conn, screen) = RustConnection::connect(None).ok()?;
+        let root = conn.setup().roots.get(screen)?.root;
+        let atom = conn
+            .intern_atom(true, b"_NET_ACTIVE_WINDOW")
+            .ok()?
+            .reply()
+            .ok()?
+            .atom;
+        let reply = conn
+            .get_property(false, root, atom, AtomEnum::WINDOW, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?;
+        let window = reply.value32()?.next()?;
+        (window != 0).then(|| format!("{window:#x}"))
+    }
 
     pub fn modifiers_held() -> bool {
         if crate::utils::is_wayland() {
@@ -258,6 +328,10 @@ mod platform {
 mod platform {
     pub fn modifiers_held() -> bool {
         false
+    }
+
+    pub fn front_window() -> Option<String> {
+        None
     }
 }
 

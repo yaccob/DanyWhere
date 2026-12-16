@@ -1296,6 +1296,9 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
             let _ = window_clone.hide();
         });
     }
+    // DanyWhere: a notice of a key that wasn't sent, which a recording kept
+    // from the overlay, shows now (`own_keys`).
+    crate::app_ports::own_keys::overlay_hidden(app_handle);
 }
 
 // Cached "overlay is enabled" flag, kept in sync with overlay_style. Avoids
