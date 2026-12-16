@@ -164,12 +164,12 @@ impl CheckAsks {
 ///    transcribed here, all or in part, goes to a server the app chose by
 ///    itself for nothing that wasn't post-processed. Only a server that
 ///    says it knows the check (`ServerSide::checking_offer`); an older
-///    one leaves it to the provider, as before there was a check over a
-///    server.
+///    one leaves it to the provider by 3.
 /// 3. The profile's provider, asked from here, where it is ready
 ///    (`post_process_setup::post_process_ready`) and isn't Apple
 ///    Intelligence; not where the server was to post-process the
-///    dictation (by 2.) and can't, and the person keeps the text then
+///    dictation (by 2.) and can't, or can't take the check (an older
+///    build), and the person keeps the text then
 ///    (`ServerFallback::KeepText`), which lets nothing go to another
 ///    provider. A server the app chose by itself that is out of reach
 ///    leaves the check where it would go with the server there: to the
@@ -196,7 +196,10 @@ pub fn whom(settings: &AppSettings, server: &ServerSide) -> Whom {
                 model,
             });
         }
-        Place::NoServer(_) if server_was_to => {
+        // A server that was to post-process and can't take the check (an
+        // older build) is as one out of reach: the person's fallback says
+        // whether the provider may have the text.
+        Place::Server(_) | Place::NoServer(_) if server_was_to => {
             provider_allowed =
                 settings.server_post_processing_fallback == ServerFallback::ProfileProvider;
         }

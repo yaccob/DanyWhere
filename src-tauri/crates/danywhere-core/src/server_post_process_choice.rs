@@ -16,9 +16,13 @@
 //! (`server_post_processing_chosen`), or names a model the server doesn't
 //! offer (any more).
 
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
 use crate::post_process_place::ServerPostProcessing;
 use crate::server_protocol::PostProcessOffer;
 use crate::settings::AppSettings;
+use crate::sharplight_server::ServerKind;
 
 /// The model of a server's own that DanyWhere post-processes with where the
 /// server offers it (the user's 253 a): Gemma 4 26B A4B, by the alias of
@@ -38,28 +42,43 @@ pub fn preferred_model(offer: &PostProcessOffer) -> Option<&str> {
         .map(|model| model.id.as_str())
 }
 
+/// The person's choice of `server_post_processing` on one server: the
+/// server by its kind and its address, written the same however it was
+/// typed, and the value chosen there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct ServerChoice {
+    pub kind: ServerKind,
+    pub address: String,
+    pub value: ServerPostProcessing,
+}
+
+/// At most this many servers keep a choice; the one left longest ago goes
+/// first.
+const CHOICES_KEPT: usize = 8;
+
 /// What the person set `server_post_processing` to, by a click of theirs:
-/// the value, and the note that it was theirs, so the app never fills it
-/// again ([`apply`]).
+/// the value, and the note that it was theirs on the server in use, so the
+/// app never fills it again there ([`apply`]).
 pub fn set_by_person(settings: &mut AppSettings, value: ServerPostProcessing) {
     settings.server_post_processing = value;
     settings.server_post_processing_chosen = true;
+    keep_choice(settings, server_of(settings), None);
 }
 
 /// Whether the person chose `server_post_processing` themselves for the
 /// server the settings use now ([`set_by_person`]): a choice belongs to the
-/// server it was made on, and [`follow_server`] forgets it once the
-/// settings name another one.
+/// server it was made on, and [`follow_server`] keeps the note for the
+/// server in use.
 pub fn chosen_by_person(settings: &AppSettings) -> bool {
     settings.server_post_processing_chosen
 }
 
 /// The server the settings use, as far as a choice for it goes: its kind
 /// and its address, written the same however it was typed.
-fn server_of(settings: &AppSettings) -> (crate::sharplight_server::ServerKind, String) {
+fn server_of(settings: &AppSettings) -> (ServerKind, String) {
     let address = match settings.server_kind {
-        crate::sharplight_server::ServerKind::Sharplight => &settings.sharplight_address,
-        crate::sharplight_server::ServerKind::Danywhere => &settings.server_address,
+        ServerKind::Sharplight => &settings.sharplight_address,
+        ServerKind::Danywhere => &settings.server_address,
     };
     (
         settings.server_kind,
@@ -67,19 +86,90 @@ fn server_of(settings: &AppSettings) -> (crate::sharplight_server::ServerKind, S
     )
 }
 
+/// Notes the person's choice in `settings` (or `value`, where given) as
+/// the one for `server`, in place of an earlier one for it.
+fn keep_choice(
+    settings: &mut AppSettings,
+    (kind, address): (ServerKind, String),
+    value: Option<ServerPostProcessing>,
+) {
+    let value = value.unwrap_or_else(|| settings.server_post_processing.clone());
+    let choices = &mut settings.server_post_processing_choices;
+    choices.retain(|choice| choice.kind != kind || choice.address != address);
+    choices.push(ServerChoice {
+        kind,
+        address,
+        value,
+    });
+    let over = choices.len().saturating_sub(CHOICES_KEPT);
+    choices.drain(..over);
+}
+
+fn is_for(choice: &ServerChoice, (kind, address): &(ServerKind, String)) -> bool {
+    choice.kind == *kind && choice.address == *address
+}
+
+/// The value the person chose on `server`, as `settings` keep it.
+fn choice_for(
+    settings: &AppSettings,
+    server: &(ServerKind, String),
+) -> Option<ServerPostProcessing> {
+    settings
+        .server_post_processing_choices
+        .iter()
+        .find(|choice| is_for(choice, server))
+        .map(|choice| choice.value.clone())
+}
+
 /// After a change of the settings from `before` to `after`: where the
 /// change names another server (another kind, another address: a sign-in
-/// to another server), the person's choice for the old one no longer
-/// counts there ([`chosen_by_person`]), and the app may fill the setting
-/// again for the new one ([`model_to_choose`]). A choice made in the same
-/// change is the new server's and stays. The switch "Use Server", a key or
-/// a sign-in to the same server keep it. Called by every change of the
-/// settings (`settings::update`), so a settings file loses nothing that
-/// wasn't changed.
+/// to another server), the person's choice for the old one is kept with
+/// that server, and the new one's counts: its value comes back and the app
+/// leaves it ([`model_to_choose`]); a server the person chose nothing on
+/// has none, and the app may fill the setting for it. A choice made in the
+/// same change is the new server's. The switch "Use Server", a key or a
+/// sign-in to the same server change nothing. A setting stored before
+/// choices had their server holds the note alone: it is the choice of the
+/// server set then, and is kept with it once the server changes. Called by
+/// every change of the settings (`settings::update`), so a settings file
+/// loses nothing that wasn't changed.
 pub fn follow_server(before: &AppSettings, after: &mut AppSettings) {
-    let chosen_now = after.server_post_processing_chosen && !before.server_post_processing_chosen;
-    if server_of(before) != server_of(after) && !chosen_now {
-        after.server_post_processing_chosen = false;
+    let old = server_of(before);
+    let new = server_of(after);
+    let chosen_now = after.server_post_processing_chosen
+        && (!before.server_post_processing_chosen
+            || after.server_post_processing_choices != before.server_post_processing_choices);
+    if chosen_now {
+        // Made with this change: the new server's, and the old one keeps
+        // what it had, wherever in the change the choice was noted.
+        if old != new {
+            let old_choice = choice_for(before, &old).or_else(|| {
+                before
+                    .server_post_processing_chosen
+                    .then(|| before.server_post_processing.clone())
+            });
+            after
+                .server_post_processing_choices
+                .retain(|choice| !is_for(choice, &old));
+            if let Some(value) = old_choice {
+                keep_choice(after, old, Some(value));
+            }
+        }
+        keep_choice(after, new, None);
+        return;
+    }
+    if old == new {
+        return;
+    }
+    if before.server_post_processing_chosen {
+        keep_choice(after, old, Some(before.server_post_processing.clone()));
+    }
+    match choice_for(after, &new) {
+        Some(value) => {
+            after.server_post_processing = value;
+            after.server_post_processing_chosen = true;
+        }
+        None => after.server_post_processing_chosen = false,
     }
 }
 
@@ -133,7 +223,6 @@ mod tests {
     use crate::post_process_setup::with_defaults;
     use crate::server_protocol::OfferedLlm;
     use crate::settings::PostProcessMode;
-    use crate::sharplight_server::ServerKind;
 
     /// DanyWhere's server as it offers its chat models on 2026-12-11.
     const TODAY: [&str; 2] = ["gemma-4-12b", "gemma-4-26b-a4b"];
@@ -437,6 +526,102 @@ mod tests {
         })
         .expect("stored");
         assert!(chosen(&file));
+    }
+
+    fn change(file: &MemoryFile, change: impl FnOnce(&mut AppSettings)) {
+        crate::settings::update(file, |settings| {
+            change(settings);
+            Ok(())
+        })
+        .expect("stored");
+    }
+
+    #[test]
+    fn back_on_the_server_it_was_made_on_the_choice_counts_again() {
+        // The kind away and back: the person's Off stays, and the app
+        // fills nothing in.
+        let file = turned_off_by_the_person();
+        change(&file, |s| s.server_kind = ServerKind::Danywhere);
+        change(&file, |s| s.server_kind = ServerKind::Sharplight);
+        assert!(chosen(&file));
+        let settings = crate::settings::load(&file);
+        assert_eq!(settings.server_post_processing, ServerPostProcessing::Off);
+        assert_eq!(model_to_choose(&settings, Some(&offering(&TODAY))), None);
+    }
+
+    #[test]
+    fn a_model_the_app_filled_in_on_another_server_gives_way_to_the_choice_back_home() {
+        // Signed in to another Sharplight server, where the app fills the
+        // model in; back on the first one, the person's Off is what counts.
+        let file = turned_off_by_the_person();
+        change(&file, |s| {
+            s.sharplight_address = "https://sharplight.example/v1".to_string()
+        });
+        change(&file, |s| {
+            apply(s, Some(&offering(&TODAY))).expect("applies");
+        });
+        assert_eq!(
+            crate::settings::load(&file).server_post_processing,
+            model(PREFERRED_MODEL)
+        );
+        change(&file, |s| {
+            s.sharplight_address = "https://api.danywhere.net/v1".to_string()
+        });
+        let settings = crate::settings::load(&file);
+        assert!(chosen(&file));
+        assert_eq!(settings.server_post_processing, ServerPostProcessing::Off);
+        assert_eq!(model_to_choose(&settings, Some(&offering(&TODAY))), None);
+    }
+
+    #[test]
+    fn a_choice_on_each_of_two_servers_stays_with_each() {
+        let file = turned_off_by_the_person();
+        change(&file, |s| {
+            s.sharplight_address = "https://sharplight.example/v1".to_string();
+        });
+        change(&file, |s| set_by_person(s, model("gemma-4-12b")));
+        change(&file, |s| {
+            s.sharplight_address = "https://api.danywhere.net/v1".to_string()
+        });
+        assert_eq!(
+            crate::settings::load(&file).server_post_processing,
+            ServerPostProcessing::Off
+        );
+        change(&file, |s| {
+            s.sharplight_address = "https://sharplight.example/v1".to_string()
+        });
+        assert!(chosen(&file));
+        assert_eq!(
+            crate::settings::load(&file).server_post_processing,
+            model("gemma-4-12b")
+        );
+    }
+
+    #[test]
+    fn a_choice_stored_before_choices_had_their_server_is_the_one_set_then() {
+        // A file of an older build: the note alone, no server beside it.
+        let mut stored = serde_json::to_value({
+            let mut settings = on_the_server();
+            settings.server_post_processing_chosen = true;
+            settings
+        })
+        .expect("json");
+        stored
+            .as_object_mut()
+            .expect("object")
+            .remove("server_post_processing_choices");
+        let file = MemoryFile::holding(stored);
+        assert!(chosen(&file));
+        change(&file, |s| {
+            s.sharplight_address = "https://sharplight.example/v1".to_string()
+        });
+        assert!(!chosen(&file));
+        change(&file, |s| {
+            s.sharplight_address = "https://api.danywhere.net/v1".to_string()
+        });
+        assert!(chosen(&file));
+        let settings = crate::settings::load(&file);
+        assert_eq!(model_to_choose(&settings, Some(&offering(&TODAY))), None);
     }
 
     #[test]

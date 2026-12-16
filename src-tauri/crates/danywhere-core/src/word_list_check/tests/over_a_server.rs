@@ -749,10 +749,37 @@ fn a_danywhere_server_that_doesnt_say_it_checks_names_is_not_asked() {
     // The offer of a server from before the check: it would refuse the
     // job, after it got the text.
     let older = side(serde_json::json!({ "models": [{ "id": "qwen-3.5-9b" }] }));
-    assert_eq!(asker(&settings, false, &older), Some(Asker::Provider));
-    let mut without_provider = settings.clone();
+    // The server was to post-process and can't take the check: as with a
+    // server out of reach, the person's fallback decides. Kept text, as it
+    // comes, lets nothing go to another provider, here and on the page.
+    assert_eq!(
+        settings.server_post_processing_fallback,
+        ServerFallback::KeepText
+    );
+    assert_eq!(whom(&settings, &older), Whom::Missing);
+    assert_eq!(CheckAsks::of(&settings, &older), CheckAsks::Missing);
+    let mut way_back = settings.clone();
+    way_back.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    assert_eq!(asker(&way_back, false, &older), Some(Asker::Provider));
+    assert_eq!(
+        CheckAsks::of(&way_back, &older),
+        CheckAsks::Provider {
+            provider_id: way_back.post_process_provider_id.clone()
+        }
+    );
+    let mut without_provider = way_back.clone();
     without_provider.post_process_api_keys.clear();
     assert_eq!(whom(&without_provider, &older), Whom::Missing);
+    // A model the app filled in by itself, for a dictation written here:
+    // the server was never to have it, and the provider is asked.
+    let mut filled_in = settings.clone();
+    filled_in.server_post_processing_chosen = false;
+    let mut written_here = older.clone();
+    written_here.heard_there = false;
+    assert_eq!(
+        asker(&filled_in, false, &written_here),
+        Some(Asker::Provider)
+    );
     // One that says it knows the check.
     let newer = side(serde_json::json!({
         "models": [{ "id": "qwen-3.5-9b" }],
