@@ -349,17 +349,13 @@ fn frontmost_listed(windows: &[ListedWindow], pid: i32) -> Option<&ListedWindow>
     })
 }
 
-/// DanyWhere: `pid`'s frontmost window in `windows`, named so that two
-/// names are equal only for the same window (`own_keys`): the process with
-/// the window's number. Two windows of one application with the same frame
-/// have two names; a window moved or resized keeps its name.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn front_window_name_of(windows: &[ListedWindow], pid: i32) -> Option<String> {
-    frontmost_listed(windows, pid).map(|window| format!("{pid}:{}", window.number))
-}
+// DanyWhere: the frontmost window's name for DanyWhere's own keys.
+mod window_name;
+#[cfg(target_os = "macos")]
+use window_name::front_window_name_of;
 
-/// DanyWhere: the window in front, by [`front_window_name_of`], DanyWhere's
-/// own included; `None` without one. The window list gives each window's
+/// DanyWhere: the window in front, by `window_name::front_window_name_of`,
+/// DanyWhere's own included; `None` without one. The window list gives each window's
 /// number, owner, layer and bounds without Screen Recording, which only
 /// its title (`kCGWindowName`) would need, and that isn't read.
 #[cfg(target_os = "macos")]
@@ -2099,43 +2095,6 @@ mod tests {
                 height: 600.0,
             },
         }
-    }
-
-    fn numbered(number: u32, window: ListedWindow) -> ListedWindow {
-        ListedWindow { number, ..window }
-    }
-
-    #[test]
-    fn two_windows_of_one_app_with_the_same_frame_have_two_names() {
-        // Two maximized browser windows; ⌘` brings the second to the front.
-        let first = numbered(4711, listed(77, 0, 0.0, 1440.0));
-        let second = numbered(4712, listed(77, 0, 0.0, 1440.0));
-        let before = front_window_name_of(&[first, second], 77);
-        let after = front_window_name_of(&[second, first], 77);
-        assert!(before.is_some());
-        assert_ne!(before, after);
-    }
-
-    #[test]
-    fn a_window_moved_or_resized_keeps_its_name() {
-        let window = numbered(4711, listed(77, 0, 0.0, 1440.0));
-        let moved = numbered(4711, listed(77, 0, 300.0, 800.0));
-        assert_eq!(
-            front_window_name_of(&[window], 77),
-            front_window_name_of(&[moved], 77)
-        );
-    }
-
-    #[test]
-    fn the_name_is_of_the_apps_frontmost_window_past_others_in_front() {
-        let others = numbered(9, listed(500, 0, 0.0, 900.0));
-        let menu = numbered(10, listed(77, 101, 0.0, 200.0));
-        let window = numbered(11, listed(77, 0, 0.0, 900.0));
-        assert_eq!(
-            front_window_name_of(&[others, menu, window], 77),
-            front_window_name_of(&[window], 77)
-        );
-        assert_eq!(front_window_name_of(&[others], 77), None);
     }
 
     /// The list runs front to back: the first normal window of the app wins,
