@@ -706,6 +706,9 @@ use danywhere_core::post_processing::ProcessedTranscription;
 /// redo (`profile_redo`). `way_back` is told at the moment the profile's
 /// provider takes the post-processing over from a server that didn't run
 /// it (`process_transcription_through`); `None`: nobody is.
+// More arguments than Clippy likes: the way back's hook joins the seven
+// the function had, a value of its own as in `process_transcription_through`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_output_with(
     app: &AppHandle,
     settings: &AppSettings,

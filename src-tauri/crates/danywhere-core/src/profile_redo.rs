@@ -791,16 +791,7 @@ fn run(
         RedoPlan::PostProcess(where_to) => {
             show(Working::PostProcessing);
             let transcription = transcript_text(entry);
-            match post_process_again(
-                ports,
-                target.settings,
-                entry,
-                transcription,
-                where_to,
-                target.end,
-                target.id,
-                target.way_back,
-            ) {
+            match post_process_again(ports, target, entry, transcription, where_to) {
                 Ok(text) => {
                     // Its transcript stays the one it had.
                     ports.remember(redone(target.misheard));
@@ -867,22 +858,20 @@ fn post_processing_after_transcribing_again(
     (post_process, post_process && target_end.send_context)
 }
 
-/// Post-processes `transcription` with `settings`, those of the profile
-/// `profile_id`, as it ends with `end` there: with earlier dictations as
-/// context if the end sends context, and with the end's prompt in a spoken
-/// instruction's place; stores the result as `where_to` says. Errors with
-/// the reason when no text came out; a result that can't be stored fails
-/// for no known reason.
+/// Post-processes `transcription` with the settings of `target`, as it ends
+/// with its end there: with earlier dictations as context if the end sends
+/// context, and with the end's prompt in a spoken instruction's place;
+/// stores the result as `where_to` says. Errors with the reason when no
+/// text came out; a result that can't be stored fails for no known reason.
 fn post_process_again(
     ports: &dyn RedoPorts,
-    settings: &AppSettings,
+    target: &RedoTarget<'_>,
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
-    end: &EndKey,
-    profile_id: &str,
-    way_back: Option<u64>,
 ) -> Result<String, PostProcessFailure> {
+    let (settings, end, profile_id, way_back) =
+        (target.settings, target.end, target.id, target.way_back);
     let with_context = end.send_context;
     // The word list's hint goes along with the transcription it was made in.
     // DanyWhere: and the selection and the entry's collected context, as
