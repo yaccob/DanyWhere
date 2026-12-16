@@ -77,6 +77,7 @@ export const runsOnThisComputer = (
 /** One kind of thing a request carried, in the order the line names them. */
 export type SentItem =
   | { kind: "dictation" }
+  | { kind: "textPieces"; count: number }
   | { kind: "prompts"; count: number }
   | { kind: "spokenInstruction" }
   | { kind: "typedInstruction" }
@@ -100,13 +101,16 @@ const recorded = (step: VersionStep): boolean =>
  * typed, the word lists' terms its recorded request carried as known terms
  * (user, 2026-12-08, "88"; a step without a recorded request says nothing
  * of them), the selected text, and the earlier dictations its recorded
- * request took as context. */
+ * request took as context. DanyWhere: the text pieces its dictation put in
+ * with what was spoken go right after the dictation (`text_pieces`). */
 export const sentItems = (
   step: VersionStep,
   entry: Pick<HistoryEntry, "spoken_instruction">,
 ): SentItem[] => {
   const items: SentItem[] = [];
   if (step.selection !== "rework") items.push({ kind: "dictation" });
+  const textPieces = step.text_pieces ?? 0;
+  if (textPieces > 0) items.push({ kind: "textPieces", count: textPieces });
   const prompts = step.prompts?.length ?? 0;
   if (prompts > 0) items.push({ kind: "prompts", count: prompts });
   else if (!recorded(step) && step.prompt_name?.trim()) {

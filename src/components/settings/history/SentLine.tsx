@@ -163,6 +163,8 @@ export const SentLine: React.FC<SentLineProps> = ({
     switch (item.kind) {
       case "dictation":
         return t(`${KEYS}.item.dictation`);
+      case "textPieces":
+        return t(`${KEYS}.item.textPieces`, { count: item.count });
       case "prompts":
         return t(`${KEYS}.item.prompts`, { count: item.count });
       case "spokenInstruction":

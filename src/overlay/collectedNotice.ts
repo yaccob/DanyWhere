@@ -32,17 +32,29 @@ export function collectedNoticeText(
   const chars = (count: number) =>
     t("settings.collectedContext.characters", { count, n: number(count) });
   switch (notice.kind) {
-    case "added":
-      return notice.app
-        ? t("overlay.collected.addedFrom", {
-            app: notice.app,
-            chars: chars(notice.chars),
-            pieces: pieces(notice.pieces),
-          })
-        : t("overlay.collected.added", {
-            chars: chars(notice.chars),
-            pieces: pieces(notice.pieces),
-          });
+    // Which of the two collections it went into: the text, put in with
+    // the next dictation, or the context.
+    case "added": {
+      const toText = notice.role === "text";
+      const values = {
+        app: notice.app ?? "",
+        chars: chars(notice.chars),
+        pieces: pieces(notice.pieces),
+      };
+      if (notice.app)
+        return t(
+          toText
+            ? "overlay.collected.addedToTextFrom"
+            : "overlay.collected.addedToContextFrom",
+          values,
+        );
+      return t(
+        toText
+          ? "overlay.collected.addedToText"
+          : "overlay.collected.addedToContext",
+        values,
+      );
+    }
     case "removed": {
       const last = notice.pieces === 0;
       const values = {

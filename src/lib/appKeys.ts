@@ -9,6 +9,7 @@ export const APP_BINDINGS = [
   "cycle_profile",
   "toggle_profile_auto",
   "add_collected_context",
+  "add_collected_text",
   "remove_newest_collected_context",
   "remove_all_collected_context",
 ] as const;
@@ -17,6 +18,7 @@ export const APP_BINDINGS = [
  * nothing where no selection can be read on request. */
 export const PIECE_BINDINGS: readonly string[] = [
   "add_collected_context",
+  "add_collected_text",
   "remove_newest_collected_context",
   "remove_all_collected_context",
 ];

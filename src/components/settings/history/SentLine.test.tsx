@@ -140,6 +140,18 @@ describe("the line Sent", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 
+  test("names the text pieces that went with the dictation", () => {
+    line(
+      entry(1857, {
+        versions: [transcription, processed({ text_pieces: 1 })],
+      }),
+    );
+    expect(visibleText(document.body)).toContain(
+      "Sent to Anthropic (claude-fable-5-2): dictation, 1 piece of text, prompt, spoken instruction, and 5 earlier dictations",
+    );
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
   test("counts the prompts, names a typed instruction and the selection", () => {
     line(
       entry(1857, {

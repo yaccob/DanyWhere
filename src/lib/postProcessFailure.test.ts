@@ -389,6 +389,30 @@ check("a dictation's failure says the transcript is unchanged", () =>
     "Post Process didn't finish, so the transcript is unchanged. OpenAI couldn't be reached.",
   ),
 );
+// DanyWhere: a dictation with text pieces whose post-processing failed
+// inserts only what was spoken, or nothing for an instruction alone; the
+// pieces stay collected, and the notice says so.
+check("failed with text pieces: only what was spoken went in", () => {
+  const kept = detail({
+    reason: "unreachable",
+    ...OPENAI,
+    pieces_kept: "spoken_inserted",
+  });
+  assert.equal(
+    dictationFailureExplanation(en, kept),
+    "Post Process didn't finish, so the text is only what you said, without the pieces of text. They stay collected for the next dictation. OpenAI couldn't be reached.",
+  );
+  assert.equal(isPostProcessFailureDetail(kept), true);
+});
+check("failed instruction alone with text pieces: nothing went in", () =>
+  assert.equal(
+    dictationFailureExplanation(
+      de,
+      detail({ pieces_kept: "nothing_inserted" }),
+    ),
+    "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde nichts eingefügt. Die Bausteine für den Text bleiben für das nächste Diktat gesammelt.",
+  ),
+);
 check("a detail marked as a rework says nothing of a selection", () => {
   const marked = detail({ reason: "unreachable", ...OPENAI, rework: true });
   assert.equal(

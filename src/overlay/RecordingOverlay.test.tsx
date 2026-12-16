@@ -487,26 +487,77 @@ describe("the collected context's notice", () => {
     await send("showOverlay", "collected");
   };
 
-  test("says what was added, from where, and how many there are now", async () => {
-    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
-    expect(visibleText()).toBe("Added from Notes: 245 characters · 3 pieces");
+  test("says what was added, from where, into which, and how many there are now", async () => {
+    await collected({
+      kind: "added",
+      app: "Notes",
+      chars: 245,
+      pieces: 3,
+      role: "context",
+    });
+    expect(visibleText()).toBe(
+      "To the context from Notes: 245 characters · 3 pieces",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a piece added to the text says so", async () => {
+    await collected({
+      kind: "added",
+      app: "Mail",
+      chars: 980,
+      pieces: 1,
+      role: "text",
+    });
+    expect(visibleText()).toBe(
+      "To the text from Mail: 980 characters · 1 piece",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
   test("one piece, one character, and no application", async () => {
-    await collected({ kind: "added", app: null, chars: 1, pieces: 1 });
-    expect(visibleText()).toBe("Added: 1 character · 1 piece");
+    await collected({
+      kind: "added",
+      app: null,
+      chars: 1,
+      pieces: 1,
+      role: "context",
+    });
+    expect(visibleText()).toBe("To the context: 1 character · 1 piece");
+  });
+
+  test("to the text, without an application", async () => {
+    await collected({
+      kind: "added",
+      app: null,
+      chars: 2,
+      pieces: 2,
+      role: "text",
+    });
+    expect(visibleText()).toBe("To the text: 2 characters · 2 pieces");
   });
 
   test("says what was removed and how many are left, or that it is empty", async () => {
-    await collected({ kind: "removed", app: "Mail", chars: 12, pieces: 2 });
+    await collected({
+      kind: "removed",
+      app: "Mail",
+      chars: 12,
+      pieces: 2,
+      role: "text",
+    });
     expect(visibleText()).toBe(
       "Removed from Mail: 12 characters · 2 pieces left",
     );
   });
 
   test("the last piece removed: empty", async () => {
-    await collected({ kind: "removed", app: "Mail", chars: 1234, pieces: 0 });
+    await collected({
+      kind: "removed",
+      app: "Mail",
+      chars: 1234,
+      pieces: 0,
+      role: "context",
+    });
     expect(visibleText()).toBe(
       "Removed from Mail: 1,234 characters · none left",
     );
@@ -575,21 +626,33 @@ describe("the collected context's notice", () => {
 
   test("in German", async () => {
     await switchTestLanguage("de");
-    await collected({ kind: "added", app: "Notizen", chars: 245, pieces: 3 });
+    await collected({
+      kind: "added",
+      app: "Notizen",
+      chars: 245,
+      pieces: 3,
+      role: "text",
+    });
     expect(visibleText()).toBe(
-      "Baustein aus Notizen: 245 Zeichen · 3 Bausteine",
+      "Zum Text aus Notizen: 245 Zeichen · 3 Bausteine",
     );
     expect(rawTextIn()).toEqual([]);
   });
 
   test("right to left, in Arabic", async () => {
     await switchTestLanguage("ar");
-    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
+    await collected({
+      kind: "added",
+      app: "Notes",
+      chars: 245,
+      pieces: 3,
+      role: "context",
+    });
     expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
       "rtl",
     );
     expect(visibleText()).toContain("Notes");
-    expect(visibleText()).not.toContain("Added");
+    expect(visibleText()).not.toContain("context");
     expect(rawTextIn()).toEqual([]);
   });
 });

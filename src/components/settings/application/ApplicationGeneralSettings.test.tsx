@@ -22,7 +22,8 @@ const NAMES = [
   "End Without Inserting",
   "Switch Profile",
   "Choose Profile by Application",
-  "Add Selected Text",
+  "Add to Context",
+  "Add to Text",
   "Remove Last Piece",
   "Remove All Pieces",
 ];
@@ -119,7 +120,8 @@ describe("the shortcuts of the whole app", () => {
       settings: settingsWith({}),
     });
 
-    expect(keysOf("Add Selected Text")).toBe("⌃⇧C");
+    expect(keysOf("Add to Context")).toBe("⌃⇧C");
+    expect(keysOf("Add to Text")).toBe("⌃⇧X");
     expect(keysOf("Remove Last Piece")).toBe("⌃⇧⌫");
     expect(keysOf("End Without Inserting")).toBe("None");
   });
@@ -135,6 +137,7 @@ describe("the shortcuts of the whole app", () => {
               "add_collected_context",
               "alt+shift+c",
             ),
+            add_collected_text: binding("add_collected_text", "alt+shift+x"),
             remove_newest_collected_context: binding(
               "remove_newest_collected_context",
               "alt+shift+backspace",
@@ -145,7 +148,8 @@ describe("the shortcuts of the whole app", () => {
     });
 
     expect(keysOf("Switch Profile")).toBe("Ctrl+Shift+L");
-    expect(keysOf("Add Selected Text")).toBe("Alt+Shift+C");
+    expect(keysOf("Add to Context")).toBe("Alt+Shift+C");
+    expect(keysOf("Add to Text")).toBe("Alt+Shift+X");
     expect(keysOf("Remove Last Piece")).toBe("Alt+Shift+Backspace");
     expect(keysOf("Remove All Pieces")).toBe("None");
   });
@@ -157,7 +161,8 @@ describe("the shortcuts of the whole app", () => {
     const texts = visibleTexts();
     for (const name of [
       "تبديل الملف الشخصي",
-      "إضافة النص المحدد",
+      "إضافة إلى السياق",
+      "إضافة إلى النص",
       "إزالة آخر قطعة",
       "إزالة كل القطع",
     ]) {
@@ -197,14 +202,15 @@ describe("the shortcuts of the whole app", () => {
   });
 });
 
-// DanyWhere: where "Add Selected Text" can't read a selection
+// DanyWhere: where the pieces' adding keys can't read a selection
 // (`selection_request::reads_on_request`: Windows for now), the
-// three shortcuts of the pieces are switched off and say so; keys given
+// four shortcuts of the pieces are switched off and say so; keys given
 // to them by hand stay, and "End Without Inserting" keeps its own.
 const NOT_HERE =
   "Doesn't work on this system yet: DanyWhere can't read the selected text here.";
 const PIECE_NAMES = [
-  "Add Selected Text",
+  "Add to Context",
+  "Add to Text",
   "Remove Last Piece",
   "Remove All Pieces",
 ];
@@ -215,7 +221,7 @@ const fieldOf = (name: string) =>
   }) as HTMLButtonElement;
 
 describe("where no selection can be read", () => {
-  test("the three shortcuts of the pieces are switched off and say why, once each", async () => {
+  test("the four shortcuts of the pieces are switched off and say why, once each", async () => {
     mockCommand("getSelectionOnRequest", async () => false);
     setOsType("windows");
     await renderPage(<ApplicationGeneralSettings />, {
@@ -247,7 +253,7 @@ describe("where no selection can be read", () => {
       expect([name, fieldOf(name).disabled]).toEqual([name, false]);
     }
     expect(keysOf("End Without Inserting")).toBe("Alt+Shift+C");
-    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(3);
+    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(4);
     // No description that promises what the shortcut does.
     expect(visibleTexts().join(" ")).not.toContain(
       "Adds the text selected in the app in front",
@@ -271,9 +277,9 @@ describe("where no selection can be read", () => {
       }),
     });
 
-    expect(keysOf("Add Selected Text")).toBe("F13");
-    expect(fieldOf("Add Selected Text").disabled).toBe(true);
-    await press(fieldOf("Add Selected Text"));
+    expect(keysOf("Add to Context")).toBe("F13");
+    expect(fieldOf("Add to Context").disabled).toBe(true);
+    await press(fieldOf("Add to Context"));
     expect(callsOf("changeBinding")).toEqual([]);
   });
 
