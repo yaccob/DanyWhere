@@ -369,6 +369,7 @@ pub fn change_binding_to(
         Ok(())
     })?;
     let previous = before.bindings.get(&id).cloned();
+    let tried = updated_binding.current_binding.clone();
 
     // DanyWhere: the shortcuts follow the profile that applies now
     // (`profile_sync`), which unregisters the old keys and registers the new
@@ -376,7 +377,7 @@ pub fn change_binding_to(
     // others come back too. Where the new keys can't be registered, the
     // shortcuts' thread puts the old ones back in the same job; past the
     // limit the window hears of that through `SettingsChanged`.
-    match profile_sync::changed(&app, id.clone(), previous) {
+    match profile_sync::changed(&app, id.clone(), tried, previous) {
         profile_sync::ChangeOutcome::Registered => {}
         profile_sync::ChangeOutcome::Failed(e) => {
             return Ok(BindingResponse {
