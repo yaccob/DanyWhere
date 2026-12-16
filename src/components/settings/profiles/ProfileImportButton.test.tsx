@@ -210,12 +210,13 @@ describe("importing a profile file", () => {
       ) ?? "";
     expect(notice).toMatch(/^Shortcuts Left Out \| Start shortcut \S/);
     expect(notice).toContain("“Paste Last Transcript” has these keys here.");
-    // A named shortcut says its keys too: the profile no longer has them.
-    expect(notice).toMatch(
-      /End shortcut Senden \(\S[^)]*C\): “Add Selected Text” has these keys here\./,
+    // A named shortcut and cancel say their keys too: the profile no
+    // longer has them.
+    expect(notice).toContain(
+      "End shortcut Senden (⌃⇧C): “Add Selected Text” has these keys here.",
     );
-    expect(notice).toMatch(
-      /Cancel Shortcut \(\S[^)]*F13\): “Add Selected Text” has these keys here\./,
+    expect(notice).toContain(
+      "Cancel Shortcut (F13): “Add Selected Text” has these keys here.",
     );
     expect(rawTextIn()).toEqual([]);
   });

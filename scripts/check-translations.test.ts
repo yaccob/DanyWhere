@@ -287,7 +287,7 @@ check("retired names: the old German name and its words", () => {
     ["a", "b", "c"],
   );
 });
-check("retired names: a German key combination is no \"Kürzel\"", () => {
+check('retired names: a German key combination is no "Kürzel"', () => {
   assert.deepEqual(
     retiredKeys(
       {

@@ -949,11 +949,10 @@ fn a_fallback_never_takes_the_keys_another_one_has_of_its_own() {
         .current_binding
         .clone();
     let copy = crate::context_keys::COPY_LAST_BINDING;
-    let mut stored = old_store(|layer, bindings| {
-        if layer.is_none() {
-            bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, "f13"));
-            bindings.insert(copy.into(), keys(copy, &paste_factory));
-        }
+    // Every layer has them so, as 0.10.1 let them (it checked one layer).
+    let mut stored = old_store(|_, bindings| {
+        bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, "f13"));
+        bindings.insert(copy.into(), keys(copy, &paste_factory));
     });
     own_start_key(&mut stored, WORK, "f13");
     in_use(&mut stored, WORK);
@@ -1062,7 +1061,8 @@ fn a_replacement_end_key_is_none_of_the_imported_profiles_own_keys() {
         values.instruction_keys = vec![instruction];
     });
     let profile = result.profile.expect("imported");
-    assert!(!profile.values.end_keys.is_empty());
+    // The defaults' end shortcuts take its place only where they are free
+    // (on Linux the defaults have that one alone, and the profile none).
     for end in &profile.values.end_keys {
         assert!(
             !crate::key_sides::same_press(&end.shortcut, &taken),
@@ -1071,6 +1071,8 @@ fn a_replacement_end_key_is_none_of_the_imported_profiles_own_keys() {
         );
     }
     assert_eq!(profile.values.instruction_keys[0].shortcut, taken);
+    assert_eq!(result.left_out_keys.len(), 1);
+    assert_eq!(result.left_out_keys[0].list, "end");
 }
 
 #[test]
