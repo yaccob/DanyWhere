@@ -708,17 +708,18 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
 }
 
 /// Shows `state` on the overlay, on the main thread; the ticket of the
-/// show, which a notice keeps for its end.
+/// show, which a notice keeps for its end. The core holds every other
+/// change of the overlay off while it is placed and told, so a hide from
+/// another thread comes after it and takes it down (`NoticeReturn::show`).
 fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) -> NoticeTicket {
     let dictation = crate::app_ports::dictation_state(app_handle);
-    let ticket = dictation
-        .notice_return()
-        .showed(look_of(state, dictation.sessions().current()));
-    place_overlay_on_main(app_handle, state);
-    if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("show-overlay", state);
-    }
-    ticket
+    let look = look_of(state, dictation.sessions().current());
+    dictation.notice_return().show(look, || {
+        place_overlay_on_main(app_handle, state);
+        if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
+            let _ = overlay_window.emit("show-overlay", state);
+        }
+    })
 }
 
 /// Sizes, places and shows the overlay's window for `state`, on the main
@@ -904,16 +905,8 @@ pub fn dismiss_overlay_notice(app_handle: &AppHandle) {
 /// another thread waits for the recording's look to be shown, and then
 /// takes it down.
 fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
-    let dictation = crate::app_ports::dictation_state(app_handle);
-    let recording = crate::app_ports::dictation_flow::recording(app_handle)
-        .then(|| dictation.sessions().current());
-    let now = OverlayNow {
-        recording,
-        enabled: dictation
-            .overlay_look()
-            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
-    };
-    let after = dictation
+    let now = overlay_now(app_handle);
+    let after = crate::app_ports::dictation_state(app_handle)
         .notice_return()
         .notice_over(end, now, |live| give_back_on_main(app_handle, live));
     match after {
@@ -924,6 +917,29 @@ fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
             if live { "Live panel" } else { "pill" }
         ),
     }
+}
+
+/// The overlay as a notice's end asks about it: the session, the
+/// coordinator's phase and whether the overlay is on.
+fn overlay_now(app_handle: &AppHandle) -> OverlayNow {
+    let dictation = crate::app_ports::dictation_state(app_handle);
+    OverlayNow {
+        session: dictation.sessions().current(),
+        phase: crate::app_surface::phase_now(app_handle),
+        enabled: dictation
+            .overlay_look()
+            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
+    }
+}
+
+/// Whether a recording or its work owns the overlay, so a short message
+/// keeps away: its overlay shows, or a notice in its place will give the
+/// overlay back to it (`NoticeReturn::holds_overlay`).
+pub fn session_owns_overlay(app_handle: &AppHandle) -> bool {
+    is_session_showing()
+        || crate::app_ports::dictation_state(app_handle)
+            .notice_return()
+            .holds_overlay(overlay_now(app_handle))
 }
 
 /// Shows the running recording's pill or Live panel again in place of a
@@ -1532,7 +1548,12 @@ mod tests {
             .expect("a hide tells the core");
         assert!(told < hide.find("hide-overlay").expect("the hide itself"));
         let show = body_of("fn show_overlay_state_on_main(");
-        assert!(show.contains(".showed(look_of(state,"));
+        let placed = show
+            .find(".show(look, || {")
+            .expect("a show tells the core while it places the window");
+        assert!(placed < show.find("place_overlay_on_main(").expect("the window"));
+        assert!(placed < show.find("\"show-overlay\"").expect("the look"));
+        assert!(!show.contains(".showed("));
 
         let give_back = body_of("fn give_back_on_main(");
         assert!(give_back.contains("OverlayGivenBack { live }"));

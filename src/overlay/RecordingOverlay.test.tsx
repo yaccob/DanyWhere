@@ -844,6 +844,23 @@ describe("a notice over a running recording", () => {
     expect(callsOf("dismissOverlayNotice")).toHaveLength(0);
   });
 
+  test("gives a Live panel at work back with its work", async () => {
+    await recordingAs("streaming");
+    await words("Heute prüfen");
+    await noticeAt(2, true);
+    // The recording ends under the notice: the Live panel turns to its
+    // work without a show of its own.
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "polishing" });
+    });
+    await settle();
+    expect(noticeRow()).not.toBeNull();
+    await givenBack(true);
+    expectSame(noticeRow(), null);
+    expect(visibleText()).toContain("Heute prüfen");
+    expect(visibleText()).toContain("Processing");
+  });
+
   test("leaves the next recording's time at zero", async () => {
     await recordingAs("streaming");
     await words("Heute");
