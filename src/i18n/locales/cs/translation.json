@@ -25,6 +25,7 @@
     "danywhereServerName": "server DanyWhere",
     "viaServer": "{{provider}} přes {{server}}",
     "onRequest": "{{to}} na vyžádání",
+    "ifItCantTextTo": "Pokud to nejde, text dostane {{to}}.",
     "serverDoesNotOfferNoFiles": "⚠ Server nenabízí model {{model}}: diktáty čekají v Historii",
     "localServerDown": "⚠ {{reason}}: místní diktování (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: diktáty čekají v Historii",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Na tomto Macu",
             "onThisComputer": "Na tomto počítači",
             "cloud": "Cloud",
-            "localHint": "Následné zpracování běží na tomto počítači. Text diktátů ho neopouští.",
-            "cloudHint": "Následné zpracování posílá text každého diktátu tomuto poskytovateli, mimo tento počítač."
+            "localHint": "Tento poskytovatel běží na tomto počítači: co dostane, ho neopouští.",
+            "cloudHint": "Tento poskytovatel běží mimo tento počítač: co dostane, ho opouští."
           },
           "goesTo": {
             "provider": "Vaše diktáty jdou k následnému zpracování k: {{recipient}}.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Zpracování teď provádí server DanyWhere ({{country}}).",
             "serverHandsOn": "Tvé diktáty jdou na tvůj server {{server}}, který je ke zpracování předá {{provider}}.",
             "serviceHandsOn": "Tvé diktáty jdou na server DanyWhere ({{country}}), který je ke zpracování předá {{provider}}.",
-            "ifItCant": "Pokud to nejde: {{recipient}}."
+            "ifItCant": "Pokud to nejde: {{recipient}}.",
+            "notOffered": "Vaše diktáty se teď následně nezpracovávají: váš server {{server}} nenabízí model, který je k tomu vybraný.",
+            "notOfferedService": "Vaše diktáty se teď následně nezpracovávají: server DanyWhere nenabízí model, který je k tomu vybraný.",
+            "notHandedOn": "Vaše diktáty se teď následně nezpracovávají: váš server {{server}} nic nepředává jiným poskytovatelům.",
+            "notHandedOnService": "Vaše diktáty se teď následně nezpracovávají: server DanyWhere nic nepředává jiným poskytovatelům.",
+            "shutOut": "Vaše diktáty se následně nezpracovávají, dokud vás váš server {{server}} nepustí dovnitř.",
+            "shutOutService": "Vaše diktáty se následně nezpracovávají, dokud vás server DanyWhere nepustí dovnitř."
           },
           "custom": "Vlastní poskytovatel",
           "local": "DanyWhere (místně)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Níže zadejte jeho adresu a model.",
           "ownServerLater": "Vlastní server můžete zadat později v části Základní nastavení › Následné zpracování, pod „Všichni poskytovatelé …“.",
           "title": "Návrh: {{name}} na tomto počítači",
-          "body": "Vaše texty zůstanou na tomto počítači: DanyWhere model jednou stáhne a spouští ho tady.",
+          "body": "DanyWhere model jednou stáhne a spouští ho na tomto počítači: co dostane, ho neopouští.",
           "size": "Stažení: {{size}}, na tomto počítači je volných {{free}}.",
           "sizeOnly": "Stažení: {{size}}.",
           "strong": "Potřebuje výkonný počítač.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Na tomto počítači: není v tomto sestavení",
           "noHelperBody": "Toto sestavení DanyWhere nemá model pro tento počítač, stejně jako vývojová sestavení. Můžete použít vlastní server, třeba Ollama nebo LM Studio na tomto počítači, nebo server vaší firmy.",
           "connectedTitle": "Na tomto počítači: {{name}}",
-          "connectedBody": "Vaše texty zůstanou na tomto počítači.",
+          "connectedBody": "Běží na tomto počítači: co dostane, ho neopouští.",
           "deleteModel": "Smazat model",
           "deleteModelConfirm": "Klikněte znovu pro smazání modelu ({{size}})",
           "progressRemaining": "{{percent}} z {{total}}, {{speed}}, ještě asi {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
     "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
     "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
+  },
+  "countries": {
+    "CN": "Čína",
+    "DE": "Německo",
+    "US": "Spojené státy"
   }
 }

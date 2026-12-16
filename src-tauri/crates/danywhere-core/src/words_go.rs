@@ -15,10 +15,14 @@
 //!   profile's provider takes it from here. A server with no session open
 //!   right now still gets the text where a session comes within the
 //!   dictation's wait for it (`post_process_place::waits_for_session`,
-//!   `SESSION_WAIT`), so it is named; and wherever the server is to
-//!   post-process, the provider of the way back is named beside it
-//!   ([`TextGoes::post_processing_fallback`]), since the server may fail or
-//!   refuse the job. Nothing goes where
+//!   `SESSION_WAIT`), so it is named, unless the server lets nobody in
+//!   until the person signs in or is let in ([`ServerSide::shut_out`]):
+//!   then nothing goes to it, unlike a server away for a moment. Wherever
+//!   the server is to post-process, the provider of the way back is kept
+//!   beside it ([`TextGoes::post_processing_fallback`]), since the server
+//!   may fail or refuse the job; the line leaves it to the sentence one
+//!   sees when pointing at it ([`line_fallback`]), since that provider gets
+//!   the text only where the server can't. Nothing goes where
 //!   post-processing isn't set up (`post_process_setup::post_process_ready`,
 //!   or a model of the server's own, `post_process_place::needs_no_provider`).
 //! - **The check of the word lists' names** ([`crate::word_list_check::asker`],
@@ -256,7 +260,10 @@ pub fn text_goes(settings: &AppSettings, server: &ServerSide, asked: Asked) -> T
     };
     let offer = server.offer.as_ref();
     let (post_processing, post_processing_fallback) = if post_processes {
-        post_processing_to(settings, offer, || set_up_provider(settings))
+        let way = post_processing_to(settings, offer, server.shut_out, || {
+            set_up_provider(settings)
+        });
+        (way.to, way.fallback)
     } else {
         (None, None)
     };
@@ -324,6 +331,28 @@ pub struct PostProcessGoes {
     /// server can't, only with the way back switched on and where that
     /// provider leaves this computer.
     pub fallback: Option<TextTo>,
+    /// Where `to` is `None` because the server was to post-process and
+    /// can't now, and nobody takes its place: that the dictation isn't
+    /// post-processed now, and why; `None` where `to` names somebody, or
+    /// the text stays because a provider on this computer post-processes it.
+    pub not_now: Option<NotPostProcessed>,
+}
+
+/// Why a dictation the server was to post-process isn't post-processed
+/// now: the server can't take it, and the way back is off or has no
+/// provider set up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum NotPostProcessed {
+    /// The server doesn't offer the model the setting names
+    /// (`NotOnServer::NotOffered`).
+    NotOffered { server: Recipient },
+    /// The server hands no job on to the profile's provider
+    /// (`NotOnServer::NotForwarded`).
+    NotHandedOn { server: Recipient },
+    /// The server lets nobody in until the person signs in or is let in
+    /// (`ServerSide::shut_out`).
+    ShutOut { server: Recipient },
 }
 
 /// Where post-processing with `settings` sends a dictation's text, by the
@@ -333,11 +362,16 @@ pub struct PostProcessGoes {
 pub fn post_process_goes(
     settings: &AppSettings,
     offer: Option<&crate::post_process_place::ServerOffer>,
+    shut_out: bool,
 ) -> PostProcessGoes {
-    let (to, fallback) = post_processing_to(settings, offer, || {
+    let way = post_processing_to(settings, offer, shut_out, || {
         provider_recipient(settings.active_post_process_provider()?)
     });
-    PostProcessGoes { to, fallback }
+    PostProcessGoes {
+        not_now: way.not_now.filter(|_| way.to.is_none()),
+        to: way.to,
+        fallback: way.fallback,
+    }
 }
 
 /// Whether a dictation whose speech goes to `place` hands its audio to the
@@ -369,23 +403,60 @@ fn server_gets(settings: &AppSettings, name: &str, own_model: bool) -> Option<Te
     Some(TextTo::ServerOnTo { server, provider })
 }
 
+/// Where a dictation's post-processing sends its text ([`post_processing_to`]).
+struct PostProcessingWay {
+    /// Who gets it.
+    to: Option<TextTo>,
+    /// Whom this computer asks where the server named in `to` can't.
+    fallback: Option<TextTo>,
+    /// Why the server, which was to post-process, can't now; `to` names
+    /// the way back then, where there is one.
+    not_now: Option<NotPostProcessed>,
+}
+
 /// Where a dictation's post-processing sends its text, as the dictation's
 /// post-processing decides it (`actions::post_process_dictation`,
 /// `actions::on_server::attempt`), and whom this computer asks where the
 /// server doesn't (the way back); `provider` is the profile's provider as
-/// a recipient where it is asked from here.
+/// a recipient where it is asked from here. A server that lets nobody in
+/// until the person signs in or is let in (`shut_out`) gets nothing, also
+/// where an offer of it is still known: no session comes within the
+/// dictation's wait, and the way back is all that may run.
 fn post_processing_to(
     settings: &AppSettings,
     offer: Option<&crate::post_process_place::ServerOffer>,
+    shut_out: bool,
     provider: impl Fn() -> Option<Recipient>,
-) -> (Option<TextTo>, Option<TextTo>) {
+) -> PostProcessingWay {
     let from_here = || provider().map(|provider| TextTo::Provider { provider });
     let way_back = || match settings.server_post_processing_fallback {
         ServerFallback::KeepText => None,
         ServerFallback::ProfileProvider => from_here(),
     };
-    match place_for(settings, offer.map(|offer| &offer.post_process)) {
-        Place::Here => (from_here(), None),
+    let way = |to, fallback, not_now| PostProcessingWay {
+        to,
+        fallback,
+        not_now,
+    };
+    let server_named = |offer: Option<&crate::post_process_place::ServerOffer>| {
+        let name = offer.map_or_else(
+            || server_name_without_offer(settings),
+            |offer| offer.server.clone(),
+        );
+        server_recipient(settings, &name)
+    };
+    let place = place_for(settings, offer.map(|offer| &offer.post_process));
+    if shut_out && place != Place::Here {
+        return way(
+            way_back(),
+            None,
+            Some(NotPostProcessed::ShutOut {
+                server: server_named(offer),
+            }),
+        );
+    }
+    match place {
+        Place::Here => way(from_here(), None, None),
         // No session open now: the dictation waits for one
         // (`actions::on_server::attempt`, `SESSION_WAIT`), and the text goes
         // to the server once it comes; the way back where it doesn't.
@@ -393,19 +464,26 @@ fn post_processing_to(
             let own_model = match &settings.server_post_processing {
                 ServerPostProcessing::Model { .. } => true,
                 ServerPostProcessing::Forward => false,
-                ServerPostProcessing::Off => return (from_here(), None),
+                ServerPostProcessing::Off => return way(from_here(), None, None),
             };
             let name = server_name_without_offer(settings);
-            (server_gets(settings, &name, own_model), way_back())
+            way(server_gets(settings, &name, own_model), way_back(), None)
         }
         // A session is open and the server doesn't take the job: nothing
         // goes to it, and the way back is all that may run.
-        Place::NoServer(_) => (way_back(), None),
+        Place::NoServer(why) => {
+            let server = server_named(offer);
+            let not_now = match why {
+                NotOnServer::NotForwarded => NotPostProcessed::NotHandedOn { server },
+                _ => NotPostProcessed::NotOffered { server },
+            };
+            way(way_back(), None, Some(not_now))
+        }
         // The server may fail or refuse the job: the way back beside it.
         Place::Server(model) => match offer {
-            Some(offer) => (server_to(settings, &offer.server, model), way_back()),
+            Some(offer) => way(server_to(settings, &offer.server, model), way_back(), None),
             // The rule names the server only with its offer.
-            None => (None, None),
+            None => way(None, None, None),
         },
     }
 }
@@ -517,17 +595,30 @@ pub enum LineRecipient {
 /// the line is what it was; the server once where speech and text go to it,
 /// since naming it twice would read as two servers, and a provider it hands
 /// the text on to by the provider's name alone; the provider of the way
-/// back beside the server; each recipient once, and "on request" only
-/// where it gets nothing otherwise.
+/// back, which gets the text only where the server can't, only while the
+/// server is out of reach (else [`line_fallback`]); each recipient once, and "on request" only where it
+/// gets nothing otherwise.
 pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecipient> {
     // Only one server is in use at a time: where the speech goes to a
     // server, a text for "the server" goes to that same one.
     let speech_at_server = speech_at_server(place);
     let on_request = text.post_processing_on_request;
     let mut once: Vec<(LineRecipient, bool)> = Vec::new();
+    // The way back is no recipient the line names while the server is there:
+    // it gets the text only where the server can't, which the sentence one
+    // sees when pointing at the line adds ([`line_fallback`]). With no
+    // session open it most likely gets it, so the line names both.
+    let server_away = matches!(
+        place,
+        DictationPlace::LocalServerDown { .. } | DictationPlace::WaitsInHistory { .. }
+    );
+    let way_back = text
+        .post_processing_fallback
+        .clone()
+        .filter(|_| server_away);
     for (to, on_request) in [
         (&text.post_processing, on_request),
-        (&text.post_processing_fallback, on_request),
+        (&way_back, on_request),
         (&text.name_check, false),
     ] {
         let Some(recipient) = to
@@ -552,6 +643,31 @@ pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecip
             }
         })
         .collect()
+}
+
+/// Whom the sentence one sees when pointing at the line adds as getting
+/// the text where the server can't (the way back), which the line itself
+/// doesn't name; `None` where there is none or the line names it already.
+pub fn line_fallback(place: &DictationPlace, text: &TextGoes) -> Option<LineRecipient> {
+    let back = line_recipient(
+        text.post_processing_fallback.as_ref()?,
+        speech_at_server(place),
+    )?;
+    let named = line_recipients(place, text);
+    let already = |recipient: &LineRecipient| {
+        named.iter().any(|named| {
+            named == recipient
+                || matches!(named, LineRecipient::OnRequest { to } if **to == *recipient)
+        })
+    };
+    if already(&back) {
+        return None;
+    }
+    Some(if text.post_processing_on_request {
+        LineRecipient::OnRequest { to: Box::new(back) }
+    } else {
+        back
+    })
 }
 
 /// How the line names whom `to` gives the text; `None` for the server that

@@ -763,6 +763,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::get_dictation_place,
             commands::transcription_settings::get_dictation_text_to,
+            commands::transcription_settings::get_dictation_text_fallback,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,

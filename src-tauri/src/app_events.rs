@@ -329,6 +329,11 @@ pub struct DictationPlaceChanged {
     /// (`danywhere_core::words_go::line_recipients`); empty where it stays
     /// on this computer.
     pub text_to: Vec<danywhere_core::words_go::LineRecipient>,
+    /// Whom the sentence one sees when pointing at the line adds as getting
+    /// the text where the server can't (the way back,
+    /// `danywhere_core::words_go::line_fallback`); `None` where there is
+    /// none or the line names it already.
+    pub text_fallback: Option<danywhere_core::words_go::LineRecipient>,
 }
 
 /// What the field hears when its dictation ends.

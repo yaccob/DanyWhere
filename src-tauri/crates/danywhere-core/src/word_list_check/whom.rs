@@ -38,6 +38,10 @@ pub struct ServerSide {
     /// the rest of, or the live preview alone) never had the text, and
     /// doesn't count.
     pub heard_there: bool,
+    /// The server lets nobody in until the person signs in or is let in
+    /// (`server_dictation::shut_out`): nothing goes to it then, and no
+    /// session comes within a dictation's wait for one.
+    pub shut_out: bool,
 }
 
 impl ServerSide {
@@ -50,6 +54,7 @@ impl ServerSide {
             offer,
             heard_there: server
                 .is_some_and(|server| server.part == crate::history_versions::ServerPart::Ran),
+            shut_out: false,
         }
     }
 

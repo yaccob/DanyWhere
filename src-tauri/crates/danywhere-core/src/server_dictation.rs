@@ -221,6 +221,25 @@ pub fn why(blocked: Blocked, credential: ServerCredential) -> ServerNeeded {
     }
 }
 
+/// Whether the server in use lets nobody in until the person does
+/// something: signs in again, or is let in by the server, or the server's
+/// operator mends its sign-in (`credential`), or the server refused what
+/// the app asks with (`down`, as the link last found it). Without a sign-in
+/// or a key (`ServerCredential::Nothing`) the app asks all the same, and a
+/// server of one's own may take that: only its refusal shuts the person out
+/// (DanyWhere's service refuses a person signed out). Unlike a server away
+/// for a moment, nothing goes to it until then: no session comes within a
+/// dictation's wait for one (`words_go`).
+pub fn shut_out(down: Option<ServerDown>, credential: ServerCredential) -> bool {
+    down == Some(ServerDown::Unauthorized)
+        || matches!(
+            credential,
+            ServerCredential::NotUnlocked
+                | ServerCredential::Expired
+                | ServerCredential::Misconfigured
+        )
+}
+
 /// [`takes_without_files`], with why not. For no model at all (`model_id`
 /// empty), [`without_model`].
 pub fn without_files(
@@ -447,6 +466,45 @@ mod tests {
                 "{credential:?}"
             );
         }
+    }
+
+    /// Not let in yet, a sign-in ended or set up wrongly, or what the app
+    /// asks with refused: nothing goes to the server until the person (or
+    /// its operator) acts. Without a sign-in or a key the app asks all the
+    /// same, and only a server that refused it shuts the person out: one of
+    /// one's own may ask for nothing. Away for a moment, busy, or a session
+    /// open: it may come back within a dictation's wait.
+    #[test]
+    fn a_server_shuts_the_person_out_until_they_sign_in_not_while_away() {
+        use ServerCredential::*;
+        let mut wrong = Vec::new();
+        for credential in [NotUnlocked, Expired, Misconfigured] {
+            for down in [
+                None,
+                Some(ServerDown::Unreachable),
+                Some(ServerDown::Unauthorized),
+            ] {
+                if !shut_out(down, credential) {
+                    wrong.push(format!("{credential:?} {down:?}: not shut out"));
+                }
+            }
+        }
+        for credential in [Nothing, AccessKey, PastedKey, SignedIn] {
+            if !shut_out(Some(ServerDown::Unauthorized), credential) {
+                wrong.push(format!("{credential:?} refused: not shut out"));
+            }
+            for down in [
+                None,
+                Some(ServerDown::Unreachable),
+                Some(ServerDown::Busy),
+                Some(ServerDown::Refused),
+            ] {
+                if shut_out(down, credential) {
+                    wrong.push(format!("{credential:?} {down:?}: shut out"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]

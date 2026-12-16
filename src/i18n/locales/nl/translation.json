@@ -25,6 +25,7 @@
     "danywhereServerName": "de server van DanyWhere",
     "viaServer": "{{provider}} via {{server}}",
     "onRequest": "{{to}} op verzoek",
+    "ifItCantTextTo": "Als dat niet lukt, krijgt {{to}} de tekst.",
     "serverDoesNotOfferNoFiles": "⚠ Server biedt {{model}} niet aan: dictaten wachten in Geschiedenis",
     "localServerDown": "⚠ {{reason}}: lokaal dicteren (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dictaten wachten in Geschiedenis",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Op deze Mac",
             "onThisComputer": "Op deze computer",
             "cloud": "Cloud",
-            "localHint": "Nabewerking draait op deze computer. De tekst van je dictaten verlaat hem niet.",
-            "cloudHint": "Nabewerking stuurt de tekst van elk dictaat naar deze provider, buiten deze computer."
+            "localHint": "Deze aanbieder draait op deze computer: wat hij krijgt, verlaat hem niet.",
+            "cloudHint": "Deze aanbieder draait buiten deze computer: wat hij krijgt, verlaat hem."
           },
           "goesTo": {
             "provider": "Je dictaten gaan voor nabewerking naar {{recipient}}.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "De server van DanyWhere ({{country}}) doet nu de nabewerking.",
             "serverHandsOn": "Je dictaten gaan naar je server {{server}}, die ze voor nabewerking doorgeeft aan {{provider}}.",
             "serviceHandsOn": "Je dictaten gaan naar de server van DanyWhere ({{country}}), die ze voor nabewerking doorgeeft aan {{provider}}.",
-            "ifItCant": "Als dat niet lukt: {{recipient}}."
+            "ifItCant": "Als dat niet lukt: {{recipient}}.",
+            "notOffered": "Je dictaten worden nu niet nabewerkt: je server {{server}} biedt het daarvoor gekozen model niet aan.",
+            "notOfferedService": "Je dictaten worden nu niet nabewerkt: de server van DanyWhere biedt het daarvoor gekozen model niet aan.",
+            "notHandedOn": "Je dictaten worden nu niet nabewerkt: je server {{server}} geeft niets door aan andere aanbieders.",
+            "notHandedOnService": "Je dictaten worden nu niet nabewerkt: de server van DanyWhere geeft niets door aan andere aanbieders.",
+            "shutOut": "Je dictaten worden niet nabewerkt totdat je server {{server}} je binnenlaat.",
+            "shutOutService": "Je dictaten worden niet nabewerkt totdat de server van DanyWhere je binnenlaat."
           },
           "custom": "Eigen provider",
           "local": "DanyWhere (lokaal)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Vul hieronder het adres en het model in.",
           "ownServerLater": "Een eigen server vul je later in via Basisinstellingen › Naverwerking, achter „Alle providers …”.",
           "title": "Voorstel: {{name}} op deze computer",
-          "body": "Je teksten blijven op deze computer: DanyWhere downloadt het model één keer en draait het hier.",
+          "body": "DanyWhere downloadt het model één keer en draait het op deze computer: wat het krijgt, verlaat hem niet.",
           "size": "Download: {{size}}, {{free}} vrij op deze computer.",
           "sizeOnly": "Download: {{size}}.",
           "strong": "Het vraagt een krachtige computer.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Op deze computer: niet in deze build",
           "noHelperBody": "Deze build van DanyWhere heeft het model voor deze computer niet aan boord, net als ontwikkelbuilds. Een eigen server werkt, bijvoorbeeld Ollama of LM Studio op deze computer, of die van je bedrijf.",
           "connectedTitle": "Op deze computer: {{name}}",
-          "connectedBody": "Je teksten blijven op deze computer.",
+          "connectedBody": "Het draait op deze computer: wat het krijgt, verlaat hem niet.",
           "deleteModel": "Model verwijderen",
           "deleteModelConfirm": "Klik nogmaals om het model ({{size}}) te verwijderen",
           "progressRemaining": "{{percent}} van {{total}}, {{speed}}, nog ongeveer {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Deze pagina hoort bij een eerdere poging. Ga verder in het nieuwere tabblad.",
     "signedIn": "Deze aanmelding is voltooid. Je kunt dit venster sluiten.",
     "ended": "Deze aanmelding is afgelopen. Start haar opnieuw in DanyWhere."
+  },
+  "countries": {
+    "CN": "China",
+    "DE": "Duitsland",
+    "US": "Verenigde Staten"
   }
 }

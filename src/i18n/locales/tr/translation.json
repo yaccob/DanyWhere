@@ -25,6 +25,7 @@
     "danywhereServerName": "DanyWhere sunucusu",
     "viaServer": "{{server}} üzerinden {{provider}}",
     "onRequest": "istek üzerine {{to}}",
+    "ifItCantTextTo": "Yapamazsa metni {{to}} alır.",
     "serverDoesNotOfferNoFiles": "⚠ Sunucu {{model}} Modelini Sunmuyor: Dikteler Geçmiş'te Bekliyor",
     "localServerDown": "⚠ {{reason}}: Yerel Dikte (Model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Dikteler Geçmiş'te Bekliyor",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Bu Mac'te",
             "onThisComputer": "Bu bilgisayarda",
             "cloud": "Bulut",
-            "localHint": "Son işleme bu bilgisayarda çalışır. Dikte metinleriniz bilgisayardan çıkmaz.",
-            "cloudHint": "Son işleme her diktenin metnini bu bilgisayarın dışındaki bu sağlayıcıya gönderir."
+            "localHint": "Bu sağlayıcı bu bilgisayarda çalışır: ona verilen bilgisayardan çıkmaz.",
+            "cloudHint": "Bu sağlayıcı bu bilgisayarın dışında çalışır: ona verilen bilgisayardan çıkar."
           },
           "goesTo": {
             "provider": "Dikteleriniz son işleme için şuraya gider: {{recipient}}.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Son işlemeyi artık DanyWhere'in sunucusu ({{country}}) yapıyor.",
             "serverHandsOn": "Dikteleriniz {{server}} sunucunuza gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
             "serviceHandsOn": "Dikteleriniz DanyWhere'in sunucusuna ({{country}}) gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
-            "ifItCant": "Yapamazsa: {{recipient}}."
+            "ifItCant": "Yapamazsa: {{recipient}}.",
+            "notOffered": "Diktelerin şu an son işlemden geçmiyor: {{server}} sunucun bunun için seçilen modeli sunmuyor.",
+            "notOfferedService": "Diktelerin şu an son işlemden geçmiyor: DanyWhere sunucusu bunun için seçilen modeli sunmuyor.",
+            "notHandedOn": "Diktelerin şu an son işlemden geçmiyor: {{server}} sunucun diğer sağlayıcılara hiçbir şey iletmiyor.",
+            "notHandedOnService": "Diktelerin şu an son işlemden geçmiyor: DanyWhere sunucusu diğer sağlayıcılara hiçbir şey iletmiyor.",
+            "shutOut": "{{server}} sunucun seni içeri alana kadar diktelerin son işlemden geçmez.",
+            "shutOutService": "DanyWhere sunucusu seni içeri alana kadar diktelerin son işlemden geçmez."
           },
           "custom": "Özel sağlayıcı",
           "local": "DanyWhere (yerel)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Adresini ve modelini aşağıya girin.",
           "ownServerLater": "Kendi sunucunuzu daha sonra Temel Ayarlar › Son İşlem altında, “Tüm sağlayıcılar …” içinde girebilirsiniz.",
           "title": "Öneri: Bu bilgisayarda {{name}}",
-          "body": "Metinleriniz bu bilgisayarda kalır: DanyWhere modeli bir kez indirir ve burada çalıştırır.",
+          "body": "DanyWhere modeli bir kez indirir ve bu bilgisayarda çalıştırır: ona verilen bilgisayardan çıkmaz.",
           "size": "İndirme: {{size}}, bu bilgisayarda {{free}} boş alan var.",
           "sizeOnly": "İndirme: {{size}}.",
           "strong": "Güçlü bir bilgisayar gerekir.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Bu bilgisayarda: bu derlemede yok",
           "noHelperBody": "Bu DanyWhere derlemesi, geliştirme derlemeleri gibi, bu bilgisayar için modeli içermiyor. Kendi sunucunuzu kullanabilirsiniz; örneğin bu bilgisayarda Ollama ya da LM Studio veya şirketinizin sunucusu.",
           "connectedTitle": "Bu bilgisayarda: {{name}}",
-          "connectedBody": "Metinleriniz bu bilgisayarda kalır.",
+          "connectedBody": "Bu bilgisayarda çalışır: ona verilen bilgisayardan çıkmaz.",
           "deleteModel": "Modeli sil",
           "deleteModelConfirm": "Modeli ({{size}}) silmek için yeniden tıklayın",
           "progressRemaining": "{{total}} içinden {{percent}}, {{speed}}, yaklaşık {{time}} kaldı",
@@ -2856,5 +2863,10 @@
     "replaced": "Bu sayfa önceki bir denemeye ait. Daha yeni sekmede devam edin.",
     "signedIn": "Bu oturum açma işlemi tamamlandı. Bu pencereyi kapatabilirsiniz.",
     "ended": "Bu oturum açma işlemi sona erdi. DanyWhere uygulamasında yeniden başlatın."
+  },
+  "countries": {
+    "CN": "Çin",
+    "DE": "Almanya",
+    "US": "Amerika Birleşik Devletleri"
   }
 }

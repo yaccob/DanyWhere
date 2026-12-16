@@ -25,6 +25,7 @@
     "danywhereServerName": "o servidor do DanyWhere",
     "viaServer": "{{provider}} via {{server}}",
     "onRequest": "{{to}} a pedido",
+    "ifItCantTextTo": "Se ele não puder, {{to}} recebe o texto.",
     "serverDoesNotOfferNoFiles": "⚠ O servidor não oferece {{model}}: os ditados aguardam no Histórico",
     "localServerDown": "⚠ {{reason}}: ditado local (modelo {{model}})",
     "waitsInHistory": "⚠ {{reason}}: os ditados aguardam no Histórico",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Neste Mac",
             "onThisComputer": "Neste computador",
             "cloud": "Nuvem",
-            "localHint": "O pós-processamento é executado neste computador. O texto dos seus ditados não sai dele.",
-            "cloudHint": "O pós-processamento envia o texto de cada ditado para este provedor, fora deste computador."
+            "localHint": "Este provedor é executado neste computador: o que ele recebe não sai dele.",
+            "cloudHint": "Este provedor é executado fora deste computador: o que ele recebe sai dele."
           },
           "goesTo": {
             "provider": "Os seus ditados vão para {{recipient}} para pós-processamento.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "O servidor do DanyWhere ({{country}}) faz agora o pós-processamento.",
             "serverHandsOn": "Os seus ditados vão para o seu servidor {{server}}, que os passa a {{provider}} para pós-processamento.",
             "serviceHandsOn": "Os seus ditados vão para o servidor do DanyWhere ({{country}}), que os passa a {{provider}} para pós-processamento.",
-            "ifItCant": "Se ele não puder: {{recipient}}."
+            "ifItCant": "Se ele não puder: {{recipient}}.",
+            "notOffered": "Os seus ditados não são pós-processados agora: o seu servidor {{server}} não oferece o modelo escolhido para isso.",
+            "notOfferedService": "Os seus ditados não são pós-processados agora: o servidor do DanyWhere não oferece o modelo escolhido para isso.",
+            "notHandedOn": "Os seus ditados não são pós-processados agora: o seu servidor {{server}} não repassa nada a outros provedores.",
+            "notHandedOnService": "Os seus ditados não são pós-processados agora: o servidor do DanyWhere não repassa nada a outros provedores.",
+            "shutOut": "Os seus ditados não são pós-processados até que o seu servidor {{server}} deixe você entrar.",
+            "shutOutService": "Os seus ditados não são pós-processados até que o servidor do DanyWhere deixe você entrar."
           },
           "custom": "Provedor personalizado",
           "local": "DanyWhere (local)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Informe abaixo o endereço e o modelo dele.",
           "ownServerLater": "Um servidor próprio você informa depois em Configurações básicas › Pós-Processamento, em “Todos os provedores …”.",
           "title": "Sugestão: {{name}} neste computador",
-          "body": "Seus textos ficam neste computador: o DanyWhere baixa o modelo uma vez e o executa aqui.",
+          "body": "O DanyWhere baixa o modelo uma vez e o executa neste computador: o que ele recebe não sai dele.",
           "size": "Download: {{size}}, {{free}} livres neste computador.",
           "sizeOnly": "Download: {{size}}.",
           "strong": "Precisa de um computador potente.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Neste computador: não nesta build",
           "noHelperBody": "Esta build do DanyWhere vem sem o modelo para este computador, como as builds de desenvolvimento. Funciona um servidor próprio, por exemplo o Ollama ou o LM Studio neste computador, ou o da sua empresa.",
           "connectedTitle": "Neste computador: {{name}}",
-          "connectedBody": "Seus textos ficam neste computador.",
+          "connectedBody": "Ele é executado neste computador: o que recebe não sai dele.",
           "deleteModel": "Excluir modelo",
           "deleteModelConfirm": "Clique de novo para excluir o modelo ({{size}})",
           "progressRemaining": "{{percent}} de {{total}}, {{speed}}, tempo restante: cerca de {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Esta página é de uma tentativa anterior. Continue na aba mais recente.",
     "signedIn": "Este login foi concluído. Pode fechar esta janela.",
     "ended": "Este login terminou. Comece de novo no DanyWhere."
+  },
+  "countries": {
+    "CN": "China",
+    "DE": "Alemanha",
+    "US": "Estados Unidos"
   }
 }

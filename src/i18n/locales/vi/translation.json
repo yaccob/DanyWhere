@@ -25,6 +25,7 @@
     "danywhereServerName": "máy chủ DanyWhere",
     "viaServer": "{{provider}} qua {{server}}",
     "onRequest": "{{to}} khi yêu cầu",
+    "ifItCantTextTo": "Nếu không thể, {{to}} nhận văn bản.",
     "serverDoesNotOfferNoFiles": "⚠ Máy chủ không cung cấp mô hình {{model}}: bản đọc chính tả chờ trong Lịch sử",
     "localServerDown": "⚠ {{reason}}: đọc chính tả cục bộ (mô hình {{model}})",
     "waitsInHistory": "⚠ {{reason}}: bản đọc chính tả chờ trong Lịch sử",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Trên máy Mac này",
             "onThisComputer": "Trên máy tính này",
             "cloud": "Đám mây",
-            "localHint": "Hậu xử lý chạy trên máy tính này. Văn bản đọc chính tả không rời khỏi máy.",
-            "cloudHint": "Hậu xử lý gửi văn bản của mỗi lần đọc chính tả đến nhà cung cấp này, ra ngoài máy tính này."
+            "localHint": "Nhà cung cấp này chạy trên máy tính này: những gì nó nhận không rời khỏi máy.",
+            "cloudHint": "Nhà cung cấp này chạy bên ngoài máy tính này: những gì nó nhận rời khỏi máy."
           },
           "goesTo": {
             "provider": "Các bản đọc chính tả của bạn được gửi tới {{recipient}} để hậu xử lý.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Máy chủ của DanyWhere ({{country}}) giờ thực hiện xử lý hậu kỳ.",
             "serverHandsOn": "Bản đọc chính tả của bạn được gửi đến máy chủ {{server}} của bạn, máy chủ này chuyển tiếp chúng đến {{provider}} để xử lý hậu kỳ.",
             "serviceHandsOn": "Bản đọc chính tả của bạn được gửi đến máy chủ của DanyWhere ({{country}}), máy chủ này chuyển tiếp chúng đến {{provider}} để xử lý hậu kỳ.",
-            "ifItCant": "Nếu không thể: {{recipient}}."
+            "ifItCant": "Nếu không thể: {{recipient}}.",
+            "notOffered": "Các bản đọc chính tả của bạn hiện không được hậu xử lý: máy chủ {{server}} của bạn không cung cấp mô hình đã chọn cho việc đó.",
+            "notOfferedService": "Các bản đọc chính tả của bạn hiện không được hậu xử lý: máy chủ của DanyWhere không cung cấp mô hình đã chọn cho việc đó.",
+            "notHandedOn": "Các bản đọc chính tả của bạn hiện không được hậu xử lý: máy chủ {{server}} của bạn không chuyển gì cho nhà cung cấp khác.",
+            "notHandedOnService": "Các bản đọc chính tả của bạn hiện không được hậu xử lý: máy chủ của DanyWhere không chuyển gì cho nhà cung cấp khác.",
+            "shutOut": "Các bản đọc chính tả của bạn không được hậu xử lý cho đến khi máy chủ {{server}} của bạn cho bạn vào.",
+            "shutOutService": "Các bản đọc chính tả của bạn không được hậu xử lý cho đến khi máy chủ của DanyWhere cho bạn vào."
           },
           "custom": "Nhà cung cấp tùy chỉnh",
           "local": "DanyWhere (cục bộ)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Nhập địa chỉ và mô hình của máy chủ ở bên dưới.",
           "ownServerLater": "Bạn có thể nhập máy chủ của riêng mình sau trong Cài đặt cơ bản › Xử lý sau, ở mục “Tất cả nhà cung cấp …”.",
           "title": "Gợi ý: {{name}} trên máy tính này",
-          "body": "Văn bản của bạn ở lại trên máy tính này: DanyWhere tải mô hình xuống một lần và chạy nó tại đây.",
+          "body": "DanyWhere tải mô hình về một lần và chạy nó trên máy tính này: những gì nó nhận không rời khỏi máy.",
           "size": "Tải xuống: {{size}}, máy tính này còn trống {{free}}.",
           "sizeOnly": "Tải xuống: {{size}}.",
           "strong": "Cần một máy tính mạnh.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Trên máy tính này: không có trong bản build này",
           "noHelperBody": "Bản build DanyWhere này không kèm mô hình cho máy tính này, giống các bản build phát triển. Bạn có thể dùng máy chủ riêng, ví dụ Ollama hoặc LM Studio trên máy tính này, hoặc máy chủ của công ty bạn.",
           "connectedTitle": "Trên máy tính này: {{name}}",
-          "connectedBody": "Văn bản của bạn ở lại trên máy tính này.",
+          "connectedBody": "Nó chạy trên máy tính này: những gì nó nhận không rời khỏi máy.",
           "deleteModel": "Xóa mô hình",
           "deleteModelConfirm": "Nhấp lần nữa để xóa mô hình ({{size}})",
           "progressRemaining": "{{percent}} của {{total}}, {{speed}}, còn khoảng {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Trang này thuộc về một lần thử trước. Hãy tiếp tục ở thẻ mới hơn.",
     "signedIn": "Lần đăng nhập này đã hoàn tất. Bạn có thể đóng cửa sổ này.",
     "ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong DanyWhere."
+  },
+  "countries": {
+    "CN": "Trung Quốc",
+    "DE": "Đức",
+    "US": "Hoa Kỳ"
   }
 }

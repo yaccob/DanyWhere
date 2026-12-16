@@ -1353,7 +1353,9 @@ async getServerState() : Promise<ServerState> {
  * DanyWhere: where a dictation with the selected model is transcribed now
  * (`danywhere_core::dictation_place`), for the main window's footer when
  * it opens; each change after that comes as `DictationPlaceChanged`.
- * `None` while there is nothing to say.
+ * `None` while there is nothing to say. A dictation started in the
+ * window goes into it, so the footer answers with the profile in use
+ * (`danywhere_core::app_profiles::SeenFrom::OwnWindow`).
  */
 async getDictationPlace() : Promise<DictationPlace | null> {
     return await TAURI_INVOKE("get_dictation_place");
@@ -1366,6 +1368,16 @@ async getDictationPlace() : Promise<DictationPlace | null> {
  */
 async getDictationTextTo() : Promise<LineRecipient[]> {
     return await TAURI_INVOKE("get_dictation_text_to");
+},
+/**
+ * DanyWhere: whom the sentence one sees when pointing at the footer's
+ * line adds as getting the text where the server can't (the way back,
+ * `danywhere_core::words_go::line_fallback`), beside
+ * [`get_dictation_text_to`]; each change after that comes as
+ * `DictationPlaceChanged`.
+ */
+async getDictationTextFallback() : Promise<LineRecipient | null> {
+    return await TAURI_INVOKE("get_dictation_text_fallback");
 },
 /**
  * DanyWhere: who post-processes while a DanyWhere server is set
@@ -3518,7 +3530,14 @@ place: DictationPlace | null;
  * (`danywhere_core::words_go::line_recipients`); empty where it stays
  * on this computer.
  */
-text_to: LineRecipient[] }
+text_to: LineRecipient[]; 
+/**
+ * Whom the sentence one sees when pointing at the line adds as getting
+ * the text where the server can't (the way back,
+ * `danywhere_core::words_go::line_fallback`); `None` where there is
+ * none or the line names it already.
+ */
+text_fallback: LineRecipient | null }
 /**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
@@ -4779,6 +4798,27 @@ export type NextStep =
  */
 "this_computer"
 /**
+ * Why a dictation the server was to post-process isn't post-processed
+ * now: the server can't take it, and the way back is off or has no
+ * provider set up.
+ */
+export type NotPostProcessed = 
+/**
+ * The server doesn't offer the model the setting names
+ * (`NotOnServer::NotOffered`).
+ */
+{ kind: "not_offered"; server: Recipient } | 
+/**
+ * The server hands no job on to the profile's provider
+ * (`NotOnServer::NotForwarded`).
+ */
+{ kind: "not_handed_on"; server: Recipient } | 
+/**
+ * The server lets nobody in until the person signs in or is let in
+ * (`ServerSide::shut_out`).
+ */
+{ kind: "shut_out"; server: Recipient }
+/**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
 export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
@@ -5246,7 +5286,14 @@ to: TextTo | null;
  * server can't, only with the way back switched on and where that
  * provider leaves this computer.
  */
-fallback: TextTo | null }
+fallback: TextTo | null; 
+/**
+ * Where `to` is `None` because the server was to post-process and
+ * can't now, and nobody takes its place: that the dictation isn't
+ * post-processed now, and why; `None` where `to` names somebody, or
+ * the text stays because a provider on this computer post-processes it.
+ */
+not_now: NotPostProcessed | null }
 /**
  * DanyWhere: when a profile's dictations are post-processed (user,
  * 2026-11-26, variant b of the sidecar note
@@ -5510,6 +5557,18 @@ id: string; model?: string | null; reached: Reached;
  */
 through_server?: boolean }
 /**
+ * What the text goes out for.
+ */
+export type Purpose = 
+/**
+ * The dictation's post-processing.
+ */
+"post_processing" | 
+/**
+ * The check of the word lists' names.
+ */
+"name_check"
+/**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
  */
@@ -5547,6 +5606,19 @@ export type Readiness = "ready" |
  * The provider needs a sign-in (ChatGPT) and has none.
  */
 "sign_in"
+/**
+ * Who gets the text, and the server it goes by on the way.
+ */
+export type Receiver = { 
+/**
+ * Whom it reaches in the end, the name ➤ shows.
+ */
+to: Recipient; 
+/**
+ * The server it goes by, which hands it on to [`Self::to`]; `None`:
+ * straight from this computer.
+ */
+via: Recipient | null }
 /**
  * Who gets a dictation's text outside this computer.
  */
@@ -5893,6 +5965,15 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * ➤: the text goes to somebody else than the server that gets the audio.
+ */
+export type SentText = { receiver: Receiver; purpose: Purpose; 
+/**
+ * The server was to post-process it and didn't: the profile's provider
+ * takes it from this computer now.
+ */
+fallback: boolean }
+/**
  * The server part of a dictation's audio went to.
  */
 export type SentTo = 
@@ -6158,16 +6239,22 @@ export type ServerSign =
  */
 { kind: "partly_sent"; to: SentTo }
 /**
- * DanyWhere: the overlay's sign that the dictation's audio goes to a server
- * changed (`danywhere_core::server_sign`); only the overlay listens
- * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * DanyWhere: the overlay's signs of where the dictation's audio and text go
+ * changed (`danywhere_core::server_sign`, `danywhere_core::words_go::sign`);
+ * only the overlay listens (`src/overlay/ServerSign.tsx`,
+ * `src/overlay/TextSign.tsx`). Sent at each dictation's start and on
  * every change after it.
  */
 export type ServerSignChanged = { 
 /**
  * `None`: this computer transcribes, no sign.
  */
-sign: ServerSign | null }
+sign: ServerSign | null; 
+/**
+ * Where the text goes (➤), and whom the cloud's sentence and the signs
+ * of what goes along name (`danywhere_core::words_go::sign`).
+ */
+text: TextSign }
 /**
  * Who is signed in, and where.
  */
@@ -6742,6 +6829,25 @@ export type TermsWay = { help: TermsHelp;
  * itself; a check corrects only what sounds close enough.
  */
 second_try: boolean }
+/**
+ * What the overlay shows of a dictation's text; [`Default`]: it stays on
+ * this computer, and nothing shows.
+ */
+export type TextSign = { 
+/**
+ * ➤ with the receiver's name; `None`: no ➤.
+ */
+sent: SentText | null; 
+/**
+ * The server that gets the audio gets the text too, for this: the
+ * cloud's sentence names both; `None`: the cloud is the audio's alone.
+ */
+with_audio: Purpose | null; 
+/**
+ * Whom earlier dictations, the selected text and the collected pieces
+ * go to with the post-processing; `None`: they stay on this computer.
+ */
+along: Receiver | null }
 /**
  * Where a dictation's post-processing sends its text, where it leaves this
  * computer.

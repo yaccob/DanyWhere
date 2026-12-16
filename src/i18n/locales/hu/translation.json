@@ -25,6 +25,7 @@
     "danywhereServerName": "DanyWhere szervere",
     "viaServer": "{{provider}}, {{server}} közvetítésével",
     "onRequest": "{{to}} kérésre",
+    "ifItCantTextTo": "Ha nem tudja, a szöveget {{to}} kapja.",
     "serverDoesNotOfferNoFiles": "⚠ A szerver nem kínálja a(z) {{model}} modellt: a diktálások az Előzményekben várnak",
     "localServerDown": "⚠ {{reason}}: helyi diktálás ({{model}} modell)",
     "waitsInHistory": "⚠ {{reason}}: a diktálások az Előzményekben várnak",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Ezen a Macen",
             "onThisComputer": "Ezen a számítógépen",
             "cloud": "Felhő",
-            "localHint": "Az utófeldolgozás ezen a számítógépen fut. A diktálásai szövege nem hagyja el a számítógépet.",
-            "cloudHint": "Az utófeldolgozás minden diktálás szövegét elküldi ennek a szolgáltatónak, a számítógépen kívülre."
+            "localHint": "Ez a szolgáltató ezen a számítógépen fut: amit kap, nem hagyja el a gépet.",
+            "cloudHint": "Ez a szolgáltató ezen a számítógépen kívül fut: amit kap, elhagyja a gépet."
           },
           "goesTo": {
             "provider": "A diktálásaid utófeldolgozásra ide kerülnek: {{recipient}}.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Az utófeldolgozást most a DanyWhere szervere ({{country}}) végzi.",
             "serverHandsOn": "A diktálásaid a(z) {{server}} szerveredre kerülnek, amely utófeldolgozásra továbbadja őket ide: {{provider}}.",
             "serviceHandsOn": "A diktálásaid a DanyWhere szerverére ({{country}}) kerülnek, amely utófeldolgozásra továbbadja őket ide: {{provider}}.",
-            "ifItCant": "Ha nem tudja: {{recipient}}."
+            "ifItCant": "Ha nem tudja: {{recipient}}.",
+            "notOffered": "A diktálásaidat most nem dolgozza fel utólag semmi: a(z) {{server}} szervered nem kínálja az ehhez választott modellt.",
+            "notOfferedService": "A diktálásaidat most nem dolgozza fel utólag semmi: a DanyWhere szervere nem kínálja az ehhez választott modellt.",
+            "notHandedOn": "A diktálásaidat most nem dolgozza fel utólag semmi: a(z) {{server}} szervered semmit sem ad tovább más szolgáltatóknak.",
+            "notHandedOnService": "A diktálásaidat most nem dolgozza fel utólag semmi: a DanyWhere szervere semmit sem ad tovább más szolgáltatóknak.",
+            "shutOut": "A diktálásaid utófeldolgozása addig nem történik meg, amíg a(z) {{server}} szervered be nem enged.",
+            "shutOutService": "A diktálásaid utófeldolgozása addig nem történik meg, amíg a DanyWhere szervere be nem enged."
           },
           "custom": "Egyéni",
           "local": "DanyWhere (helyi)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Adja meg alább a címét és a modelljét.",
           "ownServerLater": "Saját szervert később az Alapbeállítások › Utófeldolgozás alatt adhat meg, a „Minden szolgáltató …” gombra kattintva.",
           "title": "Javaslat: {{name}} ezen a számítógépen",
-          "body": "A szövegei ezen a számítógépen maradnak: a DanyWhere egyszer letölti a modellt, és itt futtatja.",
+          "body": "A DanyWhere egyszer letölti a modellt, és ezen a számítógépen futtatja: amit kap, nem hagyja el a gépet.",
           "size": "Letöltés: {{size}}, ezen a számítógépen {{free}} szabad.",
           "sizeOnly": "Letöltés: {{size}}.",
           "strong": "Erős számítógép kell hozzá.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Ezen a számítógépen: ebben a buildben nem érhető el",
           "noHelperBody": "A DanyWhere ezen buildje nem tartalmazza a számítógépen futó modellt, ahogy a fejlesztői buildek sem. Saját szerverrel is működik, például az Ollamával vagy az LM Studióval ezen a számítógépen, vagy a cége szerverével.",
           "connectedTitle": "Ezen a számítógépen: {{name}}",
-          "connectedBody": "A szövegei ezen a számítógépen maradnak.",
+          "connectedBody": "Ezen a számítógépen fut: amit kap, nem hagyja el a gépet.",
           "deleteModel": "Modell törlése",
           "deleteModelConfirm": "Kattintson újra a modell törléséhez ({{size}})",
           "progressRemaining": "{{percent}} kész, összesen {{total}}, {{speed}}, még körülbelül {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Ez az oldal egy korábbi próbálkozáshoz tartozik. Folytassa az újabb lapon.",
     "signedIn": "Ez a bejelentkezés megtörtént. Bezárhatja ezt az ablakot.",
     "ended": "Ez a bejelentkezés véget ért. Indítsa újra a DanyWhere-ben."
+  },
+  "countries": {
+    "CN": "Kína",
+    "DE": "Németország",
+    "US": "Egyesült Államok"
   }
 }

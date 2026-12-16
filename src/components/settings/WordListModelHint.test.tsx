@@ -289,7 +289,11 @@ describe("the line under the word lists' heading", () => {
       scope.kind === "profile" && scope.id === WORK ? ASKS_OPENAI : ASKS_NOBODY,
     );
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
+      emitEvent("dictationPlaceChanged", {
+        place: null,
+        text_to: [],
+        text_fallback: null,
+      });
     });
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
@@ -461,6 +465,7 @@ describe("the check over the server's language model", () => {
       emitEvent("dictationPlaceChanged", {
         place: { kind: "danywhere_server" },
         text_to: [],
+        text_fallback: null,
       });
     });
 

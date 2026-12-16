@@ -353,7 +353,7 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
         return;
     }
 
-    let (desired, line) = compute_desired(app, icon_state);
+    let desired = compute_desired(app, icon_state);
 
     // Decode the icon off the main thread, once per path, outside the lock.
     let needs_icon = !state.lock().icons.contains_key(desired.icon_path);
@@ -393,9 +393,18 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
         // stored; otherwise schedule one.
         !std::mem::replace(&mut inner.pending, true)
     };
-    // DanyWhere: the main window's footer says the same as the tray's line,
-    // and hears of each change on the tray's looks, in their order.
-    crate::dictation_place::announce(app, seq, &line);
+    // DanyWhere: the main window's footer says what the tray's line says,
+    // for a dictation into that window, with the profile in use
+    // (`SeenFrom::OwnWindow`), and hears of each change on the tray's
+    // looks, in their order.
+    let footer_line = crate::dictation_place::now(
+        app,
+        &crate::dictation_place::settings_seen_from(
+            app,
+            danywhere_core::app_profiles::SeenFrom::OwnWindow,
+        ),
+    );
+    crate::dictation_place::announce(app, seq, &footer_line);
     // DanyWhere: and the overlay's sign of a server, on the same looks.
     crate::dictation_place::look_at_sign(app);
 
@@ -406,13 +415,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     }
 }
 
-/// The tray's desired state, and where a dictation is transcribed now
-/// (`crate::dictation_place`), which the menu shows only while idle and the
-/// main window always.
-fn compute_desired(
-    app: &AppHandle,
-    icon_state: TrayIconState,
-) -> (TrayDesired, crate::dictation_place::Line) {
+/// The tray's desired state, with where a dictation is transcribed now
+/// (`crate::dictation_place`), which the menu shows only while idle.
+fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
     let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
@@ -479,7 +484,7 @@ fn compute_desired(
         KeyPlatform::current(),
         &get_tray_translations(Some(settings.app_language.clone())),
     );
-    let desired = TrayDesired {
+    TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
         menu: MenuInputs {
             busy: icon_state.is_busy(),
@@ -498,8 +503,7 @@ fn compute_desired(
             text_to,
             collected,
         },
-    };
-    (desired, line)
+    }
 }
 
 /// The language submenu for `model`, mirroring the settings window's picker:

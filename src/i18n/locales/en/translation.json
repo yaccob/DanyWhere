@@ -25,6 +25,7 @@
     "danywhereServerName": "DanyWhere's server",
     "viaServer": "{{provider}} via {{server}}",
     "onRequest": "{{to}} on request",
+    "ifItCantTextTo": "If it can't, {{to}} gets the text.",
     "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
     "localServerDown": "⚠ {{reason}}: local dictation (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dictations wait in History",
@@ -1385,8 +1386,8 @@
             "onThisMac": "On this Mac",
             "onThisComputer": "On this computer",
             "cloud": "Cloud",
-            "localHint": "Post-processing runs on this computer. The text of your dictations doesn't leave it.",
-            "cloudHint": "Post-processing sends the text of each dictation to this provider, outside this computer."
+            "localHint": "This provider runs on this computer: what it is given doesn't leave it.",
+            "cloudHint": "This provider runs outside this computer: what it is given leaves it."
           },
           "goesTo": {
             "provider": "Your dictations go to {{recipient}} for post-processing.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "DanyWhere's server ({{country}}) does the post-processing now.",
             "serverHandsOn": "Your dictations go to your server {{server}}, which hands them on to {{provider}} for post-processing.",
             "serviceHandsOn": "Your dictations go to DanyWhere's server ({{country}}), which hands them on to {{provider}} for post-processing.",
-            "ifItCant": "If it can't: {{recipient}}."
+            "ifItCant": "If it can't: {{recipient}}.",
+            "notOffered": "Your dictations aren't post-processed now: your server {{server}} doesn't offer the model chosen for it.",
+            "notOfferedService": "Your dictations aren't post-processed now: DanyWhere's server doesn't offer the model chosen for it.",
+            "notHandedOn": "Your dictations aren't post-processed now: your server {{server}} hands nothing on to other providers.",
+            "notHandedOnService": "Your dictations aren't post-processed now: DanyWhere's server hands nothing on to other providers.",
+            "shutOut": "Your dictations aren't post-processed until your server {{server}} lets you in.",
+            "shutOutService": "Your dictations aren't post-processed until DanyWhere's server lets you in."
           },
           "custom": "Custom",
           "local": "DanyWhere (local)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Enter its address and model below.",
           "ownServerLater": "You can enter a server of your own later under Defaults › Post Process, behind “All providers …”.",
           "title": "Suggestion: {{name}} on this computer",
-          "body": "Your texts stay on this computer: DanyWhere downloads the model once and runs it here.",
+          "body": "DanyWhere downloads the model once and runs it on this computer: what it is given doesn't leave it.",
           "size": "Download: {{size}}, {{free}} free on this computer.",
           "sizeOnly": "Download: {{size}}.",
           "strong": "It needs a strong computer.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "On this computer: not in this build",
           "noHelperBody": "This build of DanyWhere comes without the model for this computer, as development builds do. A server of your own works, for example Ollama or LM Studio on this computer, or your company's.",
           "connectedTitle": "On this computer: {{name}}",
-          "connectedBody": "Your texts stay on this computer.",
+          "connectedBody": "It runs on this computer: what it is given doesn't leave it.",
           "deleteModel": "Delete model",
           "deleteModelConfirm": "Click again to delete the model ({{size}})",
           "progressRemaining": "{{percent}} of {{total}}, {{speed}}, about {{time}} left",
@@ -2856,5 +2863,10 @@
     "replaced": "This page belongs to an earlier try. Go on in the newer tab.",
     "signedIn": "This sign-in is done. You can close this window.",
     "ended": "This sign-in has ended. Start it again in DanyWhere."
+  },
+  "countries": {
+    "CN": "China",
+    "DE": "Germany",
+    "US": "United States"
   }
 }

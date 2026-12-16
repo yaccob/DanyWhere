@@ -401,6 +401,7 @@ export const answerRecipients = () =>
   mockCommand("getPostProcessGoes", async (_scope, id: string) => ({
     to: recipientOf(id),
     fallback: null,
+    not_now: null,
   }));
 
 const recipientOf = (id: string): TextTo | null => {

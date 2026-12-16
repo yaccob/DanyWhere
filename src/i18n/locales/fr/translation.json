@@ -25,6 +25,7 @@
     "danywhereServerName": "le serveur de DanyWhere",
     "viaServer": "{{provider}} via {{server}}",
     "onRequest": "{{to}} sur demande",
+    "ifItCantTextTo": "S’il ne le peut pas, {{to}} reçoit le texte.",
     "serverDoesNotOfferNoFiles": "⚠ Le serveur ne propose pas {{model}} : les dictées attendent dans l'Historique",
     "localServerDown": "⚠ {{reason}} : dictée locale (modèle {{model}})",
     "waitsInHistory": "⚠ {{reason}} : les dictées attendent dans l'Historique",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Sur ce Mac",
             "onThisComputer": "Sur cet ordinateur",
             "cloud": "Cloud",
-            "localHint": "Le post-traitement s’exécute sur cet ordinateur. Le texte de vos dictées ne le quitte pas.",
-            "cloudHint": "Le post-traitement envoie le texte de chaque dictée à ce fournisseur, hors de cet ordinateur."
+            "localHint": "Ce fournisseur s’exécute sur cet ordinateur : ce qu’il reçoit ne le quitte pas.",
+            "cloudHint": "Ce fournisseur s’exécute en dehors de cet ordinateur : ce qu’il reçoit le quitte."
           },
           "goesTo": {
             "provider": "Vos dictées sont envoyées à {{recipient}} pour le post-traitement.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Le serveur de DanyWhere ({{country}}) se charge désormais du post-traitement.",
             "serverHandsOn": "Vos dictées sont envoyées à votre serveur {{server}}, qui les transmet à {{provider}} pour le post-traitement.",
             "serviceHandsOn": "Vos dictées sont envoyées au serveur de DanyWhere ({{country}}), qui les transmet à {{provider}} pour le post-traitement.",
-            "ifItCant": "S'il ne le peut pas : {{recipient}}."
+            "ifItCant": "S'il ne le peut pas : {{recipient}}.",
+            "notOffered": "Vos dictées ne sont pas post-traitées pour l’instant : votre serveur {{server}} ne propose pas le modèle choisi pour cela.",
+            "notOfferedService": "Vos dictées ne sont pas post-traitées pour l’instant : le serveur de DanyWhere ne propose pas le modèle choisi pour cela.",
+            "notHandedOn": "Vos dictées ne sont pas post-traitées pour l’instant : votre serveur {{server}} ne transmet rien à d’autres fournisseurs.",
+            "notHandedOnService": "Vos dictées ne sont pas post-traitées pour l’instant : le serveur de DanyWhere ne transmet rien à d’autres fournisseurs.",
+            "shutOut": "Vos dictées ne sont pas post-traitées tant que votre serveur {{server}} ne vous laisse pas entrer.",
+            "shutOutService": "Vos dictées ne sont pas post-traitées tant que le serveur de DanyWhere ne vous laisse pas entrer."
           },
           "custom": "Fournisseur personnalisé",
           "local": "DanyWhere (local)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Saisissez son adresse et son modèle ci-dessous.",
           "ownServerLater": "Vous pourrez saisir votre propre serveur plus tard dans Paramètres de base › Post-traitement, sous « Tous les fournisseurs … ».",
           "title": "Suggestion : {{name}} sur cet ordinateur",
-          "body": "Vos textes restent sur cet ordinateur : DanyWhere télécharge le modèle une fois et l'exécute ici.",
+          "body": "DanyWhere télécharge le modèle une fois et l’exécute sur cet ordinateur : ce qu’il reçoit ne le quitte pas.",
           "size": "Téléchargement : {{size}}, {{free}} libres sur cet ordinateur.",
           "sizeOnly": "Téléchargement : {{size}}.",
           "strong": "Il faut un ordinateur puissant.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Sur cet ordinateur : absent de ce build",
           "noHelperBody": "Ce build de DanyWhere ne contient pas le modèle pour cet ordinateur, comme les builds de développement. Votre propre serveur fait l'affaire, par exemple Ollama ou LM Studio sur cet ordinateur, ou celui de votre entreprise.",
           "connectedTitle": "Sur cet ordinateur : {{name}}",
-          "connectedBody": "Vos textes restent sur cet ordinateur.",
+          "connectedBody": "Il s’exécute sur cet ordinateur : ce qu’il reçoit ne le quitte pas.",
           "deleteModel": "Supprimer le modèle",
           "deleteModelConfirm": "Cliquez encore pour supprimer le modèle ({{size}})",
           "progressRemaining": "{{percent}} sur {{total}}, {{speed}}, il reste environ {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Cette page appartient à une tentative précédente. Continuez dans l'onglet le plus récent.",
     "signedIn": "Cette connexion a abouti. Vous pouvez fermer cette fenêtre.",
     "ended": "Cette connexion est terminée. Recommencez-la dans DanyWhere."
+  },
+  "countries": {
+    "CN": "Chine",
+    "DE": "Allemagne",
+    "US": "États-Unis"
   }
 }

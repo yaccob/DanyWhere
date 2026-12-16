@@ -25,6 +25,7 @@
     "danywhereServerName": "DanyWhere 的伺服器",
     "viaServer": "經 {{server}} 傳往 {{provider}}",
     "onRequest": "依需求傳送到 {{to}}",
+    "ifItCantTextTo": "如果它無法處理，{{to}} 會收到文字。",
     "serverDoesNotOfferNoFiles": "⚠ 伺服器不提供 {{model}}：聽寫在歷史紀錄中等待",
     "localServerDown": "⚠ {{reason}}：本機聽寫（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：聽寫在歷史紀錄中等待",
@@ -1385,8 +1386,8 @@
             "onThisMac": "在這台 Mac 上",
             "onThisComputer": "在這台電腦上",
             "cloud": "雲端",
-            "localHint": "後處理在這台電腦上執行，聽寫文字不會離開這台電腦。",
-            "cloudHint": "後處理會將每次聽寫的文字傳送到這台電腦以外的此供應商。"
+            "localHint": "此提供者在這台電腦上執行：交給它的內容不會離開這台電腦。",
+            "cloudHint": "此提供者在這台電腦之外執行：交給它的內容會離開這台電腦。"
           },
           "goesTo": {
             "provider": "你的聽寫會傳送到 {{recipient}} 進行後處理。",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "現在由 DanyWhere 的伺服器（{{country}}）進行後處理。",
             "serverHandsOn": "你的聽寫會傳送到你的伺服器 {{server}}，再由它轉交給 {{provider}} 進行後處理。",
             "serviceHandsOn": "你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}），再由它轉交給 {{provider}} 進行後處理。",
-            "ifItCant": "如果它無法處理：{{recipient}}。"
+            "ifItCant": "如果它無法處理：{{recipient}}。",
+            "notOffered": "你的聽寫目前不會被後處理：你的伺服器 {{server}} 不提供為此選擇的模型。",
+            "notOfferedService": "你的聽寫目前不會被後處理：DanyWhere 的伺服器不提供為此選擇的模型。",
+            "notHandedOn": "你的聽寫目前不會被後處理：你的伺服器 {{server}} 不會把任何內容轉交給其他提供者。",
+            "notHandedOnService": "你的聽寫目前不會被後處理：DanyWhere 的伺服器不會把任何內容轉交給其他提供者。",
+            "shutOut": "在你的伺服器 {{server}} 讓你進入之前，你的聽寫不會被後處理。",
+            "shutOutService": "在 DanyWhere 的伺服器讓你進入之前，你的聽寫不會被後處理。"
           },
           "custom": "自訂供應商",
           "local": "DanyWhere（本機）"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "在下方輸入它的位址和模型。",
           "ownServerLater": "自己的伺服器可以稍後在「基本設定 › 後處理」的「所有供應商 …」中填寫。",
           "title": "建議：在這台電腦上使用 {{name}}",
-          "body": "你的文字會留在這台電腦上：DanyWhere 只下載一次模型，並在這裡執行它。",
+          "body": "DanyWhere 會下載一次模型並在這台電腦上執行：交給它的內容不會離開這台電腦。",
           "size": "下載大小：{{size}}，這台電腦的可用空間 {{free}}。",
           "sizeOnly": "下載大小：{{size}}。",
           "strong": "需要一台效能強大的電腦。",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "在這台電腦上：此建置版本不包含",
           "noHelperBody": "這個 DanyWhere 建置版本和開發版本一樣，不包含適用於這台電腦的模型。可以使用你自己的伺服器，例如這台電腦上的 Ollama 或 LM Studio，或是你公司的伺服器。",
           "connectedTitle": "在這台電腦上：{{name}}",
-          "connectedBody": "你的文字會留在這台電腦上。",
+          "connectedBody": "它在這台電腦上執行：交給它的內容不會離開這台電腦。",
           "deleteModel": "刪除模型",
           "deleteModelConfirm": "再按一次即可刪除模型（{{size}}）",
           "progressRemaining": "{{percent}}（共 {{total}}），{{speed}}，剩餘約 {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "此頁面屬於先前的一次嘗試。請在較新的分頁中繼續。",
     "signedIn": "這次登入已完成。可以關閉這個視窗。",
     "ended": "這次登入已結束。請在 DanyWhere 中重新開始。"
+  },
+  "countries": {
+    "CN": "中國",
+    "DE": "德國",
+    "US": "美國"
   }
 }

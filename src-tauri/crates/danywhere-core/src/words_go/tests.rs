@@ -263,6 +263,7 @@ fn case(
         server: ServerSide {
             offer,
             heard_there: false,
+            shut_out: false,
         },
         asked,
         expected,
@@ -272,6 +273,13 @@ fn case(
 /// `case` with the server having got the dictation's audio.
 fn heard(mut case: Case) -> Case {
     case.server.heard_there = true;
+    case
+}
+
+/// `case` with the server letting nobody in until the person signs in or
+/// is let in (`ServerSide::shut_out`).
+fn shut(mut case: Case) -> Case {
+    case.server.shut_out = true;
     case
 }
 
@@ -750,6 +758,43 @@ fn table() -> Vec<Case> {
             POST_PROCESSES,
             from_here(openai_recipient()),
         ),
+        // ---- Signed out or not let in yet: nothing goes to the server
+        //      until then, unlike a server away for a moment.
+        shut(case(
+            "the service's model, signed out, the way back off: stays",
+            server_model(on_service(openai())),
+            None,
+            POST_PROCESSES,
+            stays(),
+        )),
+        shut(case(
+            "the service's model, signed out, the way back on: OpenAI from here alone",
+            way_back(server_model(on_service(openai()))),
+            None,
+            POST_PROCESSES,
+            from_here(openai_recipient()),
+        )),
+        shut(case(
+            "handed on, the key refused: stays",
+            forwarded(on_danywhere_server(openai())),
+            None,
+            POST_PROCESSES,
+            stays(),
+        )),
+        shut(case(
+            "the service's model, not let in, an offer still kept: stays",
+            server_model(on_service(openai())),
+            service_offer(),
+            POST_PROCESSES,
+            stays(),
+        )),
+        shut(case(
+            "signed out, as it would start now, the way back on: OpenAI from here alone, on request",
+            way_back(server_model(on_service(openai()))),
+            None,
+            NOW,
+            on_request(from_here(openai_recipient())),
+        )),
         case(
             "now, on request, an ordinary end post-processes: not on request",
             {
@@ -1167,22 +1212,22 @@ mod line {
                 vec![named("OpenAI")],
             ),
             (
-                "speech here, the service's model and the way back: both",
+                "speech here, the service's model and the way back: the service alone",
                 local(),
                 and_back_to(
                     post_processing(TextTo::Server { server: service() }),
                     openai_recipient(),
                 ),
-                vec![LineRecipient::DanywhereService, named("OpenAI")],
+                vec![LineRecipient::DanywhereService],
             ),
             (
-                "speech at the service, its model and the way back: OpenAI",
+                "speech at the service, its model and the way back: nobody besides the service",
                 DictationPlace::DanywhereServer,
                 and_back_to(
                     post_processing(TextTo::Server { server: service() }),
                     openai_recipient(),
                 ),
-                vec![named("OpenAI")],
+                vec![],
             ),
             (
                 "the recordings wait, the text will go to OpenAI",
@@ -1223,7 +1268,11 @@ fn words_go_the_page_post_process_names_who_really_gets_the_text() {
             crate::settings::LOCAL_MODEL_BASE_URL,
         )
     };
-    let goes = |to: Option<TextTo>, fallback: Option<TextTo>| PostProcessGoes { to, fallback };
+    let goes = |to: Option<TextTo>, fallback: Option<TextTo>| PostProcessGoes {
+        to,
+        fallback,
+        not_now: None,
+    };
     let cases: Vec<(&str, AppSettings, Option<ServerOffer>, PostProcessGoes)> = vec![
         (
             "OpenAI, no server",
@@ -1299,7 +1348,7 @@ fn words_go_the_page_post_process_names_who_really_gets_the_text() {
     ];
     let mut failed = Vec::new();
     for (name, settings, offer, expected) in &cases {
-        let actual = post_process_goes(settings, offer.as_ref());
+        let actual = post_process_goes(settings, offer.as_ref(), false);
         if &actual != expected {
             failed.push(format!(
                 "{name}:\n  expected {expected:?}\n  actual   {actual:?}"
@@ -1497,18 +1546,106 @@ fn words_go_every_place_says_the_same() {
             local(),
         ),
     ];
+    // Signed out or not let in yet: nothing goes to the server until then.
+    let shut_cases: Vec<(&str, AppSettings, Option<ServerOffer>, DictationPlace)> = vec![
+        (
+            "signed out, the service's model",
+            mode(server_model(on_service(openai())), PostProcessMode::Always),
+            None,
+            local(),
+        ),
+        (
+            "signed out, the service's model, the way back on",
+            mode(
+                way_back(server_model(on_service(openai()))),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+        (
+            "signed out, the service's model, the local model on the page",
+            mode(
+                server_model(on_service(with_provider(
+                    openai(),
+                    LOCAL_MODEL_PROVIDER_ID,
+                    crate::settings::LOCAL_MODEL_BASE_URL,
+                ))),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+    ];
+    let cases: Vec<(&str, AppSettings, Option<ServerOffer>, DictationPlace, bool)> = cases
+        .into_iter()
+        .map(|(case, settings, offer, place)| (case, settings, offer, place, false))
+        .chain(
+            shut_cases
+                .into_iter()
+                .map(|(case, settings, offer, place)| (case, settings, offer, place, true)),
+        )
+        .collect();
+    // The two texts that speak of the provider on the page alone, as the
+    // window shows them: the badge beside the provider
+    // (`ProviderLocationBadge.tsx`, its hint) and the card of the local
+    // model in the setup (`ConnectedCard.tsx`, only for the local model).
+    let english: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../src/i18n/locales/en/translation.json"
+    )))
+    .expect("the English locale");
+    let text = |path: &str| -> String {
+        path.split('.')
+            .fold(&english, |value, key| &value[key])
+            .as_str()
+            .unwrap_or_else(|| panic!("no text at {path}"))
+            .to_string()
+    };
+    let badge_text = |settings: &AppSettings| -> String {
+        let here = settings
+            .active_post_process_provider()
+            .is_some_and(|provider| provider_recipient(provider).is_none());
+        text(if here {
+            "settings.postProcessing.api.provider.location.localHint"
+        } else {
+            "settings.postProcessing.api.provider.location.cloudHint"
+        })
+    };
+    let card_text = |settings: &AppSettings| -> String {
+        if settings.post_process_provider_id == LOCAL_MODEL_PROVIDER_ID {
+            text("settings.postProcessing.setup.local.connectedBody")
+        } else {
+            "—".to_string()
+        }
+    };
+    // What such a text says of where a dictation's text goes: that it stays
+    // here, that it goes to the provider on the page, or nothing (it speaks
+    // of the provider alone).
+    let claim_of = |said: &str| -> Option<&'static str> {
+        let lower = said.to_lowercase();
+        let of_the_text = lower.contains("text") || lower.contains("dictation");
+        if !of_the_text {
+            None
+        } else if lower.contains("stay") || lower.contains("doesn't leave") {
+            Some("stays")
+        } else {
+            Some("to the provider")
+        }
+    };
     let mut rows = vec![
-        "| Case | Post-Processing page | Server page | Word Lists | Menu bar and footer |"
+        "| Case | Post-Processing page | Server page | Word Lists | Menu bar and footer | Badge beside the provider | Card of the local model |"
             .to_string(),
-        "|---|---|---|---|---|".to_string(),
+        "|---|---|---|---|---|---|---|".to_string(),
     ];
     let mut failed = Vec::new();
-    for (case, settings, offer, place) in &cases {
+    for (case, settings, offer, place, shut_out) in &cases {
         let server = ServerSide {
             offer: offer.clone(),
             heard_there: speech_at_server(place),
+            shut_out: *shut_out,
         };
-        let page = post_process_goes(settings, offer.as_ref());
+        let page = post_process_goes(settings, offer.as_ref(), *shut_out);
         let hands = server_post_processing(settings);
         let asks = CheckAsks::of(settings, &server);
         let now = text_goes(
@@ -1519,14 +1656,26 @@ fn words_go_every_place_says_the_same() {
             },
         );
         let line = line_recipients(place, &now);
-        let line_text = line.iter().map(line_name).collect::<Vec<_>>().join(", ");
-        let page_text = match &page.fallback {
-            Some(fallback) => format!(
-                "{}; if it can't: {}",
-                said(&page.to),
-                said(&Some(fallback.clone()))
+        // The sentence one sees when pointing at the line adds the way back.
+        let back = line_fallback(place, &now);
+        let line_text = match &back {
+            Some(back) => format!(
+                "{} (pointing: if it can't, {})",
+                line.iter().map(line_name).collect::<Vec<_>>().join(", "),
+                line_name(back)
             ),
-            None => said(&page.to),
+            None => line.iter().map(line_name).collect::<Vec<_>>().join(", "),
+        };
+        let page_text = match (&page.not_now, &page.fallback) {
+            (Some(why), _) => format!("not post-processed now: {why:?}"),
+            (None, fallback) => match fallback {
+                Some(fallback) => format!(
+                    "{}; if it can't: {}",
+                    said(&page.to),
+                    said(&Some(fallback.clone()))
+                ),
+                None => said(&page.to),
+            },
         };
         let server_text = match &hands {
             None => "—".to_string(),
@@ -1559,8 +1708,10 @@ fn words_go_every_place_says_the_same() {
             CheckAsks::Unsupported { provider_id } => format!("unsupported {provider_id}"),
             CheckAsks::Missing => "nobody".to_string(),
         };
+        let badge = badge_text(settings);
+        let card = card_text(settings);
         rows.push(format!(
-            "| {case} | {page_text} | {server_text} | {asks_text} | {} |",
+            "| {case} | {page_text} | {server_text} | {asks_text} | {} | {badge} | {card} |",
             if line_text.is_empty() {
                 "here"
             } else {
@@ -1568,9 +1719,25 @@ fn words_go_every_place_says_the_same() {
             }
         ));
 
+        // 0. The badge and the card say nothing of the dictation's text
+        //    that the page's sentence contradicts.
+        let text_goes_out = page.to.is_some() || page.fallback.is_some();
+        let to_the_provider = matches!(page.to, Some(TextTo::Provider { .. }));
+        for (what, said) in [("badge", &badge), ("card", &card)] {
+            match claim_of(said) {
+                Some("stays") if text_goes_out => failed.push(format!(
+                    "{case}: the {what} says the text stays, the page {page_text}"
+                )),
+                Some("to the provider") if !to_the_provider => failed.push(format!(
+                    "{case}: the {what} says the text goes to the provider, the page {page_text}"
+                )),
+                _ => {}
+            }
+        }
+
         // 1. Whoever the page Post Process names for a dictation that
         //    post-processes, the line names (the speech's server once).
-        let line_names: Vec<String> = line.iter().map(line_name).collect();
+        let line_names: Vec<String> = line.iter().chain(back.iter()).map(line_name).collect();
         let named_in_line = |who: &str| {
             line_names.iter().any(|named| named.contains(who))
                 || (speech_at_server(place) && matches!(who, "DanyWhere's server"))
@@ -1671,3 +1838,74 @@ fn words_go_every_place_says_the_same() {
 }
 
 mod sign;
+mod way_back;
+
+/// A Sharplight server of one's own that asks for no key: without a
+/// sign-in and without a key the app sends its requests all the same, and
+/// the server takes them. Nothing shuts the person out until the server
+/// refuses (`server_dictation::shut_out`), so the page and the line name
+/// the server that gets the text.
+#[test]
+fn words_go_an_open_server_without_a_key_gets_the_text() {
+    use crate::server_dictation::{shut_out, ServerCredential};
+    let settings = server_model(on_other_sharplight(openai()));
+    let shut = shut_out(None, ServerCredential::Nothing);
+    let server_named = Some(TextTo::Server {
+        server: Recipient::Server {
+            name: "sharplight.example".to_string(),
+        },
+    });
+    let page = post_process_goes(&settings, Some(&offer("sharplight.example")), shut);
+    let line = text_goes(
+        &settings,
+        &ServerSide {
+            offer: Some(offer("sharplight.example")),
+            heard_there: false,
+            shut_out: shut,
+        },
+        POST_PROCESSES,
+    );
+    let mut wrong = Vec::new();
+    if page.to != server_named || page.not_now.is_some() {
+        wrong.push(format!("page: {page:?}"));
+    }
+    if line.post_processing != server_named {
+        wrong.push(format!("line: {line:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn with_the_server_out_of_reach_the_line_names_the_way_back_too() {
+    let text = TextGoes {
+        post_processing: Some(TextTo::Server { server: service() }),
+        post_processing_fallback: Some(TextTo::Provider {
+            provider: openai_recipient(),
+        }),
+        ..Default::default()
+    };
+    let both = vec![
+        LineRecipient::DanywhereService,
+        LineRecipient::Named {
+            name: "OpenAI".to_string(),
+        },
+    ];
+    let reason = crate::server_dictation::ServerNeeded::Unreachable;
+    for down in [
+        DictationPlace::LocalServerDown {
+            model: "Parakeet Ultra".to_string(),
+            reason,
+        },
+        DictationPlace::WaitsInHistory { reason },
+    ] {
+        assert_eq!(line_recipients(&down, &text), both, "{down:?}");
+        // Named already, so the sentence one sees when pointing adds nothing.
+        assert_eq!(line_fallback(&down, &text), None, "{down:?}");
+    }
+    // With the server there the line names it alone.
+    let there = DictationPlace::Local {
+        model: "Parakeet Ultra".to_string(),
+    };
+    assert_eq!(line_recipients(&there, &text), both[..1]);
+    assert_eq!(line_fallback(&there, &text), Some(both[1].clone()));
+}

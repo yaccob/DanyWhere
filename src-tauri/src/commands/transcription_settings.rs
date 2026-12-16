@@ -395,13 +395,15 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
 /// DanyWhere: where a dictation with the selected model is transcribed now
 /// (`danywhere_core::dictation_place`), for the main window's footer when
 /// it opens; each change after that comes as `DictationPlaceChanged`.
-/// `None` while there is nothing to say.
+/// `None` while there is nothing to say. A dictation started in the
+/// window goes into it, so the footer answers with the profile in use
+/// (`danywhere_core::app_profiles::SeenFrom::OwnWindow`).
 #[tauri::command]
 #[specta::specta]
 pub fn get_dictation_place(
     app: AppHandle,
 ) -> Option<danywhere_core::dictation_place::DictationPlace> {
-    crate::dictation_place::place_now(&app, &crate::dictation_place::settings_now(&app))
+    crate::dictation_place::place_now(&app, &footer_settings(&app))
 }
 
 /// DanyWhere: whom the footer's line names as getting a dictation's text
@@ -411,7 +413,29 @@ pub fn get_dictation_place(
 #[tauri::command]
 #[specta::specta]
 pub fn get_dictation_text_to(app: AppHandle) -> Vec<danywhere_core::words_go::LineRecipient> {
-    crate::dictation_place::now(&app, &crate::dictation_place::settings_now(&app)).text_to
+    crate::dictation_place::now(&app, &footer_settings(&app)).text_to
+}
+
+/// DanyWhere: whom the sentence one sees when pointing at the footer's
+/// line adds as getting the text where the server can't (the way back,
+/// `danywhere_core::words_go::line_fallback`), beside
+/// [`get_dictation_text_to`]; each change after that comes as
+/// `DictationPlaceChanged`.
+#[tauri::command]
+#[specta::specta]
+pub fn get_dictation_text_fallback(
+    app: AppHandle,
+) -> Option<danywhere_core::words_go::LineRecipient> {
+    crate::dictation_place::now(&app, &footer_settings(&app)).text_fallback
+}
+
+/// The settings the footer answers with: a dictation into DanyWhere's own
+/// window, with the profile in use.
+fn footer_settings(app: &AppHandle) -> danywhere_core::settings::AppSettings {
+    crate::dictation_place::settings_seen_from(
+        app,
+        danywhere_core::app_profiles::SeenFrom::OwnWindow,
+    )
 }
 
 /// DanyWhere: who post-processes while a DanyWhere server is set

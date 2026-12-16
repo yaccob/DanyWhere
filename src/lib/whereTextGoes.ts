@@ -1,4 +1,4 @@
-import type { TFunction } from "i18next";
+import i18next, { type TFunction } from "i18next";
 import type {
   PostProcessGoes,
   Recipient,
@@ -19,9 +19,16 @@ import type {
 const GOES_TO = "settings.postProcessing.api.provider.goesTo";
 const SERVER = "settings.advanced.serverPostProcessing";
 
-/** The name of the country `code` (ISO 3166-1 alpha-2) in `language`; the
- * code where the runtime has no name for it. */
+/** The name of the country `code` (ISO 3166-1 alpha-2) in `language`: the
+ * app's own (`countries.<code>`) for the countries of its list
+ * (`words_go::seats`), so it reads the same on every system (Apple's ICU
+ * says "China mainland", Linux's and Windows' "China"); else the runtime's,
+ * and the code where the runtime has no name for it. */
 export const countryName = (code: string, language: string): string => {
+  const own = `countries.${code}`;
+  if (i18next.exists(own, { lng: language, fallbackLng: false })) {
+    return i18next.t(own, { lng: language });
+  }
   try {
     return (
       new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code
@@ -128,7 +135,23 @@ export const postProcessSentence = (
     recipientPhrase(recipient, t, language);
   const sentences: string[] = [];
   const to = goes.to;
-  if (to === null || to.kind === "provider") {
+  if (to === null && goes.not_now) {
+    // The server was to post-process and can't now, and nobody takes its
+    // place: not "stays here for post-processing".
+    // DanyWhere's service in words of its own, as `serviceDoes` (its name
+    // carries an article in several languages).
+    const server = goes.not_now.server;
+    const key = {
+      not_offered: "notOffered",
+      not_handed_on: "notHandedOn",
+      shut_out: "shutOut",
+    }[goes.not_now.kind];
+    sentences.push(
+      server.kind === "danywhere_service"
+        ? t(`${GOES_TO}.${key}Service`)
+        : t(`${GOES_TO}.${key}`, { server: nameAndCountry(server, t)[0] }),
+    );
+  } else if (to === null || to.kind === "provider") {
     sentences.push(providerSentence(to?.provider ?? null, t, language));
   } else if (to.kind === "server") {
     const country = service(to.server);

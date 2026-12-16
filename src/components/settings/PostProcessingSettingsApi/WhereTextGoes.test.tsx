@@ -14,6 +14,7 @@ import { renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { WhereTextGoes } from "./WhereTextGoes";
 import i18n from "@/i18n";
+import { countryName } from "@/lib/whereTextGoes";
 
 const provider = (
   id: string,
@@ -26,6 +27,7 @@ const provider = (
 const fromHere = (recipient: Recipient | null): PostProcessGoes => ({
   to: recipient && { kind: "provider", provider: recipient },
   fallback: null,
+  not_now: null,
 });
 
 const renderFor = async (providerId: string, answer: Recipient | null) => {
@@ -53,7 +55,7 @@ describe("where the text goes, below the choice of the provider", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("a provider in another country", async () => {
+  test("a provider in another country, named alike on every system", async () => {
     await renderFor(
       "zai",
       provider("zai", "Z.AI", { kind: "country", code: "CN" }),
@@ -172,6 +174,7 @@ describe("where the text goes, below the choice of the provider", () => {
       server: { kind: "danywhere_service", country: "DE" },
     },
     fallback: null,
+    not_now: null,
   };
 
   test("the server's own model does it: the server, not the provider on the page", async () => {
@@ -186,6 +189,7 @@ describe("where the text goes, below the choice of the provider", () => {
     await renderGoes({
       to: { kind: "server", server: { kind: "server", name: "studio" } },
       fallback: null,
+      not_now: null,
     });
     expect(visibleText()).toBe(
       "Your server studio does the post-processing now.",
@@ -213,6 +217,7 @@ describe("where the text goes, below the choice of the provider", () => {
         provider: provider("openai", "OpenAI", { kind: "country", code: "US" }),
       },
       fallback: null,
+      not_now: null,
     });
     expect(visibleText()).toBe(
       "Your dictations go to your server trooper-frankfurt, which hands them on to OpenAI (United States) for post-processing.",
@@ -227,6 +232,7 @@ describe("where the text goes, below the choice of the provider", () => {
         provider: provider("openrouter", "OpenRouter", { kind: "passes_on" }),
       },
       fallback: null,
+      not_now: null,
     });
     expect(visibleText()).toBe(
       "Your dictations go to DanyWhere's server (Germany), which hands them on to OpenRouter for post-processing. OpenRouter passes them on to other providers.",
@@ -259,7 +265,11 @@ describe("where the text goes, below the choice of the provider", () => {
     await renderPage(<WhereTextGoes providerId="openai" />);
     const asked = callsOf("getPostProcessGoes").length;
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
+      emitEvent("dictationPlaceChanged", {
+        place: null,
+        text_to: [],
+        text_fallback: null,
+      });
     });
     await settle();
     expect(callsOf("getPostProcessGoes").length).toBeGreaterThan(asked);
@@ -328,9 +338,7 @@ describe("where the text goes, below the choice of the provider", () => {
     expect(languages.length).toBe(28);
     for (const language of languages) {
       await switchTestLanguage(language);
-      const country = new Intl.DisplayNames([language], {
-        type: "region",
-      }).of("US");
+      const country = countryName("US", language);
       for (const [answer, names] of [
         [
           provider("openai", "OpenAI", { kind: "country", code: "US" }),
@@ -381,9 +389,7 @@ describe("where the text goes, below the choice of the provider", () => {
         kind: "server",
         server: SERVICE,
       }));
-      const germany = new Intl.DisplayNames([language], {
-        type: "region",
-      }).of("DE");
+      const germany = countryName("DE", language);
       const service = await renderFor("x", null);
       for (const name of ["DanyWhere", germany])
         expect(`${language}: ${visibleText()}`).toContain(name!);
@@ -412,10 +418,12 @@ describe("where the text goes, below the choice of the provider", () => {
             }),
           },
           fallback: null,
+          not_now: null,
         },
         {
           to: { kind: "server", server: { kind: "server", name: "studio" } },
           fallback: null,
+          not_now: null,
         },
       ] as PostProcessGoes[]) {
         const { unmount } = await renderGoes(goes);
@@ -432,6 +440,129 @@ describe("where the text goes, below the choice of the provider", () => {
         expect(rawTextIn()).toEqual([]);
         unmount();
       }
+    }
+  });
+});
+
+// Where the server was to post-process and nobody can now, the sentence
+// says so, and why: never that the dictations stay here for
+// post-processing.
+describe("where nobody post-processes now", () => {
+  const SERVICE: Recipient = { kind: "danywhere_service", country: "DE" };
+  const notNow = (not_now: PostProcessGoes["not_now"]): PostProcessGoes => ({
+    to: null,
+    fallback: null,
+    not_now,
+  });
+
+  test("the server doesn't offer the model chosen", async () => {
+    await renderGoes(notNow({ kind: "not_offered", server: SERVICE }));
+    expect(visibleText()).toBe(
+      "Your dictations aren't post-processed now: DanyWhere's server doesn't offer the model chosen for it.",
+    );
+    expect(visibleText()).not.toContain("stay on this computer");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the server hands nothing on", async () => {
+    await renderGoes(
+      notNow({
+        kind: "not_handed_on",
+        server: { kind: "server", name: "trooper-frankfurt" },
+      }),
+    );
+    expect(visibleText()).toBe(
+      "Your dictations aren't post-processed now: your server trooper-frankfurt hands nothing on to other providers.",
+    );
+  });
+
+  test("signed out or not let in yet: not until it lets you in", async () => {
+    await renderGoes(notNow({ kind: "shut_out", server: SERVICE }));
+    expect(visibleText()).toBe(
+      "Your dictations aren't post-processed until DanyWhere's server lets you in.",
+    );
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderGoes(notNow({ kind: "shut_out", server: SERVICE }));
+    expect(visibleText()).toBe(
+      "Deine Diktate werden nicht nachbearbeitet, bis dich der Server von DanyWhere hineinlässt.",
+    );
+  });
+
+  test("reads in every language, with the server's name", async () => {
+    const languages = Object.keys(i18n.options.resources ?? {});
+    for (const language of languages) {
+      await switchTestLanguage(language);
+      for (const kind of [
+        "not_offered",
+        "not_handed_on",
+        "shut_out",
+      ] as const) {
+        const { unmount } = await renderGoes(
+          notNow({
+            kind,
+            server: { kind: "server", name: "trooper-frankfurt" },
+          }),
+        );
+        const text = visibleText();
+        expect(`${language} ${kind}: ${text}`).toContain("trooper-frankfurt");
+        expect(rawTextIn()).toEqual([]);
+        unmount();
+        const service = await renderGoes(notNow({ kind, server: SERVICE }));
+        expect(`${language} ${kind}: ${visibleText()}`).toContain("DanyWhere");
+        expect(rawTextIn()).toEqual([]);
+        service.unmount();
+      }
+    }
+  });
+});
+
+// The country's name is the app's own for the countries of its list, the
+// same on every system: Apple's ICU says "China mainland" where Linux's and
+// Windows' say "China".
+describe("the country's name is the same on every system", () => {
+  test("not Apple's 'China mainland'", async () => {
+    const real = Intl.DisplayNames;
+    class AppleNames {
+      of(code: string) {
+        return code === "CN" ? "China mainland" : code === "US" ? "US" : code;
+      }
+    }
+    (Intl as { DisplayNames: unknown }).DisplayNames = AppleNames;
+    try {
+      await renderFor(
+        "zai",
+        provider("zai", "Z.AI", { kind: "country", code: "CN" }),
+      );
+      expect(visibleText()).toBe(
+        "Your dictations go to Z.AI, China, for post-processing.",
+      );
+    } finally {
+      (Intl as { DisplayNames: unknown }).DisplayNames = real;
+    }
+  });
+
+  test("in German too", async () => {
+    const real = Intl.DisplayNames;
+    class AppleNames {
+      of(code: string) {
+        return code === "CN" ? "China, Festland" : code;
+      }
+    }
+    (Intl as { DisplayNames: unknown }).DisplayNames = AppleNames;
+    try {
+      await switchTestLanguage("de");
+      await renderFor(
+        "openai",
+        provider("openai", "OpenAI", { kind: "country", code: "US" }),
+      );
+      expect(visibleText()).toBe(
+        "Deine Diktate gehen zum Nachbearbeiten an OpenAI, Vereinigte Staaten.",
+      );
+    } finally {
+      (Intl as { DisplayNames: unknown }).DisplayNames = real;
     }
   });
 });

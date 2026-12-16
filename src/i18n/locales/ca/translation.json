@@ -25,6 +25,7 @@
     "danywhereServerName": "el servidor de DanyWhere",
     "viaServer": "{{provider}} mitjançant {{server}}",
     "onRequest": "{{to}} a petició",
+    "ifItCantTextTo": "Si no pot, {{to}} rep el text.",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
     "localServerDown": "⚠ {{reason}}: dictat local (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: els dictats esperen a l'Historial",
@@ -1385,8 +1386,8 @@
             "onThisMac": "En aquest Mac",
             "onThisComputer": "En aquest ordinador",
             "cloud": "Núvol",
-            "localHint": "El postprocessament s’executa en aquest ordinador. El text dels dictats no en surt.",
-            "cloudHint": "El postprocessament envia el text de cada dictat a aquest proveïdor, fora d’aquest ordinador."
+            "localHint": "Aquest proveïdor s’executa en aquest ordinador: el que rep no en surt.",
+            "cloudHint": "Aquest proveïdor s’executa fora d’aquest ordinador: el que rep en surt."
           },
           "goesTo": {
             "provider": "Els teus dictats van a {{recipient}} per al postprocessament.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Ara el postprocessament el fa el servidor de DanyWhere ({{country}}).",
             "serverHandsOn": "Els teus dictats van al teu servidor {{server}}, que els passa a {{provider}} per al postprocessament.",
             "serviceHandsOn": "Els teus dictats van al servidor de DanyWhere ({{country}}), que els passa a {{provider}} per al postprocessament.",
-            "ifItCant": "Si no pot: {{recipient}}."
+            "ifItCant": "Si no pot: {{recipient}}.",
+            "notOffered": "Els teus dictats ara no es postprocessen: el teu servidor {{server}} no ofereix el model triat per a això.",
+            "notOfferedService": "Els teus dictats ara no es postprocessen: el servidor de DanyWhere no ofereix el model triat per a això.",
+            "notHandedOn": "Els teus dictats ara no es postprocessen: el teu servidor {{server}} no passa res a altres proveïdors.",
+            "notHandedOnService": "Els teus dictats ara no es postprocessen: el servidor de DanyWhere no passa res a altres proveïdors.",
+            "shutOut": "Els teus dictats no es postprocessen fins que el teu servidor {{server}} et deixi entrar.",
+            "shutOutService": "Els teus dictats no es postprocessen fins que el servidor de DanyWhere et deixi entrar."
           },
           "custom": "Proveïdor personalitzat",
           "local": "DanyWhere (local)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Introduïu-ne l'adreça i el model a sota.",
           "ownServerLater": "Un servidor propi el podeu introduir més tard a Configuració bàsica › Postprocessament, dins de «Tots els proveïdors …».",
           "title": "Suggeriment: {{name}} en aquest ordinador",
-          "body": "Els vostres textos es queden en aquest ordinador: DanyWhere baixa el model una vegada i l'executa aquí.",
+          "body": "DanyWhere baixa el model una vegada i l’executa en aquest ordinador: el que rep no en surt.",
           "size": "Baixada: {{size}}, {{free}} lliures en aquest ordinador.",
           "sizeOnly": "Baixada: {{size}}.",
           "strong": "Cal un ordinador potent.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "En aquest ordinador: no en aquesta compilació",
           "noHelperBody": "Aquesta compilació de DanyWhere no inclou el model per a aquest ordinador, com passa amb les compilacions de desenvolupament. Podeu fer servir un servidor propi, per exemple Ollama o LM Studio en aquest ordinador, o el de la vostra empresa.",
           "connectedTitle": "En aquest ordinador: {{name}}",
-          "connectedBody": "Els vostres textos es queden en aquest ordinador.",
+          "connectedBody": "S’executa en aquest ordinador: el que rep no en surt.",
           "deleteModel": "Suprimeix el model",
           "deleteModelConfirm": "Torneu a fer clic per suprimir el model ({{size}})",
           "progressRemaining": "{{percent}} de {{total}}, {{speed}}, temps restant: aprox. {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
     "signedIn": "Aquest inici de sessió s'ha completat. Podeu tancar aquesta finestra.",
     "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
+  },
+  "countries": {
+    "CN": "Xina",
+    "DE": "Alemanya",
+    "US": "Estats Units"
   }
 }

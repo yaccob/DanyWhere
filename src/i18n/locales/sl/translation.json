@@ -25,6 +25,7 @@
     "danywhereServerName": "strežnik DanyWhere",
     "viaServer": "{{provider}} prek {{server}}",
     "onRequest": "{{to}} na zahtevo",
+    "ifItCantTextTo": "Če ne more, besedilo dobi {{to}}.",
     "serverDoesNotOfferNoFiles": "⚠ Strežnik ne ponuja modela {{model}}: nareki čakajo v Zgodovini",
     "localServerDown": "⚠ {{reason}}: lokalno narekovanje (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: nareki čakajo v Zgodovini",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Na tem Macu",
             "onThisComputer": "Na tem računalniku",
             "cloud": "V oblaku",
-            "localHint": "Naknadna obdelava poteka na tem računalniku. Besedilo vaših narekov ga ne zapusti.",
-            "cloudHint": "Naknadna obdelava pošlje besedilo vsakega nareka temu ponudniku, zunaj tega računalnika."
+            "localHint": "Ta ponudnik teče na tem računalniku: kar dobi, ga ne zapusti.",
+            "cloudHint": "Ta ponudnik teče zunaj tega računalnika: kar dobi, ga zapusti."
           },
           "goesTo": {
             "provider": "Vaši nareki gredo v naknadno obdelavo k: {{recipient}}.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Naknadno obdelavo zdaj opravi strežnik DanyWhere ({{country}}).",
             "serverHandsOn": "Tvoji nareki gredo na tvoj strežnik {{server}}, ki jih za naknadno obdelavo preda {{provider}}.",
             "serviceHandsOn": "Tvoji nareki gredo na strežnik DanyWhere ({{country}}), ki jih za naknadno obdelavo preda {{provider}}.",
-            "ifItCant": "Če ne more: {{recipient}}."
+            "ifItCant": "Če ne more: {{recipient}}.",
+            "notOffered": "Vaši nareki zdaj niso naknadno obdelani: vaš strežnik {{server}} ne ponuja modela, izbranega za to.",
+            "notOfferedService": "Vaši nareki zdaj niso naknadno obdelani: strežnik DanyWhere ne ponuja modela, izbranega za to.",
+            "notHandedOn": "Vaši nareki zdaj niso naknadno obdelani: vaš strežnik {{server}} ničesar ne posreduje drugim ponudnikom.",
+            "notHandedOnService": "Vaši nareki zdaj niso naknadno obdelani: strežnik DanyWhere ničesar ne posreduje drugim ponudnikom.",
+            "shutOut": "Vaši nareki niso naknadno obdelani, dokler vas vaš strežnik {{server}} ne spusti noter.",
+            "shutOutService": "Vaši nareki niso naknadno obdelani, dokler vas strežnik DanyWhere ne spusti noter."
           },
           "custom": "Lasten ponudnik",
           "local": "DanyWhere (lokalno)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Spodaj vnesite njegov naslov in model.",
           "ownServerLater": "Lasten strežnik lahko pozneje vnesete pod Osnovne nastavitve › Naknadna obdelava, za »Vsi ponudniki …«.",
           "title": "Predlog: {{name}} v tem računalniku",
-          "body": "Vaša besedila ostanejo v tem računalniku: aplikacija DanyWhere model enkrat prenese in ga zažene tukaj.",
+          "body": "DanyWhere model prenese enkrat in ga izvaja na tem računalniku: kar dobi, ga ne zapusti.",
           "size": "Prenos: {{size}}, v tem računalniku je prostih {{free}}.",
           "sizeOnly": "Prenos: {{size}}.",
           "strong": "Potreben je zmogljiv računalnik.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "V tem računalniku: ni vključen v to gradnjo",
           "noHelperBody": "Ta gradnja aplikacije DanyWhere je brez modela za ta računalnik, kot razvojne gradnje. Uporabite lahko lasten strežnik, na primer Ollama ali LM Studio v tem računalniku ali strežnik vašega podjetja.",
           "connectedTitle": "V tem računalniku: {{name}}",
-          "connectedBody": "Vaša besedila ostanejo v tem računalniku.",
+          "connectedBody": "Teče na tem računalniku: kar dobi, ga ne zapusti.",
           "deleteModel": "Izbriši model",
           "deleteModelConfirm": "Kliknite znova, da izbrišete model ({{size}})",
           "progressRemaining": "{{percent}} od {{total}}, {{speed}}, še približno {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Ta stran pripada prejšnjemu poskusu. Nadaljujte v novejšem zavihku.",
     "signedIn": "Ta prijava je opravljena. To okno lahko zaprete.",
     "ended": "Ta prijava se je končala. Znova jo začnite v aplikaciji DanyWhere."
+  },
+  "countries": {
+    "CN": "Kitajska",
+    "DE": "Nemčija",
+    "US": "Združene države Amerike"
   }
 }

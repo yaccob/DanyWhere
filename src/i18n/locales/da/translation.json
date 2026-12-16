@@ -25,6 +25,7 @@
     "danywhereServerName": "DanyWheres server",
     "viaServer": "{{provider}} via {{server}}",
     "onRequest": "{{to}} efter anmodning",
+    "ifItCantTextTo": "Hvis den ikke kan, får {{to}} teksten.",
     "serverDoesNotOfferNoFiles": "⚠ Serveren tilbyder ikke {{model}}: dikteringer venter i Historik",
     "localServerDown": "⚠ {{reason}}: lokal diktering (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dikteringer venter i Historik",
@@ -1385,8 +1386,8 @@
             "onThisMac": "På denne Mac",
             "onThisComputer": "På denne computer",
             "cloud": "Sky",
-            "localHint": "Efterbehandlingen kører på denne computer. Teksten i dine dikteringer forlader den ikke.",
-            "cloudHint": "Efterbehandlingen sender teksten i hver diktering til denne udbyder uden for denne computer."
+            "localHint": "Denne udbyder kører på denne computer: Det, den får, forlader den ikke.",
+            "cloudHint": "Denne udbyder kører uden for denne computer: Det, den får, forlader den."
           },
           "goesTo": {
             "provider": "Dine dikteringer sendes til {{recipient}} til efterbehandling.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "DanyWheres server ({{country}}) står nu for efterbehandlingen.",
             "serverHandsOn": "Dine dikteringer sendes til din server {{server}}, som giver dem videre til {{provider}} til efterbehandling.",
             "serviceHandsOn": "Dine dikteringer sendes til DanyWheres server ({{country}}), som giver dem videre til {{provider}} til efterbehandling.",
-            "ifItCant": "Hvis den ikke kan: {{recipient}}."
+            "ifItCant": "Hvis den ikke kan: {{recipient}}.",
+            "notOffered": "Dine dikteringer efterbehandles ikke nu: Din server {{server}} tilbyder ikke den model, der er valgt til det.",
+            "notOfferedService": "Dine dikteringer efterbehandles ikke nu: DanyWheres server tilbyder ikke den model, der er valgt til det.",
+            "notHandedOn": "Dine dikteringer efterbehandles ikke nu: Din server {{server}} giver intet videre til andre udbydere.",
+            "notHandedOnService": "Dine dikteringer efterbehandles ikke nu: DanyWheres server giver intet videre til andre udbydere.",
+            "shutOut": "Dine dikteringer efterbehandles ikke, før din server {{server}} lukker dig ind.",
+            "shutOutService": "Dine dikteringer efterbehandles ikke, før DanyWheres server lukker dig ind."
           },
           "custom": "Egen udbyder",
           "local": "DanyWhere (lokal)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Angiv dens adresse og model nedenfor.",
           "ownServerLater": "Din egen server kan du angive senere under Grundindstillinger › Efterbehandling, bag »Alle udbydere …«.",
           "title": "Forslag: {{name}} på denne computer",
-          "body": "Dine tekster bliver på denne computer: DanyWhere downloader modellen én gang og kører den her.",
+          "body": "DanyWhere henter modellen én gang og kører den på denne computer: Det, den får, forlader den ikke.",
           "size": "Download: {{size}}, {{free}} ledigt på denne computer.",
           "sizeOnly": "Download: {{size}}.",
           "strong": "Den kræver en kraftig computer.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "På denne computer: ikke i dette build",
           "noHelperBody": "Dette build af DanyWhere har ikke modellen til denne computer med, ligesom udviklingsbuilds. Du kan bruge din egen server, fx Ollama eller LM Studio på denne computer eller din virksomheds.",
           "connectedTitle": "På denne computer: {{name}}",
-          "connectedBody": "Dine tekster bliver på denne computer.",
+          "connectedBody": "Den kører på denne computer: Det, den får, forlader den ikke.",
           "deleteModel": "Slet model",
           "deleteModelConfirm": "Klik igen for at slette modellen ({{size}})",
           "progressRemaining": "{{percent}} af {{total}}, {{speed}}, ca. {{time}} tilbage",
@@ -2856,5 +2863,10 @@
     "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
     "signedIn": "Dette login er gennemført. Du kan lukke dette vindue.",
     "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
+  },
+  "countries": {
+    "CN": "Kina",
+    "DE": "Tyskland",
+    "US": "USA"
   }
 }

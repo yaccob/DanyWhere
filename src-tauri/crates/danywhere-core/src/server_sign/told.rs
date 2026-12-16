@@ -412,6 +412,7 @@ pub mod testing {
                     .unwrap_or_else(PoisonError::into_inner)
                     .clone(),
                 heard_there: crate::words_go::sign::audio_at_server(audio),
+                shut_out: false,
             };
             crate::words_go::text_goes(
                 settings,

@@ -25,6 +25,7 @@
     "danywhereServerName": "den Server von DanyWhere",
     "viaServer": "{{provider}} über {{server}}",
     "onRequest": "{{to}} auf Wunsch",
+    "ifItCantTextTo": "Wenn er es nicht kann, bekommt {{to}} den Text.",
     "serverDoesNotOfferNoFiles": "⚠ Server bietet {{model}} nicht an: Diktate warten im Verlauf",
     "localServerDown": "⚠ {{reason}}: Diktat lokal (Modell {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Diktate warten im Verlauf",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Auf diesem Mac",
             "onThisComputer": "Auf diesem Computer",
             "cloud": "Cloud",
-            "localHint": "Die Nachbearbeitung läuft auf diesem Computer. Der Text deiner Diktate verlässt ihn nicht.",
-            "cloudHint": "Die Nachbearbeitung schickt den Text jedes Diktats an diesen Anbieter, außerhalb dieses Computers."
+            "localHint": "Dieser Anbieter läuft auf diesem Computer: Was er bekommt, verlässt ihn nicht.",
+            "cloudHint": "Dieser Anbieter läuft außerhalb dieses Computers: Was er bekommt, verlässt ihn."
           },
           "goesTo": {
             "provider": "Deine Diktate gehen zum Nachbearbeiten an {{recipient}}.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Der Server von DanyWhere ({{country}}) übernimmt jetzt die Nachbearbeitung.",
             "serverHandsOn": "Deine Diktate gehen zum Nachbearbeiten an deinen Server {{server}}, der sie an {{provider}} weitergibt.",
             "serviceHandsOn": "Deine Diktate gehen zum Nachbearbeiten an den Server von DanyWhere ({{country}}), der sie an {{provider}} weitergibt.",
-            "ifItCant": "Wenn er es nicht kann: {{recipient}}."
+            "ifItCant": "Wenn er es nicht kann: {{recipient}}.",
+            "notOffered": "Deine Diktate werden jetzt nicht nachbearbeitet: Dein Server {{server}} bietet das dafür gewählte Modell nicht an.",
+            "notOfferedService": "Deine Diktate werden jetzt nicht nachbearbeitet: Der Server von DanyWhere bietet das dafür gewählte Modell nicht an.",
+            "notHandedOn": "Deine Diktate werden jetzt nicht nachbearbeitet: Dein Server {{server}} gibt nichts an andere Anbieter weiter.",
+            "notHandedOnService": "Deine Diktate werden jetzt nicht nachbearbeitet: Der Server von DanyWhere gibt nichts an andere Anbieter weiter.",
+            "shutOut": "Deine Diktate werden nicht nachbearbeitet, bis dich dein Server {{server}} hineinlässt.",
+            "shutOutService": "Deine Diktate werden nicht nachbearbeitet, bis dich der Server von DanyWhere hineinlässt."
           },
           "custom": "Eigener Anbieter",
           "local": "DanyWhere (lokal)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Trag unten seine Adresse und sein Modell ein.",
           "ownServerLater": "Einen eigenen Server trägst du später unter Grundeinstellungen › Nachbearbeitung ein, hinter „Alle Anbieter …“.",
           "title": "Vorschlag: {{name}} auf diesem Computer",
-          "body": "Deine Texte bleiben auf diesem Computer: DanyWhere lädt das Modell einmal herunter und lässt es hier laufen.",
+          "body": "DanyWhere lädt das Modell einmal herunter und führt es auf diesem Computer aus: Was es bekommt, verlässt ihn nicht.",
           "size": "Download: {{size}}, auf diesem Computer sind {{free}} frei.",
           "sizeOnly": "Download: {{size}}.",
           "strong": "Es braucht einen leistungsstarken Computer.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Auf diesem Computer: nicht in diesem Build",
           "noHelperBody": "Dieser Build von DanyWhere bringt das Modell für diesen Computer nicht mit, wie Entwicklungs-Builds. Ein eigener Server geht, etwa Ollama oder LM Studio auf diesem Computer oder der deiner Firma.",
           "connectedTitle": "Auf diesem Computer: {{name}}",
-          "connectedBody": "Deine Texte bleiben auf diesem Computer.",
+          "connectedBody": "Es läuft auf diesem Computer: Was es bekommt, verlässt ihn nicht.",
           "deleteModel": "Modell löschen",
           "deleteModelConfirm": "Zum Löschen des Modells ({{size}}) noch einmal klicken",
           "progressRemaining": "{{percent}} von {{total}}, {{speed}}, noch etwa {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Diese Seite gehört zu einem früheren Versuch. Mach im neueren Tab weiter.",
     "signedIn": "Diese Anmeldung ist erledigt. Du kannst dieses Fenster schließen.",
     "ended": "Diese Anmeldung ist beendet. Starte sie in DanyWhere neu."
+  },
+  "countries": {
+    "CN": "China",
+    "DE": "Deutschland",
+    "US": "Vereinigte Staaten"
   }
 }

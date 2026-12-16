@@ -25,6 +25,7 @@
     "danywhereServerName": "serwer DanyWhere",
     "viaServer": "{{provider}} przez {{server}}",
     "onRequest": "{{to}} na żądanie",
+    "ifItCantTextTo": "Jeśli nie może, tekst dostaje {{to}}.",
     "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
     "localServerDown": "⚠ {{reason}}: dyktowanie lokalne (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dyktowania czekają w Historii",
@@ -1385,8 +1386,8 @@
             "onThisMac": "Na tym Macu",
             "onThisComputer": "Na tym komputerze",
             "cloud": "Chmura",
-            "localHint": "Przetwarzanie końcowe odbywa się na tym komputerze. Tekst dyktowania go nie opuszcza.",
-            "cloudHint": "Przetwarzanie końcowe wysyła tekst każdego dyktowania do tego dostawcy, poza ten komputer."
+            "localHint": "Ten dostawca działa na tym komputerze: to, co dostaje, go nie opuszcza.",
+            "cloudHint": "Ten dostawca działa poza tym komputerem: to, co dostaje, go opuszcza."
           },
           "goesTo": {
             "provider": "Twoje dyktanda trafiają do: {{recipient}} w celu przetworzenia końcowego.",
@@ -1404,7 +1405,13 @@
             "serviceDoes": "Przetwarzaniem zajmuje się teraz serwer DanyWhere ({{country}}).",
             "serverHandsOn": "Twoje dyktanda trafiają na Twój serwer {{server}}, który przekazuje je do przetworzenia do {{provider}}.",
             "serviceHandsOn": "Twoje dyktanda trafiają na serwer DanyWhere ({{country}}), który przekazuje je do przetworzenia do {{provider}}.",
-            "ifItCant": "Jeśli nie może: {{recipient}}."
+            "ifItCant": "Jeśli nie może: {{recipient}}.",
+            "notOffered": "Twoje dyktanda nie są teraz przetwarzane końcowo: twój serwer {{server}} nie oferuje wybranego do tego modelu.",
+            "notOfferedService": "Twoje dyktanda nie są teraz przetwarzane końcowo: serwer DanyWhere nie oferuje wybranego do tego modelu.",
+            "notHandedOn": "Twoje dyktanda nie są teraz przetwarzane końcowo: twój serwer {{server}} nie przekazuje niczego innym dostawcom.",
+            "notHandedOnService": "Twoje dyktanda nie są teraz przetwarzane końcowo: serwer DanyWhere nie przekazuje niczego innym dostawcom.",
+            "shutOut": "Twoje dyktanda nie są przetwarzane końcowo, dopóki twój serwer {{server}} cię nie wpuści.",
+            "shutOutService": "Twoje dyktanda nie są przetwarzane końcowo, dopóki serwer DanyWhere cię nie wpuści."
           },
           "custom": "Własny dostawca",
           "local": "DanyWhere (lokalnie)"
@@ -1687,7 +1694,7 @@
           "ownServerHint": "Wpisz poniżej jego adres i model.",
           "ownServerLater": "Własny serwer możesz wpisać później w Ustawieniach podstawowych › Postproces, pod „Wszyscy dostawcy …”.",
           "title": "Propozycja: {{name}} na tym komputerze",
-          "body": "Twoje teksty zostają na tym komputerze: DanyWhere pobiera model raz i uruchamia go tutaj.",
+          "body": "DanyWhere pobiera model raz i uruchamia go na tym komputerze: to, co dostaje, go nie opuszcza.",
           "size": "Pobieranie: {{size}}, wolne na tym komputerze: {{free}}.",
           "sizeOnly": "Pobieranie: {{size}}.",
           "strong": "Potrzebny jest wydajny komputer.",
@@ -1716,7 +1723,7 @@
           "noHelperTitle": "Na tym komputerze: nie w tej kompilacji",
           "noHelperBody": "Ta kompilacja DanyWhere nie zawiera modelu dla tego komputera, podobnie jak kompilacje deweloperskie. Sprawdzi się własny serwer, na przykład Ollama albo LM Studio na tym komputerze lub serwer twojej firmy.",
           "connectedTitle": "Na tym komputerze: {{name}}",
-          "connectedBody": "Twoje teksty zostają na tym komputerze.",
+          "connectedBody": "Działa na tym komputerze: to, co dostaje, go nie opuszcza.",
           "deleteModel": "Usuń model",
           "deleteModelConfirm": "Kliknij ponownie, aby usunąć model ({{size}})",
           "progressRemaining": "{{percent}} z {{total}}, {{speed}}, jeszcze mniej więcej {{time}}",
@@ -2856,5 +2863,10 @@
     "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
     "signedIn": "To logowanie zostało ukończone. Możesz zamknąć to okno.",
     "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
+  },
+  "countries": {
+    "CN": "Chiny",
+    "DE": "Niemcy",
+    "US": "Stany Zjednoczone"
   }
 }

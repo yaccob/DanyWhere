@@ -149,6 +149,7 @@ fn the_service_with_parakeet_checks_with_its_model() {
         &ServerSide {
             offer: Some(service_offer(true)),
             heard_there: true,
+            shut_out: false,
         },
     );
     assert_eq!(way(Some(false), &asks), check());
