@@ -352,7 +352,10 @@ const RecordingOverlay: React.FC = () => {
           const { activity, request_waits } = event.payload;
           setLocalModelWaits(
             request_waits &&
-              (activity.state === "loading" || activity.state === "preparing"),
+              (activity.state === "loading" ||
+                activity.state === "preparing" ||
+                // The idle helper ends; the model loads right after.
+                activity.state === "unloading"),
           );
         },
       );
