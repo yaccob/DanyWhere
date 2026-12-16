@@ -2526,7 +2526,8 @@
       "fileDamaged": "Model de veu malmès"
     },
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
-    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
+    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls.",
+    "wrongPackageTitle": "Versió per a un altre processador"
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Fes clic en un camp de text normal de {{name}}.",
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Aquest és DanyWhere per a Mac amb processador Intel, però aquest Mac té Apple silicon. Amb DanyWhere per a Apple silicon, aquest Mac converteix la veu en text per si mateix.",
+    "windows_arm64": "Aquest és DanyWhere per a processadors Intel i AMD, però aquest ordinador té un processador ARM. Amb DanyWhere per a processadors ARM, converteix la veu en text molt més de pressa.",
+    "stays": "La configuració, els models i l'historial es queden com estan: les dues versions fan servir les mateixes carpetes.",
+    "download": "Baixa la versió correcta",
+    "computerCard": "No amb aquesta versió de DanyWhere: és la d'un altre processador."
   }
 }

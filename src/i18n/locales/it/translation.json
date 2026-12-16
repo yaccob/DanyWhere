@@ -2526,7 +2526,8 @@
       "fileDamaged": "Modello vocale danneggiato"
     },
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
-    "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti."
+    "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti.",
+    "wrongPackageTitle": "Versione per un altro processore"
   },
   "notices": {
     "errorOne": "{{n}} errore",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Fai clic in un normale campo di testo di {{name}}.",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Questa è DanyWhere per Mac con processore Intel, ma questo Mac ha Apple silicon. Con DanyWhere per Apple silicon, questo Mac trasforma da solo la voce in testo.",
+    "windows_arm64": "Questa è DanyWhere per processori Intel e AMD, ma questo computer ha un processore ARM. Con DanyWhere per processori ARM, trasforma la voce in testo molto più velocemente.",
+    "stays": "Impostazioni, modelli e cronologia restano come sono: le due versioni usano le stesse cartelle.",
+    "download": "Scarica la versione giusta",
+    "computerCard": "Non con questa versione di DanyWhere: è quella per un altro processore."
   }
 }

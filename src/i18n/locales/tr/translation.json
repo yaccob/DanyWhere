@@ -2526,7 +2526,8 @@
       "fileDamaged": "Konuşma Modeli Bozuk"
     },
     "instructionTranscriptionFailedTitle": "Talimat başarısız – metin hazır",
-    "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar."
+    "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar.",
+    "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm"
   },
   "notices": {
     "errorOne": "{{n}} hata",
@@ -2592,5 +2593,12 @@
     "clickTextField": "{{name}} içinde normal bir metin alanına tıklayın.",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Bu, Intel işlemcili Mac'ler için DanyWhere, ancak bu Mac'te Apple silicon var. Apple silicon için DanyWhere ile bu Mac konuşmayı kendisi metne çevirir.",
+    "windows_arm64": "Bu, Intel ve AMD işlemciler için DanyWhere, ancak bu bilgisayarda ARM işlemci var. ARM işlemciler için DanyWhere ile konuşmayı çok daha hızlı metne çevirir.",
+    "stays": "Ayarların, modellerin ve geçmişin olduğu gibi kalır: iki sürüm de aynı klasörleri kullanır.",
+    "download": "Doğru Sürümü İndir",
+    "computerCard": "DanyWhere'in bu sürümüyle olmaz: bu, başka bir işlemci için olan sürüm."
   }
 }

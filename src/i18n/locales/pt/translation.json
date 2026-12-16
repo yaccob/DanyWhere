@@ -2526,7 +2526,8 @@
       "fileDamaged": "Modelo de fala danificado"
     },
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
-    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência."
+    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência.",
+    "wrongPackageTitle": "Versão para outro processador"
   },
   "notices": {
     "errorOne": "{{n}} erro",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Clique em um campo de texto comum em {{name}}.",
     "recorderBlocked": "Não é possível gravar atalhos agora — o Secure Input do macOS está bloqueando os eventos de tecla. Resolva primeiro o aviso do Secure Input.",
     "dismiss": "Dispensar"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Este é o DanyWhere para Macs com processador Intel, mas este Mac tem Apple silicon. Com o DanyWhere para Apple silicon, este Mac transforma a fala em texto sozinho.",
+    "windows_arm64": "Este é o DanyWhere para processadores Intel e AMD, mas este computador tem um processador ARM. Com o DanyWhere para processadores ARM, ele transforma a fala em texto muito mais rápido.",
+    "stays": "Suas configurações, modelos e histórico continuam como estão: as duas versões usam as mesmas pastas.",
+    "download": "Baixar a versão certa",
+    "computerCard": "Não nesta versão do DanyWhere: ela é a de outro processador."
   }
 }

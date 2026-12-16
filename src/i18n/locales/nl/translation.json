@@ -2526,7 +2526,8 @@
       "fileDamaged": "Spraakmodel beschadigd"
     },
     "instructionTranscriptionFailedTitle": "Instructie mislukt – tekst klaar",
-    "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord."
+    "instructionTranscriptionFailed": "De gesproken instructie kon niet worden getranscribeerd, dus er is niets ingevoegd. De tekst ervoor staat klaar: Laatste transcriptie plakken voegt hem in, Laatste transcriptie kopiëren zet hem op het klembord.",
+    "wrongPackageTitle": "Versie voor een andere processor"
   },
   "notices": {
     "errorOne": "{{n}} fout",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Klik in {{name}} in een gewoon tekstveld.",
     "recorderBlocked": "Sneltoetsen kunnen nu niet worden opgenomen — Secure Input van macOS blokkeert toetsgebeurtenissen. Los eerst de Secure Input-waarschuwing op.",
     "dismiss": "Sluiten"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Dit is DanyWhere voor Macs met een Intel-processor, maar deze Mac heeft Apple silicon. Met DanyWhere voor Apple silicon zet deze Mac spraak zelf om in tekst.",
+    "windows_arm64": "Dit is DanyWhere voor Intel- en AMD-processors, maar deze computer heeft een ARM-processor. Met DanyWhere voor ARM-processors zet hij spraak veel sneller om in tekst.",
+    "stays": "Je instellingen, modellen en geschiedenis blijven zoals ze zijn: beide versies gebruiken dezelfde mappen.",
+    "download": "Juiste versie downloaden",
+    "computerCard": "Niet met deze versie van DanyWhere: het is die voor een andere processor."
   }
 }

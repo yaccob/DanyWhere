@@ -17,6 +17,8 @@ import { LivePreviewOverlayNotice } from "./LivePreviewOverlayNotice";
 import { useModelEntries } from "./modelEntries";
 import { ServerOnlyNotice } from "./ServerOnlyNotice";
 import { useSpeechHere } from "@/hooks/useSpeechHere";
+import { useRightPackage } from "@/hooks/useRightPackage";
+import { WrongPackageNotice } from "@/components/shared/WrongPackageNotice";
 import { noSpeechReasonKey } from "@/components/onboarding/serverWay";
 // DanyWhere (strand E2): the chosen model's chain, or the profiles that
 // deviate from it.
@@ -64,6 +66,9 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   // DanyWhere (172 a): where no speech model runs, nothing is offered to
   // download; the models already here stay listed.
   const noSpeechReason = noSpeechReasonKey(useSpeechHere());
+  // DanyWhere: the package for another processor says so in place of
+  // "this computer can't" (`package_fit`).
+  const rightPackage = useRightPackage();
   const { facts, lists } = useModelEntries();
   const { filters, setFilters, searching, matches } = useModelFilters();
   const [more, setMore] = useState(false);
@@ -181,13 +186,19 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
           </button>
         )}
       </div>
-      {noSpeechReason && (
+      {rightPackage ? (
         <div className="mx-[12px] mb-[16px] flex-none">
-          <ServerOnlyNotice
-            reason={t(noSpeechReason)}
-            onOpenServer={onOpenServer}
-          />
+          <WrongPackageNotice right={rightPackage} />
         </div>
+      ) : (
+        noSpeechReason && (
+          <div className="mx-[12px] mb-[16px] flex-none">
+            <ServerOnlyNotice
+              reason={t(noSpeechReason)}
+              onOpenServer={onOpenServer}
+            />
+          </div>
+        )
       )}
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />

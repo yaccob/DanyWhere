@@ -2526,7 +2526,8 @@
       "fileDamaged": "Model Ucapan Rusak"
     },
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
-    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip."
+    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip.",
+    "wrongPackageTitle": "Versi untuk Prosesor Lain"
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Klik bidang teks biasa di {{name}}.",
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Ini DanyWhere untuk Mac dengan prosesor Intel, tetapi Mac ini memakai Apple silicon. Dengan DanyWhere untuk Apple silicon, Mac ini mengubah ucapan menjadi teks sendiri.",
+    "windows_arm64": "Ini DanyWhere untuk prosesor Intel dan AMD, tetapi komputer ini memakai prosesor ARM. Dengan DanyWhere untuk prosesor ARM, komputer ini mengubah ucapan menjadi teks jauh lebih cepat.",
+    "stays": "Pengaturan, model, dan riwayat Anda tetap seperti semula: kedua versi memakai folder yang sama.",
+    "download": "Unduh Versi yang Tepat",
+    "computerCard": "Tidak dengan versi DanyWhere ini: ini versi untuk prosesor lain."
   }
 }

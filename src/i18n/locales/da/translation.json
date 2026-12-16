@@ -2526,7 +2526,8 @@
       "fileDamaged": "Talemodel beskadiget"
     },
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
-    "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen."
+    "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen.",
+    "wrongPackageTitle": "Version til en anden processor"
   },
   "notices": {
     "errorOne": "{{n}} fejl",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Klik i et almindeligt tekstfelt i {{name}}.",
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Dette er DanyWhere til Mac med Intel-processor, men denne Mac har Apple silicon. Med DanyWhere til Apple silicon laver denne Mac selv tale om til tekst.",
+    "windows_arm64": "Dette er DanyWhere til Intel- og AMD-processorer, men denne computer har en ARM-processor. Med DanyWhere til ARM-processorer laver den tale om til tekst meget hurtigere.",
+    "stays": "Dine indstillinger, modeller og din historik forbliver, som de er: begge versioner bruger de samme mapper.",
+    "download": "Hent den rigtige version",
+    "computerCard": "Ikke med denne version af DanyWhere: den er til en anden processor."
   }
 }

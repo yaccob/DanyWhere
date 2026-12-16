@@ -2526,7 +2526,8 @@
       "fileDamaged": "Speech Model Damaged"
     },
     "instructionTranscriptionFailedTitle": "Instruction Failed – Text Ready",
-    "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard."
+    "instructionTranscriptionFailed": "The spoken instruction couldn't be transcribed, so nothing was inserted. The text before it is ready: Paste Last Transcript inserts it, Copy Last Transcript puts it on the clipboard.",
+    "wrongPackageTitle": "Version for Another Processor"
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -2592,5 +2593,12 @@
     "clickTextField": "Click an ordinary text field in {{name}}.",
     "recorderBlocked": "Can't record shortcuts right now — macOS Secure Input is blocking key events. Resolve the Secure Input warning first.",
     "dismiss": "Dismiss"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "This is DanyWhere for Macs with an Intel processor, but this Mac has Apple silicon. With DanyWhere for Apple silicon, this Mac turns speech into text itself.",
+    "windows_arm64": "This is DanyWhere for Intel and AMD processors, but this computer has an ARM processor. With DanyWhere for ARM processors, it turns speech into text much faster.",
+    "stays": "Your settings, models and History stay as they are: both versions use the same folders.",
+    "download": "Download the Right Version",
+    "computerCard": "Not in this version of DanyWhere: it is the one for another processor."
   }
 }
