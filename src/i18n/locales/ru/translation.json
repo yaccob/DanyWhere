@@ -1835,6 +1835,12 @@
         "filterInstruction": "Только записи с инструкцией",
         "invalidPattern": "Недопустимое регулярное выражение",
         "noMatches": "Нет записей, подходящих под поиск.",
+        "found_zero": "{{count}} записей",
+        "found_one": "{{count}} запись",
+        "found_two": "{{count}} записи",
+        "found_few": "{{count}} записи",
+        "found_many": "{{count}} записей",
+        "found_other": "{{count}} записи",
         "clear": "Очистить"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "الإدخالات ذات التعليمات فقط",
         "invalidPattern": "تعبير نمطي غير صالح",
         "noMatches": "لا توجد إدخالات تطابق البحث.",
+        "found_zero": "لا إدخالات",
+        "found_one": "إدخال واحد",
+        "found_two": "إدخالان",
+        "found_few": "{{count}} إدخالات",
+        "found_many": "{{count}} إدخالًا",
+        "found_other": "{{count}} إدخال",
         "clear": "مسح"
       },
       "versions": {

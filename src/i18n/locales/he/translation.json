@@ -1835,6 +1835,12 @@
         "filterInstruction": "רק רשומות עם הוראה",
         "invalidPattern": "ביטוי רגולרי לא תקין",
         "noMatches": "אין רשומות שתואמות לחיפוש.",
+        "found_zero": "{{count}} רשומות",
+        "found_one": "רשומה אחת",
+        "found_two": "שתי רשומות",
+        "found_few": "{{count}} רשומות",
+        "found_many": "{{count}} רשומות",
+        "found_other": "{{count}} רשומות",
         "clear": "נקה"
       },
       "versions": {

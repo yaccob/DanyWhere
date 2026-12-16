@@ -1835,6 +1835,12 @@
         "filterInstruction": "Només entrades amb una instrucció",
         "invalidPattern": "No és una expressió regular vàlida",
         "noMatches": "Cap entrada coincideix amb la cerca.",
+        "found_zero": "{{count}} entrades",
+        "found_one": "{{count}} entrada",
+        "found_two": "{{count}} entrades",
+        "found_few": "{{count}} entrades",
+        "found_many": "{{count}} entrades",
+        "found_other": "{{count}} entrades",
         "clear": "Esborra"
       },
       "versions": {

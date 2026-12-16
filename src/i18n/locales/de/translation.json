@@ -1835,6 +1835,12 @@
         "filterInstruction": "Nur Einträge mit Anweisung",
         "invalidPattern": "Kein gültiger regulärer Ausdruck",
         "noMatches": "Keine Einträge passen zur Suche.",
+        "found_zero": "{{count}} Einträge",
+        "found_one": "{{count}} Eintrag",
+        "found_two": "{{count}} Einträge",
+        "found_few": "{{count}} Einträge",
+        "found_many": "{{count}} Einträge",
+        "found_other": "{{count}} Einträge",
         "clear": "Leeren"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "Само записи с инструкция",
         "invalidPattern": "Невалиден регулярен израз",
         "noMatches": "Няма записи, отговарящи на търсенето.",
+        "found_zero": "{{count}} записа",
+        "found_one": "{{count}} запис",
+        "found_two": "{{count}} записа",
+        "found_few": "{{count}} записа",
+        "found_many": "{{count}} записа",
+        "found_other": "{{count}} записа",
         "clear": "Изчистване"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "Yalnızca talimatlı kayıtlar",
         "invalidPattern": "Geçerli bir düzenli ifade değil",
         "noMatches": "Aramayla eşleşen kayıt yok.",
+        "found_zero": "{{count}} kayıt",
+        "found_one": "{{count}} kayıt",
+        "found_two": "{{count}} kayıt",
+        "found_few": "{{count}} kayıt",
+        "found_many": "{{count}} kayıt",
+        "found_other": "{{count}} kayıt",
         "clear": "Temizle"
       },
       "versions": {

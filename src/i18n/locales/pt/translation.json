@@ -1835,6 +1835,12 @@
         "filterInstruction": "Somente entradas com uma instrução",
         "invalidPattern": "Expressão regular inválida",
         "noMatches": "Nenhuma entrada corresponde à pesquisa.",
+        "found_zero": "{{count}} entradas",
+        "found_one": "{{count}} entrada",
+        "found_two": "{{count}} entradas",
+        "found_few": "{{count}} entradas",
+        "found_many": "{{count}} entradas",
+        "found_other": "{{count}} entradas",
         "clear": "Limpar"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "निर्देशनसहितका प्रविष्टि मात्र",
         "invalidPattern": "मान्य रेगुलर एक्सप्रेसन होइन",
         "noMatches": "खोजसँग कुनै प्रविष्टि मेल खाँदैन।",
+        "found_zero": "{{count}} प्रविष्टिहरू",
+        "found_one": "{{count}} प्रविष्टि",
+        "found_two": "{{count}} प्रविष्टिहरू",
+        "found_few": "{{count}} प्रविष्टिहरू",
+        "found_many": "{{count}} प्रविष्टिहरू",
+        "found_other": "{{count}} प्रविष्टिहरू",
         "clear": "खाली गर्नुहोस्"
       },
       "versions": {

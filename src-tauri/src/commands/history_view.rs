@@ -145,6 +145,23 @@ pub async fn search_history_entries(
     .map_err(|e| e.to_string())?
 }
 
+/// How many of History's entries match `query`, all of them: the number
+/// History's search shows. Asked beside the first page, never before it.
+/// Errors as for [`search_history_entries`].
+#[tauri::command]
+#[specta::specta]
+pub async fn count_history_search_matches(
+    history: State<'_, Arc<HistoryManager>>,
+    query: HistorySearchQuery,
+) -> Result<u32, String> {
+    let history = Arc::clone(&history);
+    danywhere_core::runtime::spawn_blocking(move || {
+        danywhere_storage::history_query::search_count(&history, &query)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Whether the entry `id` matches `query`: a new or changed entry joins a
 /// search History shows only if it does. Errors as for
 /// [`search_history_entries`].

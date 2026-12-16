@@ -1835,6 +1835,12 @@
         "filterInstruction": "Jen záznamy s pokynem",
         "invalidPattern": "Neplatný regulární výraz",
         "noMatches": "Hledání neodpovídá žádný záznam.",
+        "found_zero": "{{count}} záznamů",
+        "found_one": "{{count}} záznam",
+        "found_two": "{{count}} záznamy",
+        "found_few": "{{count}} záznamy",
+        "found_many": "{{count}} záznamu",
+        "found_other": "{{count}} záznamů",
         "clear": "Vymazat"
       },
       "versions": {

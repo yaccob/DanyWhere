@@ -1835,6 +1835,12 @@
         "filterInstruction": "केवल निर्देश वाली एंट्री",
         "invalidPattern": "मान्य रेगुलर एक्सप्रेशन नहीं है",
         "noMatches": "खोज से कोई एंट्री मेल नहीं खाती.",
+        "found_zero": "{{count}} एंट्री",
+        "found_one": "{{count}} एंट्री",
+        "found_two": "{{count}} एंट्री",
+        "found_few": "{{count}} एंट्री",
+        "found_many": "{{count}} एंट्री",
+        "found_other": "{{count}} एंट्री",
         "clear": "साफ़ करें"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "Csak az utasítással készült bejegyzések",
         "invalidPattern": "Nem érvényes reguláris kifejezés",
         "noMatches": "Nincs a keresésnek megfelelő bejegyzés.",
+        "found_zero": "{{count}} bejegyzés",
+        "found_one": "{{count}} bejegyzés",
+        "found_two": "{{count}} bejegyzés",
+        "found_few": "{{count}} bejegyzés",
+        "found_many": "{{count}} bejegyzés",
+        "found_other": "{{count}} bejegyzés",
         "clear": "Kiürítés"
       },
       "versions": {

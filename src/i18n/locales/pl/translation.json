@@ -1835,6 +1835,12 @@
         "filterInstruction": "Tylko wpisy z instrukcją",
         "invalidPattern": "Nieprawidłowe wyrażenie regularne",
         "noMatches": "Żaden wpis nie pasuje do wyszukiwania.",
+        "found_zero": "{{count}} wpisów",
+        "found_one": "{{count}} wpis",
+        "found_two": "{{count}} wpisów",
+        "found_few": "{{count}} wpisy",
+        "found_many": "{{count}} wpisów",
+        "found_other": "{{count}} wpisu",
         "clear": "Wyczyść"
       },
       "versions": {

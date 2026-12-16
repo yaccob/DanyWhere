@@ -1835,6 +1835,12 @@
         "filterInstruction": "Only entries with an instruction",
         "invalidPattern": "Not a valid regular expression",
         "noMatches": "No entries match the search.",
+        "found_zero": "{{count}} entries",
+        "found_one": "{{count}} entry",
+        "found_two": "{{count}} entries",
+        "found_few": "{{count}} entries",
+        "found_many": "{{count}} entries",
+        "found_other": "{{count}} entries",
         "clear": "Clear"
       },
       "versions": {

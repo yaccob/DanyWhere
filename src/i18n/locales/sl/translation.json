@@ -1835,6 +1835,12 @@
         "filterInstruction": "Samo vnosi z navodilom",
         "invalidPattern": "Neveljaven regularni izraz",
         "noMatches": "Iskanju ne ustreza noben vnos.",
+        "found_zero": "{{count}} vnosov",
+        "found_one": "{{count}} vnos",
+        "found_two": "{{count}} vnosa",
+        "found_few": "{{count}} vnosi",
+        "found_many": "{{count}} vnosov",
+        "found_other": "{{count}} vnosov",
         "clear": "Počisti"
       },
       "versions": {

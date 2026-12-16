@@ -1835,6 +1835,12 @@
         "filterInstruction": "Hanya entri dengan instruksi",
         "invalidPattern": "Bukan ekspresi reguler yang valid",
         "noMatches": "Tidak ada entri yang cocok dengan pencarian.",
+        "found_zero": "{{count}} entri",
+        "found_one": "{{count}} entri",
+        "found_two": "{{count}} entri",
+        "found_few": "{{count}} entri",
+        "found_many": "{{count}} entri",
+        "found_other": "{{count}} entri",
         "clear": "Hapus"
       },
       "versions": {

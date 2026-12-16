@@ -1835,6 +1835,12 @@
         "filterInstruction": "Endast poster med en instruktion",
         "invalidPattern": "Inte ett giltigt reguljärt uttryck",
         "noMatches": "Inga poster matchar sökningen.",
+        "found_zero": "{{count}} poster",
+        "found_one": "{{count}} post",
+        "found_two": "{{count}} poster",
+        "found_few": "{{count}} poster",
+        "found_many": "{{count}} poster",
+        "found_other": "{{count}} poster",
         "clear": "Rensa"
       },
       "versions": {

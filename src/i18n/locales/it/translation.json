@@ -1835,6 +1835,12 @@
         "filterInstruction": "Solo gli elementi con un'istruzione",
         "invalidPattern": "Espressione regolare non valida",
         "noMatches": "Nessun elemento corrisponde alla ricerca.",
+        "found_zero": "{{count}} elementi",
+        "found_one": "{{count}} elemento",
+        "found_two": "{{count}} elementi",
+        "found_few": "{{count}} elementi",
+        "found_many": "{{count}} elementi",
+        "found_other": "{{count}} elementi",
         "clear": "Cancella"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "指示付きのエントリーのみ",
         "invalidPattern": "正規表現が正しくありません",
         "noMatches": "検索に一致するエントリーはありません。",
+        "found_zero": "{{count}} 件",
+        "found_one": "{{count}} 件",
+        "found_two": "{{count}} 件",
+        "found_few": "{{count}} 件",
+        "found_many": "{{count}} 件",
+        "found_other": "{{count}} 件",
         "clear": "クリア"
       },
       "versions": {

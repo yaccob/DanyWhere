@@ -1835,6 +1835,12 @@
         "filterInstruction": "Chỉ các mục có hướng dẫn",
         "invalidPattern": "Không phải biểu thức chính quy hợp lệ",
         "noMatches": "Không có mục nào khớp với tìm kiếm.",
+        "found_zero": "{{count}} mục",
+        "found_one": "{{count}} mục",
+        "found_two": "{{count}} mục",
+        "found_few": "{{count}} mục",
+        "found_many": "{{count}} mục",
+        "found_other": "{{count}} mục",
         "clear": "Xóa"
       },
       "versions": {

@@ -1835,6 +1835,12 @@
         "filterInstruction": "仅显示带指令的条目",
         "invalidPattern": "不是有效的正则表达式",
         "noMatches": "没有与搜索匹配的条目。",
+        "found_zero": "{{count}} 个条目",
+        "found_one": "{{count}} 个条目",
+        "found_two": "{{count}} 个条目",
+        "found_few": "{{count}} 个条目",
+        "found_many": "{{count}} 个条目",
+        "found_other": "{{count}} 个条目",
         "clear": "清除"
       },
       "versions": {
