@@ -627,11 +627,11 @@
           },
           "add_collected_context": {
             "name": "Adicionar ao Contexto",
-            "description": "Adiciona o texto selecionado na app em primeiro plano como peça de contexto: o modelo de linguagem lê-o ao lado do que você dita. Funciona a qualquer momento, também durante um ditado."
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça de contexto: o modelo de linguagem o lê ao lado do que você dita. Funciona a qualquer momento, também durante um ditado."
           },
           "add_collected_text": {
             "name": "Adicionar ao Texto",
-            "description": "Adiciona o texto selecionado na app em primeiro plano como peça do texto: o próximo ditado insere-o junto com o que você diz, e o pós-processamento trabalha com ambos. Só com a tecla de instrução, a instrução aplica-se a ele."
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça do texto: o próximo ditado o insere junto com o que você diz, e o pós-processamento trabalha com ambos. Só com a tecla de instrução, a instrução se aplica a ele."
           },
           "remove_newest_collected_context": {
             "name": "Remover a Última Peça",
@@ -1490,9 +1490,9 @@
         "selectToEdit": "Selecione um prompt acima para visualizar e editar seus detalhes.",
         "createFirst": "Clique em 'Criar Novo Prompt' acima para criar seu primeiro prompt de pós-processamento.",
         "frame": {
-          "tip": "O DanyWhere envia as suas instruções numa forma fixa própria: antes delas, uma abertura que explica o pedido; depois, o ditado e, conforme o perfil, as suas listas de palavras, ditados anteriores e peças. Escreva apenas o que deve acontecer ao texto. O histórico mostra cada pedido em «Mostrar o que foi enviado».",
+          "tip": "O DanyWhere envia as suas instruções numa forma fixa própria: antes delas, uma abertura que explica o pedido; depois, o ditado e, conforme o perfil, as suas listas de palavras, ditados anteriores e peças. Escreva apenas o que deve acontecer ao texto. O histórico mostra cada pedido em “Mostrar o que foi enviado”.",
           "placeholder": "Escreva o que deve acontecer com a transcrição. Exemplo: Melhore a gramática e clareza.",
-          "legacyHint": "Este prompt ainda contém ${output} ou tags <transcript>. O DanyWhere agora envia o ditado sozinho, numa forma fixa própria: remova ${output}, as tags e qualquer frase que as explique, como «A transcrição está entre tags <transcript>.» Até lá, um prompt com ${output} é enviado na forma antiga e é executado sozinho."
+          "legacyHint": "Este prompt ainda contém ${output} ou tags <transcript>. O DanyWhere agora envia o ditado sozinho, numa forma fixa própria: remova ${output}, as tags e qualquer frase que as explique, como “A transcrição está entre tags <transcript>.” Até lá, um prompt com ${output} é enviado na forma antiga e é executado sozinho."
         },
         "library": {
           "title": "Prompts",
@@ -2599,8 +2599,8 @@
     "pasteBlockedElevated": "O aplicativo ativo está sendo executado como administrador, então o DanyWhere não consegue colar nele. Você pode copiar a transcrição do Histórico.",
     "postProcessFailedTitle": "Sem pós-processamento",
     "postProcessFailed": "O pós-processamento não terminou, então a transcrição não mudou.",
-    "postProcessFailedPiecesKept": "O pós-processamento não terminou, então o texto é só o que você disse, sem as peças do texto. Elas continuam guardadas para o próximo ditado.",
-    "postProcessFailedNothingInserted": "O pós-processamento não terminou, então nada foi inserido. As peças do texto continuam guardadas para o próximo ditado.",
+    "postProcessFailedPiecesKept": "O pós-processamento não terminou, então o texto é só o que você disse, sem as peças do texto. Elas continuam salvas para o próximo ditado.",
+    "postProcessFailedNothingInserted": "O pós-processamento não terminou, então nada foi inserido. As peças do texto continuam salvas para o próximo ditado.",
     "historySetAsideTitle": "Arquivo do histórico ilegível",
     "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi salvo aqui: {{file}}",
     "historyUnavailableTitle": "Histórico indisponível",
@@ -2610,7 +2610,7 @@
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoTextPieces": "As peças foram junto com a instrução, mas a resposta voltou vazia.",
     "instructionGaveNoTextNothing": "Não havia nada em que trabalhar: nada foi ditado e nenhuma peça foi junto.",
-    "instructionGaveNoTextNotPostProcessed": "Este perfil não faz pós-processamento, então a instrução não foi executada. Nada foi inserido; as peças do texto continuam guardadas.",
+    "instructionGaveNoTextNotPostProcessed": "Este perfil não faz pós-processamento, então a instrução não foi executada. Nada foi inserido; as peças do texto continuam salvas.",
     "instructionGaveNoTextAddPiece": "Para trabalhar um texto, selecione-o e pressione {{key}} (“{{action}}”) antes da instrução.",
     "instructionGaveNoTextAddPieceNoKey": "Para trabalhar um texto, atribua um atalho a “{{action}}”, depois selecione o texto e pressione-o antes da instrução.",
     "settingsRestoredTitle": "Configurações restauradas de um backup",
