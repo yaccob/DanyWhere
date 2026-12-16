@@ -3983,7 +3983,7 @@ export type LocalModelActivity =
  */
 { state: "preparing" } | 
 /**
- * The helper is starting and loading the model (between launch and a healthy answer).
+ * The helper is starting and loading the model (between launch and its answer to the question with its key).
  */
 { state: "loading" } | 
 /**

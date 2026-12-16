@@ -1,9 +1,7 @@
 --model
 /Users/a/Library/Application Support/x/models/llm/m.gguf
 --listen
-http://127.0.0.1:54321
---api-key
-k3y
+http://127.0.0.1:0
 --ctx
 8192
 --slots
