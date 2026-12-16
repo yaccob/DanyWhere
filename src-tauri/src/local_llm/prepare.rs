@@ -650,7 +650,6 @@ mod tests {
         let server = super::super::server::arguments(&super::super::server::LaunchSpec {
             binary: PathBuf::from("/h/danywhere-llm-host"),
             model: model.to_path_buf(),
-            port: 1234,
             api_key: "k".to_string(),
         });
         for flag in ["--ctx", "--slots", "--kv-tokens", "--kv-type"] {

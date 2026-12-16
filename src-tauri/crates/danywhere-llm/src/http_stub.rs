@@ -136,6 +136,8 @@ impl Asked {
 struct Shared {
     /// A health path answers 503 this many times more, then 200.
     health_refusals: Mutex<usize>,
+    /// The key the helper's readiness question must carry.
+    ready_key: Mutex<Option<String>>,
     health_paths: Mutex<Vec<String>>,
     replies: Mutex<VecDeque<Reply>>,
     asked: Mutex<Vec<Asked>>,
@@ -168,7 +170,14 @@ impl Exchange {
         *lock(&self.0.health_refusals) = times;
     }
 
-    /// The health paths asked so far, in their order.
+    /// Has the helper's readiness question (`helper::READY_PATH`) answer
+    /// 401 unless it carries `key` as a bearer token, as the helper does.
+    pub fn require_key(&self, key: &str) {
+        *lock(&self.0.ready_key) = Some(key.to_string());
+    }
+
+    /// The health paths and readiness questions asked so far, in their
+    /// order.
     pub fn health_paths(&self) -> Vec<String> {
         lock(&self.0.health_paths).clone()
     }
@@ -337,8 +346,17 @@ fn serve(stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) -> io::Re
     reader.read_exact(&mut body)?;
     let body = String::from_utf8_lossy(&body).into_owned();
 
-    let reply = if method == "GET" && path.starts_with("/health") {
+    let ready_path = path == crate::helper::READY_PATH;
+    let reply = if method == "GET" && (path.starts_with("/health") || ready_path) {
         lock(&exchange.0.health_paths).push(path);
+        let key_refused = ready_path
+            && lock(&exchange.0.ready_key).as_ref().is_some_and(|key| {
+                headers
+                    .iter()
+                    .find(|(name, _)| name == "authorization")
+                    .map(|(_, value)| value.as_str())
+                    != Some(format!("Bearer {key}").as_str())
+            });
         // One refusal less, if any is left. (Under a lock and not with the
         // atomic's own update: that method has another name from one Rust
         // to the next, and the older name warns on the newer.)
@@ -348,7 +366,9 @@ fn serve(stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) -> io::Re
             *left = left.saturating_sub(1);
             any
         };
-        if refused {
+        if key_refused {
+            Reply::status(401, "")
+        } else if refused {
             Reply::status(503, "")
         } else {
             Reply::status(200, "{\"status\":\"ok\"}")

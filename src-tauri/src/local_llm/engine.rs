@@ -9,12 +9,9 @@
 
 use std::path::{Path, PathBuf};
 
-// The Sharplight helper's file name (`.exe` on Windows) and the path that
-// answers 200 once the model is loaded: with the helper's start in
-// `danywhere-llm`, which the program `danywhere-server` uses too. Both names
-// stay here as they were; the path has no caller in the app any more.
-#[allow(unused_imports)]
-pub use danywhere_llm::helper::{HEALTH_PATH, SHARPLIGHT_HOST};
+// The Sharplight helper's file name (`.exe` on Windows): with the helper's
+// start in `danywhere-llm`, which the program `danywhere-server` uses too.
+pub use danywhere_llm::helper::SHARPLIGHT_HOST;
 
 /// A full path to the Sharplight helper, for trying one in Dev.
 pub const SHARPLIGHT_HOST_ENV: &str = "DANYWHERE_LLM_HOST";
