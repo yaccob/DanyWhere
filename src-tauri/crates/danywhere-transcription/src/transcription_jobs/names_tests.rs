@@ -707,7 +707,7 @@ fn built_for(case: &WayCase) -> Built {
 }
 
 /// History's line "Sent" names whom the check of "Transcribe Again" asked:
-/// the provider, or the server in use (user, 2026-12-15, on 134).
+/// the provider, or the server in use (user, 2026-12-15).
 #[test]
 fn transcribing_again_keeps_whom_its_word_list_check_asked() {
     for case in way_cases() {

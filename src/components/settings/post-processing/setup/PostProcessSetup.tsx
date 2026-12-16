@@ -28,6 +28,8 @@ import {
 } from "@/lib/postProcessSetup/serverModel";
 import { CardLine } from "./SetupCard";
 import { ConnectedCard } from "./ConnectedCard";
+import { WhereTextGoes } from "../../PostProcessingSettingsApi/WhereTextGoes";
+import { providerOfWay } from "@/lib/postProcessSetup/questions";
 import { ServerModelCard } from "./ServerModelCard";
 import { SetupQuestions } from "./SetupQuestions";
 import { PendingSignIn, SetupSuggestion, signInOfWay } from "./SetupSuggestion";
@@ -224,6 +226,12 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
           // 2026-12-08, "92: a").
           besideServer={providerBesideServer(settings)}
         />
+        {/* Whom the text goes to (`danywhere_core::words_go`). */}
+        {status.provider_id && (
+          <div className="mt-2">
+            <WhereTextGoes providerId={status.provider_id} />
+          </div>
+        )}
       </div>
     );
   }
@@ -337,6 +345,10 @@ export const PostProcessSetup: React.FC<PostProcessSetupProps> = ({
           inert={inert}
           onOpenProviders={onboarding ? undefined : onOpenProviders}
         />
+      )}
+      {/* Whom the suggested provider sends the text to. */}
+      {way && providerOfWay(way) && (
+        <WhereTextGoes providerId={providerOfWay(way)!} />
       )}
       {knowMyWay}
     </div>

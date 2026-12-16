@@ -315,6 +315,14 @@ pub struct AppSettings {
     /// before 2026-12-11 reads as never set.
     #[serde(default)]
     pub server_post_processing_chosen: bool,
+    /// DanyWhere: the person's choices of `server_post_processing`, each
+    /// with the server it was made on
+    /// (`server_post_process_choice::follow_server`): back on that server,
+    /// its choice counts again. A setting stored before has none, and its
+    /// `server_post_processing_chosen` is the choice for the server set
+    /// then.
+    #[serde(default)]
+    pub server_post_processing_choices: Vec<crate::server_post_process_choice::ServerChoice>,
     /// DanyWhere: what follows when the server was to post-process a
     /// dictation and didn't (`post_process_place`, user, 2026-12-08). As it
     /// comes, the dictation's text goes out as dictated, with a notice;
@@ -505,6 +513,12 @@ pub trait SettingsFile {
     fn window_marks(&self) -> Option<&secrets::WindowMarks> {
         None
     }
+    /// A change [`update`] stored, told once it let go of its lock, so
+    /// whoever hears it may read and change the settings (the app looks at
+    /// the tray's and the footer's line again: where a dictation's words go
+    /// follows the post-processing's settings, `words_go`). Not told for a
+    /// write-back of the migrations nor for a change that failed.
+    fn changed(&self) {}
 }
 
 /// Writes `settings` to `file`; only [`update`] calls it, under the lock. DanyWhere: a change of the flat values goes
@@ -523,22 +537,34 @@ static SETTINGS_CHANGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// that the writers in the background (OpenRouter's tier, a sign-in's
 /// thread, an expired ChatGPT session) and the setup's commands don't
 /// overwrite each other's change. Returns the settings before and after (for
-/// `profile_effects::apply`); nothing is written when `change` fails. Keep
+/// `profile_effects::apply`); nothing is written when `change` fails, and
+/// a stored change is told to `file` once the lock is let go
+/// ([`SettingsFile::changed`]). Keep
 /// `change` to changing the settings: a change of the settings from inside it
 /// is refused ([`locked_update`]).
 pub fn update(
     file: &dyn SettingsFile,
     change: impl FnOnce(&mut AppSettings) -> Result<(), String>,
 ) -> Result<(AppSettings, AppSettings), String> {
-    locked_update(
+    let changed = locked_update(
         &SETTINGS_CHANGE,
         || load(file),
         |settings| store(file, settings),
-        |settings| match file.window_marks() {
-            Some(marks) => secrets::change_keeping_secrets(settings, marks, change),
-            None => change(settings),
+        |settings| {
+            let before = settings.clone();
+            match file.window_marks() {
+                Some(marks) => secrets::change_keeping_secrets(settings, marks, change)?,
+                None => change(settings)?,
+            }
+            // A choice of the server's post-processing belongs to the server
+            // it was made on.
+            crate::server_post_process_choice::follow_server(&before, settings);
+            Ok(())
         },
-    )
+    )?;
+    // The lock is let go: whoever hears it may read and change them.
+    file.changed();
+    Ok(changed)
 }
 
 /// Runs `f` under the lock of [`update`], or at once when this thread holds

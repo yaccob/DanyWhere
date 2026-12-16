@@ -62,6 +62,8 @@ Cuando el servidor no respondió o no pudo con una grabación, lo dice el aviso 
 
 El menú de la bandeja y la parte inferior de la ventana principal dicen dónde se transcriben tus dictados: **Dictado a través del servidor de DanyWhere**, **El servidor … transcribe** para otro servidor o **Dictado local (modelo …)** para este equipo. Si el servidor no está conectado, la línea empieza con ⚠, y nunca dice local cuando el modelo de voz no está en este equipo: entonces dice que tus dictados esperan en el Historial. Un clic en ella abre la página.
 
+Cuando también sale el texto, la misma línea dice a quién, por ejemplo **Voz aquí (modelo …) · texto para OpenAI**: para el posprocesado o para la comprobación de los nombres de tus listas de palabras. Un proveedor al que el servidor consulta por ti se lee **OpenAI mediante el servidor de DanyWhere**. Cuando la voz y el texto van al mismo servidor, se nombra una sola vez. Cuando nada sale de este equipo, la línea es como arriba.
+
 ## Un servidor Sharplight
 
 DanyWhere también funciona con un servidor Sharplight, que ofrece sus modelos de voz a través de la interfaz de OpenAI. En la misma página, elige **Servidor Sharplight** en **Tipo de servidor**. Tiene su propia dirección y su propia clave de acceso: las de un servidor DanyWhere quedan guardadas para cuando vuelvas a cambiar. De fábrica, la dirección es `https://api.danywhere.net/v1`, el servidor Sharplight propio de DanyWhere, y la clave de acceso te la da quien lo administra.
@@ -88,6 +90,8 @@ Un servidor también puede posprocesar. El grupo **Post proceso en el servidor**
 | **El proveedor configurado en el perfil, desde este equipo** | Tu propio proveedor, como sin servidor. Es la configuración de fábrica. | El dictado va a tu proveedor. |
 | Un modelo del servidor, que aparece como **… en el servidor** | El servidor, con ese modelo, en todos los perfiles. | El dictado va al servidor; ningún otro proveedor lo recibe. |
 | **El proveedor configurado en el perfil, a través del servidor** | Tu propio proveedor, al que pregunta el servidor. | El dictado y la clave API del perfil van al servidor, que pregunta al proveedor. |
+
+Debajo de las opciones, una frase dice a quién pasa el servidor el texto, por ejemplo **El dictado y la clave API del perfil van al servidor, que pasa el dictado a OpenAI (Estados Unidos).**, y a quién lo envía este equipo cuando el servidor no hace el posprocesado. El servidor propio de DanyWhere está en Alemania; para cualquier otro servidor no se nombra ningún país, porque DanyWhere no sabe dónde está. Si la comprobación de los nombres de tus listas de palabras pasa por el servidor, otra frase lo dice: el servidor los comprueba cuando hace el posprocesado de tus dictados, o cuando recibió su voz y no hay ningún proveedor configurado.
 
 Con un modelo en el servidor, el posprocesamiento cuenta como configurado aunque no tengas un proveedor propio. La página **Post proceso** dice entonces **En el servidor: …**, y para qué sirve todavía tu propio proveedor: entra cuando el servidor no posprocesa, o no se le pide posprocesar dictados mientras lo hace el servidor.
 

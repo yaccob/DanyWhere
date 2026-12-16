@@ -8,7 +8,6 @@
 
 use crate::chosen_server::PostProcessServer;
 use crate::llm_client::{Completion, ReasoningRequest};
-use danywhere_core::dictation_place::DictationPlace;
 use danywhere_core::post_process_place::ServerOffer;
 use danywhere_core::profile_layers::Scope;
 use danywhere_core::settings::AppSettings;
@@ -45,10 +44,9 @@ pub fn asks_in(app: &AppHandle, scope: &Scope) -> CheckAsks {
     let stored = crate::settings_store::get_settings(app);
     let values = danywhere_core::dictation_key_inserts::values_of_scope(&stored, Some(scope));
     let settings = danywhere_core::app_profiles::with_values(&stored, Some(&values));
-    let heard_there = matches!(
-        crate::dictation_place::now(app, &settings),
-        Some(DictationPlace::DanywhereServer | DictationPlace::Server { .. })
-    );
+    let heard_there = crate::dictation_place::place_now(app, &settings)
+        .as_ref()
+        .is_some_and(danywhere_core::words_go::speech_at_server);
     CheckAsks::of(
         &settings,
         &ServerSide {

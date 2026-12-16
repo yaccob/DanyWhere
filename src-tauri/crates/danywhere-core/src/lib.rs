@@ -60,6 +60,8 @@ pub mod fake_app;
 // DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).
 pub mod dictation_record;
 pub mod field_dictation;
+// DanyWhere: the names and terms the first setup asks for (2026-12-16).
+pub mod first_terms;
 // DanyWhere: the height of History's text boxes.
 pub mod helper_rescue;
 pub mod history_box;
@@ -75,6 +77,7 @@ pub mod key_combo;
 pub mod key_hints;
 pub mod key_lock;
 pub mod key_sides;
+pub mod key_test;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;
@@ -207,3 +210,4 @@ pub mod variant;
 pub mod window_fit;
 pub mod word_list_check;
 pub mod word_lists;
+pub mod words_go;
