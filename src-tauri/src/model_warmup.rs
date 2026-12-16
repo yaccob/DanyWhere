@@ -135,16 +135,9 @@ fn may_post_process(settings: &AppSettings, post_process: bool) -> bool {
         && settings.post_process_mode.allows()
 }
 
-/// Starts the warm-up for a dictation that begins now, if it needs one.
-pub fn start(settings: &AppSettings, post_process: bool) {
-    let Some(warmup) = warmup_for(settings, post_process) else {
-        return;
-    };
-    send(warmup);
-}
-
-/// DanyWhere: [`start`] with the DanyWhere server the app holds a session
-/// with (`server`; `None`: none). Where the server post-processes the
+/// Starts the warm-up for a dictation that begins now, if it needs one,
+/// with the DanyWhere server the app holds a session with (`server`;
+/// `None`: none). Where the server post-processes the
 /// dictation (`post_process_place`), its own model reads ahead instead and
 /// nothing is loaded on this computer; where it was to and can't, nothing
 /// warms up, unless the user's setting sends the dictation to the
@@ -154,16 +147,30 @@ pub fn start_through(
     settings: &AppSettings,
     post_process: bool,
 ) {
-    if may_post_process(settings, post_process)
+    let warmup = if may_post_process(settings, post_process)
         && crate::actions::warm_up_at_server(server, settings) != crate::actions::WarmUp::Here
     {
-        return;
+        None
+    } else {
+        warmup_for(settings, post_process)
+    };
+    // DanyWhere: only a recording that will need the local model keeps it
+    // loaded while it runs (`local_llm::server`'s idle time); said at its
+    // start and again when an instruction key came.
+    crate::local_llm::recording_needs(needs_local_model(warmup.as_ref()));
+    if let Some(warmup) = warmup {
+        send(warmup);
     }
-    start(settings, post_process);
+}
+
+/// Whether the dictation that `warmup` was made for is post-processed by
+/// DanyWhere's local model; `None`: it warms up nothing on this computer.
+pub fn needs_local_model(warmup: Option<&Warmup>) -> bool {
+    warmup.is_some_and(|warmup| warmup.provider.id == crate::local_llm::PROVIDER_ID)
 }
 
 /// Sends `warmup` on its own, unless a warm-up runs already: at a
-/// recording's start ([`start`]) and, for the local model, earlier
+/// recording's start ([`start_through`]) and, for the local model, earlier
 /// (`local_llm::prewarm`).
 pub fn send(warmup: Warmup) {
     if IN_FLIGHT.swap(true, Ordering::SeqCst) {
@@ -331,6 +338,53 @@ mod tests {
             .post_process_models
             .insert("openai".to_string(), "gpt-5-mini".to_string());
         assert!(warmup_for(&settings, true).is_none());
+    }
+
+    /// Default settings with post-processing on and DanyWhere's local
+    /// model as the provider.
+    fn local_model_settings() -> AppSettings {
+        let mut settings = get_default_settings();
+        settings.post_process_mode = danywhere_core::settings::PostProcessMode::Always;
+        if settings
+            .post_process_provider(crate::local_llm::PROVIDER_ID)
+            .is_none()
+        {
+            let mut local = settings
+                .post_process_provider("custom")
+                .expect("the custom provider exists")
+                .clone();
+            local.id = crate::local_llm::PROVIDER_ID.to_string();
+            local.base_url = crate::local_llm::BASE_URL.to_string();
+            settings.post_process_providers.push(local);
+        }
+        settings.post_process_provider_id = crate::local_llm::PROVIDER_ID.to_string();
+        settings
+    }
+
+    // Only a dictation that post-processes with DanyWhere's local model
+    // needs it: not one with a provider elsewhere, not another model on
+    // this computer, not one without post-processing.
+    #[test]
+    fn only_a_dictation_with_the_local_model_needs_it() {
+        let local = local_model_settings();
+        assert!(needs_local_model(warmup_for(&local, true).as_ref()));
+        assert!(!needs_local_model(warmup_for(&local, false).as_ref()));
+        let mut never = local.clone();
+        never.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
+        assert!(!needs_local_model(warmup_for(&never, true).as_ref()));
+        let mut instruction = local.clone();
+        instruction.post_process_mode =
+            danywhere_core::settings::PostProcessMode::WithInstructionKey;
+        assert!(needs_local_model(warmup_for(&instruction, false).as_ref()));
+
+        let ollama = custom_settings("http://localhost:11434/v1", "gemma4:12b");
+        assert!(!needs_local_model(warmup_for(&ollama, true).as_ref()));
+        let mut cloud = local;
+        cloud.post_process_provider_id = "openai".to_string();
+        cloud
+            .post_process_models
+            .insert("openai".to_string(), "gpt-5-mini".to_string());
+        assert!(!needs_local_model(warmup_for(&cloud, true).as_ref()));
     }
 
     #[test]

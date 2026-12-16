@@ -694,15 +694,23 @@ pub(crate) mod tests {
         let now = 1_800_000_000;
         let mut world = world(now).await;
         let (session, store) = world.session();
-        *world.refresh_answer.lock().unwrap() = ("503 Service Unavailable".to_string(), json!({}));
+        *world.refresh_answer.lock().unwrap() = ("502 Bad Gateway".to_string(), json!({}));
         let http = reqwest::Client::new();
         assert_eq!(
             session.bearer_at(&http, now).await,
             Err(BearerFault::Unreachable)
         );
         assert!(store.load().is_some());
-        *world.refresh_answer.lock().unwrap() = ("429 Too Many Requests".to_string(), json!({}));
-        assert_eq!(session.bearer_at(&http, now).await, Err(BearerFault::Busy));
+        // Busy, as the server's model list and a piece read 429 and 503.
+        for status in ["429 Too Many Requests", "503 Service Unavailable"] {
+            *world.refresh_answer.lock().unwrap() = (status.to_string(), json!({}));
+            assert_eq!(
+                session.bearer_at(&http, now).await,
+                Err(BearerFault::Busy),
+                "{status}"
+            );
+            assert!(store.load().is_some());
+        }
         *world.refresh_answer.lock().unwrap() = (
             "401 Unauthorized".to_string(),
             json!({"error": "invalid_client"}),
