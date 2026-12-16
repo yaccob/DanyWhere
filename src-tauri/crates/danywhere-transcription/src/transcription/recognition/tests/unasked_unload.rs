@@ -437,7 +437,7 @@ impl Previewed {
     }
 }
 
-// The way of the issue: a History job ends while a recording runs, so the
+// The way a job lost its model: a History job ends while a recording runs, so the
 // unload is owed; during that recording "Transcribe Again" starts another
 // job, which makes the dictation's end leave the unload; the watcher's
 // looks while that job runs leave the model to it, and its pieces all get

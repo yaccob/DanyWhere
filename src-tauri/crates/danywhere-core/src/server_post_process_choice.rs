@@ -126,7 +126,8 @@ fn choice_for(
 /// to another server), the person's choice for the old one is kept with
 /// that server, and the new one's counts: its value comes back and the app
 /// leaves it ([`model_to_choose`]); a server the person chose nothing on
-/// has none, and the app may fill the setting for it. A choice made in the
+/// has none, and the app may fill the setting for it; handing on to the
+/// profile's provider is off there. A choice made in the
 /// same change is the new server's. The switch "Use Server", a key or a
 /// sign-in to the same server change nothing. A setting stored before
 /// choices had their server holds the note alone: it is the choice of the
@@ -169,7 +170,14 @@ pub fn follow_server(before: &AppSettings, after: &mut AppSettings) {
             after.server_post_processing = value;
             after.server_post_processing_chosen = true;
         }
-        None => after.server_post_processing_chosen = false,
+        None => {
+            after.server_post_processing_chosen = false;
+            // Handing on sends the text and the provider's key to the
+            // server: only where the person chose it.
+            if after.server_post_processing == ServerPostProcessing::Forward {
+                after.server_post_processing = ServerPostProcessing::Off;
+            }
+        }
     }
 }
 
@@ -507,6 +515,33 @@ mod tests {
             model_to_choose(&settings, Some(&offering(&TODAY))).as_deref(),
             Some(PREFERRED_MODEL)
         );
+    }
+
+    #[test]
+    fn handing_on_stays_behind_with_the_server_it_was_chosen_on() {
+        let file = MemoryFile::default();
+        change(&file, |settings| {
+            *settings = on_the_server();
+            settings.server_kind = ServerKind::Danywhere;
+            settings.server_address = "wss://one.example:8443".to_string();
+            set_by_person(settings, ServerPostProcessing::Forward);
+        });
+        change(&file, |settings| {
+            settings.server_address = "wss://two.example:8443".to_string();
+        });
+        let settings = crate::settings::load(&file);
+        assert_eq!(settings.server_post_processing, ServerPostProcessing::Off);
+        assert!(!chosen(&file));
+        // Back on the first server it counts again.
+        change(&file, |settings| {
+            settings.server_address = "wss://one.example:8443".to_string();
+        });
+        let settings = crate::settings::load(&file);
+        assert_eq!(
+            settings.server_post_processing,
+            ServerPostProcessing::Forward
+        );
+        assert!(chosen(&file));
     }
 
     #[test]

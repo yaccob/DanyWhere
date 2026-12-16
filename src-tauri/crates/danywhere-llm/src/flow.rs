@@ -594,7 +594,7 @@ async fn asked_in_the_form<M: Model>(
         None => request.instructions.to_string(),
     };
 
-    if model.structured() {
+    if model.structured() && llm_request::takes_schema(provider_id) {
         debug!("Using structured outputs for provider '{provider_id}'");
         let (system_prompt, user_content) =
             llm_request::build(&contents, llm_request::Answering::Entries);
@@ -612,17 +612,27 @@ async fn asked_in_the_form<M: Model>(
                 form,
             }) => {
                 let text = match form {
-                    AnswerForm::Text => strip_invisible_chars(&content),
+                    AnswerForm::Text => Some(strip_invisible_chars(&content)),
                     // DanyWhere: no text may be lost: an answer whose list
                     // doesn't fit the request fails the post-processing,
                     // and the text goes in as it was (`llm_request`).
                     AnswerForm::Json => {
                         let read = llm_request::read_answer(&content, &parts, commanded);
-                        if read.is_err() && !content.trim().is_empty() {
+                        // No list at all: whoever answered passed over the
+                        // schema, as some models behind OpenRouter do, and
+                        // is asked for the text itself. DanyWhere's own
+                        // model writes by the schema's grammar.
+                        let passed_over = read == Err(llm_request::Malformed::NoList)
+                            && provider_id != LOCAL_MODEL_PROVIDER_ID;
+                        if read.is_err() && !passed_over && !content.trim().is_empty() {
                             model.answer_unusable(&content);
                         }
                         match read {
-                            Ok(text) => strip_invisible_chars(&text),
+                            Ok(text) => Some(strip_invisible_chars(&text)),
+                            Err(_) if passed_over => {
+                                warn!("Post-processing answered without the list asked for; asking for the text alone");
+                                None
+                            }
                             Err(llm_request::Malformed::Empty) => {
                                 warn!("Post-processing answered with no entry that holds a text; keeping the text as it was");
                                 return Err(FailureReason::EmptyReply);
@@ -636,16 +646,18 @@ async fn asked_in_the_form<M: Model>(
                         }
                     }
                 };
-                debug!(
-                    "Structured output post-processing succeeded for provider '{provider_id}'. Output length: {} chars",
-                    text.len()
-                );
-                return Ok(Answered {
-                    text,
-                    request: sent,
-                    prompt,
-                    effort_refused: effort_ignored,
-                });
+                if let Some(text) = text {
+                    debug!(
+                        "Structured output post-processing succeeded for provider '{provider_id}'. Output length: {} chars",
+                        text.len()
+                    );
+                    return Ok(Answered {
+                        text,
+                        request: sent,
+                        prompt,
+                        effort_refused: effort_ignored,
+                    });
+                }
             }
             Ok(Answer { content: None, .. }) => {
                 error!("LLM API response has no content");

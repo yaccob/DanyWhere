@@ -1,6 +1,5 @@
 // DanyWhere: keys chosen that can't work on this computer, said at once at
-// the field (the user's card "Tasten, die nichts bewirken, sagen warum",
-// point 3): Fn on Windows, a key without Ctrl, Alt or Win where that isn't
+// the field: Fn on Windows, a key without Ctrl, Alt or Win where that isn't
 // registered, keys another program has. Every field asks the backend's one
 // rule (`checkKeyChoice`, `danywhere_core::key_choice`) before it keeps the
 // keys, in the setup and in the settings alike; a refused choice isn't

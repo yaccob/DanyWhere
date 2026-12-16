@@ -81,7 +81,7 @@ pub struct HistoryEntry {
     /// step that said so (`sent_recording::RecordingServer`): it belongs to
     /// the recording, whatever becomes of the versions. Empty for an entry
     /// whose stack never changed, whose steps still say it.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub recording_servers: Vec<crate::sent_recording::RecordingServer>,
 }
 

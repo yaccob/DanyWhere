@@ -1874,3 +1874,38 @@ fn words_go_an_open_server_without_a_key_gets_the_text() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+#[test]
+fn with_the_server_out_of_reach_the_line_names_the_way_back_too() {
+    let text = TextGoes {
+        post_processing: Some(TextTo::Server { server: service() }),
+        post_processing_fallback: Some(TextTo::Provider {
+            provider: openai_recipient(),
+        }),
+        ..Default::default()
+    };
+    let both = vec![
+        LineRecipient::DanywhereService,
+        LineRecipient::Named {
+            name: "OpenAI".to_string(),
+        },
+    ];
+    let reason = crate::server_dictation::ServerNeeded::Unreachable;
+    for down in [
+        DictationPlace::LocalServerDown {
+            model: "Parakeet Ultra".to_string(),
+            reason,
+        },
+        DictationPlace::WaitsInHistory { reason },
+    ] {
+        assert_eq!(line_recipients(&down, &text), both, "{down:?}");
+        // Named already, so the sentence one sees when pointing adds nothing.
+        assert_eq!(line_fallback(&down, &text), None, "{down:?}");
+    }
+    // With the server there the line names it alone.
+    let there = DictationPlace::Local {
+        model: "Parakeet Ultra".to_string(),
+    };
+    assert_eq!(line_recipients(&there, &text), both[..1]);
+    assert_eq!(line_fallback(&there, &text), Some(both[1].clone()));
+}

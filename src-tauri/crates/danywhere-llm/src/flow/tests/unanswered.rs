@@ -121,6 +121,28 @@ fn limited() -> Request<'static> {
     }
 }
 
+/// [`run`] of [`limited`] with the waits after the connection skipped: the
+/// clock stands still only once `stub` has taken the connection. Paused
+/// from the start, it jumps to the connection's time-out wherever the
+/// connection isn't made yet when nothing else is to do, as on a computer
+/// under load.
+async fn run_skipping_the_waits(stub: &HttpStub, model: &Provider) -> Outcome {
+    let request = limited();
+    let asked = run(&request, model);
+    tokio::pin!(asked);
+    let connected = async {
+        while stub.exchange().connections() == 0 {
+            tokio::time::sleep(Duration::from_millis(2)).await;
+        }
+    };
+    tokio::select! {
+        outcome = &mut asked => return outcome,
+        () = connected => {}
+    }
+    tokio::time::pause();
+    asked.await
+}
+
 /// The connections `stub` took once it has taken `at_least`, or after a
 /// second at the most; its own threads take them, on the wall's clock.
 fn connections(stub: &HttpStub, at_least: usize) -> usize {
@@ -139,12 +161,12 @@ fn connections(stub: &HttpStub, at_least: usize) -> usize {
 /// the connection's time-out (10 s, `transport::shared_client`) ends the
 /// handshake, which counts as not reached. Asked once, and the person waits
 /// those 10 s once, not twice.
-#[tokio::test(start_paused = true)]
+#[tokio::test]
 async fn a_provider_that_takes_the_connection_and_says_nothing_is_waited_for_once() {
     let stub = HttpStub::silent();
     let model = Provider::at(&stub.https_base_url());
     let began = tokio::time::Instant::now();
-    let outcome = run(&limited(), &model).await;
+    let outcome = run_skipping_the_waits(&stub, &model).await;
     let took = began.elapsed();
     eprintln!(
         "silent over HTTPS: {outcome:?} after {took:?}, {} question(s)",
@@ -160,12 +182,12 @@ async fn a_provider_that_takes_the_connection_and_says_nothing_is_waited_for_onc
 /// (a) The same over plain HTTP: the request goes out and no answer comes,
 /// until the profile's time limit ends the post-processing. Asked once,
 /// within the limit.
-#[tokio::test(start_paused = true)]
+#[tokio::test]
 async fn a_provider_that_never_answers_ends_at_the_profile_s_limit() {
     let stub = HttpStub::silent();
     let model = Provider::at(&stub.base_url());
     let began = tokio::time::Instant::now();
-    let outcome = run(&limited(), &model).await;
+    let outcome = run_skipping_the_waits(&stub, &model).await;
     let took = began.elapsed();
     eprintln!(
         "silent over HTTP: {outcome:?} after {took:?}, {} question(s)",

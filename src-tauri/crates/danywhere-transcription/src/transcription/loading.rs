@@ -150,27 +150,48 @@ impl TranscriptionManager {
     /// preview then ends; an unload owed is made up for with it.
     pub(super) fn begin_unload(&self) -> recognition::LettingGo {
         let unloading = self.unload_dictation_model();
+        self.tell_unloaded();
         self.unload_beside_unless(|| false, Self::now_ms());
         unloading
     }
 
     /// The state changes of the dictation's model's unload, done at once;
-    /// only its helper's end is left to wait for.
+    /// only its helper's end is left to wait for. It tells nobody: whoever
+    /// calls it under a lock first lets that go, then tells it
+    /// ([`tell_unloaded_unless_loaded_again`](Self::tell_unloaded_unless_loaded_again)).
+    #[must_use = "the unload is told, and the helper's end waited for"]
     pub(super) fn unload_dictation_model(&self) -> recognition::LettingGo {
         let unloading = self.let_go();
         {
             let mut current_model = self.current_model_id.lock().unwrap();
             *current_model = None;
         }
+        unloading
+    }
 
-        // Emit unloaded event
+    /// Tells an unload decided under the lock every load takes, once that
+    /// lock is let go: whoever hears it looks at the model on this very
+    /// thread (the tray, the overlay's sign: [`holder`](Self::holder)) and
+    /// takes the lock itself. A load that began meanwhile tells its own
+    /// state, which nothing about the unload comes after.
+    pub(super) fn tell_unloaded_unless_loaded_again(&self) {
+        let loading = *self
+            .is_loading
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !loading && !self.is_model_loaded() {
+            self.tell_unloaded();
+        }
+    }
+
+    /// Never under a lock: who hears it looks at the model on this thread.
+    fn tell_unloaded(&self) {
         self.events.send(CoreEvent::ModelState(ModelState {
             kind: ModelStateKind::Unloaded,
             model_id: None,
             model_name: None,
             error: None,
         }));
-        unloading
     }
 
     /// Unloads the model immediately if the setting is enabled and the model

@@ -594,9 +594,9 @@ pub enum LineRecipient {
 /// where its speech goes (`place`): nobody where the text stays here, so
 /// the line is what it was; the server once where speech and text go to it,
 /// since naming it twice would read as two servers, and a provider it hands
-/// the text on to by the provider's name alone; never the provider of the
-/// way back, which gets the text only where the server can't
-/// ([`line_fallback`]); each recipient once, and "on request" only where it
+/// the text on to by the provider's name alone; the provider of the way
+/// back, which gets the text only where the server can't, only while the
+/// server is out of reach (else [`line_fallback`]); each recipient once, and "on request" only where it
 /// gets nothing otherwise.
 pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecipient> {
     // Only one server is in use at a time: where the speech goes to a
@@ -604,11 +604,21 @@ pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecip
     let speech_at_server = speech_at_server(place);
     let on_request = text.post_processing_on_request;
     let mut once: Vec<(LineRecipient, bool)> = Vec::new();
-    // The way back is no recipient the line names: it gets the text only
-    // where the server can't, which the sentence one sees when pointing at
-    // the line adds ([`line_fallback`]).
+    // The way back is no recipient the line names while the server is there:
+    // it gets the text only where the server can't, which the sentence one
+    // sees when pointing at the line adds ([`line_fallback`]). With no
+    // session open it most likely gets it, so the line names both.
+    let server_away = matches!(
+        place,
+        DictationPlace::LocalServerDown { .. } | DictationPlace::WaitsInHistory { .. }
+    );
+    let way_back = text
+        .post_processing_fallback
+        .clone()
+        .filter(|_| server_away);
     for (to, on_request) in [
         (&text.post_processing, on_request),
+        (&way_back, on_request),
         (&text.name_check, false),
     ] {
         let Some(recipient) = to
