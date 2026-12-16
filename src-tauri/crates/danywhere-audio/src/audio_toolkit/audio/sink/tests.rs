@@ -259,6 +259,7 @@ fn a_split_before_any_audio_is_empty_and_not_silent() {
             samples: Vec::new(),
             input_silent: false,
             heard_speech: false,
+            timeline: Default::default(),
         }
     );
     h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
@@ -338,4 +339,43 @@ fn a_recording_never_cut_finishes_as_before() {
     let both = [[1.0; FRAME], [2.0; FRAME]].concat();
     assert_eq!(*h.fed.lock().unwrap(), both);
     assert_eq!(h.sink.finish().samples, both);
+}
+
+// DanyWhere: where a text piece's press lies in the samples kept, which
+// leave out what the detector didn't keep (`recording_cuts`).
+
+#[test]
+fn the_timeline_says_how_many_samples_were_kept_by_each_moment_pauses_left_out() {
+    let mut h = harness(VadPolicy::Offline);
+    let before = super::now_ms();
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    // Three frames the detector leaves out: the place doesn't move on.
+    for _ in 0..3 {
+        h.sink.process_chunk(chunk(&[0.0; FRAME], FRAME));
+    }
+    // The clock counts milliseconds: the press lies between two of them.
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    let in_the_pause = super::now_ms();
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[3.0; FRAME], FRAME));
+    let captured = h.sink.finish();
+    assert_eq!(captured.samples.len(), 3 * FRAME);
+    assert_eq!(captured.timeline.place_at(before - 1), 0);
+    // A press in the pause: right after the first frame, whatever the time.
+    assert_eq!(captured.timeline.place_at(in_the_pause), FRAME);
+    assert!(captured.timeline.place_at(super::now_ms()) >= 2 * FRAME);
+}
+
+#[test]
+fn after_a_cut_the_second_section_has_a_timeline_of_its_own() {
+    let mut h = harness(VadPolicy::Disabled);
+    let sections = h.sink.sections();
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[1.0; FRAME], FRAME));
+    let first = sections.split().expect("the recording is cut");
+    assert_eq!(first.timeline.place_at(super::now_ms()), FRAME);
+    h.sink.process_chunk(chunk(&[2.0; FRAME], FRAME));
+    let second = h.sink.finish();
+    assert_eq!(second.timeline.place_at(super::now_ms()), 0);
 }

@@ -19,6 +19,7 @@ fn a_recording_that_broke_off_with_nothing_in_it_says_so() {
                 samples: Vec::new(),
                 input_silent: false,
                 speech: false,
+                timeline: Default::default(),
             }),
             recording_fault: Some(fault),
             ..Script::default()

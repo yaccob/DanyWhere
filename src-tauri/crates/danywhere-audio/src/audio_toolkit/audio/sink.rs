@@ -8,6 +8,19 @@ use crate::audio_toolkit::{
     vad::{VadFrame, VoiceActivityDetector},
 };
 
+// DanyWhere: where a recording is cut for a text piece.
+use danywhere_core::recording_cuts::Timeline;
+
+/// DanyWhere: now, in milliseconds since the Unix epoch, as a text piece's
+/// press is noted.
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+        })
+}
+
 // DanyWhere: how frames are filtered for one recording, a value of the core
 // since the dictation ports were cleaned (`decode_policy`).
 use danywhere_core::decode_policy::VadPolicy;
@@ -70,6 +83,8 @@ pub struct CapturedAudio {
     /// DanyWhere: the detector heard a voice in it (in its last section,
     /// after a cut): see [`SplitSection::heard_speech`].
     pub heard_speech: bool,
+    /// DanyWhere: when how much of it was kept (its last section's).
+    pub timeline: Timeline,
     /// The detector the recording borrowed, for the next one.
     pub vad: CaptureVad,
 }
@@ -88,6 +103,9 @@ pub struct SplitSection {
     /// don't count (`VoiceActivityDetector::last_frame_voiced`). Without VAD,
     /// any sound counts.
     pub heard_speech: bool,
+    /// DanyWhere: when how many of its samples were kept, so that a text
+    /// piece's press finds its place in them (`recording_cuts`).
+    pub timeline: Timeline,
 }
 
 /// What a sink kept of the section it records into now.
@@ -101,6 +119,8 @@ struct Section {
     heard_sound: bool,
     /// DanyWhere: see [`SplitSection::heard_speech`].
     heard_speech: bool,
+    /// DanyWhere: see [`SplitSection::timeline`].
+    timeline: Timeline,
 }
 
 impl Section {
@@ -149,6 +169,7 @@ impl RecordingSections {
             input_silent: first.input_silent(),
             heard_speech: first.heard_speech,
             samples: first.samples,
+            timeline: first.timeline,
         })
     }
 
@@ -248,6 +269,7 @@ impl CaptureSink {
             input_silent: section.input_silent(),
             heard_speech: section.heard_speech,
             samples: section.samples,
+            timeline: section.timeline,
             vad: self.vad,
         }
     }
@@ -278,6 +300,9 @@ impl Sink for CaptureSink {
         // one section, whole (`RecordingSections::split`).
         let mut sections = self.sections.lock();
         let Sections { current, split, .. } = &mut *sections;
+        // DanyWhere: what was kept before this chunk, by the moment it came,
+        // for the place of a text piece's press (`recording_cuts`).
+        current.timeline.note(now_ms(), current.samples.len());
         current.got_audio = true;
         if !current.heard_sound && !chunk.is_digital_silence() {
             current.heard_sound = true;

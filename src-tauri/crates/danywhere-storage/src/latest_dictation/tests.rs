@@ -45,7 +45,7 @@ fn paragraph() -> EntryTextPieces {
             app: Some("Mail".to_string()),
             taken_at_ms: 1_000,
             piece_id: Some("piece_1".to_string()),
-            recording_offset_ms: None,
+            recording_place: None,
         }],
         spoken_from_ms: 2_000,
     }
