@@ -18,6 +18,7 @@
 
 pub mod accessibility;
 pub mod clipboard;
+pub mod clipboard_copy;
 pub mod clipboard_probe;
 pub mod clipboard_restore;
 pub mod clipboard_snapshot;
@@ -42,6 +43,9 @@ pub mod title_query;
 #[cfg(target_os = "linux")]
 mod tool_lookup;
 pub mod transcription_hook;
+pub mod typing_tool_failure;
 pub mod utils;
 pub mod webkit_renderer;
 pub mod window_capture;
+#[cfg(target_os = "linux")]
+mod wl_copy;

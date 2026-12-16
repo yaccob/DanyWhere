@@ -387,6 +387,17 @@ describe("opening an entry", () => {
     expect(isOpen(5)).toBe(false);
   });
 
+  test("the copy button copies through DanyWhere, which waits for a paste under way", async () => {
+    await showHistory();
+    await press(
+      within(entryElement(5)).getByTitle("Copy transcription to clipboard"),
+    );
+    const calls = callsOf("copyToClipboard");
+    expect(calls.length).toBe(1);
+    expect(typeof calls[0][0]).toBe("string");
+    expect((calls[0][0] as string).length > 0).toBe(true);
+  });
+
   test("the keyboard reaches and works the row", async () => {
     await showHistory();
     const toggle = toggleOf(5);
@@ -1318,6 +1329,50 @@ describe("the cloud in a closed row", () => {
     expect(
       within(toggleOf(9)).getByRole("img", {
         name: "Earlier dictations as context: 1",
+      }),
+    ).toBeTruthy();
+  });
+
+  test("a request without an answer says that it may have left", async () => {
+    const maybe = entry(
+      7,
+      localSeconds(0, 0, 20),
+      [transcription("Bitte frag nach dem Angebot")],
+      {
+        post_process_requested: true,
+        dictation: {
+          profile: null,
+          end: null,
+          post_process_failure: '{"reason":"timeout","providerId":"anthropic"}',
+          delivered: null,
+          failed_requests: [
+            {
+              at: localSeconds(0, 0, 25),
+              provider: { id: "anthropic", reached: "maybe" },
+            },
+          ],
+        },
+      },
+    );
+    await showWithProviders([LATER, maybe]);
+    expect(
+      within(toggleOf(7)).getByRole("img", {
+        name: "May have left this computer: to Anthropic",
+      }),
+    ).toBeTruthy();
+  });
+
+  test("an entry nobody can tell about says so", async () => {
+    const unknown = entry(
+      6,
+      localSeconds(0, 0, 10),
+      [transcription("Ein Diktat von vorher")],
+      { post_process_requested: true },
+    );
+    await showWithProviders([LATER, unknown]);
+    expect(
+      within(toggleOf(6)).getByRole("img", {
+        name: "Whether it left this computer isn't known",
       }),
     ).toBeTruthy();
   });

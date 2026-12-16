@@ -279,13 +279,23 @@ pub fn put_on_clipboard_if_requested(
     session: u64,
     text: &str,
 ) -> Option<ClipboardReason> {
-    use tauri_plugin_clipboard_manager::ClipboardExt;
-
     let reason = crate::app_ports::dictation_state(app)
         .clipboard_request()
         .take(session)?;
-    match app.clipboard().write_text(text.to_string()) {
-        Ok(()) => {
+    // On the dictation's paste thread: waits for a paste under way.
+    let host = crate::app_ports::platform::host(app);
+    match danywhere_platform::clipboard_copy::copy_now(&host, text) {
+        Ok(danywhere_platform::clipboard_copy::Copied::NothingToCopy) => {
+            info!("The dictation is empty; nothing put on the clipboard ({reason:?}).");
+            None
+        }
+        Ok(danywhere_platform::clipboard_copy::Copied::Superseded) => {
+            info!(
+                "Something newer was copied; the dictation stays off the clipboard ({reason:?})."
+            );
+            None
+        }
+        Ok(danywhere_platform::clipboard_copy::Copied::Written) => {
             info!("Put the dictation on the clipboard ({reason:?}).");
             Some(reason)
         }

@@ -48,6 +48,9 @@ mod final_text;
 // DanyWhere: "Unload Model" after its time without use, and a dictation
 // that starts as that time ends.
 mod idle_unload;
+// DanyWhere: a failed transcription whose recording a server got
+// (`danywhere_core::sent_recording`).
+mod sent_recording;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

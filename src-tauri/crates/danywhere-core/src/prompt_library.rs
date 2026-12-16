@@ -659,7 +659,7 @@ pub fn import_prompts(
                     prompt: prompt.prompt.clone(),
                 };
                 let id = added.id.clone();
-                log::info!("Import adds the prompt '{}' to the library", added.name);
+                log::info!("Import adds the prompt {} to the library", added.id);
                 settings.post_process_prompts.push(added);
                 id
             }

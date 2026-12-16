@@ -74,6 +74,39 @@ impl StepAside for ShortcutsAside {
     }
 }
 
+/// Whether a shortcut registered now would hear DanyWhere's `key`: the
+/// profile's shortcuts, Escape and the Carbon hot keys of the Secure Input
+/// fallback, each asked without waiting for a lock (the main thread asks,
+/// `PlatformHost::shortcuts_on_key`). One that lies on it decides; else
+/// one that can't be told now leaves it untold.
+pub fn shortcuts_on_key(app: &AppHandle, key: AppendKey) -> Option<bool> {
+    let carbon = match app.try_state::<danywhere_platform::secure_input::SecureInput>() {
+        Some(monitor) => {
+            danywhere_platform::secure_input::hot_keys_lie_on(&monitor, &|combination| {
+                danywhere_core::own_keys::heard_by(combination, key)
+            })
+        }
+        None => Some(false),
+    };
+    any_lies_on([
+        crate::shortcut::profile_sync::lies_on(key),
+        crate::shortcut::cancel_lies_on(app, key),
+        carbon,
+    ])
+}
+
+/// Of the answers of each kind of shortcut: one on the key decides, else
+/// one that can't be told.
+fn any_lies_on(answers: [Option<bool>; 3]) -> Option<bool> {
+    if answers.contains(&Some(true)) {
+        Some(true)
+    } else if answers.contains(&None) {
+        None
+    } else {
+        Some(false)
+    }
+}
+
 /// What came of DanyWhere's keys after a text: a key that wasn't sent is
 /// told (`KeyNotSent`), and keys that went out end that notice, unless it
 /// still waits for the overlay and the person hasn't seen it
@@ -148,6 +181,23 @@ fn own_keys(app: &AppHandle) -> Option<OwnKeys> {
 
 #[cfg(test)]
 mod tests {
+    use super::any_lies_on;
+
+    #[test]
+    fn a_shortcut_on_the_key_decides_and_one_untold_leaves_it_untold() {
+        let table = [
+            ([Some(false), Some(false), Some(false)], Some(false)),
+            ([Some(true), Some(false), Some(false)], Some(true)),
+            ([Some(false), Some(false), Some(true)], Some(true)),
+            ([None, Some(true), Some(false)], Some(true)),
+            ([Some(false), None, Some(false)], None),
+            ([None, None, None], None),
+        ];
+        for (answers, lies) in table {
+            assert_eq!(any_lies_on(answers), lies, "{answers:?}");
+        }
+    }
+
     /// Keys that went out end the notice of keys not sent only through
     /// `OwnKeys::keys_went_out`, which leaves one still owed to the overlay
     /// (tested in the core); only without the dictation state, where

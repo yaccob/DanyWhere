@@ -30,7 +30,7 @@ import {
 } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { setOsType } from "@/test/tauri-mock";
-import { rawTextIn, visibleText } from "@/test/visible";
+import { rawTextIn, rowToggles, visibleText } from "@/test/visible";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
 import { expectSame } from "@/test/same";
 
@@ -85,12 +85,11 @@ const openRow = (name: string) =>
   press(screen.getByRole("button", { name, expanded: false }));
 
 /** Opens the row at `index`, whatever its name is written like. */
-const openRowAt = (index: number) =>
-  press(document.querySelectorAll("li button[aria-expanded]")[index]);
+const openRowAt = (index: number) => press(rowToggles()[index]);
 
 /** The names of the ends' rows, top to bottom. */
 const rowNames = () =>
-  Array.from(document.querySelectorAll("li button[aria-expanded]")).map(
+  rowToggles().map(
     (button) =>
       document.getElementById(button.getAttribute("aria-labelledby") ?? "")
         ?.textContent,
@@ -685,7 +684,10 @@ describe("End Shortcuts and the post-processing mode", () => {
     await renderEnds([PLAIN]);
     // The whole description, behind the info button next to the title.
     await press(
-      screen.getByRole("button", { name: "More information", expanded: false }),
+      screen.getByRole("button", {
+        name: "More information End Shortcuts",
+        expanded: false,
+      }),
     );
 
     expect(visibleText()).toContain(
@@ -1020,11 +1022,11 @@ describe("End Shortcuts as compact rows", () => {
     expect(visibleText()).not.toContain(START_HINT);
     expect(
       within(rowOf("Senden")).queryAllByRole("button", {
-        name: "More information",
+        name: "More information Senden",
       }).length,
     ).toBe(0);
     const info = within(rowOf("⌃ Space")).getByRole("button", {
-      name: "More information",
+      name: "More information ⌃ Space",
     });
     await act(async () => {
       fireEvent.pointerDown(info);
@@ -1339,7 +1341,10 @@ describe("End Shortcuts: the card's description", () => {
     within(
       screen.getByRole("heading", { name: "End Shortcuts" })
         .parentElement as HTMLElement,
-    ).getByRole("button", { name: "More information", expanded });
+    ).getByRole("button", {
+      name: "More information End Shortcuts",
+      expanded,
+    });
 
   test("one sentence; the info button next to the title shows the whole description and hides it again", async () => {
     await renderEnds([PLAIN, SEND]);

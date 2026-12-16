@@ -36,3 +36,17 @@ pub fn dismiss_overlay_notice(app: AppHandle) {
 pub fn report_update_available(app: AppHandle, version: Option<String>) {
     notices::report_update(&AppSide::of(&app), version);
 }
+
+/// DanyWhere: the update file named an installer for the portable version
+/// at an address that isn't one of DanyWhere's releases, and the button
+/// opens the releases page instead (`isOwnReleaseUrl` in
+/// `src/components/update-checker/portableInstaller.ts`). The log says so
+/// without the address: whoever changed the file chose it.
+#[tauri::command]
+#[specta::specta]
+pub fn report_update_address_not_ours() {
+    log::warn!(
+        "The update file named an installer address that isn't one of DanyWhere's releases; \
+         the update button opens DanyWhere's releases page instead"
+    );
+}

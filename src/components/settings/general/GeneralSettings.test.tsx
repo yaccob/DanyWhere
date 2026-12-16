@@ -21,6 +21,7 @@ import { setOsType } from "@/test/tauri-mock";
 import {
   rawTextIn,
   readableTexts,
+  rowToggles,
   visibleText,
   visibleTexts,
 } from "@/test/visible";
@@ -57,7 +58,7 @@ const shownIn = (title: string, names: string[]): string[] => {
 /** The names of the compact rows in the card `title`, top to bottom (V2 of
  * sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
 const rowNamesIn = (title: string) =>
-  Array.from(card(title).querySelectorAll("li button[aria-expanded]")).map(
+  rowToggles(card(title)).map(
     (button) =>
       document.getElementById(button.getAttribute("aria-labelledby") ?? "")
         ?.textContent,
@@ -68,7 +69,7 @@ const openRow = (title: string, name: string) =>
   press(within(card(title)).getByRole("button", { name, expanded: false }));
 
 /** Opens the info button next to the title `title`: the whole description. */
-const openDescription = (title: string, label = "More information") =>
+const openDescription = (title: string, label = `More information ${title}`) =>
   press(
     within(card(title)).getByRole("button", { name: label, expanded: false }),
   );

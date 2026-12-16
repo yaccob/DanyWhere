@@ -16,7 +16,47 @@
 // request the server handed on carried the profile's API key to the server,
 // as did one the server was to hand on and didn't get done, which a step
 // says since the user's "102: a" (`keyWentToServer`).
-import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
+//
+// A post-processing that gave no text has no step: its request is kept in
+// the entry's record (`DictationRecord.failed_requests`, the backend's
+// `failed_request`), with whom it was for and whether it reached them,
+// surely ("yes"), maybe (no answer came) or not ("no"). The line names
+// every one that went out or may have, so that it never says "nothing"
+// where a provider or a server got the dictation. An entry from before
+// that was kept reads as what its failure's reason tells (the storage
+// does that). One whose post-processing was asked for and left neither a
+// step, nor a reason, nor a request of its own dictation can't tell: from
+// before records were kept (0.9.0), up to 0.10.1 one whose post-processing
+// failed only when it was transcribed again, or one the app made again
+// after it ended while the request was out. The line says so instead of
+// "nothing" (`unknownWhetherSent`), and so does History's later try that
+// sent nothing: what was unknown stays unknown.
+//
+// Whether anything went out is one value (`SentSummary.wentOut`: yes,
+// maybe, not known, no), which the line's sign and the cloud of a closed
+// row both follow (`cloudTooltip`).
+//
+// The record keeps more than post-processings that failed
+// (`FailedRequest.kind`): a recording a server got for a transcription
+// whose text no version keeps (History transcribed it again and got none,
+// the redo, or an app that ended before the entry was made, where it may
+// have reached a server, or nobody knows), and the word lists' check,
+// whose transcript went to the provider whatever came of it. A step whose
+// server took the job and lost the connection before an answer
+// (`StepServer.unsure`) may have reached it; so may the earlier
+// dictations a request without an answer took as context
+// (`maybe_sent_as_context_at`, `ContextSend.maybe`). A step History or
+// the redo added (`VersionStep.added_later`) says nothing of the
+// dictation's own post-processing.
+import type {
+  DictationRecord,
+  FailedRequest,
+  HistoryEntry,
+  Reached,
+  RequestKind,
+  SentRequest,
+  VersionStep,
+} from "@/bindings";
 import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
 import { serverName, serverRole, type ServerRole } from "./computePlace";
@@ -95,6 +135,9 @@ export interface RequestServer {
    * the request's provider ("forwarded"); or it didn't get it done, and
    * this computer asked the request's provider then ("provider_instead"). */
   role: ServerRole;
+  /** The server took the job and the connection was lost before an
+   * answer came (`StepServer.unsure`): it may have got it. */
+  maybe: boolean;
   /** Whether the step says that the job the server got carried the
    * profile's API key (`StepServer.with_key`, kept since the user's
    * "102: a" of 2026-12-08): a job to hand on to the profile's provider.
@@ -143,6 +186,8 @@ export interface ContextSend {
   server: ContextServer | null;
   /** When the later dictations were made, in seconds, oldest first. */
   timestamps: number[];
+  /** Their requests got no answer: the entry may have gone with them. */
+  maybe: boolean;
 }
 
 /** DanyWhere: a recording a DanyWhere server got, for its text or for the
@@ -156,6 +201,43 @@ export interface RecordingSend {
   atSeconds: number | null;
 }
 
+/** DanyWhere: a post-processing's request that gave no text
+ * (`FailedRequest`), as the line says it. */
+export interface FailedSend {
+  /** What it carried: a post-processing's request, the recording, or
+   * the transcript for the word lists' check. */
+  kind: RequestKind;
+  /** The provider it was for: asked from this computer, or by the server
+   * it was handed to (`throughServer`); null where none was (a model of
+   * the server's own) or its id isn't known. */
+  provider: string | null;
+  model: string | null;
+  /** The provider runs on this computer: nothing sent to it left. */
+  local: boolean;
+  /** How far it got to the provider; "no" without one. */
+  reached: Reached;
+  throughServer: boolean;
+  /** The server that was to run it; null where none was. */
+  server: { name: string | null; reached: Reached; withKey: boolean } | null;
+  /** History post-processed the entry again; else its dictation did. */
+  fromHistory: boolean;
+  atSeconds: number;
+}
+
+/** Whether `send` got anything of the entry out of this computer, or may
+ * have: to a server, or to a provider elsewhere. */
+export const failedSendWentOut = (send: FailedSend): boolean =>
+  (send.server !== null && send.server.reached !== "no") ||
+  (!send.local && send.provider !== null && send.reached !== "no") ||
+  (!send.local && send.kind !== "recording" && send.reached !== "no");
+
+/** DanyWhere: whether anything of the entry left this computer: surely
+ * ("yes": a recording, a request that reached its server or provider, the
+ * entry as context); perhaps ("maybe": a request without an answer, and
+ * nothing surely); nobody can tell ("unknown": `unknownWhetherSent`, and
+ * nothing that went or may have); or nothing did ("no"). */
+export type WentOut = "yes" | "maybe" | "unknown" | "no";
+
 export interface SentSummary {
   /** DanyWhere: every recording a DanyWhere server got, in version order.
    * A server counts as outside this computer wherever it runs: the app
@@ -168,29 +250,82 @@ export interface SentSummary {
   servers: (string | null)[];
   /** Every AI step of every version, in version order. */
   requests: SentRequestOfStep[];
+  /** DanyWhere: the requests of post-processings that gave no text and
+   * got something out, or may have (`failedSendWentOut`), oldest first. */
+  failed: FailedSend[];
+  /** DanyWhere: the entry is from before records were kept (0.9.0): its
+   * post-processing was asked for and gave nothing, and whether its
+   * request went out isn't known. */
+  unknownWhetherSent: boolean;
+  /** DanyWhere: the app ended before the entry was made, and nothing
+   * says whether a server got its recording meanwhile. */
+  recordingUnknown: boolean;
   /** By the way it went (provider and DanyWhere server), the group with
    * the oldest dictation first. */
   asContext: ContextSend[];
   /** When it last went out as context (seconds), for an entry none of
    * whose later dictations is loaded; null otherwise. */
   contextFallbackAt: number | null;
-  /** Anything of the entry left this computer. */
+  /** DanyWhere: when it last may have gone out as context of a request
+   * without an answer (seconds), where nothing went surely since and no
+   * later dictation loaded says so; null otherwise. */
+  contextMaybeAt: number | null;
+  /** Anything of the entry left this computer, or may have:
+   * `wentOut` is "yes" or "maybe". */
   leftComputer: boolean;
-  /** The providers outside this computer it went to, each once, first
-   * use first. */
+  /** DanyWhere: whether anything of it left this computer, the one value
+   * the line and the cloud take their words from. */
+  wentOut: WentOut;
+  /** The providers outside this computer it surely went to, each once,
+   * first use first. */
   destinations: string[];
+  /** DanyWhere: the providers outside this computer a request without an
+   * answer may have reached, and none it surely went to. */
+  maybeDestinations: string[];
+  /** DanyWhere: the servers of `servers` that may have got a request
+   * without an answer, and nothing surely. */
+  maybeServers: (string | null)[];
 }
 
 export type SentEntry = Pick<
   HistoryEntry,
   "id" | "versions" | "spoken_instruction" | "window_context"
->;
+> &
+  Partial<
+    Pick<
+      HistoryEntry,
+      "dictation" | "post_process_requested" | "own_post_process_requested"
+    >
+  >;
+
+/** DanyWhere: `request` as the line says it. */
+const failedSend = (request: FailedRequest): FailedSend => {
+  const provider = filled(request.provider?.id);
+  return {
+    kind: request.kind ?? "post_process",
+    provider,
+    model: filled(request.provider?.model),
+    local: runsOnThisComputer(provider),
+    reached: request.provider?.reached ?? "no",
+    throughServer: request.provider?.through_server === true,
+    server: request.server
+      ? {
+          name: filled(request.server.name),
+          reached: request.server.reached,
+          withKey: request.server.with_key === true,
+        }
+      : null,
+    fromHistory: request.from_history === true,
+    atSeconds: request.at,
+  };
+};
 
 /** A later entry that may have taken this one as context. */
 export type ContextUser = Pick<
   HistoryEntry,
   "id" | "timestamp" | "versions" | "window_context"
->;
+> &
+  Partial<Pick<HistoryEntry, "dictation">>;
 
 const filled = (text: string | null | undefined): string | null =>
   text?.trim() ? text : null;
@@ -206,8 +341,47 @@ const serverOfRequest = (step: VersionStep): RequestServer | null => {
   return {
     name: serverName(step.server),
     role,
+    maybe: role === "provider_instead" && step.server?.unsure === true,
     withKey: step.server?.with_key === true,
   };
+};
+
+/** DanyWhere: the way a later dictation `user` whose own post-processing
+ * gave no text sent its request, the entry with it as context: from its
+ * record, as far as it got out of this computer; null where it says
+ * nothing, or that nothing went. */
+const failedWayOf = (
+  user: ContextUser,
+): {
+  provider: string | null;
+  server: ContextServer | null;
+  maybe: boolean;
+} | null => {
+  const own = (user.dictation?.failed_requests ?? [])
+    .filter(
+      (request) =>
+        (request.kind ?? "post_process") === "post_process" &&
+        request.from_history !== true,
+    )
+    .map(failedSend)
+    .filter(failedSendWentOut);
+  const send = own[own.length - 1];
+  if (send === undefined) return null;
+  const server: ContextServer | null =
+    send.server === null || send.server.reached === "no"
+      ? null
+      : {
+          name: send.server.name,
+          role:
+            send.provider === null
+              ? "own_model"
+              : send.throughServer
+                ? "forwarded"
+                : "provider_instead",
+        };
+  const surely =
+    send.server?.reached === "yes" || (!send.local && send.reached === "yes");
+  return { provider: send.provider, server, maybe: !surely };
 };
 
 /** DanyWhere (user, 2026-12-08, "84: a" and "102: a"): whether the
@@ -227,19 +401,44 @@ export const keyWentToServer = (server: RequestServer | null): boolean =>
   server.role !== "own_model" &&
   (server.withKey || server.role === "forwarded");
 
-const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
-  entry.versions.flatMap((version) =>
-    version.steps.filter((step) => step.by === "ai"),
-  );
+/** DanyWhere: the AI steps `step` stands for: itself where it is one, and
+ * the dictation's own step a redo took the place of (`VersionStep.replaced`,
+ * on the redo's AI step, or on its new transcription where the redo that
+ * transcribed again gave no text), which took what it took as context. */
+const aiStepsOf = (step: VersionStep): VersionStep[] => [
+  ...(step.replaced ? [step.replaced] : []),
+  ...(step.by === "ai" ? [step] : []),
+];
 
-/** The step of `user` that sent entry `id` as context: the one whose
- * recorded request names it, else its earliest AI step (its own
- * post-processing; History may have added more since). */
+const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
+  entry.versions.flatMap((version) => version.steps.flatMap(aiStepsOf));
+
+/** DanyWhere: how far the request of AI step `step` took what went with
+ * it: out of this computer surely (2), perhaps (1: a server that may
+ * have got the job, the local model answering in its place), or not (0:
+ * the local model alone). */
+const reach = (step: VersionStep): number => {
+  const provider = filled(step.provider);
+  const server = serverOfRequest(step);
+  const local = runsOnThisComputer(provider);
+  if ((!local && provider !== null) || (server !== null && !server.maybe)) {
+    return 2;
+  }
+  return server !== null ? 1 : 0;
+};
+
+/** The step of `user` that sent entry `id` as context: of those whose
+ * recorded request names it, the one that took it furthest (the dictation's
+ * own step on the local model and a redo's in its place on a provider both
+ * name it: it left this computer), the first of those; else its earliest
+ * AI step (its own post-processing; History may have added more since). */
 const stepThatTook = (user: ContextUser, id: number): VersionStep | null => {
   const steps = aiSteps(user);
-  const named = steps.find((step) =>
-    step.request?.context_entry_ids?.includes(id),
-  );
+  let named: VersionStep | null = null;
+  for (const step of steps) {
+    if (!step.request?.context_entry_ids?.includes(id)) continue;
+    if (named === null || reach(step) > reach(named)) named = step;
+  }
   if (named) return named;
   let earliest: VersionStep | null = null;
   for (const step of steps) {
@@ -282,19 +481,23 @@ export const sentSummary = (
           atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
         });
       }
-      if (step.by !== "ai") continue;
-      const provider = filled(step.provider);
-      requests.push({
-        version: index,
-        step,
-        provider,
-        model: filled(step.model),
-        local: runsOnThisComputer(provider),
-        server: serverOfRequest(step),
-        items: sentItems(step, entry),
-        request: step.request ?? null,
-        atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
-      });
+      // DanyWhere: the dictation's own step a redo took the place of
+      // (`VersionStep.replaced`), kept without its texts: whom its request
+      // went to still holds.
+      for (const made of aiStepsOf(step)) {
+        const provider = filled(made.provider);
+        requests.push({
+          version: index,
+          step: made,
+          provider,
+          model: filled(made.model),
+          local: runsOnThisComputer(provider),
+          server: serverOfRequest(made),
+          items: sentItems(made, entry),
+          request: made === step ? (step.request ?? null) : null,
+          atSeconds: made.at === null ? null : Math.floor(made.at / 1000),
+        });
+      }
     }
   });
 
@@ -304,61 +507,215 @@ export const sentSummary = (
   const users = [...contextUsers].sort((a, b) => a.timestamp - b.timestamp);
   for (const user of users) {
     const step = stepThatTook(user, entry.id);
-    const provider = filled(step?.provider);
+    // DanyWhere: a later dictation whose post-processing gave no text sent
+    // the entry the way its record says, surely or maybe.
+    const failedWay = step === null ? failedWayOf(user) : null;
+    const provider = failedWay ? failedWay.provider : filled(step?.provider);
     const reached = step ? serverOfRequest(step) : null;
-    const server: ContextServer | null =
-      reached === null ? null : { name: reached.name, role: reached.role };
-    const way = JSON.stringify([provider, server]);
+    const server: ContextServer | null = failedWay
+      ? failedWay.server
+      : reached === null
+        ? null
+        : { name: reached.name, role: reached.role };
+    const local = runsOnThisComputer(provider);
+    const maybe = failedWay
+      ? failedWay.maybe
+      : reached?.maybe === true && (local || provider === null);
+    const way = JSON.stringify([provider, server, maybe]);
     const group = groups.get(way) ?? {
       provider,
-      local: runsOnThisComputer(provider),
+      local,
       server,
       timestamps: [],
+      maybe,
     };
     group.timestamps.push(user.timestamp);
     groups.set(way, group);
   }
   const asContext = [...groups.values()];
 
+  // DanyWhere: the requests that gave no text, where they got something
+  // out or may have.
+  const kept = (entry.dictation?.failed_requests ?? []).map(failedSend);
+  const failed = kept.filter(failedSendWentOut);
+  // Post-processing asked for by the dictation itself (not by History's
+  // wand, a transcription again or the redo, `ownPostProcessAsked`), no
+  // step of the dictation's own (History's later ones don't say what
+  // became of it), and nothing kept of the dictation's own request (a
+  // reason, or a request History didn't send): nobody can tell whether it
+  // went out.
+  const unknownWhetherSent =
+    ownPostProcessAsked(entry) &&
+    !requests.some((request) => request.step.added_later !== true) &&
+    !ownRequestKept(entry.dictation ?? null);
+  // A recording whose way nobody knows: one an app that ended left.
+  const recordingUnknown = kept.some(
+    (send) => send.kind === "recording" && send.server === null,
+  );
+
   const sentAt = entry.window_context?.sent_as_context_at ?? null;
   const contextFallbackAt = asContext.length === 0 ? sentAt : null;
+  const maybeAt = entry.window_context?.maybe_sent_as_context_at ?? null;
+  const contextMaybeAt =
+    asContext.length === 0 &&
+    maybeAt !== null &&
+    (sentAt === null || maybeAt > sentAt)
+      ? maybeAt
+      : null;
 
-  const destinations: string[] = [];
-  for (const provider of [
-    ...requests.map((r) => (r.local ? null : r.provider)),
-    ...asContext.map((g) => (g.local ? null : g.provider)),
-  ]) {
-    if (provider !== null && !destinations.includes(provider)) {
-      destinations.push(provider);
-    }
-  }
+  const once = <T>(items: T[]): T[] =>
+    items.filter((item, index) => items.indexOf(item) === index);
+  const providerOf = (send: FailedSend, reached: Reached): string[] =>
+    !send.local && send.reached === reached && send.provider !== null
+      ? [send.provider]
+      : [];
+  const serverOf = (send: FailedSend, reached: Reached): (string | null)[] =>
+    send.server !== null && send.server.reached === reached
+      ? [send.server.name]
+      : [];
 
-  const servers: (string | null)[] = [];
-  for (const server of [
+  const sureContext = asContext.filter((g) => !g.maybe);
+  const maybeContext = asContext.filter((g) => g.maybe);
+  const destinations = once(
+    [
+      ...requests.map((r) => (r.local ? null : r.provider)),
+      ...failed.flatMap((send) => providerOf(send, "yes")),
+      ...sureContext.map((g) => (g.local ? null : g.provider)),
+    ].filter((provider): provider is string => provider !== null),
+  );
+  const maybeDestinations = once([
+    ...failed.flatMap((send) => providerOf(send, "maybe")),
+    ...maybeContext.flatMap((g) =>
+      g.local || g.provider === null ? [] : [g.provider],
+    ),
+  ]).filter((provider) => !destinations.includes(provider));
+
+  const servers = once([
     ...recordings.map((recording) => recording.server),
     ...requests.flatMap((request) =>
-      request.server === null ? [] : [request.server.name],
+      request.server === null || request.server.maybe
+        ? []
+        : [request.server.name],
     ),
-    ...asContext.flatMap((group) =>
+    ...failed.flatMap((send) => serverOf(send, "yes")),
+    ...sureContext.flatMap((group) =>
       group.server === null ? [] : [group.server.name],
     ),
-  ]) {
-    if (!servers.includes(server)) servers.push(server);
-  }
+  ]);
+  const maybeServers = once([
+    ...requests.flatMap((request) =>
+      request.server?.maybe === true ? [request.server.name] : [],
+    ),
+    ...failed.flatMap((send) => serverOf(send, "maybe")),
+    ...maybeContext.flatMap((group) =>
+      group.server === null ? [] : [group.server.name],
+    ),
+  ]).filter((server) => !servers.includes(server));
+
+  const surely =
+    recordings.length > 0 ||
+    requests.some((r) => !r.local || (r.server !== null && !r.server.maybe)) ||
+    failed.some(
+      (send) =>
+        send.server?.reached === "yes" ||
+        (!send.local && send.reached === "yes"),
+    ) ||
+    sureContext.some((g) => !g.local || g.server !== null) ||
+    contextFallbackAt !== null;
+  const perhaps =
+    failed.length > 0 ||
+    requests.some((r) => r.server?.maybe === true) ||
+    maybeContext.some((g) => !g.local || g.server !== null) ||
+    contextMaybeAt !== null;
+  const wentOut: WentOut = surely
+    ? "yes"
+    : perhaps
+      ? "maybe"
+      : unknownWhetherSent || recordingUnknown
+        ? "unknown"
+        : "no";
 
   return {
     recordings,
-    servers,
+    servers: [...servers, ...maybeServers],
     requests,
+    failed,
+    unknownWhetherSent,
+    recordingUnknown,
     asContext,
     contextFallbackAt,
-    leftComputer:
-      recordings.length > 0 ||
-      requests.some((r) => !r.local || r.server !== null) ||
-      asContext.some((g) => !g.local || g.server !== null) ||
-      contextFallbackAt !== null,
+    contextMaybeAt,
+    leftComputer: wentOut === "yes" || wentOut === "maybe",
+    wentOut,
     destinations,
+    maybeDestinations,
+    maybeServers,
   };
+};
+
+/** DanyWhere: whether the dictation, or the file's transcription, itself
+ * asked for post-processing: what the entry kept of it before History's
+ * wand, a transcription again or the redo changed the mark
+ * (`own_post_process_requested`), else the mark, all there is to go by for
+ * an entry nothing changed since, or one changed before that was kept. */
+const ownPostProcessAsked = (entry: SentEntry): boolean =>
+  (entry.own_post_process_requested ?? entry.post_process_requested) === true;
+
+/** DanyWhere: whether `record` keeps what became of its dictation's own
+ * post-processing: a reason it failed, or a request of the dictation's
+ * (History's own tries say nothing of it). */
+const ownRequestKept = (record: DictationRecord | null): boolean =>
+  record !== null &&
+  ((record.post_process_failure ?? null) !== null ||
+    (record.failed_requests ?? []).some(
+      (request) =>
+        request.from_history !== true &&
+        (request.kind ?? "post_process") === "post_process",
+    ));
+
+/** DanyWhere: the tooltip of the cloud in a closed row: one line for each
+ * server and for the providers, surely or perhaps, in `wentOut`'s words;
+ * null where nothing went out ("no"). `label` names a provider by its id. */
+export const cloudTooltip = (
+  summary: SentSummary,
+  t: Translate,
+  label: (id: string) => string,
+  language: string,
+): string | null => {
+  const KEYS = "settings.history.sent";
+  const serverLine = (server: string | null, maybe: boolean): string => {
+    const key = maybe ? "mayHaveLeftToServer" : "leftToServer";
+    return server === null
+      ? t(`${KEYS}.${key}Unnamed`)
+      : t(`${KEYS}.${key}`, { server });
+  };
+  const providersLine = (ids: string[], maybe: boolean): string[] =>
+    ids.length === 0
+      ? []
+      : [
+          t(`${KEYS}.${maybe ? "mayHaveLeftTo" : "leftTo"}`, {
+            providers: phraseList(language, ids.map(label)),
+          }),
+        ];
+  const surely = summary.servers.filter(
+    (server) => !summary.maybeServers.includes(server),
+  );
+  const lines = [
+    ...surely.map((server) => serverLine(server, false)),
+    ...summary.maybeServers.map((server) => serverLine(server, true)),
+    ...providersLine(summary.destinations, false),
+    ...providersLine(summary.maybeDestinations, true),
+  ];
+  switch (summary.wentOut) {
+    case "no":
+      return null;
+    case "unknown":
+      return t(`${KEYS}.unknownWhetherLeft`);
+    case "maybe":
+      return lines.length > 0 ? lines.join("\n") : t(`${KEYS}.mayHaveLeft`);
+    case "yes":
+      return lines.length > 0 ? lines.join("\n") : t(`${KEYS}.left`);
+  }
 };
 
 /** For every entry id, the entries of `entries` that took it as context,
@@ -426,4 +783,6 @@ export const phraseList = (language: string, items: string[]): string => {
  * known when it last went. Deleting it then leaves its text in their stored
  * requests (user, 2026-12-06, option a), which its delete button says. */
 export const wentOutAsContext = (summary: SentSummary): boolean =>
-  summary.asContext.length > 0 || summary.contextFallbackAt !== null;
+  summary.asContext.length > 0 ||
+  summary.contextFallbackAt !== null ||
+  summary.contextMaybeAt !== null;

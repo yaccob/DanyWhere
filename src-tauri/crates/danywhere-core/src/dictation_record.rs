@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::end_keys::EndKey;
+use crate::failed_request::FailedRequest;
 use crate::history_versions::StepProfile;
 use crate::post_process_failure::PostProcessFailure;
 use crate::settings::PasteMethod;
@@ -39,17 +40,26 @@ pub struct DictationRecord {
     /// How and where its text went.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivered: Option<RecordedDelivery>,
+    /// DanyWhere: the requests of its post-processings that gave no text,
+    /// the dictation's and History's, oldest first: whom each was for and
+    /// whether it reached them (`failed_request`), so that History's line
+    /// "Sent" names them. A failure kept before this was reads as what its
+    /// reason tells (`FailedRequest::inferred`, by the storage).
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub failed_requests: Vec<FailedRequest>,
 }
 
 impl DictationRecord {
     /// The record of a dictation saved in History: it ended in profile
     /// `profile_id` of `profiles` with `end`, and its post-processing
-    /// failed with `failure`, if it did. Its delivery comes later.
+    /// failed with `failure`, if it did, its request going as `failed`
+    /// says. Its delivery comes later.
     pub fn of_dictation(
         profiles: &[crate::profiles::Profile],
         profile_id: &str,
         end: &EndKey,
         failure: Option<&PostProcessFailure>,
+        failed: Option<&FailedRequest>,
     ) -> Self {
         Self {
             profile: Some(StepProfile {
@@ -63,6 +73,7 @@ impl DictationRecord {
             end: Some(RecordedEnd::of(end)),
             post_process_failure: failure.map(failure_detail),
             delivered: None,
+            failed_requests: failed.into_iter().cloned().collect(),
         }
     }
 
@@ -194,7 +205,7 @@ mod tests {
             own_entries: Default::default(),
         };
         let profiles = vec![profile.clone()];
-        let record = DictationRecord::of_dictation(&profiles, &profile.id, &end(), None);
+        let record = DictationRecord::of_dictation(&profiles, &profile.id, &end(), None, None);
         assert_eq!(
             record.profile,
             Some(StepProfile {
@@ -214,7 +225,8 @@ mod tests {
         assert_eq!(record.post_process_failure, None);
         assert_eq!(record.delivered, None);
         // A profile gone meanwhile keeps its id, without a name.
-        let gone = DictationRecord::of_dictation(&profiles, "profile_1795300000002", &end(), None);
+        let gone =
+            DictationRecord::of_dictation(&profiles, "profile_1795300000002", &end(), None, None);
         assert_eq!(
             gone.profile,
             Some(StepProfile {
@@ -228,7 +240,7 @@ mod tests {
     fn a_failed_post_processing_keeps_its_reason_as_its_notice_says_it() {
         let settings = crate::settings::get_default_settings();
         let failure = PostProcessFailure::new(&settings, FailureReason::NoCredit);
-        let record = DictationRecord::of_dictation(&[], "default", &end(), Some(&failure));
+        let record = DictationRecord::of_dictation(&[], "default", &end(), Some(&failure), None);
         let detail: serde_json::Value =
             serde_json::from_str(record.post_process_failure.as_deref().unwrap()).unwrap();
         assert_eq!(detail["reason"], "no-credit");
@@ -238,6 +250,7 @@ mod tests {
             "default",
             &end(),
             Some(&PostProcessFailure::unknown()),
+            None,
         );
         assert_eq!(unknown.post_process_failure.as_deref(), Some("{}"));
     }

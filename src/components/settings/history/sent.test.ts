@@ -9,12 +9,15 @@
 // post-processing line says for the version shown.
 import assert from "node:assert/strict";
 import type {
+  DictationRecord,
   EntryWindowContext,
+  FailedRequest,
   HistoryEntry,
   HistoryVersion,
   VersionStep,
 } from "@/bindings";
 import {
+  cloudTooltip,
   contextUsersOf,
   keyWentToServer,
   postProcessState,
@@ -480,6 +483,99 @@ check("the step whose request took it decides over the first AI step", () => {
   );
 });
 
+// A later dictation D ran with the local model and took the entry along;
+// pasted into another application, whose profile did D again with a
+// provider, again with the entry (`VersionStep.replaced` keeps D's own
+// step). Where several steps took it along, the one that left this
+// computer counts, and of those the surest, whichever order they are in.
+const tookIt = (fields: Partial<VersionStep>): VersionStep =>
+  recorded({ request: { ...REQUEST, context_entry_ids: [1855] }, ...fields });
+const LOCAL_TOOK = tookIt({ provider: "local", model: "gemma-4-12b" });
+const ANTHROPIC_TOOK = tookIt({ provider: "anthropic" });
+const OPENROUTER_TOOK = tookIt({ provider: "openrouter" });
+/** The local model, after a server that may have got the job first. */
+const MAYBE_SERVER_TOOK = tookIt({
+  provider: "local",
+  model: "gemma-4-12b",
+  server: {
+    name: "trooper-frankfurt",
+    part: "unreachable",
+    sent: true,
+    unsure: true,
+  },
+});
+const redoneAs = (own: VersionStep, redo: VersionStep): Entry =>
+  later(1860, [1855], [{ ...redo, replaced: own }]);
+const contextWay = (user: Entry) =>
+  sentSummary(entry(1855), [user]).asContext.map((group) => [
+    group.provider,
+    group.local,
+    group.server?.name ?? null,
+    group.maybe,
+  ]);
+
+check(
+  "taken along by the local model, then by a provider: the provider",
+  () => {
+    assert.deepEqual(contextWay(redoneAs(LOCAL_TOOK, ANTHROPIC_TOOK)), [
+      ["anthropic", false, null, false],
+    ]);
+    assert.equal(
+      sentSummary(entry(1855), [redoneAs(LOCAL_TOOK, ANTHROPIC_TOOK)]).wentOut,
+      "yes",
+    );
+  },
+);
+
+check(
+  "taken along by a provider, then by the local model: the provider",
+  () => {
+    assert.deepEqual(contextWay(redoneAs(ANTHROPIC_TOOK, LOCAL_TOOK)), [
+      ["anthropic", false, null, false],
+    ]);
+    assert.equal(
+      sentSummary(entry(1855), [redoneAs(ANTHROPIC_TOOK, LOCAL_TOOK)]).wentOut,
+      "yes",
+    );
+  },
+);
+
+check("taken along by two providers: the first that took it", () => {
+  assert.deepEqual(contextWay(redoneAs(ANTHROPIC_TOOK, OPENROUTER_TOOK)), [
+    ["anthropic", false, null, false],
+  ]);
+  assert.deepEqual(contextWay(redoneAs(OPENROUTER_TOOK, ANTHROPIC_TOOK)), [
+    ["openrouter", false, null, false],
+  ]);
+});
+
+check("sent surely goes before may have, in either order", () => {
+  for (const user of [
+    redoneAs(MAYBE_SERVER_TOOK, ANTHROPIC_TOOK),
+    redoneAs(ANTHROPIC_TOOK, MAYBE_SERVER_TOOK),
+  ]) {
+    assert.deepEqual(contextWay(user), [["anthropic", false, null, false]]);
+  }
+});
+
+check("may have goes before stayed here, in either order", () => {
+  for (const user of [
+    redoneAs(LOCAL_TOOK, MAYBE_SERVER_TOOK),
+    redoneAs(MAYBE_SERVER_TOOK, LOCAL_TOOK),
+  ]) {
+    assert.deepEqual(contextWay(user), [
+      ["local", true, "trooper-frankfurt", true],
+    ]);
+    assert.equal(sentSummary(entry(1855), [user]).wentOut, "maybe");
+  }
+});
+
+check("taken along by the local model twice: it stayed here", () => {
+  const user = redoneAs(LOCAL_TOOK, LOCAL_TOOK);
+  assert.deepEqual(contextWay(user), [["local", true, null, false]]);
+  assert.equal(sentSummary(entry(1855), [user]).wentOut, "no");
+});
+
 check(
   "without such a request, the earliest AI step of the later dictation",
   () => {
@@ -770,6 +866,7 @@ check(
     assert.deepEqual(request.server, {
       name: "trooper-frankfurt",
       role: "own_model",
+      maybe: false,
       withKey: false,
     });
     assert.equal(request.provider, null);
@@ -800,6 +897,7 @@ check(
     assert.deepEqual(request.server, {
       name: "trooper-frankfurt",
       role: "forwarded",
+      maybe: false,
       withKey: false,
     });
     assert.equal(request.provider, "anthropic");
@@ -831,6 +929,7 @@ check(
         {
           name: "trooper-frankfurt",
           role: "provider_instead",
+          maybe: false,
           withKey: false,
         },
         part,
@@ -941,6 +1040,7 @@ check("a server whose name isn't known got the request all the same", () => {
   assert.deepEqual(summary.requests[0].server, {
     name: null,
     role: "own_model",
+    maybe: false,
     withKey: false,
   });
   assert.deepEqual(summary.servers, [null]);
@@ -1085,12 +1185,22 @@ check(
 check("the summary carries what the step says of the key", () => {
   assert.deepEqual(
     serverOf(recorded({ server: { ...SERVER_RAN, with_key: true } })),
-    { name: "trooper-frankfurt", role: "forwarded", withKey: true },
+    {
+      name: "trooper-frankfurt",
+      role: "forwarded",
+      maybe: false,
+      withKey: true,
+    },
   );
   for (const said of [undefined, false]) {
     assert.deepEqual(
       serverOf(recorded({ server: { ...SERVER_RAN, with_key: said } })),
-      { name: "trooper-frankfurt", role: "forwarded", withKey: false },
+      {
+        name: "trooper-frankfurt",
+        role: "forwarded",
+        maybe: false,
+        withKey: false,
+      },
     );
   }
 });
@@ -1111,7 +1221,12 @@ check(
       );
       assert.deepEqual(
         server,
-        { name: "trooper-frankfurt", role: "provider_instead", withKey: true },
+        {
+          name: "trooper-frankfurt",
+          role: "provider_instead",
+          maybe: false,
+          withKey: true,
+        },
         part,
       );
       assert.equal(keyWentToServer(server), true, part);
@@ -1460,6 +1575,179 @@ check(
     assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
   },
 );
+
+// ---- whether it went out: one value for the line and the cloud ---------------
+
+const recordWith = (
+  fields: Partial<DictationRecord> = {},
+): DictationRecord => ({
+  profile: { id: "profile_1795300000001", name: "Arbeit" },
+  end: null,
+  post_process_failure: null,
+  delivered: null,
+  ...fields,
+});
+
+const failedTo = (
+  reached: "yes" | "maybe" | "no",
+  fields: Partial<FailedRequest> = {},
+): FailedRequest => ({
+  at: 1_795_301_900,
+  provider: { id: "anthropic", model: "claude-fable-5-2", reached },
+  ...fields,
+});
+
+/** A fake `t`: the key and its values, so a check sees which text. */
+const fakeT = (key: string, options?: Record<string, unknown>): string =>
+  options === undefined
+    ? key
+    : `${key}(${Object.entries(options)
+        .map(([name, value]) => `${name}=${String(value)}`)
+        .join(",")})`;
+const cloudOf = (summary: ReturnType<typeof sentSummary>) =>
+  cloudTooltip(summary, fakeT, (id) => `[${id}]`, "en");
+
+check(
+  "a request that reached a provider went out, and the cloud says so",
+  () => {
+    const summary = sentSummary(
+      {
+        ...entry(1901, { post_process_requested: true }),
+        dictation: recordWith({ failed_requests: [failedTo("yes")] }),
+      },
+      [],
+    );
+    assert.equal(summary.wentOut, "yes");
+    assert.equal(
+      cloudOf(summary),
+      "settings.history.sent.leftTo(providers=[anthropic])",
+    );
+  },
+);
+
+check(
+  "a request without an answer may have gone, and the cloud says may",
+  () => {
+    const summary = sentSummary(
+      {
+        ...entry(1902, { post_process_requested: true }),
+        dictation: recordWith({
+          failed_requests: [
+            failedTo("maybe", {
+              server: { name: "trooper-frankfurt", reached: "maybe" },
+            }),
+          ],
+        }),
+      },
+      [],
+    );
+    assert.equal(summary.wentOut, "maybe");
+    assert.equal(
+      cloudOf(summary),
+      [
+        "settings.history.sent.mayHaveLeftToServer(server=trooper-frankfurt)",
+        "settings.history.sent.mayHaveLeftTo(providers=[anthropic])",
+      ].join("\n"),
+    );
+  },
+);
+
+check("what surely went and what may have are said apart", () => {
+  const summary = sentSummary(
+    {
+      ...entry(1903, {
+        post_process_requested: true,
+        versions: [transcription, version(recorded())],
+      }),
+      dictation: recordWith({
+        failed_requests: [
+          failedTo("maybe", {
+            from_history: true,
+            provider: { id: "openai", reached: "maybe" },
+          }),
+        ],
+      }),
+    },
+    [],
+  );
+  assert.equal(summary.wentOut, "yes");
+  assert.equal(
+    cloudOf(summary),
+    [
+      "settings.history.sent.leftTo(providers=[anthropic])",
+      "settings.history.sent.mayHaveLeftTo(providers=[openai])",
+    ].join("\n"),
+  );
+});
+
+check("a request that never went out leaves it at no, without a cloud", () => {
+  const summary = sentSummary(
+    {
+      ...entry(1904, { post_process_requested: true }),
+      dictation: recordWith({
+        post_process_failure: '{"reason":"unreachable"}',
+        failed_requests: [failedTo("no")],
+      }),
+    },
+    [],
+  );
+  assert.equal(summary.wentOut, "no");
+  assert.equal(cloudOf(summary), null);
+});
+
+check(
+  "a dictation that ended before its post-processing's end was kept isn't known",
+  () => {
+    // Restored after the app ended during post-processing, or an entry up
+    // to 0.10.1 whose post-processing failed only when it was transcribed
+    // again: post-processing asked for, no step, no reason, no request.
+    for (const dictation of [
+      recordWith(),
+      recordWith({ failed_requests: [] }),
+      null,
+    ]) {
+      const summary = sentSummary(
+        { ...entry(1905, { post_process_requested: true }), dictation },
+        [],
+      );
+      assert.equal(summary.wentOut, "unknown", JSON.stringify(dictation));
+      assert.equal(summary.unknownWhetherSent, true);
+      assert.equal(
+        cloudOf(summary),
+        "settings.history.sent.unknownWhetherLeft",
+      );
+    }
+  },
+);
+
+check("a try of History's that sent nothing keeps the unknown unknown", () => {
+  // 0.9.0 kept no record; a new try that found no key sent nothing. Of the
+  // dictation's own post-processing nothing is known still.
+  const summary = sentSummary(
+    {
+      ...entry(1906, { post_process_requested: true }),
+      dictation: recordWith({
+        profile: null,
+        failed_requests: [failedTo("no", { from_history: true })],
+      }),
+    },
+    [],
+  );
+  assert.equal(summary.unknownWhetherSent, true);
+  assert.equal(summary.wentOut, "unknown");
+});
+
+check("a dictation's own request that went nowhere is known: no", () => {
+  const summary = sentSummary(
+    {
+      ...entry(1907, { post_process_requested: true }),
+      dictation: recordWith({ failed_requests: [{ at: 1_795_301_907 }] }),
+    },
+    [],
+  );
+  assert.equal(summary.unknownWhetherSent, false);
+  assert.equal(summary.wentOut, "no");
+});
 
 console.log(`${checks - failures} of ${checks} checks passed`);
 if (failures > 0) process.exit(1);

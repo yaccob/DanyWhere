@@ -30,7 +30,12 @@ import {
   settle,
 } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
-import { rawTextIn, readableTexts, visibleText } from "@/test/visible";
+import {
+  rawTextIn,
+  readableTexts,
+  rowToggles,
+  visibleText,
+} from "@/test/visible";
 import { answerStatus, notReady } from "@/test/postProcessSetupFixtures";
 
 const TAB = instructionKey("instruction_tab", "tab");
@@ -95,8 +100,7 @@ const nameFields = (title = TITLE) =>
 
 /** The compact rows' toggles of a card, top to bottom (V2 of sidecar qa
  * 2026-12-02_2350_einstellungen-struktur-vorschlaege). */
-const toggles = (title = TITLE) =>
-  Array.from(card(title).querySelectorAll("li button[aria-expanded]"));
+const toggles = (title = TITLE) => rowToggles(card(title));
 
 /** The names of a card's rows, top to bottom. */
 const rowNames = (title = TITLE) =>
@@ -138,7 +142,7 @@ describe("Instruction Shortcuts: where and what", () => {
     // The whole description, behind the info button next to the title.
     await press(
       within(card()).getByRole("button", {
-        name: "More information",
+        name: `More information ${TITLE}`,
         expanded: false,
       }),
     );
@@ -708,7 +712,7 @@ describe("Instruction Shortcuts in German", () => {
     // The whole description, behind the info button next to the title.
     await press(
       within(card("Anweisungstasten")).getByRole("button", {
-        name: "Weitere Informationen",
+        name: "Weitere Informationen Anweisungstasten",
         expanded: false,
       }),
     );
@@ -829,7 +833,7 @@ describe("Instruction Shortcuts as compact rows", () => {
     const heading = screen.getByRole("heading", { name: TITLE });
     await press(
       within(heading.parentElement as HTMLElement).getByRole("button", {
-        name: "More information",
+        name: `More information ${TITLE}`,
         expanded: false,
       }),
     );

@@ -31,10 +31,24 @@
 // switch for the one field per message it showed before
 // (`SentRequestView`).
 //
+// A post-processing that gave no text names whom its request was for, from
+// the entry's record (`SentSummary.failed`): sent there, or, where no
+// answer came, that it may have reached them, with the server it went
+// through and the key a job to hand on carried. An entry from before
+// records were kept whose post-processing gave nothing says that nobody
+// can tell (`SentSummary.unknownWhetherSent`), never "nothing".
+//
 // Since his "C 15: a" (2026-12-08) the button under the line is named by
 // what it shows: "Show the text" where it has only the text as it left
 // DanyWhere to show and none of that text was sent, "Show what was sent"
 // as before everywhere else (`showsOnlyUnsentText`).
+//
+// A row whose request got no answer says that it isn't certain
+// (`notCertain`): a job a server took before the connection was lost, the
+// entry as context of such a request. The record's other requests have
+// rows of their own: a recording a server got for a text no version keeps,
+// and the word lists' check. A recording an app that ended left, without
+// a word on a server, says that nobody knows (`recordingUnknown`).
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -57,6 +71,7 @@ import {
   sentSummary,
   type ContextSend,
   type ContextUser,
+  type FailedSend,
   type RecordingSend,
   type SentItem,
   type SentRequestOfStep,
@@ -70,7 +85,10 @@ const KEYS = "settings.history.sent";
 const MADE = "settings.history.madeWith";
 
 export type SentLineEntry = MadeWithEntry &
-  Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation">;
+  Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation"> &
+  Partial<
+    Pick<HistoryEntry, "post_process_requested" | "own_post_process_requested">
+  >;
 
 export interface SentLineProps {
   entry: SentLineEntry;
@@ -214,11 +232,15 @@ export const SentLine: React.FC<SentLineProps> = ({
     const keyRow =
       keyWentToServer(server) && request.provider !== null
         ? [
-            t(`${KEYS}.keyToServer`, {
+            t(`${KEYS}.${server?.maybe ? "keyMaybeToServer" : "keyToServer"}`, {
               provider: ownRunIn(items, providerLabel(request.provider)),
             }),
           ]
         : [];
+    // The server took the job and no answer came before the connection was
+    // lost: it may have got it.
+    const serverRow = (line: string): string =>
+      server?.maybe ? t(`${KEYS}.notCertain`, { sent: line }) : line;
     let lines: string[];
     if (server?.role === "own_model") {
       const label =
@@ -244,7 +266,7 @@ export const SentLine: React.FC<SentLineProps> = ({
     } else {
       lines = [
         ...(server
-          ? [toServer(server.name, server.name, items), ...keyRow]
+          ? [serverRow(toServer(server.name, server.name, items)), ...keyRow]
           : []),
         toProvider(request, items, model),
       ];
@@ -281,23 +303,131 @@ export const SentLine: React.FC<SentLineProps> = ({
         ? t(`${KEYS}.asContextLocal`, { times, provider })
         : t(`${KEYS}.asContext`, { times, provider });
     };
-    if (server?.role === "own_model") return [asContextToServer(server.name)];
-    if (server?.role === "forwarded" && group.provider !== null) {
-      const provider = ownRun(providerLabel(group.provider));
+    const lines = (): string[] => {
+      if (server?.role === "own_model") {
+        return [asContextToServer(server.name)];
+      }
+      if (server?.role === "forwarded" && group.provider !== null) {
+        const provider = ownRun(providerLabel(group.provider));
+        return [
+          server.name === null
+            ? t(`${KEYS}.asContextViaServerUnnamed`, { times, provider })
+            : t(`${KEYS}.asContextViaServer`, {
+                times,
+                server: ownRun(server.name),
+                provider,
+              }),
+        ];
+      }
       return [
-        server.name === null
-          ? t(`${KEYS}.asContextViaServerUnnamed`, { times, provider })
-          : t(`${KEYS}.asContextViaServer`, {
-              times,
-              server: ownRun(server.name),
-              provider,
-            }),
+        ...(server ? [asContextToServer(server.name)] : []),
+        asContextToProvider(),
       ];
+    };
+    // Their requests got no answer: the entry may have gone with them.
+    return group.maybe
+      ? lines().map((line) => t(`${KEYS}.notCertain`, { sent: line }))
+      : lines();
+  };
+
+  // DanyWhere: a post-processing that gave no text: a row for the server
+  // it went to and one for the provider, each saying whether it got there
+  // or may have; a row for the key a job to hand on carried; History's own
+  // named as such. Nothing that stayed on this computer (a provider here,
+  // a try without a connection) has a row.
+  const failedLines = (send: FailedSend): string[] => {
+    const lines: string[] = [];
+    // The word lists' check: the transcript went to the provider, whatever
+    // came of it.
+    if (send.kind === "word_check") {
+      const items = phraseList(language, [t(`${KEYS}.item.dictation`)]);
+      if (!send.local && send.reached !== "no") {
+        const line =
+          send.provider === null
+            ? t(`${KEYS}.wordCheckToUnknown`, { items })
+            : t(`${KEYS}.wordCheckTo`, {
+                provider: ownRunIn(
+                  items,
+                  providerWithModel(send.provider, send.model),
+                ),
+                items,
+              });
+        lines.push(
+          send.reached === "maybe"
+            ? t(`${KEYS}.notCertain`, { sent: line })
+            : line,
+        );
+      }
     }
-    return [
-      ...(server ? [asContextToServer(server.name)] : []),
-      asContextToProvider(),
-    ];
+    const items = phraseList(language, [
+      t(
+        `${KEYS}.item.${send.kind === "recording" ? "recording" : "dictationAndMore"}`,
+      ),
+    ]);
+    if (send.kind === "word_check") {
+      return send.fromHistory
+        ? lines.map((line) => t(`${KEYS}.fromHistory`, { sent: line }))
+        : lines;
+    }
+    const server = send.server;
+    if (server !== null && server.reached !== "no") {
+      const maybe = server.reached === "maybe";
+      lines.push(
+        server.name === null
+          ? t(
+              `${KEYS}.${maybe ? "failedMaybeToServerUnnamed" : "failedToServerUnnamed"}`,
+              { items },
+            )
+          : t(`${KEYS}.${maybe ? "failedMaybeToServer" : "failedToServer"}`, {
+              server: ownRunIn(items, server.name),
+              items,
+            }),
+      );
+    }
+    const provider =
+      send.provider === null
+        ? null
+        : ownRun(providerWithModel(send.provider, send.model));
+    if (send.throughServer && provider !== null && send.reached !== "no") {
+      lines.push(
+        t(
+          `${KEYS}.${send.reached === "maybe" ? "failedMaybePassedOn" : "failedPassedOn"}`,
+          { provider },
+        ),
+      );
+    }
+    if (
+      server !== null &&
+      server.withKey &&
+      server.reached !== "no" &&
+      send.provider !== null
+    ) {
+      const name = ownRun(providerLabel(send.provider));
+      lines.push(
+        server.reached === "maybe"
+          ? t(`${KEYS}.keyMaybeToServer`, { provider: name })
+          : t(`${KEYS}.keyToServer`, { provider: name }),
+      );
+    }
+    if (!send.throughServer && !send.local && send.reached !== "no") {
+      const maybe = send.reached === "maybe";
+      lines.push(
+        send.provider === null
+          ? t(`${KEYS}.${maybe ? "failedMaybeToUnknown" : "failedToUnknown"}`, {
+              items,
+            })
+          : t(`${KEYS}.${maybe ? "failedMaybeTo" : "failedTo"}`, {
+              provider: ownRunIn(
+                items,
+                providerWithModel(send.provider, send.model),
+              ),
+              items,
+            }),
+      );
+    }
+    return send.fromHistory
+      ? lines.map((line) => t(`${KEYS}.fromHistory`, { sent: line }))
+      : lines;
   };
 
   // DanyWhere: a recording a DanyWhere server got, for its text or for the
@@ -316,6 +446,9 @@ export const SentLine: React.FC<SentLineProps> = ({
   const rows = [
     ...summary.recordings.map(recordingLine),
     ...summary.requests.flatMap(requestLines),
+    ...summary.failed.flatMap(failedLines),
+    ...(summary.unknownWhetherSent ? [t(`${KEYS}.unknownWhetherSent`)] : []),
+    ...(summary.recordingUnknown ? [t(`${KEYS}.recordingUnknown`)] : []),
     ...summary.asContext.flatMap(contextLines),
     ...(summary.contextFallbackAt === null
       ? []
@@ -324,8 +457,17 @@ export const SentLine: React.FC<SentLineProps> = ({
             date: timeOnEntryDay(entry, language)(summary.contextFallbackAt),
           }),
         ]),
+    ...(summary.contextMaybeAt === null
+      ? []
+      : [
+          t(`${KEYS}.notCertain`, {
+            sent: t(`${KEYS}.asContextAt`, {
+              date: timeOnEntryDay(entry, language)(summary.contextMaybeAt),
+            }),
+          }),
+        ]),
   ];
-  const Icon = summary.leftComputer ? CloudUpload : Laptop;
+  const Icon = summary.wentOut === "no" ? Laptop : CloudUpload;
 
   // DanyWhere (user, 2026-12-08, "C 15: a", and his "c" on how far it
   // reaches): the one place that says what the button under the line is
@@ -339,7 +481,8 @@ export const SentLine: React.FC<SentLineProps> = ({
   const showsOnlyUnsentText =
     summary.requests.length === 0 &&
     summary.asContext.length === 0 &&
-    summary.contextFallbackAt === null;
+    summary.contextFallbackAt === null &&
+    summary.contextMaybeAt === null;
   const toggleLabel = showsOnlyUnsentText
     ? open
       ? t(`${MADE}.hideText`)

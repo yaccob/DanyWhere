@@ -468,7 +468,7 @@ describe("Context", () => {
     expect(visibleText()).not.toContain(PRIVACY);
     const heading = screen.getByRole("heading", { level: 2, name: CONTEXT });
     const info = within(heading.parentElement!).getByRole("button", {
-      name: "More information",
+      name: `More information ${CONTEXT}`,
     });
     await act(async () => {
       fireEvent.pointerDown(info);

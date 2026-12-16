@@ -50,10 +50,8 @@ pub const WARM_UP_LIMIT: Duration = Duration::from_secs(60);
 /// again: the model is unavailable now. Nothing of the job was asked.
 pub const UNAVAILABLE: JobError = (JobFailure::Unavailable, None);
 
-/// How every line begins that the helper writes itself (`src-llm-host/`):
-/// its Sharplight and its storage, what it serves and where, and why it
-/// couldn't load its model.
-pub const OWN_LINE: &str = "danywhere-llm-host: ";
+use danywhere_llm::helper::each_line;
+pub use danywhere_llm::helper::{own_line, OWN_LINE};
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -219,16 +217,16 @@ impl OwnModel for LlmHost {
         // helper writes it into what it reads: without it the start read
         // now would not be the start of that request.
         let schema = prompt_frame::transcription_output_schema();
-        // As a job's requests: whatever the helper answers stays out of
-        // the log.
-        let sending = client::without_providers_words_in_the_log(client::send_warmup_with_schema(
+        // Whatever the helper answers stays out of the log, as everywhere
+        // (`danywhere_core::log_without_words`).
+        let sending = client::send_warmup_with_schema(
             &provider,
             &endpoint.api_key,
             &self.id,
             Some(&system),
             Some(&schema),
             WARM_UP_LIMIT,
-        ));
+        );
         match self.runtime.block_on(unless_cancelled(cancelled, sending)) {
             None => Err(CANCELLED),
             Some(Ok(())) => Ok(()),
@@ -304,12 +302,6 @@ pub(crate) fn llm_hosts_on(
     Ok(hosts)
 }
 
-/// What a line of the helper's output says for the server's log; `None`
-/// for a line that isn't the helper's own ([`OWN_LINE`]).
-pub fn own_line(line: &str) -> Option<&str> {
-    line.strip_prefix(OWN_LINE)
-}
-
 /// The variables of a helper that is given no storage of its own: what
 /// every start gets (`helper::environment`), without the storage.
 pub fn variables_without_storage() -> Vec<(&'static str, OsString)> {
@@ -357,6 +349,14 @@ impl Process for HeldProcess {
         matches!(self.child.try_wait(), Ok(None))
     }
 
+    fn ended_with(&mut self) -> Option<String> {
+        self.child
+            .try_wait()
+            .ok()
+            .flatten()
+            .map(|status| status.to_string())
+    }
+
     fn stop(&mut self) {
         if self.is_running() {
             let _ = self.child.kill();
@@ -374,11 +374,12 @@ impl Drop for HeldProcess {
 /// Reads the helper's output to its end, so that the helper never waits for
 /// a full pipe, and hands its own lines to the log.
 fn relay(id: &str, output: impl BufRead) {
-    for line in output.lines().map_while(Result::ok) {
-        if let Some(said) = own_line(&line) {
+    each_line(output, |line| {
+        if let Some(said) = own_line(line) {
             info!("Post-processing model {id}: its helper: {said}");
         }
-    }
+        true
+    });
 }
 
 /// Spawns `command`, a start of the helper, and relays its output.
@@ -870,6 +871,30 @@ mod tests {
         ] {
             assert_eq!(own_line(line), None, "{line}");
         }
+    }
+
+    /// .NET writes standard error in the console's code page on Windows: a
+    /// line that isn't UTF-8 doesn't end the relay, and the helper's lines
+    /// after it still reach the log.
+    #[test]
+    fn a_line_that_isn_t_utf8_keeps_the_helper_s_lines_after_it() {
+        use crate::log_capture::{capture_the_log, lines};
+        capture_the_log();
+        let output: &[u8] =
+            b"danywhere-llm-host: models in C:\\Users\\M\x81ller\\Kapuzinerkresse\r\n\
+              danywhere-llm-host: cannot serve Kapuzinerkresse.gguf: out of memory\r\n";
+        relay("kresse", output);
+        let relayed: Vec<String> = lines()
+            .into_iter()
+            .filter(|line| line.contains("Kapuzinerkresse"))
+            .collect();
+        assert_eq!(
+            relayed,
+            [
+                "Post-processing model kresse: its helper: models in C:\\Users\\M\u{fffd}ller\\Kapuzinerkresse",
+                "Post-processing model kresse: its helper: cannot serve Kapuzinerkresse.gguf: out of memory",
+            ]
+        );
     }
 
     #[test]

@@ -91,7 +91,10 @@ async fn refresh_held(
             Err(expired.to_string())
         }
         Err(error) => {
-            log::warn!("Refreshing the ChatGPT sign-in failed: {error}");
+            log::warn!(
+                "Refreshing the ChatGPT sign-in failed: {}",
+                error.for_the_log()
+            );
             Err(error.to_string())
         }
     }

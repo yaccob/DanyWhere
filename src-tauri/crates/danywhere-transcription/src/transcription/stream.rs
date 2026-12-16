@@ -15,6 +15,7 @@ use super::TranscriptionManager;
 use crate::engine_types::EngineError;
 use danywhere_core::audio_stream::LiveFrames;
 use danywhere_core::events::{CoreEvent, EventSink, StreamPhase, StreamWorkKind};
+use danywhere_core::history_versions::StepServer;
 use danywhere_core::live_preview::PreviewStream;
 use danywhere_core::settings::AppSettings;
 
@@ -29,7 +30,9 @@ enum StreamCmd {
     /// `samples` is the whole recording's length, for a chunked decode that
     /// checks it saw it all.
     Finalize {
-        reply: mpsc::Sender<StreamFinalizeReply>,
+        /// DanyWhere: with what a server got of the pieces sent while the
+        /// recording was spoken, on this worker's thread.
+        reply: mpsc::Sender<(StreamFinalizeReply, Option<StepServer>)>,
         samples: usize,
     },
     Cancel,
@@ -265,6 +268,12 @@ impl TranscriptionManager {
 
         let model_id = self.get_current_model().unwrap_or_default();
 
+        // DanyWhere: the pieces this thread sends while the recording is
+        // spoken (`transcription::ahead`) are kept, so that a recording
+        // whose later runs got nothing to a server still says that its
+        // first pieces did (`danywhere_core::sent_recording`).
+        self.collect_audio_at_server();
+        let _collecting = Collecting(self);
         let mut session = self.begin_live_decode(&model_id, settings, previewing && in_server);
         if session.is_none() && !previewing {
             // Nothing to decode live and nothing to show: the recording is
@@ -296,7 +305,7 @@ impl TranscriptionManager {
                         Some(session) => session.finish(samples),
                         None => Ok(None),
                     };
-                    let _ = reply.send(live);
+                    let _ = reply.send((live, self.audio_at_server()));
                     return;
                 }
                 // Dropping the session resets the worker's stream.
@@ -329,13 +338,14 @@ impl TranscriptionManager {
             .router
             .take_preview()
             .is_some_and(|preview| preview.through_server());
-        let ended = |outcome| LiveEnd {
+        let ended = |outcome, sent_while_recording| LiveEnd {
             outcome,
             previewed_by_server,
             showed_words,
+            sent_while_recording,
         };
         let Some(route) = route else {
-            return Ok(ended(None));
+            return Ok(ended(None, None));
         };
         let (reply_tx, reply_rx) = mpsc::channel();
         let finalize = StreamCmd::Finalize {
@@ -343,12 +353,13 @@ impl TranscriptionManager {
             samples: recorded_samples,
         };
         if route.tx.send(finalize).is_err() {
-            return Ok(ended(None));
+            return Ok(ended(None, None));
         }
         match reply_rx.recv() {
-            Ok(Ok(outcome)) => Ok(ended(outcome)),
-            Ok(Err(e)) => Err(e.into()),
-            Err(_) => Ok(ended(None)),
+            Ok((Ok(outcome), sent)) => Ok(ended(outcome, sent)),
+            // DanyWhere: a cancel; what a server got of it no longer counts.
+            Ok((Err(e), _)) => Err(e.into()),
+            Err(_) => Ok(ended(None, None)),
         }
     }
 
@@ -385,6 +396,9 @@ pub(super) struct LiveEnd {
     /// The live overlay showed the recording's words while it ran: its own
     /// stream or a preview did.
     pub(super) showed_words: bool,
+    /// DanyWhere: what a server had to do with the pieces sent while the
+    /// recording was spoken, where one got any.
+    pub(super) sent_while_recording: Option<StepServer>,
 }
 
 impl LiveEnd {
@@ -395,7 +409,18 @@ impl LiveEnd {
             outcome: None,
             previewed_by_server: false,
             showed_words: false,
+            sent_while_recording: None,
         }
+    }
+}
+
+/// DanyWhere: ends what the stream worker's thread kept of the pieces it
+/// sent to a server, however the worker ends.
+struct Collecting<'a>(&'a TranscriptionManager);
+
+impl Drop for Collecting<'_> {
+    fn drop(&mut self) {
+        let _ = self.0.audio_at_server();
     }
 }
 
@@ -424,7 +449,7 @@ fn drain_until_finalize(rx: mpsc::Receiver<StreamCmd>) {
         match cmd {
             StreamCmd::Feed(_) => {}
             StreamCmd::Finalize { reply, .. } => {
-                let _ = reply.send(Ok(None));
+                let _ = reply.send((Ok(None), None));
                 break;
             }
             StreamCmd::Cancel => break,

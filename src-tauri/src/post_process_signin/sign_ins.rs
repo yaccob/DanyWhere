@@ -16,7 +16,6 @@ use super::loopback::{self, KeptPorts, OldTabTexts, PendingSignIn, SignInError, 
 use super::openrouter::{self, OpenRouterFlow};
 use super::SignInFlow;
 use danywhere_core::events::{SignInFailure, SignInFinished, SignInProvider};
-use danywhere_core::post_process_failure::redact_secrets;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -339,15 +338,12 @@ fn wait_failure(provider: SignInProvider, error: &SignInError) -> SignInFailure 
         SignInError::Denied(reason) => {
             log::info!(
                 "The {provider:?} sign-in was refused in the browser: {}",
-                redact_secrets(reason)
+                loopback::denial_for_the_log(reason)
             );
             SignInFailure::Denied
         }
         other => {
-            log::warn!(
-                "The {provider:?} sign-in failed: {}",
-                redact_secrets(&other.to_string())
-            );
+            log::warn!("The {provider:?} sign-in failed: {}", other.for_the_log());
             SignInFailure::Failed
         }
     }

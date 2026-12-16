@@ -95,6 +95,8 @@ pub struct FakeRedo {
     servers: Mutex<Vec<Option<crate::history_versions::StepServer>>>,
     /// DanyWhere: what became of the context, as stored with each entry.
     outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
+    /// DanyWhere: the failed requests kept, each with its entry.
+    failed_requests: Mutex<Vec<(i64, crate::failed_request::FailedRequest)>>,
 }
 
 impl FakeRedo {
@@ -123,7 +125,16 @@ impl FakeRedo {
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
             outcomes: Mutex::new(Vec::new()),
+            failed_requests: Mutex::new(Vec::new()),
         }
+    }
+
+    /// DanyWhere: the failed requests kept, each with its entry, in order.
+    pub fn failed_requests_kept(&self) -> Vec<(i64, crate::failed_request::FailedRequest)> {
+        self.failed_requests
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// DanyWhere: what became of the context as it was stored, each with
@@ -284,6 +295,9 @@ impl RedoPorts for FakeRedo {
             post_process_prompt: None,
             post_process_prompt_name: None,
             post_process_details: Default::default(),
+            // DanyWhere: a failure's request reached the profile's
+            // provider, as a refused key's does.
+            post_process_sent: failure.as_ref().map(|_| sent_to_provider()),
             post_process_failure: failure,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
@@ -343,6 +357,18 @@ impl RedoPorts for FakeRedo {
         Ok(())
     }
 
+    fn add_failed_request(
+        &self,
+        entry_id: i64,
+        request: &crate::failed_request::FailedRequest,
+    ) -> anyhow::Result<()> {
+        self.failed_requests
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((entry_id, request.clone()));
+        Ok(())
+    }
+
     fn entry_pieces(&self, _entry_id: i64) -> Vec<crate::collected_context::ContextPiece> {
         self.entry_pieces.clone()
     }
@@ -392,5 +418,19 @@ impl RedoPorts for FakeRedo {
             post_process_requested,
         });
         Ok(())
+    }
+}
+
+/// DanyWhere: the request of a failed post-processing of [`FakeRedo`]: it
+/// reached the profile's provider.
+pub fn sent_to_provider() -> crate::failed_request::FailedRequest {
+    crate::failed_request::FailedRequest {
+        provider: Some(crate::failed_request::ProviderReached {
+            id: "anthropic".to_string(),
+            model: Some("claude-fable-5-2".to_string()),
+            reached: crate::failed_request::Reached::Yes,
+            through_server: false,
+        }),
+        ..crate::failed_request::FailedRequest::new(1_795_300_000)
     }
 }

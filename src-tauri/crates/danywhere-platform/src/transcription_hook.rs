@@ -52,12 +52,15 @@ async fn run(hook: &Path, text: &str) -> anyhow::Result<String> {
     .context("timed out")?;
     let output = output?;
 
+    // DanyWhere: what the hook wrote may repeat the text it was given, so
+    // the error, which goes to the log, says how much and never the words
+    // (`log_without_words`).
     let stderr = String::from_utf8_lossy(&output.stderr);
     anyhow::ensure!(
         output.status.success(),
-        "exited with {}: {}",
+        "exited with {}, its error output {}",
         output.status,
-        stderr.trim()
+        danywhere_core::log_without_words::words_left_out(stderr.trim())
     );
 
     // Drop one trailing newline so `echo` output doesn't submit a terminal line.
@@ -133,6 +136,31 @@ mod tests {
         let _turn = ONE_AT_A_TIME.lock().await;
         let dir = with_hook("echo replaced; echo why >&2; exit 3");
         assert_eq!(apply(dir_of(&dir), "hello".to_string()).await, "hello");
+    }
+
+    /// DanyWhere: what a failing hook wrote may repeat the dictation; the
+    /// log says how much and how it ended, never the words
+    /// (`log_without_words`).
+    #[tokio::test]
+    async fn a_failing_hook_s_output_stays_out_of_the_log() {
+        let _turn = ONE_AT_A_TIME.lock().await;
+        danywhere_core::log_capture::start();
+        let before = danywhere_core::log_capture::mine().len();
+        let dir = with_hook("cat >&2; exit 3");
+        let dictated = "Die Zitronenfalter tanzen um Mitternacht";
+        assert_eq!(apply(dir_of(&dir), dictated.to_string()).await, dictated);
+        let lines = danywhere_core::log_capture::mine().split_off(before);
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("exit status: 3")
+                    && line.contains("40 characters left out")),
+            "{lines:#?}"
+        );
+        assert!(
+            lines.iter().all(|line| !line.contains("Zitronenfalter")),
+            "{lines:#?}"
+        );
     }
 
     #[tokio::test]

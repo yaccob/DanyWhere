@@ -134,6 +134,7 @@ fn process_with(
 ) -> ProcessedTranscription {
     danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(server),
+        None,
         settings,
         text,
         instruction,
@@ -163,6 +164,7 @@ fn step(name: Option<&str>, part: ServerPart, sent: bool) -> StepServer {
         part,
         sent,
         with_key: false,
+        unsure: false,
     }
 }
 
@@ -618,7 +620,8 @@ fn not_run_cases() -> Vec<NotRunCase> {
             name: "the session ends before the answer",
             server: loses,
             handed: 1,
-            says: step(Some(SERVER), ServerPart::Unreachable, true),
+            // No answer came: the server may have got it, not surely.
+            says: step(Some(SERVER), ServerPart::Unreachable, true).sent_unsure(),
         },
         NotRunCase {
             name: "the session is gone when the job is to go",
@@ -700,7 +703,7 @@ fn a_job_to_hand_on_that_the_server_got_says_that_the_key_went_with_it() {
         ),
         (
             ServerJobError::Lost { sent: true },
-            step_with_key(Some(SERVER), ServerPart::Unreachable),
+            step_with_key(Some(SERVER), ServerPart::Unreachable).sent_unsure(),
         ),
         (
             ServerJobError::Lost { sent: false },
@@ -812,6 +815,7 @@ fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
     let asked = std::sync::Mutex::new(Vec::new());
     let processed = danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(&server as &dyn ServerPostProcess),
+        None,
         &settings,
         "hello",
         None,
@@ -1229,4 +1233,196 @@ fn the_warm_up_waits_for_no_session() {
     assert_eq!(warm_up(Some(&server), &settings), WarmUp::Nowhere);
     assert!(server.waits().is_empty());
     assert!(server.warmed().is_empty());
+}
+
+// DanyWhere: a post-processing through a server that gave no text keeps
+// whom its request went to and how far it got (`failed_request`), for
+// History's line "Sent", which said "nothing" for each of these.
+
+use danywhere_core::failed_request::{FailedRequest, ProviderReached, Reached, ServerReached};
+
+/// The failed request `processed` keeps, its time checked and set to 0.
+fn failed_request(processed: &ProcessedTranscription) -> FailedRequest {
+    let mut request = processed
+        .failed_request()
+        .cloned()
+        .expect("a failure keeps its request");
+    assert!(request.at > 1_700_000_000, "{}", request.at);
+    request.at = 0;
+    request
+}
+
+fn at_server(name: Option<&str>, reached: Reached, with_key: bool) -> Option<ServerReached> {
+    Some(ServerReached {
+        name: name.map(str::to_string),
+        reached,
+        with_key,
+    })
+}
+
+fn to_provider(reached: Reached, through_server: bool) -> Option<ProviderReached> {
+    Some(ProviderReached {
+        id: "openai".to_string(),
+        model: Some("model".to_string()),
+        reached,
+        through_server,
+    })
+}
+
+#[test]
+fn a_server_that_did_not_run_it_says_whether_it_got_it() {
+    let reached = [
+        ("no session", None, Reached::No),
+        ("the model isn't offered", Some(SERVER), Reached::No),
+        ("the server refuses the job", Some(SERVER), Reached::Yes),
+        (
+            "the session ends before the answer",
+            Some(SERVER),
+            Reached::Maybe,
+        ),
+        (
+            "the session is gone when the job is to go",
+            Some(SERVER),
+            Reached::No,
+        ),
+        (
+            "the job is larger than the server takes",
+            Some(SERVER),
+            Reached::No,
+        ),
+    ];
+    for (case, (name, server, expected)) in not_run_cases().into_iter().zip(reached) {
+        assert_eq!(case.name, name);
+        let (url, provider) = Untouched::new();
+        let settings = settings_at(&url, model_setting());
+        let processed = process(&case.server, &settings, "hello", None, None);
+        assert_eq!(
+            failed_request(&processed),
+            FailedRequest {
+                // A model of the server's own: no key, no provider.
+                server: at_server(server, expected, false),
+                ..FailedRequest::new(0)
+            },
+            "{name}"
+        );
+        provider.check();
+    }
+}
+
+#[test]
+fn a_post_processing_that_failed_at_the_server_reached_it() {
+    // The server's own model. A job without an answer in its time ran out
+    // of this computer's time, not the server's: it may have reached it.
+    for (answer, reached) in [
+        (
+            ServerJobError::Failed(FailureReason::EmptyReply),
+            Reached::Yes,
+        ),
+        (ServerJobError::TimedOut, Reached::Maybe),
+    ] {
+        let (url, _provider) = Untouched::new();
+        let settings = settings_at(&url, model_setting());
+        let server = connected();
+        server.answers(Err(answer.clone()));
+        let processed = process(&server, &settings, "hello", None, None);
+        assert_eq!(
+            failed_request(&processed),
+            FailedRequest {
+                server: at_server(Some(SERVER), reached, false),
+                ..FailedRequest::new(0)
+            },
+            "{answer:?}"
+        );
+    }
+    // Handed on: the provider refused the key the server handed on with
+    // the job, so the job, the key and the dictation reached it; one the
+    // server lost may have gone on.
+    for (answer, server_reached, provider_reached) in [
+        (
+            ServerJobError::Failed(FailureReason::KeyRefused),
+            Reached::Yes,
+            Reached::Yes,
+        ),
+        (
+            ServerJobError::Failed(FailureReason::Unreachable),
+            Reached::Yes,
+            Reached::No,
+        ),
+        (ServerJobError::TimedOut, Reached::Maybe, Reached::Maybe),
+        (
+            ServerJobError::Lost { sent: true },
+            Reached::Maybe,
+            Reached::Maybe,
+        ),
+    ] {
+        let (url, _provider) = Untouched::new();
+        let settings = settings_at(&url, ServerPostProcessing::Forward);
+        let server = connected();
+        server.answers(Err(answer.clone()));
+        let processed = process(&server, &settings, "hello", None, None);
+        assert_eq!(
+            failed_request(&processed),
+            FailedRequest {
+                server: at_server(Some(SERVER), server_reached, true),
+                provider: to_provider(provider_reached, true),
+                ..FailedRequest::new(0)
+            },
+            "{answer:?}"
+        );
+    }
+}
+
+#[test]
+fn the_way_back_that_failed_too_names_the_server_and_the_provider() {
+    // The server refused the job; the profile's provider, asked from this
+    // computer then, refused the key: both got the dictation.
+    let url = super::serve_once_with(
+        "401 Unauthorized",
+        r#"{"error":{"message":"Incorrect API key provided"}}"#,
+    );
+    let mut settings = settings_at(&url, model_setting());
+    settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    let server = connected();
+    server.answers(Err(ServerJobError::Refused(ErrorCode::QueueFull)));
+    let processed = process(&server, &settings, "hello", None, None);
+    assert_eq!(
+        failed_request(&processed),
+        FailedRequest {
+            server: at_server(Some(SERVER), Reached::Yes, false),
+            provider: to_provider(Reached::Yes, false),
+            ..FailedRequest::new(0)
+        }
+    );
+    // Without a session the server got nothing, and the provider, which
+    // can't be reached, nothing either.
+    let mut settings = settings_at(
+        &danywhere_core::llm_test_server::no_server(),
+        model_setting(),
+    );
+    settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    let processed = process(&FakeServer::default(), &settings, "hello", None, None);
+    let request = failed_request(&processed);
+    assert!(!request.left_this_computer(), "{request:?}");
+}
+
+#[test]
+fn a_job_still_at_the_server_when_the_time_ran_out_may_have_reached_it() {
+    let (url, provider) = Untouched::new();
+    let mut settings = settings_at(&url, model_setting());
+    settings.post_process_timeout_secs = 5;
+    let (done, ended) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = done.send(process(&NeverAnswers, &settings, "hello", None, None));
+    });
+    let processed = ended
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the limit of 5 s ends the post-processing");
+    assert_eq!(
+        failed_request(&processed),
+        FailedRequest {
+            server: at_server(Some(SERVER), Reached::Maybe, false),
+            ..FailedRequest::new(0)
+        }
+    );
+    provider.check();
 }

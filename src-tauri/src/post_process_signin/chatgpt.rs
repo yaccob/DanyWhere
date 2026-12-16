@@ -221,6 +221,18 @@ impl std::fmt::Display for ChatGptError {
 
 impl StdError for ChatGptError {}
 
+impl ChatGptError {
+    /// What a log line says of it: an error answer's words left out
+    /// (`log_without_words`); its other texts are DanyWhere's own, and the
+    /// code of an expired sign-in one of `REFRESH_DEAD`.
+    pub fn for_the_log(&self) -> String {
+        match self {
+            Self::Http(text) => danywhere_core::log_without_words::error_without_words(text),
+            other => other.to_string(),
+        }
+    }
+}
+
 /// A new `ext_agent_host_id`: `urn:uuid:` with a random version 4 UUID.
 /// Make it once per installation and keep it.
 pub fn new_host_id() -> Result<String, String> {

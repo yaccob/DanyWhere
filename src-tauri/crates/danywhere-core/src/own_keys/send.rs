@@ -1,0 +1,305 @@
+//! How DanyWhere's keys go out: the wait for the modifier keys, the way
+//! each key takes, the shortcuts that step aside for it and the window it
+//! may go into (see the module `own_keys`).
+
+use std::time::{Duration, Instant};
+
+use super::{FrontWindow, OwnKeys, Reach};
+use crate::append_text::AppendKey;
+
+/// How often a key looks whether the modifier keys are up.
+pub const MODIFIER_POLL: Duration = Duration::from_millis(20);
+
+/// The waits around the keys DanyWhere sends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pace {
+    /// Between two keys, so the application handles each one.
+    pub gap: Duration,
+    /// After a key, before the shortcuts that stepped aside for it come
+    /// back: the system hands the key on in this time.
+    pub settle: Duration,
+    /// How long a key waits for every modifier key to be up.
+    pub modifiers_wait: Duration,
+}
+
+impl Pace {
+    /// From a thread that may wait.
+    pub const WORKER: Pace = Pace {
+        gap: Duration::from_millis(30),
+        settle: Duration::from_millis(30),
+        modifiers_wait: Duration::from_secs(1),
+    };
+
+    /// From the main thread, which mustn't wait for the person: a modifier
+    /// held now keeps the key from going out.
+    pub const MAIN_THREAD: Pace = Pace {
+        gap: Duration::from_millis(30),
+        settle: Duration::from_millis(30),
+        modifiers_wait: Duration::ZERO,
+    };
+}
+
+/// The system as a key DanyWhere sends meets it: the platform's side.
+pub trait KeySender {
+    /// How a key DanyWhere sends reaches the application now
+    /// ([`Reach::of`], with the Carbon hot keys held now).
+    fn reach(&mut self) -> Reach;
+    /// The window in front now; `None` where the system doesn't say.
+    fn front_window(&mut self) -> Option<FrontWindow>;
+    /// Whether a key can go out with the mark ([`Reach::Marked`]).
+    fn can_mark(&mut self) -> bool;
+    /// Presses and releases `key`; `marked`, with the mark a backend of
+    /// [`Reach::Marked`] lets pass.
+    fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
+    /// Whether a modifier key is held now.
+    fn modifiers_held(&mut self) -> bool;
+    /// Whether a modifier key the person holds joins a key sent now, so
+    /// that the key waits for it to go up ([`Pace::modifiers_wait`]):
+    /// Windows' `SendInput` and X11's XTest send into the keyboard's state
+    /// as it is, held keys included. Not where each event carries the
+    /// modifiers it is sent with and no others (macOS, where Enigo sets
+    /// every event's flags itself): there no key waits for the modifiers,
+    /// and so none looks at the window.
+    fn held_modifiers_join(&mut self) -> bool;
+    /// Waits `time`.
+    fn pause(&mut self, time: Duration);
+}
+
+/// The shortcuts registered now, as a key of DanyWhere's meets them on the
+/// way of [`Reach::Taken`].
+pub trait StepAside {
+    /// Takes off every shortcut registered now that would hear `key`, for
+    /// the moment of the key: whether one did (it stood in the key's way);
+    /// an error where that can't be done now.
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String>;
+    /// Registers what is to be registered now: the shortcuts taken off come
+    /// back, unless the recording whose they were ended meanwhile or the
+    /// settings changed them.
+    fn put_back(&mut self);
+}
+
+/// A [`StepAside`] that can't take anything off, with why.
+pub struct CannotStepAside(pub &'static str);
+
+impl StepAside for CannotStepAside {
+    fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
+        Err(self.0.to_string())
+    }
+
+    fn put_back(&mut self) {}
+}
+
+/// Whether a shortcut registered now lies on a key, asked where nothing can
+/// be taken off (the main thread, [`StayPut`]).
+pub trait ShortcutsOnKey {
+    /// Whether a shortcut registered now would hear `key`; `None` where
+    /// that can't be told now without waiting.
+    fn on_key(&mut self, key: AppendKey) -> Option<bool>;
+}
+
+/// A [`StepAside`] that takes nothing off, with why (`why`): a key no
+/// shortcut lies on needs nothing taken off and goes out; one a shortcut
+/// lies on, or of which that can't be told now, doesn't.
+pub struct StayPut<S> {
+    pub why: &'static str,
+    pub shortcuts: S,
+}
+
+impl<S: ShortcutsOnKey> StepAside for StayPut<S> {
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+        match self.shortcuts.on_key(key) {
+            Some(false) => Ok(false),
+            Some(true) => Err(format!("{}, and a shortcut lies on it", self.why)),
+            None => Err(format!(
+                "{}, and whether a shortcut lies on it can't be told now",
+                self.why
+            )),
+        }
+    }
+
+    fn put_back(&mut self) {}
+}
+
+/// Why a key DanyWhere was to send wasn't sent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Why {
+    /// A modifier key was still held after [`Pace::modifiers_wait`].
+    ModifiersHeld,
+    /// The shortcuts on its combination couldn't step aside.
+    ShortcutsStay(String),
+    /// Another window came to the front after the text went in.
+    WindowChanged,
+    /// The system doesn't say which window is in front, and a modifier
+    /// key was waited for: the person may have switched meanwhile.
+    WindowUnknown,
+    /// The system refused it.
+    Failed(String),
+}
+
+/// The keys of an "Append" value that weren't sent: the first with why,
+/// and those after it, which didn't go out either.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unsent {
+    pub keys: Vec<AppendKey>,
+    pub why: Why,
+}
+
+impl std::fmt::Display for Unsent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let keys = &self.keys;
+        match &self.why {
+            Why::ModifiersHeld => write!(f, "{keys:?} not sent: a modifier key was held"),
+            Why::ShortcutsStay(error) => write!(
+                f,
+                "{keys:?} not sent: the shortcuts on it couldn't step aside ({error})"
+            ),
+            Why::WindowChanged => write!(
+                f,
+                "{keys:?} not sent: another window came to the front after the text"
+            ),
+            Why::WindowUnknown => write!(
+                f,
+                "{keys:?} not sent: a modifier key was waited for, and the system \
+                 doesn't say whether the same window is still in front"
+            ),
+            Why::Failed(error) => write!(f, "{keys:?} not sent: {error}"),
+        }
+    }
+}
+
+/// Puts the shortcuts back when dropped: after the key, after an error,
+/// after a panic.
+struct Back<'a>(&'a mut dyn StepAside);
+
+impl Drop for Back<'_> {
+    fn drop(&mut self) {
+        self.0.put_back();
+    }
+}
+
+impl OwnKeys {
+    /// Sends `keys` in their order, each as the reach the platform gives
+    /// after the wait for the modifier keys lets it reach the application
+    /// (see the module), paced by `pace`, and only into `window`, the one
+    /// that was in front when the text went in (`None` where the system
+    /// doesn't say). Stops at the first key that can't go out, and says
+    /// which weren't sent.
+    pub fn send(
+        &self,
+        keys: &[AppendKey],
+        window: Option<FrontWindow>,
+        sender: &mut dyn KeySender,
+        aside: &mut dyn StepAside,
+        pace: Pace,
+    ) -> Result<(), Unsent> {
+        let mut front = Front {
+            window,
+            waited: false,
+        };
+        for (index, key) in keys.iter().enumerate() {
+            if index > 0 {
+                sender.pause(pace.gap);
+            }
+            let unsent = |why: Why| Unsent {
+                keys: keys[index..].to_vec(),
+                why,
+            };
+            if sender.held_modifiers_join() {
+                match modifiers_up(sender, pace.modifiers_wait) {
+                    Some(waited) => front.waited |= waited,
+                    None => return Err(unsent(Why::ModifiersHeld)),
+                }
+            }
+            let reach = match sender.reach() {
+                Reach::Marked if !sender.can_mark() => {
+                    log::warn!("{key:?} can't carry the mark; its shortcuts step aside for it");
+                    Reach::Taken
+                }
+                reach => reach,
+            };
+            match reach {
+                Reach::Marked | Reach::Unheard => {
+                    front.after_a_wait(sender).map_err(unsent)?;
+                    sender
+                        .press(*key, reach == Reach::Marked)
+                        .map_err(|e| unsent(Why::Failed(e)))?;
+                }
+                Reach::Taken => self
+                    .send_aside(*key, sender, aside, pace, &mut front)
+                    .map_err(unsent)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// One key on the way of [`Reach::Taken`]: its shortcuts taken off,
+    /// the window checked, the key pressed (with the mark where it can
+    /// carry one, for a handy-keys that hears again), [`Pace::settle`]
+    /// waited, and the shortcuts put back, whatever happened.
+    fn send_aside(
+        &self,
+        key: AppendKey,
+        sender: &mut dyn KeySender,
+        aside: &mut dyn StepAside,
+        pace: Pace,
+        front: &mut Front,
+    ) -> Result<(), Why> {
+        let back = Back(aside);
+        // A few milliseconds, no time to switch windows: no wait.
+        back.0.take_off(key).map_err(Why::ShortcutsStay)?;
+        front.after_a_wait(sender)?;
+        let outgoing = self.sending(key);
+        let marked = sender.can_mark();
+        let pressed = sender.press(key, marked);
+        sender.pause(pace.settle);
+        drop(back);
+        outgoing.went_out(Instant::now());
+        pressed.map_err(Why::Failed)
+    }
+}
+
+/// Waits up to `wait` until no modifier key is held: whether it waited at
+/// all once none is, `None` while one still is.
+fn modifiers_up(sender: &mut dyn KeySender, wait: Duration) -> Option<bool> {
+    let mut waited = Duration::ZERO;
+    while sender.modifiers_held() {
+        if waited >= wait {
+            return None;
+        }
+        sender.pause(MODIFIER_POLL);
+        waited += MODIFIER_POLL;
+    }
+    Some(waited > Duration::ZERO)
+}
+
+/// The window the text went into, and whether a key waited since for the
+/// modifier keys. Taking a shortcut off for a key isn't a wait: it takes a
+/// few milliseconds, no time to switch windows.
+struct Front {
+    window: Option<FrontWindow>,
+    waited: bool,
+}
+
+impl Front {
+    /// Whether a key may go out now: at once where nothing was waited for,
+    /// as before DanyWhere compared windows, since the person had no time
+    /// to switch and a paste may itself open a window in front (a list of
+    /// suggestions); after a wait only into the same place
+    /// ([`FrontWindow::still`]), and where the system doesn't say, not at
+    /// all.
+    fn after_a_wait(&self, sender: &mut dyn KeySender) -> Result<(), Why> {
+        if !self.waited {
+            return Ok(());
+        }
+        match &self.window {
+            Some(window) => match sender.front_window() {
+                Some(now) if window.still(&now) => Ok(()),
+                _ => Err(Why::WindowChanged),
+            },
+            None => Err(Why::WindowUnknown),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -135,13 +135,17 @@ bun scripts/windows-old-files.test.ts
 
 It compiles the list with `makensis` where it is on the `PATH` (the package `nsis` on Debian and Ubuntu, or `MAKENSIS=<path>`), and says so where it isn't; `DANYWHERE_REQUIRE_MAKENSIS=1` makes that a failure.
 
-On Windows, without DanyWhere installed for the user (GitHub's `windows-latest` or one of ours), with Python 3 and a new installer built from the branch, this installs 0.9.10 (downloaded from its release and checked against its SHA-256), installs the new package over it with `/S /UPDATE` as the updater does, looks for the old files, starts `danywhere.exe --version`, uninstalls with `/S` and looks for the program's folder:
+On Windows, without any DanyWhere on the computer (GitHub's `windows-latest` or one of ours), with Python 3 and a new installer built from the branch, the script `scripts/ci/windows-old-files-check.py` installs 0.9.10 (downloaded from its release and checked against its SHA-256), brings the new package over it, looks for the old files, starts `danywhere.exe --version` and compares the commit it names with `--commit`, uninstalls with `/S` and looks for the program's folder. It goes one of two ways:
+
+- `--way update` (the default), as the updater goes: the new package with `/S /UPDATE` over 0.9.10;
+- `--way uninstall-first`, as a person goes who updated 0.9.10 to 0.10.1 and starts the new setup by hand with "uninstall before installing" chosen: 0.10.1 (downloaded as 0.9.10 is) with `/S /UPDATE`, which leaves the old files, its uninstaller in place as the setup's page runs it (`/S _?=<folder>`), then the new package with `/S`. The setup then finds no `danywhere.exe` in the folder, only the registry's word that the folder is DanyWhere's (`${MANUPRODUCTKEY}`, or the folder the page uninstalled from).
 
 ```powershell
-python scripts\ci\windows-old-files-check.py --new DanyWhere_<version>_x64-setup.exe
+python scripts\ci\windows-old-files-check.py --new DanyWhere_<version>_x64-setup.exe --commit <commit>
+python scripts\ci\windows-old-files-check.py --new DanyWhere_<version>_x64-setup.exe --commit <commit> --way uninstall-first
 ```
 
-Each step prints one line. On x64, with the change, it prints:
+Each step prints one line. On x64, with the change, the first prints:
 
 ```
 downloaded https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.10/DanyWhere_0.9.10_x64-setup.exe (SHA-256 checked)
@@ -149,13 +153,31 @@ install 0.9.10: exit 0, folder C:\Users\<user>\AppData\Local\DanyWhere
 old files after 0.9.10: 20 of 20: transcribe.dll, ggml.dll, … resources\default_settings.json
 update: exit 0
 old files after the update: none
---version: exit 0: danywhere <version> (<commit>)
+--version: exit 0: danywhere <version> (commit <commit>)
 uninstall: exit 0
 folder after the uninstall: gone (C:\Users\<user>\AppData\Local\DanyWhere)
 RESULT: ok
 ```
 
-and exits with 0; on ARM64 the old files are 6 of 20 (the ARM64 packages linked transcribe.cpp statically). A package without the change names the files left after the update and the folder after the uninstall, ends with `RESULT: failed (old files left, folder left)` and exits with 1. Where DanyWhere is installed already the script touches nothing and exits with 2.
+and the second:
+
+```
+downloaded https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.10/DanyWhere_0.9.10_x64-setup.exe (SHA-256 checked)
+downloaded https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.10.1/DanyWhere_0.10.1_x64-setup.exe (SHA-256 checked)
+install 0.9.10: exit 0, folder C:\Users\<user>\AppData\Local\DanyWhere
+old files after 0.9.10: 20 of 20: transcribe.dll, ggml.dll, … resources\default_settings.json
+update to 0.10.1: exit 0
+old files after 0.10.1: 20 of 20: transcribe.dll, ggml.dll, … resources\default_settings.json
+uninstall first, as the new setup's page does: exit 0, danywhere.exe gone, old files left: 15: transcribe.dll, … resources\models\silero-vad-v6.2-F32.gguf
+install: exit 0
+old files after the install: none
+--version: exit 0: danywhere <version> (commit <commit>)
+uninstall: exit 0
+folder after the uninstall: gone (C:\Users\<user>\AppData\Local\DanyWhere)
+RESULT: ok
+```
+
+and each exits with 0; on ARM64 the old files are 6 of 20 (the ARM64 packages linked transcribe.cpp statically) and 1 is left after 0.10.1's uninstaller. A package without the list of old files ends with `RESULT: failed (old files left, folder left)` on either way, one whose setup looks only for `danywhere.exe` in the folder ends the second way with `RESULT: failed (old files left)`, and each exits with 1. So does a run where the old version left fewer old files than its package holds (`old files missing before`: nothing would be tested), and a build whose `--version` names another commit or none (`commit`). Where another DanyWhere is on the computer (installed for this user or for all users, NSIS or MSI, running, in the autostart or portable on the desktop), the script names what it found, touches nothing and exits with 2.
 
 ## The local model helper (`src-llm-host/`)
 

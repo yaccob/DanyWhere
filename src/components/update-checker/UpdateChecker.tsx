@@ -41,6 +41,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const [portableInstallerUrl, setPortableInstallerUrl] = useState<string>(
     PORTABLE_RELEASES_URL,
   );
+  // DanyWhere: whether latest.json named an address that isn't ours; the log
+  // hears of it only where the button would have opened it, in the portable
+  // version's dialog.
+  const installerNotOursRef = useRef(false);
   // DanyWhere: the last look's failure, shown quietly in the footer.
   const [checkFailure, setCheckFailure] = useState<UpdateFailure | null>(null);
   const notify = useNoticeStore((s) => s.notify);
@@ -104,9 +108,16 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
         setShowUpToDate(false);
         // Portable installs can't self-update in place — the manual dialog links
         // straight at the matching installer from this manifest instead.
-        setPortableInstallerUrl(
-          resolvePortableInstallerUrl(update.rawJson, platform(), arch()),
+        // DanyWhere: only an address of DanyWhere's own releases; the log
+        // hears of another one, without it (`isOwnReleaseUrl`), once the
+        // portable version's dialog opens.
+        const installer = resolvePortableInstallerUrl(
+          update.rawJson,
+          platform(),
+          arch(),
         );
+        setPortableInstallerUrl(installer.url);
+        installerNotOursRef.current = installer.notOurs;
         reportVersion(update.version);
       } else {
         setUpdateAvailable(false);
@@ -199,6 +210,9 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
     const portable = await commands.isPortable();
     if (portable) {
+      if (installerNotOursRef.current) {
+        void commands.reportUpdateAddressNotOurs();
+      }
       setShowPortableUpdateDialog(true);
       return;
     }

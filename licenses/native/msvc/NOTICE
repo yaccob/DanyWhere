@@ -4,8 +4,7 @@ DanyWhere's Windows packages install Microsoft's Visual C++ runtime libraries
 next to the program, so that DanyWhere starts on computers without a current
 Visual C++ Redistributable: msvcp140.dll, msvcp140_1.dll, msvcp140_2.dll,
 msvcp140_atomic_wait.dll, msvcp140_codecvt_ids.dll, vcruntime140.dll,
-vcruntime140_1.dll and vcruntime140_threads.dll, and on x64 also vcomp140.dll
-(OpenMP).
+vcruntime140_1.dll and vcruntime140_threads.dll.
 
 These libraries are not open-source software, and DanyWhere's license doesn't
 cover them. Copyright (c) Microsoft Corporation. All rights reserved.

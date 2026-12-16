@@ -92,6 +92,9 @@ impl JobPostProcessing for FakePostProcessing {
             post_process_prompt: self.answer.as_ref().map(|_| "Fix it.".to_string()),
             post_process_prompt_name: self.answer.as_ref().map(|_| "Fix".to_string()),
             post_process_details: Default::default(),
+            // A failure's request reached the provider, as a refused
+            // key's does.
+            post_process_sent: self.answer.is_none().then(sent_to_provider),
             post_process_failure: self.answer.is_none().then(PostProcessFailure::unknown),
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
@@ -101,6 +104,28 @@ impl JobPostProcessing for FakePostProcessing {
             pieces_sent: Vec::new(),
         }
     }
+}
+
+/// The request of [`FakePostProcessing`]'s failure.
+fn sent_to_provider() -> FailedRequest {
+    FailedRequest {
+        provider: Some(danywhere_core::failed_request::ProviderReached {
+            id: "anthropic".to_string(),
+            model: Some("claude-fable-5-2".to_string()),
+            reached: danywhere_core::failed_request::Reached::Yes,
+            through_server: false,
+        }),
+        ..FailedRequest::new(1_795_300_000)
+    }
+}
+
+/// The failed requests entry `id` keeps.
+fn failed_requests_of(history: &HistoryManager, id: i64) -> Vec<FailedRequest> {
+    danywhere_core::runtime::block_on(history.get_entry_by_id(id))
+        .expect("read")
+        .and_then(|entry| entry.dictation)
+        .map(|record| record.failed_requests)
+        .unwrap_or_default()
 }
 
 /// Opens once, for every thread that waits for it or comes later.
@@ -357,6 +382,15 @@ fn a_failed_post_processing_job_raises_its_notice_without_the_app() {
         vec![Queued, PostProcessing, Finished]
     );
     assert_eq!(top_text(&built.history, built.entry_id), "hello world");
+    // DanyWhere: the entry keeps whom the request went to, for History's
+    // line "Sent" (`failed_request`).
+    assert_eq!(
+        failed_requests_of(&built.history, built.entry_id),
+        vec![FailedRequest {
+            from_history: true,
+            ..sent_to_provider()
+        }]
+    );
     let raised = post_process_failure_notice(&PostProcessFailure::unknown(), false, None);
     assert_eq!(raised.code, NoticeCode::HistoryPostProcessFailed);
     assert_eq!(

@@ -29,9 +29,9 @@ serde_json = { workspace = true }
 # with one set of connections.
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 # The wait before the one retry after a short rate limit, and between two
-# looks at a helper that loads its model ("time"); the requests whose
-# provider's words stay out of the log, marked for as long as they run
-# (`task_local!`, "rt").
+# looks at a helper that loads its model ("time"); the requests that go
+# over the connections a caller hands over, marked for as long as they run
+# (`over_connections`, `task_local!`, "rt").
 tokio = { workspace = true, features = ["time", "rt"] }
 # The helper process (`helper`): a new key for each start, and the signal
 # that ends a helper left over from before.
@@ -43,5 +43,6 @@ danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 # A folder for the helper's storage and log in its tests.
 tempfile = { workspace = true }
 # The local socket servers the client's tests ask, and a model that takes
-# its time over an answer, for the flow's time limit.
-tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }
+# its time over an answer, for the flow's time limit; a paused clock
+# ("test-util") for the waits of a provider that never answers.
+tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread", "test-util"] }

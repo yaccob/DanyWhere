@@ -28,11 +28,12 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use log::info;
 
 use crate::clipboard::{paste_lock, restore_clipboard, save_clipboard, SavedClipboard};
+use crate::clipboard_copy::own_changes::OwnChanges;
 use crate::platform_host::{Host, PlatformHost};
 
 /// How long the old clipboard stays away after the paste keys at least: the
@@ -47,6 +48,11 @@ pub const PICKUP_WINDOW: Duration = Duration::from_secs(1);
 pub struct PendingRestore {
     slot: Mutex<Option<Pending>>,
     next_id: AtomicU64,
+    /// DanyWhere's own writes while a copy waits (`clipboard_copy`).
+    pub(crate) own: OwnChanges,
+    /// One more with every copy that went on the clipboard without waiting
+    /// for the paste under way any longer ([`copy_went_over`]).
+    copied_over: AtomicU64,
 }
 
 /// One paste's restore.
@@ -57,6 +63,8 @@ struct Pending {
     saved: SavedClipboard,
     /// The clipboard's change count with the dictation on it.
     change_count: i64,
+    /// When the app in front had its time to pick up the dictation.
+    due: Instant,
 }
 
 impl PendingRestore {
@@ -102,6 +110,7 @@ pub(crate) fn schedule(
         id,
         saved,
         change_count,
+        due: Instant::now() + wait,
     });
     info!("Putting the previous clipboard back in {wait:?}, once the app in front could pick up the dictation");
 
@@ -134,6 +143,43 @@ pub fn settle_now(host: &dyn PlatformHost) {
     if let Some(p) = slot.take() {
         put_back(host, p);
     }
+}
+
+/// Something the person copied is on the clipboard now
+/// (`clipboard_copy`): a restore still due doesn't come over it. Call with
+/// the paste lock held.
+pub(crate) fn forget(host: &dyn PlatformHost) {
+    let Some(pending) = host.pending_restore() else {
+        return;
+    };
+    if pending.lock().take().is_some() {
+        info!("A copy came before the previous clipboard was put back; the copy stays");
+    }
+}
+
+/// Until when the app in front may still be picking up a pasted dictation
+/// whose restore is pending: a copy waits for it (`clipboard_copy`).
+pub(crate) fn pickup_until(host: &dyn PlatformHost) -> Option<Instant> {
+    let pending = host.pending_restore()?;
+    let due = pending.lock().as_ref().map(|p| p.due);
+    due
+}
+
+/// How many copies went on the clipboard without waiting for a paste any
+/// longer: a paste that sees this move while it runs puts nothing back.
+pub(crate) fn copied_over(host: &dyn PlatformHost) -> u64 {
+    host.pending_restore()
+        .map_or(0, |pending| pending.copied_over.load(Ordering::SeqCst))
+}
+
+/// A copy goes on the clipboard while a paste still holds it, past the
+/// copy's wait (`clipboard_copy`): that paste puts nothing back over it,
+/// nor does a restore still due.
+pub(crate) fn copy_went_over(host: &dyn PlatformHost) {
+    if let Some(pending) = host.pending_restore() {
+        pending.copied_over.fetch_add(1, Ordering::SeqCst);
+    }
+    forget(host);
 }
 
 /// Puts `p`'s clipboard back, unless something else was put on the

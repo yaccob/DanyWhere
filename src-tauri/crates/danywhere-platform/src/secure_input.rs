@@ -145,6 +145,14 @@ pub fn take_off_hot_keys(
     imp::take_off_hot_keys(&monitor.0, hears)
 }
 
+/// DanyWhere: whether a Carbon hot key held now `hears` a key of
+/// DanyWhere's, without taking it off, asked where nothing can be taken
+/// off (the main thread): never waiting for a lock; `None` while the
+/// fallback is being changed.
+pub fn hot_keys_lie_on(monitor: &SecureInput, hears: &dyn Fn(&str) -> bool) -> Option<bool> {
+    imp::hot_keys_lie_on(&monitor.0, hears)
+}
+
 /// The monitor's state, its monitor started. On non-macOS platforms the
 /// state exists but the monitor never runs and everything reports disabled.
 /// `host` is the app as the monitor needs it; the app keeps the result.
@@ -694,6 +702,23 @@ mod imp {
         !state.fallback.lock().unwrap().registered.is_empty()
     }
 
+    /// See `super::hot_keys_lie_on`. A change of the fallback holds the
+    /// operation mutex and unlocks the state around the plugin's calls, so
+    /// the list is only read while neither is held.
+    pub fn hot_keys_lie_on(
+        state: &Arc<SecureInputState>,
+        hears: &dyn Fn(&str) -> bool,
+    ) -> Option<bool> {
+        let _operation = state.fallback_operation.try_lock().ok()?;
+        let fallback = state.fallback.try_lock().ok()?;
+        Some(
+            fallback
+                .registered
+                .iter()
+                .any(|binding| hears(&binding.current_binding)),
+        )
+    }
+
     /// See `super::take_off_hot_keys`. Under the operation mutex, the
     /// fallback state unlocked around the plugin's calls as in
     /// [`reconcile_fallback`]; each hot key leaves the list only once
@@ -1152,6 +1177,13 @@ mod imp {
         _hears: &dyn Fn(&str) -> bool,
     ) -> Result<bool, String> {
         Ok(false)
+    }
+
+    pub fn hot_keys_lie_on(
+        _state: &Arc<SecureInputState>,
+        _hears: &dyn Fn(&str) -> bool,
+    ) -> Option<bool> {
+        Some(false)
     }
 
     pub async fn run_diagnostic(_duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {

@@ -131,6 +131,15 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         ))
     }
 
+    /// Whether a shortcut registered now would hear DanyWhere's `key`,
+    /// asked on the main thread, where nothing can step aside
+    /// (`own_keys_out::send_on_main_thread`): never waiting for a lock;
+    /// `None` where that can't be told now. Without the app's shortcuts,
+    /// it can't be told.
+    fn shortcuts_on_key(&self, _key: danywhere_core::append_text::AppendKey) -> Option<bool> {
+        None
+    }
+
     /// What came of DanyWhere's keys after a text: the app tells the person
     /// of keys that weren't sent.
     fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
@@ -217,6 +226,10 @@ pub mod testing {
         pub answer: Option<String>,
         /// The keys sent (`PlatformHost::own_keys`).
         pub own_keys: danywhere_core::own_keys::OwnKeys,
+        /// Runs once, right after the next read of the change count: what
+        /// happens between a restore's look at the clipboard and its write.
+        #[allow(clippy::type_complexity)]
+        pub after_change_count: Mutex<Option<Box<dyn FnOnce() + Send>>>,
         /// What came of the keys after each text, in order
         /// (`PlatformHost::own_keys_sent`).
         pub keys_told: Mutex<Vec<Result<(), danywhere_core::own_keys::Unsent>>>,
@@ -238,6 +251,7 @@ pub mod testing {
                 shown: Mutex::new(Vec::new()),
                 answer: None,
                 own_keys: Default::default(),
+                after_change_count: Mutex::new(None),
                 keys_told: Mutex::new(Vec::new()),
             }
         }
@@ -401,8 +415,14 @@ pub mod testing {
         }
 
         fn clipboard_change_count(&self) -> Option<i64> {
-            self.counts_changes
-                .then(|| self.changes.load(Ordering::SeqCst))
+            let count = self
+                .counts_changes
+                .then(|| self.changes.load(Ordering::SeqCst));
+            let hook = self.after_change_count.lock().unwrap().take();
+            if let Some(hook) = hook {
+                hook();
+            }
+            count
         }
 
         fn pending_restore(&self) -> Option<&PendingRestore> {
