@@ -1907,6 +1907,7 @@ describe("an entry the server didn't transcribe", () => {
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         text_to: [],
+        text_fallback: null,
         place: { kind: "danywhere_server" },
       });
     });

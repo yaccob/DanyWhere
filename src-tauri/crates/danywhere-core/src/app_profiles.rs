@@ -289,6 +289,31 @@ impl LastFront {
         let front = self.0.as_deref().filter(|_| chooses_by_app(settings));
         settings_now(settings, front)
     }
+
+    /// `settings` with the values of the profile a dictation started now
+    /// gets, as `seen_from` tells it. Never store these.
+    pub fn settings_seen_from(&self, settings: &AppSettings, seen_from: SeenFrom) -> AppSettings {
+        match seen_from {
+            SeenFrom::Tray => self.settings_now(settings),
+            // A dictation into DanyWhere's own window: no application in
+            // front (`window_capture::frontmost_app` names none).
+            SeenFrom::OwnWindow => settings_now(settings, None),
+        }
+    }
+}
+
+/// Where the line about a dictation as it would start now is read, which
+/// decides the application it answers for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeenFrom {
+    /// The tray's menu (the menu bar on macOS): it opens over the
+    /// application one works in, so it answers for the last application in
+    /// front other than DanyWhere ([`LastFront`]).
+    Tray,
+    /// DanyWhere's own window (the footer): a dictation started there goes
+    /// into that window, which no profile is assigned to, so it answers for
+    /// the profile in use.
+    OwnWindow,
 }
 
 /// `settings` with `values` in its profile fields, if any.
@@ -731,6 +756,33 @@ mod tests {
         assert!(front.seen(&settings, Some("com.apple.mail".to_string())));
         settings.profile_auto_by_app = false;
         assert_eq!(front.settings_now(&settings).selected_model, "parakeet");
+    }
+
+    /// A dictation started in DanyWhere's own window goes into that
+    /// window, which no profile is assigned to: the footer there answers
+    /// for the profile in use, the tray's menu for the application one
+    /// worked in before.
+    #[test]
+    fn the_footer_answers_for_danywheres_window_the_tray_for_the_application_before() {
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        let mut front = LastFront::default();
+        front.seen(&settings, Some("com.apple.mail".to_string()));
+        // DanyWhere's window comes to the front: the system names nothing.
+        front.seen(&settings, None);
+        let tray = front.settings_seen_from(&settings, SeenFrom::Tray);
+        let footer = front.settings_seen_from(&settings, SeenFrom::OwnWindow);
+        assert_eq!(
+            (tray.selected_model.as_str(), footer.selected_model.as_str()),
+            ("whisper", "parakeet"),
+            "the tray answers for Mail's profile, the footer for the profile in use"
+        );
+        // A dictation into DanyWhere's window starts with the same profile
+        // the footer names: no application in front.
+        assert_eq!(
+            profile_now(&settings, None).1.selected_model,
+            footer.selected_model
+        );
     }
 
     // DanyWhere (strand W6): the application in front comes through the

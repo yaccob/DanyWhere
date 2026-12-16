@@ -43,6 +43,7 @@ impl SignPort for Overlay {
         let server = ServerSide {
             offer: self.server.offer.clone(),
             heard_there: crate::words_go::sign::audio_at_server(audio),
+            shut_out: false,
         };
         text_goes(
             settings,
@@ -66,6 +67,7 @@ fn rule(case: &Case, heard_there: bool, post_process: bool) -> TextGoes {
         &ServerSide {
             offer: case.server.offer.clone(),
             heard_there,
+            shut_out: false,
         },
         Asked::Running {
             post_process,

@@ -79,7 +79,8 @@ pub fn get_post_process_goes(
     let mut settings = crate::app_ports::word_list_check::settings_in(&app, scope.as_ref());
     settings.post_process_provider_id = provider_id;
     let offer = crate::app_ports::word_list_check::server_offer(&app, &settings);
-    danywhere_core::words_go::post_process_goes(&settings, offer.as_ref())
+    let shut_out = crate::chosen_server::shut_out(&app, &settings);
+    danywhere_core::words_go::post_process_goes(&settings, offer.as_ref(), shut_out)
 }
 
 /// DanyWhere: the way of the check of the word lists' names for a

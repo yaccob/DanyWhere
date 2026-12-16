@@ -96,6 +96,19 @@ pub fn credential(app: &AppHandle, settings: &AppSettings) -> ServerCredential {
     }
 }
 
+/// DanyWhere: whether the server `settings` choose lets nobody in until the
+/// person signs in or is let in (`danywhere_core::server_dictation::shut_out`),
+/// by what the app asks it with and what its link last found; `false` in a
+/// run without a window, which has no link and no sign-in. Without a server
+/// in use it says nothing: the rules that ask it look at it only where a
+/// server was to take the text.
+pub fn shut_out(app: &AppHandle, settings: &AppSettings) -> bool {
+    let Some(chosen) = ChosenLink::of(app, settings.server_kind) else {
+        return false;
+    };
+    danywhere_core::server_dictation::shut_out(chosen.link().last_down(), credential(app, settings))
+}
+
 /// DanyWhere: [`credential`] with the settings as they are now, for the
 /// recognition, which says with it why the server didn't let a dictation
 /// in (`danywhere_core::speech_server::ServerRecognition::reason`).

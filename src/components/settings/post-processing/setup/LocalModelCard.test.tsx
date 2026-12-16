@@ -104,7 +104,7 @@ describe("the model on this computer: the suggestion", () => {
     const text = visibleText();
     expect(text).toContain("Suggestion: Gemma 4 12B on this computer");
     expect(text).toContain(
-      "Your texts stay on this computer: DanyWhere downloads the model once and runs it here.",
+      "DanyWhere downloads the model once and runs it on this computer: what it is given doesn't leave it.",
     );
     expect(text).toContain("Download: 6.5 GB, 61 GB free on this computer.");
     expect(text).toContain("It needs a strong computer.");
@@ -496,7 +496,9 @@ describe("the model on this computer: the download", () => {
     });
     const after = visibleText();
     expect(after).toContain("On this computer: Gemma 4 12B");
-    expect(after).toContain("Your texts stay on this computer.");
+    expect(after).toContain(
+      "It runs on this computer: what it is given doesn't leave it.",
+    );
     expect(after).toContain("Result: “So I'll send you that tomorrow, okay?”");
     expect(rawTextIn()).toEqual([]);
   });
@@ -706,7 +708,10 @@ describe("the model on this computer: connected", () => {
 
     const text = visibleText();
     expect(text).toContain("On this computer: Gemma 4 12B");
-    expect(text).toContain("Your texts stay on this computer.");
+    expect(text).toContain(
+      "It runs on this computer: what it is given doesn't leave it.",
+    );
+    expect(text).not.toContain("Your texts stay");
     // What the model is doing replaces the general hint on the first
     // answer (sidecar qa 2026-12-04_0825).
     expect(text).toContain(
@@ -734,7 +739,7 @@ describe("the model on this computer in German", () => {
     const text = visibleText();
     expect(text).toContain("Vorschlag: Gemma 4 12B auf diesem Computer");
     expect(text).toContain(
-      "Deine Texte bleiben auf diesem Computer: DanyWhere lädt das Modell einmal herunter und lässt es hier laufen.",
+      "DanyWhere lädt das Modell einmal herunter und führt es auf diesem Computer aus: Was es bekommt, verlässt ihn nicht.",
     );
     expect(text).toContain(
       "Download: 6,5 GB, auf diesem Computer sind 61 GB frei.",
