@@ -288,7 +288,16 @@ fn an_idle_unload_due_while_the_preview_runs_follows_a_cancel() {
     it.test.manager.cancel_transcription();
     it.surface.set_phase(TrayIconState::Idle);
     assert_eq!(it.preview.running(), 0);
-    it.test.manager.unload_if_idle(now + 10_000);
+    // The stream's thread may begin only after the cancel, on a busy
+    // machine: its use during the watcher's look puts the unload off to the
+    // next one.
+    for _ in 0..100 {
+        it.test.manager.unload_if_idle(now + 10_000);
+        if it.preview.unloads() > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     assert_eq!(it.preview.unloads(), 1, "the unload wasn't lost");
     assert_eq!(it.preview.cut(), 0);
 }

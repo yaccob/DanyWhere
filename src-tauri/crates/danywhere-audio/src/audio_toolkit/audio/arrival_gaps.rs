@@ -125,11 +125,16 @@ impl Arrivals {
                 continue;
             }
             let place = rises[center].0;
+            // `rises` is in the order of the recording: only the ones beside
+            // it are looked at, as a long recording on a slow clock has one
+            // at nearly every chunk.
+            let from = rises.partition_point(|rise| rise.0 < place - joined_within);
+            let to = rises.partition_point(|rise| rise.0 <= place + joined_within);
             let mut sum = 0;
-            for (i, &(other, rise)) in rises.iter().enumerate() {
-                if !taken[i] && (other - place).abs() <= joined_within {
+            for i in from..to {
+                if !taken[i] {
                     taken[i] = true;
-                    sum += rise;
+                    sum += rises[i].1;
                 }
             }
             if sum >= smallest {

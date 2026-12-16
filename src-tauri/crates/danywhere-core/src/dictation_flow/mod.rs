@@ -43,8 +43,10 @@ use crate::text_selection::{
 use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
 use ports::RecordingFault;
-// DanyWhere: the spoken instruction, cut by `begin_instruction`; some
-// blocks serve only the tests (`split_dictation`, `key_of_pending`, …).
+// DanyWhere: the spoken instruction (its cut, its state, its building
+// blocks); the coordinator cuts with `begin_instruction` when an
+// instruction shortcut is pressed (strand Z2). Some blocks serve only the
+// tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
 #[allow(dead_code)]
 pub mod instruction;
 // DanyWhere: a dictation between the end of its recording and its entry.
@@ -101,10 +103,14 @@ pub struct Dictation {
 /// What the user sees and hears right when the recording of `snapshot`'s
 /// dictation stops, before it is finished in the background.
 pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
-    // Immediate feedback: the Live panel turns to a working spinner, other
-    // paths show the compact pill. DanyWhere: the snapshot read whether a
-    // stream runs before it is finalized, so every later working state
-    // targets the overlay shown for this transcription.
+    // Stop should give immediate visual feedback. Live streaming can keep
+    // the larger panel, but it still switches from listening to a working
+    // spinner while the stream finalizes. Non-streaming paths use the
+    // compact transcribing pill (None no-ops in show_*).
+    // DanyWhere: the dictation's profile's style; the snapshot read
+    // whether a stream runs before it is finalized, so every later
+    // working state targets the same overlay that was shown for this
+    // transcription.
     ports.overlay(Overlay::Working {
         working: Working::Transcribing,
         streaming: snapshot.use_streaming_overlay,
@@ -822,7 +828,8 @@ async fn finish_transcribed<P: DictationPorts>(
         .with_selection(prompt_selection.clone())
         // DanyWhere: the collected context taken when the recording ended.
         .with_pieces(snapshot.pieces_to_send())
-        // DanyWhere: its parts, each by itself where it has text pieces.
+        // DanyWhere: with text pieces each part goes and comes back by
+        // itself (`llm_request`).
         .with_text_parts(snapshot.parts_of(&spoken.parts))
         // DanyWhere: the language the speech recognition named for it.
         .with_dictation_language(
@@ -882,8 +889,9 @@ async fn finish_transcribed<P: DictationPorts>(
     // 2026-12-05, finding 24).
     let mut saved_entry_id: Option<i64> = None;
     let mut history_notice: Option<Notice> = None;
-    // DanyWhere: its text pieces as History keeps them, each at its cut and
-    // place, where they went in (not after a failed post-processing).
+    // DanyWhere: its text pieces as History keeps them, each at its cut in
+    // the recording and its place in the transcript.
+    // DanyWhere: kept where they went in (`pieces_kept`: they didn't).
     let kept_text_pieces = (!snapshot.text_pieces.is_empty() && !pieces_kept).then(|| {
         crate::history_entry::EntryTextPieces::of(
             &snapshot.text_pieces,
@@ -1831,16 +1839,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             {
                 ports.not_set_up_told();
             }
-            // DanyWhere: what was spoken went in without the text pieces,
-            // which stay collected; the failure's notice says so.
-            let notice = match post_process_failure.as_ref().filter(|_| pieces_kept) {
-                Some(failure) => Some(failure.notice_with_pieces_kept(
-                    NoticeCode::PostProcessFailed,
-                    NoticeSource::Dictation,
-                    false,
-                )),
-                None => notice,
-            };
+            let kept = post_process_failure.as_ref().filter(|_| pieces_kept);
+            let notice = kept.map(text_pieces::notice_of_kept).or(notice);
             (TranscriptionOutcome::Typed, notice)
         }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (
