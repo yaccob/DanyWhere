@@ -319,14 +319,21 @@ impl Following {
             .filter(|binding| hears(binding))
             .cloned()
             .collect();
-        for binding in off {
+        let mut last = None;
+        let taken = off.into_iter().try_for_each(|binding| {
             backend
                 .unregister(&binding)
                 .map_err(|err| format!("{}: {err}", binding.id))?;
             self.registered.remove(&binding.id);
-            self.aside.push(binding.id);
+            self.aside.push(binding.id.clone());
+            last = Some(binding);
+            Ok(())
+        });
+        // Those taken off are off before the key goes, once for them all.
+        if let Some(last) = last {
+            backend.let_go(&last);
         }
-        Ok(())
+        taken
     }
 
     /// DanyWhere: the next pass registers what [`Following::take_off`]
@@ -1301,7 +1308,14 @@ mod tests {
         let (log, mut following) = b_records();
         let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
         assert_eq!(following.take_off(&backend, hears_enter), Ok(()));
-        assert_eq!(log.lines(), ["tauri: unregister end_key:send enter"]);
+        assert_eq!(
+            log.all(),
+            [
+                "tauri: unregister end_key:send enter",
+                "let go (tauri): after end_key:send",
+            ],
+            "let go of before the key goes"
+        );
         // The observer's pass in the moment, say: Enter stays off.
         assert_eq!(following.sync(&backend, || target(&B)), None);
         assert_eq!(log.lines(), ["tauri: unregister end_key:send enter"]);

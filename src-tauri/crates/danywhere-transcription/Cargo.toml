@@ -12,6 +12,13 @@ publish = false
 # and on the storage adapter (the History its background jobs write), never
 # on tauri or on the platform adapter.
 
+[features]
+# Makes the stub Sharplight server, the link's test rhythm and a manager
+# without the app (`#[cfg(any(test, feature = "test-support"))]`) visible to
+# the app's tests, where `cfg(test)` of this crate is off. Only
+# dev-dependencies turn it on.
+test-support = []
+
 [dependencies]
 danywhere-core = { path = "../danywhere-core" }
 danywhere-audio = { path = "../danywhere-audio" }

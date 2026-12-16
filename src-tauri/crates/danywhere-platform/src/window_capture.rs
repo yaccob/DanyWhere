@@ -308,6 +308,9 @@ pub fn cursor_location() -> Option<(f64, f64)> {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct ListedWindow {
+    /// `kCGWindowNumber`: the window server's id of the window, which
+    /// stays while the window lives, wherever it moves.
+    number: u32,
     owner_pid: i32,
     layer: i32,
     alpha: f64,
@@ -330,16 +333,34 @@ const MAX_WINDOW_LAYER: i32 = 8;
 /// first one on a layer up to [`MAX_WINDOW_LAYER`] that can be seen.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn frontmost_window_of(windows: &[ListedWindow], pid: i32) -> Option<ScreenRect> {
-    windows
-        .iter()
-        .find(|window| {
-            window.owner_pid == pid
-                && (0..=MAX_WINDOW_LAYER).contains(&window.layer)
-                && window.alpha > 0.0
-                && window.bounds.width >= MIN_WINDOW_SIDE
-                && window.bounds.height >= MIN_WINDOW_SIDE
-        })
-        .map(|window| window.bounds)
+    frontmost_listed(windows, pid).map(|window| window.bounds)
+}
+
+/// `pid`'s frontmost window in `windows` (front to back), as
+/// [`frontmost_window_of`] finds it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn frontmost_listed(windows: &[ListedWindow], pid: i32) -> Option<&ListedWindow> {
+    windows.iter().find(|window| {
+        window.owner_pid == pid
+            && (0..=MAX_WINDOW_LAYER).contains(&window.layer)
+            && window.alpha > 0.0
+            && window.bounds.width >= MIN_WINDOW_SIDE
+            && window.bounds.height >= MIN_WINDOW_SIDE
+    })
+}
+
+// DanyWhere: the frontmost window's name for DanyWhere's own keys.
+mod window_name;
+#[cfg(target_os = "macos")]
+use window_name::front_window_name_of;
+
+/// DanyWhere: the window in front, by `window_name::front_window_name_of`,
+/// DanyWhere's own included; `None` without one. The window list gives each window's
+/// number, owner, layer and bounds without Screen Recording, which only
+/// its title (`kCGWindowName`) would need, and that isn't read.
+#[cfg(target_os = "macos")]
+pub fn frontmost_window_name() -> Option<String> {
+    platform::frontmost_window_name()
 }
 
 /// The frontmost app and its window's title as a [`CapturedApp`]; that it
@@ -854,9 +875,10 @@ mod platform {
     use objc2_foundation::{NSBundle, NSString};
 
     use super::{
-        ask_for_title, frontmost_window_of, prime_front, status_from_os, title_log, title_source,
-        AccessibilityState, AutomationApp, AutomationStatus, ListedWindow, ScreenRect, ScriptRun,
-        TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED, LOGGED_REASONS,
+        ask_for_title, front_window_name_of, frontmost_window_of, prime_front, status_from_os,
+        title_log, title_source, AccessibilityState, AutomationApp, AutomationStatus, ListedWindow,
+        ScreenRect, ScriptRun, TitlePort, TitleSource, WantsTitle, WindowTitleAccess, ANSWERED,
+        LOGGED_REASONS,
     };
     use crate::title_query::{self, Bundle, TitleQuery};
     use danywhere_core::dictation_context;
@@ -904,6 +926,7 @@ mod platform {
     #[link(name = "CoreGraphics", kind = "framework")]
     #[allow(non_upper_case_globals)]
     extern "C" {
+        static kCGWindowNumber: CFTypeRef;
         static kCGWindowOwnerPID: CFTypeRef;
         static kCGWindowLayer: CFTypeRef;
         static kCGWindowAlpha: CFTypeRef;
@@ -1060,6 +1083,11 @@ mod platform {
         frontmost_window_of(&on_screen_windows(), pid)
     }
 
+    pub fn frontmost_window_name() -> Option<String> {
+        let pid = frontmost_pid()?;
+        front_window_name_of(&on_screen_windows(), pid)
+    }
+
     /// The windows on screen, front to back, without the desktop.
     fn on_screen_windows() -> Vec<ListedWindow> {
         // SAFETY: the list comes from a Copy function, so it is ours; its
@@ -1086,6 +1114,7 @@ mod platform {
         if entry.is_null() || CFGetTypeID(entry) != CFDictionaryGetTypeID() {
             return None;
         }
+        let number = number_i32(CFDictionaryGetValue(entry, kCGWindowNumber))?;
         let owner_pid = number_i32(CFDictionaryGetValue(entry, kCGWindowOwnerPID))?;
         let layer = number_i32(CFDictionaryGetValue(entry, kCGWindowLayer))?;
         let alpha = number_f64(CFDictionaryGetValue(entry, kCGWindowAlpha)).unwrap_or(1.0);
@@ -1098,6 +1127,8 @@ mod platform {
             return None;
         }
         Some(ListedWindow {
+            // A `CGWindowID`, stored as a signed 32-bit number.
+            number: number as u32,
             owner_pid,
             layer,
             alpha,
@@ -2053,6 +2084,7 @@ mod tests {
 
     fn listed(owner_pid: i32, layer: i32, x: f64, width: f64) -> ListedWindow {
         ListedWindow {
+            number: 0,
             owner_pid,
             layer,
             alpha: 1.0,
