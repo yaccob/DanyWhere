@@ -4510,7 +4510,8 @@ export type LanguageStatus =
  */
 export type LeftOutKey = { 
 /**
- * Its list: `start`, `hold`, `end` or `instruction`.
+ * Its list: `start`, `hold`, `end` or `instruction`, or `cancel` for
+ * the cancel shortcut.
  */
 list: string; 
 /**
@@ -4518,7 +4519,7 @@ list: string;
  */
 shortcut: string; 
 /**
- * Its name (empty for a start shortcut, which has none).
+ * Its name (empty for a start shortcut and cancel, which have none).
  */
 name: string; 
 /**

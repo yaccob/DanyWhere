@@ -32,6 +32,8 @@ pub fn can_call_a_service(keys: &str) -> bool {
 static RELEASE_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 /// Those released, if they are; the lock also serializes reconciliation.
+/// Taken on the shortcuts' thread only (`shortcut::work`): its passes read
+/// it (`released_bindings`), and its reconciliation runs there.
 static RELEASED: std::sync::Mutex<Option<Vec<ShortcutBinding>>> = std::sync::Mutex::new(None);
 
 /// Whether a locked recording runs, as the coordinator last reported.
@@ -168,13 +170,15 @@ pub fn dictation_went_idle(app: &AppHandle) {
     }
 }
 
-/// Like the cancel shortcut's reconciliation: the work runs off the calling
-/// thread (the coordinator's, which must not block on registration), and
-/// each pass applies the latest request, so passes may run in any order.
+/// Like the cancel shortcut's reconciliation: the work runs on the
+/// shortcuts' thread (`shortcut::work`; the coordinator's must not block on
+/// registration), in the order it was asked for, so only that thread ever
+/// holds [`RELEASED`]; each pass applies the latest request.
 fn request_release(app: &AppHandle, release: bool) {
     RELEASE_REQUESTED.store(release, Ordering::SeqCst);
+    let work = crate::shortcut::work::app_work(app);
     let app = app.clone();
-    danywhere_core::runtime::spawn(async move {
+    work.send("release the dictation shortcuts", move || {
         reconcile_release(&app);
     });
 }

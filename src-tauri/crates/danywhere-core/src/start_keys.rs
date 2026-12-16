@@ -41,7 +41,7 @@ use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
 
 mod practice;
-pub use practice::{practice_change, practice_choice};
+pub use practice::{practice_change, practice_choice, practice_keys_asked};
 
 /// The prefix of a start shortcut's binding id while it is registered.
 pub const START_BINDING_PREFIX: &str = "start_key:";

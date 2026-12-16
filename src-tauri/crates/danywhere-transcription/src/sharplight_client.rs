@@ -1269,9 +1269,12 @@ impl ServerLink for SharplightClient {
         }
     }
 
-    /// The map while the link is connected.
+    /// The map while the link is connected, read with one borrow: a second
+    /// one while a change waits for the first would wait for that change,
+    /// which waits for the first.
     fn speech_map(&self) -> Option<Arc<SpeechModelMap>> {
-        matches!(self.0.status.borrow().state, LinkState::Connected(_)).then(|| self.map())
+        let status = self.0.status.borrow();
+        matches!(status.state, LinkState::Connected(_)).then(|| Arc::clone(&status.map))
     }
 
     /// A sign-in the server doesn't take reads as a key it refuses

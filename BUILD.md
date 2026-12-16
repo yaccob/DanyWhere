@@ -123,6 +123,12 @@ cd src-tauri
 xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored
 ```
 
+A second one, `shortcut::work::tests::on_x11` in `src-tauri/src/shortcut/work/tests.rs`, registers through global-hotkey on a thread that plays the main thread, as the plugin does: while a pass of the shortcuts' thread waits for it, that thread chooses another profile, and a press right after is the new profile's. It shares global-hotkey's one receiver of events with the first, so run them one after the other:
+
+```bash
+xvfb-run -a cargo test -p danywhere --lib on_x11 -- --include-ignored --test-threads=1
+```
+
 On a desktop with X11 the same command without `xvfb-run` runs it on the desktop's own server, whose window in front then loses the focus for a moment.
 
 ### 8. Files earlier Windows packages left
