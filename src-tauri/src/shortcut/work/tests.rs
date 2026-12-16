@@ -4,6 +4,7 @@
 //! that hands it each registration and waits for it.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
@@ -86,6 +87,18 @@ impl ShortcutBackend for OnMain {
     }
 }
 
+/// The played main thread serves `tasks` until the test says it is `done`,
+/// however long the work takes under load.
+fn serve_until(tasks: &Receiver<Task>, done: &AtomicBool) {
+    loop {
+        match tasks.recv_timeout(Duration::from_millis(20)) {
+            Ok(task) => task(),
+            Err(mpsc::RecvTimeoutError::Timeout) if !done.load(Ordering::SeqCst) => {}
+            Err(_) => return,
+        }
+    }
+}
+
 /// The app's table, its thread, the plugin and the main thread's queue.
 struct Setup {
     work: Arc<ShortcutWork>,
@@ -143,6 +156,8 @@ fn a_profile_chosen_on_the_main_thread_never_waits_for_a_pass_that_waits_for_it(
     let (main_id, main_id_known) = mpsc::channel();
     let (handed, handed_over) = mpsc::channel::<Setup>();
     let (chosen, chosen_seen) = mpsc::channel();
+    let done = Arc::new(AtomicBool::new(false));
+    let main_done = done.clone();
     let main = std::thread::spawn(move || {
         main_id.send(std::thread::current().id()).unwrap();
         let setup = handed_over.recv().unwrap();
@@ -160,9 +175,7 @@ fn a_profile_chosen_on_the_main_thread_never_waits_for_a_pass_that_waits_for_it(
         );
         let _ = chosen.send(());
         first();
-        while let Ok(task) = setup.tasks.recv_timeout(Duration::from_millis(500)) {
-            task();
-        }
+        serve_until(&setup.tasks, &main_done);
     });
     let setup = setup(main_id_known.recv().unwrap());
     let (work, following, calls) = (setup.work.clone(), setup.following, setup.calls.clone());
@@ -180,6 +193,7 @@ fn a_profile_chosen_on_the_main_thread_never_waits_for_a_pass_that_waits_for_it(
     // A press right after: what is registered is the new profile's, the
     // passes in the order they were asked for.
     assert_eq!(work.ask("look", PATIENCE, || ()), Some(()));
+    done.store(true, Ordering::SeqCst);
     main.join().unwrap();
     assert_eq!(
         *calls.lock().unwrap(),
@@ -363,6 +377,8 @@ mod on_x11 {
             Receiver<Task>,
         )>();
         let (chosen, chosen_seen) = mpsc::channel();
+        let done = Arc::new(AtomicBool::new(false));
+        let main_done = done.clone();
         let main = std::thread::spawn(move || {
             main_id.send(std::thread::current().id()).unwrap();
             let (work, following, plugin, tasks) = handed_over.recv().unwrap();
@@ -370,9 +386,7 @@ mod on_x11 {
             follow_through(&work, following, plugin, F6);
             let _ = chosen.send(());
             first();
-            while let Ok(task) = tasks.recv_timeout(Duration::from_millis(500)) {
-                task();
-            }
+            super::serve_until(&tasks, &main_done);
         });
         let main_id = main_id_known.recv().unwrap();
         let work = Arc::new(ShortcutWork::start("test-shortcuts").unwrap());
@@ -411,6 +425,7 @@ mod on_x11 {
             "the old profile's key reaches the window"
         );
         assert_eq!(shortcut_heard(Duration::from_millis(200)), None);
+        done.store(true, Ordering::SeqCst);
         main.join().unwrap();
     }
 
@@ -427,4 +442,63 @@ mod on_x11 {
                 .sync(plugin.as_ref(), || target(wanted));
         });
     }
+}
+
+/// A changed shortcut whose registration the shortcuts' thread answers
+/// only after the caller stopped waiting: the check and the putting back
+/// run on that thread all the same, so a refused key doesn't stay in the
+/// settings behind a window that was told nothing.
+#[test]
+fn a_change_answered_late_is_still_put_back_where_it_failed() {
+    let work = ShortcutWork::start("test-shortcuts").unwrap();
+    let following: &'static Mutex<Following> = Box::leak(Box::new(Mutex::new(Following::new())));
+    // The thread is busy with what was asked before.
+    let (open, gate) = mpsc::channel::<()>();
+    work.send("busy", move || {
+        let _ = gate.recv_timeout(PATIENCE);
+    });
+    let put_back = Arc::new(Mutex::new(None::<String>));
+    let outcome = {
+        let put_back = put_back.clone();
+        profile_sync::changed_in_order(
+            &work,
+            following,
+            Duration::from_millis(100),
+            "transcribe".to_string(),
+            |_| vec![("transcribe".to_string(), "taken".to_string())],
+            move |_, e| *put_back.lock().unwrap() = Some(e.to_string()),
+        )
+    };
+    assert_eq!(outcome, profile_sync::ChangeOutcome::NotKnownYet);
+    open.send(()).unwrap();
+    assert_eq!(work.ask("look", PATIENCE, || ()), Some(()));
+    assert_eq!(put_back.lock().unwrap().as_deref(), Some("taken"));
+}
+
+/// Answered in time, a change says what became of it.
+#[test]
+fn a_change_answered_in_time_says_its_outcome() {
+    let work = ShortcutWork::start("test-shortcuts").unwrap();
+    let following: &'static Mutex<Following> = Box::leak(Box::new(Mutex::new(Following::new())));
+    let refused = profile_sync::changed_in_order(
+        &work,
+        following,
+        PATIENCE,
+        "transcribe".to_string(),
+        |_| vec![("transcribe".to_string(), "taken".to_string())],
+        |_, _| {},
+    );
+    assert_eq!(
+        refused,
+        profile_sync::ChangeOutcome::Failed("taken".to_string())
+    );
+    let other_failed = profile_sync::changed_in_order(
+        &work,
+        following,
+        PATIENCE,
+        "transcribe".to_string(),
+        |_| vec![("cancel".to_string(), "taken".to_string())],
+        |_, _| panic!("nothing to put back"),
+    );
+    assert_eq!(other_failed, profile_sync::ChangeOutcome::Registered);
 }

@@ -28,7 +28,7 @@ pub mod tauri_impl;
 pub mod typed_keys;
 pub(crate) mod work;
 
-use log::{error, info, warn};
+use log::{info, warn};
 use serde::Serialize;
 use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -102,8 +102,9 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
 /// work goes to the shortcuts' thread (`work`), in the order it was asked
 /// for; each pass applies the latest request all the same.
 fn schedule_cancel_reconcile(app: &AppHandle) {
+    let work = work::app_work(app);
     let app = app.clone();
-    work::app_work().send("reconcile the cancel shortcut", move || {
+    work.send("reconcile the cancel shortcut", move || {
         reconcile_cancel_shortcut(&app);
     });
 }
@@ -161,14 +162,14 @@ pub(crate) fn take_off_cancel(
 
     #[cfg(not(target_os = "linux"))]
     {
+        let work = work::app_work(app);
         let app = app.clone();
-        work::app_work()
-            .ask(
-                "take the cancel shortcut off for a key of DanyWhere's",
-                work::WAIT_LIMIT,
-                move || take_off_cancel_here(&app, key),
-            )
-            .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
+        work.ask(
+            "take the cancel shortcut off for a key of DanyWhere's",
+            work::WAIT_LIMIT,
+            move || take_off_cancel_here(&app, key),
+        )
+        .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
     }
 }
 
@@ -372,27 +373,22 @@ pub fn change_binding_to(
     // DanyWhere: the shortcuts follow the profile that applies now
     // (`profile_sync`), which unregisters the old keys and registers the new
     // ones where they apply. A change ends a capture in the settings, so the
-    // others come back too.
-    let failures = profile_sync::resume(&app).unwrap_or_else(|| {
-        warn!("change_binding: {id} changed, not known yet whether it registered");
-        Vec::new()
-    });
-    if let Some((_, e)) = failures.iter().find(|(failed, _)| *failed == id) {
-        let error_msg = format!("Failed to register shortcut: {}", e);
-        error!("change_binding error: {}", error_msg);
-        crate::settings_store::update_settings(&app, |settings| {
-            match previous {
-                Some(old) => settings.bindings.insert(id.clone(), old),
-                None => settings.bindings.remove(&id),
-            };
-            Ok(())
-        })?;
-        profile_sync::sync_now(&app);
-        return Ok(BindingResponse {
-            success: false,
-            binding: None,
-            error: Some(error_msg),
-        });
+    // others come back too. Where the new keys can't be registered, the
+    // shortcuts' thread puts the old ones back in the same job; past the
+    // limit the window hears of that through `SettingsChanged`.
+    match profile_sync::changed(&app, id.clone(), previous) {
+        profile_sync::ChangeOutcome::Registered => {}
+        profile_sync::ChangeOutcome::Failed(e) => {
+            return Ok(BindingResponse {
+                success: false,
+                binding: None,
+                error: Some(format!("Failed to register shortcut: {e}")),
+            });
+        }
+        profile_sync::ChangeOutcome::NotKnownYet => warn!(
+            "change_binding: {id} changed, not known yet whether it registered; \
+             it is put back and the window told where it doesn't"
+        ),
     }
     if !updated_binding.current_binding.is_empty()
         && !backend::registers_binding(
@@ -455,15 +451,15 @@ pub fn switch_keyboard_implementation(
     app: &AppHandle,
     implementation: &str,
 ) -> Result<ImplementationChangeResult, String> {
+    let work = work::app_work(app);
     let app = app.clone();
     let implementation = implementation.to_string();
-    work::app_work()
-        .ask(
-            "switch the keyboard implementation",
-            SWITCH_LIMIT,
-            move || lifecycle::switch(&lifecycle::AppHost(&app), &implementation),
-        )
-        .unwrap_or_else(|| Err("The shortcuts didn't answer in time".to_string()))
+    work.ask(
+        "switch the keyboard implementation",
+        SWITCH_LIMIT,
+        move || lifecycle::switch(&lifecycle::AppHost(&app), &implementation),
+    )
+    .unwrap_or_else(|| Err("The shortcuts didn't answer in time".to_string()))
 }
 
 /// How long a switch of the keyboard implementation may take: every
@@ -476,11 +472,17 @@ const SWITCH_LIMIT: std::time::Duration = std::time::Duration::from_secs(15);
 /// by the recording lifecycle.
 ///
 /// DanyWhere: waits for the shortcuts' thread at most
-/// `work::WAIT_LIMIT`; never call it on the main thread.
-pub fn suspend_all_shortcuts(app: &AppHandle) {
-    // DanyWhere: what is registered is the profile's that applies now.
-    if !profile_sync::suspend(app) {
-        warn!("The shortcuts may not all be off while a shortcut is recorded");
+/// `work::WAIT_LIMIT`, and fails after it, having asked for them back;
+/// never call it on the main thread.
+pub fn suspend_all_shortcuts(app: &AppHandle) -> Result<(), String> {
+    // DanyWhere: what is registered is the profile's that applies now. A
+    // field that listened while a dictation shortcut may still be
+    // registered would start a dictation with the keys it records.
+    if profile_sync::suspend(app) {
+        Ok(())
+    } else {
+        resume_all_shortcuts(app);
+        Err("The shortcuts didn't go off in time; try again.".to_string())
     }
 }
 

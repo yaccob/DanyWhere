@@ -40,11 +40,7 @@ pub async fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse
 #[tauri::command]
 #[specta::specta]
 pub async fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
-    off_main_thread(move || {
-        shortcut::suspend_all_shortcuts(&app);
-        Ok(())
-    })
-    .await
+    off_main_thread(move || shortcut::suspend_all_shortcuts(&app)).await
 }
 
 /// Re-register all bindings after the user has finished recording.

@@ -176,8 +176,9 @@ pub fn dictation_went_idle(app: &AppHandle) {
 /// holds [`RELEASED`]; each pass applies the latest request.
 fn request_release(app: &AppHandle, release: bool) {
     RELEASE_REQUESTED.store(release, Ordering::SeqCst);
+    let work = crate::shortcut::work::app_work(app);
     let app = app.clone();
-    crate::shortcut::work::app_work().send("release the dictation shortcuts", move || {
+    work.send("release the dictation shortcuts", move || {
         reconcile_release(&app);
     });
 }

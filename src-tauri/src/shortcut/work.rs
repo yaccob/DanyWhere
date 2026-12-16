@@ -14,7 +14,7 @@
 //! on the main thread, which the work may be waiting for.
 
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::thread::ThreadId;
 use std::time::Duration;
 
@@ -140,26 +140,18 @@ fn run(jobs: Receiver<Job>) {
     }
 }
 
-/// The app's one ([`ShortcutWork`]), started at its first use.
-pub(crate) fn app_work() -> &'static ShortcutWork {
-    static WORK: OnceLock<ShortcutWork> = OnceLock::new();
-    WORK.get_or_init(|| {
-        let work = ShortcutWork::start("shortcuts").expect("the shortcuts' thread starts");
-        if let Some(main) = MAIN.get() {
-            work.never_waits(*main);
-        }
-        work
-    })
+/// The app's one ([`ShortcutWork`]), started by `run` on the main thread,
+/// which never waits for it, and kept in Tauri's state.
+pub(crate) fn start_for_app() -> ShortcutWork {
+    let work = ShortcutWork::start("shortcuts").expect("the shortcuts' thread starts");
+    work.never_waits(std::thread::current().id());
+    work
 }
 
-static MAIN: OnceLock<ThreadId> = OnceLock::new();
-
-/// Notes the calling thread as the app's main thread, which never waits for
-/// the shortcuts' thread. Called at the start of `run`.
-pub(crate) fn note_main_thread() {
-    let main = std::thread::current().id();
-    let _ = MAIN.set(main);
-    app_work().never_waits(main);
+/// The app's one, from Tauri's state ([`start_for_app`]).
+pub(crate) fn app_work(app: &tauri::AppHandle) -> tauri::State<'_, ShortcutWork> {
+    use tauri::Manager as _;
+    app.state::<ShortcutWork>()
 }
 
 #[cfg(test)]

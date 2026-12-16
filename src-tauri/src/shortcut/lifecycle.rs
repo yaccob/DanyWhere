@@ -100,11 +100,11 @@ impl ShortcutHost for AppHost<'_> {
     }
 
     fn note_registered(&self, binding: &ShortcutBinding) {
-        profile_sync::note_registered(binding);
+        profile_sync::note_registered(self.0, binding);
     }
 
     fn take_registered(&self) -> Vec<ShortcutBinding> {
-        profile_sync::take_all()
+        profile_sync::take_all(self.0)
     }
 
     fn follow_profile(&self) {

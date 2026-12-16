@@ -24,6 +24,7 @@ import {
   renderPage,
   settle,
 } from "@/test/render";
+import { expectSame } from "@/test/same";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 
@@ -195,6 +196,22 @@ describe("Add Start Shortcut", () => {
     expect(
       screen.getByRole("button", { name: "Add Start Shortcut" }),
     ).toBeTruthy();
+  });
+
+  test("doesn't listen while the shortcuts didn't go off", async () => {
+    mockCommand("suspendAllBindings", async () =>
+      err("The shortcuts didn't go off in time; try again."),
+    );
+    await renderGeneral();
+
+    await press(screen.getByRole("button", { name: "Add Start Shortcut" }));
+    expectSame(
+      screen.queryByText("Press the combination for the new start shortcut"),
+      null,
+    );
+    expect(raisedNotices()).toHaveLength(1);
+    await pressKeys("ControlLeft", "KeyE");
+    expect(callsOf("setProfileValue")).toEqual([]);
   });
 
   test("Escape adds nothing", async () => {

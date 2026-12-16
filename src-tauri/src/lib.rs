@@ -587,8 +587,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
     // DanyWhere: the thread that runs `run` is the main thread, which never
-    // waits for the shortcuts' thread (`shortcut::work`).
-    shortcut::work::note_main_thread();
+    // waits for the shortcuts' thread (`shortcut::work`), kept in Tauri's
+    // state below.
+    let shortcut_work = shortcut::work::start_for_app();
     // DanyWhere: every panic from here on leaves its place and message in
     // the log, once the log plugin is up (`panic_log`, review finding 8).
     danywhere_core::panic_log::install();
@@ -979,6 +980,7 @@ pub fn run(cli_args: CliArgs) {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        .manage(shortcut_work)
         // DanyWhere: the app's folders, resolved once before every other
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())

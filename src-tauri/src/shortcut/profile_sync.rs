@@ -406,10 +406,10 @@ pub(crate) fn asked<T: Send + 'static>(
 }
 
 /// Records a registration made outside this module (the backends' start).
-pub fn note_registered(binding: &ShortcutBinding) {
+pub fn note_registered(app: &AppHandle, binding: &ShortcutBinding) {
     let binding = binding.clone();
     in_order(
-        app_work(),
+        &app_work(app),
         &FOLLOWING,
         "note a registration",
         move |following| lock(following).note_registered(&binding),
@@ -418,9 +418,9 @@ pub fn note_registered(binding: &ShortcutBinding) {
 
 /// Forgets every registration (the backend is being switched); returns them.
 /// Asked on the shortcuts' thread (`shortcut::switch_keyboard_implementation`).
-pub fn take_all() -> Vec<ShortcutBinding> {
+pub fn take_all(app: &AppHandle) -> Vec<ShortcutBinding> {
     asked(
-        app_work(),
+        &app_work(app),
         &FOLLOWING,
         "take every registration",
         WAIT_LIMIT,
@@ -432,15 +432,11 @@ pub fn take_all() -> Vec<ShortcutBinding> {
 /// Registers and unregisters what differs from what should be registered
 /// now, on the shortcuts' thread after what was asked before; doesn't wait.
 pub fn sync_now(app: &AppHandle) {
+    let work = app_work(app);
     let app = app.clone();
-    in_order(
-        app_work(),
-        &FOLLOWING,
-        "follow the profile",
-        move |following| {
-            pass(&app, following);
-        },
-    );
+    in_order(&work, &FOLLOWING, "follow the profile", move |following| {
+        pass(&app, following);
+    });
 }
 
 /// One pass of [`sync_now`] on the shortcuts' thread. Returns the bindings
@@ -514,9 +510,10 @@ pub fn take_off(
     app: &AppHandle,
     key: danywhere_core::append_text::AppendKey,
 ) -> Result<bool, String> {
+    let work = app_work(app);
     let app = app.clone();
     asked(
-        app_work(),
+        &work,
         &FOLLOWING,
         "take shortcuts off for a key of DanyWhere's",
         WAIT_LIMIT,
@@ -551,9 +548,10 @@ pub fn lies_on(key: danywhere_core::append_text::AppendKey) -> Option<bool> {
 /// the settings are now; on the shortcuts' thread, then `after`. Waits for
 /// it at most [`WAIT_LIMIT`].
 pub fn put_back(app: &AppHandle, after: impl FnOnce() + Send + 'static) {
+    let work = app_work(app);
     let app = app.clone();
     asked(
-        app_work(),
+        &work,
         &FOLLOWING,
         "put shortcuts back",
         WAIT_LIMIT,
@@ -585,9 +583,10 @@ fn once_more_if_failed(mut sync: impl FnMut() -> Vec<(String, String)>) -> Vec<(
 /// Whether everything is off: waits for the shortcuts' thread at most
 /// [`WAIT_LIMIT`], so the keys the field records next reach no shortcut.
 pub fn suspend(app: &AppHandle) -> bool {
+    let work = app_work(app);
     let app = app.clone();
     asked(
-        app_work(),
+        &work,
         &FOLLOWING,
         "suspend the shortcuts",
         WAIT_LIMIT,
@@ -599,28 +598,89 @@ pub fn suspend(app: &AppHandle) -> bool {
     .is_some()
 }
 
-/// After recording a shortcut: everything that should be registered is.
-/// The bindings that could not be registered, with the error; `None` where
-/// the shortcuts' thread didn't answer within [`WAIT_LIMIT`].
-pub fn resume(app: &AppHandle) -> Option<Vec<(String, String)>> {
-    let app = app.clone();
-    asked(
-        app_work(),
+/// What became of a changed shortcut's registration
+/// ([`changed_in_order`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangeOutcome {
+    /// Registered where it applies, or not wanted now.
+    Registered,
+    /// Refused with this error; the shortcut was put back as it was.
+    Failed(String),
+    /// The shortcuts' thread didn't answer within the limit: the change
+    /// stands unless registering fails, which then puts it back as it was
+    /// all the same and tells the window.
+    NotKnownYet,
+}
+
+/// After the shortcut `id` changed: `resume` registers what applies now on
+/// the thread `work`, after what was asked before, and where it couldn't
+/// register `id`, `put_back` puts the shortcut back as it was, there and in
+/// the same job, so nothing asked after it comes between. Waits for the
+/// outcome at most `limit`.
+pub(crate) fn changed_in_order(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    limit: Duration,
+    id: String,
+    resume: impl FnOnce(&'static Mutex<Following>) -> Vec<(String, String)> + Send + 'static,
+    put_back: impl FnOnce(&'static Mutex<Following>, &str) + Send + 'static,
+) -> ChangeOutcome {
+    work.ask("register a changed shortcut", limit, move || {
+        let failures = resume(following);
+        match failures.into_iter().find(|(failed, _)| *failed == id) {
+            Some((_, e)) => {
+                put_back(following, &e);
+                ChangeOutcome::Failed(e)
+            }
+            None => ChangeOutcome::Registered,
+        }
+    })
+    .unwrap_or(ChangeOutcome::NotKnownYet)
+}
+
+/// [`changed_in_order`] for the app: after the shortcut `id` changed from
+/// `previous`, everything that applies now is registered, and where `id`
+/// couldn't be, `previous` goes back into the settings, the window is told
+/// (`SettingsChanged`) and the shortcuts follow it again.
+pub fn changed(app: &AppHandle, id: String, previous: Option<ShortcutBinding>) -> ChangeOutcome {
+    let (resumed, putting_back) = (app.clone(), app.clone());
+    changed_in_order(
+        &app_work(app),
         &FOLLOWING,
-        "resume the shortcuts",
         WAIT_LIMIT,
+        id.clone(),
         move |following| {
             lock(following).resume();
-            pass(&app, following)
+            pass(&resumed, following)
+        },
+        move |following, e| {
+            log::error!("change_binding: {id} couldn't be registered, put back as it was: {e}");
+            let put = crate::settings_store::update_settings(&putting_back, |settings| {
+                match previous {
+                    Some(old) => settings.bindings.insert(id.clone(), old),
+                    None => settings.bindings.remove(&id),
+                };
+                Ok(())
+            });
+            if let Err(e) = put {
+                log::error!("change_binding: {id} couldn't be put back: {e}");
+            }
+            use crate::app_events::EventSinkExt as _;
+            putting_back.send(danywhere_core::events::CoreEvent::SettingsChanged {
+                setting: "bindings",
+            });
+            pass(&putting_back, following);
         },
     )
 }
 
-/// [`resume`] without waiting for it.
+/// After recording a shortcut: everything that should be registered is,
+/// on the shortcuts' thread, without waiting for it.
 pub fn resume_in_order(app: &AppHandle) {
+    let work = app_work(app);
     let app = app.clone();
     in_order(
-        app_work(),
+        &work,
         &FOLLOWING,
         "resume the shortcuts",
         move |following| {
