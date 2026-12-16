@@ -5,7 +5,7 @@
 //!
 //! Out of the box "Add Selected Text" has the combination "Copy Last
 //! Transcript" had (⌃⇧C on macOS, Alt+Shift+C on Windows and Linux),
-//! "Remove Newest Piece" ⌃⇧⌫ or Alt+Shift+Backspace, and "Remove All
+//! "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace, and "Remove All
 //! Pieces" none. "Copy Last Transcript" stays as it was and has no
 //! combination out of the box ([`migrate`] gives a stored one away once).
 //!
@@ -27,7 +27,7 @@ pub use press::{CollectedNotice, ContextKeyHost, ContextKeys};
 
 /// The binding of "Add Selected Text".
 pub const ADD_BINDING: &str = "add_collected_context";
-/// The binding of "Remove Newest Piece".
+/// The binding of "Remove Last Piece".
 pub const REMOVE_NEWEST_BINDING: &str = "remove_newest_collected_context";
 /// The binding of "Remove All Pieces".
 pub const REMOVE_ALL_BINDING: &str = "remove_all_collected_context";
@@ -81,7 +81,7 @@ pub fn factory_add_keys(platform: KeyPlatform) -> String {
     format!("{}+shift+c", modifier(platform))
 }
 
-/// "Remove Newest Piece"'s combination out of the box.
+/// "Remove Last Piece"'s combination out of the box.
 pub fn factory_remove_newest_keys(platform: KeyPlatform) -> String {
     format!("{}+shift+backspace", modifier(platform))
 }
@@ -97,6 +97,9 @@ fn binding(id: &str, name: &str, description: &str, keys: &str) -> ShortcutBindi
 }
 
 /// The three bindings as a new installation on `platform` has them.
+/// Their names and descriptions go into the settings file as they are;
+/// the window shows the locale's texts instead (`ShortcutInput.tsx`), which
+/// call the collection "Pieces", so these stay as stored before.
 pub fn factory_bindings(platform: KeyPlatform) -> Vec<ShortcutBinding> {
     vec![
         binding(

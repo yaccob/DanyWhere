@@ -2,8 +2,8 @@
 //! pieces there are, beside the icon where the system shows text there
 //! (macOS, and Linux where the desktop shows an indicator's label), else in
 //! the tooltip (Windows); nothing at zero. The menu gets one line with the
-//! pieces and the characters, and "Remove Newest" and "Remove All", greyed
-//! out at zero.
+//! pieces and the characters, and "Remove Last Piece" and "Remove All
+//! Pieces", greyed out at zero.
 
 use crate::append_text::KeyPlatform;
 use crate::context_collection::Tally;
@@ -18,7 +18,7 @@ pub struct TrayCount {
     pub tooltip: Option<String>,
     /// The menu's line.
     pub line: String,
-    /// Whether "Remove Newest" and "Remove All" can be chosen.
+    /// Whether "Remove Last Piece" and "Remove All Pieces" can be chosen.
     pub can_remove: bool,
 }
 

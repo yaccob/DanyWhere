@@ -169,7 +169,7 @@ describe("Instruction Shortcuts: where and what", () => {
       within(card())
         .getAllByRole("checkbox")
         .map((box) => box.closest("label")?.textContent),
-    ).toEqual(["Send Context", "Send Collected Context"]);
+    ).toEqual(["Send Context", "Send Pieces"]);
     expect(
       within(card()).queryAllByRole("checkbox", { name: "Post-process" })
         .length,

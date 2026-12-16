@@ -142,7 +142,7 @@ export const endKeyPostProcesses = (
 export type ContextReach = "yes" | "after_instruction" | "never";
 
 /**
- * DanyWhere: whether "Send Context" and "Send Collected Context" of `entry`,
+ * DanyWhere: whether "Send Context" and "Send Pieces" of `entry`,
  * an end, hold or instruction shortcut (`kind`) of a level, can have an
  * effect, under the level's `mode` and with its `instructionKeys`. Context
  * goes along only with post-processing (`dictation_snapshot::build` in the

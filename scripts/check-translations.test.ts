@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   findPlaceholderProblems,
+  findRetiredNames,
   placeholdersOf,
   type PlaceholderProblem,
   type TranslationData,
@@ -251,6 +252,45 @@ check("the form the code picks for the rest keeps the count", () => {
   );
 });
 
+// Names the app gave up: "Collected Context" is "Pieces", "Kontextablage"
+// is "Bausteine"
+const retiredKeys = (data: TranslationData, lang: string) =>
+  findRetiredNames(data, lang).map(({ key }) => key);
+check("retired names: the old English name, however written", () => {
+  assert.deepEqual(
+    retiredKeys(
+      {
+        a: { title: "Collected Context" },
+        b: "Remove all 3 pieces of collected context?",
+        c: "Send Pieces",
+        // The keys keep their old names; only texts count.
+        collectedContext: { removeAll: "Remove All" },
+      },
+      "en",
+    ),
+    ["a.title", "b"],
+  );
+});
+check("retired names: the old German name and its words", () => {
+  assert.deepEqual(
+    retiredKeys(
+      {
+        a: "Kontextablage senden",
+        b: "Die Ablage ist leer",
+        c: "Gesammelter Kontext",
+        d: "Bausteine mitsenden",
+        // Dropping a file is another "ablegen".
+        e: "Zum Transkribieren ablegen",
+      },
+      "de",
+    ),
+    ["a", "b", "c"],
+  );
+});
+check("retired names: another language's words are its own", () => {
+  assert.deepEqual(retiredKeys({ a: "Collected Context" }, "fr"), []);
+});
+
 // The real locales pass
 const localesDir = fileURLToPath(
   new URL("../src/i18n/locales", import.meta.url),
@@ -267,6 +307,14 @@ check("the real locales pass", () => {
     languages
       .map((lang) => [lang, findPlaceholderProblems(english, load(lang), lang)])
       .filter(([, list]) => (list as PlaceholderProblem[]).length > 0),
+  );
+  assert.deepEqual(found, {});
+});
+check("no real locale brings back a retired name", () => {
+  const found = Object.fromEntries(
+    ["en", ...languages]
+      .map((lang) => [lang, findRetiredNames(load(lang), lang)])
+      .filter(([, list]) => (list as unknown[]).length > 0),
   );
   assert.deepEqual(found, {});
 });

@@ -161,11 +161,11 @@ const focusAfter = (row: HTMLElement, group: HTMLElement | null) => {
 };
 
 /**
- * DanyWhere: the group "Collected Context" on the page Post Process, below
+ * DanyWhere: the group "Pieces" on the page Post Process, below
  * "Context from Earlier Dictations": the texts collected for later
  * dictations (`danywhere_core::context_collection`), which never expire
  * and go along with every post-processed dictation whose shortcut has
- * "Send Collected Context" ticked, to whatever provider the profile uses.
+ * "Send Pieces" ticked, to whatever provider the profile uses.
  * Above the list the number of pieces and characters; one row per piece,
  * the newest first, which opens to its whole text; a remove per row that
  * acts at once, and Remove All, which asks first. The list comes from the

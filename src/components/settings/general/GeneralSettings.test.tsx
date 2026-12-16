@@ -93,7 +93,7 @@ const ROWS = [
   "Switch Word List",
   "Choose Profile by Application",
   "Add Selected Text",
-  "Remove Newest Piece",
+  "Remove Last Piece",
   "Remove All Pieces",
 ];
 
@@ -196,7 +196,7 @@ describe("General: start, hold and end shortcuts", () => {
       "Switch Word List",
       "Choose Profile by Application",
       "Add Selected Text",
-      "Remove Newest Piece",
+      "Remove Last Piece",
       "Remove All Pieces",
     ]);
     expect(visibleText()).not.toContain("Copy Last Transcript");
@@ -206,7 +206,7 @@ describe("General: start, hold and end shortcuts", () => {
     await renderGeneral();
 
     expect(keysOf("Add Selected Text")).toBe("⌃⇧C");
-    expect(keysOf("Remove Newest Piece")).toBe("⌃⇧⌫");
+    expect(keysOf("Remove Last Piece")).toBe("⌃⇧⌫");
     expect(keysOf("Remove All Pieces")).toBe("None");
     expect(keysOf("End Without Inserting")).toBe("None");
     expect(rawTextIn()).toEqual([]);
@@ -232,7 +232,7 @@ describe("General: start, hold and end shortcuts", () => {
     });
 
     expect(keysOf("Add Selected Text")).toBe("Alt+Shift+C");
-    expect(keysOf("Remove Newest Piece")).toBe("Alt+Shift+Backspace");
+    expect(keysOf("Remove Last Piece")).toBe("Alt+Shift+Backspace");
     expect(keysOf("Remove All Pieces")).toBe("None");
   });
 
@@ -243,8 +243,8 @@ describe("General: start, hold and end shortcuts", () => {
     const texts = visibleTexts();
     for (const name of [
       "إضافة النص المحدد",
-      "إزالة أحدث نص",
-      "إزالة كل النصوص",
+      "إزالة آخر قطعة",
+      "إزالة كل القطع",
     ]) {
       expect(texts).toContain(name);
     }

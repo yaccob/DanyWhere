@@ -66,7 +66,7 @@ describe("the page in six sections", () => {
       "With What",
       "Prompts",
       "Context from Earlier Dictations",
-      "Collected Context",
+      "Pieces",
       "Limits",
     ]);
     expect(rawTextIn()).toEqual([]);

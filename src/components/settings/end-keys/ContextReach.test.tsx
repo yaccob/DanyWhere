@@ -43,7 +43,7 @@ type Case = {
 const CASES = table.cases as Case[];
 
 const SEND_CONTEXT = "Send Context";
-const SEND_COLLECTED = "Send Collected Context";
+const SEND_COLLECTED = "Send Pieces";
 const AFTER_INSTRUCTION =
   "Both count only after an instruction shortcut, which asks for post-processing.";
 const ONLY_WITH_POST_PROCESSING =

@@ -1,4 +1,4 @@
-// DanyWhere: what the group "Collected Context" says of the collection
+// DanyWhere: what the group "Pieces" says of the collection
 // (`CollectedContextSettings.tsx`): the beginning of a piece on one line,
 // when it was taken, the numbers in the language's own way, and which
 // sentence a question or a file that couldn't be used gets.
