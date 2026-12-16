@@ -73,6 +73,10 @@ Once a way works, the card **Connected to …** takes the place of the questions
 
 **Effort** sets how much the model thinks before it answers: more is more thorough, but slower and more expensive. **Model Default** sends no level. If the model refuses the level you chose, the text comes at its default, and the notice **Effort Not Accepted** says so.
 
+## Where your dictations go
+
+Under the provider, on the page **Post Process** and in the setup, one sentence says where your dictations go for post-processing, such as **Your dictations go to OpenAI, United States, for post-processing.** The country is where the provider's company sits, not where its computers stand; DanyWhere keeps the list by hand. Where no single country can be said, the sentence says what is known: OpenRouter and Hugging Face pass the dictation on to other providers, and with Amazon Bedrock it depends on the region. A provider of your own at an address names that server, and the model on this computer says **Your dictations stay on this computer for post-processing.** If the check of the names from your word lists goes through a server, a second sentence names it, such as **For the check of the names from your word lists, your dictations go to DanyWhere's server (Germany).**
+
 ## A model on this computer
 
 **Nowhere** and **On this computer (slower, needs a lot of memory)** lead to a model that runs on your computer. DanyWhere suggests the model that fits this computer and, of those, does best in the languages you dictate in, and says why, such as **Suggested for this computer and for dictating in German.** Whether a model fits, DanyWhere judges for this very computer, not by a fixed amount of memory. Today it chooses between Gemma 4 12B and Gemma 4 E4B, on a Mac with Apple silicon as on Windows and Linux. **Download and set up** fetches the suggested model (Gemma 4 12B: 6.5 GB) and sets it up, with nothing else to install. Then the card **On this computer: Gemma 4 12B** says **Your texts stay on this computer.**, with **Delete model**, which deletes it after a second click; **App Settings › Storage** lists it too.

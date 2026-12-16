@@ -318,12 +318,17 @@ pub struct ShowSettingsPage {
 }
 
 /// DanyWhere: where a dictation with the selected model is transcribed now
-/// changed (`danywhere_core::dictation_place`); the main window's footer
+/// (`danywhere_core::dictation_place`), or whom its text goes to
+/// (`danywhere_core::words_go`), changed; the main window's footer
 /// shows it (`src/components/footer/DictationPlace.tsx`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct DictationPlaceChanged {
     /// `None` while there is nothing to say.
     pub place: Option<danywhere_core::dictation_place::DictationPlace>,
+    /// Whom the line names as getting a dictation's text
+    /// (`danywhere_core::words_go::line_recipients`); empty where it stays
+    /// on this computer.
+    pub text_to: Vec<danywhere_core::words_go::LineRecipient>,
 }
 
 /// What the field hears when its dictation ends.

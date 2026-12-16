@@ -409,6 +409,34 @@ async setPostProcessProvider(providerId: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: whom post-processing with the provider `provider_id` sends a
+ * dictation's text to (`danywhere_core::words_go::provider_recipient`),
+ * for the sentence below the choice of the provider; `None` where it stays
+ * on this computer, or no such provider exists.
+ */
+async getPostProcessRecipient(providerId: string) : Promise<Recipient | null> {
+    return await TAURI_INVOKE("get_post_process_recipient", { providerId });
+},
+/**
+ * DanyWhere: what the server in use does with a dictation's text for
+ * post-processing by the settings (`danywhere_core::words_go::server_post_processing`),
+ * for the sentence of the page Server's group; `None` where it does
+ * nothing with it.
+ */
+async getServerTextHands() : Promise<ServerHands | null> {
+    return await TAURI_INVOKE("get_server_text_hands");
+},
+/**
+ * DanyWhere: the way of the check of the word lists' names for a
+ * dictation as it would start now, where it goes through the server in use
+ * (`danywhere_core::words_go::TextGoes::name_check_through_server`), for
+ * the sentence below the choice of the provider and the page Server's;
+ * `None` where it goes to the provider from here, or nowhere.
+ */
+async getNameCheckServer() : Promise<TextTo | null> {
+    return await TAURI_INVOKE("get_name_check_server");
+},
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("fetch_post_process_models", { providerId }) };
@@ -1295,6 +1323,15 @@ async getServerState() : Promise<ServerState> {
  */
 async getDictationPlace() : Promise<DictationPlace | null> {
     return await TAURI_INVOKE("get_dictation_place");
+},
+/**
+ * DanyWhere: whom the footer's line names as getting a dictation's text
+ * as it would start now (`danywhere_core::words_go`), beside
+ * [`get_dictation_place`] when the window opens; each change after that
+ * comes as `DictationPlaceChanged`. Empty where the text stays here.
+ */
+async getDictationTextTo() : Promise<LineRecipient[]> {
+    return await TAURI_INVOKE("get_dictation_text_to");
 },
 /**
  * DanyWhere: who post-processes while a DanyWhere server is set
@@ -3433,14 +3470,21 @@ export type DictationPlace =
 { kind: "no_server_no_files"; model: string }
 /**
  * DanyWhere: where a dictation with the selected model is transcribed now
- * changed (`danywhere_core::dictation_place`); the main window's footer
+ * (`danywhere_core::dictation_place`), or whom its text goes to
+ * (`danywhere_core::words_go`), changed; the main window's footer
  * shows it (`src/components/footer/DictationPlace.tsx`).
  */
 export type DictationPlaceChanged = { 
 /**
  * `None` while there is nothing to say.
  */
-place: DictationPlace | null }
+place: DictationPlace | null; 
+/**
+ * Whom the line names as getting a dictation's text
+ * (`danywhere_core::words_go::line_recipients`); empty where it stays
+ * on this computer.
+ */
+text_to: LineRecipient[] }
 /**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
@@ -4367,6 +4411,30 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+/**
+ * Whom the line of the tray and the footer names as getting the text,
+ * beside where the speech goes (`dictation_place`).
+ */
+export type LineRecipient = 
+/**
+ * By this name: a provider's shown name, the host of an address of
+ * one's own, another server's name.
+ */
+{ kind: "named"; name: string } | 
+/**
+ * DanyWhere's own service.
+ */
+{ kind: "danywhere_service" } | 
+/**
+ * The provider of this name, to whom DanyWhere's own service hands the
+ * text on.
+ */
+{ kind: "via_danywhere_service"; provider: string } | 
+/**
+ * The provider of this name, to whom the server `server` hands the
+ * text on.
+ */
+{ kind: "via_server"; provider: string; server: string }
 /**
  * One piece as the settings list it.
  */
@@ -5413,6 +5481,31 @@ export type Readiness = "ready" |
  */
 "sign_in"
 /**
+ * Who gets a dictation's text outside this computer.
+ */
+export type Recipient = 
+/**
+ * A provider of the list, by its id and its shown name, with what is
+ * known of where its company sits.
+ */
+{ kind: "provider"; id: string; name: string; seat: Seat } | 
+/**
+ * The provider "Custom" at an address of the user's own that isn't
+ * this computer: its host, since that is all DanyWhere knows of it.
+ */
+{ kind: "own_address"; host: string } | 
+/**
+ * DanyWhere's own service (`dictation_place::own_service`), with the
+ * country its server stands in where it is filled in.
+ */
+{ kind: "danywhere_service"; country: string | null } | 
+/**
+ * Another server, by its name as its operator set it (a DanyWhere
+ * server's) or its host (a Sharplight server's); its country isn't
+ * known.
+ */
+{ kind: "server"; name: string }
+/**
  * How and where a dictation's text went, word for word.
  */
 export type RecordedDelivery = { way: DeliveryWay; 
@@ -5629,6 +5722,28 @@ export type Scope =
  */
 { kind: "profile"; id: string }
 /**
+ * What is known of where a provider's company sits.
+ */
+export type Seat = 
+/**
+ * Its company sits in this country (ISO 3166-1 alpha-2).
+ */
+{ kind: "country"; code: string } | 
+/**
+ * It passes the text on to other providers, which one it chooses:
+ * no single country can be said.
+ */
+{ kind: "passes_on" } | 
+/**
+ * Where the text is processed depends on the region the account or
+ * the address chose.
+ */
+{ kind: "by_region" } | 
+/**
+ * Nothing is known.
+ */
+{ kind: "unknown" }
+/**
  * DanyWhere: one secret among the settings, such as the access key of a
  * DanyWhere server. Stored and sent to the frontend as the string it is;
  * whatever prints the settings shows only whether it is set.
@@ -5739,6 +5854,22 @@ export type ServerFallback =
  * warning.
  */
 "profile_provider"
+/**
+ * What the server does with a dictation's text for post-processing, by
+ * the setting (`server_post_processing`).
+ */
+export type ServerHands = { 
+/**
+ * Whom the text goes to.
+ */
+to: ServerTextTo; 
+/**
+ * Whom this computer asks when the server didn't post-process: the
+ * profile's provider, only with the way back switched on and where it
+ * is set up; `None`: the text stays as dictated (or the provider runs
+ * here).
+ */
+fallback: Recipient | null }
 /**
  * Which kind of server the address on the page Server is.
  */
@@ -6144,6 +6275,25 @@ export type ServerStatus =
  */
 "busy"
 /**
+ * Whom the server gives a dictation's text to.
+ */
+export type ServerTextTo = 
+/**
+ * Nobody: a model of its own post-processes it.
+ */
+{ kind: "own_model" } | 
+/**
+ * The profile's provider, with the profile's key.
+ */
+{ kind: "provider"; provider: Recipient } | 
+/**
+ * The server hands nothing on: the profile's provider is one only this
+ * computer can ask (`post_process_place::stays_here`), or isn't set up;
+ * `provider`: the provider asked from here instead, `None` where it
+ * runs on this computer or nothing is asked.
+ */
+{ kind: "not_handed_on"; provider: Recipient | null }
+/**
  * A setting changed; the windows read it again (`stores/settingsStore.ts`).
  */
 export type SettingsChanged = { 
@@ -6537,6 +6687,23 @@ export type TextsMayGo =
  * Nowhere: only this computer.
  */
 "nowhere"
+/**
+ * Where a dictation's post-processing sends its text, where it leaves this
+ * computer.
+ */
+export type TextTo = 
+/**
+ * The profile's provider, asked from this computer.
+ */
+{ kind: "provider"; provider: Recipient } | 
+/**
+ * The server, which post-processes with a model of its own.
+ */
+{ kind: "server"; server: Recipient } | 
+/**
+ * The server, which hands the job on to the profile's provider.
+ */
+{ kind: "server_on_to"; server: Recipient; provider: Recipient }
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
  * and `Dark` force one of the two palettes Handy already ships.

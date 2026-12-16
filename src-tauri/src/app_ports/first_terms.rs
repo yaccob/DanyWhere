@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager};
 /// What the setup may promise for terms now ([`first_terms::way`]).
 pub fn way_now(app: &AppHandle) -> TermsWay {
     let settings = crate::settings_store::get_settings(app);
-    let place = crate::dictation_place::now(app, &settings);
+    let place = crate::dictation_place::place_now(app, &settings);
     let here = app
         .try_state::<Arc<ModelManager>>()
         .and_then(|models| models.get_model_info(&settings.selected_model))

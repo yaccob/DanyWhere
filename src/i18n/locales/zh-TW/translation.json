@@ -19,6 +19,11 @@
     "serverTranscribes": "由伺服器 {{server}} 轉錄",
     "dictationOnDanywhereServer": "透過 DanyWhere 伺服器聽寫",
     "dictationLocal": "本機聽寫（模型 {{model}}）",
+    "speechHereTextTo": "語音在本機（模型 {{model}}）· 文字傳往 {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}：語音在本機（模型 {{model}}）· 文字傳往 {{to}}",
+    "lineTextTo": "{{line}} · 文字傳往 {{to}}",
+    "danywhereServerName": "DanyWhere 的伺服器",
+    "viaServer": "經 {{server}} 傳往 {{provider}}",
     "serverDoesNotOfferNoFiles": "⚠ 伺服器不提供 {{model}}：聽寫在歷史紀錄中等待",
     "localServerDown": "⚠ {{reason}}：本機聽寫（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：聽寫在歷史紀錄中等待",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "聽寫內容會傳送到伺服器；其他供應商不會收到。",
         "forwardNote": "聽寫內容和設定檔的 API 金鑰會傳送到伺服器，由伺服器向供應商請求。",
+        "forwardsTo": "聽寫和設定檔的 API 金鑰會傳送到伺服器，伺服器再將聽寫轉交給 {{recipient}}。",
+        "notHandedOn": "伺服器不轉交任何內容：這台電腦直接詢問 {{recipient}}。",
+        "fallbackTo": "如果伺服器未進行後處理，這台電腦會將聽寫傳送到 {{recipient}}。",
         "fallback": {
           "label": "伺服器未進行後處理時",
           "keepText": "按聽寫原樣插入文字",
@@ -1351,6 +1359,19 @@
             "cloud": "雲端",
             "localHint": "後處理在這台電腦上執行，聽寫文字不會離開這台電腦。",
             "cloudHint": "後處理會將每次聽寫的文字傳送到這台電腦以外的此供應商。"
+          },
+          "goesTo": {
+            "provider": "你的聽寫會傳送到 {{recipient}} 進行後處理。",
+            "providerWithCountry": "你的聽寫會傳送到 {{name}}（{{country}}）進行後處理。",
+            "withCountry": "{{name}}（{{country}}）",
+            "passesOn": "{{provider}} 會將其轉交給其他供應商。",
+            "byRegion": "{{provider}} 在何處處理取決於其區域。",
+            "ownAddress": "你的聽寫會傳送到 {{host}} 的伺服器進行後處理。",
+            "stays": "你的聽寫在後處理時保留在這台電腦上。",
+            "nameCheckServer": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 {{server}}。",
+            "nameCheckServerOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 {{server}}，再由那裡轉給 {{provider}}。",
+            "nameCheckService": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}）。",
+            "nameCheckServiceOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}），再由那裡轉給 {{provider}}。"
           },
           "custom": "自訂供應商",
           "local": "DanyWhere（本機）"

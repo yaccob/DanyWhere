@@ -22,6 +22,7 @@ import {
   BROWSER_PAGE_DE,
   GiB,
   answerLocalModel,
+  answerRecipients,
   answerStatus,
   failed,
   lastAnswers,
@@ -740,6 +741,43 @@ describe("post-processing setup: a guided key", () => {
     await press(radio(/^Hugging Face/));
     expect(visibleText()).toContain("“Make calls to Inference Providers”");
     expect(screen.queryByLabelText("Key from Hugging Face")).not.toBeNull();
+  });
+});
+
+// DanyWhere: where the text goes, one sentence below the choice
+// (`danywhere_core::words_go`; user, 2026-12-16): the suggestion names the
+// provider and its country, and so does the card once it is connected.
+describe("post-processing setup: where the text goes", () => {
+  test("the suggestion of a guided key says where the dictations go", async () => {
+    answerRecipients();
+    await renderSetup();
+    await press(radio(NOT_KEPT));
+    await press(radio(NONE));
+    await press(radio(/^Free with Groq/));
+    expect(visibleText()).toContain(
+      "Your dictations go to Groq, United States, for post-processing.",
+    );
+    expect(callsOf("getPostProcessRecipient")).toContainEqual(["groq"]);
+  });
+
+  test("the connected card says it, OpenRouter without a country", async () => {
+    answerRecipients();
+    await renderSetup(ready(), {
+      texts_may_go: "free_services",
+      subscription: "none",
+    });
+    expect(visibleText()).toContain(
+      "Your dictations go to OpenRouter for post-processing. OpenRouter passes them on to other providers.",
+    );
+  });
+
+  test("the model on this computer: they stay here", async () => {
+    answerRecipients();
+    answerLocalModel(localModel({ downloaded: true }));
+    await renderSetup(readyLocal());
+    expect(visibleText()).toContain(
+      "Your dictations stay on this computer for post-processing.",
+    );
   });
 });
 

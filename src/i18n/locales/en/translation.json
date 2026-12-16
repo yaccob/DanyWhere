@@ -19,6 +19,11 @@
     "serverTranscribes": "Server {{server}} transcribes",
     "dictationOnDanywhereServer": "Dictation via DanyWhere's server",
     "dictationLocal": "Local dictation (model {{model}})",
+    "speechHereTextTo": "Speech here (model {{model}}) · text to {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: speech here (model {{model}}) · text to {{to}}",
+    "lineTextTo": "{{line}} · text to {{to}}",
+    "danywhereServerName": "DanyWhere's server",
+    "viaServer": "{{provider}} via {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
     "localServerDown": "⚠ {{reason}}: local dictation (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dictations wait in History",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "The dictation goes to the server; no other provider gets it.",
         "forwardNote": "The dictation and the profile's API key go to the server, which asks the provider.",
+        "forwardsTo": "The dictation and the profile's API key go to the server, which passes the dictation on to {{recipient}}.",
+        "notHandedOn": "The server passes nothing on: this computer asks {{recipient}} itself.",
+        "fallbackTo": "If the server doesn't post-process, this computer sends the dictation to {{recipient}}.",
         "fallback": {
           "label": "If the server doesn't post-process",
           "keepText": "Insert the text as dictated",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "Post-processing runs on this computer. The text of your dictations doesn't leave it.",
             "cloudHint": "Post-processing sends the text of each dictation to this provider, outside this computer."
+          },
+          "goesTo": {
+            "provider": "Your dictations go to {{recipient}} for post-processing.",
+            "providerWithCountry": "Your dictations go to {{name}}, {{country}}, for post-processing.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} passes them on to other providers.",
+            "byRegion": "Where {{provider}} processes them depends on its region.",
+            "ownAddress": "Your dictations go to the server at {{host}} for post-processing.",
+            "stays": "Your dictations stay on this computer for post-processing.",
+            "nameCheckServer": "For the check of the names from your word lists, your dictations go to {{server}}.",
+            "nameCheckServerOnTo": "For the check of the names from your word lists, your dictations go to {{server}}, and from there on to {{provider}}.",
+            "nameCheckService": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}).",
+            "nameCheckServiceOnTo": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}), and from there on to {{provider}}."
           },
           "custom": "Custom",
           "local": "DanyWhere (local)"

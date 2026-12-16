@@ -19,6 +19,11 @@
     "serverTranscribes": "{{server}} 서버가 음성 인식을 수행함",
     "dictationOnDanywhereServer": "DanyWhere 서버를 통한 받아쓰기",
     "dictationLocal": "로컬 받아쓰기 (모델 {{model}})",
+    "speechHereTextTo": "음성은 여기(모델 {{model}}) · 텍스트는 {{to}}(으)로",
+    "localServerDownTextTo": "⚠ {{reason}}: 음성은 여기(모델 {{model}}) · 텍스트는 {{to}}(으)로",
+    "lineTextTo": "{{line}} · 텍스트는 {{to}}(으)로",
+    "danywhereServerName": "DanyWhere 서버",
+    "viaServer": "{{server}}를 거쳐 {{provider}}",
     "serverDoesNotOfferNoFiles": "⚠ 서버가 {{model}} 모델을 제공하지 않음: 받아쓰기가 히스토리에서 대기함",
     "localServerDown": "⚠ {{reason}}: 로컬 받아쓰기 (모델 {{model}})",
     "waitsInHistory": "⚠ {{reason}}: 받아쓰기가 히스토리에서 대기함",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "받아쓰기는 서버로 전송되며, 다른 제공자에게는 전달되지 않습니다.",
         "forwardNote": "받아쓰기와 프로필의 API 키가 서버로 전송되고, 서버가 제공자에게 요청합니다.",
+        "forwardsTo": "받아쓰기와 프로필의 API 키가 서버로 전송되고, 서버는 받아쓰기를 {{recipient}}(으)로 전달합니다.",
+        "notHandedOn": "서버는 아무것도 전달하지 않습니다. 이 컴퓨터가 직접 {{recipient}}에 요청합니다.",
+        "fallbackTo": "서버가 후처리하지 않으면 이 컴퓨터가 받아쓰기를 {{recipient}}(으)로 보냅니다.",
         "fallback": {
           "label": "서버가 후처리하지 못하면",
           "keepText": "받아쓴 그대로 텍스트 삽입",
@@ -1351,6 +1359,19 @@
             "cloud": "클라우드",
             "localHint": "후처리가 이 컴퓨터에서 실행됩니다. 받아쓰기 텍스트는 컴퓨터 밖으로 나가지 않습니다.",
             "cloudHint": "후처리 시 각 받아쓰기의 텍스트를 이 컴퓨터 밖의 이 제공자에게 보냅니다."
+          },
+          "goesTo": {
+            "provider": "받아쓰기는 후처리를 위해 {{recipient}}(으)로 전송됩니다.",
+            "providerWithCountry": "받아쓰기는 후처리를 위해 {{name}}({{country}})(으)로 전송됩니다.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}}은(는) 이를 다른 제공업체로 전달합니다.",
+            "byRegion": "{{provider}}이(가) 어디에서 처리하는지는 리전에 따라 다릅니다.",
+            "ownAddress": "받아쓰기는 후처리를 위해 {{host}} 서버로 전송됩니다.",
+            "stays": "받아쓰기는 후처리 중에도 이 컴퓨터에 남아 있습니다.",
+            "nameCheckServer": "단어 목록의 이름을 확인하기 위해 받아쓰기는 {{server}}(으)로 전송됩니다.",
+            "nameCheckServerOnTo": "단어 목록의 이름을 확인하기 위해 받아쓰기는 {{server}}(으)로 전송되고, 그곳에서 {{provider}}(으)로 전달됩니다.",
+            "nameCheckService": "단어 목록의 이름을 확인하기 위해 받아쓰기는 DanyWhere 서버({{country}})로 전송됩니다.",
+            "nameCheckServiceOnTo": "단어 목록의 이름을 확인하기 위해 받아쓰기는 DanyWhere 서버({{country}})로 전송되고, 그곳에서 {{provider}}(으)로 전달됩니다."
           },
           "custom": "사용자 정의 제공자",
           "local": "DanyWhere (로컬)"

@@ -19,6 +19,11 @@
     "serverTranscribes": "Máy chủ {{server}} chuyển đổi giọng nói",
     "dictationOnDanywhereServer": "Đọc chính tả qua máy chủ của DanyWhere",
     "dictationLocal": "Đọc chính tả cục bộ (mô hình {{model}})",
+    "speechHereTextTo": "Giọng nói tại đây (mô hình {{model}}) · văn bản tới {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: giọng nói tại đây (mô hình {{model}}) · văn bản tới {{to}}",
+    "lineTextTo": "{{line}} · văn bản tới {{to}}",
+    "danywhereServerName": "máy chủ DanyWhere",
+    "viaServer": "{{provider}} qua {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Máy chủ không cung cấp mô hình {{model}}: bản đọc chính tả chờ trong Lịch sử",
     "localServerDown": "⚠ {{reason}}: đọc chính tả cục bộ (mô hình {{model}})",
     "waitsInHistory": "⚠ {{reason}}: bản đọc chính tả chờ trong Lịch sử",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Bản đọc chính tả được gửi đến máy chủ; không nhà cung cấp nào khác nhận được.",
         "forwardNote": "Bản đọc chính tả và khóa API của hồ sơ được gửi đến máy chủ, rồi máy chủ hỏi nhà cung cấp.",
+        "forwardsTo": "Bản đọc chính tả và khóa API của hồ sơ được gửi tới máy chủ, máy chủ chuyển bản đọc chính tả tới {{recipient}}.",
+        "notHandedOn": "Máy chủ không chuyển tiếp gì: máy tính này tự hỏi {{recipient}}.",
+        "fallbackTo": "Nếu máy chủ không hậu xử lý, máy tính này gửi bản đọc chính tả tới {{recipient}}.",
         "fallback": {
           "label": "Nếu máy chủ không xử lý sau",
           "keepText": "Chèn văn bản đúng như đã đọc",
@@ -1351,6 +1359,19 @@
             "cloud": "Đám mây",
             "localHint": "Hậu xử lý chạy trên máy tính này. Văn bản đọc chính tả không rời khỏi máy.",
             "cloudHint": "Hậu xử lý gửi văn bản của mỗi lần đọc chính tả đến nhà cung cấp này, ra ngoài máy tính này."
+          },
+          "goesTo": {
+            "provider": "Các bản đọc chính tả của bạn được gửi tới {{recipient}} để hậu xử lý.",
+            "providerWithCountry": "Các bản đọc chính tả của bạn được gửi tới {{name}}, {{country}}, để hậu xử lý.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} chuyển tiếp chúng tới các nhà cung cấp khác.",
+            "byRegion": "Nơi {{provider}} xử lý chúng tùy thuộc vào khu vực.",
+            "ownAddress": "Các bản đọc chính tả của bạn được gửi tới máy chủ {{host}} để hậu xử lý.",
+            "stays": "Các bản đọc chính tả của bạn ở lại trên máy tính này để hậu xử lý.",
+            "nameCheckServer": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới {{server}}.",
+            "nameCheckServerOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới {{server}}, rồi từ đó tới {{provider}}.",
+            "nameCheckService": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}), rồi từ đó tới {{provider}}."
           },
           "custom": "Nhà cung cấp tùy chỉnh",
           "local": "DanyWhere (cục bộ)"

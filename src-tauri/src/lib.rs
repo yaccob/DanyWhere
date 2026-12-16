@@ -300,6 +300,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
+    // DanyWhere: the tray and the footer look again after each stored
+    // change of the settings (`SettingsFile::changed`), which may change
+    // where a dictation's words go.
+    app_handle.manage(tray::AfterChange::start({
+        let app = app_handle.clone();
+        move || tray::update_tray_menu(&app)
+    }));
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -661,6 +668,9 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_settings::change_post_process_api_key_setting,
             commands::post_process_settings::change_post_process_model_setting,
             commands::post_process_settings::set_post_process_provider,
+            commands::post_process_settings::get_post_process_recipient,
+            commands::post_process_settings::get_server_text_hands,
+            commands::post_process_settings::get_name_check_server,
             commands::post_process_settings::fetch_post_process_models,
             commands::post_processing::get_post_process_effort_options,
             commands::post_processing::change_post_process_effort_setting,
@@ -748,6 +758,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::get_dictation_place,
+            commands::transcription_settings::get_dictation_text_to,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,

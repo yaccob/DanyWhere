@@ -19,6 +19,11 @@
     "serverTranscribes": "El servidor {{server}} transcriu",
     "dictationOnDanywhereServer": "Dictat a través del servidor del DanyWhere",
     "dictationLocal": "Dictat local (model {{model}})",
+    "speechHereTextTo": "Veu aquí (model {{model}}) · text cap a {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: veu aquí (model {{model}}) · text cap a {{to}}",
+    "lineTextTo": "{{line}} · text cap a {{to}}",
+    "danywhereServerName": "el servidor de DanyWhere",
+    "viaServer": "{{provider}} mitjançant {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
     "localServerDown": "⚠ {{reason}}: dictat local (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: els dictats esperen a l'Historial",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "El dictat va al servidor; cap altre proveïdor no el rep.",
         "forwardNote": "El dictat i la clau de l'API del perfil van al servidor, que pregunta al proveïdor.",
+        "forwardsTo": "El dictat i la clau API del perfil van al servidor, que passa el dictat a {{recipient}}.",
+        "notHandedOn": "El servidor no passa res: aquest ordinador consulta {{recipient}} directament.",
+        "fallbackTo": "Si el servidor no fa el postprocessament, aquest ordinador envia el dictat a {{recipient}}.",
         "fallback": {
           "label": "Si el servidor no postprocessa",
           "keepText": "Inserir el text tal com s'ha dictat",
@@ -1351,6 +1359,19 @@
             "cloud": "Núvol",
             "localHint": "El postprocessament s’executa en aquest ordinador. El text dels dictats no en surt.",
             "cloudHint": "El postprocessament envia el text de cada dictat a aquest proveïdor, fora d’aquest ordinador."
+          },
+          "goesTo": {
+            "provider": "Els teus dictats van a {{recipient}} per al postprocessament.",
+            "providerWithCountry": "Els teus dictats van a {{name}}, {{country}}, per al postprocessament.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} els passa a altres proveïdors.",
+            "byRegion": "On els processa {{provider}} depèn de la seva regió.",
+            "ownAddress": "Els teus dictats van al servidor {{host}} per al postprocessament.",
+            "stays": "Els teus dictats es queden en aquest ordinador per al postprocessament.",
+            "nameCheckServer": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}}.",
+            "nameCheckServerOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}} i d'allà a {{provider}}.",
+            "nameCheckService": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}) i d'allà a {{provider}}."
           },
           "custom": "Proveïdor personalitzat",
           "local": "DanyWhere (local)"

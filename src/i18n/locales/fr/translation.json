@@ -19,6 +19,11 @@
     "serverTranscribes": "Le serveur {{server}} transcrit",
     "dictationOnDanywhereServer": "Dictée via le serveur de DanyWhere",
     "dictationLocal": "Dictée locale (modèle {{model}})",
+    "speechHereTextTo": "Parole ici (modèle {{model}}) · texte vers {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}} : parole ici (modèle {{model}}) · texte vers {{to}}",
+    "lineTextTo": "{{line}} · texte vers {{to}}",
+    "danywhereServerName": "le serveur de DanyWhere",
+    "viaServer": "{{provider}} via {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Le serveur ne propose pas {{model}} : les dictées attendent dans l'Historique",
     "localServerDown": "⚠ {{reason}} : dictée locale (modèle {{model}})",
     "waitsInHistory": "⚠ {{reason}} : les dictées attendent dans l'Historique",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "La dictée part vers le serveur ; aucun autre fournisseur ne la reçoit.",
         "forwardNote": "La dictée et la clé API du profil partent vers le serveur, qui interroge le fournisseur.",
+        "forwardsTo": "La dictée et la clé API du profil sont envoyées au serveur, qui transmet la dictée à {{recipient}}.",
+        "notHandedOn": "Le serveur ne transmet rien : cet ordinateur interroge lui-même {{recipient}}.",
+        "fallbackTo": "Si le serveur ne fait pas le post-traitement, cet ordinateur envoie la dictée à {{recipient}}.",
         "fallback": {
           "label": "Si le serveur ne post-traite pas",
           "keepText": "Insérer le texte tel qu'il a été dicté",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "Le post-traitement s’exécute sur cet ordinateur. Le texte de vos dictées ne le quitte pas.",
             "cloudHint": "Le post-traitement envoie le texte de chaque dictée à ce fournisseur, hors de cet ordinateur."
+          },
+          "goesTo": {
+            "provider": "Vos dictées sont envoyées à {{recipient}} pour le post-traitement.",
+            "providerWithCountry": "Vos dictées sont envoyées à {{name}}, {{country}}, pour le post-traitement.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} les transmet à d'autres fournisseurs.",
+            "byRegion": "L'endroit où {{provider}} les traite dépend de sa région.",
+            "ownAddress": "Vos dictées sont envoyées au serveur {{host}} pour le post-traitement.",
+            "stays": "Vos dictées restent sur cet ordinateur pour le post-traitement.",
+            "nameCheckServer": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées à {{server}}.",
+            "nameCheckServerOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées à {{server}}, puis de là à {{provider}}.",
+            "nameCheckService": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}), puis de là à {{provider}}."
           },
           "custom": "Fournisseur personnalisé",
           "local": "DanyWhere (local)"

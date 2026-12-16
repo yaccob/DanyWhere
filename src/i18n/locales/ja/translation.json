@@ -19,6 +19,11 @@
     "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
     "dictationOnDanywhereServer": "DanyWhere のサーバー経由で音声入力",
     "dictationLocal": "ローカルで音声入力（モデル {{model}}）",
+    "speechHereTextTo": "音声はこのコンピューター（モデル {{model}}）・テキストは {{to}} へ",
+    "localServerDownTextTo": "⚠ {{reason}}ため、音声はこのコンピューター（モデル {{model}}）・テキストは {{to}} へ",
+    "lineTextTo": "{{line}}・テキストは {{to}} へ",
+    "danywhereServerName": "DanyWhere のサーバー",
+    "viaServer": "{{server}} 経由で {{provider}}",
     "serverDoesNotOfferNoFiles": "⚠ サーバーが {{model}} を提供していないため、音声入力は履歴で待機します",
     "localServerDown": "⚠ {{reason}}ため、ローカルで音声入力（モデル {{model}}）",
     "waitsInHistory": "⚠ {{reason}}ため、音声入力は履歴で待機します",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "音声入力はサーバーに送られます。ほかのプロバイダーには送られません。",
         "forwardNote": "音声入力とプロファイルの API キーがサーバーに送られ、サーバーがプロバイダーに問い合わせます。",
+        "forwardsTo": "ディクテーションとプロファイルの API キーはサーバーに送られ、サーバーはディクテーションを {{recipient}} に渡します。",
+        "notHandedOn": "サーバーは何も渡しません。このコンピューターが {{recipient}} に直接問い合わせます。",
+        "fallbackTo": "サーバーが後処理しない場合、このコンピューターがディクテーションを {{recipient}} に送ります。",
         "fallback": {
           "label": "サーバーが後処理しなかった場合",
           "keepText": "音声入力のままのテキストを挿入する",
@@ -1351,6 +1359,19 @@
             "cloud": "クラウド",
             "localHint": "後処理はこのコンピュータ上で行われます。音声入力のテキストは外部に送信されません。",
             "cloudHint": "後処理では、各音声入力のテキストをこのコンピュータの外にあるこのプロバイダーへ送信します。"
+          },
+          "goesTo": {
+            "provider": "ディクテーションは後処理のために {{recipient}} に送られます。",
+            "providerWithCountry": "ディクテーションは後処理のために {{name}}（{{country}}）に送られます。",
+            "withCountry": "{{name}}（{{country}}）",
+            "passesOn": "{{provider}} はそれを他のプロバイダーに渡します。",
+            "byRegion": "{{provider}} がどこで処理するかはリージョンによって異なります。",
+            "ownAddress": "ディクテーションは後処理のために {{host}} のサーバーに送られます。",
+            "stays": "ディクテーションは後処理の間もこのコンピューターに留まります。",
+            "nameCheckServer": "単語リストの名前の確認のため、ディクテーションは {{server}} に送られます。",
+            "nameCheckServerOnTo": "単語リストの名前の確認のため、ディクテーションは {{server}} に送られ、そこから {{provider}} に渡されます。",
+            "nameCheckService": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られます。",
+            "nameCheckServiceOnTo": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られ、そこから {{provider}} に渡されます。"
           },
           "custom": "カスタムプロバイダー",
           "local": "DanyWhere（ローカル）"

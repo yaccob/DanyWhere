@@ -19,6 +19,11 @@
     "serverTranscribes": "Server {{server}} přepisuje",
     "dictationOnDanywhereServer": "Diktování přes server DanyWhere",
     "dictationLocal": "Místní diktování (model {{model}})",
+    "speechHereTextTo": "Řeč zde (model {{model}}) · text → {{to}}",
+    "localServerDownTextTo": "⚠ {{reason}}: řeč zde (model {{model}}) · text → {{to}}",
+    "lineTextTo": "{{line}} · text → {{to}}",
+    "danywhereServerName": "server DanyWhere",
+    "viaServer": "{{provider}} přes {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ Server nenabízí model {{model}}: diktáty čekají v Historii",
     "localServerDown": "⚠ {{reason}}: místní diktování (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: diktáty čekají v Historii",
@@ -1119,6 +1124,9 @@
         },
         "modelNote": "Diktát jde na server; žádný jiný poskytovatel ho nedostane.",
         "forwardNote": "Diktát a API klíč profilu jdou na server, který se zeptá poskytovatele.",
+        "forwardsTo": "Diktát a klíč API profilu jdou na server, který diktát předá k: {{recipient}}.",
+        "notHandedOn": "Server nic nepředává: tento počítač se ptá {{recipient}} sám.",
+        "fallbackTo": "Pokud server diktát nezpracuje, pošle ho tento počítač k: {{recipient}}.",
         "fallback": {
           "label": "Když server následně nezpracuje",
           "keepText": "Vložit text tak, jak byl nadiktován",
@@ -1351,6 +1359,19 @@
             "cloud": "Cloud",
             "localHint": "Následné zpracování běží na tomto počítači. Text diktátů ho neopouští.",
             "cloudHint": "Následné zpracování posílá text každého diktátu tomuto poskytovateli, mimo tento počítač."
+          },
+          "goesTo": {
+            "provider": "Vaše diktáty jdou k následnému zpracování k: {{recipient}}.",
+            "providerWithCountry": "Vaše diktáty jdou k následnému zpracování k: {{name}}, {{country}}.",
+            "withCountry": "{{name}} ({{country}})",
+            "passesOn": "{{provider}} je předává dalším poskytovatelům.",
+            "byRegion": "Kde je {{provider}} zpracovává, závisí na regionu.",
+            "ownAddress": "Vaše diktáty jdou k následnému zpracování na server {{host}}.",
+            "stays": "Vaše diktáty zůstávají k následnému zpracování na tomto počítači.",
+            "nameCheckServer": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty k: {{server}}.",
+            "nameCheckServerOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty k: {{server}}, a odtud k: {{provider}}.",
+            "nameCheckService": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Ke kontrole jmen ze seznamů slov jdou vaše diktáty na server DanyWhere ({{country}}) a odtud k: {{provider}}."
           },
           "custom": "Vlastní poskytovatel",
           "local": "DanyWhere (místně)"

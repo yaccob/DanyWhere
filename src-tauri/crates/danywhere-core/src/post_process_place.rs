@@ -294,7 +294,7 @@ pub fn waits_for_session(settings: &AppSettings) -> bool {
 /// or is switched off now, changes nothing: every dictation is
 /// post-processed as without a server, and none fails for a server that
 /// isn't there or isn't to be used.
-fn server_set(settings: &AppSettings) -> bool {
+pub(crate) fn server_set(settings: &AppSettings) -> bool {
     crate::speech_server::server_in_use(settings).is_some()
         || crate::sharplight_server::sharplight_in_use(settings).is_some()
 }

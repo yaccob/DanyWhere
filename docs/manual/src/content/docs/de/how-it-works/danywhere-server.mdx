@@ -62,6 +62,8 @@ Hat der Server nicht geantwortet oder eine Aufnahme nicht geschafft, sagt es der
 
 Das Tray-Menü und der untere Rand des Hauptfensters sagen, wo deine Diktate transkribiert werden: **Diktat über den Server von DanyWhere**, **Server … transkribiert** für einen anderen Server oder **Diktat lokal (Modell …)** für diesen Computer. Ist der Server nicht verbunden, beginnt die Zeile mit ⚠, und sie sagt nie „lokal“, wenn das Spracherkennungsmodell nicht auf diesem Computer ist: Dann sagt sie, dass deine Diktate im Verlauf warten. Ein Klick darauf öffnet die Seite.
 
+Geht auch der Text hinaus, sagt dieselbe Zeile, an wen, etwa **Sprache hier (Modell …) · Text an OpenAI**: zum Nachbearbeiten oder für die Prüfung der Namen aus deinen Wortlisten. Fragt der Server einen Anbieter für dich, heißt es **OpenAI über den Server von DanyWhere**. Gehen Sprache und Text an denselben Server, wird er einmal genannt. Verlässt nichts diesen Computer, bleibt die Zeile wie oben.
+
 ## Ein Sharplight Server
 
 DanyWhere arbeitet auch mit einem Sharplight Server, der seine Sprachmodelle über die Schnittstelle von OpenAI anbietet. Wähle auf derselben Seite unter **Server-Art** den Eintrag **Sharplight Server**. Er hat eine eigene Adresse und einen eigenen Zugangsschlüssel: Die eines DanyWhere Servers bleiben gespeichert, bis du zurückwechselst. Ab Werk ist die Adresse `https://api.danywhere.net/v1`, der Sharplight Server von DanyWhere, und den Zugangsschlüssel bekommst du von dem, der ihn betreibt.
@@ -88,6 +90,8 @@ Ein Server kann auch nachbearbeiten. Die Gruppe **Nachbearbeitung auf dem Server
 | **Im Profil eingestellter Anbieter, von diesem Computer** | Dein eigener Anbieter, wie ohne Server. Das ist die Werkseinstellung. | Das Diktat geht an deinen Anbieter. |
 | Ein KI-Modell des Servers, als **… auf dem Server** | Der Server, mit diesem Modell, in jedem Profil. | Das Diktat geht an den Server; kein anderer Anbieter bekommt es. |
 | **Im Profil eingestellter Anbieter, über den Server** | Dein eigener Anbieter, den der Server fragt. | Das Diktat und der API-Schlüssel des Profils gehen an den Server, der den Anbieter fragt. |
+
+Unter der Auswahl sagt ein Satz, an wen der Server den Text weitergibt, etwa **Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an OpenAI (Vereinigte Staaten) weitergibt.**, und an wen dieser Computer ihn schickt, wenn der Server nicht nachbearbeitet. Der Server von DanyWhere selbst steht in Deutschland; für jeden anderen Server nennt DanyWhere kein Land, weil es nicht weiß, wo er steht. Geht die Prüfung der Namen aus deinen Wortlisten über den Server, sagt es ein weiterer Satz: Der Server prüft sie, wenn er deine Diktate nachbearbeitet, oder wenn er ihre Sprache bekam und kein Anbieter eingerichtet ist.
 
 Mit einem Modell auf dem Server gilt die Nachbearbeitung als eingerichtet, auch ohne eigenen Anbieter. Die Seite **Nachbearbeitung** sagt dann **Auf dem Server: …** und wozu dein eigener Anbieter noch dient: Er springt ein, wenn der Server nicht nachbearbeitet, oder er wird für die Nachbearbeitung von Diktaten nicht gefragt, solange der Server nachbearbeitet.
 

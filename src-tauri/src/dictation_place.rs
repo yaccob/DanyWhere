@@ -4,7 +4,10 @@
 //! choose (`chosen_server`) and what the app asks it with (the key or the
 //! sign-in, `chosen_server::credential`), and the model's shown name and
 //! whether its files are here, on a computer that runs speech models
-//! (`ModelManager`). The tray's line and the main window's footer show it.
+//! (`ModelManager`). The tray's line and the main window's footer show it,
+//! with whom a dictation's text goes to (`danywhere_core::words_go`), asked
+//! with the same settings and what the server in use offers for
+//! post-processing now (`chosen_server::PostProcessServer`).
 //!
 //! The tray looks again on every change it follows (the link's state, the
 //! model, the settings, a download); each look also tells the main window,
@@ -23,6 +26,7 @@ use danywhere_core::server_dictation::ServerCredential;
 use danywhere_core::server_sign::{Holder, ServerSign, SignPort};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
+use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::warn;
@@ -31,11 +35,73 @@ use tauri_specta::Event;
 
 use crate::app_events::{DictationPlaceChanged, ServerSignChanged};
 
+/// The one line about a dictation as it would start now: where its speech
+/// is transcribed (`None` while there is nothing to say) and whom its text
+/// goes to (`danywhere_core::words_go::line_recipients`; empty where it
+/// stays here, and while there is nothing to say of the speech).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Line {
+    pub place: Option<DictationPlace>,
+    pub text_to: Vec<LineRecipient>,
+}
+
+/// The line about a dictation with `settings` as it would start now.
+pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
+    let place = place_now(app, settings);
+    let text_to = place
+        .as_ref()
+        .map(|place| {
+            danywhere_core::words_go::line_recipients(
+                place,
+                &text_goes_now(app, settings, Some(place)),
+            )
+        })
+        .unwrap_or_default();
+    Line { place, text_to }
+}
+
+/// The way of the names' check of a dictation with `settings` as it would
+/// start now, where it goes through a server
+/// (`words_go::TextGoes::name_check_through_server`).
+pub fn name_check_through_server_now(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> Option<danywhere_core::words_go::TextTo> {
+    text_goes_now(app, settings, place_now(app, settings).as_ref())
+        .name_check_through_server()
+        .cloned()
+}
+
+/// Where the text of a dictation with `settings` goes as it would start
+/// now, its speech going to `place`, with what the server in use offers
+/// for post-processing now: the server gets the audio where `place` is
+/// the server's (`words_go::speech_at_server`; not while there is nothing
+/// to say of the speech), as the check of the names asks it
+/// (`word_list_check::ServerSide`).
+pub fn text_goes_now(
+    app: &AppHandle,
+    settings: &AppSettings,
+    place: Option<&DictationPlace>,
+) -> TextGoes {
+    let server = ServerSide {
+        offer: crate::app_ports::word_list_check::server_offer(app, settings),
+        heard_there: place.is_some_and(danywhere_core::words_go::speech_at_server),
+    };
+    // A model that takes the word lists gets no check of the names; one
+    // that isn't known is taken as one that doesn't, so the line never
+    // leaves the check out where it may run.
+    let takes_vocabulary = app
+        .try_state::<Arc<ModelManager>>()
+        .and_then(|models| models.get_model_info(&settings.selected_model))
+        .is_some_and(|info| info.supports_vocabulary);
+    danywhere_core::words_go::text_goes(settings, &server, Asked::Now { takes_vocabulary })
+}
+
 /// Where a dictation with the model `settings` select is transcribed now;
 /// `None` while there is nothing to say.
 /// A model this computer keeps back for a while after the server refused it
 /// (`TranscriptionManager::kept_back`) is this computer's meanwhile.
-pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
+pub fn place_now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
     let kept_back = app
         .try_state::<Arc<TranscriptionManager>>()
         .and_then(|transcription| transcription.kept_back());
@@ -135,24 +201,25 @@ pub fn look_at_sign(app: &AppHandle) {
 /// What the main window was last told, so that it hears only of a change,
 /// and the number of the tray's look that told it: `None` before the first.
 #[derive(Default)]
-pub struct Announced(Mutex<Option<(u64, Option<DictationPlace>)>>);
+pub struct Announced(Mutex<Option<(u64, Line)>>);
 
-/// Tells the main window `place`, as the tray's look number `look` found
+/// Tells the main window `line`, as the tray's look number `look` found
 /// it, when it differs from what it was last told. A look older than the
 /// one that told it last tells nothing: looks run on several threads and
 /// may end out of order. The window asks `get_dictation_place` itself when
 /// it opens.
-pub fn announce(app: &AppHandle, look: u64, place: &Option<DictationPlace>) {
+pub fn announce(app: &AppHandle, look: u64, line: &Line) {
     let Some(announced) = app.try_state::<Announced>() else {
         return;
     };
     // Held while sending, so two looks are told in their order.
     let mut last = announced.0.lock().unwrap_or_else(PoisonError::into_inner);
-    if !note(&mut last, look, place) {
+    if !note(&mut last, look, line) {
         return;
     }
     let event = DictationPlaceChanged {
-        place: place.clone(),
+        place: line.place.clone(),
+        text_to: line.text_to.clone(),
     };
     if let Err(e) = event.emit(app) {
         warn!("Failed to send DictationPlaceChanged: {e}");
@@ -163,11 +230,7 @@ pub fn announce(app: &AppHandle, look: u64, place: &Option<DictationPlace>) {
 /// to the main window, after what was told `last`; notes it there. A look
 /// older than the newest one seen tells nothing, and neither does a place
 /// the window already has.
-fn note(
-    last: &mut Option<(u64, Option<DictationPlace>)>,
-    look: u64,
-    place: &Option<DictationPlace>,
-) -> bool {
+fn note<T: PartialEq + Clone>(last: &mut Option<(u64, T)>, look: u64, place: &T) -> bool {
     if let Some((last_look, last_place)) = last.as_mut() {
         if look < *last_look {
             return false;
