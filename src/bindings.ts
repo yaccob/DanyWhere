@@ -987,6 +987,15 @@ async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> 
 async checkKeyChoice(bindingId: string, combination: string) : Promise<KeyChoiceProblem | null> {
     return await TAURI_INVOKE("check_key_choice", { bindingId, combination });
 },
+/**
+ * DanyWhere: why a press of `combination`, practised as `binding_id` in
+ * the first setup's "Try it out!", doesn't reach DanyWhere on this
+ * computer (`danywhere_core::key_test`); `None` where nothing known keeps
+ * it away.
+ */
+async getKeyTestReason(bindingId: string, combination: string) : Promise<KeyTestReason | null> {
+    return await TAURI_INVOKE("get_key_test_reason", { bindingId, combination });
+},
 async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_practice_keys_setting", { shortcut }) };
@@ -4339,6 +4348,15 @@ export type KeyLockRemedy =
  * no app macOS can name.
  */
 "lock_screen"
+/**
+ * The reason the step says, and when.
+ */
+export type KeyTestReason = { unheard: Unheard; 
+/**
+ * Known before any press: the step says it at once, not only after a
+ * press the window saw and DanyWhere didn't hear.
+ */
+before_press: boolean }
 export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
  * Counts only — key identity is deliberately never captured.
@@ -6796,6 +6814,25 @@ export type TransferErrorCode = "profile_not_found" |
  */
 "io" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
+/**
+ * Why a press of the practised keys doesn't reach DanyWhere.
+ */
+export type Unheard = 
+/**
+ * What [`key_choice::problem`] finds about the keys.
+ */
+{ kind: "keys"; problem: KeyChoiceProblem } | 
+/**
+ * Linux on Wayland, where DanyWhere listens through the system's
+ * shortcuts: the desktop hands out the shortcuts, and an app gets keys
+ * across the desktop only from it.
+ */
+{ kind: "desktop" } | 
+/**
+ * macOS Secure Input is on: the app that probably holds it, where
+ * macOS names one.
+ */
+{ kind: "secure_input"; holder: string | null }
 /**
  * Why the collection's file couldn't be used, for the settings to say: a
  * file was set aside, at this start ([`Opened::SetAside`]) or an earlier

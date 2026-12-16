@@ -334,6 +334,24 @@
       "waitingLine": "Il server di DanyWhere non ti fa ancora entrare.",
       "waitingFinish": "Concludi ora. DanyWhere ti avviserà quando potrai dettare."
     },
+    "keyTest": {
+      "heard": "Arrivato: tenuto per {{time}}",
+      "overlayOff": "L'overlay è disattivato, quindi mentre detti non appare nulla al bordo dello schermo. Attivalo in Impostazioni › Avanzate › Overlay.",
+      "unheard": "I tuoi tasti sono arrivati qui nella finestra, ma non a DanyWhere.",
+      "wontArrive": "Questi tasti non arriveranno a DanyWhere.",
+      "chooseOther": "Scegli altri tasti",
+      "nothing": "Non è ancora arrivato niente?",
+      "nothingSeen": "Qui è arrivato solo <keys/>. Tieni premuti tutti i tasti insieme, o scegline altri.",
+      "nothingNone": "Premi i tasti mentre questa finestra è in primo piano, o scegline altri.",
+      "desktop": "Qui è il tuo desktop a distribuire le scorciatoie, non DanyWhere.",
+      "desktopCommand": "Nelle impostazioni del desktop, aggiungi una scorciatoia che esegue:",
+      "copy": "Copia",
+      "copied": "Copiato",
+      "desktopGnome": "<b>GNOME:</b> Impostazioni › Tastiera › Visualizza e personalizza scorciatoie › Scorciatoie personalizzate",
+      "desktopKde": "<b>KDE Plasma:</b> Impostazioni di sistema › Tastiera › Scorciatoie › Aggiungi nuovo › Comando o script",
+      "desktopConfig": "<b>Sway, Hyprland:</b> una riga con <code>exec</code> e il comando nel file di configurazione",
+      "desktopTaps": "Ogni pressione avvia o termina una dettatura. Così funziona il tocco, non la pressione prolungata."
+    },
     "names": {
       "say": "Ora di’ il tuo nome: tieni premuto <keys/> e di’ «Mi chiamo …»",
       "sayAgain": "Ancora una volta: tieni premuto <keys/> e di’ il tuo nome.",

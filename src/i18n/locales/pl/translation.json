@@ -334,6 +334,24 @@
       "waitingLine": "Serwer DanyWhere jeszcze Cię nie wpuszcza.",
       "waitingFinish": "Zakończ teraz. DanyWhere da Ci znać, gdy będziesz mógł dyktować."
     },
+    "keyTest": {
+      "heard": "Dotarło: przytrzymane przez {{time}}",
+      "overlayOff": "Nakładka jest wyłączona, więc podczas dyktowania nic nie pojawia się przy krawędzi ekranu. Włącz ją w Ustawienia › Zaawansowane › Nakładka.",
+      "unheard": "Twoje klawisze dotarły tu do okna, ale nie do DanyWhere.",
+      "wontArrive": "Te klawisze nie dotrą do DanyWhere.",
+      "chooseOther": "Wybierz inne klawisze",
+      "nothing": "Nic jeszcze nie dotarło?",
+      "nothingSeen": "Dotarło tu tylko <keys/>. Przytrzymaj wszystkie klawisze naraz albo wybierz inne.",
+      "nothingNone": "Naciśnij klawisze, gdy to okno jest na wierzchu, albo wybierz inne.",
+      "desktop": "Tutaj skróty rozdaje twoje środowisko pulpitu, nie DanyWhere.",
+      "desktopCommand": "W ustawieniach pulpitu dodaj skrót, który uruchamia:",
+      "copy": "Kopiuj",
+      "copied": "Skopiowano",
+      "desktopGnome": "<b>GNOME:</b> Ustawienia › Klawiatura › Wyświetl i dostosuj skróty › Własne skróty",
+      "desktopKde": "<b>KDE Plasma:</b> Ustawienia systemowe › Klawiatura › Skróty › Dodaj nowy › Polecenie lub skrypt",
+      "desktopConfig": "<b>Sway, Hyprland:</b> wiersz z <code>exec</code> i poleceniem w pliku konfiguracyjnym",
+      "desktopTaps": "Każde naciśnięcie zaczyna lub kończy dyktowanie. Tak działa stuknięcie, przytrzymanie nie."
+    },
     "names": {
       "say": "Teraz powiedz swoje imię: przytrzymaj <keys/> i powiedz „Nazywam się …”",
       "sayAgain": "Jeszcze raz: przytrzymaj <keys/> i powiedz swoje imię.",

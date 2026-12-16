@@ -63,5 +63,5 @@ export const usePracticeShortcut = (
   const problem =
     capture.refusal ?? (stored ? keyChoiceText(stored, t, os) : null);
 
-  return { shortcut, capture, problem };
+  return { shortcut, capture, problem, captureId };
 };

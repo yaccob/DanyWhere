@@ -334,6 +334,24 @@
       "waitingLine": "Der Server von DanyWhere lässt dich noch nicht hinein.",
       "waitingFinish": "Schließ jetzt ab. DanyWhere sagt dir Bescheid, sobald du diktieren kannst."
     },
+    "keyTest": {
+      "heard": "Angekommen: {{time}} gehalten",
+      "overlayOff": "Das Overlay ist aus, darum zeigt sich beim Diktieren nichts am Bildschirmrand. Schalte es unter Einstellungen › Erweitert › Overlay ein.",
+      "unheard": "Deine Tasten kamen hier im Fenster an, aber nicht bei DanyWhere.",
+      "wontArrive": "Diese Tasten kommen nicht bei DanyWhere an.",
+      "chooseOther": "Andere Tasten wählen",
+      "nothing": "Noch nichts angekommen?",
+      "nothingSeen": "Hier kam nur <keys/> an. Halte alle Tasten zugleich, oder wähle andere.",
+      "nothingNone": "Drück die Tasten, während dieses Fenster vorn ist, oder wähle andere.",
+      "desktop": "Hier verteilt dein Desktop die Tastenkürzel, nicht DanyWhere.",
+      "desktopCommand": "Lege in den Einstellungen deines Desktops ein Tastenkürzel an, das ausführt:",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "desktopGnome": "<b>GNOME:</b> Einstellungen › Tastatur › Tastenkombinationen anzeigen und anpassen › Eigene Tastenkombinationen",
+      "desktopKde": "<b>KDE Plasma:</b> Systemeinstellungen › Tastatur › Kurzbefehle › Neu hinzufügen › Befehl oder Skript",
+      "desktopConfig": "<b>Sway, Hyprland:</b> eine Zeile mit <code>exec</code> und dem Befehl in der Konfigurationsdatei",
+      "desktopTaps": "Jeder Druck startet oder beendet ein Diktat. Antippen geht so, Halten nicht."
+    },
     "names": {
       "say": "Jetzt sag deinen Namen: Halte <keys/> gedrückt und sag „Ich heiße …“",
       "sayAgain": "Noch einmal: Halte <keys/> gedrückt und sag deinen Namen.",
