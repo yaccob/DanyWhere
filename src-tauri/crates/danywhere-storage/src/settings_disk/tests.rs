@@ -762,8 +762,10 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
         std::thread::spawn(move || disk.flush())
     };
     let (ended, end_seen) = mpsc::channel();
+    let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let main_thread = {
         let disk = disk.clone();
+        let done = done.clone();
         std::thread::spawn(move || {
             let told = tasks
                 .recv_timeout(Duration::from_secs(3))
@@ -772,8 +774,15 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
             let _ = disk.finish();
             let _ = ended.send(());
             told();
-            while let Ok(task) = tasks.recv_timeout(Duration::from_millis(300)) {
-                task();
+            // Serves until the test is done, however long the writer
+            // takes under load.
+            loop {
+                match tasks.recv_timeout(Duration::from_millis(20)) {
+                    Ok(task) => task(),
+                    Err(mpsc::RecvTimeoutError::Timeout)
+                        if !done.load(std::sync::atomic::Ordering::SeqCst) => {}
+                    Err(_) => return,
+                }
             }
         })
     };
@@ -783,6 +792,8 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
         finished,
         "the app's end waited for a writer that waited for it"
     );
-    assert!(writer.join().unwrap().is_err());
+    let written = writer.join().unwrap();
+    done.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(written.is_err());
     main_thread.join().unwrap();
 }
