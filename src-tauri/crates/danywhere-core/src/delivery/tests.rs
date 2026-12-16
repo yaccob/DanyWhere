@@ -654,7 +654,9 @@ struct FakePasteLast {
     asked_app_in_front: Cell<usize>,
     did: Arc<Mutex<Vec<Did>>>,
     /// A recording or its transcription is under way.
-    dictating: bool,
+    dictating: Cell<bool>,
+    /// A recording starts while the copy waits for a paste under way.
+    recording_starts_during_copy: bool,
     /// How many clipboard sounds played.
     sounds: Cell<usize>,
     /// The user has added DanyWhere's input source.
@@ -677,7 +679,8 @@ impl FakePasteLast {
             paste_result: Ok(PasteOutcome::Pasted),
             asked_app_in_front: Cell::new(0),
             did: Arc::default(),
-            dictating: false,
+            dictating: Cell::new(false),
+            recording_starts_during_copy: false,
             sounds: Cell::new(0),
             input_method_added: false,
             input_method_insert: inserted(),
@@ -734,25 +737,28 @@ impl PasteLastPorts for FakePasteLast {
         self.paste_result.clone()
     }
 
-    fn put_on_clipboard(
-        &self,
-        text: String,
-        values: Option<ProfileValues>,
-        sound: bool,
-        notice: bool,
-    ) -> Result<(), String> {
-        if sound {
-            self.sounds.set(self.sounds.get() + 1);
+    fn put_on_clipboard(&self, text: String) -> Result<bool, String> {
+        if self.recording_starts_during_copy {
+            self.dictating.set(true);
         }
         self.did.lock().unwrap().push(Did::OnClipboard {
             text,
-            notice_ms: notice.then(|| self.with(values.as_ref()).clipboard_notice_ms),
+            notice_ms: None,
         });
-        Ok(())
+        Ok(true)
+    }
+
+    fn clipboard_feedback(&self, values: Option<ProfileValues>, sound: bool, notice: bool) {
+        if sound {
+            self.sounds.set(self.sounds.get() + 1);
+        }
+        if let Some(Did::OnClipboard { notice_ms, .. }) = self.did.lock().unwrap().last_mut() {
+            *notice_ms = notice.then(|| self.with(values.as_ref()).clipboard_notice_ms);
+        }
     }
 
     fn dictating(&self) -> bool {
-        self.dictating
+        self.dictating.get()
     }
 
     fn input_method(&self) -> Arc<dyn InputMethod> {
@@ -1040,23 +1046,27 @@ fn paste_last_follows_the_app_in_front_s_profile_that_pastes_in_every_state() {
 fn paste_last_during_a_recording_leaves_its_overlay_and_microphone_alone() {
     // DanyWhere: the overlay and the microphone belong to the recording,
     // so a text that goes on the clipboard then goes without the sound
-    // and the notice; outside a recording it has both.
-    for dictating in [false, true] {
+    // and the notice; outside a recording it has both. Asked once the text
+    // is there: the copy may wait for a paste, and a recording that starts
+    // meanwhile has the overlay and the microphone by then.
+    for (dictating, starts_during_copy) in [(false, false), (true, false), (false, true)] {
         let mut ports = FakePasteLast::in_use(PasteMethod::CtrlV).app_in_front(PasteMethod::None);
-        ports.dictating = dictating;
+        ports.dictating.set(dictating);
+        ports.recording_starts_during_copy = starts_during_copy;
+        let quiet = dictating || starts_during_copy;
         assert_eq!(paste_last_with(&ports), PasteLastOutcome::OnClipboard);
         let did = ports.did();
         assert!(
             matches!(
                 did.as_slice(),
-                [Did::OnClipboard { notice_ms, .. }] if notice_ms.is_some() != dictating
+                [Did::OnClipboard { notice_ms, .. }] if notice_ms.is_some() != quiet
             ),
-            "dictating {dictating}: {did:?}"
+            "dictating {dictating}, starts during the copy {starts_during_copy}: {did:?}"
         );
         assert_eq!(
             ports.sounds.get(),
-            usize::from(!dictating),
-            "dictating {dictating}"
+            usize::from(!quiet),
+            "dictating {dictating}, starts during the copy {starts_during_copy}"
         );
     }
 }
@@ -1231,8 +1241,8 @@ fn without_accessibility_paste_last_puts_the_append_text_of_the_end_it_ended_wit
 #[test]
 fn paste_last_during_a_recording_puts_the_append_text_on_the_clipboard_too() {
     // Quietly, as before: no sound, no notice.
-    let mut ports = FakePasteLast::in_use(PasteMethod::CtrlV).app_in_front(PasteMethod::None);
-    ports.dictating = true;
+    let ports = FakePasteLast::in_use(PasteMethod::CtrlV).app_in_front(PasteMethod::None);
+    ports.dictating.set(true);
     assert_eq!(paste_last_with(&ports), PasteLastOutcome::OnClipboard);
     assert_eq!(
         ports.did(),

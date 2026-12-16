@@ -402,16 +402,13 @@ pub trait PasteLastPorts {
         values: Option<ProfileValues>,
         append_text: &str,
     ) -> Result<PasteOutcome, String>;
-    /// Puts `text` on the clipboard with, if `sound`, the clipboard sound
-    /// and, if `notice`, the "on the clipboard" notice, as the stored
-    /// settings with `values` in them say.
-    fn put_on_clipboard(
-        &self,
-        text: String,
-        values: Option<ProfileValues>,
-        sound: bool,
-        notice: bool,
-    ) -> Result<(), String>;
+    /// Puts `text` on the clipboard as the person's copy, once a paste under
+    /// way lets it (`clipboard_copy::copy_now`): whether it is there now,
+    /// not when there was nothing to copy or something newer was copied.
+    fn put_on_clipboard(&self, text: String) -> Result<bool, String>;
+    /// The clipboard sound if `sound` and the "on the clipboard" notice if
+    /// `notice`, as the stored settings with `values` in them say.
+    fn clipboard_feedback(&self, values: Option<ProfileValues>, sound: bool, notice: bool);
     /// Whether a recording or its transcription is under way
     /// (`Surface::dictation_in_progress`, the coordinator's phase): its
     /// overlay and microphone are busy.
@@ -480,18 +477,17 @@ pub fn paste_last<P: PasteLastPorts>(
             // out, as a dictation leaves its text on the clipboard
             // (`dictation_flow::deliver_dictation`, user, 2026-11-23).
             let text = crate::append_text::text_to_paste(text, &append_text);
-            // A failed post-processing's notice stays on the overlay, as
-            // after a dictation. During a recording its overlay and its
-            // microphone are busy: no notice and no sound then.
-            let dictating = ports.dictating();
-            match ports.put_on_clipboard(
-                text,
-                values,
-                !dictating,
-                !dictating && !post_process_failed,
-            ) {
-                Ok(()) => {
+            match ports.put_on_clipboard(text) {
+                Ok(on_clipboard) => {
                     info!("Put the last transcript on the clipboard.");
+                    // A failed post-processing's notice stays on the overlay,
+                    // as after a dictation. During a recording its overlay and
+                    // its microphone are busy: no notice and no sound then,
+                    // asked once the copy is there, which may have waited.
+                    if on_clipboard {
+                        let quiet = ports.dictating();
+                        ports.clipboard_feedback(values, !quiet, !quiet && !post_process_failed);
+                    }
                     PasteLastOutcome::OnClipboard
                 }
                 Err(err) => {
@@ -533,8 +529,7 @@ pub fn paste_last<P: PasteLastPorts>(
                     }
                     if then_copy {
                         // Quietly, as a paste copies.
-                        if let Err(err) = ports.put_on_clipboard(with_append, values, false, false)
-                        {
+                        if let Err(err) = ports.put_on_clipboard(with_append) {
                             warn!("Inserted the last transcript, but couldn't copy it: {err}");
                         }
                     }
