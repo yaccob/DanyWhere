@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Spouštěcí a ukončovací zkratky",
       "defaultsAndProfiles": "Základní nastavení a profily",
       "postProcessingSetup": "Nastavení následného zpracování",
-      "danywhereServer": "Server DanyWhere"
+      "danywhereServer": "Server DanyWhere",
+      "history": "Historie",
+      "speechModels": "Řečové modely a seznamy slov",
+      "wordLists": "Seznamy slov",
+      "prompts": "Prompty"
     },
     "unavailable": "Toto sestavení DanyWhere neobsahuje příručku."
   },

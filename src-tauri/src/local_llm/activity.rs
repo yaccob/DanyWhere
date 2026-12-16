@@ -25,7 +25,7 @@ pub enum LocalModelActivity {
     Idle,
     /// Being prepared for this computer after the download (the `--prepare` run).
     Preparing,
-    /// The helper is starting and loading the model (between launch and a healthy answer).
+    /// The helper is starting and loading the model (between launch and its answer to the question with its key).
     Loading,
     /// Loaded; answers right away.
     Ready,
@@ -60,7 +60,7 @@ pub enum Change {
     },
     /// A server is about to start and load `model`'s file.
     LoadBegins { model: PathBuf },
-    /// The server answers its health path.
+    /// The server answers the question with its key.
     Loaded,
     /// The start failed, for this reason.
     LoadFailed(String),

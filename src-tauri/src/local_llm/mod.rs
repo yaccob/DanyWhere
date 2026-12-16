@@ -1008,6 +1008,7 @@ mod tests {
         let paths = downloaded(dir.path());
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
         let specs = launcher.specs.clone();
+        let ports = launcher.ports.clone();
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
         let (resolved, key) = resolve_with(
@@ -1025,7 +1026,7 @@ mod tests {
         let spec = specs.lock().unwrap()[0].clone();
         assert_eq!(
             resolved.base_url,
-            format!("http://127.0.0.1:{}/v1", spec.port)
+            format!("http://127.0.0.1:{}/v1", ports.lock().unwrap()[0])
         );
         assert_eq!(key, spec.api_key);
         assert_eq!(
@@ -1100,7 +1101,7 @@ mod tests {
     async fn the_server_s_start_does_not_count_toward_the_post_processing_limit() {
         let dir = tempfile::tempdir().unwrap();
         let paths = downloaded(dir.path());
-        // Ready after five health checks 200 ms apart: about 1 s.
+        // Ready after five readiness questions 200 ms apart: about 1 s.
         let launcher = FakeLauncher::new(Behaviour::LoadsAfter(5));
         let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(10));
         let local = provider(PROVIDER_ID, BASE_URL);
