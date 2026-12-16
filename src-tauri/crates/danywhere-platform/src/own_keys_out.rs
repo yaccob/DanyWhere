@@ -7,11 +7,13 @@
 //!   in `dwExtraInfo` on Windows. A marked key goes out through an Enigo of
 //!   its own that sets it, so the paste chord and typed text keep Enigo's
 //!   usual mark. Linux has no mark.
-//! - The window in front ([`front_window`]), taken by the caller right
-//!   before the text goes in and compared before each key, so a key goes
-//!   only where the text went: macOS the application's process with its
-//!   frontmost window's number, Windows the foreground window's handle,
-//!   X11 `_NET_ACTIVE_WINDOW`; Wayland doesn't say.
+//! - The place a text went into ([`front_window`]), taken by the caller
+//!   right before the text goes in and compared before a key after a wait,
+//!   so such a key goes only where the text went: macOS the application in
+//!   front with its window that has the keyboard focus (`AXFocusedWindow`,
+//!   compared with `CFEqual`; the application alone where it doesn't
+//!   answer in time), Windows the foreground window's handle, X11
+//!   `_NET_ACTIVE_WINDOW`; Wayland doesn't say.
 //! - The way each key takes is asked of the host for each key, once it
 //!   waited for the modifier keys (`PlatformHost::own_key_reach`).
 //! - The modifier keys held now ([`modifiers_held`]): macOS asks the HID
@@ -220,25 +222,35 @@ pub fn modifiers_held() -> bool {
     platform::modifiers_held()
 }
 
-/// The window in front, named so that two names are equal only for the
-/// same window: macOS the frontmost application's process with its
-/// frontmost window's number (`kCGWindowNumber`, which the window list
-/// gives without Screen Recording; DanyWhere's own windows count too),
-/// Windows the foreground window's handle, Linux on X11
+/// The place a text goes into, for `own_keys` to compare after a wait
+/// (`FrontWindow::still`): macOS the frontmost application's process and,
+/// inside it, the window with the keyboard focus, its `AXFocusedWindow`
+/// asked within 100 ms (a list of suggestions, a completion list, a tooltip
+/// or a palette doesn't take that focus; a dialog or another window of the
+/// application does); Windows the foreground window's handle, Linux on X11
 /// `_NET_ACTIVE_WINDOW`. `None` where the system doesn't say: Wayland, no
 /// window in front.
 pub fn front_window() -> Option<FrontWindow> {
-    platform::front_window().map(FrontWindow::named)
+    platform::front_window()
 }
 
 #[cfg(target_os = "macos")]
 mod platform {
+    use danywhere_core::own_keys::{FocusedWindow, FrontWindow};
+    use objc2_app_kit::NSWorkspace;
+
     pub fn modifiers_held() -> bool {
         crate::selected_text::modifier_keys_held()
     }
 
-    pub fn front_window() -> Option<String> {
-        crate::window_capture::frontmost_window_name()
+    pub fn front_window() -> Option<FrontWindow> {
+        let pid = NSWorkspace::sharedWorkspace()
+            .frontmostApplication()?
+            .processIdentifier();
+        Some(FrontWindow {
+            front: pid.to_string(),
+            focused: crate::selected_text::FocusedAxWindow::of(pid).map(FocusedWindow::new),
+        })
     }
 }
 
@@ -256,11 +268,13 @@ mod platform {
             .any(|key| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0)
     }
 
-    pub fn front_window() -> Option<String> {
+    pub fn front_window() -> Option<danywhere_core::own_keys::FrontWindow> {
         use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
         // SAFETY: no arguments; a null handle when no window is in front.
         let window = unsafe { GetForegroundWindow() };
-        (!window.is_invalid()).then(|| format!("{:#x}", window.0 as usize))
+        (!window.is_invalid()).then(|| {
+            danywhere_core::own_keys::FrontWindow::named(format!("{:#x}", window.0 as usize))
+        })
     }
 }
 
@@ -270,7 +284,7 @@ mod platform {
     use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
     use x11rb::rust_connection::RustConnection;
 
-    pub fn front_window() -> Option<String> {
+    pub fn front_window() -> Option<danywhere_core::own_keys::FrontWindow> {
         if crate::utils::is_wayland() {
             // XWayland's active window says nothing of a Wayland window.
             return None;
@@ -289,7 +303,7 @@ mod platform {
             .reply()
             .ok()?;
         let window = reply.value32()?.next()?;
-        (window != 0).then(|| format!("{window:#x}"))
+        (window != 0).then(|| danywhere_core::own_keys::FrontWindow::named(format!("{window:#x}")))
     }
 
     pub fn modifiers_held() -> bool {
@@ -330,7 +344,7 @@ mod platform {
         false
     }
 
-    pub fn front_window() -> Option<String> {
+    pub fn front_window() -> Option<danywhere_core::own_keys::FrontWindow> {
         None
     }
 }
