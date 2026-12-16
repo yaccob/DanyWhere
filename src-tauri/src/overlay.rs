@@ -76,6 +76,9 @@ const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
 /// as wide as the open Live panel then.
 const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
+mod owner;
+use owner::{overlay_now_of, owns_overlay};
+
 const NOTICE_STATE: &str = "notice";
 const LIVE_NOTICE_STATE: &str = "live_notice";
 
@@ -928,24 +931,23 @@ fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
 /// The overlay as a notice's end asks about it: the session, the
 /// coordinator's phase and whether the overlay is on.
 fn overlay_now(app_handle: &AppHandle) -> OverlayNow {
-    let dictation = crate::app_ports::dictation_state(app_handle);
-    OverlayNow {
-        session: dictation.sessions().current(),
-        phase: crate::app_surface::phase_now(app_handle),
-        enabled: dictation
-            .overlay_look()
-            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
-    }
+    overlay_now_of(
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
 }
 
 /// Whether a recording or its work owns the overlay, so a short message
 /// keeps away: its overlay shows, or a notice in its place will give the
 /// overlay back to it (`NoticeReturn::holds_overlay`).
 pub fn session_owns_overlay(app_handle: &AppHandle) -> bool {
-    is_session_showing()
-        || crate::app_ports::dictation_state(app_handle)
-            .notice_return()
-            .holds_overlay(overlay_now(app_handle))
+    owns_overlay(
+        is_session_showing(),
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
 }
 
 /// Shows the running recording's pill or Live panel again in place of a

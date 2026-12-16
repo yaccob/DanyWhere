@@ -9,7 +9,7 @@
 //! it.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use crate::collected_pill::CollectedPill;
 use crate::delivery::RecordingHold;
@@ -21,6 +21,7 @@ use crate::notices::Notice;
 use crate::overlay_look::SessionLook;
 use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
+use crate::transcription_coordinator::PhaseBoard;
 
 pub mod notice_return;
 mod overlay_turn;
@@ -34,11 +35,21 @@ use notice_return::NoticeReturn;
 #[derive(Default)]
 pub struct RecordingSessions {
     current: AtomicU64,
+    /// The newest session and the start that began it
+    /// ([`PhaseBoard::start`]), read together.
+    begun: Mutex<Begun>,
     /// Held while a session begins and while a dictation looks whether it
     /// is still the newest and changes the overlay.
     turn: Mutex<()>,
     /// An older dictation's notice that waits for the overlay to be free.
     owed: Mutex<Option<Notice>>,
+}
+
+/// A recording session and the start that began it.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Begun {
+    pub session: u64,
+    pub start: u64,
 }
 
 impl RecordingSessions {
@@ -47,12 +58,31 @@ impl RecordingSessions {
         self.current.load(Ordering::SeqCst)
     }
 
-    /// A new recording session begins; its number. Waits for an older
-    /// dictation's change of the overlay under way
-    /// ([`RecordingSessions::if_current`]).
+    /// The current recording session with the start that began it.
+    pub fn begun(&self) -> Begun {
+        *self.begun.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A new recording session begins, outside any start (tests); its
+    /// number.
+    #[cfg(test)]
     pub fn begin(&self) -> u64 {
+        self.begin_in(0)
+    }
+
+    /// The start `board` published last begins its recording session; its
+    /// number. Waits for an older dictation's change of the overlay under
+    /// way ([`RecordingSessions::if_current`]).
+    pub fn begin_for(&self, board: &PhaseBoard) -> u64 {
+        self.begin_in(board.start())
+    }
+
+    fn begin_in(&self, start: u64) -> u64 {
         let _turn = self.turn();
-        self.current.fetch_add(1, Ordering::SeqCst) + 1
+        let mut begun = self.begun.lock().unwrap_or_else(PoisonError::into_inner);
+        let session = self.current.fetch_add(1, Ordering::SeqCst) + 1;
+        *begun = Begun { session, start };
+        session
     }
 }
 
