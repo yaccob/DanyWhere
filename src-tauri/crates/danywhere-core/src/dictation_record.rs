@@ -20,6 +20,7 @@ use crate::end_keys::EndKey;
 use crate::failed_request::FailedRequest;
 use crate::history_versions::StepProfile;
 use crate::post_process_failure::PostProcessFailure;
+use crate::server_dictation::ServerNeeded;
 use crate::settings::PasteMethod;
 
 /// What a dictation's entry keeps of its making and delivery; every part
@@ -47,6 +48,28 @@ pub struct DictationRecord {
     /// reason tells (`FailedRequest::inferred`, by the storage).
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     pub failed_requests: Vec<FailedRequest>,
+    /// DanyWhere: why the server didn't write the text of a dictation whose
+    /// speech model has no files here, as its notice said when it ended
+    /// (`server_dictation::why_not_written`), so that History says it after
+    /// the notice is gone; dropped once the entry is transcribed. A kind
+    /// this build doesn't know reads as [`ServerNeeded::Unknown`].
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "server_needed_or_unknown"
+    )]
+    pub server_needed: Option<ServerNeeded>,
+}
+
+/// Reads [`DictationRecord::server_needed`] by its id, a kind a later
+/// build wrote as [`ServerNeeded::Unknown`].
+fn server_needed_or_unknown<'de, D>(deserializer: D) -> Result<Option<ServerNeeded>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<String>::deserialize(deserializer)?
+        .as_deref()
+        .map(ServerNeeded::from_id))
 }
 
 impl DictationRecord {
@@ -74,6 +97,7 @@ impl DictationRecord {
             post_process_failure: failure.map(failure_detail),
             delivered: None,
             failed_requests: failed.into_iter().cloned().collect(),
+            server_needed: None,
         }
     }
 
@@ -316,5 +340,39 @@ mod tests {
         assert_eq!(read, RecordedEnd::of(&end()));
         let json = serde_json::to_string(&read).unwrap();
         assert!(json.ends_with(r#","prompt_id":""}"#), "{json}");
+    }
+
+    #[test]
+    fn the_reason_the_server_did_not_write_it_is_kept_by_its_id() {
+        for reason in ServerNeeded::ALL {
+            assert_eq!(ServerNeeded::from_id(reason.id()), reason);
+            let record = DictationRecord {
+                server_needed: Some(reason),
+                ..DictationRecord::default()
+            };
+            let json = serde_json::to_string(&record).unwrap();
+            assert_eq!(json, format!(r#"{{"server_needed":"{}"}}"#, reason.id()));
+            let read: DictationRecord = serde_json::from_str(&json).unwrap();
+            assert_eq!(read, record);
+        }
+    }
+
+    #[test]
+    fn a_reason_this_build_does_not_know_reads_as_unknown_and_none_as_none() {
+        assert_eq!(
+            ServerNeeded::from_id("quota_used_up"),
+            ServerNeeded::Unknown
+        );
+        let later: DictationRecord =
+            serde_json::from_str(r#"{"server_needed":"quota_used_up"}"#).unwrap();
+        assert_eq!(later.server_needed, Some(ServerNeeded::Unknown));
+        let before: DictationRecord = serde_json::from_str(r#"{"failed_requests":[]}"#).unwrap();
+        assert_eq!(before.server_needed, None);
+        let null: DictationRecord = serde_json::from_str(r#"{"server_needed":null}"#).unwrap();
+        assert_eq!(null.server_needed, None);
+        assert_eq!(
+            serde_json::to_string(&DictationRecord::default()).unwrap(),
+            "{}"
+        );
     }
 }

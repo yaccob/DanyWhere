@@ -1121,6 +1121,15 @@ fn fail_transcription<P: DictationPorts>(
     // retry. DanyWhere: saved before the notice, which says whether a text
     // was kept.
     let text_kept = !failure.text.trim().is_empty();
+    // DanyWhere: its model has no files here and the server didn't take
+    // it: why, as the link and the sign-in say it now (`server_dictation`),
+    // asked once, for the notice and for the entry, which says it after the
+    // notice is gone. Not asked where a text is kept: that entry has its
+    // text, and its notice is another.
+    let server_needed = (!text_kept)
+        .then(|| err.downcast_ref::<crate::server_dictation::ServerNeededForModel>())
+        .flatten()
+        .map(|needed| ports.why_server_needed(&needed.model));
     // DanyWhere: without its recording only when it keeps a text: an empty
     // entry without one couldn't be transcribed again (review of
     // 2026-12-05, finding 24).
@@ -1138,18 +1147,23 @@ fn fail_transcription<P: DictationPorts>(
             // DanyWhere (V6): its profile and its end, and, where
             // post-processing was asked for, that it never began: nobody
             // got a request (`failed_request`).
-            Some(crate::dictation_record::DictationRecord::of_dictation(
-                &snapshot.settings.profiles,
-                &snapshot.profile_id,
-                &snapshot.end,
-                None,
-                snapshot
-                    .post_process
-                    .then(|| {
-                        crate::failed_request::FailedRequest::new(chrono::Utc::now().timestamp())
-                    })
-                    .as_ref(),
-            )),
+            Some(crate::dictation_record::DictationRecord {
+                server_needed,
+                ..crate::dictation_record::DictationRecord::of_dictation(
+                    &snapshot.settings.profiles,
+                    &snapshot.profile_id,
+                    &snapshot.end,
+                    None,
+                    snapshot
+                        .post_process
+                        .then(|| {
+                            crate::failed_request::FailedRequest::new(
+                                chrono::Utc::now().timestamp(),
+                            )
+                        })
+                        .as_ref(),
+                )
+            }),
         ) {
             Ok(entry) => {
                 if let Err(reason) = &failure.wav_saved {
@@ -1172,10 +1186,9 @@ fn fail_transcription<P: DictationPorts>(
         )
     } else if let Some(needed) = err.downcast_ref::<crate::server_dictation::ServerNeededForModel>()
     {
-        // DanyWhere: its model has no files here and the server didn't
-        // take it: why, as the link and the sign-in say it now
-        // (`server_dictation`); the recording waits in History.
-        let reason = ports.why_server_needed(&needed.model);
+        // DanyWhere: the recording waits in History, which keeps the same
+        // reason; asked here only for a kept text that couldn't be saved.
+        let reason = server_needed.unwrap_or_else(|| ports.why_server_needed(&needed.model));
         (
             NoticeCode::ServerNeededForDictation,
             reason.detail(ports.runs_speech_here()),

@@ -3281,7 +3281,15 @@ delivered?: RecordedDelivery | null;
  * "Sent" names them. A failure kept before this was reads as what its
  * reason tells (`FailedRequest::inferred`, by the storage).
  */
-failed_requests?: FailedRequest[] }
+failed_requests?: FailedRequest[]; 
+/**
+ * DanyWhere: why the server didn't write the text of a dictation whose
+ * speech model has no files here, as its notice said when it ended
+ * (`server_dictation::why_not_written`), so that History says it after
+ * the notice is gone; dropped once the entry is transcribed. A kind
+ * this build doesn't know reads as [`ServerNeeded::Unknown`].
+ */
+server_needed?: ServerNeeded | null }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
@@ -5476,6 +5484,21 @@ export type ServerPostProcessing =
  */
 { kind: "forward" }
 /**
+ * The server that was to post-process: what reached it.
+ */
+export type ServerReached = { 
+/**
+ * Its name as its operator set it, as the app knew it then; `None`
+ * when no session had told it.
+ */
+name?: string | null; reached: Reached; 
+/**
+ * The job carried the profile's API key, to hand on to the provider
+ * (`post_process_job::JobModel::Forwarded`): the key went as far as
+ * the job did.
+ */
+with_key?: boolean }
+/**
  * The overlay's sign for a dictation whose audio goes to a server; `None`
  * (no sign) while this computer transcribes it.
  */
@@ -5513,20 +5536,6 @@ export type ServerSignChanged = {
  * `None`: this computer transcribes, no sign.
  */
 sign: ServerSign | null }
- * The server that was to post-process: what reached it.
- */
-export type ServerReached = { 
-/**
- * Its name as its operator set it, as the app knew it then; `None`
- * when no session had told it.
- */
-name?: string | null; reached: Reached; 
-/**
- * The job carried the profile's API key, to hand on to the provider
- * (`post_process_job::JobModel::Forwarded`): the key went as far as
- * the job did.
- */
-with_key?: boolean }
 /**
  * Who is signed in, and where.
  */
