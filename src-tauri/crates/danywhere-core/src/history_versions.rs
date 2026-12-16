@@ -775,8 +775,7 @@ pub fn save_version(
     Ok(Some(saved))
 }
 
-/// The stack without version `index`. Any version can go, the
-/// transcription too, as long as one is left (`replaced::remove`).
+/// The stack without version `index`, while one is left (`replaced::remove`).
 pub fn delete_version(
     versions: &[HistoryVersion],
     index: u32,
