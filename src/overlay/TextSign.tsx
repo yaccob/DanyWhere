@@ -145,6 +145,8 @@ export const TextSignGlyph: React.FC<{
       {named && (
         <span
           className="splane-name"
+          // A Latin name in a right-to-left pill is cut at its end.
+          dir="auto"
           style={nameMax !== undefined ? { maxWidth: nameMax } : undefined}
         >
           {shortName(sign.sent.receiver.to, t)}

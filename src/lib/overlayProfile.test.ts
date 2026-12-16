@@ -390,11 +390,11 @@ const cases: Array<[string, () => void]> = [
           recordingPill(60, named, true).width,
         53,
       );
-      // A label of 54px: with 60px the count no longer fits the Live
-      // window since the check mark keeps 6px from the cancel button.
+      // A label of 28px: with 34px the count no longer fits the open Live
+      // panel, whose side columns hold the timer and the cancel button.
       assert.strictEqual(
-        instructionPill(54, 20, taken, true).width -
-          instructionPill(54, 20, named, true).width,
+        instructionPill(28, 20, taken, true).width -
+          instructionPill(28, 20, named, true).width,
         53,
       );
       assert.strictEqual(recordingPill(60, taken).count, true);
@@ -683,7 +683,8 @@ const cases: Array<[string, () => void]> = [
           [237, 90, false],
           [221, 171, false],
           [333, 59, false],
-          [356, 42, false],
+          // Main's [356, 42, false] overlapped the open Live panel's timer.
+          [356, 16, false],
         ],
         [
           "bubble",
@@ -701,7 +702,8 @@ const cases: Array<[string, () => void]> = [
           [317, 90, false],
           [301, 171, false],
           [392, 59, false],
-          [398, 42, false],
+          // Main's [398, 42, false] overlapped the open Live panel's timer.
+          [372, 16, false],
         ],
         [
           "bubble",
@@ -719,7 +721,8 @@ const cases: Array<[string, () => void]> = [
           [327, 90, false],
           [392, 171, false],
           [392, 59, false],
-          [398, 42, false],
+          // Main's [398, 42, false] overlapped the open Live panel's timer.
+          [372, 16, false],
         ],
         [
           "selection",
@@ -737,7 +740,8 @@ const cases: Array<[string, () => void]> = [
           [251, 90, true],
           [235, 157, true],
           [347, 45, true],
-          [370, 28, true],
+          // Main's [370, 28, true] overlapped the open Live panel's timer.
+          [370, 2, true],
         ],
         [
           "selection",
@@ -755,7 +759,8 @@ const cases: Array<[string, () => void]> = [
           [331, 90, true],
           [315, 157, true],
           [392, 45, true],
-          [398, 61, false],
+          // Main's [398, 61, false] overlapped the open Live panel's timer.
+          [372, 35, false],
         ],
         [
           "selection",
@@ -773,7 +778,8 @@ const cases: Array<[string, () => void]> = [
           [341, 90, true],
           [392, 157, true],
           [392, 45, true],
-          [398, 61, false],
+          // Main's [398, 61, false] overlapped the open Live panel's timer.
+          [372, 35, false],
         ],
         [
           "waiting",
@@ -791,7 +797,8 @@ const cases: Array<[string, () => void]> = [
           [249, 90, false],
           [233, 159, false],
           [345, 47, false],
-          [368, 30, false],
+          // Main's [368, 30, false] overlapped the open Live panel's timer.
+          [368, 4, false],
         ],
         [
           "waiting",
@@ -809,7 +816,8 @@ const cases: Array<[string, () => void]> = [
           [249, 90, false],
           [233, 159, false],
           [345, 47, false],
-          [368, 30, false],
+          // Main's [368, 30, false] overlapped the open Live panel's timer.
+          [368, 4, false],
         ],
         [
           "waiting",
@@ -827,7 +835,8 @@ const cases: Array<[string, () => void]> = [
           [249, 90, false],
           [233, 159, false],
           [345, 47, false],
-          [368, 30, false],
+          // Main's [368, 30, false] overlapped the open Live panel's timer.
+          [368, 4, false],
         ],
         [
           "plain",
@@ -845,7 +854,8 @@ const cases: Array<[string, () => void]> = [
           [192, 90, false],
           [216, 216, false],
           [288, 104, false],
-          [303, 90, false],
+          // Main's [303, 90, false] overlapped the open Live panel's timer.
+          [303, 69, false],
         ],
         [
           "plain",
@@ -863,7 +873,8 @@ const cases: Array<[string, () => void]> = [
           [192, 90, false],
           [216, 216, false],
           [288, 104, false],
-          [303, 90, false],
+          // Main's [303, 90, false] overlapped the open Live panel's timer.
+          [303, 69, false],
         ],
         [
           "plain",
@@ -881,7 +892,8 @@ const cases: Array<[string, () => void]> = [
           [192, 90, false],
           [216, 216, false],
           [288, 104, false],
-          [303, 90, false],
+          // Main's [303, 90, false] overlapped the open Live panel's timer.
+          [303, 69, false],
         ],
         [
           "all",
@@ -896,7 +908,8 @@ const cases: Array<[string, () => void]> = [
           "all",
           0,
           true,
-          [345, 53, true],
+          // Main's [345, 53, true] overlapped the open Live panel's timer.
+          [345, 27, true],
           [329, 63, true],
           [398, 0, false],
           [421, 0, false],
@@ -914,7 +927,8 @@ const cases: Array<[string, () => void]> = [
           "all",
           80,
           true,
-          [398, 53, true],
+          // Main's [398, 53, true] overlapped the open Live panel's timer.
+          [372, 70, false],
           [392, 63, true],
           [398, 0, false],
           [421, 0, false],
@@ -932,7 +946,8 @@ const cases: Array<[string, () => void]> = [
           "all",
           600,
           true,
-          [398, 53, true],
+          // Main's [398, 53, true] overlapped the open Live panel's timer.
+          [372, 70, false],
           [392, 63, true],
           [398, 0, false],
           [421, 0, false],
@@ -953,7 +968,8 @@ const cases: Array<[string, () => void]> = [
           [274, 90, false],
           [258, 134, false],
           [370, 22, false],
-          [393, 5, false],
+          // Main's [393, 5, false] overlapped the open Live panel's timer.
+          [393, 0, false],
         ],
         [
           "instrWide",
@@ -971,7 +987,8 @@ const cases: Array<[string, () => void]> = [
           [354, 90, false],
           [338, 134, false],
           [392, 22, false],
-          [398, 5, false],
+          // Main's [398, 5, false] overlapped the open Live panel's timer.
+          [393, 0, false],
         ],
         [
           "instrWide",
@@ -989,7 +1006,8 @@ const cases: Array<[string, () => void]> = [
           [364, 90, false],
           [392, 134, false],
           [392, 22, false],
-          [398, 5, false],
+          // Main's [398, 5, false] overlapped the open Live panel's timer.
+          [393, 0, false],
         ],
       ];
       const seen = (l: { width: number; nameMax: number; count: boolean }) => [

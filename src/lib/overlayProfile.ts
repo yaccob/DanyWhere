@@ -42,6 +42,13 @@ const LABEL_PAD = 16; // .swork-label: padding 0 8px
 const SEGMENT = 14; // .ssep: 1px and 7px after it; .sprofile-name: 6px after
 const GLYPH = 19; // .sglyph: 14px and 5px after it
 const NOTICE_CHROME = 47; // .sprofile-notice: padding 0 13px, 14px glyph, 7px gap
+// The open Live panel's row: its waveform and segment stand centred between
+// two side columns as wide as the wider one, the timer (about 26px), 10px
+// and the ✕ (22px), inside the card's 392px (`--ov-open-w`).
+const LIVE_SIDE = 58;
+/** The room a Live pill's row may take, measured from `PILL.live`: the open
+ * panel's, less what its side columns take beyond the pill's own. */
+const LIVE_CONTENT = PILL.open - (ROW_PAD + 2 * LIVE_SIDE + WAVE - PILL.live);
 
 /** The recording pill cuts a longer name than this, to stay a pill. */
 export const RECORDING_NAME_MAX = 90;
@@ -518,8 +525,7 @@ export function recordingPill(
   s: DictationSegment,
   live = false,
 ): PillLayout {
-  const content =
-    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  const content = live ? LIVE_CONTENT : OVERLAY_WINDOW.session - BORDER;
   return withCloud(s, content, (s) => recordingPillOf(nameWidth, s, live));
 }
 
@@ -530,8 +536,7 @@ function recordingPillOf(
 ): PillLayout {
   const min = live ? PILL.live : PILL.rest;
   const base = live ? PILL.live : ROW_PAD + SIDES + WAVE;
-  const content =
-    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  const content = live ? LIVE_CONTENT : OVERLAY_WINDOW.session - BORDER;
   return segmentLayout(base, s, nameWidth, RECORDING_NAME_MAX, content, min);
 }
 
@@ -636,8 +641,7 @@ export function instructionPill(
     labelWidth +
     INSTRUCTION_LABEL_GAP +
     TEXT_READY;
-  const content =
-    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  const content = live ? LIVE_CONTENT : OVERLAY_WINDOW.session - BORDER;
   return withCloud(s, content, (s) =>
     cutLabel(
       segmentLayout(
