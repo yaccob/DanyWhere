@@ -1718,7 +1718,9 @@ const cases: Array<[string, () => void]> = [
         shrink(".scard.locked .splane") > 10 * profile,
         "➤ gives way first",
       );
-      assert.match(cssRule(".splane"), /min-width: 0;/);
+      // Never below its plane, 14px as `.splane-glyph`.
+      assert.match(cssRule(".scard.locked .splane"), /min-width: 14px;/);
+      assert.match(cssRule(".splane-glyph"), /width: 14px;/);
       assert.match(cssRule(".splane-name"), /text-overflow: ellipsis;/);
       // The button keeps its room: a column of its own.
       assert.match(

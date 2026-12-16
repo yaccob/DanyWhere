@@ -220,6 +220,7 @@
    profile's name, and the button keeps its column. */
 .scard.locked .splane {
   flex-shrink: 100;
+  min-width: 14px;
 }
 .sinsert {
   display: flex;
