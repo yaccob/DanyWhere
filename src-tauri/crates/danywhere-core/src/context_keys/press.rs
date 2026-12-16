@@ -48,6 +48,11 @@ pub enum NotTaken {
     NoAccessibility,
     Unavailable,
     AppChanged,
+    /// The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
+    NoPrimarySelection,
+    /// The text is the newest piece already, from a reader whose
+    /// selections may be old (`SelectionOnRequest::keeps_old_selections`).
+    AlreadyAdded,
 }
 
 impl From<NoSelection> for NotTaken {
@@ -61,6 +66,7 @@ impl From<NoSelection> for NotTaken {
             NoSelection::NoAccessibility => Self::NoAccessibility,
             NoSelection::Unavailable => Self::Unavailable,
             NoSelection::AppChanged => Self::AppChanged,
+            NoSelection::NoPrimarySelection => Self::NoPrimarySelection,
         }
     }
 }
@@ -109,6 +115,11 @@ pub trait ContextKeyHost: Send + Sync {
     /// to `selection_request::ANSWER_LIMIT_MS`); `waiting` is called when
     /// the read begins a wait the person should hear of.
     fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer;
+    /// Whether the reader's texts may have been selected long ago
+    /// (`SelectionOnRequest::keeps_old_selections`).
+    fn keeps_old_selections(&self) -> bool {
+        false
+    }
     /// Now, in milliseconds since the Unix epoch.
     fn now_ms(&self) -> i64;
     /// Where the window and the menu bar hear of a change.

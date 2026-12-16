@@ -456,6 +456,14 @@ impl ContextCollection {
         }
     }
 
+    /// Whether the newest piece's text is `text` exactly.
+    pub fn newest_is(&self, text: &str) -> bool {
+        self.lock()
+            .pieces
+            .last()
+            .is_some_and(|piece| piece.text == text)
+    }
+
     /// Every piece, oldest first.
     pub fn pieces(&self) -> Vec<CollectedPiece> {
         self.lock().pieces.clone()
