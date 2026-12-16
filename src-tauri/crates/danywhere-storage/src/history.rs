@@ -87,6 +87,10 @@ const ADDED_COLUMNS: &[&str] = &[
     // DanyWhere: when it last may have gone out as context
     // (`history_context::MAYBE_SENT_AS_CONTEXT_COLUMN`).
     "sent_as_context_maybe",
+    // DanyWhere: whether the dictation or the file's transcription itself
+    // asked for post-processing, kept once History or the redo changes
+    // `post_process_requested` (`history_stack::store_stack`).
+    "own_post_process_requested",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -97,7 +101,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
-    failed_requests, sent_as_context_maybe";
+    failed_requests, sent_as_context_maybe, own_post_process_requested";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -480,6 +484,12 @@ impl HistoryManager {
     }
 
     fn map_history_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
+        // DanyWhere: kept as SQLite's 0 or 1 in a TEXT column.
+        fn own_post_process_requested(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<bool>> {
+            Ok(row
+                .get::<_, Option<String>>("own_post_process_requested")?
+                .map(|asked| asked.trim() != "0"))
+        }
         let versions = super::history_stack::stack_columns(row)?.versions();
         // DanyWhere: a step names a server where one was set when the entry
         // was made, which is how a failure kept before reads
@@ -498,6 +508,7 @@ impl HistoryManager {
             post_processed_text: row.get("post_processed_text")?,
             post_process_prompt: row.get("post_process_prompt")?,
             post_process_requested: row.get("post_process_requested")?,
+            own_post_process_requested: own_post_process_requested(row)?,
             source_name: row.get("source_name")?,
             language: row.get("language")?,
             language_source: row
@@ -644,6 +655,7 @@ impl HistoryManager {
             post_processed_text,
             post_process_prompt,
             post_process_requested,
+            own_post_process_requested: None,
             source_name: None,
             language,
             language_source,
@@ -696,6 +708,7 @@ impl HistoryManager {
             post_processed_text: None,
             post_process_prompt: None,
             post_process_requested: false,
+            own_post_process_requested: None,
             source_name: Some(source_name),
             language: None,
             language_source: None,
