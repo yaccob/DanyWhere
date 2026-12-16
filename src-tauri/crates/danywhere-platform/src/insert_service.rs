@@ -1700,40 +1700,17 @@ mod tests {
         assert_eq!(ServiceKind::InsertLastDictation.post_processes(), None);
     }
 
-    /// The settings of an installation from before the simple workflow of
-    /// 2026-12-16, whose hold shortcuts include one with keys of its own.
-    fn settings_of_before() -> danywhere_core::settings::AppSettings {
-        let mut settings = danywhere_core::settings::get_default_settings();
-        settings.hold_keys = danywhere_core::start_keys::variant_b_hold_keys_on(
-            danywhere_core::append_text::KeyPlatform::current(),
-        );
-        settings
-    }
-
-    /// A new installation holds on its start combination only: no shortcut
-    /// is left for the second service.
-    #[test]
-    fn in_a_new_installation_the_post_processing_service_stands_for_no_shortcut() {
-        let services = service_bindings(&danywhere_core::settings::get_default_settings());
-        let ids: Vec<(ServiceKind, Option<String>)> = services
-            .into_iter()
-            .map(|(kind, binding)| (kind, binding.map(|b| b.id)))
-            .collect();
-        assert_eq!(
-            ids,
-            vec![
-                (
-                    ServiceKind::EndDictation,
-                    Some("start_key:start".to_string())
-                ),
-                (ServiceKind::EndDictationWithPostProcess, None),
-            ]
-        );
+    /// An installation from before 2026-12-16 with its factory shortcuts
+    /// (variant b): a second hold shortcut on a combination of its own.
+    fn variant_b_settings() -> danywhere_core::settings::AppSettings {
+        danywhere_core::end_keys::with_variant_b_keys(
+            danywhere_core::settings::get_default_settings(),
+        )
     }
 
     #[test]
     fn the_end_services_stand_for_the_first_start_and_post_processing_hold_shortcut() {
-        let settings = settings_of_before();
+        let settings = variant_b_settings();
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
             .into_iter()
@@ -1759,7 +1736,7 @@ mod tests {
     /// own, whatever the profile's mode (later for NoAX).
     #[test]
     fn the_post_processing_service_stands_for_the_first_hold_shortcut_of_its_own() {
-        let mut settings = settings_of_before();
+        let mut settings = variant_b_settings();
         settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
@@ -1780,6 +1757,37 @@ mod tests {
                         danywhere_core::start_keys::HOLD_NO_SPACE_ID
                     ))
                 ),
+            ]
+        );
+    }
+
+    /// A new installation (2026-12-16) holds on the start combination
+    /// alone, so the post-processing service stands for no shortcut; on
+    /// Linux the instruction's combination stays a hold shortcut of its
+    /// own, and the service stands for it, as it did before.
+    #[test]
+    fn in_a_new_installation_the_post_processing_service_stands_for_no_shortcut_but_on_linux() {
+        let settings = danywhere_core::settings::get_default_settings();
+        let services = service_bindings(&settings);
+        let ids: Vec<(ServiceKind, Option<String>)> = services
+            .into_iter()
+            .map(|(kind, binding)| (kind, binding.map(|b| b.id)))
+            .collect();
+        let post = match danywhere_core::settings::system_platform() {
+            danywhere_core::append_text::KeyPlatform::Linux => Some(format!(
+                "hold_key:{}",
+                danywhere_core::start_keys::HOLD_NO_SPACE_ID
+            )),
+            _ => None,
+        };
+        assert_eq!(
+            ids,
+            vec![
+                (
+                    ServiceKind::EndDictation,
+                    Some("start_key:start".to_string())
+                ),
+                (ServiceKind::EndDictationWithPostProcess, post),
             ]
         );
     }
