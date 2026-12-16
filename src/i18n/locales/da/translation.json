@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Talemodel understøttes ikke længere",
     "modelNoLongerSupported": "DanyWhere kører ikke længere {{models}}, som du havde valgt: nogle modelfamilier og Whisper-filer i det gamle .bin-format understøttes ikke længere. Tjek dit valg under Modeller.",
     "wrongPackageTitle": "Version til en anden processor",
+    "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
+    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten.",
     "serverNeededReason": {
       "noServer": "Der er ikke sat nogen server op.",
       "notSignedIn": "Du er ikke logget ind på serveren: log ind igen.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
-    "signedIn": "Du er allerede logget ind. Du kan lukke dette vindue.",
+    "signedIn": "Dette login er gennemført. Du kan lukke dette vindue.",
     "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
   },
   "wrongPackage": {

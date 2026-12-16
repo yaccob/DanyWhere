@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Mô hình giọng nói không còn được hỗ trợ",
     "modelNoLongerSupported": "DanyWhere không còn chạy {{models}} mà bạn đã chọn: một số họ mô hình và tệp Whisper ở định dạng .bin cũ không còn được hỗ trợ. Hãy kiểm tra lựa chọn của bạn trong Mô hình.",
     "wrongPackageTitle": "Phiên bản cho bộ xử lý khác",
+    "keyNotSentTitle": "Đã chèn văn bản, chưa gửi phím",
+    "keyNotSent": "Văn bản đã được chèn, nhưng DanyWhere không thể nhấn phím theo sau, nên tin nhắn có thể chưa được gửi. Hãy tự nhấn phím đó.",
     "serverNeededReason": {
       "noServer": "Chưa thiết lập máy chủ nào.",
       "notSignedIn": "Bạn chưa đăng nhập vào máy chủ: hãy đăng nhập lại.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Trang này thuộc về một lần thử trước. Hãy tiếp tục ở thẻ mới hơn.",
-    "signedIn": "Bạn đã đăng nhập rồi. Bạn có thể đóng cửa sổ này.",
+    "signedIn": "Lần đăng nhập này đã hoàn tất. Bạn có thể đóng cửa sổ này.",
     "ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong DanyWhere."
   },
   "wrongPackage": {

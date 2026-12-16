@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Model ucapan tidak lagi didukung",
     "modelNoLongerSupported": "DanyWhere tidak lagi menjalankan {{models}} yang Anda pilih: beberapa keluarga model dan file Whisper dalam format .bin lama tidak lagi didukung. Periksa pilihan Anda di Model.",
     "wrongPackageTitle": "Versi untuk Prosesor Lain",
+    "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
+    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri.",
     "serverNeededReason": {
       "noServer": "Belum ada server yang disiapkan.",
       "notSignedIn": "Anda belum masuk ke server: masuk lagi.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
-    "signedIn": "Anda sudah masuk. Anda dapat menutup jendela ini.",
+    "signedIn": "Proses masuk ini sudah selesai. Anda dapat menutup jendela ini.",
     "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
   },
   "wrongPackage": {

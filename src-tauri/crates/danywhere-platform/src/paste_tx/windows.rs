@@ -25,7 +25,6 @@ use windows::Win32::Foundation::{
 };
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::clipboard::send_keys;
 use crate::platform_host::Host;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::settings::{ClipboardHandling, PasteMethod};
@@ -106,11 +105,12 @@ fn send_auto_submit(shared: &WinTxShared) {
     if let Some(enigo_state) = shared.host.enigo() {
         match enigo_state.0.try_lock() {
             Ok(mut enigo) => {
-                let _ = send_keys(
+                // DanyWhere: as from the main thread: nothing steps aside
+                // and nothing waits (`own_keys_out::send_on_main_thread`).
+                let _ = crate::own_keys_out::send_on_main_thread(
                     &mut enigo,
+                    &*shared.host,
                     &shared.append_keys,
-                    shared.host.own_keys().as_ref(),
-                    crate::own_keys_out::reach_for(&*shared.host),
                 );
             }
             Err(_) => warn!("[reliable-paste] skipping auto-submit: input state busy"),

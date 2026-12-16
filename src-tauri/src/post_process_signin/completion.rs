@@ -79,29 +79,37 @@ impl From<String> for Failed {
     }
 }
 
-/// Exchanges the code and stores what it gives.
+/// Exchanges the code and stores what it gives, while `still_current` says
+/// the try is still the one in progress: it is asked before the exchange
+/// and again before storing. `None` when a newer try replaced it by then:
+/// nothing is stored, and the newer try reports for itself.
 pub(super) async fn complete(
     flow: Flow,
     code: SignInCode,
     host: &dyn SignInHost,
     endpoints: &Endpoints,
-) -> SignInFinished {
+    still_current: &dyn Fn() -> bool,
+) -> Option<SignInFinished> {
+    if !still_current() {
+        return None;
+    }
     let (provider, outcome) = match flow {
         Flow::OpenRouter(_, intent) => (
             SignInProvider::Openrouter,
-            complete_openrouter(&code, intent, host, endpoints)
+            complete_openrouter(&code, intent, host, endpoints, still_current)
                 .await
-                .map(Some),
+                .map(|done| done.map(Some)),
         ),
         Flow::ChatGpt(flow) => (
             SignInProvider::Chatgpt,
-            complete_chatgpt(&flow, &code, host, endpoints)
+            complete_chatgpt(&flow, &code, host, endpoints, still_current)
                 .await
-                .map(|()| None),
+                .map(|done| done.map(|()| None)),
         ),
     };
-    match outcome {
-        Ok(free_tier) => {
+    Some(match outcome {
+        Ok(None) => return None,
+        Ok(Some(free_tier)) => {
             log::info!("The {provider:?} sign-in is done");
             SignInFinished {
                 provider,
@@ -118,18 +126,20 @@ pub(super) async fn complete(
             );
             failed(provider, failure.code)
         }
-    }
+    })
 }
 
 /// OpenRouter: the key for the code, what it reaches for `intent`; returns
-/// whether the account is on the free tier. Without a model to ask (no
-/// usable free model) nothing is stored.
+/// whether the account is on the free tier (`None`: replaced, nothing
+/// stored). Without a model to ask (no usable free model) nothing is
+/// stored.
 async fn complete_openrouter(
     code: &SignInCode,
     intent: Option<SignInIntent>,
     host: &dyn SignInHost,
     endpoints: &Endpoints,
-) -> Result<bool, Failed> {
+    still_current: &dyn Fn() -> bool,
+) -> Result<Option<bool>, Failed> {
     let client = token_client()?;
     let key = openrouter::exchange_code(&client, &endpoints.openrouter_base, code).await?;
     let state = openrouter_state(&client, &endpoints.openrouter_base, &key, intent).await?;
@@ -137,19 +147,24 @@ async fn complete_openrouter(
         return Err(Failed::code(SignInFailure::NoFreeModel));
     }
     let free_tier = state.info.free_tier;
+    if !still_current() {
+        return Ok(None);
+    }
     host.store_openrouter(OpenRouterSignedIn { key, state })?;
-    Ok(free_tier)
+    Ok(Some(free_tier))
 }
 
 /// ChatGPT: saves a newly issued client id first (a first registration, or
 /// a new one for a saved client OpenAI no longer knows), then the session
-/// for the code. A client the exchange refuses as unknown is forgotten.
+/// for the code (`None`: replaced, nothing stored). A client the exchange
+/// refuses as unknown is forgotten.
 async fn complete_chatgpt(
     flow: &ChatGptFlow,
     code: &SignInCode,
     host: &dyn SignInHost,
     endpoints: &Endpoints,
-) -> Result<(), Failed> {
+    still_current: &dyn Fn() -> bool,
+) -> Result<Option<()>, Failed> {
     let usable = |id: &&str| !id.is_empty() && *id != chatgpt::DYNAMIC_CLIENT;
     let saved = flow.client_id.as_deref().filter(usable);
     if let Some(issued) = code.client_id.as_deref().filter(usable) {
@@ -175,7 +190,11 @@ async fn complete_chatgpt(
                 },
             }
         })?;
-    Ok(host.store_chatgpt(session)?)
+    if !still_current() {
+        return Ok(None);
+    }
+    host.store_chatgpt(session)?;
+    Ok(Some(()))
 }
 
 /// The model to ask OpenRouter (review of 2026-11-27, H1 and M1): for

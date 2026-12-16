@@ -129,6 +129,18 @@ impl PlatformHost for AppSide {
             .map(|state| state.own_keys().clone())
     }
 
+    fn own_key_reach(&self) -> danywhere_core::own_keys::Reach {
+        super::own_keys::reach(&self.0)
+    }
+
+    fn step_aside(&self) -> Box<dyn danywhere_core::own_keys::StepAside + '_> {
+        Box::new(super::own_keys::ShortcutsAside::new(&self.0))
+    }
+
+    fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
+        super::own_keys::sent(&self.0, sent);
+    }
+
     #[cfg(target_os = "macos")]
     fn answer_service(&self, kind: ServiceKind, pump: &mut dyn FnMut()) -> Option<String> {
         super::insert_service::answer_service(&self.0, kind, pump)

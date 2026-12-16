@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Modèle vocal plus pris en charge",
     "modelNoLongerSupported": "DanyWhere n'exécute plus {{models}}, que vous aviez choisi : certaines familles de modèles et les fichiers Whisper à l'ancien format .bin ne sont plus pris en charge. Vérifiez votre choix dans Modèles.",
     "wrongPackageTitle": "Version pour un autre processeur",
+    "keyNotSentTitle": "Texte inséré, touche non envoyée",
+    "keyNotSent": "Le texte est inséré, mais DanyWhere n'a pas pu appuyer sur la touche qui le suit : un message n'a peut-être pas été envoyé. Appuyez vous-même sur la touche.",
     "serverNeededReason": {
       "noServer": "Aucun serveur n'est configuré.",
       "notSignedIn": "Vous n'êtes pas connecté au serveur : reconnectez-vous.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Cette page appartient à une tentative précédente. Continuez dans l'onglet le plus récent.",
-    "signedIn": "Vous êtes déjà connecté. Vous pouvez fermer cette fenêtre.",
+    "signedIn": "Cette connexion a abouti. Vous pouvez fermer cette fenêtre.",
     "ended": "Cette connexion est terminée. Recommencez-la dans DanyWhere."
   },
   "wrongPackage": {

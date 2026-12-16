@@ -277,6 +277,16 @@ pub struct DictationInProgressChanged {
     pub dictation: Option<danywhere_core::dictation_flow::in_progress::DictationInProgress>,
 }
 
+/// DanyWhere: the overlay's sign that the dictation's audio goes to a server
+/// changed (`danywhere_core::server_sign`); only the overlay listens
+/// (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+/// every change after it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ServerSignChanged {
+    /// `None`: this computer transcribes, no sign.
+    pub sign: Option<danywhere_core::server_sign::ServerSign>,
+}
+
 /// DanyWhere: how many keys typed during the dictation in progress wait for
 /// its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);
 /// the overlay shows the number beside its marks, and nothing at 0. Sent

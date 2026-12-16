@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Model mowy nie jest już obsługiwany",
     "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
     "wrongPackageTitle": "Wersja dla innego procesora",
+    "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
+    "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie.",
     "serverNeededReason": {
       "noServer": "Nie skonfigurowano żadnego serwera.",
       "notSignedIn": "Nie jesteś zalogowany na serwerze: zaloguj się ponownie.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
-    "signedIn": "Jesteś już zalogowany. Możesz zamknąć to okno.",
+    "signedIn": "To logowanie zostało ukończone. Możesz zamknąć to okno.",
     "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
   },
   "wrongPackage": {

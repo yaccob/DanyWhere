@@ -2,6 +2,7 @@
 //! comes back to this computer, and what History says of either.
 
 use super::*;
+use danywhere_core::server_sign::Holder;
 use danywhere_core::speech_server::ServerDown;
 
 /// What the transcription of `seconds` of audio says of the server.
@@ -572,4 +573,101 @@ fn a_server_taken_away_after_it_failed_a_run_is_said_nothing_of_any_more() {
 
     with.link.off();
     assert_eq!(servers_part(&with.test, 2), None);
+}
+
+/// What the overlay's sign is asked with (`danywhere_core::server_sign`):
+/// who holds the model, and whether this computer could take it back.
+#[test]
+fn the_holder_is_the_server_while_it_holds_the_model_and_this_computer_once_it_takes_it_back() {
+    let with = with_server();
+    let manager = &with.test.manager;
+    assert_eq!(manager.holder(), Holder::Nobody);
+    with.server_is_there();
+    manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(
+        manager.holder(),
+        Holder::Server {
+            model_id: id(ULTRA),
+            name: named(),
+            runs_here: true
+        }
+    );
+
+    // The link finds the server away while the person speaks.
+    with.link.down_for(ServerDown::Unreachable);
+    with.surface.take();
+    manager.server_not_reached();
+
+    assert!(wait_until(|| manager.holder() == here(ULTRA)));
+    // The tray and the overlay's sign look again once this computer holds
+    // it.
+    assert!(wait_until(|| looked_again(&with)));
+}
+
+/// The holder names the model it holds, so the sign of a dictation with
+/// another model (a profile's own) isn't taken from the previous
+/// dictation's.
+#[test]
+fn the_holder_names_the_model_it_holds() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    assert_eq!(manager.holder().model_id(), Some(id(ULTRA).as_str()));
+
+    manager.load_model(&id(CANARY)).unwrap();
+    assert_eq!(manager.holder().model_id(), Some(id(CANARY).as_str()));
+}
+
+/// This computer holds `model`.
+fn here(model: &str) -> Holder {
+    Holder::Here {
+        model_id: id(model),
+    }
+}
+
+/// Whether the manager asked the tray to look again since the last look.
+fn looked_again(with: &WithServer) -> bool {
+    with.surface
+        .take()
+        .contains(&danywhere_core::surface::testing::SurfaceCall::RefreshTray)
+}
+
+/// The same once a run the server fails is run here.
+#[test]
+fn the_holder_is_this_computer_once_it_runs_what_the_server_failed_and_the_tray_looks_again() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    with.surface.take();
+    with.remote
+        .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
+
+    assert_eq!(with.test.dictate(2).unwrap(), RecordingRuns::TEXT);
+
+    assert_eq!(manager.holder(), here(ULTRA));
+    assert!(looked_again(&with));
+}
+
+/// A model without files here stays the server's when the server isn't
+/// reached: the recording waits in History.
+#[test]
+fn the_holder_of_a_model_without_files_stays_the_server_when_it_is_not_reached() {
+    let with = with_server_missing(settings(), &[ULTRA]);
+    let manager = &with.test.manager;
+    with.server_is_there();
+    manager.load_model(&id(ULTRA)).unwrap();
+    let held = Holder::Server {
+        model_id: id(ULTRA),
+        name: named(),
+        runs_here: false,
+    };
+    assert_eq!(manager.holder(), held);
+
+    with.link.down_for(ServerDown::Unreachable);
+    manager.server_not_reached();
+
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(manager.holder(), held);
 }

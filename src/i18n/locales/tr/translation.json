@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Konuşma modeli artık desteklenmiyor",
     "modelNoLongerSupported": "DanyWhere, seçtiğiniz {{models}} modelini artık çalıştırmıyor: bazı model aileleri ve eski .bin biçimindeki Whisper dosyaları artık desteklenmiyor. Seçiminizi Modeller bölümünde kontrol edin.",
     "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm",
+    "keyNotSentTitle": "Metin eklendi, tuş gönderilmedi",
+    "keyNotSent": "Metin eklendi ancak DanyWhere ardından gelen tuşa basamadı, bu yüzden mesaj gönderilmemiş olabilir. Tuşa kendiniz basın.",
     "serverNeededReason": {
       "noServer": "Hiçbir sunucu ayarlanmamış.",
       "notSignedIn": "Sunucuda oturum açmadınız: yeniden oturum açın.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Bu sayfa önceki bir denemeye ait. Daha yeni sekmede devam edin.",
-    "signedIn": "Zaten oturum açtınız. Bu pencereyi kapatabilirsiniz.",
+    "signedIn": "Bu oturum açma işlemi tamamlandı. Bu pencereyi kapatabilirsiniz.",
     "ended": "Bu oturum açma işlemi sona erdi. DanyWhere uygulamasında yeniden başlatın."
   },
   "wrongPackage": {

@@ -2395,6 +2395,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
@@ -2415,6 +2416,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
@@ -2937,7 +2939,7 @@ export type CallbackPage = { success: string; failure: string;
  */
 replaced: string; 
 /**
- * A tab of a try that signed the person in.
+ * A tab of a try that signed the person in: that it is done.
  */
 signed_in: string; 
 /**
@@ -4445,7 +4447,14 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
  * per version. Detail: the right package's id (`RightPackage::id`).
  */
-"WrongPackage"
+"WrongPackage" | 
+/**
+ * DanyWhere: the text went in, but a key DanyWhere was to press after
+ * it (an end shortcut's "Then a key press", `own_keys`) wasn't sent,
+ * or a shortcut took it from the application: a message may stand
+ * unsent in its field. Source `Keys`; the reason goes to the log.
+ */
+"KeyNotSent"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4456,9 +4465,10 @@ export type NoticeLevel =
  */
 "warning"
 /**
- * Each source has one slot in the store. Only dictation notices use the
- * overlay: a file job finishes while the user is doing something else, and
- * `Model` is a switch the user made in Settings or the tray.
+ * Each source has one slot in the store. Only dictation notices and those
+ * of DanyWhere's own keys use the overlay: a file job finishes while the
+ * user is doing something else, and `Model` is a switch the user made in
+ * Settings or the tray.
  */
 export type NoticeSource = "dictation" | "file" | "model" | 
 /**
@@ -4487,7 +4497,13 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the package the app runs in (`package_fit`).
  */
-"package"
+"package" | 
+/**
+ * DanyWhere: the keys DanyWhere presses after a dictation's text
+ * (`own_keys`), apart from the dictation, whose own notice a later
+ * dictation's success ends; it ends when keys go out again.
+ */
+"keys"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -5185,6 +5201,23 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * Why a server that is to transcribe can't take the recording now, which
+ * then waits in History.
+ */
+export type ServerAway = 
+/**
+ * No session with the server is open.
+ */
+"not_connected" | 
+/**
+ * Nobody is signed in to it, or the sign-in has ended.
+ */
+"signed_out" | 
+/**
+ * The person is signed in and not unlocked yet.
+ */
+"not_unlocked"
+/**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
  */
@@ -5329,6 +5362,35 @@ name?: string | null; reached: Reached;
  * the job did.
  */
 with_key?: boolean }
+/**
+ * The overlay's sign for a dictation whose audio goes to a server; `None`
+ * (no sign) while this computer transcribes it.
+ */
+export type ServerSign = 
+/**
+ * DanyWhere's own server transcribes it.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server transcribes it; its name.
+ */
+{ kind: "server"; name: string } | 
+/**
+ * The server is to transcribe it and can't now, and the model's files
+ * aren't here: the recording waits in History.
+ */
+{ kind: "waiting"; why: ServerAway }
+/**
+ * DanyWhere: the overlay's sign that the dictation's audio goes to a server
+ * changed (`danywhere_core::server_sign`); only the overlay listens
+ * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * every change after it.
+ */
+export type ServerSignChanged = { 
+/**
+ * `None`: this computer transcribes, no sign.
+ */
+sign: ServerSign | null }
 /**
  * Who is signed in, and where.
  */

@@ -2515,6 +2515,8 @@
     "modelNoLongerSupportedTitle": "Řečový model už není podporován",
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
     "wrongPackageTitle": "Verze pro jiný procesor",
+    "keyNotSentTitle": "Text vložen, klávesa neodeslána",
+    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami.",
     "serverNeededReason": {
       "noServer": "Není nastaven žádný server.",
       "notSignedIn": "Nejste přihlášeni k serveru: přihlaste se znovu.",
@@ -2705,7 +2707,7 @@
   },
   "signInBrowser": {
     "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
-    "signedIn": "Už jste přihlášeni. Toto okno můžete zavřít.",
+    "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
     "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
   },
   "wrongPackage": {

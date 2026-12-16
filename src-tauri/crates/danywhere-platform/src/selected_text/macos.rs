@@ -65,6 +65,18 @@ const FLAG_COMMAND: u64 = 0x0010_0000;
 /// `kVK_RightOption`, `kVK_RightControl`, `kVK_Function`); not Caps Lock,
 /// which may stay on.
 const MODIFIER_KEYS: [u16; 9] = [54, 55, 56, 58, 59, 60, 61, 62, 63];
+/// Whether a modifier key is physically held now, one by one, not the
+/// state's flags: those also carry what posted events said, such as the ⌘
+/// of DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key is
+/// still held" seconds after ⌥↩ (2026-11-30). Also asked before DanyWhere's
+/// own keys (`own_keys_out`).
+pub(crate) fn modifier_keys_held() -> bool {
+    MODIFIER_KEYS.iter().any(|&key| {
+        // SAFETY: a plain query of a key's state.
+        unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
+    })
+}
+
 /// `kVK_RightArrow`: the same key in every layout.
 const RIGHT_ARROW: u16 = 124;
 /// `kVK_ANSI_C`, when the layout's key can't be resolved.
@@ -525,14 +537,7 @@ impl SelectionPlatform for MacPlatform {
     }
 
     fn modifiers_held(&self) -> bool {
-        // The modifier keys physically held, one by one, not the state's
-        // flags: those also carry what posted events said, such as the ⌘ of
-        // DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key
-        // is still held" seconds after ⌥↩ (2026-11-30).
-        MODIFIER_KEYS.iter().any(|&key| {
-            // SAFETY: a plain query of a key's state.
-            unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
-        })
+        modifier_keys_held()
     }
 
     fn with_paste_lock(&self, run: &mut dyn FnMut()) -> bool {

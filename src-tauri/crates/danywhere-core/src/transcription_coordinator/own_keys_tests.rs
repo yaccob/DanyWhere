@@ -182,13 +182,14 @@ fn without_a_key_sent_an_end_shortcut_ends_as_before() {
 }
 
 // DanyWhere's own key reaches the application while the next recording
-// goes on, on every backend and system: a key with the mark passes
-// handy-keys on macOS and Windows, handy-keys on Linux never hears it, and
-// a key Tauri's shortcut took goes out once the recording is over, into
-// the window it was meant for.
+// goes on, on every backend and system, at once: a key with the mark
+// passes handy-keys on macOS and Windows, handy-keys on Linux never hears
+// it, and Tauri's shortcuts on its combination step aside for its moment.
+
+use std::cell::RefCell;
 
 use crate::append_text::KeyPlatform;
-use crate::own_keys::{heard_by, Held, KeySender, Reach};
+use crate::own_keys::{heard_by, Heard, KeySender, Pace, Reach, StepAside, Unsent, Why};
 use crate::settings::KeyboardImplementation;
 
 /// Every backend on every system it runs on.
@@ -201,24 +202,38 @@ const SYSTEMS: [(KeyboardImplementation, KeyPlatform); 6] = [
     (KeyboardImplementation::Tauri, KeyPlatform::Linux),
 ];
 
-/// A press and release of a shortcut registered only while a recording
-/// runs, as the app's handler hands them on.
-fn pressed_in_recording(run: &Running, own: &OwnKeys, shortcut: Shortcut, combination: &str) {
-    for (edge, is_pressed) in [(Edge::Down, true), (Edge::Up, false)] {
-        if own.is_own_in_recording(combination, edge, Instant::now()) {
-            continue;
+/// An edge of `shortcut`'s `combination` at `at`, as the app's handler
+/// hands it on (`shortcut::handler`): DanyWhere's own goes nowhere, and one
+/// a shortcut took from the application is told. Whether it was the
+/// person's.
+fn handed_on(
+    run: &Running,
+    own: &OwnKeys,
+    shortcut: Shortcut,
+    combination: &str,
+    is_pressed: bool,
+    at: Instant,
+    taken: &mut Vec<AppendKey>,
+) {
+    let edge = if is_pressed { Edge::Down } else { Edge::Up };
+    match own.heard(combination, edge, at) {
+        Heard::Persons => {}
+        Heard::Own => return,
+        Heard::OwnTaken(key) => {
+            taken.push(key);
+            return;
         }
-        match shortcut {
-            Shortcut::End if is_pressed => run.coordinator.finish_with_end_key(SEND),
-            Shortcut::Cancel if is_pressed => run.coordinator.cancel(),
-            Shortcut::Instruction => run.coordinator.send_instruction_key(
-                INSTRUCT,
-                is_pressed,
-                Duration::from_millis(400),
-                Instant::now(),
-            ),
-            Shortcut::End | Shortcut::Cancel => {}
-        }
+    }
+    match shortcut {
+        Shortcut::End if is_pressed => run.coordinator.finish_with_end_key(SEND),
+        Shortcut::Cancel if is_pressed => run.coordinator.cancel(),
+        Shortcut::Instruction => run.coordinator.send_instruction_key(
+            INSTRUCT,
+            is_pressed,
+            Duration::from_millis(400),
+            at,
+        ),
+        Shortcut::End | Shortcut::Cancel => {}
     }
 }
 
@@ -226,17 +241,42 @@ fn pressed_in_recording(run: &Running, own: &OwnKeys, shortcut: Shortcut, combin
 /// each system: handy-keys' event tap and hook let a key with its mark
 /// pass, handy-keys on Linux reads the keyboards' devices, which Enigo's
 /// keys never pass, and the system hands Tauri's shortcut every key with
-/// its combination.
+/// its combination, unless it stepped aside.
 struct Desktop<'a> {
     implementation: KeyboardImplementation,
     platform: KeyPlatform,
     run: &'a Running,
     own: &'a OwnKeys,
+    state: RefCell<State>,
+}
+
+#[derive(Default)]
+struct State {
     /// The recording's shortcuts registered now.
     registered: Vec<(Shortcut, &'static str)>,
-    window: Option<String>,
-    /// What reached the application in front.
-    app: Vec<AppendKey>,
+    /// Those taken off for the moment of a key.
+    aside: Vec<(Shortcut, &'static str)>,
+    /// Whether the recording still runs, so its shortcuts come back.
+    recording: bool,
+    /// Whether the shortcuts can step aside now.
+    stuck: bool,
+    /// What the person does in the moment of DanyWhere's key.
+    in_the_moment: Option<Moment>,
+    /// What reached the application in front: DanyWhere's keys, and the
+    /// person's presses as "person: <combination>".
+    app: Vec<String>,
+    /// DanyWhere's keys a shortcut took from the application.
+    taken: Vec<AppendKey>,
+    /// How often the shortcuts stepped aside.
+    moments: usize,
+}
+
+#[derive(Clone, Copy)]
+enum Moment {
+    /// The person presses this combination.
+    Presses(&'static str),
+    /// The recording ends.
+    RecordingEnds,
 }
 
 impl<'a> Desktop<'a> {
@@ -251,9 +291,11 @@ impl<'a> Desktop<'a> {
             platform,
             run,
             own,
-            registered: registered.to_vec(),
-            window: Some("chat window".into()),
-            app: Vec::new(),
+            state: RefCell::new(State {
+                registered: registered.to_vec(),
+                recording: !registered.is_empty(),
+                ..State::default()
+            }),
         }
     }
 
@@ -266,75 +308,148 @@ impl<'a> Desktop<'a> {
         }
     }
 
-    fn reach(&self) -> Reach {
-        Reach::of(self.implementation, self.platform)
+    /// Dictation A's paste thread sends `keys` after A's text.
+    fn a_sends(&self, keys: &[AppendKey]) -> Result<(), Unsent> {
+        let reach = Reach::of(self.implementation, self.platform);
+        self.own
+            .send(keys, reach, &mut Keys(self), &mut Aside(self), Pace::WORKER)
     }
 
-    /// Dictation A's paste thread sends `key` after A's text.
-    fn a_sends(&mut self, key: AppendKey) {
-        let own = self.own.clone();
-        own.send(&[key], self.reach(), self, Duration::ZERO)
-            .expect("sent");
-    }
-
-    /// The person presses the end shortcut's `combination`.
-    fn person_presses(&mut self, combination: &str) {
-        match self
+    /// The person presses and releases `combination` at `at`.
+    fn person_presses(&self, combination: &'static str, at: Instant) {
+        let shortcut = self
+            .state
+            .borrow()
             .registered
             .iter()
             .find(|(_, registered)| *registered == combination)
-        {
-            Some((shortcut, _)) => pressed_in_recording(self.run, self.own, *shortcut, combination),
-            None => panic!("the person presses a registered shortcut"),
+            .map(|(shortcut, _)| *shortcut);
+        match shortcut {
+            Some(shortcut) => {
+                let mut taken = Vec::new();
+                for is_pressed in [true, false] {
+                    handed_on(
+                        self.run,
+                        self.own,
+                        shortcut,
+                        combination,
+                        is_pressed,
+                        at,
+                        &mut taken,
+                    );
+                }
+                self.state.borrow_mut().taken.extend(taken);
+            }
+            None => self
+                .state
+                .borrow_mut()
+                .app
+                .push(format!("person: {combination}")),
         }
     }
 
-    /// The recording is over and its shortcuts are gone: what the app
-    /// does then with the keys its shortcuts took.
-    fn recording_over(&mut self) {
-        self.registered.clear();
-        let held = self
-            .own
-            .after_recording(self.window.as_deref(), Instant::now());
-        let keys: Vec<AppendKey> = held
-            .into_iter()
-            .filter_map(|held| match held {
-                Held::Send(key) => Some(key),
-                _ => None,
-            })
-            .collect();
-        let own = self.own.clone();
-        own.send(&keys, self.reach(), self, Duration::ZERO)
-            .expect("sent");
+    fn app(&self) -> Vec<String> {
+        self.state.borrow().app.clone()
+    }
+
+    fn registered(&self) -> Vec<&'static str> {
+        let state = self.state.borrow();
+        state.registered.iter().map(|(_, c)| *c).collect()
     }
 }
 
-impl KeySender for Desktop<'_> {
+/// The desktop as the key's sender.
+struct Keys<'d, 'a>(&'d Desktop<'a>);
+
+impl KeySender for Keys<'_, '_> {
+    fn can_mark(&mut self) -> bool {
+        // Enigo marks a key on macOS and Windows; Linux has no mark.
+        self.0.platform != KeyPlatform::Linux
+    }
+
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
-        let taker = self
+        let desktop = self.0;
+        let taker = desktop
+            .state
+            .borrow()
             .registered
             .iter()
             .find(|(_, combination)| heard_by(combination, key))
             .copied()
-            .filter(|_| self.hears(marked));
+            .filter(|_| desktop.hears(marked));
         match taker {
             Some((shortcut, combination)) => {
-                pressed_in_recording(self.run, self.own, shortcut, combination)
+                let mut taken = Vec::new();
+                let now = Instant::now();
+                for is_pressed in [true, false] {
+                    handed_on(
+                        desktop.run,
+                        desktop.own,
+                        shortcut,
+                        combination,
+                        is_pressed,
+                        now,
+                        &mut taken,
+                    );
+                }
+                desktop.state.borrow_mut().taken.extend(taken);
             }
-            None => self.app.push(key),
+            None => desktop.state.borrow_mut().app.push(format!("{key:?}")),
         }
         Ok(())
     }
 
-    fn front_window(&mut self) -> Option<String> {
-        self.window.clone()
+    fn modifiers_held(&mut self) -> bool {
+        false
+    }
+
+    fn pause(&mut self, _time: Duration) {
+        let moment = self.0.state.borrow_mut().in_the_moment.take();
+        match moment {
+            Some(Moment::Presses(combination)) => {
+                self.0.person_presses(combination, Instant::now())
+            }
+            Some(Moment::RecordingEnds) => {
+                let mut state = self.0.state.borrow_mut();
+                state.recording = false;
+                state.registered.clear();
+            }
+            None => {}
+        }
     }
 }
 
-/// Whether `implementation` lets DanyWhere's key reach the application at
-/// once while a shortcut has its combination.
-fn at_once(implementation: KeyboardImplementation) -> bool {
-    implementation == KeyboardImplementation::HandyKeys
+/// The desktop's shortcuts stepping aside.
+struct Aside<'d, 'a>(&'d Desktop<'a>);
+
+impl StepAside for Aside<'_, '_> {
+    fn take_off(&mut self, key: AppendKey) -> Result<(), String> {
+        let mut state = self.0.state.borrow_mut();
+        if state.stuck {
+            return Err("the registrations are busy".into());
+        }
+        state.moments += 1;
+        let (off, on): (Vec<_>, Vec<_>) = state
+            .registered
+            .iter()
+            .partition(|(_, combination)| heard_by(combination, key));
+        state.registered = on;
+        state.aside.extend(off);
+        Ok(())
+    }
+
+    fn put_back(&mut self) {
+        let mut state = self.0.state.borrow_mut();
+        let aside = std::mem::take(&mut state.aside);
+        if state.recording {
+            state.registered.extend(aside);
+        }
+    }
+}
+
+/// Later than a key DanyWhere sent can come back.
+fn after_the_moment() -> Instant {
+    Instant::now() + RETURN_WITHIN + Duration::from_millis(1)
 }
 
 #[test]
@@ -342,68 +457,154 @@ fn a_s_auto_submit_enter_reaches_the_application_and_b_goes_on() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
         let run = b_records_while_a_goes_in();
-        let mut desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
-        desktop.a_sends(AppendKey::Enter);
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        assert_eq!(desktop.a_sends(&[AppendKey::Enter]), Ok(()), "{system:?}");
+        assert_eq!(desktop.app(), vec!["Enter"], "{system:?}: at once");
         b_goes_on(&run, &format!("{system:?}"));
-        if at_once(system.0) {
-            assert_eq!(desktop.app, vec![AppendKey::Enter], "{system:?}: at once");
-        } else {
-            assert_eq!(desktop.app, vec![], "{system:?}: held while B records");
-        }
-        // B ends with the person's Enter; A's Enter has reached the
-        // application once, whatever the system.
-        desktop.person_presses("enter");
-        assert_eq!(run.next(3), stopped(send(), true), "{system:?}: B ended");
-        desktop.recording_over();
-        assert_eq!(desktop.app, vec![AppendKey::Enter], "{system:?}: once");
+        assert_eq!(
+            desktop.registered(),
+            vec!["enter"],
+            "{system:?}: B's Enter is back"
+        );
+        assert_eq!(desktop.state.borrow().taken, vec![], "{system:?}");
     }
 }
 
 #[test]
 fn every_key_a_sends_reaches_the_application_and_b_goes_on() {
-    // One system of each reach: every key on an end shortcut, and Enter on
-    // the other shortcuts of a recording.
-    let systems = [SYSTEMS[0], SYSTEMS[2], SYSTEMS[4]];
-    let cases = KEYS
+    let cases: Vec<_> = KEYS
         .iter()
         .map(|(key, combinations)| (*key, combinations[0], Shortcut::End))
         .chain([
             (AppendKey::Enter, "enter", Shortcut::Cancel),
             (AppendKey::Enter, "enter", Shortcut::Instruction),
-        ]);
-    let cases: Vec<_> = cases.collect();
-    for system in systems {
+        ])
+        .collect();
+    for system in SYSTEMS {
         for &(key, combination, shortcut) in &cases {
             let own = OwnKeys::new();
             let run = b_records_while_a_goes_in();
-            let mut desktop = Desktop::new(system, &run, &own, &[(shortcut, combination)]);
-            desktop.a_sends(key);
+            let desktop = Desktop::new(system, &run, &own, &[(shortcut, combination)]);
+            desktop.a_sends(&[key]).unwrap();
             b_goes_on(&run, &format!("{system:?}, {key:?} on {combination}"));
-            desktop.recording_over();
-            assert_eq!(desktop.app, vec![key], "{system:?}, {key:?}");
+            assert_eq!(
+                desktop.app(),
+                vec![format!("{key:?}")],
+                "{system:?}, {key:?}"
+            );
+            assert_eq!(
+                desktop.registered(),
+                vec![combination],
+                "{system:?}, {key:?}"
+            );
         }
     }
 }
 
 #[test]
-fn the_persons_enter_in_the_same_moment_ends_b_and_is_not_sent_on() {
+fn only_a_taken_key_has_its_shortcuts_step_aside() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
         let run = b_records_while_a_goes_in();
-        let mut desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
-        desktop.a_sends(AppendKey::Enter);
-        desktop.person_presses("enter");
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        desktop.a_sends(&[AppendKey::Enter]).unwrap();
+        let taken = Reach::of(system.0, system.1) == Reach::Taken;
+        assert_eq!(
+            desktop.state.borrow().moments,
+            usize::from(taken),
+            "{system:?}"
+        );
+    }
+}
+
+#[test]
+fn the_persons_enter_after_the_moment_ends_b_and_is_not_sent_on() {
+    for system in SYSTEMS {
+        let own = OwnKeys::new();
+        let run = b_records_while_a_goes_in();
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        desktop.a_sends(&[AppendKey::Enter]).unwrap();
+        desktop.person_presses("enter", after_the_moment());
         assert_eq!(
             run.next(3),
             stopped(send(), true),
             "{system:?}: the person's Enter ends B"
         );
-        desktop.recording_over();
         assert_eq!(
-            desktop.app,
-            vec![AppendKey::Enter],
+            desktop.app(),
+            vec!["Enter"],
             "{system:?}: A's Enter only, the person's isn't sent on"
         );
+        assert_eq!(desktop.state.borrow().taken, vec![], "{system:?}");
+    }
+}
+
+#[test]
+fn the_persons_enter_in_the_moment_itself_goes_to_the_application() {
+    // The price of the step aside, on the systems that need it: a press of
+    // the person's while the shortcut is off is the application's.
+    for system in SYSTEMS {
+        if Reach::of(system.0, system.1) != Reach::Taken {
+            continue;
+        }
+        let own = OwnKeys::new();
+        let run = b_records_while_a_goes_in();
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        desktop.state.borrow_mut().in_the_moment = Some(Moment::Presses("enter"));
+        desktop.a_sends(&[AppendKey::Enter]).unwrap();
+        assert_eq!(desktop.app(), vec!["Enter", "person: enter"], "{system:?}");
+        b_goes_on(&run, &format!("{system:?}"));
+        assert_eq!(desktop.registered(), vec!["enter"], "{system:?}");
+    }
+}
+
+#[test]
+fn the_shortcuts_stay_off_when_the_recording_ended_in_the_moment() {
+    for system in SYSTEMS {
+        if Reach::of(system.0, system.1) != Reach::Taken {
+            continue;
+        }
+        let own = OwnKeys::new();
+        let run = b_records_while_a_goes_in();
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        desktop.state.borrow_mut().in_the_moment = Some(Moment::RecordingEnds);
+        desktop.a_sends(&[AppendKey::Enter]).unwrap();
+        assert_eq!(desktop.app(), vec!["Enter"], "{system:?}");
+        assert_eq!(desktop.registered(), Vec::<&str>::new(), "{system:?}");
+    }
+}
+
+#[test]
+fn a_key_whose_shortcuts_cant_step_aside_is_not_sent_and_b_goes_on() {
+    for system in SYSTEMS {
+        let own = OwnKeys::new();
+        let run = b_records_while_a_goes_in();
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        desktop.state.borrow_mut().stuck = true;
+        let sent = desktop.a_sends(&[AppendKey::Enter]);
+        b_goes_on(&run, &format!("{system:?}"));
+        if Reach::of(system.0, system.1) == Reach::Taken {
+            assert_eq!(
+                sent,
+                Err(Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: Why::ShortcutsStay("the registrations are busy".into())
+                }),
+                "{system:?}"
+            );
+            assert_eq!(
+                desktop.app(),
+                Vec::<String>::new(),
+                "{system:?}: not sent at all"
+            );
+            assert_eq!(desktop.registered(), vec!["enter"], "{system:?}");
+            // Nothing waits for it: the person's Enter is the person's.
+            desktop.person_presses("enter", Instant::now());
+            assert_eq!(run.next(3), stopped(send(), true), "{system:?}");
+        } else {
+            assert_eq!(sent, Ok(()), "{system:?}");
+            assert_eq!(desktop.app(), vec!["Enter"], "{system:?}");
+        }
     }
 }
 
@@ -412,22 +613,13 @@ fn without_a_recording_a_s_enter_goes_to_the_application_at_once() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
         let run = running(&[(TRANSCRIBE, SEND)], &[]);
-        let mut desktop = Desktop::new(system, &run, &own, &[]);
-        desktop.a_sends(AppendKey::Enter);
-        assert_eq!(desktop.app, vec![AppendKey::Enter], "{system:?}");
-        assert_eq!(
-            own.after_recording(Some("chat window"), Instant::now()),
-            vec![],
-            "{system:?}: nothing held"
-        );
-        // A key Tauri's shortcut could take waits for a recording that
-        // starts within `RETURN_WITHIN`, as before; the others can't come
-        // back.
-        let waits = Reach::of(system.0, system.1) == Reach::Taken;
-        assert_eq!(
-            own.is_own_in_recording("enter", Edge::Down, Instant::now()),
-            waits,
-            "{system:?}: whether the person's next Enter counts as A's"
+        let desktop = Desktop::new(system, &run, &own, &[]);
+        desktop.a_sends(&[AppendKey::Enter]).unwrap();
+        assert_eq!(desktop.app(), vec!["Enter"], "{system:?}");
+        assert_eq!(desktop.registered(), Vec::<&str>::new(), "{system:?}");
+        assert!(
+            !own.is_own("enter", Edge::Down, after_the_moment()),
+            "{system:?}: the person's next Enter is the person's"
         );
     }
 }
@@ -437,33 +629,47 @@ fn with_another_end_shortcut_a_s_enter_goes_to_the_application_at_once() {
     for system in SYSTEMS {
         let own = OwnKeys::new();
         let run = b_records_while_a_goes_in();
-        let mut desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "ctrl+space")]);
-        desktop.a_sends(AppendKey::Enter);
-        assert_eq!(desktop.app, vec![AppendKey::Enter], "{system:?}");
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "ctrl+space")]);
+        desktop.a_sends(&[AppendKey::Enter]).unwrap();
+        assert_eq!(desktop.app(), vec!["Enter"], "{system:?}");
         b_goes_on(&run, &format!("{system:?}"));
-        desktop.person_presses("ctrl+space");
+        assert_eq!(
+            desktop.registered(),
+            vec!["ctrl+space"],
+            "{system:?}: untouched"
+        );
+        desktop.person_presses("ctrl+space", Instant::now());
         assert_eq!(run.next(3), stopped(send(), true), "{system:?}: B ended");
-        desktop.recording_over();
-        assert_eq!(desktop.app, vec![AppendKey::Enter], "{system:?}: once");
+        assert_eq!(desktop.app(), vec!["Enter"], "{system:?}: once");
     }
 }
 
 #[test]
-fn a_s_enter_held_for_b_is_not_sent_into_another_window() {
-    for system in SYSTEMS {
-        let own = OwnKeys::new();
-        let run = b_records_while_a_goes_in();
-        let mut desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
-        desktop.a_sends(AppendKey::Enter);
-        desktop.window = Some("another window".into());
-        desktop.person_presses("enter");
-        assert_eq!(run.next(3), stopped(send(), true), "{system:?}: B ended");
-        desktop.recording_over();
-        let expected = if at_once(system.0) {
-            vec![AppendKey::Enter]
-        } else {
-            vec![]
-        };
-        assert_eq!(desktop.app, expected, "{system:?}");
+fn a_taken_key_that_comes_back_all_the_same_ends_nothing_and_is_told() {
+    // The second line of defence: a shortcut that came back too early (a
+    // registration nobody took off) takes A's Enter after all.
+    let own = OwnKeys::new();
+    let run = b_records_while_a_goes_in();
+    let system = (KeyboardImplementation::Tauri, KeyPlatform::Windows);
+    let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+    struct Stays;
+    impl StepAside for Stays {
+        fn take_off(&mut self, _: AppendKey) -> Result<(), String> {
+            Ok(())
+        }
+        fn put_back(&mut self) {}
     }
+    own.send(
+        &[AppendKey::Enter],
+        Reach::Taken,
+        &mut Keys(&desktop),
+        &mut Stays,
+        Pace::WORKER,
+    )
+    .unwrap();
+    b_goes_on(&run, "A's Enter taken");
+    assert_eq!(desktop.state.borrow().taken, vec![AppendKey::Enter]);
+    assert_eq!(desktop.app(), Vec::<String>::new());
+    desktop.person_presses("enter", Instant::now());
+    assert_eq!(run.next(3), stopped(send(), true), "the person's Enter");
 }

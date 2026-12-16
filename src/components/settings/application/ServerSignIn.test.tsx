@@ -432,7 +432,9 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     expect(page.replaced).toBe(
       "הדף הזה שייך לניסיון קודם. ממשיכים בכרטיסייה החדשה יותר.",
     );
-    expect(page.signed_in).toBe("כבר התחברת. אפשר לסגור את החלון הזה.");
+    expect(page.signed_in).toBe(
+      "ההתחברות הזו הושלמה. אפשר לסגור את החלון הזה.",
+    );
     expect(page.ended).toBe(
       "ההתחברות הזו הסתיימה. מתחילים אותה מחדש ב-DanyWhere.",
     );

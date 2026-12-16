@@ -15,6 +15,8 @@ pub(crate) mod insert_service;
 pub(crate) mod key_lock;
 pub(crate) mod main_window;
 pub(crate) mod package_fit;
+// DanyWhere's own keys after a text (`danywhere_core::own_keys`).
+pub(crate) mod own_keys;
 pub(crate) mod platform;
 pub(crate) mod redo;
 pub(crate) mod secure_input;

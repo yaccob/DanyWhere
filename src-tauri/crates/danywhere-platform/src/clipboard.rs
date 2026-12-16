@@ -34,7 +34,7 @@ pub fn paste_lock() -> &'static Mutex<()> {
 
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
 /// and waits for the result. Runs inline if already on the main thread, so no deadlock.
-fn with_enigo<T: Send + 'static>(
+pub(crate) fn with_enigo<T: Send + 'static>(
     host: &Host,
     f: impl FnOnce(&mut Enigo) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
@@ -999,17 +999,12 @@ fn keys_after_paste_for(
 }
 
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
-/// `append_text`), each the way `reach` lets it reach the application in
-/// front past the shortcuts (`own_keys`): with handy-keys' mark, plainly,
-/// or written into `own` first, so a shortcut with its combination doesn't
-/// take it for the person's press (`own_keys_out`).
-pub fn send_keys(
-    enigo: &mut Enigo,
-    keys: &[danywhere_core::append_text::AppendKey],
-    own: Option<&danywhere_core::own_keys::OwnKeys>,
-    reach: danywhere_core::own_keys::Reach,
-) -> Result<(), String> {
-    crate::own_keys_out::send(enigo, keys, own, reach)
+/// `append_text`), each the way the host's reach lets it reach the
+/// application in front past the shortcuts (`own_keys_out`). Call from a
+/// worker thread, with [`PASTE_LOCK`] held, so it can't fall into the next
+/// text's paste.
+fn send_keys(host: &Host, keys: &[danywhere_core::append_text::AppendKey]) -> Result<(), String> {
+    crate::own_keys_out::send(host, keys).map_err(|unsent| unsent.to_string())
 }
 
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
@@ -1077,10 +1072,7 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        let (own, reach) = (host.own_keys(), crate::own_keys_out::reach_for(&*host));
-        with_enigo(&host, move |enigo| {
-            send_keys(enigo, &keys, own.as_ref(), reach)
-        })?;
+        send_keys(&host, &keys)?;
     }
     Ok(PasteOutcome::Pasted)
 }
@@ -1097,8 +1089,8 @@ pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), Str
 
 /// DanyWhere: sends `keys`, an "Append" value's key presses, after a text
 /// was inserted through DanyWhere's input method, as `paste_as_configured`
-/// sends them after a paste. Needs Accessibility (Enigo). Call from a worker
-/// thread.
+/// sends them after a paste, and takes its turn with pastes as they do.
+/// Needs Accessibility (Enigo). Call from a worker thread.
 pub fn press_keys(
     host: &Host,
     keys: Vec<danywhere_core::append_text::AppendKey>,
@@ -1106,11 +1098,9 @@ pub fn press_keys(
     if keys.is_empty() {
         return Ok(());
     }
+    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     std::thread::sleep(Duration::from_millis(50));
-    let (own, reach) = (host.own_keys(), crate::own_keys_out::reach_for(&**host));
-    with_enigo(host, move |enigo| {
-        send_keys(enigo, &keys, own.as_ref(), reach)
-    })
+    send_keys(host, &keys)
 }
 
 fn paste_as_configured(
@@ -1200,10 +1190,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        let (own, reach) = (host.own_keys(), crate::own_keys_out::reach_for(&*host));
-        if let Err(error) = with_enigo(&host, move |enigo| {
-            send_keys(enigo, &append_keys, own.as_ref(), reach)
-        }) {
+        if let Err(error) = send_keys(&host, &append_keys) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1894,11 +1881,31 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
 
         #[test]
         fn key_presses_need_the_shared_enigo() {
-            let (_, host) = FakeHost::with_settings(&get_default_settings()).host();
+            // No shortcuts, so the key goes straight to Enigo.
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::None;
+            let (_, host) = FakeHost::with_settings(&settings).host();
             assert_eq!(press_keys(&host, Vec::new()), Ok(()));
             assert_eq!(
                 press_keys(&host, vec![AppendKey::Enter]),
-                Err("Enigo state not initialized".to_string())
+                Err("[Enter] not sent: Enigo state not initialized".to_string())
+            );
+        }
+
+        #[test]
+        fn a_key_whose_shortcuts_cant_step_aside_is_not_pressed() {
+            // Tauri's shortcuts and a host that can't take them off: the
+            // key never reaches Enigo.
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::Tauri;
+            let (_, host) = FakeHost::with_settings(&settings).host();
+            assert_eq!(
+                press_keys(&host, vec![AppendKey::Enter]),
+                Err("[Enter] not sent: the shortcuts on it couldn't step aside \
+                     (no shortcuts to step aside)"
+                    .to_string())
             );
         }
     }
