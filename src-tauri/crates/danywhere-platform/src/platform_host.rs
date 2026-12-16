@@ -118,13 +118,8 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         crate::own_keys_out::own_key_ways()
     }
 
-    /// How the keys DanyWhere sends by the first of `ways` that takes them
-    /// reach the application now: by the stored shortcut backend on this
-    /// system and those ways (`Reach::of_ways`), and taken while macOS's
-    /// Secure Input is on. The app also counts the Carbon hot keys
-    /// handy-keys' fallback still holds.
     /// Whether the shortcuts hear the modifiers of the keys DanyWhere sends
-    /// by the first of `ways` that takes them as the person's
+    /// by one of `ways` as the person's
     /// (`Reach::modifiers_heard`: handy-keys on Linux with dotool or
     /// ydotool among the ways).
     fn own_modifiers_heard(&self, ways: &[danywhere_core::own_keys::KeyWay]) -> bool {
@@ -135,6 +130,11 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         )
     }
 
+    /// How the keys DanyWhere sends by the first of `ways` that takes them
+    /// reach the application now: by the stored shortcut backend on this
+    /// system and those ways (`Reach::of_ways`), and taken while macOS's
+    /// Secure Input is on. The app also counts the Carbon hot keys
+    /// handy-keys' fallback still holds.
     fn own_key_reach(
         &self,
         ways: &[danywhere_core::own_keys::KeyWay],

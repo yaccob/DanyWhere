@@ -1401,7 +1401,6 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         /// The help text of ydotool 1.x.
         const RAW_HELP: &str = "echo 'Syntax: <keycode>:<pressed>'; exit 0";
 
-        /// Tools in `dir` with limits of a few hundred milliseconds.
         /// Tools in `dir` with limits of a few hundred milliseconds, which a
         /// stand-in reaches only once it says it hangs.
         fn tools_in(dir: &Path) -> Tools {
