@@ -370,6 +370,30 @@ impl PostProcessFailure {
         Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
     }
 
+    /// DanyWhere: [`Self::notice`] for a dictation with text pieces: they
+    /// didn't go in and stay collected for the next dictation; what was
+    /// spoken went in alone, or, where nothing was spoken
+    /// (`nothing_inserted`), nothing did. Its detail says so as
+    /// `pieces_kept`, beside the reason.
+    pub fn notice_with_pieces_kept(
+        &self,
+        code: NoticeCode,
+        source: NoticeSource,
+        nothing_inserted: bool,
+    ) -> Notice {
+        let mut detail = self.detail_fields();
+        detail.insert(
+            "pieces_kept".to_string(),
+            if nothing_inserted {
+                "nothing_inserted"
+            } else {
+                "spoken_inserted"
+            }
+            .into(),
+        );
+        Notice::new(code, source).with_detail(serde_json::Value::Object(detail).to_string())
+    }
+
     /// DanyWhere: the notice `code` from `source` of a failed rework of the
     /// selected text: nothing was inserted, the selection stays as it was.
     /// Its detail is [`Self::notice_detail`] with `"rework": true` (only

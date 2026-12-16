@@ -77,6 +77,9 @@ pub struct FakeRedo {
     /// DanyWhere: the collected context's pieces every entry keeps
     /// ([`RedoPorts::entry_pieces`]).
     pub entry_pieces: Vec<crate::collected_context::ContextPiece>,
+    /// DanyWhere: the text pieces every entry's dictation put in with what
+    /// was spoken ([`RedoPorts::entry_text_pieces`]).
+    pub entry_text_pieces: crate::history_entry::EntryTextPieces,
     /// DanyWhere: whether the model that transcribes again takes the word
     /// lists as vocabulary.
     pub heard_takes_vocabulary: bool,
@@ -145,6 +148,7 @@ impl FakeRedo {
             transcription_fails: false,
             context_outcome: None,
             entry_pieces: Vec::new(),
+            entry_text_pieces: Default::default(),
             heard_takes_vocabulary: false,
             provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
             server: crate::post_process_place::testing::FakeServer::default(),
@@ -425,6 +429,10 @@ impl RedoPorts for FakeRedo {
 
     fn entry_pieces(&self, _entry_id: i64) -> Vec<crate::collected_context::ContextPiece> {
         self.entry_pieces.clone()
+    }
+
+    fn entry_text_pieces(&self, _entry_id: i64) -> crate::history_entry::EntryTextPieces {
+        self.entry_text_pieces.clone()
     }
 
     fn recording_samples(&self, _entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {

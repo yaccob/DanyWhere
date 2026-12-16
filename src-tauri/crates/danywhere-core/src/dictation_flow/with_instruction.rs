@@ -39,6 +39,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     stop_time: Instant,
     input_source: DictationInputSource,
     part: instruction::InstructionPart,
+    pieces: std::sync::Arc<super::PiecesHeld>,
 ) {
     let instruction::InstructionPart { key_id, text } = part;
     log::info!("The dictation ends with its spoken instruction (key {key_id})");
@@ -193,6 +194,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                     recorded,
                     wav_saved,
                     transcription,
+                    pieces,
                     instruction: Some(spoken(heard)),
                     input_silent,
                     recording_fault,

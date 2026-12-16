@@ -383,6 +383,10 @@ pub enum PasteLastOutcome {
 pub trait PasteLastPorts {
     /// The settings as stored.
     fn settings(&self) -> AppSettings;
+    /// DanyWhere: entry `entry_id`'s text went in or on the clipboard, with
+    /// the text pieces its dictation put in: they are used up in the
+    /// collection, where they still are (`ContextCollection::use_up`).
+    fn text_went_in(&self, _entry_id: i64) {}
     /// The values of the dictation in progress, when its profile isn't the
     /// active one (`app_profiles::CurrentDictation`).
     fn dictation_values(&self) -> Option<ProfileValues>;
@@ -489,6 +493,10 @@ pub fn paste_last<P: PasteLastPorts>(
                     // as after a dictation. During a recording its overlay and
                     // its microphone are busy: no notice and no sound then,
                     // asked once the copy is there, which may have waited.
+                    // DanyWhere: its text pieces are on the clipboard with it.
+                    if on_clipboard && !post_process_failed {
+                        ports.text_went_in(entry.id);
+                    }
                     if on_clipboard {
                         let quiet = ports.dictating();
                         ports.clipboard_feedback(values, !quiet, !quiet && !post_process_failed);
@@ -505,67 +513,86 @@ pub fn paste_last<P: PasteLastPorts>(
             }
         }
         Delivery::Paste => {
-            // DanyWhere: through the input method once its source is added
-            // (user, 2026-11-23), as a dictation (`insertion`).
-            let input_method = ports.input_method();
-            let context = InsertionContext {
-                service_available: INSERT_SERVICE_AVAILABLE,
-                input_method_added: input_method.added(),
-                ..InsertionContext::default()
-            };
-            let Insertion::InputMethod {
-                then_keys,
-                then_copy,
-            } = insertion(&settings, context)
-            else {
-                return paste_last_as_before(ports, text, values, &append_text);
-            };
-            let with_append = crate::append_text::text_to_paste(text.clone(), &append_text);
-            // Its own hold: a dictation may hold the source at the same time.
-            let hold = InputSourceHold::begin(Arc::clone(&input_method));
-            // The place the keys after it go to, before the text goes in.
-            let window = if then_keys {
-                key_window_for(&append_text, || ports.key_window())
-            } else {
-                None
-            };
-            let outcome = match input_method.insert(&with_append, false) {
-                Ok(inserted) => {
-                    info!(
-                        "Inserted the last transcript through DanyWhere's input method (into {:?}).",
-                        inserted.client
-                    );
-                    if then_keys {
-                        press_append_keys(&append_text, |keys| ports.press_keys(keys, window));
-                    }
-                    if then_copy {
-                        // Quietly, as a paste copies.
-                        if let Err(err) = ports.put_on_clipboard(with_append) {
-                            warn!("Inserted the last transcript, but couldn't copy it: {err}");
-                        }
-                    }
-                    PasteLastOutcome::Pasted
-                }
-                // Nothing more: a paste could put it in twice, and the
-                // "Append" keys could send what isn't there.
-                Err(failure) if failure.may_have_arrived() => {
-                    warn!(
-                        "DanyWhere's input method didn't confirm the last transcript ({failure:?}); not inserting it another way."
-                    );
-                    PasteLastOutcome::Pasted
-                }
-                Err(failure) => {
-                    info!(
-                        "Couldn't insert the last transcript through DanyWhere's input method ({failure:?}); pasting it."
-                    );
-                    paste_last_as_before(ports, text, values, &append_text)
-                }
-            };
-            // After the last attempt to insert it.
-            drop(hold);
+            let outcome = paste_last_into(ports, &settings, text, values, &append_text);
+            // DanyWhere: its text pieces went in with it, unless a redo's
+            // post-processing failed and what was spoken went in alone.
+            if matches!(outcome, PasteLastOutcome::Pasted) && !post_process_failed {
+                ports.text_went_in(entry.id);
+            }
             outcome
         }
     }
+}
+
+/// Puts the last transcript `text` in with `settings`, as [`paste_last`]
+/// does where it pastes: through the input method once its source is
+/// added, else as before; and says how it went.
+fn paste_last_into<P: PasteLastPorts>(
+    ports: &P,
+    settings: &AppSettings,
+    text: String,
+    values: Option<ProfileValues>,
+    append_text: &str,
+) -> PasteLastOutcome {
+    // DanyWhere: through the input method once its source is added
+    // (user, 2026-11-23), as a dictation (`insertion`).
+    let input_method = ports.input_method();
+    let context = InsertionContext {
+        service_available: INSERT_SERVICE_AVAILABLE,
+        input_method_added: input_method.added(),
+        ..InsertionContext::default()
+    };
+    let Insertion::InputMethod {
+        then_keys,
+        then_copy,
+    } = insertion(settings, context)
+    else {
+        return paste_last_as_before(ports, text, values, append_text);
+    };
+    let with_append = crate::append_text::text_to_paste(text.clone(), append_text);
+    // Its own hold: a dictation may hold the source at the same time.
+    let hold = InputSourceHold::begin(Arc::clone(&input_method));
+    // The place the keys after it go to, before the text goes in.
+    let window = if then_keys {
+        key_window_for(append_text, || ports.key_window())
+    } else {
+        None
+    };
+    let outcome = match input_method.insert(&with_append, false) {
+        Ok(inserted) => {
+            info!(
+                "Inserted the last transcript through DanyWhere's input method (into {:?}).",
+                inserted.client
+            );
+            if then_keys {
+                press_append_keys(append_text, |keys| ports.press_keys(keys, window));
+            }
+            if then_copy {
+                // Quietly, as a paste copies.
+                if let Err(err) = ports.put_on_clipboard(with_append) {
+                    warn!("Inserted the last transcript, but couldn't copy it: {err}");
+                }
+            }
+            PasteLastOutcome::Pasted
+        }
+        // Nothing more: a paste could put it in twice, and the
+        // "Append" keys could send what isn't there.
+        Err(failure) if failure.may_have_arrived() => {
+            warn!(
+                    "DanyWhere's input method didn't confirm the last transcript ({failure:?}); not inserting it another way."
+                );
+            PasteLastOutcome::Pasted
+        }
+        Err(failure) => {
+            info!(
+                    "Couldn't insert the last transcript through DanyWhere's input method ({failure:?}); pasting it."
+                );
+            paste_last_as_before(ports, text, values, append_text)
+        }
+    };
+    // After the last attempt to insert it.
+    drop(hold);
+    outcome
 }
 
 /// Pastes the last transcript as before the input method, and says how it
