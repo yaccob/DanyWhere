@@ -27,10 +27,21 @@ pub mod app;
 pub mod commands;
 pub mod exchange;
 #[cfg(test)]
-mod fake;
+pub(crate) mod fake;
 pub mod offer;
 pub mod provider;
 pub mod session;
+
+/// What tells the sign-in the time, in seconds since the Unix epoch: the
+/// system's clock in the app ([`system_clock`]), one the test sets in tests,
+/// so that a token runs out when the test says and not when the machine has
+/// taken long enough.
+pub type Clock = std::sync::Arc<dyn Fn() -> i64 + Send + Sync>;
+
+/// The system's clock, as the app's sign-in reads the time.
+pub fn system_clock() -> Clock {
+    std::sync::Arc::new(unix_now)
+}
 
 /// Now, in seconds since the Unix epoch.
 pub(crate) fn unix_now() -> i64 {

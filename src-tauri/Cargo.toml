@@ -218,6 +218,10 @@ danywhere-storage = { path = "crates/danywhere-storage", features = ["test-suppo
 # The HTTP client's test helpers, for the tests of the app's side of it
 # (`llm_client`).
 danywhere-llm = { path = "crates/danywhere-llm", features = ["test-support"] }
+# The stub Sharplight server, the link's test rhythm and a transcription
+# manager without the app, for the way from the sign-in to the first
+# dictation (`first_dictation_tests`).
+danywhere-transcription = { path = "crates/danywhere-transcription", features = ["test-support"] }
 tempfile = { workspace = true }
 # DanyWhere: the fake microphone (`handy_recorder::testing::FakeMic`) for
 # tests of the recording and the start of a dictation; release builds stay
