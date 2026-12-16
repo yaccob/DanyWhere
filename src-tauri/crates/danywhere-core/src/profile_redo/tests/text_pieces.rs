@@ -176,3 +176,60 @@ fn an_instruction_alone_redone_for_a_profile_that_never_post_processes_puts_in_n
     assert_ne!(text.as_deref(), Some(PARAGRAPH));
     assert!(text.is_none(), "{text:?}");
 }
+
+/// The parts of the paragraph before and `spoken`, as a query carries them.
+fn paragraph_and(spoken: &str) -> Vec<crate::context_collection::TextPart> {
+    use crate::context_collection::{PartKind, TextPart};
+    vec![
+        TextPart {
+            kind: PartKind::Piece {
+                app: Some("Mail".to_string()),
+            },
+            text: PARAGRAPH.to_string(),
+        },
+        TextPart {
+            kind: PartKind::Spoken,
+            text: spoken.to_string(),
+        },
+    ]
+}
+
+#[test]
+fn post_processed_again_each_part_goes_by_itself() {
+    let settings = choosing_mail(formal);
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let ports = ports_for(&settings, &e);
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(ports.text_parts(), [paragraph_and("hallo")]);
+}
+
+#[test]
+fn transcribed_again_each_part_goes_by_itself_with_the_new_transcript() {
+    let settings = choosing_mail(|mail| {
+        mail.selected_model = "whisper".to_string();
+    });
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let mut ports = ports_for(&settings, &e);
+    ports.heard = "neu gehört".to_string();
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(ports.text_parts(), [paragraph_and("neu gehört")]);
+}
+
+#[test]
+fn without_text_pieces_a_redo_sends_no_parts() {
+    let settings = choosing_mail(formal);
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let made = made_in_defaults(&settings, e.id, end_with(false), true);
+    let ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(ports.text_parts(), [Vec::new()]);
+}

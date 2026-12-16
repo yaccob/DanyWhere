@@ -18,6 +18,8 @@ struct FakePostProcessing {
     context_outcome: Option<EntryContextOutcome>,
     /// The collected context's pieces each query carried.
     pieces: Mutex<Vec<Vec<danywhere_core::collected_context::ContextPiece>>>,
+    /// The parts of the text each query carried.
+    text_parts: Mutex<Vec<Vec<danywhere_core::context_collection::TextPart>>>,
 }
 
 impl FakePostProcessing {
@@ -34,6 +36,7 @@ impl FakePostProcessing {
             instructions: Mutex::default(),
             context_outcome,
             pieces: Mutex::default(),
+            text_parts: Mutex::default(),
         })
     }
 }
@@ -91,6 +94,10 @@ impl JobPostProcessing for FakePostProcessing {
     ) -> ProcessedTranscription {
         self.given.lock().unwrap().push(transcription.to_string());
         self.pieces.lock().unwrap().push(context.pieces.clone());
+        self.text_parts
+            .lock()
+            .unwrap()
+            .push(context.text_parts.clone());
         self.instructions
             .lock()
             .unwrap()
@@ -719,6 +726,22 @@ fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
     assert_eq!(
         *post.given.lock().unwrap(),
         vec!["Der Vertrag läuft bis März.\n\nhello world"]
+    );
+    // Each part goes to the model by itself.
+    assert_eq!(
+        *post.text_parts.lock().unwrap(),
+        vec![vec![
+            danywhere_core::context_collection::TextPart {
+                kind: danywhere_core::context_collection::PartKind::Piece {
+                    app: Some("Mail".to_string()),
+                },
+                text: "Der Vertrag läuft bis März.".to_string(),
+            },
+            danywhere_core::context_collection::TextPart {
+                kind: danywhere_core::context_collection::PartKind::Spoken,
+                text: "hello world".to_string(),
+            },
+        ]]
     );
     let entry = danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id))
         .expect("read")

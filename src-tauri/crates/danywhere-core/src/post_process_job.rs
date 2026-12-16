@@ -177,6 +177,12 @@ pub struct JobContext {
     /// (`server_protocol::required_by`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pieces: Vec<ContextPiece>,
+    /// The parts of the job's text, each by itself, where it has text
+    /// pieces (`ContextBlock::text_parts`); [`Job::text`] is them joined. A
+    /// job that carries any requires a server that knows them
+    /// (`server_protocol::required_by`); empty: the text is one part.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<crate::context_collection::TextPart>,
 }
 
 impl JobContext {
@@ -197,6 +203,7 @@ impl JobContext {
             return None;
         }
         Some(Self {
+            parts: Vec::new(),
             earlier: block.earlier.clone(),
             word_replacements: block.word_replacements.clone(),
             selection,
@@ -476,6 +483,7 @@ mod tests {
                 term: "DanyWhere".to_string(),
             }],
             context: Some(JobContext {
+                parts: Vec::new(),
                 earlier: vec!["Gestern war es kalt.".to_string()],
                 word_replacements: vec![WordReplacement {
                     original: "scharplight".to_string(),
@@ -848,6 +856,7 @@ mod tests {
                 assert_eq!(
                     context,
                     JobContext {
+                        parts: Vec::new(),
                         earlier: earlier.clone(),
                         word_replacements: replaced.clone(),
                         selection: selection.map(|_| JobSelection {
@@ -887,6 +896,7 @@ mod tests {
         // A block made by hand, as tests make them: a text and nothing it
         // was built from.
         let block = ContextBlock {
+            text_parts: Vec::new(),
             system: "EARLIER".to_string(),
             legacy: "EARLIER".to_string(),
             entry_ids: vec![7],

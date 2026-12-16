@@ -639,3 +639,49 @@ fn the_settings_make_the_id_once_and_keep_it() {
     // fallback.
     assert_eq!(id_of(&crate::settings::AppSettings::default()), FALLBACK_ID);
 }
+
+/// A passage selected in Mail.
+fn selected(text: &str) -> Part<'_> {
+    Part {
+        kind: PartKind::Selected { app: Some("Mail") },
+        text,
+    }
+}
+
+#[test]
+fn two_equal_entries_where_the_parts_differ_lost_a_part() {
+    let parts = [
+        spoken("frau burger hat mir gerade geschrieben"),
+        selected("Können wir das Treffen auf Donnerstag um zehn verschieben?"),
+        spoken("bei mir geht das"),
+    ];
+    for commanded in [false, true] {
+        for answer in [
+            r#"{"parts":["Frau Burger hat geschrieben.","Frau Burger hat geschrieben.","Bei mir geht das."]}"#,
+            r#"{"parts":["Frau Burger hat geschrieben.","Bei mir geht das.","Bei mir geht das."]}"#,
+            r#"{"parts":["Bei mir geht das.","Können wir?"," Bei mir geht das. "]}"#,
+        ] {
+            assert!(
+                read_answer(answer, &parts, commanded).is_err(),
+                "{answer} with an instruction: {commanded}"
+            );
+        }
+    }
+    // Parts that are equal themselves may come back equal.
+    let same = [selected("Ja."), spoken("ja")];
+    assert_eq!(
+        read_answer(r#"{"parts":["Ja.","Ja."]}"#, &same, false),
+        Ok("Ja.\n\nJa.".to_string())
+    );
+    // An instruction's one entry for several parts stands as it is.
+    assert_eq!(
+        read_answer(r#"{"parts":["All of it."]}"#, &parts, true),
+        Ok("All of it.".to_string())
+    );
+    // An instruction's two entries for three parts are no parts' entries:
+    // they may be equal.
+    assert_eq!(
+        read_answer(r#"{"parts":["Hi.","Hi."]}"#, &parts, true),
+        Ok("Hi.\n\nHi.".to_string())
+    );
+}

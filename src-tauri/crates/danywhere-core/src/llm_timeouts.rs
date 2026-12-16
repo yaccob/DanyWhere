@@ -666,6 +666,7 @@ mod tests {
         selection: Option<(&str, crate::prompt_frame::SelectionUse)>,
     ) -> ContextBlock {
         ContextBlock {
+            text_parts: Vec::new(),
             system: system.to_string(),
             legacy: system.to_string(),
             entry_ids: Vec::new(),

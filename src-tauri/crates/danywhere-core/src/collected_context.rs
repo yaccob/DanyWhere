@@ -220,6 +220,7 @@ pub fn with_pieces(
 /// A block that carries nothing.
 fn empty_block() -> ContextBlock {
     ContextBlock {
+        text_parts: Vec::new(),
         system: String::new(),
         legacy: String::new(),
         entry_ids: Vec::new(),

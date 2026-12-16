@@ -67,6 +67,16 @@ impl TextPieces {
     pub fn text_with(&self, spoken: &[SpokenPart]) -> String {
         dictation_text(&self.pieces, spoken)
     }
+
+    /// The parts of the dictation's text of these pieces and `spoken`
+    /// ([`dictation_parts`]); none without pieces, where what was spoken
+    /// goes as the one text it always was.
+    pub fn parts_with(&self, spoken: &[SpokenPart]) -> Vec<TextPart> {
+        if self.pieces.is_empty() {
+            return Vec::new();
+        }
+        dictation_parts(&self.pieces, spoken)
+    }
 }
 
 /// How a dictation that took text pieces ended.
@@ -90,23 +100,65 @@ pub enum Outcome {
 /// What stands between two parts of a dictation's text.
 pub const BETWEEN_PARTS: &str = "\n\n";
 
-/// The text of a dictation: `pieces` (text pieces, in their collection's
-/// order) and the parts of what was spoken (in their order, each with the
-/// moment it began), in the order of the time of collecting. A piece
-/// collected before the first part began comes before it, one collected
-/// while a part was spoken after it and before the next part; pieces in
-/// the same span keep the collection's order, which the person may have
-/// changed.
-///
-/// Between two parts stands an empty line ([`BETWEEN_PARTS`]); white space
-/// at the ends of each goes, inside it stays, and a part left empty is
-/// left out. Without pieces, one spoken part comes out exactly as it came.
-pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> String {
-    if pieces.is_empty() {
-        if let [part] = spoken {
-            return part.text.clone();
+/// What a part of a dictation's text is.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PartKind {
+    /// What was spoken.
+    Spoken,
+    /// A text piece, with the name of the application it came from where
+    /// that is known.
+    Piece {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        app: Option<String>,
+    },
+}
+
+/// One part of a dictation's text ([`dictation_parts`]): what was spoken
+/// or a text piece, as it goes in, white space at its ends gone.
+#[derive(Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct TextPart {
+    #[serde(flatten)]
+    pub kind: PartKind,
+    pub text: String,
+}
+
+/// Without the text.
+impl std::fmt::Debug for TextPart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TextPart")
+            .field("spoken", &matches!(self.kind, PartKind::Spoken))
+            .field("text_chars", &chars_of(&self.text))
+            .finish()
+    }
+}
+
+impl TextPart {
+    /// The part as a request to a language model carries it
+    /// (`llm_request::Part`): spoken, or selected with its application.
+    pub fn for_request(&self) -> crate::llm_request::Part<'_> {
+        crate::llm_request::Part {
+            kind: match &self.kind {
+                PartKind::Spoken => crate::llm_request::PartKind::Spoken,
+                PartKind::Piece { app } => crate::llm_request::PartKind::Selected {
+                    app: app.as_deref(),
+                },
+            },
+            text: &self.text,
         }
     }
+}
+
+/// The parts of a dictation's text: `pieces` (text pieces, in their
+/// collection's order) and the parts of what was spoken (in their order,
+/// each with the moment it began), in the order of the time of collecting.
+/// A piece collected before the first part began comes before it, one
+/// collected while a part was spoken after it and before the next part;
+/// pieces in the same span keep the collection's order, which the person
+/// may have changed. Each part is one of its own, also beside another of
+/// the same kind; white space at the ends of each goes, inside it stays,
+/// and a part left empty is left out.
+pub fn dictation_parts(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Vec<TextPart> {
     // The span a piece falls into: 0 before the first part, i after the
     // i-th part began.
     let span_of = |piece: &CollectedPiece| {
@@ -115,24 +167,56 @@ pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Strin
             .take_while(|part| part.from_ms <= piece.taken_at_ms)
             .count()
     };
-    let mut parts: Vec<&str> = Vec::with_capacity(pieces.len() + spoken.len());
+    let mut parts: Vec<TextPart> = Vec::with_capacity(pieces.len() + spoken.len());
     for span in 0..=spoken.len() {
         if span > 0 {
-            parts.push(&spoken[span - 1].text);
+            parts.push(TextPart {
+                kind: PartKind::Spoken,
+                text: spoken[span - 1].text.clone(),
+            });
         }
         parts.extend(
             pieces
                 .iter()
                 .filter(|piece| span_of(piece) == span)
-                .map(|piece| piece.text.as_str()),
+                .map(|piece| TextPart {
+                    kind: PartKind::Piece {
+                        app: piece.app_name.clone(),
+                    },
+                    text: piece.text.clone(),
+                }),
         );
     }
     parts
         .into_iter()
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
+        .map(|part| TextPart {
+            text: part.text.trim().to_string(),
+            ..part
+        })
+        .filter(|part| !part.text.is_empty())
+        .collect()
+}
+
+/// `parts` as one text: what stands between two of them is
+/// [`BETWEEN_PARTS`].
+pub fn join_parts(parts: &[TextPart]) -> String {
+    parts
+        .iter()
+        .map(|part| part.text.as_str())
         .collect::<Vec<_>>()
         .join(BETWEEN_PARTS)
+}
+
+/// The text of a dictation: its parts ([`dictation_parts`]) joined
+/// ([`join_parts`]). Without pieces, one spoken part comes out exactly as
+/// it came.
+pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> String {
+    if pieces.is_empty() {
+        if let [part] = spoken {
+            return part.text.clone();
+        }
+    }
+    join_parts(&dictation_parts(pieces, spoken))
 }
 
 impl Outcome {

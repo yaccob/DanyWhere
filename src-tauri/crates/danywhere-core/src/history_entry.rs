@@ -215,8 +215,30 @@ impl EntryTextPieces {
     /// order of pieces and speech (`context_collection::dictation_text`);
     /// without pieces, `spoken` exactly.
     pub fn text_with(&self, spoken: &str) -> String {
-        let pieces: Vec<crate::context_collection::CollectedPiece> = self
-            .pieces
+        crate::context_collection::dictation_text(&self.collected(), &self.spoken(spoken))
+    }
+
+    /// The parts of [`EntryTextPieces::text_with`], each by itself, for a
+    /// request to a language model (`context_collection::dictation_parts`);
+    /// none without pieces.
+    pub fn parts_with(&self, spoken: &str) -> Vec<crate::context_collection::TextPart> {
+        if self.is_empty() {
+            return Vec::new();
+        }
+        crate::context_collection::dictation_parts(&self.collected(), &self.spoken(spoken))
+    }
+
+    /// `spoken` as the one spoken part, begun when the recording began.
+    fn spoken(&self, spoken: &str) -> [crate::context_collection::SpokenPart; 1] {
+        [crate::context_collection::SpokenPart {
+            text: spoken.to_string(),
+            from_ms: self.spoken_from_ms,
+        }]
+    }
+
+    /// The pieces as the collection held them.
+    fn collected(&self) -> Vec<crate::context_collection::CollectedPiece> {
+        self.pieces
             .iter()
             .enumerate()
             .map(|(index, piece)| crate::context_collection::CollectedPiece {
@@ -229,14 +251,7 @@ impl EntryTextPieces {
                 role: crate::context_collection::Role::Text,
                 other: serde_json::Map::new(),
             })
-            .collect();
-        crate::context_collection::dictation_text(
-            &pieces,
-            &[crate::context_collection::SpokenPart {
-                text: spoken.to_string(),
-                from_ms: self.spoken_from_ms,
-            }],
-        )
+            .collect()
     }
 }
 

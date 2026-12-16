@@ -16,7 +16,7 @@ use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.
-const BEGAN: i64 = 1_797_000_100_000;
+pub(super) const BEGAN: i64 = 1_797_000_100_000;
 
 /// A mail, selected and added to the text before the recording.
 const MAIL: &str = "Können wir das Treffen auf Donnerstag um zehn verschieben?";
@@ -33,7 +33,7 @@ const TRANSLATED: &str = "polished";
 
 /// A collection of a folder of its own with `pieces` (text, role, when),
 /// each from the application "Mail".
-fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextCollection> {
+pub(super) fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextCollection> {
     let (collection, _) = danywhere_storage::context_file::open(dir);
     for (text, role, at) in pieces {
         collection
@@ -55,7 +55,7 @@ fn collection_with(dir: &Path, pieces: &[(&str, Role, i64)]) -> Arc<ContextColle
 /// The snapshot of a dictation with `settings`, begun at [`BEGAN`], that
 /// ends as `end`, taking from `collection` what it takes when its
 /// recording ends.
-fn taking(
+pub(super) fn taking(
     settings: AppSettings,
     end: EndChoice,
     collection: &dyn danywhere_core::context_collection::CollectedPieces,
@@ -77,7 +77,7 @@ fn taking(
 }
 
 /// `settings` at the provider `url`.
-fn at(url: &str, mut settings: AppSettings) -> AppSettings {
+pub(super) fn at(url: &str, mut settings: AppSettings) -> AppSettings {
     for provider in settings.post_process_providers.iter_mut() {
         provider.base_url = url.to_string();
     }
@@ -85,7 +85,7 @@ fn at(url: &str, mut settings: AppSettings) -> AppSettings {
 }
 
 /// Every message of a request, each after its role, as one text.
-fn messages_of(request: &serde_json::Value) -> String {
+pub(super) fn messages_of(request: &serde_json::Value) -> String {
     request["messages"]
         .as_array()
         .expect("messages")
@@ -102,7 +102,7 @@ fn messages_of(request: &serde_json::Value) -> String {
 }
 
 /// The texts pasted, in order.
-fn pasted(events: &[Event]) -> Vec<String> {
+pub(super) fn pasted(events: &[Event]) -> Vec<String> {
     events
         .iter()
         .filter_map(|event| match event {
@@ -113,7 +113,7 @@ fn pasted(events: &[Event]) -> Vec<String> {
 }
 
 /// The notices raised, in order.
-fn raised(events: &[Event]) -> Vec<Notice> {
+pub(super) fn raised(events: &[Event]) -> Vec<Notice> {
     events
         .iter()
         .filter_map(|event| match event {
@@ -124,7 +124,7 @@ fn raised(events: &[Event]) -> Vec<Notice> {
 }
 
 /// The texts of `role` in `collection`, in order.
-fn left(collection: &ContextCollection, role: Role) -> Vec<String> {
+pub(super) fn left(collection: &ContextCollection, role: Role) -> Vec<String> {
     collection
         .pieces()
         .into_iter()
