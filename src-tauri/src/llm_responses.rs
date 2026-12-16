@@ -510,15 +510,13 @@ fn transport_kinds_and_causes(error: &reqwest::Error) -> (String, String) {
         kinds.join(", ")
     };
     let mut causes = Vec::new();
-    if !error.is_decode() {
-        let mut source = error.source();
-        while let Some(cause) = source {
-            if causes.len() == 16 {
-                break;
-            }
-            causes.push(cause.to_string());
-            source = cause.source();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        if causes.len() == 16 {
+            break;
         }
+        causes.push(cause_for_the_log(error, cause.to_string()));
+        source = cause.source();
     }
     let details = if causes.is_empty() {
         String::new()
@@ -526,6 +524,19 @@ fn transport_kinds_and_causes(error: &reqwest::Error) -> (String, String) {
         format!(": caused by: {}", causes.join(" -> "))
     };
     (kinds, details)
+}
+
+/// One cause of `error` as its line says it. reqwest calls every failure of
+/// a body's stream `decode` (a connection that broke off, a length that
+/// wasn't reached): those causes are the connection's own words and stay.
+/// A decode cause that quotes something (serde quotes the value it couldn't
+/// read) might quote the answer, and only its length stays.
+fn cause_for_the_log(error: &reqwest::Error, cause: String) -> String {
+    if error.is_decode() && cause.contains(['"', '\'', '`']) {
+        danywhere_core::log_without_words::words_left_out(&cause).to_string()
+    } else {
+        cause
+    }
 }
 
 /// `url`'s scheme, host and port, as the log names a request's address.
@@ -1167,6 +1178,48 @@ mod tests {
         assert!(line.contains(&format!("127.0.0.1:{port}")), "{line}");
         assert!(!line.contains("private-path"), "{line}");
         assert!(!line.contains("responses?"), "{line}");
+    }
+
+    /// A stream that breaks off in the middle is a `decode` error for
+    /// reqwest; its causes say why and stand in the log.
+    #[tokio::test]
+    async fn a_stream_that_breaks_off_logs_its_causes() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buffer = [0_u8; 8192];
+            let _ = stream.read(&mut buffer).await;
+            // More promised than sent: the connection ends inside the body.
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\
+                        Content-Length: 100000\r\n\r\n";
+            let _ = stream.write_all(head.as_bytes()).await;
+            let _ = stream
+                .write_all(b"data: {\"type\":\"response.created\"}\n\n")
+                .await;
+            let _ = stream.flush().await;
+        });
+        danywhere_core::log_capture::start();
+        let before = danywhere_core::log_capture::mine().len();
+        let result = send(
+            &reqwest::Client::builder()
+                .no_proxy()
+                .build()
+                .expect("a client"),
+            &format!("http://{address}"),
+            "t",
+            &HeaderMap::new(),
+            &request(None),
+        )
+        .await;
+        let lines = danywhere_core::log_capture::mine().split_off(before);
+        assert!(result.is_err());
+        let line = lines
+            .iter()
+            .find(|line| line.contains("Responses stream broke off"))
+            .unwrap_or_else(|| panic!("no line of the failure: {lines:?}"));
+        assert!(line.contains("kind: decode"), "{line}");
+        assert!(line.contains("caused by"), "{line}");
     }
 
     #[tokio::test]

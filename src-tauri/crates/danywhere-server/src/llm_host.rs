@@ -50,6 +50,7 @@ pub const WARM_UP_LIMIT: Duration = Duration::from_secs(60);
 /// again: the model is unavailable now. Nothing of the job was asked.
 pub const UNAVAILABLE: JobError = (JobFailure::Unavailable, None);
 
+use danywhere_llm::helper::each_line;
 pub use danywhere_llm::helper::{own_line, OWN_LINE};
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -348,6 +349,14 @@ impl Process for HeldProcess {
         matches!(self.child.try_wait(), Ok(None))
     }
 
+    fn ended_with(&mut self) -> Option<String> {
+        self.child
+            .try_wait()
+            .ok()
+            .flatten()
+            .map(|status| status.to_string())
+    }
+
     fn stop(&mut self) {
         if self.is_running() {
             let _ = self.child.kill();
@@ -365,11 +374,12 @@ impl Drop for HeldProcess {
 /// Reads the helper's output to its end, so that the helper never waits for
 /// a full pipe, and hands its own lines to the log.
 fn relay(id: &str, output: impl BufRead) {
-    for line in output.lines().map_while(Result::ok) {
-        if let Some(said) = own_line(&line) {
+    each_line(output, |line| {
+        if let Some(said) = own_line(line) {
             info!("Post-processing model {id}: its helper: {said}");
         }
-    }
+        true
+    });
 }
 
 /// Spawns `command`, a start of the helper, and relays its output.
@@ -861,6 +871,30 @@ mod tests {
         ] {
             assert_eq!(own_line(line), None, "{line}");
         }
+    }
+
+    /// .NET writes standard error in the console's code page on Windows: a
+    /// line that isn't UTF-8 doesn't end the relay, and the helper's lines
+    /// after it still reach the log.
+    #[test]
+    fn a_line_that_isn_t_utf8_keeps_the_helper_s_lines_after_it() {
+        use crate::log_capture::{capture_the_log, lines};
+        capture_the_log();
+        let output: &[u8] =
+            b"danywhere-llm-host: models in C:\\Users\\M\x81ller\\Kapuzinerkresse\r\n\
+              danywhere-llm-host: cannot serve Kapuzinerkresse.gguf: out of memory\r\n";
+        relay("kresse", output);
+        let relayed: Vec<String> = lines()
+            .into_iter()
+            .filter(|line| line.contains("Kapuzinerkresse"))
+            .collect();
+        assert_eq!(
+            relayed,
+            [
+                "Post-processing model kresse: its helper: models in C:\\Users\\M\u{fffd}ller\\Kapuzinerkresse",
+                "Post-processing model kresse: its helper: cannot serve Kapuzinerkresse.gguf: out of memory",
+            ]
+        );
     }
 
     #[test]
