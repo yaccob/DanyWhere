@@ -361,6 +361,14 @@ pub struct AppSettings {
     /// the person chooses a model themselves.
     #[serde(default)]
     pub remove_models_on_server: bool,
+    /// DanyWhere: this computer's id in every request to a language model
+    /// (`llm_request`): six characters, a to z and 0 to 9, made at random
+    /// the first time the settings are read and kept, so that the start of
+    /// a request stays the same from one to the next and a server's cache
+    /// keeps working. Empty until then; one that isn't such an id goes out
+    /// as `llm_request::FALLBACK_ID`. Never in the log.
+    #[serde(default)]
+    pub post_process_request_id: String,
     /// DanyWhere: how often the overlay said that a hold shortcut alone was
     /// released too soon to dictate (`key_hints::tell_too_short`): the
     /// first three times, then never again.

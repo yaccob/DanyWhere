@@ -214,13 +214,16 @@ fn a_dictation_with_a_spoken_instruction_from_the_cut_to_the_paste() {
     assert_eq!(ports.take_events(), expected);
     assert!(slot.take(1, START).is_none(), "the end took it");
 
-    // The request carries the instruction in its block, the text as the
-    // transcript.
+    // The request carries the instruction in its section, the text as a
+    // spoken part (`llm_request`).
     let request = requests.recv_timeout(LONG).unwrap().to_string();
-    assert!(request.contains("<spoken_instruction>"), "{request}");
+    assert!(
+        request.contains("name=\\\"spoken_instruction\\\""),
+        "{request}"
+    );
     assert!(request.contains(POLISH), "{request}");
     assert!(
-        request.contains("<transcript>\\nhello\\n</transcript>"),
+        request.contains("<part number=\\\"1\\\" kind=\\\"spoken\\\">\\nhello\\n</part>"),
         "{request}"
     );
 

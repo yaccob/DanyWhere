@@ -9,15 +9,22 @@
 // went out (user, 2026-12-06: "genau das, was gesendet wurde"). A request
 // whose structure isn't recognised shows that way alone, as every request
 // did before.
+//
+// A request of the fixed form (`llm_request.rs` of danywhere-core, issue
+// "the fixed schema") lists its sections by their names in the user's
+// language instead: each with its data open and its rule folded away
+// (`FormSectionRow`), after the opening with the general rules, folded.
 import React, { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { SentRequest, VersionStep } from "@/bindings";
 import {
   characters,
+  formSections,
   knownTermsCount,
   requestSections,
   withoutGap,
+  type FormSection,
   type RequestSection,
 } from "./requestSections";
 import { phraseList } from "./sent";
@@ -89,6 +96,66 @@ const SectionRow: React.FC<{
   );
 };
 
+/** The key of a section's name in the fixed form, by the name the backend
+ * gave it; a name not known here shows as it went out. */
+const FORM_NAMES: Record<string, string> = {
+  instructions: "instructions",
+  known_terms: "knownTerms",
+  earlier_dictations: "earlierDictations",
+  spoken_instruction: "spokenInstruction",
+  text: "text",
+  context: "pieces",
+};
+
+/** One section of a request of the fixed form: its name and what it holds,
+ * its data open below, and its rule (with its reminder) behind a fold. */
+const FormSectionRow: React.FC<{
+  name: string;
+  detail: string;
+  section: FormSection;
+}> = ({ name, detail, section }) => {
+  const { t } = useTranslation();
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const ruleId = useId();
+  const rule =
+    section.reminder === null
+      ? section.rule
+      : `${section.rule}\n\n${section.reminder}`;
+  return (
+    <li className="flex flex-col gap-0.5">
+      <div className="flex items-center gap-1">
+        <span className="font-medium text-ink-2">{name}</span>
+        <span className="ms-1.5">{detail}</span>
+      </div>
+      <Block text={section.data} />
+      <button
+        type="button"
+        onClick={() => setRuleOpen(!ruleOpen)}
+        aria-expanded={ruleOpen}
+        aria-controls={ruleOpen ? ruleId : undefined}
+        className="flex items-center gap-1 self-start text-start hover:text-logo-primary cursor-pointer"
+      >
+        {ruleOpen ? (
+          <ChevronDown width={12} height={12} aria-hidden="true" />
+        ) : (
+          <ChevronRight
+            width={12}
+            height={12}
+            aria-hidden="true"
+            className="rtl:rotate-180"
+          />
+        )}
+        <span>{t(`${SECTIONS}.rule`)}</span>
+      </button>
+      {ruleOpen && (
+        <div id={ruleId}>
+          <Block text={rule} />
+        </div>
+      )}
+    </li>
+  );
+};
+
 export interface SentRequestViewProps {
   /** The request as it was recorded. */
   request: SentRequest;
@@ -103,6 +170,7 @@ export const SentRequestView: React.FC<SentRequestViewProps> = ({
   const { t, i18n } = useTranslation();
   const [oneField, setOneField] = useState(false);
   const sections = useMemo(() => requestSections(request), [request]);
+  const form = useMemo(() => formSections(request), [request]);
 
   // The request as it went out: a message without a system message is the
   // whole request.
@@ -115,6 +183,77 @@ export const SentRequestView: React.FC<SentRequestViewProps> = ({
       <Verbatim label={t(`${KEYS}.${userLabel}`)} text={request.user} />
     </>
   );
+  const oneFieldSwitch = (
+    <label className="flex items-center gap-2 self-start cursor-pointer">
+      <input
+        type="checkbox"
+        className="accent-logo-primary"
+        checked={oneField}
+        onChange={(event) => setOneField(event.target.checked)}
+      />
+      {t(`${SECTIONS}.oneField`)}
+    </label>
+  );
+
+  if (form !== null) {
+    const prompts = (step.prompts ?? []).map((prompt) => prompt.name);
+    let instructionsSeen = 0;
+    /** What stands beside a section's name: the prompt's name for an
+     * instructions section (they go in the profile's order), the number
+     * of known terms, else its characters. */
+    const formDetail = (section: FormSection): string => {
+      const size = t(`${SECTIONS}.characters`, {
+        count: [...section.data].length,
+      });
+      if (section.name === "instructions") {
+        const prompt = prompts[instructionsSeen];
+        instructionsSeen += 1;
+        return prompt === undefined ? size : `${prompt} · ${size}`;
+      }
+      if (section.name === "known_terms") {
+        const terms = knownTermsCount(request);
+        if (terms > 0) return t(`${KEYS}.item.knownTerms`, { count: terms });
+      }
+      if (section.name === "earlier_dictations") {
+        const earlier = request.context_entry_ids?.length ?? 0;
+        if (earlier > 0) {
+          return `${t(`${KEYS}.item.earlierDictations`, { count: earlier })} · ${size}`;
+        }
+      }
+      return size;
+    };
+    return (
+      <>
+        {oneField ? (
+          messages
+        ) : (
+          <ul className="flex flex-col gap-1">
+            <SectionRow
+              name={t(`${SECTIONS}.opening`)}
+              detail={t(`${SECTIONS}.characters`, {
+                count: [...form.opening].length,
+              })}
+              parts={[form.opening]}
+            />
+            {form.sections.map((section, index) => {
+              const key = FORM_NAMES[section.name];
+              return (
+                <FormSectionRow
+                  key={index}
+                  name={
+                    key === undefined ? section.name : t(`${SECTIONS}.${key}`)
+                  }
+                  detail={formDetail(section)}
+                  section={section}
+                />
+              );
+            })}
+          </ul>
+        )}
+        {oneFieldSwitch}
+      </>
+    );
+  }
   if (sections === null) return messages;
 
   /** What stands beside a part's name: what it holds, counted, then its
@@ -155,15 +294,7 @@ export const SentRequestView: React.FC<SentRequestViewProps> = ({
           ))}
         </ul>
       )}
-      <label className="flex items-center gap-2 self-start cursor-pointer">
-        <input
-          type="checkbox"
-          className="accent-logo-primary"
-          checked={oneField}
-          onChange={(event) => setOneField(event.target.checked)}
-        />
-        {t(`${SECTIONS}.oneField`)}
-      </label>
+      {oneFieldSwitch}
     </>
   );
 };

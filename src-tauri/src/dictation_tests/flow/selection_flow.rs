@@ -11,10 +11,6 @@ use danywhere_core::dictation_flow::instruction::{
     begin, sends_context_at_the_cut, Cut, InstructionSlot,
 };
 use danywhere_core::history_entry::EntrySelection;
-use danywhere_core::prompt_frame::{
-    frame_text, FRAME_EMPTY_DICTATION_RULE, REWORK_EMPTY_DICTATION_RULE,
-    SELECTED_TEXT_CONTEXT_TEXT, SELECTED_TEXT_REWORK_TEXT,
-};
 use danywhere_core::text_selection::{
     Collapsed, CursorAtEnd, SelectedText, SelectionUse, TextRange, CHAR_LIMIT,
 };
@@ -258,17 +254,19 @@ fn a_selection_with_send_context_goes_to_post_processing_as_context() {
         )[0],
         Event::SelectionSent(SelectionUse::Context)
     );
-    // The request: the selection's explanation where the context goes, the
-    // selection in its tags before the transcript, the frame's rule kept.
+    // The request: the dictation as the text's one part, the selection as
+    // the last piece of the context after it (`llm_request`).
     let message = sent(&requests.recv_timeout(LONG).unwrap());
-    assert!(message.contains(SELECTED_TEXT_CONTEXT_TEXT), "{message}");
-    assert!(message.contains(FRAME_EMPTY_DICTATION_RULE), "{message}");
-    assert!(
-        message.ends_with(&format!(
-            "<selected_text>\n{COFFEE}\n</selected_text>\n\n<transcript>\n{DICTATED}\n</transcript>"
-        )),
-        "{message}"
-    );
+    let text = message
+        .find(&format!("kind=\"spoken\">\n{DICTATED}\n</part>"))
+        .expect("the dictation as the text");
+    let context = message.find(" name=\"context\"").expect("the context");
+    let piece = message
+        .find(&format!("\n{COFFEE}\n</piece>\n</data>"))
+        .expect("the selection as the last piece");
+    assert!(text < context && context < piece, "{message}");
+    assert!(!message.contains("kind=\"selected\""), "{message}");
+    assert_eq!(message.matches(COFFEE).count(), 1, "{message}");
     // The answer goes in with the end's "Append" text.
     assert_eq!(
         selection_steps(&events),
@@ -790,17 +788,24 @@ fn an_answer_that_is_no_text_goes_in_as_heard_and_says_why() {
 fn an_instruction_alone_reworks_the_selection_and_the_result_replaces_it() {
     let (ports, events, request) = rework(CURT, CursorAtEnd::SameSelection, REWORKED, Access::With);
 
-    // The request: the rework's frame and block, the selection in its tags
-    // before an empty transcript.
+    // The request: the selection as the text's one part, a selected one
+    // with its application, and the command on it (`llm_request`).
     let message = sent(&request.expect("a request"));
-    assert!(message.starts_with(&frame_text(true)), "{message}");
-    assert!(message.contains(REWORK_EMPTY_DICTATION_RULE), "{message}");
-    assert!(!message.contains(FRAME_EMPTY_DICTATION_RULE), "{message}");
-    assert!(message.contains(SELECTED_TEXT_REWORK_TEXT), "{message}");
     assert!(
-        message.ends_with(&format!(
-            "</spoken_instruction>\n\n<selected_text>\n{CURT}\n</selected_text>\n\n<transcript>\n\n</transcript>"
-        )),
+        message.starts_with("You process a text that is inserted into another program."),
+        "{message}"
+    );
+    assert!(
+        message.contains("<part number=\"1\" kind=\"selected\""),
+        "{message}"
+    );
+    assert!(
+        message.contains(&format!(">\n{CURT}\n</part>")),
+        "{message}"
+    );
+    assert!(!message.contains("kind=\"spoken\""), "{message}");
+    assert!(
+        message.contains("Carry out this command on the text"),
         "{message}"
     );
     // The result replaces the selection: no look at the cursor, no collapse.

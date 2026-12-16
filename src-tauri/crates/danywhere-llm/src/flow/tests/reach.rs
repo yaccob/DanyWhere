@@ -46,6 +46,7 @@ fn a_request_that_gave_no_text_says_whether_it_reached_the_model() {
     let model = Scripted::new("anthropic", false, vec![]);
     let none = Request {
         instructions: "",
+        prompts: &[],
         ..dictation(SPOKEN)
     };
     assert_eq!(logged(&none, &model).1, None);

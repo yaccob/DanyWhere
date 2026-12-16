@@ -52,6 +52,7 @@ fn with_selection() -> ContextBlock {
     ContextBlock {
         selection: Some(SelectionUse::Context),
         selected_text: Some("the selected text".to_string()),
+        selection_app: None,
         ..marker_block()
     }
 }

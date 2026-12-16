@@ -18,7 +18,9 @@ use std::time::Duration;
 
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::post_process_job::{Job, JobDone, JobModel, JobRequest};
-use danywhere_core::post_process_place::{ServerJobError, ServerOffer, ServerPostProcess};
+use danywhere_core::post_process_place::{
+    ServerJobError, ServerOffer, ServerPostProcess, UnusableAnswer,
+};
 use danywhere_core::server_protocol::ErrorCode;
 use danywhere_core::settings::{PostProcessApiFormat, PostProcessProvider};
 use danywhere_core::sharplight_server;
@@ -119,6 +121,7 @@ async fn run_at(
         model: id,
         bearer: access.bearer.clone().unwrap_or_default(),
         fault: Mutex::new(None),
+        came_back: Mutex::new(None),
     };
     let asked = client::over_connections(access.connections.clone(), flow::run_job(job, &chat));
     let outcome = match tokio::time::timeout(limit, asked).await {
@@ -137,11 +140,26 @@ async fn run_at(
             waited_ms: 0,
             ms: 0,
         }),
-        Outcome::Failed(reason) => Err(chat
-            .fault
-            .into_inner()
-            .unwrap_or_else(PoisonError::into_inner)
-            .unwrap_or(ServerJobError::Failed(reason))),
+        Outcome::Failed(reason) => {
+            let fault = chat
+                .fault
+                .into_inner()
+                .unwrap_or_else(PoisonError::into_inner);
+            let came_back = chat
+                .came_back
+                .into_inner()
+                .unwrap_or_else(PoisonError::into_inner);
+            // DanyWhere: no text may be lost: what the model answered that
+            // the flow refused goes back for History, as from a provider.
+            Err(match (fault, came_back) {
+                (Some(fault), _) => fault,
+                (None, Some(answer)) => ServerJobError::Unusable {
+                    reason,
+                    answer: UnusableAnswer::new(&answer),
+                },
+                (None, None) => ServerJobError::Failed(reason),
+            })
+        }
         Outcome::TimedOut(_) => Err(ServerJobError::TimedOut),
         // No text and no instruction: the app sends no job for such a
         // dictation; asked all the same, nothing came of it.
@@ -158,6 +176,9 @@ struct ServerChat<'a> {
     model: &'a str,
     bearer: String,
     fault: Mutex<Option<ServerJobError>>,
+    /// What the model answered that couldn't be used without losing text
+    /// (`flow::Model::answer_unusable`), for History.
+    came_back: Mutex<Option<String>>,
 }
 
 impl ServerChat<'_> {
@@ -195,6 +216,13 @@ impl flow::Model for ServerChat<'_> {
 
     fn structured(&self) -> bool {
         self.provider.supports_structured_output
+    }
+
+    fn answer_unusable(&self, answer: &str) {
+        *self
+            .came_back
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(answer.to_string());
     }
 
     async fn ask_structured(
@@ -601,6 +629,26 @@ mod tests {
             block_on(run_at(&access_to(&stub), &gemma(), &job(), LIMIT)),
             Err(ServerJobError::Failed(FailureReason::EmptyReply))
         );
+    }
+
+    /// DanyWhere: no text may be lost: an answer whose list doesn't fit the
+    /// request fails the job, and what came back goes to the app for
+    /// History (`FailedRequest::answer`), never into a `Debug` output.
+    #[test]
+    fn an_answer_that_would_lose_text_comes_back_for_history() {
+        const CAME: &str = r#"{"parts":["Heute ist", "ein schöner Tag."]}"#;
+        let stub = HttpStub::start();
+        stub.exchange().reply(Reply::completion(CAME));
+        let answer = block_on(run_at(&access_to(&stub), &gemma(), &job(), LIMIT));
+        assert_eq!(
+            answer,
+            Err(ServerJobError::Unusable {
+                reason: FailureReason::ImplausibleReply,
+                answer: UnusableAnswer::new(CAME),
+            })
+        );
+        assert!(!format!("{answer:?}").contains("schöner"), "{answer:?}");
+        assert_eq!(stub.exchange().asked().len(), 1);
     }
 
     #[test]

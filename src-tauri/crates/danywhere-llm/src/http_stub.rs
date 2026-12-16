@@ -63,8 +63,16 @@ impl Reply {
     }
 
     /// A chat completion whose content is `text` after the schema a
-    /// post-processing asks for (`prompt_frame::transcription_output_schema`).
+    /// post-processing asks for (`llm_request::answer_schema`): the list
+    /// `parts` with `text` as its one entry.
     pub fn transcription(text: &str) -> Self {
+        let field = danywhere_core::llm_request::PARTS_FIELD;
+        Self::completion(&serde_json::json!({ field: [text] }).to_string())
+    }
+
+    /// A chat completion whose content is `text` after the schema of a
+    /// prompt with `${output}` (`prompt_frame::transcription_output_schema`).
+    pub fn transcription_field(text: &str) -> Self {
         let field = danywhere_core::prompt_frame::TRANSCRIPTION_FIELD;
         Self::completion(&serde_json::json!({ field: text }).to_string())
     }

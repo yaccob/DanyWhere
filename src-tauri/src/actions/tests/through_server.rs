@@ -245,6 +245,7 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
     let block = ContextBlock {
         earlier: vec!["Das war vorher.".to_string()],
         selected_text: Some("markierter Text".to_string()),
+        selection_app: None,
         selection: Some(SelectionUse::Context),
         ..marker_block()
     };
@@ -294,6 +295,7 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
             time_limit_ms: u64::try_from(expected_limit.as_millis()).unwrap(),
             // A post-processing, not a check of the names.
             name_check: None,
+            request_id: Some(danywhere_core::llm_request::id_of(&settings).to_string()),
         }
     );
     assert!(job.known_terms.contains(&"BeThLi".to_string()));
@@ -1036,6 +1038,8 @@ fn a_dictation_that_begins_lets_the_servers_own_model_read_ahead() {
         &Job {
             prompts,
             known_terms: danywhere_core::word_lists::merged_vocabulary(&settings),
+            // The computer's id: the warm-up's start is the job's.
+            request_id: Some(danywhere_core::llm_request::id_of(&settings).to_string()),
             ..Job::default()
         }
     );

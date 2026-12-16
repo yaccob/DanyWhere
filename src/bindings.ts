@@ -2953,6 +2953,15 @@ server_only_offer_seen?: boolean;
  */
 remove_models_on_server?: boolean; 
 /**
+ * DanyWhere: this computer's id in every request to a language model
+ * (`llm_request`): six characters, a to z and 0 to 9, made at random
+ * the first time the settings are read and kept, so that the start of
+ * a request stays the same from one to the next and a server's cache
+ * keeps working. Empty until then; one that isn't such an id goes out
+ * as `llm_request::FALLBACK_ID`. Never in the log.
+ */
+post_process_request_id?: string; 
+/**
  * DanyWhere: how often the overlay said that a hold shortcut alone was
  * released too soon to dictate (`key_hints::tell_too_short`): the
  * first three times, then never again.
@@ -3869,6 +3878,7 @@ context_outcome?: EntryContextOutcome | null }
  * A request whose outcome no version's step keeps: whom it was for and
  * whether it reached them. A post-processing's that gave no text, unless
  * [`Self::kind`] says otherwise. Both `None`: nobody was to get it.
+ * Its `Debug` leaves [`Self::answer`]'s text out.
  */
 export type FailedRequest = { 
 /**
@@ -3889,7 +3899,15 @@ from_history?: boolean; server?: ServerReached | null; provider?: ProviderReache
  * Read from a failure kept before this was (`Self::inferred`), not
  * kept as it happened.
  */
-inferred?: boolean }
+inferred?: boolean; 
+/**
+ * What came back where it couldn't be used without losing text (a
+ * list that doesn't fit the request, `llm_request::read_answer`): the
+ * text went in as it was, and History keeps this so nothing of the
+ * model's answer is lost either. The only content this record keeps;
+ * never in the log.
+ */
+answer?: string | null }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that

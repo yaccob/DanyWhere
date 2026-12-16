@@ -240,6 +240,13 @@ impl AtServer {
         FailedRequest {
             server,
             provider,
+            // What came back and couldn't be used without losing text
+            // (`llm_request`): from the provider this computer asked, or
+            // from the server's model (`ServerJobError::Unusable`).
+            answer: self
+                .provider
+                .came_back()
+                .or_else(|| self.server.came_back()),
             ..FailedRequest::new(at)
         }
     }
@@ -290,6 +297,9 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
         time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
         // A post-processing, not a check of the names.
         name_check: None,
+        // This computer's id, so that the server's request begins as
+        // every request of this computer does (`llm_request`).
+        request_id: Some(danywhere_core::llm_request::id_of(settings).to_string()),
     }
 }
 
@@ -414,6 +424,11 @@ pub(super) async fn attempt(
         // It ran and failed, or ran out of the dictation's time: a failed
         // post-processing, as it would be from this computer.
         Err(ServerJobError::Failed(reason)) => on_server(reason),
+        // What came back goes to History, as from a provider here.
+        Err(ServerJobError::Unusable { reason, answer }) => {
+            at_server.server.answer_unusable(answer.text());
+            on_server(reason)
+        }
         Err(ServerJobError::TimedOut) => on_server(FailureReason::Timeout),
         // The server's own doing: the setting says what follows.
         Err(ServerJobError::Refused(code)) => {

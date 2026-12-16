@@ -32,6 +32,9 @@
 // runs without it) or isn't built this way is not split at all (null): it
 // shows in one field per message, never in parts that may be wrong.
 //
+// A request of the fixed form (since `llm_request.rs`) is read by
+// `formSections` below; this split reads the requests kept before it.
+//
 // A piece the backend adds or rewords needs its mark here;
 // `requestSections.test.ts` builds its requests from the texts of
 // `prompt_frame.rs` and fails when one changed.
@@ -287,6 +290,93 @@ export const requestSections = ({
   return listed;
 };
 
+// ---- the fixed form ---------------------------------------------------------
+//
+// Since the fixed form (`llm_request.rs` of danywhere-core) a request is an
+// opening, the roles and the general rules, then sections built alike:
+//
+//   <section id="…" name="NAME" role="ROLE">
+//   <rule>…</rule>
+//   <data>
+//   …
+//   </data>
+//   <reminder>…</reminder>       (optional)
+//   </section>
+//
+// with an empty line between any two, the system message's last and the
+// user's first included. No data can hold one of these tags: the backend
+// writes "< section" for any it holds. A request kept before reads as it
+// did, by `requestSections`.
+
+/** How a request of the fixed form begins (`ABOUT_START`). */
+const FORM_START = "You process a text that is inserted into another program.";
+
+/** One section of a request of the fixed form, as it went out. */
+export interface FormSection {
+  /** Its name (`instructions`, `known_terms`, …), as the backend wrote it. */
+  name: string;
+  role: string;
+  rule: string;
+  data: string;
+  reminder: string | null;
+}
+
+/** A request of the fixed form: what stands before its first section,
+ * and its sections in their order, over both messages. */
+export interface FormRequest {
+  opening: string;
+  sections: FormSection[];
+}
+
+const FORM_SECTION =
+  /<section id="[a-z0-9]{6}" name="([a-z_]+)" role="([a-z]+)">\n<rule>([\s\S]*?)<\/rule>\n<data>\n([\s\S]*?)\n<\/data>\n(?:<reminder>([\s\S]*?)<\/reminder>\n)?<\/section>/gu;
+
+/** `request` in the fixed form's sections; null for a request that isn't
+ * one of the fixed form, or isn't built as the backend builds it. */
+export const formSections = ({ system, user }: Request): FormRequest | null => {
+  const whole = system === null ? user : `${system}${GAP}${user}`;
+  if (!whole.startsWith(FORM_START)) return null;
+  const first = whole.indexOf('<section id="');
+  if (first < GAP.length || whole.slice(first - GAP.length, first) !== GAP) {
+    return null;
+  }
+  const sections: FormSection[] = [];
+  let at = first;
+  for (const match of whole.matchAll(FORM_SECTION)) {
+    // Every section where the one before ended, with nothing between.
+    if (match.index !== at) return null;
+    sections.push({
+      name: match[1],
+      role: match[2],
+      rule: match[3],
+      data: match[4],
+      reminder: match[5] ?? null,
+    });
+    at = match.index + match[0].length;
+    if (whole.startsWith(GAP, at)) at += GAP.length;
+  }
+  if (at !== whole.length || whole.endsWith(GAP)) return null;
+  return { opening: whole.slice(0, first - GAP.length), sections };
+};
+
+/** A line of the known terms' data that is a pair after them: a word
+ * possibly misheard, or one a word list replaced. */
+const HINT_LINE = /^".*" (?:\(.*\?\)|-> ".*")$/u;
+
+/** How many terms the section `known_terms` of a request of the fixed form
+ * lists: its data's lines but the pairs after them. */
+const formTermsIn = (form: FormRequest): number =>
+  form.sections
+    .filter(({ name }) => name === "known_terms")
+    .reduce(
+      (sum, { data }) =>
+        sum +
+        data
+          .split("\n")
+          .filter((line) => line.trim() !== "" && !HINT_LINE.test(line)).length,
+      0,
+    );
+
 /** How many terms the known terms block in `text` lists: its lines after
  * the explanation, up to the empty line before the words possibly misheard
  * (`append_known_terms`). 0 without a block, and for a block that doesn't
@@ -310,8 +400,11 @@ const termsIn = (text: string): number => {
 /** How many known terms `request` carried, the word lists' terms the
  * backend put after the prompts; 0 without any. Counted in the request as
  * it was stored, whether or not it can be split. */
-export const knownTermsCount = ({ system, user }: Request): number =>
-  termsIn(system ?? "") || termsIn(user);
+export const knownTermsCount = ({ system, user }: Request): number => {
+  const form = formSections({ system, user });
+  if (form !== null) return formTermsIn(form);
+  return termsIn(system ?? "") || termsIn(user);
+};
 
 /** A part's piece as its row shows it: without the gap after it. */
 export const withoutGap = (part: string): string =>

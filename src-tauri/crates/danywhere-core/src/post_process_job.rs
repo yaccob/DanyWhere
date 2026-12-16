@@ -89,6 +89,12 @@ pub struct Job {
     /// requires a server that knows it (`server_protocol::required_by`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_check: Option<NameCheck>,
+    /// The id of the computer the job comes from, for its request
+    /// (`llm_request`); a job of an app of an older build has none, and its
+    /// request carries `llm_request::FALLBACK_ID`. A server of an older
+    /// build skips it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
 }
 
 /// What a job that checks the word lists' names asks about
@@ -185,6 +191,7 @@ impl JobContext {
             .map(|(text, used)| JobSelection {
                 text: text.clone(),
                 used,
+                app: block.selection_app.clone(),
             });
         if block.earlier.is_empty() && selection.is_none() && block.pieces.is_empty() {
             return None;
@@ -226,12 +233,19 @@ impl JobContext {
             // Whether it was cut is the log's to know where it was read.
             truncated: false,
         });
-        context_from_parts(
+        let mut block = context_from_parts(
             &self.earlier,
             &self.word_replacements,
             selection.as_ref(),
             prompt,
-        )
+        );
+        if let Some(block) = block.as_mut() {
+            block.selection_app = self
+                .selection
+                .as_ref()
+                .and_then(|selection| selection.app.clone());
+        }
+        block
     }
 }
 
@@ -241,6 +255,10 @@ pub struct JobSelection {
     pub text: String,
     /// Context for the dictation, or the text a spoken instruction reworks.
     pub used: SelectionUse,
+    /// The application it was read in, where that is known
+    /// (`llm_request`). A server of an older build skips it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
 }
 
 /// The model a job is for.
@@ -466,6 +484,7 @@ mod tests {
                 selection: Some(JobSelection {
                     text: "der markierte Satz".to_string(),
                     used: SelectionUse::Context,
+                    app: Some("Mail".to_string()),
                 }),
                 pieces: Vec::new(),
             }),
@@ -476,6 +495,7 @@ mod tests {
             time_limit_ms: 60_000,
             // A post-processing, not a check of the names.
             name_check: None,
+            request_id: Some("7kq4xw".to_string()),
         }
     }
 
@@ -572,10 +592,11 @@ mod tests {
                     "word_replacements": [
                         {"original": "scharplight", "replacement": "Sharplight"}
                     ],
-                    "selection": {"text": "der markierte Satz", "used": "context"}
+                    "selection": {"text": "der markierte Satz", "used": "context", "app": "Mail"}
                 },
                 "effort": "low",
-                "time_limit_ms": 60_000
+                "time_limit_ms": 60_000,
+                "request_id": "7kq4xw"
             })
         );
     }
@@ -832,6 +853,7 @@ mod tests {
                         selection: selection.map(|_| JobSelection {
                             text: "der markierte Satz".to_string(),
                             used: SelectionUse::Context,
+                            app: None,
                         }),
                         pieces: Vec::new(),
                     }
@@ -852,6 +874,7 @@ mod tests {
                 selection: Some(JobSelection {
                     text: "der markierte Satz".to_string(),
                     used: SelectionUse::Rework,
+                    app: None,
                 }),
                 ..JobContext::default()
             }
@@ -869,6 +892,7 @@ mod tests {
             entry_ids: vec![7],
             selection: None,
             selected_text: None,
+            selection_app: None,
             earlier: Vec::new(),
             word_replacements: Vec::new(),
             pieces: Vec::new(),

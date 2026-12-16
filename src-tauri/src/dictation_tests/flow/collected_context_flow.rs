@@ -9,7 +9,7 @@ use std::path::Path;
 
 use super::*;
 use crate::dictation_tests::fakes::Gate;
-use danywhere_core::collected_context::{ContextPiece, COLLECTED_CONTEXT_TEXT};
+use danywhere_core::collected_context::ContextPiece;
 use danywhere_core::context_collection::{
     CollectedPieces, ContextCollection, NewPiece, NoCollection,
 };
@@ -25,8 +25,8 @@ const ADDED_LATER: &str = "Moorlaterne nicht vergessen";
 /// Words of the pieces that no log line and no notice may hold.
 const MARKERS: [&str; 3] = ["Kranichzug", "Kleinbahn", "Moorlaterne"];
 
-/// The two pieces as the request carries them after the transcript.
-const PIECES_BLOCK: &str = "<collected_context>\n<piece number=\"1\" from=\"Vogelwarte\">\nKranichzug über dem Moor, Abfahrt 6:15\n</piece>\n<piece number=\"2\">\nRückfahrt mit der Kleinbahn\n</piece>\n</collected_context>";
+/// The two pieces as the request carries them in its section `context`.
+const PIECES_BLOCK: &str = "<data>\n<piece number=\"1\" from=\"Vogelwarte\">\nKranichzug über dem Moor, Abfahrt 6:15\n</piece>\n<piece number=\"2\">\nRückfahrt mit der Kleinbahn\n</piece>\n</data>";
 
 /// The two pieces as History keeps them.
 fn two_pieces() -> Vec<ContextPiece> {
@@ -125,23 +125,91 @@ fn messages_of(request: &serde_json::Value) -> String {
         .join("\n")
 }
 
-/// Where the pieces' explanation goes in a request without a spoken
-/// instruction: after the instructions and the context block, before the
-/// transcript.
-const BEFORE_THE_TRANSCRIPT: &str = "\n\n<transcript>\n";
-
-/// `message`, the request of a dictation without pieces, as it is with the
-/// two: their explanation before the last `before`, and the pieces after
-/// the transcript.
-fn with_the_pieces(message: &str, before: &str) -> String {
-    let at = message.rfind(before).expect("the place of the explanation");
-    let explained = format!(
-        "{}\n\n{COLLECTED_CONTEXT_TEXT}{}",
-        &message[..at],
-        &message[at..]
+/// The section `context` of the two pieces, without a spoken instruction,
+/// as a request with `settings` carries it (`llm_request`).
+fn context_section(settings: &AppSettings) -> String {
+    use danywhere_core::llm_request::{self, Answering, Contents, Part, PartKind};
+    let parts = [Part {
+        kind: PartKind::Spoken,
+        text: "hello",
+    }];
+    let (_, message) = llm_request::build(
+        &Contents {
+            id: llm_request::id_of(settings),
+            prompts: &[],
+            terms: &[],
+            misheard: &[],
+            replaced: &[],
+            earlier: &[],
+            parts: &parts,
+            pieces: &two_pieces(),
+            instruction: None,
+        },
+        Answering::Entries,
     );
-    let at = explained.rfind("</transcript>").expect("a transcript") + "</transcript>".len();
-    format!("{}\n\n{PIECES_BLOCK}{}", &explained[..at], &explained[at..])
+    let start = message.find(" name=\"context\"").expect("the section");
+    let start = message[..start].rfind("<section ").expect("its start");
+    message[start..].to_string()
+}
+
+/// `message`, the request of a dictation without pieces and without a
+/// spoken instruction, as it is with the two: their section right after
+/// the text's.
+fn with_the_pieces(message: &str, settings: &AppSettings) -> String {
+    let text = message.find(" name=\"text\"").expect("the text");
+    let at = message[text..].find("</section>").expect("its end") + text + "</section>".len();
+    format!(
+        "{}\n\n{}{}",
+        &message[..at],
+        context_section(settings),
+        &message[at..]
+    )
+}
+
+/// The request the fixed form makes with `settings`' prompts of `text`,
+/// `said`, `earlier` dictations and `pieces`, as [`messages_of`] gives
+/// it: in one message, or with a system part where the provider takes a
+/// schema.
+fn form_of(
+    settings: &AppSettings,
+    text: &str,
+    said: Option<&str>,
+    earlier: &[String],
+    pieces: &[ContextPiece],
+) -> String {
+    use danywhere_core::llm_request::{self, Answering, Contents, Part, PartKind};
+    let prompts: Vec<String> = danywhere_core::prompt_library::requested(settings)
+        .iter()
+        .map(|prompt| prompt.prompt.clone())
+        .collect();
+    let terms = danywhere_core::word_lists::merged_vocabulary(settings);
+    let spoken = [Part {
+        kind: PartKind::Spoken,
+        text,
+    }];
+    let contents = Contents {
+        id: llm_request::id_of(settings),
+        prompts: &prompts,
+        terms: &terms,
+        misheard: &[],
+        replaced: &[],
+        earlier,
+        parts: if text.is_empty() { &[] } else { &spoken },
+        pieces,
+        instruction: said,
+    };
+    let structured = settings
+        .active_post_process_provider()
+        .is_some_and(|provider| provider.supports_structured_output);
+    if structured {
+        let (system, user) = llm_request::build(&contents, Answering::Entries);
+        format!("[system]\n{system}\n[user]\n{user}")
+    } else {
+        format!(
+            "[user]\n{}",
+            llm_request::one_message(&contents, Answering::Text)
+        )
+    }
 }
 
 /// Dictates "the first one" in the notes window, ending with the start
@@ -202,7 +270,7 @@ fn each_end_says_on_its_own_whether_earlier_dictations_and_the_collected_context
         let (ports, with) = two_dictations(settings(true), &collection);
         assert_eq!(
             with,
-            with_the_pieces(&without, BEFORE_THE_TRANSCRIPT),
+            with_the_pieces(&without, &settings(true)),
             "send context {send_context}"
         );
         assert_eq!(kept(&ports, 2), two_pieces());
@@ -258,7 +326,7 @@ fn a_hold_and_an_instruction_shortcut_say_it_too() {
         );
         assert_eq!(
             with.expect("a request"),
-            with_the_pieces(&without, BEFORE_THE_TRANSCRIPT),
+            with_the_pieces(&without, &base),
             "{end:?}"
         );
         assert_eq!(kept(&ports, 1), two_pieces(), "{end:?}");
@@ -435,10 +503,13 @@ fn the_way_back_from_the_server_takes_the_pieces_to_the_profile_s_provider() {
         server_session: Some(server_without_the_requirement()),
         ..Script::default()
     });
-    finish(&ports, taking(settings, post_processing(), &collection));
+    finish(
+        &ports,
+        taking(settings.clone(), post_processing(), &collection),
+    );
     let message = messages_of(&requests.recv_timeout(LONG).expect("a request"));
     assert!(message.contains(PIECES_BLOCK), "{message}");
-    assert!(message.contains(COLLECTED_CONTEXT_TEXT), "{message}");
+    assert!(message.contains(&context_section(&settings)), "{message}");
     assert_eq!(kept(&ports, 1), two_pieces());
     assert_eq!(
         ports.entries()[0].post_processed_text.as_deref(),
@@ -483,10 +554,7 @@ fn a_collection_that_cannot_be_opened_or_read_leaves_the_dictation_as_without_pi
         post_processing(),
         &collection_in(readable.path()),
     );
-    assert_eq!(
-        sent.expect("a request"),
-        with_the_pieces(&plain, BEFORE_THE_TRANSCRIPT)
-    );
+    assert_eq!(sent.expect("a request"), with_the_pieces(&plain, &settings));
     for collected in [&blocked as &dyn CollectedPieces, &Unreadable] {
         let (ports, request) = one_dictation(settings.clone(), post_processing(), collected);
         assert_eq!(request.as_deref(), Some(plain.as_str()));
@@ -524,6 +592,12 @@ fn instruction_alone(
     requests: &std::sync::mpsc::Receiver<serde_json::Value>,
     snapshot: DictationSnapshot,
 ) -> String {
+    instruction_alone_ended(ports, snapshot);
+    messages_of(&requests.recv_timeout(LONG).expect("a request"))
+}
+
+/// [`instruction_alone`] up to its end, whoever post-processes it.
+fn instruction_alone_ended(ports: &FakePorts, snapshot: DictationSnapshot) {
     let slot = slot();
     assert!(begin(
         ports,
@@ -559,15 +633,10 @@ fn instruction_alone(
         },
         ports.clone(),
     ));
-    messages_of(&requests.recv_timeout(LONG).expect("a request"))
 }
 
-/// Where the pieces' explanation goes in a request with a spoken
-/// instruction: after the context block, before the instruction.
-const BEFORE_THE_INSTRUCTION: &str = "\n\n<spoken_instruction>";
-
 #[test]
-fn an_instruction_alone_carries_the_pieces_in_its_own_frame() {
+fn an_instruction_alone_carries_the_pieces_as_what_its_command_works_on() {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_in(dir.path());
     let script = || Script {
@@ -585,19 +654,188 @@ fn an_instruction_alone_carries_the_pieces_in_its_own_frame() {
     let ports = FakePorts::new(script());
     let without = instruction_alone(&ports, &requests, ended(false));
     assert!(without.contains("fasse das zusammen"), "{without}");
+    let settings = with_boxes(post_process_settings(&url), false, true);
+    assert_eq!(
+        without,
+        form_of(&settings, "", Some("fasse das zusammen"), &[], &[])
+    );
+    assert!(
+        without.contains("Carry out this command on its own."),
+        "{without}"
+    );
     let ports = FakePorts::new(script());
     let with = instruction_alone(&ports, &requests, ended(true));
-    let expected = with_the_pieces(&without, BEFORE_THE_INSTRUCTION).replacen(
-        danywhere_core::prompt_frame::FRAME_EMPTY_DICTATION_RULE,
-        danywhere_core::collected_context::INSTRUCTION_ALONE_EMPTY_DICTATION_RULE,
-        1,
+    // The command works on the pieces now.
+    assert_eq!(
+        with,
+        form_of(
+            &settings,
+            "",
+            Some("fasse das zusammen"),
+            &[],
+            &two_pieces()
+        )
     );
-    assert_eq!(with, expected);
+    assert!(
+        with.contains("Carry out this command on the context"),
+        "{with}"
+    );
     assert_eq!(kept(&ports, 1), two_pieces());
     // The pill: plain from the cut on, and what the end took.
     assert_eq!(
         ports.collected_told(),
         vec![(1, true, None), (1, true, Some(collection.tally()))]
+    );
+}
+
+/// What a dictation pasted, in its order.
+fn pasted(ports: &FakePorts) -> Vec<String> {
+    ports
+        .take_events()
+        .into_iter()
+        .filter_map(|event| match event {
+            Event::Paste { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A model that answers the list with `text` and keeps what it was asked:
+/// whoever holds the server's own model, as the server asks it.
+struct ServersModel {
+    text: &'static str,
+    asked: std::sync::Mutex<Vec<(String, String)>>,
+}
+
+impl danywhere_llm::flow::Model for ServersModel {
+    fn provider_id(&self) -> &str {
+        danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID
+    }
+
+    fn structured(&self) -> bool {
+        true
+    }
+
+    async fn ask_structured(
+        &self,
+        system: String,
+        user: String,
+        _schema: serde_json::Value,
+        _answer_limit: Option<u64>,
+    ) -> Result<danywhere_llm::flow::Answer, danywhere_llm::flow::AskError> {
+        self.asked.lock().unwrap().push((system, user));
+        Ok(danywhere_llm::flow::Answer {
+            content: Some(serde_json::json!({ "parts": [self.text] }).to_string()),
+            effort_ignored: false,
+            form: danywhere_llm::flow::AnswerForm::Json,
+        })
+    }
+
+    async fn ask(
+        &self,
+        _message: String,
+        _answer_limit: Option<u64>,
+    ) -> Result<danywhere_llm::flow::Answer, danywhere_llm::flow::AskError> {
+        unreachable!("the schema is taken")
+    }
+}
+
+// "Translate that" without a dictation works on the pieces: from the
+// instruction key to the inserted text, over a provider and over a
+// DanyWhere server, whose own model gets the request the same code
+// builds from the job (`llm_request`). The local model asks as a provider
+// on this computer does (`local_llm::tests::memory`).
+#[test]
+fn an_instruction_alone_with_pieces_goes_from_the_key_to_the_inserted_text_on_every_way() {
+    const SAID: &str = "fasse das zusammen";
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_in(dir.path());
+    let script = || Script {
+        split: Some(tone(0)),
+        recording: Some(tone(8_000)),
+        transcription: Ok(String::new()),
+        instruction: Ok(SAID.to_string()),
+        ..Script::default()
+    };
+
+    // A provider, asked from this computer: its answer goes in.
+    let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let settings = with_boxes(post_process_settings(&url), false, true);
+    let ports = FakePorts::new(script());
+    let sent = instruction_alone(
+        &ports,
+        &requests,
+        taking(
+            settings.clone(),
+            EndChoice::Key(PLAIN.to_string()),
+            &collection,
+        ),
+    );
+    assert_eq!(sent, form_of(&settings, "", Some(SAID), &[], &two_pieces()));
+    assert_eq!(pasted(&ports), vec!["polished".to_string()]);
+    assert_eq!(kept(&ports, 1), two_pieces());
+
+    // A DanyWhere server's own model: the job carries the instruction and
+    // the pieces, the server's text goes in.
+    let settings = with_boxes(server_model_settings(&no_server()), false, true);
+    let server = server_with_a_session();
+    server.answers(Ok(danywhere_core::post_process_job::JobDone {
+        text: "Kraniche am Moor, zurück mit der Kleinbahn.".to_string(),
+        ..Default::default()
+    }));
+    let ports = FakePorts::new(Script {
+        server_session: Some(server.clone()),
+        ..script()
+    });
+    instruction_alone_ended(
+        &ports,
+        taking(
+            settings.clone(),
+            EndChoice::Key(PLAIN.to_string()),
+            &collection,
+        ),
+    );
+    assert_eq!(
+        pasted(&ports),
+        vec!["Kraniche am Moor, zurück mit der Kleinbahn.".to_string()]
+    );
+    let ran = server.ran();
+    assert_eq!(ran.len(), 1);
+    let job = ran[0].1.clone();
+    assert_eq!(job.text, "");
+    assert_eq!(job.instruction.as_deref(), Some(SAID));
+    assert_eq!(
+        job.context.as_ref().map(|context| context.pieces.clone()),
+        Some(two_pieces())
+    );
+    assert_eq!(
+        job.request_id.as_deref(),
+        Some(danywhere_core::llm_request::id_of(&settings))
+    );
+    // What the server's model gets of that job is the request this
+    // computer makes, with the schema; its answer is the text.
+    let model = ServersModel {
+        text: "Kraniche am Moor.",
+        asked: std::sync::Mutex::new(Vec::new()),
+    };
+    let outcome = danywhere_core::runtime::block_on(danywhere_llm::flow::run_job(&job, &model));
+    let danywhere_llm::flow::Outcome::Done(done) = outcome else {
+        panic!("{outcome:?}");
+    };
+    assert_eq!(done.text, "Kraniche am Moor.");
+    let asked = model.asked.lock().unwrap().clone();
+    let mut structured = settings.clone();
+    for provider in structured.post_process_providers.iter_mut() {
+        provider.supports_structured_output = true;
+    }
+    assert_eq!(
+        format!("[system]\n{}\n[user]\n{}", asked[0].0, asked[0].1),
+        form_of(&structured, "", Some(SAID), &[], &two_pieces())
+    );
+    assert!(
+        asked[0].0.contains("Carry out this command on the context"),
+        "{}",
+        asked[0].0
     );
 }
 
@@ -747,7 +985,7 @@ fn fastest_to_the_request(collected: &dyn CollectedPieces, runs: usize) -> Durat
             let elapsed = started.elapsed();
             let pieces = collected.context_pieces().expect("readable");
             assert_eq!(
-                message.contains("<collected_context>"),
+                message.contains(" name=\"context\""),
                 !pieces.is_empty(),
                 "{message}"
             );

@@ -644,7 +644,9 @@ fn server_error_kind(error: &ServerJobError) -> String {
         ServerJobError::Refused(code) => format!("refused: {code:?}"),
         ServerJobError::NotSent(code) => format!("not sent: {code:?}"),
         ServerJobError::Lost { sent } => format!("lost, sent: {sent}"),
-        ServerJobError::Failed(reason) => format!("failed: {reason:?}"),
+        ServerJobError::Failed(reason) | ServerJobError::Unusable { reason, .. } => {
+            format!("failed: {reason:?}")
+        }
         ServerJobError::TimedOut => "timed out".to_string(),
     }
 }

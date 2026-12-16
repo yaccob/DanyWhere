@@ -27,7 +27,6 @@ use std::time::Duration;
 
 use danywhere_core::post_process_failure::classify_provider_error;
 use danywhere_core::post_process_job::{Job, JobDone, JobFailure};
-use danywhere_core::prompt_frame;
 use danywhere_core::settings::{
     PostProcessApiFormat, PostProcessProvider, LOCAL_MODEL_PROVIDER_ID,
 };
@@ -216,7 +215,7 @@ impl OwnModel for LlmHost {
         // The request after the recording asks with the schema, and the
         // helper writes it into what it reads: without it the start read
         // now would not be the start of that request.
-        let schema = prompt_frame::transcription_output_schema();
+        let schema = danywhere_core::llm_request::usual_answer_schema();
         // Whatever the helper answers stays out of the log, as everywhere
         // (`danywhere_core::log_without_words`).
         let sending = client::send_warmup_with_schema(
@@ -438,7 +437,6 @@ mod tests {
     use std::time::Instant;
 
     use danywhere_core::post_process_job::JobPrompt;
-    use danywhere_core::prompt_frame;
     use danywhere_core::settings::{default_post_process_providers_for, SystemFacts};
     use danywhere_llm::flow;
     use danywhere_llm::helper::testing::{Behaviour, FakeLauncher};
@@ -532,7 +530,10 @@ mod tests {
         assert_eq!(done.text, WRITTEN);
         assert_eq!(done.prompt, CLEAN);
         let system = done.request.system.clone().expect("a system message");
-        assert!(system.starts_with(prompt_frame::FRAME_TEXT), "{system}");
+        assert!(
+            system.starts_with("You process a text that is inserted into another program."),
+            "{system}"
+        );
         assert!(system.contains(CLEAN), "{system}");
         assert!(done.request.user.contains(SPOKEN), "{}", done.request.user);
 
@@ -558,7 +559,7 @@ mod tests {
         // the runner holds itself.
         assert_eq!(
             body["response_format"]["json_schema"]["schema"],
-            prompt_frame::transcription_output_schema()
+            danywhere_core::llm_request::usual_answer_schema()
         );
         assert!(body["max_tokens"].as_u64().is_some_and(|limit| limit > 0));
     }
@@ -650,7 +651,7 @@ mod tests {
             let rig = rig(Behaviour::LoadsAfter(0));
             rig.launcher.exchange().reply(Reply::status(500, NO_MEMORY));
             if freed {
-                rig.launcher.exchange().reply(Reply::completion(WRITTEN));
+                rig.launcher.exchange().reply(Reply::transcription(WRITTEN));
             } else {
                 rig.launcher.exchange().reply(Reply::status(500, NO_MEMORY));
             }
@@ -852,7 +853,7 @@ mod tests {
         assert_eq!(body["max_tokens"], 1);
         assert_eq!(
             body["response_format"]["json_schema"]["schema"],
-            prompt_frame::transcription_output_schema()
+            danywhere_core::llm_request::usual_answer_schema()
         );
 
         // The job after the recording begins with what was read.
@@ -1178,7 +1179,7 @@ mod tests {
     fn no_line_of_the_log_holds_what_a_job_carried_or_what_the_helper_said_of_it() {
         use crate::log_capture::{
             capture_the_log, echo_of_a_marked_job, lines_of_the_program, marked_job,
-            no_line_of_the_program_holds, IN_A_JOB,
+            no_line_of_the_program_holds, sent_of_a_job, IN_A_JOB, MARKED_ID,
         };
         capture_the_log();
         let rig = rig(Behaviour::LoadsAfter(0));
@@ -1211,7 +1212,7 @@ mod tests {
         // The helper did get all of it …
         let asked = exchange.asked();
         assert_eq!(asked.len(), 4, "{asked:?}");
-        for word in IN_A_JOB {
+        for word in sent_of_a_job() {
             assert!(asked[0].body.contains(word), "{word} was not sent");
         }
         // … and the log did say what happened …
@@ -1230,6 +1231,7 @@ mod tests {
         );
         // … but no line of it holds any of it, nor the key of the start.
         no_line_of_the_program_holds(&IN_A_JOB);
+        no_line_of_the_program_holds(&[MARKED_ID]);
         let keys: Vec<String> = rig
             .launcher
             .specs()

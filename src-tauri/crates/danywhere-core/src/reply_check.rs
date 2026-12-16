@@ -242,6 +242,7 @@ fn echoes_the_frame(normal: &str) -> bool {
         prompt_frame::REWORK_EMPTY_DICTATION_RULE,
     ]
     .iter()
+    .chain(crate::llm_request::RULE_TEXTS.iter())
     .any(|text| format!(" {} ", normalized(text)).contains(&format!(" {normal} ")))
 }
 
@@ -531,6 +532,24 @@ mod tests {
             ),
             Implausible::PromptEcho
         );
+    }
+
+    #[test]
+    fn an_echo_of_the_fixed_form_s_sentences_is_no_text() {
+        // A piece of the form's rules as an answer (`llm_request`), of two
+        // to six words as rule 5 takes them.
+        for reply in [
+            "no text to work on",
+            "The text ends here.",
+            "leave it out of your answer",
+            "The context ends here.",
+        ] {
+            assert_eq!(
+                rejected(reply, rework(PARAGRAPH, "übersetz das ins Englische")),
+                Implausible::PromptEcho,
+                "{reply}"
+            );
+        }
     }
 
     #[test]

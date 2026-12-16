@@ -1053,16 +1053,16 @@ fn post_processing_gets_the_candidates_as_a_hint_instead_of_a_check() {
             .as_str()
             .expect("one message")
             .to_string();
-        assert!(message.contains("<known_terms>"), "{message}");
+        assert!(message.contains(" name=\"known_terms\""), "{message}");
+        // The pairs in the section's data, after the terms; what explains
+        // them behind its rule (`llm_request`).
         assert_eq!(
-            message.contains(
-                "Possibly misheard in this dictation:\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</known_terms>"
-            ),
+            message.contains("\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</data>"),
             !takes_vocabulary,
             "{message}"
         );
         assert_eq!(
-            message.contains("Possibly misheard"),
+            message.contains("may have been misheard."),
             !takes_vocabulary,
             "{message}"
         );

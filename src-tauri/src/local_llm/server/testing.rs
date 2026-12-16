@@ -157,11 +157,17 @@ impl FakeLauncher {
 }
 
 /// What a stand-in answers a post-processing request: [`CHAT_TEXT`] in the
-/// answer's field, as the helper answers one with a schema.
+/// answer's list where the request asks with a schema, as the helper
+/// answers one, else the text itself.
 pub(crate) const CHAT_TEXT: &str = "Heute ist ein schöner Tag.";
 
-static CHAT_ANSWER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-    let content = serde_json::json!({ "transcription": CHAT_TEXT }).to_string();
+/// The stand-in's answer, with a schema (`structured`) or without.
+fn chat_answer(structured: bool) -> String {
+    let content = if structured {
+        serde_json::json!({ "parts": [CHAT_TEXT] }).to_string()
+    } else {
+        CHAT_TEXT.to_string()
+    };
     let body = serde_json::json!({
         "choices": [{ "message": { "role": "assistant", "content": content }, "finish_reason": "stop" }]
     })
@@ -170,7 +176,7 @@ static CHAT_ANSWER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
         "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
         body.len()
     )
-});
+}
 
 /// A request's head and its whole body, so that a client that sends a
 /// long one isn't cut off.
@@ -228,10 +234,13 @@ async fn serve_health(
                     && value.trim() == format!("Bearer {key}")
             })
         });
+        let structured = request.contains("\"response_format\"");
+        let answer;
         let response = if ready && !keyed {
             "HTTP/1.1 401 Unauthorized\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
         } else if chat && loaded.is_open() {
-            CHAT_ANSWER.as_str()
+            answer = chat_answer(structured);
+            answer.as_str()
         } else if !loaded.is_open() {
             "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
         } else if unavailable > 0 {

@@ -14,56 +14,56 @@
     "autostart_enabled": true,
     "bindings": {
       "add_collected_context": {
-        "current_binding": "ctrl+alt+shift+o",
+        "current_binding": "ctrl+alt+shift+a",
         "default_binding": "alt+shift+c",
         "description": "Adds the selected text to the collected context.",
         "id": "add_collected_context",
         "name": "Add Selected Text"
       },
       "cancel": {
-        "current_binding": "ctrl+alt+shift+p",
+        "current_binding": "ctrl+alt+shift+o",
         "default_binding": "escape",
         "description": "Cancels the current recording.",
         "id": "cancel",
         "name": "Cancel"
       },
       "copy_last_transcript": {
-        "current_binding": "ctrl+alt+shift+q",
+        "current_binding": "ctrl+alt+shift+d",
         "default_binding": "",
         "description": "Puts the most recent transcript on the clipboard.",
         "id": "copy_last_transcript",
         "name": "End Without Inserting"
       },
-      "cycle_word_list": {
-        "current_binding": "ctrl+alt+shift+r",
+      "cycle_profile": {
+        "current_binding": "ctrl+alt+shift+e",
         "default_binding": "alt+shift+l",
-        "description": "Switches on the next additional word list.",
-        "id": "cycle_word_list",
-        "name": "Switch Word List"
+        "description": "Switches to the next profile.",
+        "id": "cycle_profile",
+        "name": "Switch Profile"
       },
       "paste_last_transcript": {
-        "current_binding": "ctrl+alt+shift+t",
+        "current_binding": "ctrl+alt+shift+f",
         "default_binding": "alt+shift+v",
         "description": "Pastes the most recent transcript again.",
         "id": "paste_last_transcript",
         "name": "Paste Last Transcript"
       },
       "remove_all_collected_context": {
-        "current_binding": "ctrl+alt+shift+u",
+        "current_binding": "ctrl+alt+shift+g",
         "default_binding": "",
         "description": "Removes every piece of the collected context.",
         "id": "remove_all_collected_context",
         "name": "Remove All Pieces"
       },
       "remove_newest_collected_context": {
-        "current_binding": "ctrl+alt+shift+w",
+        "current_binding": "ctrl+alt+shift+h",
         "default_binding": "alt+shift+backspace",
         "description": "Removes the newest piece of the collected context.",
         "id": "remove_newest_collected_context",
         "name": "Remove Newest Piece"
       },
       "toggle_profile_auto": {
-        "current_binding": "ctrl+alt+shift+x",
+        "current_binding": "ctrl+alt+shift+i",
         "default_binding": "alt+shift+a",
         "description": "Turns choosing the profile by application on or off.",
         "id": "toggle_profile_auto",
@@ -92,61 +92,12 @@
       "audio_feedback": false,
       "audio_feedback_volume": 0.5,
       "bindings": {
-        "add_collected_context": {
-          "current_binding": "ctrl+alt+shift+o",
-          "default_binding": "alt+shift+c",
-          "description": "Adds the selected text to the collected context.",
-          "id": "add_collected_context",
-          "name": "Add Selected Text"
-        },
         "cancel": {
-          "current_binding": "ctrl+alt+shift+p",
+          "current_binding": "ctrl+alt+shift+o",
           "default_binding": "escape",
           "description": "Cancels the current recording.",
           "id": "cancel",
           "name": "Cancel"
-        },
-        "copy_last_transcript": {
-          "current_binding": "ctrl+alt+shift+q",
-          "default_binding": "",
-          "description": "Puts the most recent transcript on the clipboard.",
-          "id": "copy_last_transcript",
-          "name": "End Without Inserting"
-        },
-        "cycle_word_list": {
-          "current_binding": "ctrl+alt+shift+r",
-          "default_binding": "alt+shift+l",
-          "description": "Switches on the next additional word list.",
-          "id": "cycle_word_list",
-          "name": "Switch Word List"
-        },
-        "paste_last_transcript": {
-          "current_binding": "ctrl+alt+shift+t",
-          "default_binding": "alt+shift+v",
-          "description": "Pastes the most recent transcript again.",
-          "id": "paste_last_transcript",
-          "name": "Paste Last Transcript"
-        },
-        "remove_all_collected_context": {
-          "current_binding": "ctrl+alt+shift+u",
-          "default_binding": "",
-          "description": "Removes every piece of the collected context.",
-          "id": "remove_all_collected_context",
-          "name": "Remove All Pieces"
-        },
-        "remove_newest_collected_context": {
-          "current_binding": "ctrl+alt+shift+w",
-          "default_binding": "alt+shift+backspace",
-          "description": "Removes the newest piece of the collected context.",
-          "id": "remove_newest_collected_context",
-          "name": "Remove Newest Piece"
-        },
-        "toggle_profile_auto": {
-          "current_binding": "ctrl+alt+shift+x",
-          "default_binding": "alt+shift+a",
-          "description": "Turns choosing the profile by application on or off.",
-          "id": "toggle_profile_auto",
-          "name": "Choose Profile by Application"
         }
       },
       "chinese_script": "simplified",
@@ -194,7 +145,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+alt+shift+y"
+          "shortcut": "ctrl+alt+shift+p"
         }
       ],
       "external_script_path": "/opt/example/insert-text.sh",
@@ -208,7 +159,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+shift+a"
+          "shortcut": "ctrl+alt+shift+r"
         },
         {
           "append_text": " example1",
@@ -218,7 +169,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+shift+b"
+          "shortcut": "ctrl+alt+shift+t"
         }
       ],
       "instruction_keys": [
@@ -230,7 +181,7 @@
           "prompt_id": "prompt_1795300000201",
           "send_collected_context": false,
           "send_context": true,
-          "shortcut": "ctrl+shift+d"
+          "shortcut": "ctrl+alt+shift+u"
         }
       ],
       "language_detection": "always",
@@ -413,7 +364,7 @@
       "start_keys": [
         {
           "id": "start",
-          "shortcut": "ctrl+alt+shift+z"
+          "shortcut": "ctrl+alt+shift+q"
         }
       ],
       "translate_to_english": true,
@@ -472,7 +423,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+alt+shift+y"
+        "shortcut": "ctrl+alt+shift+p"
       }
     ],
     "experimental_enabled": true,
@@ -492,7 +443,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+shift+a"
+        "shortcut": "ctrl+alt+shift+r"
       },
       {
         "append_text": " example1",
@@ -502,7 +453,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+shift+b"
+        "shortcut": "ctrl+alt+shift+t"
       }
     ],
     "hold_threshold_ms": 450,
@@ -517,7 +468,7 @@
         "prompt_id": "prompt_1795300000201",
         "send_collected_context": false,
         "send_context": true,
-        "shortcut": "ctrl+shift+d"
+        "shortcut": "ctrl+alt+shift+u"
       }
     ],
     "keyboard_implementation": "handy_keys",
@@ -711,6 +662,7 @@
         "supports_structured_output": false
       }
     ],
+    "post_process_request_id": "Example post_process_request_id 1",
     "post_process_selected_prompt_id": "prompt_1795300000201",
     "post_process_setup": {
       "answers": {
@@ -791,61 +743,12 @@
           "audio_feedback": false,
           "audio_feedback_volume": 0.25,
           "bindings": {
-            "add_collected_context": {
-              "current_binding": "ctrl+alt+shift+o",
-              "default_binding": "alt+shift+c",
-              "description": "Adds the selected text to the collected context.",
-              "id": "add_collected_context",
-              "name": "Add Selected Text"
-            },
             "cancel": {
-              "current_binding": "ctrl+alt+shift+p",
+              "current_binding": "ctrl+alt+shift+o",
               "default_binding": "escape",
               "description": "Cancels the current recording.",
               "id": "cancel",
               "name": "Cancel"
-            },
-            "copy_last_transcript": {
-              "current_binding": "ctrl+alt+shift+q",
-              "default_binding": "",
-              "description": "Puts the most recent transcript on the clipboard.",
-              "id": "copy_last_transcript",
-              "name": "End Without Inserting"
-            },
-            "cycle_word_list": {
-              "current_binding": "ctrl+alt+shift+r",
-              "default_binding": "alt+shift+l",
-              "description": "Switches on the next additional word list.",
-              "id": "cycle_word_list",
-              "name": "Switch Word List"
-            },
-            "paste_last_transcript": {
-              "current_binding": "ctrl+alt+shift+t",
-              "default_binding": "alt+shift+v",
-              "description": "Pastes the most recent transcript again.",
-              "id": "paste_last_transcript",
-              "name": "Paste Last Transcript"
-            },
-            "remove_all_collected_context": {
-              "current_binding": "ctrl+alt+shift+u",
-              "default_binding": "",
-              "description": "Removes every piece of the collected context.",
-              "id": "remove_all_collected_context",
-              "name": "Remove All Pieces"
-            },
-            "remove_newest_collected_context": {
-              "current_binding": "ctrl+alt+shift+w",
-              "default_binding": "alt+shift+backspace",
-              "description": "Removes the newest piece of the collected context.",
-              "id": "remove_newest_collected_context",
-              "name": "Remove Newest Piece"
-            },
-            "toggle_profile_auto": {
-              "current_binding": "ctrl+alt+shift+x",
-              "default_binding": "alt+shift+a",
-              "description": "Turns choosing the profile by application on or off.",
-              "id": "toggle_profile_auto",
-              "name": "Choose Profile by Application"
             }
           },
           "chinese_script": "traditional_tw",
@@ -893,7 +796,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+y"
+              "shortcut": "ctrl+alt+shift+p"
             }
           ],
           "external_script_path": "/opt/example/insert-text.sh",
@@ -907,7 +810,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+shift+a"
+              "shortcut": "ctrl+alt+shift+r"
             },
             {
               "append_text": " example1",
@@ -917,7 +820,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+shift+b"
+              "shortcut": "ctrl+alt+shift+t"
             }
           ],
           "instruction_keys": [
@@ -929,7 +832,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+shift+d"
+              "shortcut": "ctrl+alt+shift+u"
             }
           ],
           "language_detection": "always",
@@ -1112,7 +1015,7 @@
           "start_keys": [
             {
               "id": "start",
-              "shortcut": "ctrl+alt+shift+z"
+              "shortcut": "ctrl+alt+shift+q"
             }
           ],
           "translate_to_english": true,
@@ -1173,61 +1076,12 @@
           "audio_feedback": false,
           "audio_feedback_volume": 0.5,
           "bindings": {
-            "add_collected_context": {
-              "current_binding": "ctrl+alt+shift+o",
-              "default_binding": "alt+shift+c",
-              "description": "Adds the selected text to the collected context.",
-              "id": "add_collected_context",
-              "name": "Add Selected Text"
-            },
             "cancel": {
-              "current_binding": "ctrl+alt+shift+p",
+              "current_binding": "ctrl+alt+shift+o",
               "default_binding": "escape",
               "description": "Cancels the current recording.",
               "id": "cancel",
               "name": "Cancel"
-            },
-            "copy_last_transcript": {
-              "current_binding": "ctrl+alt+shift+q",
-              "default_binding": "",
-              "description": "Puts the most recent transcript on the clipboard.",
-              "id": "copy_last_transcript",
-              "name": "End Without Inserting"
-            },
-            "cycle_word_list": {
-              "current_binding": "ctrl+alt+shift+r",
-              "default_binding": "alt+shift+l",
-              "description": "Switches on the next additional word list.",
-              "id": "cycle_word_list",
-              "name": "Switch Word List"
-            },
-            "paste_last_transcript": {
-              "current_binding": "ctrl+alt+shift+t",
-              "default_binding": "alt+shift+v",
-              "description": "Pastes the most recent transcript again.",
-              "id": "paste_last_transcript",
-              "name": "Paste Last Transcript"
-            },
-            "remove_all_collected_context": {
-              "current_binding": "ctrl+alt+shift+u",
-              "default_binding": "",
-              "description": "Removes every piece of the collected context.",
-              "id": "remove_all_collected_context",
-              "name": "Remove All Pieces"
-            },
-            "remove_newest_collected_context": {
-              "current_binding": "ctrl+alt+shift+w",
-              "default_binding": "alt+shift+backspace",
-              "description": "Removes the newest piece of the collected context.",
-              "id": "remove_newest_collected_context",
-              "name": "Remove Newest Piece"
-            },
-            "toggle_profile_auto": {
-              "current_binding": "ctrl+alt+shift+x",
-              "default_binding": "alt+shift+a",
-              "description": "Turns choosing the profile by application on or off.",
-              "id": "toggle_profile_auto",
-              "name": "Choose Profile by Application"
             }
           },
           "chinese_script": "traditional_hk",
@@ -1275,7 +1129,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+alt+shift+y"
+              "shortcut": "ctrl+alt+shift+p"
             }
           ],
           "external_script_path": "/opt/example/insert-text.sh",
@@ -1289,7 +1143,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+shift+a"
+              "shortcut": "ctrl+alt+shift+r"
             },
             {
               "append_text": " example1",
@@ -1299,7 +1153,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+shift+b"
+              "shortcut": "ctrl+alt+shift+t"
             }
           ],
           "instruction_keys": [
@@ -1311,7 +1165,7 @@
               "prompt_id": "prompt_1795300000201",
               "send_collected_context": false,
               "send_context": true,
-              "shortcut": "ctrl+shift+d"
+              "shortcut": "ctrl+alt+shift+u"
             }
           ],
           "language_detection": "always",
@@ -1494,7 +1348,7 @@
           "start_keys": [
             {
               "id": "start",
-              "shortcut": "ctrl+alt+shift+z"
+              "shortcut": "ctrl+alt+shift+q"
             }
           ],
           "translate_to_english": true,
@@ -1569,7 +1423,7 @@
     "start_keys": [
       {
         "id": "start",
-        "shortcut": "ctrl+alt+shift+z"
+        "shortcut": "ctrl+alt+shift+q"
       }
     ],
     "theme": "light",

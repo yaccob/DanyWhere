@@ -97,7 +97,29 @@ pub(super) fn loaded_with(
         changed = true;
     }
 
+    // DanyWhere: this computer's id for the requests to a language model,
+    // made once (`llm_request`).
+    if settings.post_process_request_id.is_empty() {
+        if let Some(id) = made_id() {
+            settings.post_process_request_id = id;
+            changed = true;
+        }
+    }
+
     (settings, changed)
+}
+
+/// A new id for the requests. In this crate's tests one fixed id, so that two
+/// loads of the same store compare equal; `llm_request::new_id` has its own
+/// test.
+#[cfg(not(test))]
+fn made_id() -> Option<String> {
+    crate::llm_request::new_id()
+}
+
+#[cfg(test)]
+fn made_id() -> Option<String> {
+    Some("t3st1d".to_string())
 }
 
 /// Rebuilds settings from a store value that failed to deserialize as a whole.

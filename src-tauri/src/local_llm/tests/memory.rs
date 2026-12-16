@@ -3,6 +3,10 @@
 
 use super::*;
 
+/// The one prompt of [`local_dictation`].
+static PROMPTS: std::sync::LazyLock<Vec<String>> =
+    std::sync::LazyLock::new(|| vec!["Correct the punctuation.".to_string()]);
+
 /// A dictation of the local model, as `a_helper_that_does_not_start_is_started_once`
 /// asks it.
 fn local_dictation() -> danywhere_llm::flow::Request<'static> {
@@ -10,6 +14,8 @@ fn local_dictation() -> danywhere_llm::flow::Request<'static> {
         text: "heute ist ein schöner tag",
         instruction: None,
         instructions: "Correct the punctuation.",
+        prompts: &PROMPTS,
+        id: "",
         known_terms: &[],
         misheard: &[],
         context: None,
@@ -104,4 +110,53 @@ async fn a_dictation_whose_load_had_no_memory_starts_the_helper_once_more() {
             other => panic!("freed: {freed}: {other:?}"),
         }
     }
+}
+
+// "Translate that" without a dictation, with pieces, on the local model:
+// the request of the fixed form works on the pieces, and the helper's
+// answer is the text (`llm_request`).
+#[tokio::test]
+async fn an_instruction_alone_with_pieces_gets_the_local_model_s_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = downloaded(dir.path());
+    let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+    let server = server::LocalServer::new(Box::new(launcher), Duration::from_secs(5));
+    let model = AskedLocally {
+        server: &server,
+        paths: &paths,
+        provider: provider(PROVIDER_ID, BASE_URL),
+    };
+    let block = danywhere_core::collected_context::with_pieces(
+        None,
+        vec![danywhere_core::collected_context::ContextPiece {
+            text: "Kranichzug über dem Moor, Abfahrt 6:15".to_string(),
+            app: Some("Vogelwarte".to_string()),
+        }],
+        "",
+        Some("fasse das zusammen"),
+    );
+    let request = danywhere_llm::flow::Request {
+        text: "",
+        instruction: Some("fasse das zusammen"),
+        context: block.as_ref(),
+        ..local_dictation()
+    };
+    let outcome = danywhere_llm::flow::run(&request, &model).await;
+    let danywhere_llm::flow::Outcome::Done(done) = outcome else {
+        panic!("no text: {outcome:?}");
+    };
+    assert_eq!(done.text, server::testing::CHAT_TEXT);
+    let system = done.request.system.expect("a system part");
+    assert!(
+        system.contains("Carry out this command on the context"),
+        "{system}"
+    );
+    assert!(
+        done.request
+            .user
+            .contains("<piece number=\"1\" from=\"Vogelwarte\">\nKranichzug über dem Moor, Abfahrt 6:15\n</piece>"),
+        "{}",
+        done.request.user
+    );
+    assert!(!done.request.user.contains("name=\"text\""));
 }

@@ -86,6 +86,7 @@ pub mod live_preview;
 // DanyWhere: the live overlay once a dictation's text is complete: it
 // stays a moment for its last words, and nothing waits for it.
 pub mod live_text_end;
+pub mod llm_request;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
