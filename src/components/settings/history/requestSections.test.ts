@@ -826,6 +826,8 @@ interface ReferenceCase {
     earlier: string[];
     pieces: [string, string][];
     instruction: string;
+    /** The disabled text pieces an instruction alone takes along. */
+    last_text?: [string, string][];
   };
   system: string;
   message: string;
@@ -850,6 +852,7 @@ const expectedNames = ({ case: c }: ReferenceCase): string => {
   }
   if (said) names.push("spoken_instruction");
   if (c.parts.length > 0) names.push("text");
+  else if (said && (c.last_text ?? []).length > 0) names.push("last_text");
   if (c.pieces.length > 0) names.push("context");
   if (said) names.push("spoken_instruction");
   return names.join(" ");
