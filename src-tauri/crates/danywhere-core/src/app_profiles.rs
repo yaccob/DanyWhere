@@ -251,6 +251,46 @@ pub fn settings_now(settings: &AppSettings, frontmost_app: Option<&str>) -> AppS
     )
 }
 
+/// The application whose profile the line about a dictation as it would
+/// start now follows (the tray's and the footer's, `words_go`): the last
+/// application in front other than DanyWhere. Opening DanyWhere's own
+/// window, or nothing in front (the system names neither,
+/// `window_capture::frontmost_app`), leaves it as it was, so that looking
+/// at the line doesn't change what it says.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LastFront(Option<String>);
+
+impl LastFront {
+    /// The application `front` came to the front (`None`: DanyWhere's own
+    /// window, or none); returns whether the profile a dictation would
+    /// start with changed, so the line is to be asked again only then.
+    pub fn seen(&mut self, settings: &AppSettings, front: Option<String>) -> bool {
+        let Some(front) = front else {
+            return false;
+        };
+        let before = self.profile_id(settings).to_string();
+        self.0 = Some(front);
+        before != self.profile_id(settings)
+    }
+
+    /// The id of the profile a dictation started now gets.
+    fn profile_id<'a>(&'a self, settings: &'a AppSettings) -> &'a str {
+        profile_for_dictation(
+            &settings.profiles,
+            &settings.active_profile_id,
+            chooses_by_app(settings),
+            self.0.as_deref(),
+        )
+    }
+
+    /// `settings` with the values of the profile a dictation started now
+    /// gets ([`settings_now`]). Never store these.
+    pub fn settings_now(&self, settings: &AppSettings) -> AppSettings {
+        let front = self.0.as_deref().filter(|_| chooses_by_app(settings));
+        settings_now(settings, front)
+    }
+}
+
 /// `settings` with `values` in its profile fields, if any.
 pub fn with_values(settings: &AppSettings, values: Option<&ProfileValues>) -> AppSettings {
     let mut settings = settings.clone();
@@ -662,6 +702,35 @@ mod tests {
         mail.apps = strings(&["com.apple.mail"]);
         settings.profiles.push(mail);
         settings
+    }
+
+    /// The line about a dictation as it would start now follows the
+    /// application in front, past DanyWhere's own window, and is asked
+    /// again only where the profile changes.
+    #[test]
+    fn the_line_follows_the_application_in_front_past_danywheres_window() {
+        let mut settings = with_mail_profile();
+        settings.profile_auto_by_app = true;
+        let mut front = LastFront::default();
+        assert_eq!(front.settings_now(&settings).selected_model, "parakeet");
+        // Mail comes to the front: its profile.
+        assert!(front.seen(&settings, Some("com.apple.mail".to_string())));
+        assert_eq!(front.settings_now(&settings).selected_model, "whisper");
+        // DanyWhere's own window (the system names nothing): no change.
+        assert!(!front.seen(&settings, None));
+        assert_eq!(front.settings_now(&settings).selected_model, "whisper");
+        // Mail again, or another application with the same profile: no
+        // new look.
+        assert!(!front.seen(&settings, Some("com.apple.mail".to_string())));
+        // Another application: the defaults again.
+        assert!(front.seen(&settings, Some("com.apple.TextEdit".to_string())));
+        assert_eq!(front.settings_now(&settings).selected_model, "parakeet");
+        assert!(!front.seen(&settings, Some("com.apple.Notes".to_string())));
+        // Choosing by application off: the profile in use, whoever is in
+        // front.
+        assert!(front.seen(&settings, Some("com.apple.mail".to_string())));
+        settings.profile_auto_by_app = false;
+        assert_eq!(front.settings_now(&settings).selected_model, "parakeet");
     }
 
     // DanyWhere (strand W6): the application in front comes through the

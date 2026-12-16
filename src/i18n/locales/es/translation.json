@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · texto para {{to}}",
     "danywhereServerName": "el servidor de DanyWhere",
     "viaServer": "{{provider}} mediante {{server}}",
+    "onRequest": "{{to}} a petición",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofrece {{model}}: los dictados esperan en el Historial",
     "localServerDown": "⚠ {{reason}}: dictado local (modelo {{model}})",
     "waitsInHistory": "⚠ {{reason}}: los dictados esperan en el Historial",
@@ -583,7 +584,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Atajos de inicio",
-      "otherShortcuts": "Otros atajos",
+      "appShortcuts": "Atajos de toda la aplicación",
       "shortcut": {
         "title": "Atajos de DanyWhere",
         "description": "Configura atajos de teclado para activar la grabación de voz a texto",
@@ -606,9 +607,9 @@
             "name": "Terminar sin insertar",
             "description": "Pone la última transcripción en el portapapeles en lugar de insertarla, p. ej. para apps donde no se puede insertar. Durante un dictado lo termina y pone el texto en el portapapeles cuando está listo. Sin atajo de fábrica."
           },
-          "cycle_word_list": {
-            "name": "Cambiar lista de palabras",
-            "description": "Activa la siguiente lista de palabras adicional del perfil activo; después de la última, no queda ninguna activa."
+          "cycle_profile": {
+            "name": "Cambiar de perfil",
+            "description": "Cambia al siguiente perfil en el orden de los ajustes, como elegirlo en el menú de la bandeja; después del último vuelven los valores predeterminados. Igual en todos los perfiles."
           },
           "toggle_profile_auto": {
             "name": "Elegir perfil según la aplicación",
@@ -1298,7 +1299,7 @@
         "switchModelNote": "Usa las listas de palabras mientras reconoce el habla, pero transcribe notablemente más lento.",
         "profileDescription": "Palabras que solo añade este perfil, antes de la lista de palabras. Pon aquí las palabras de un contexto y las que necesitas en todas partes en la lista de palabras de los ajustes básicos.",
         "activeTitle": "Lista adicional activa",
-        "activeDescription": "Sus palabras llegan primero al modelo, antes de las palabras adicionales y la lista de palabras, que siempre se aplican. Cámbiala con el atajo o desde el menú de la bandeja.",
+        "activeDescription": "Sus palabras llegan primero al modelo, antes de las palabras adicionales y la lista de palabras, que siempre se aplican. Cámbiala desde el menú de la bandeja.",
         "onlyGlobal": "Ninguna",
         "description": "Listas con nombre de este perfil que puedes activar además, p. ej. una por tema. Solo una a la vez.",
         "selectList": "Selecciona una lista",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Tus dictados van a {{name}}, {{country}}, para el posprocesado.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} los pasa a otros proveedores.",
-            "byRegion": "Dónde los procesa {{provider}} depende de su región.",
             "ownAddress": "Tus dictados van al servidor {{host}} para el posprocesado.",
+            "localNetwork": "Tus dictados van al servidor {{host}} de tu red local para el posprocesado.",
             "stays": "Tus dictados se quedan en este ordenador para el posprocesado.",
             "nameCheckServer": "Para comprobar los nombres de tus listas de palabras, tus dictados van a {{server}}.",
             "nameCheckServerOnTo": "Para comprobar los nombres de tus listas de palabras, tus dictados van a {{server}} y de allí a {{provider}}.",
             "nameCheckService": "Para comprobar los nombres de tus listas de palabras, tus dictados van al servidor de DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Para comprobar los nombres de tus listas de palabras, tus dictados van al servidor de DanyWhere ({{country}}) y de allí a {{provider}}."
+            "nameCheckServiceOnTo": "Para comprobar los nombres de tus listas de palabras, tus dictados van al servidor de DanyWhere ({{country}}) y de allí a {{provider}}.",
+            "serverDoes": "Tu servidor {{server}} se encarga ahora del posprocesado.",
+            "serviceDoes": "El servidor de DanyWhere ({{country}}) se encarga ahora del posprocesado.",
+            "serverHandsOn": "Tus dictados van a tu servidor {{server}}, que los pasa a {{provider}} para el posprocesado.",
+            "serviceHandsOn": "Tus dictados van al servidor de DanyWhere ({{country}}), que los pasa a {{provider}} para el posprocesado.",
+            "ifItCant": "Si no puede: {{recipient}}."
           },
           "custom": "Proveedor personalizado",
           "local": "DanyWhere (local)"
@@ -2461,7 +2467,7 @@
       "title": "Piezas",
       "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
-      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en General › Otros atajos.",
+      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2734,8 +2740,7 @@
     "ready": "Listo – {{keys}} para insertar",
     "readyNoShortcut": "Listo – insértalo desde el menú Servicios",
     "notReady": "Aún no está listo",
-    "wordList": "Lista de palabras: {{name}}",
-    "wordListGlobalOnly": "Ninguna lista adicional",
+    "onlyOneProfile": "Solo un perfil",
     "cancel": "Cancelar",
     "instruction": "Instrucción",
     "instructionLine": "Instrucción: {{text}}",

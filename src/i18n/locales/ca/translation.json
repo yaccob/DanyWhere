@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · text cap a {{to}}",
     "danywhereServerName": "el servidor de DanyWhere",
     "viaServer": "{{provider}} mitjançant {{server}}",
+    "onRequest": "{{to}} a petició",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
     "localServerDown": "⚠ {{reason}}: dictat local (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: els dictats esperen a l'Historial",
@@ -583,7 +584,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Dreceres d'inici",
-      "otherShortcuts": "Altres dreceres",
+      "appShortcuts": "Dreceres de tota l'aplicació",
       "shortcut": {
         "title": "Dreceres del DanyWhere",
         "description": "Configura les dreceres de teclat per iniciar l'enregistrament de veu per a la transcripció",
@@ -606,9 +607,9 @@
             "name": "Acaba sense inserir",
             "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt. Sense drecera de sèrie."
           },
-          "cycle_word_list": {
-            "name": "Canvia la llista de paraules",
-            "description": "Activa la següent llista de paraules addicional del perfil actiu; després de l'última, no n'hi ha cap d'activa."
+          "cycle_profile": {
+            "name": "Canvia de perfil",
+            "description": "Canvia al perfil següent en l'ordre de la configuració, com triar-lo al menú de la safata; després de l'últim tornen els valors per defecte. Igual a tots els perfils."
           },
           "toggle_profile_auto": {
             "name": "Tria el perfil segons l'aplicació",
@@ -1298,7 +1299,7 @@
         "switchModelNote": "Fa servir les llistes de paraules mentre reconeix la parla, però transcriu notablement més a poc a poc.",
         "profileDescription": "Paraules que només afegeix aquest perfil, abans de la llista de paraules. Poseu aquí les paraules d'un context i les que necessiteu a tot arreu a la llista de paraules de la configuració bàsica.",
         "activeTitle": "Llista addicional activa",
-        "activeDescription": "Les seves paraules arriben primer al model, abans de les paraules addicionals i de la llista de paraules, que sempre s'apliquen. Canvieu-la amb la drecera o des del menú de la safata.",
+        "activeDescription": "Les seves paraules arriben primer al model, abans de les paraules addicionals i de la llista de paraules, que sempre s'apliquen. Canvieu-la des del menú de la safata.",
         "onlyGlobal": "Cap",
         "description": "Llistes amb nom d'aquest perfil que podeu activar a més, p. ex. una per tema. Només una alhora.",
         "selectList": "Seleccioneu una llista",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Els teus dictats van a {{name}}, {{country}}, per al postprocessament.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} els passa a altres proveïdors.",
-            "byRegion": "On els processa {{provider}} depèn de la seva regió.",
             "ownAddress": "Els teus dictats van al servidor {{host}} per al postprocessament.",
+            "localNetwork": "Els teus dictats van al servidor {{host}} de la teva xarxa local per al postprocessament.",
             "stays": "Els teus dictats es queden en aquest ordinador per al postprocessament.",
             "nameCheckServer": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}}.",
             "nameCheckServerOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}} i d'allà a {{provider}}.",
             "nameCheckService": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}) i d'allà a {{provider}}."
+            "nameCheckServiceOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}) i d'allà a {{provider}}.",
+            "serverDoes": "Ara el postprocessament el fa el teu servidor {{server}}.",
+            "serviceDoes": "Ara el postprocessament el fa el servidor de DanyWhere ({{country}}).",
+            "serverHandsOn": "Els teus dictats van al teu servidor {{server}}, que els passa a {{provider}} per al postprocessament.",
+            "serviceHandsOn": "Els teus dictats van al servidor de DanyWhere ({{country}}), que els passa a {{provider}} per al postprocessament.",
+            "ifItCant": "Si no pot: {{recipient}}."
           },
           "custom": "Proveïdor personalitzat",
           "local": "DanyWhere (local)"
@@ -2461,7 +2467,7 @@
       "title": "Peces",
       "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
-      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a General › Altres dreceres.",
+      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
       "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2734,8 +2740,7 @@
     "ready": "A punt – {{keys}} per inserir",
     "readyNoShortcut": "A punt – inseriu-lo des del menú Serveis",
     "notReady": "Encara no està a punt",
-    "wordList": "Llista de paraules: {{name}}",
-    "wordListGlobalOnly": "Cap llista addicional",
+    "onlyOneProfile": "Només un perfil",
     "cancel": "Cancel·la",
     "instruction": "Instrucció",
     "instructionLine": "Instrucció: {{text}}",

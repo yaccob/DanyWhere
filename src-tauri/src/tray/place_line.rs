@@ -39,14 +39,24 @@ pub(super) fn place_label(
             .replace("{{provider}}", provider)
             .replace("{{server}}", server)
     };
+    let on_request = |to: &str| text(&own.on_request, &english.on_request).replace("{{to}}", to);
+    fn named(
+        recipient: &LineRecipient,
+        service: &str,
+        via: &dyn Fn(&str, &str) -> String,
+        on_request: &dyn Fn(&str) -> String,
+    ) -> String {
+        match recipient {
+            LineRecipient::Named { name } => name.clone(),
+            LineRecipient::DanywhereService => service.to_string(),
+            LineRecipient::ViaDanywhereService { provider } => via(provider, service),
+            LineRecipient::ViaServer { provider, server } => via(provider, server),
+            LineRecipient::OnRequest { to } => on_request(&named(to, service, via, on_request)),
+        }
+    }
     let to = text_to
         .iter()
-        .map(|recipient| match recipient {
-            LineRecipient::Named { name } => name.clone(),
-            LineRecipient::DanywhereService => service.clone(),
-            LineRecipient::ViaDanywhereService { provider } => via(provider, &service),
-            LineRecipient::ViaServer { provider, server } => via(provider, server),
-        })
+        .map(|recipient| named(recipient, &service, &via, &on_request))
         .collect::<Vec<_>>()
         .join(", ");
     match place {
@@ -326,6 +336,12 @@ mod tests {
                 },
                 vec![named("OpenAI")],
             ),
+            (
+                local(),
+                vec![LineRecipient::OnRequest {
+                    to: Box::new(named("OpenAI")),
+                }],
+            ),
         ]
     }
 
@@ -349,6 +365,7 @@ mod tests {
                 "Server Studio transcribes · text to llm.example.org",
                 "⚠ Server can't be reached: speech here (model Parakeet Ultra) · text to OpenAI",
                 "⚠ Parakeet Ultra isn't on this computer: dictations wait in History · text to OpenAI",
+                "Speech here (model Parakeet Ultra) · text to OpenAI on request",
             ]
         );
     }
@@ -373,6 +390,7 @@ mod tests {
                 "Server Studio transkribiert · Text an llm.example.org",
                 "⚠ Server nicht erreichbar: Sprache hier (Modell Parakeet Ultra) · Text an OpenAI",
                 "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf · Text an OpenAI",
+                "Sprache hier (Modell Parakeet Ultra) · Text an OpenAI auf Wunsch",
             ]
         );
     }
@@ -392,8 +410,14 @@ mod tests {
                 // The local line's own words never stand in it.
                 assert!(!label.contains(&only_local), "{locale}: {label}");
                 for recipient in &to {
+                    let recipient = match recipient {
+                        LineRecipient::OnRequest { to } => to.as_ref(),
+                        other => other,
+                    };
                     let name = match recipient {
                         LineRecipient::Named { name } => name.as_str(),
+                        // Taken off above.
+                        LineRecipient::OnRequest { .. } => "",
                         LineRecipient::DanywhereService => "DanyWhere",
                         LineRecipient::ViaDanywhereService { provider }
                         | LineRecipient::ViaServer { provider, .. } => provider.as_str(),

@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · 文本发往 {{to}}",
     "danywhereServerName": "DanyWhere 的服务器",
     "viaServer": "经 {{server}} 发往 {{provider}}",
+    "onRequest": "按需发送到 {{to}}",
     "serverDoesNotOfferNoFiles": "⚠ 服务器不提供 {{model}}：听写在历史记录中等待",
     "localServerDown": "⚠ {{reason}}：本地听写（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：听写在历史记录中等待",
@@ -583,7 +584,7 @@
     "general": {
       "title": "通用",
       "startShortcuts": "开始快捷键",
-      "otherShortcuts": "其他快捷键",
+      "appShortcuts": "整个应用的快捷键",
       "shortcut": {
         "title": "DanyWhere 快捷键",
         "description": "配置启动语音转文字录制的键盘快捷键",
@@ -606,9 +607,9 @@
             "name": "结束但不插入",
             "description": "把最近的转录放到剪贴板，而不是插入，例如用于无法插入的应用。听写期间会结束听写，并在文本就绪后放到剪贴板。默认没有快捷键。"
           },
-          "cycle_word_list": {
-            "name": "切换词汇列表",
-            "description": "启用当前配置文件的下一个附加词汇列表；最后一个之后不启用任何列表。"
+          "cycle_profile": {
+            "name": "切换配置文件",
+            "description": "按设置中的顺序切换到下一个配置文件，与在托盘菜单中选择相同；最后一个之后回到默认值。在所有配置文件中相同。"
           },
           "toggle_profile_auto": {
             "name": "按应用选择配置文件",
@@ -1298,7 +1299,7 @@
         "switchModelNote": "识别语音时会使用词汇列表，但转录明显更慢。",
         "profileDescription": "只有此配置文件添加的词，排在词表之前。把某一场景的词放在这里，把处处需要的词放进基本设置的词表。",
         "activeTitle": "当前附加列表",
-        "activeDescription": "它的词最先发送给模型，先于始终适用的附加词和词表。可用快捷键或托盘菜单切换。",
+        "activeDescription": "它的词最先发送给模型，先于始终适用的附加词和词表。可在托盘菜单中切换。",
         "onlyGlobal": "无",
         "description": "此配置文件中可额外启用的命名列表，例如每个主题一个。一次只能启用一个。",
         "selectList": "选择列表",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "你的听写会发送到 {{name}}（{{country}}）进行后处理。",
             "withCountry": "{{name}}（{{country}}）",
             "passesOn": "{{provider}} 会将其转交给其他提供商。",
-            "byRegion": "{{provider}} 在何处处理取决于其区域。",
             "ownAddress": "你的听写会发送到 {{host}} 的服务器进行后处理。",
+            "localNetwork": "你的听写会发送到本地网络中位于 {{host}} 的服务器进行后处理。",
             "stays": "你的听写在后处理时保留在这台电脑上。",
             "nameCheckServer": "为检查你的词表中的名称，你的听写会发送到 {{server}}。",
             "nameCheckServerOnTo": "为检查你的词表中的名称，你的听写会发送到 {{server}}，再由那里转给 {{provider}}。",
             "nameCheckService": "为检查你的词表中的名称，你的听写会发送到 DanyWhere 的服务器（{{country}}）。",
-            "nameCheckServiceOnTo": "为检查你的词表中的名称，你的听写会发送到 DanyWhere 的服务器（{{country}}），再由那里转给 {{provider}}。"
+            "nameCheckServiceOnTo": "为检查你的词表中的名称，你的听写会发送到 DanyWhere 的服务器（{{country}}），再由那里转给 {{provider}}。",
+            "serverDoes": "现在由你的服务器 {{server}} 进行后处理。",
+            "serviceDoes": "现在由 DanyWhere 的服务器（{{country}}）进行后处理。",
+            "serverHandsOn": "你的听写会发送到你的服务器 {{server}}，再由它转交给 {{provider}} 进行后处理。",
+            "serviceHandsOn": "你的听写会发送到 DanyWhere 的服务器（{{country}}），再由它转交给 {{provider}} 进行后处理。",
+            "ifItCant": "如果它无法处理：{{recipient}}。"
           },
           "custom": "自定义提供商",
           "local": "DanyWhere（本地）"
@@ -2461,7 +2467,7 @@
       "title": "片段",
       "description": "片段是你从任意应用添加的一段文本。在你移除之前，它会随你的听写一起发送：随每个快捷键勾选了“一并发送片段”且进行后处理的听写，发送给配置文件所用的提供商。片段不会过期，重启后仍然保留。",
       "emptyWithKeys": "还没有片段。在任意应用中选中文本，按 {{keys}} 即可将其添加为片段。",
-      "emptyWithoutKeys": "还没有片段。“添加所选文本”没有快捷键；请在 通用 › 其他快捷键 中设置。",
+      "emptyWithoutKeys": "还没有片段。“添加所选文本”没有快捷键；请在 应用程序设置 › 通用 › 整个应用的快捷键 中设置。",
       "setAside": "无法读取你的片段，其文件已被移到一旁。“全部移除”会删除它。",
       "blocked": "无法打开片段的文件，因此现在无法添加片段。“全部移除”会删除它。",
       "tally": "{{pieces}}，{{characters}}",
@@ -2734,8 +2740,7 @@
     "ready": "就绪 – 按 {{keys}} 插入",
     "readyNoShortcut": "就绪 – 从“服务”菜单插入",
     "notReady": "尚未就绪",
-    "wordList": "词汇列表：{{name}}",
-    "wordListGlobalOnly": "无附加列表",
+    "onlyOneProfile": "只有一个配置文件",
     "cancel": "取消",
     "instruction": "指令",
     "instructionLine": "指令：{{text}}",

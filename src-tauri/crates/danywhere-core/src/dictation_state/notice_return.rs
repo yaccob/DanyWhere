@@ -442,7 +442,7 @@ mod tests {
             *self.session_showing.lock().unwrap() || self.returns.holds_overlay(self.now())
         }
 
-        /// A short message (the word list or the profile switched by key)
+        /// A short message (the profile switched by key, or that there is one only)
         /// unless a session owns the overlay; what ends it after its time,
         /// as `show_timed_state` does.
         fn short_message(&self, name: &'static str) -> impl FnOnce() + '_ {

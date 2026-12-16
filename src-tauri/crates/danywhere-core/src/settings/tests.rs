@@ -47,7 +47,7 @@ fn the_platform_defaults_follow_the_facts_on_every_system() {
         for (binding, key) in [
             ("paste_last_transcript", "v"),
             (crate::context_keys::ADD_BINDING, "c"),
-            ("cycle_word_list", "l"),
+            (crate::app_keys::CYCLE_PROFILE_BINDING, "l"),
             (crate::app_profiles::TOGGLE_BINDING, "a"),
         ] {
             let expected = format!("{modifier}+shift+{key}");
@@ -218,9 +218,9 @@ fn add_selected_text_has_the_shortcut_copy_last_had_and_copy_last_none() {
 fn stored_binding_returns_the_requested_binding() {
     let settings = get_default_settings();
 
-    let result = get_stored_binding(&settings, "cycle_word_list");
+    let result = get_stored_binding(&settings, "cycle_profile");
 
-    assert_eq!(result.unwrap().id, "cycle_word_list");
+    assert_eq!(result.unwrap().id, "cycle_profile");
 }
 
 #[test]
@@ -597,7 +597,7 @@ fn salvage_preserves_valid_fields_when_one_value_is_invalid() {
     // An enum variant this build doesn't know, e.g. written by a newer
     // version before a downgrade.
     map.insert("sound_theme".into(), serde_json::json!("theremin"));
-    stored["bindings"]["cycle_word_list"]["current_binding"] = serde_json::json!("f13");
+    stored["bindings"]["cycle_profile"]["current_binding"] = serde_json::json!("f13");
 
     // Precondition: this is exactly the whole-store parse failure from
     // #1619 that used to reset everything to defaults.
@@ -606,7 +606,7 @@ fn salvage_preserves_valid_fields_when_one_value_is_invalid() {
     let salvaged = salvage_settings(&stored);
     assert_eq!(salvaged.selected_model, "parakeet-tdt-0.6b-v3");
     assert!(salvaged.onboarding_completed);
-    assert_eq!(salvaged.bindings["cycle_word_list"].current_binding, "f13");
+    assert_eq!(salvaged.bindings["cycle_profile"].current_binding, "f13");
     assert_eq!(salvaged.sound_theme, default_sound_theme());
 }
 
@@ -651,8 +651,8 @@ fn salvage_of_poisoned_bindings_keeps_other_fields() {
     assert_eq!(salvaged.selected_model, "whisper-small");
     let defaults = get_default_settings();
     assert_eq!(
-        salvaged.bindings["cycle_word_list"].current_binding,
-        defaults.bindings["cycle_word_list"].current_binding
+        salvaged.bindings["cycle_profile"].current_binding,
+        defaults.bindings["cycle_profile"].current_binding
     );
 }
 
@@ -856,11 +856,7 @@ fn reading_the_store_takes_the_sides_off_key_combinations() {
     let mut settings = get_default_settings();
     settings.start_keys[0].shortcut = "ctrl_left+space".to_string();
     settings.hold_keys[0].shortcut = "ctrl_left+space".to_string();
-    settings
-        .bindings
-        .get_mut("copy_last_transcript")
-        .unwrap()
-        .current_binding = "option_right".to_string();
+    settings.bindings.get_mut("cancel").unwrap().current_binding = "option_right".to_string();
     // The ends with the start and hold combinations, as 0.2.5's got them.
     let (_, post) =
         crate::start_keys::factory_combinations_on(crate::append_text::KeyPlatform::current());
@@ -877,10 +873,7 @@ fn reading_the_store_takes_the_sides_off_key_combinations() {
         &defaults.bindings,
         &settings.profiles[0].values.bindings,
     ] {
-        assert_eq!(
-            bindings["copy_last_transcript"].current_binding,
-            "option_right"
-        );
+        assert_eq!(bindings["cancel"].current_binding, "option_right");
     }
     for starts in [
         &settings.start_keys,

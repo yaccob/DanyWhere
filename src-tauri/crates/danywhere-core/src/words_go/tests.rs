@@ -177,7 +177,7 @@ fn service() -> Recipient {
 fn post_processing(to: TextTo) -> TextGoes {
     TextGoes {
         post_processing: Some(to),
-        name_check: None,
+        ..Default::default()
     }
 }
 
@@ -192,8 +192,8 @@ fn checks(provider: Recipient) -> TextGoes {
 /// The check alone, through `to`.
 fn checks_by(to: TextTo) -> TextGoes {
     TextGoes {
-        post_processing: None,
         name_check: Some(to),
+        ..Default::default()
     }
 }
 
@@ -213,6 +213,20 @@ fn no_key(mut settings: AppSettings) -> AppSettings {
 
 fn stays() -> TextGoes {
     TextGoes::default()
+}
+
+/// `text` for a dictation as it would start now whose post-processing runs
+/// only when asked ("On Request", an ordinary end without it).
+fn on_request(mut text: TextGoes) -> TextGoes {
+    text.post_processing_on_request = true;
+    text
+}
+
+/// `text` with the profile's provider from here as the way back beside
+/// the server.
+fn and_back_to(mut text: TextGoes, provider: Recipient) -> TextGoes {
+    text.post_processing_fallback = Some(TextTo::Provider { provider });
+    text
 }
 
 const POST_PROCESSES: Asked = Asked::Running {
@@ -353,6 +367,7 @@ fn table() -> Vec<Case> {
             POST_PROCESSES,
             from_here(Recipient::OwnAddress {
                 host: "192.168.1.20".to_string(),
+                local_network: true,
             }),
         ),
         case(
@@ -362,6 +377,7 @@ fn table() -> Vec<Case> {
             POST_PROCESSES,
             from_here(Recipient::OwnAddress {
                 host: "llm.example.org".to_string(),
+                local_network: false,
             }),
         ),
         case(
@@ -422,18 +438,21 @@ fn table() -> Vec<Case> {
             from_here(openai_recipient()),
         ),
         case(
-            "the service, no session, the way back off: the text stays",
+            "the service, no session, the way back off: the dictation waits for one, the service",
             server_model(on_service(openai())),
             None,
             POST_PROCESSES,
-            stays(),
+            post_processing(TextTo::Server { server: service() }),
         ),
         case(
-            "the service, no session, the way back on: the provider from here",
+            "the service, no session, the way back on: the service, and OpenAI from here",
             way_back(server_model(on_service(openai()))),
             None,
             POST_PROCESSES,
-            from_here(openai_recipient()),
+            and_back_to(
+                post_processing(TextTo::Server { server: service() }),
+                openai_recipient(),
+            ),
         ),
         case(
             "the service doesn't offer the model, the way back off",
@@ -450,7 +469,7 @@ fn table() -> Vec<Case> {
             from_here(openai_recipient()),
         ),
         case(
-            "the way back on, but the provider isn't set up",
+            "no session, the way back on, but the provider isn't set up: the service alone",
             {
                 let mut settings = way_back(server_model(on_service(openai())));
                 settings
@@ -460,7 +479,7 @@ fn table() -> Vec<Case> {
             },
             None,
             POST_PROCESSES,
-            stays(),
+            post_processing(TextTo::Server { server: service() }),
         ),
         case(
             "the server switched off: the provider from here",
@@ -571,14 +590,14 @@ fn table() -> Vec<Case> {
             Asked::Now {
                 takes_vocabulary: true,
             },
-            from_here(openai_recipient()),
+            on_request(from_here(openai_recipient())),
         ),
         case(
             "now, on request, the check on, no term",
             checked_without_terms(mode(openai(), PostProcessMode::WithInstructionKey)),
             None,
             NOW,
-            from_here(openai_recipient()),
+            on_request(from_here(openai_recipient())),
         ),
         // ---- As it would start now.
         case(
@@ -593,6 +612,8 @@ fn table() -> Vec<Case> {
                 name_check: Some(TextTo::Provider {
                     provider: openai_recipient(),
                 }),
+                post_processing_on_request: true,
+                ..Default::default()
             },
         ),
         case(
@@ -614,7 +635,7 @@ fn table() -> Vec<Case> {
             mode(openai(), PostProcessMode::WithInstructionKey),
             None,
             NOW,
-            from_here(openai_recipient()),
+            on_request(from_here(openai_recipient())),
         ),
         case(
             "now, the service's model on request, the check on: two ways",
@@ -629,6 +650,8 @@ fn table() -> Vec<Case> {
                 name_check: Some(TextTo::Provider {
                     provider: openai_recipient(),
                 }),
+                post_processing_on_request: true,
+                ..Default::default()
             },
         ),
         // ---- The check through the server (`word_list_check::whom`).
@@ -686,6 +709,119 @@ fn table() -> Vec<Case> {
             PLAIN,
             stays(),
         ),
+        // ---- What the line said wrongly before (the five places).
+        case(
+            "the service's model, the way back on: the service, and OpenAI from here",
+            way_back(server_model(on_service(openai()))),
+            service_offer(),
+            POST_PROCESSES,
+            and_back_to(
+                post_processing(TextTo::Server { server: service() }),
+                openai_recipient(),
+            ),
+        ),
+        case(
+            "handed on, no session: the dictation waits for one, the server hands it on",
+            forwarded(on_danywhere_server(openai())),
+            None,
+            POST_PROCESSES,
+            post_processing(TextTo::ServerOnTo {
+                server: Recipient::Server {
+                    name: "studio.example".to_string(),
+                },
+                provider: openai_recipient(),
+            }),
+        ),
+        case(
+            "another Sharplight server's model, no session: named by its host",
+            server_model(on_other_sharplight(openai())),
+            None,
+            POST_PROCESSES,
+            post_processing(TextTo::Server {
+                server: Recipient::Server {
+                    name: "sharplight.example".to_string(),
+                },
+            }),
+        ),
+        case(
+            "the server doesn't offer the model, the way back on: OpenAI alone, nothing to the server",
+            way_back(server_model(on_other_sharplight(openai()))),
+            Some(offers_nothing("sharplight.example")),
+            POST_PROCESSES,
+            from_here(openai_recipient()),
+        ),
+        case(
+            "now, on request, an ordinary end post-processes: not on request",
+            {
+                let mut settings = mode(openai(), PostProcessMode::WithInstructionKey);
+                for end in &mut settings.end_keys {
+                    end.post_processes = true;
+                }
+                settings
+            },
+            None,
+            NOW,
+            from_here(openai_recipient()),
+        ),
+        case(
+            "running, on request, asked for: not on request",
+            mode(openai(), PostProcessMode::WithInstructionKey),
+            None,
+            POST_PROCESSES,
+            from_here(openai_recipient()),
+        ),
+        case(
+            "Custom with the scheme in capitals leaves this computer",
+            with_provider(openai(), CUSTOM_PROVIDER_ID, "HTTPS://llm.example.org/v1"),
+            None,
+            POST_PROCESSES,
+            from_here(Recipient::OwnAddress {
+                host: "llm.example.org".to_string(),
+                local_network: false,
+            }),
+        ),
+        case(
+            "Custom with a name and password: the host after the @",
+            with_provider(
+                openai(),
+                CUSTOM_PROVIDER_ID,
+                "https://localhost:password@llm.example.org/v1",
+            ),
+            None,
+            POST_PROCESSES,
+            from_here(Recipient::OwnAddress {
+                host: "llm.example.org".to_string(),
+                local_network: false,
+            }),
+        ),
+        case(
+            "Custom at an address that can't be read is never here",
+            with_provider(openai(), CUSTOM_PROVIDER_ID, "llm.example.org/v1"),
+            None,
+            POST_PROCESSES,
+            from_here(Recipient::Provider {
+                id: CUSTOM_PROVIDER_ID.to_string(),
+                name: "Custom".to_string(),
+                seat: Seat::Unknown,
+            }),
+        ),
+        case(
+            "Amazon Bedrock, fixed to us-east-1: in the USA",
+            with_provider(
+                openai(),
+                "bedrock_mantle",
+                "https://bedrock-mantle.us-east-1.api.aws/v1",
+            ),
+            None,
+            POST_PROCESSES,
+            from_here(Recipient::Provider {
+                id: "bedrock_mantle".to_string(),
+                name: "AWS Bedrock (Mantle)".to_string(),
+                seat: Seat::Country {
+                    code: "US".to_string(),
+                },
+            }),
+        ),
         heard(case(
             "now, on request, the speech at the service with its model: both to the service",
             checked(server_model(on_service(mode(
@@ -697,6 +833,8 @@ fn table() -> Vec<Case> {
             TextGoes {
                 post_processing: Some(TextTo::Server { server: service() }),
                 name_check: Some(TextTo::Server { server: service() }),
+                post_processing_on_request: true,
+                ..Default::default()
             },
         )),
     ]
@@ -736,12 +874,18 @@ fn words_go_a_provider_s_seat() {
     assert_eq!(
         seat("zai"),
         Seat::Country {
-            code: "SG".to_string()
+            code: "CN".to_string()
         }
     );
     assert_eq!(seat("openrouter"), Seat::PassesOn);
     assert_eq!(seat("huggingface"), Seat::PassesOn);
-    assert_eq!(seat("bedrock_mantle"), Seat::ByRegion);
+    // Its address is fixed to `us-east-1`.
+    assert_eq!(
+        seat("bedrock_mantle"),
+        Seat::Country {
+            code: "US".to_string()
+        }
+    );
     // A provider the list doesn't know, and "Custom": no country.
     assert_eq!(seat("newcomer"), Seat::Unknown);
     assert_eq!(seat(CUSTOM_PROVIDER_ID), Seat::Unknown);
@@ -878,6 +1022,7 @@ mod line {
                     name_check: Some(TextTo::Provider {
                         provider: openai_recipient(),
                     }),
+                    ..Default::default()
                 },
                 vec![named("OpenAI")],
             ),
@@ -952,6 +1097,7 @@ mod line {
                     name_check: Some(TextTo::Provider {
                         provider: openai_recipient(),
                     }),
+                    ..Default::default()
                 },
                 vec![LineRecipient::DanywhereService, named("OpenAI")],
             ),
@@ -973,6 +1119,7 @@ mod line {
                 TextGoes {
                     post_processing: Some(TextTo::Server { server: service() }),
                     name_check: Some(TextTo::Server { server: service() }),
+                    ..Default::default()
                 },
                 vec![LineRecipient::DanywhereService],
             ),
@@ -993,8 +1140,49 @@ mod line {
                 local(),
                 from_here(Recipient::OwnAddress {
                     host: "llm.example.org".to_string(),
+                    local_network: false,
                 }),
                 vec![named("llm.example.org")],
+            ),
+            (
+                "on request: OpenAI on request",
+                local(),
+                on_request(from_here(openai_recipient())),
+                vec![LineRecipient::OnRequest {
+                    to: Box::new(named("OpenAI")),
+                }],
+            ),
+            (
+                "on request, the check at OpenAI in any case: OpenAI plainly",
+                local(),
+                on_request(TextGoes {
+                    post_processing: Some(TextTo::Provider {
+                        provider: openai_recipient(),
+                    }),
+                    name_check: Some(TextTo::Provider {
+                        provider: openai_recipient(),
+                    }),
+                    ..Default::default()
+                }),
+                vec![named("OpenAI")],
+            ),
+            (
+                "speech here, the service's model and the way back: both",
+                local(),
+                and_back_to(
+                    post_processing(TextTo::Server { server: service() }),
+                    openai_recipient(),
+                ),
+                vec![LineRecipient::DanywhereService, named("OpenAI")],
+            ),
+            (
+                "speech at the service, its model and the way back: OpenAI",
+                DictationPlace::DanywhereServer,
+                and_back_to(
+                    post_processing(TextTo::Server { server: service() }),
+                    openai_recipient(),
+                ),
+                vec![named("OpenAI")],
             ),
             (
                 "the recordings wait, the text will go to OpenAI",
@@ -1020,4 +1208,464 @@ mod line {
             failed.join("\n")
         );
     }
+}
+
+/// The sentence below the choice of the provider
+/// (`get_post_process_goes`): who really gets the text with what is set
+/// now, the server where it does the post-processing instead of the
+/// provider on the page, and the way back only where it is on.
+#[test]
+fn words_go_the_page_post_process_names_who_really_gets_the_text() {
+    let local = |settings: AppSettings| {
+        with_provider(
+            settings,
+            LOCAL_MODEL_PROVIDER_ID,
+            crate::settings::LOCAL_MODEL_BASE_URL,
+        )
+    };
+    let goes = |to: Option<TextTo>, fallback: Option<TextTo>| PostProcessGoes { to, fallback };
+    let cases: Vec<(&str, AppSettings, Option<ServerOffer>, PostProcessGoes)> = vec![
+        (
+            "OpenAI, no server",
+            openai(),
+            None,
+            goes(
+                Some(TextTo::Provider {
+                    provider: openai_recipient(),
+                }),
+                None,
+            ),
+        ),
+        (
+            "the local model, no server: stays",
+            local(openai()),
+            None,
+            goes(None, None),
+        ),
+        (
+            "the service's model, the local model beside it: the service",
+            local(server_model(on_service(openai()))),
+            Some(offer("api.danywhere.net")),
+            goes(Some(TextTo::Server { server: service() }), None),
+        ),
+        (
+            "the service's model, OpenAI on the page, the way back off: the service alone",
+            server_model(on_service(openai())),
+            Some(offer("api.danywhere.net")),
+            goes(Some(TextTo::Server { server: service() }), None),
+        ),
+        (
+            "the service's model, OpenAI on the page, the way back on: OpenAI if it can't",
+            way_back(server_model(on_service(openai()))),
+            Some(offer("api.danywhere.net")),
+            goes(
+                Some(TextTo::Server { server: service() }),
+                Some(TextTo::Provider {
+                    provider: openai_recipient(),
+                }),
+            ),
+        ),
+        (
+            "handed on: the server, and OpenAI behind it",
+            forwarded(on_danywhere_server(openai())),
+            Some(offer("trooper-frankfurt")),
+            goes(
+                Some(TextTo::ServerOnTo {
+                    server: Recipient::Server {
+                        name: "trooper-frankfurt".to_string(),
+                    },
+                    provider: openai_recipient(),
+                }),
+                None,
+            ),
+        ),
+        (
+            "the service's model, no session yet: the service",
+            server_model(on_service(openai())),
+            None,
+            goes(Some(TextTo::Server { server: service() }), None),
+        ),
+        (
+            "OpenAI without a key yet: where it will go once set up",
+            no_key(openai()),
+            None,
+            goes(
+                Some(TextTo::Provider {
+                    provider: openai_recipient(),
+                }),
+                None,
+            ),
+        ),
+    ];
+    let mut failed = Vec::new();
+    for (name, settings, offer, expected) in &cases {
+        let actual = post_process_goes(settings, offer.as_ref());
+        if &actual != expected {
+            failed.push(format!(
+                "{name}:\n  expected {expected:?}\n  actual   {actual:?}"
+            ));
+        }
+    }
+    assert!(
+        failed.is_empty(),
+        "{} of {} cases failed:\n{}",
+        failed.len(),
+        cases.len(),
+        failed.join("\n")
+    );
+}
+
+/// The table of what each place says, one line per case: the page Post
+/// Process (`post_process_goes`), the page Server
+/// (`server_post_processing`), the page Word Lists
+/// (`word_list_check::CheckAsks`), and the menu bar's and the footer's
+/// line (`line_recipients`, which both render with the same texts). In no
+/// line may two of them disagree: whom one names for post-processing or
+/// the check, the others name too. `cargo test … words_go_every_place_says_the_same
+/// -- --nocapture` prints the table.
+#[test]
+fn words_go_every_place_says_the_same() {
+    use crate::word_list_check::CheckAsks;
+    let name = |recipient: &Recipient| match recipient {
+        Recipient::Provider { name, .. } | Recipient::Server { name } => name.clone(),
+        Recipient::OwnAddress { host, .. } => host.clone(),
+        Recipient::DanywhereService { .. } => "DanyWhere's server".to_string(),
+    };
+    let names_of = |to: &TextTo| -> Vec<String> {
+        match to {
+            TextTo::Provider { provider } => vec![name(provider)],
+            TextTo::Server { server } => vec![name(server)],
+            TextTo::ServerOnTo { server, provider } => vec![name(server), name(provider)],
+        }
+    };
+    let said = |to: &Option<TextTo>| {
+        to.as_ref()
+            .map_or("here".to_string(), |to| names_of(to).join(" → "))
+    };
+    let line_name = |recipient: &LineRecipient| -> String {
+        fn of(recipient: &LineRecipient) -> String {
+            match recipient {
+                LineRecipient::Named { name } => name.clone(),
+                LineRecipient::DanywhereService => "DanyWhere's server".to_string(),
+                LineRecipient::ViaDanywhereService { provider } => {
+                    format!("{provider} via DanyWhere's server")
+                }
+                LineRecipient::ViaServer { provider, server } => format!("{provider} via {server}"),
+                LineRecipient::OnRequest { to } => format!("{} on request", of(to)),
+            }
+        }
+        of(recipient)
+    };
+    let local = || DictationPlace::Local {
+        model: "Parakeet".to_string(),
+    };
+    let service_offer = || Some(offer("api.danywhere.net"));
+    let cases: Vec<(&str, AppSettings, Option<ServerOffer>, DictationPlace)> = vec![
+        (
+            "OpenAI, no server",
+            mode(openai(), PostProcessMode::Always),
+            None,
+            local(),
+        ),
+        (
+            "OpenAI on request, no server",
+            mode(openai(), PostProcessMode::WithInstructionKey),
+            None,
+            local(),
+        ),
+        (
+            "OpenAI and the check, on request",
+            checked(mode(openai(), PostProcessMode::WithInstructionKey)),
+            None,
+            local(),
+        ),
+        (
+            "the local model",
+            mode(
+                with_provider(
+                    openai(),
+                    LOCAL_MODEL_PROVIDER_ID,
+                    crate::settings::LOCAL_MODEL_BASE_URL,
+                ),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+        (
+            "Custom in the local network",
+            mode(
+                with_provider(openai(), CUSTOM_PROVIDER_ID, "http://192.168.1.20:11434/v1"),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+        (
+            "Custom, scheme in capitals",
+            mode(
+                with_provider(openai(), CUSTOM_PROVIDER_ID, "HTTPS://llm.example.org/v1"),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+        (
+            "the service's model, the local model on the page",
+            mode(
+                server_model(on_service(with_provider(
+                    openai(),
+                    LOCAL_MODEL_PROVIDER_ID,
+                    crate::settings::LOCAL_MODEL_BASE_URL,
+                ))),
+                PostProcessMode::Always,
+            ),
+            service_offer(),
+            DictationPlace::DanywhereServer,
+        ),
+        (
+            "the service's model, speech here",
+            mode(server_model(on_service(openai())), PostProcessMode::Always),
+            service_offer(),
+            local(),
+        ),
+        (
+            "the service's model, the way back on",
+            mode(
+                way_back(server_model(on_service(openai()))),
+                PostProcessMode::Always,
+            ),
+            service_offer(),
+            local(),
+        ),
+        (
+            "the service's model, no session yet",
+            mode(server_model(on_service(openai())), PostProcessMode::Always),
+            None,
+            local(),
+        ),
+        (
+            "the service's model, no session, the way back on",
+            mode(
+                way_back(server_model(on_service(openai()))),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+        (
+            "a DanyWhere server hands on to OpenAI",
+            mode(
+                forwarded(on_danywhere_server(openai())),
+                PostProcessMode::Always,
+            ),
+            Some(offer("trooper-frankfurt")),
+            local(),
+        ),
+        (
+            "handed on, the check on, on request",
+            checked(chosen(forwarded(on_danywhere_server(openai())))),
+            Some(offer("trooper-frankfurt")),
+            local(),
+        ),
+        (
+            "the service doesn't offer the model, the way back on",
+            mode(
+                way_back(server_model(on_service(openai()))),
+                PostProcessMode::Always,
+            ),
+            Some(offers_nothing("api.danywhere.net")),
+            local(),
+        ),
+        (
+            "the service's model chosen, the check on, on request",
+            checked(chosen(server_model(on_service(openai())))),
+            service_offer(),
+            local(),
+        ),
+        (
+            "Amazon Bedrock",
+            mode(
+                with_provider(
+                    openai(),
+                    "bedrock_mantle",
+                    "https://bedrock-mantle.us-east-1.api.aws/v1",
+                ),
+                PostProcessMode::Always,
+            ),
+            None,
+            local(),
+        ),
+    ];
+    let mut rows = vec![
+        "| Case | Post-Processing page | Server page | Word Lists | Menu bar and footer |"
+            .to_string(),
+        "|---|---|---|---|---|".to_string(),
+    ];
+    let mut failed = Vec::new();
+    for (case, settings, offer, place) in &cases {
+        let server = ServerSide {
+            offer: offer.clone(),
+            heard_there: speech_at_server(place),
+        };
+        let page = post_process_goes(settings, offer.as_ref());
+        let hands = server_post_processing(settings);
+        let asks = CheckAsks::of(settings, &server);
+        let now = text_goes(
+            settings,
+            &server,
+            Asked::Now {
+                takes_vocabulary: false,
+            },
+        );
+        let line = line_recipients(place, &now);
+        let line_text = line.iter().map(line_name).collect::<Vec<_>>().join(", ");
+        let page_text = match &page.fallback {
+            Some(fallback) => format!(
+                "{}; if it can't: {}",
+                said(&page.to),
+                said(&Some(fallback.clone()))
+            ),
+            None => said(&page.to),
+        };
+        let server_text = match &hands {
+            None => "—".to_string(),
+            Some(hands) => {
+                let to = match &hands.to {
+                    ServerTextTo::OwnModel => "its own model".to_string(),
+                    ServerTextTo::Provider { provider } => {
+                        format!("hands on to {}", name(provider))
+                    }
+                    ServerTextTo::NotHandedOn { provider } => format!(
+                        "hands nothing on: {}",
+                        provider.as_ref().map_or("here".to_string(), name)
+                    ),
+                };
+                match &hands.fallback {
+                    Some(fallback) => format!("{to}; way back: {}", name(fallback)),
+                    None => to,
+                }
+            }
+        };
+        let asks_text = match &asks {
+            CheckAsks::Provider { provider_id } => format!("provider {provider_id}"),
+            CheckAsks::Server {
+                name, provider_id, ..
+            } => match provider_id {
+                Some(provider) => format!("server {name} → {provider}"),
+                None => format!("server {name}"),
+            },
+            CheckAsks::Never => "never".to_string(),
+            CheckAsks::Unsupported { provider_id } => format!("unsupported {provider_id}"),
+            CheckAsks::Missing => "nobody".to_string(),
+        };
+        rows.push(format!(
+            "| {case} | {page_text} | {server_text} | {asks_text} | {} |",
+            if line_text.is_empty() {
+                "here"
+            } else {
+                &line_text
+            }
+        ));
+
+        // 1. Whoever the page Post Process names for a dictation that
+        //    post-processes, the line names (the speech's server once).
+        let line_names: Vec<String> = line.iter().map(line_name).collect();
+        let named_in_line = |who: &str| {
+            line_names.iter().any(|named| named.contains(who))
+                || (speech_at_server(place) && matches!(who, "DanyWhere's server"))
+        };
+        if settings.post_process_mode.allows() {
+            for to in [&page.to, &page.fallback].into_iter().flatten() {
+                for who in names_of(to) {
+                    if !named_in_line(&who) {
+                        failed.push(format!("{case}: the page names {who}, the line doesn't"));
+                    }
+                }
+            }
+            // And the line names nobody for post-processing whom the page
+            // doesn't.
+            let page_names: Vec<String> = [&page.to, &page.fallback]
+                .into_iter()
+                .flatten()
+                .flat_map(names_of)
+                .collect();
+            for to in [&now.post_processing, &now.post_processing_fallback]
+                .into_iter()
+                .flatten()
+            {
+                for who in names_of(to) {
+                    if !page_names.contains(&who) {
+                        failed.push(format!("{case}: the line names {who}, the page doesn't"));
+                    }
+                }
+            }
+        }
+        // 2. The page Server says what the page Post Process says of the
+        //    server's part, where a session tells what it offers.
+        if let (Some(hands), Some(_)) = (&hands, offer) {
+            match (&hands.to, &page.to) {
+                (ServerTextTo::OwnModel, Some(TextTo::Server { .. }))
+                | (ServerTextTo::Provider { .. }, Some(TextTo::ServerOnTo { .. })) => {
+                    let back = hands.fallback.as_ref().map(name);
+                    let page_back = page.fallback.as_ref().map(|to| names_of(to).join(""));
+                    if back != page_back {
+                        failed.push(format!(
+                            "{case}: the way back: page Server {back:?}, page Post Process {page_back:?}"
+                        ));
+                    }
+                }
+                (_, Some(TextTo::Server { .. }) | Some(TextTo::ServerOnTo { .. })) => {
+                    failed.push(format!("{case}: the page Server says {server_text}, the page Post Process {page_text}"));
+                }
+                _ => {}
+            }
+        }
+        // 3. Whom Word Lists names for the check is whom the line names for
+        //    it.
+        let check = text_goes(
+            settings,
+            &server,
+            Asked::Running {
+                post_process: false,
+                takes_vocabulary: false,
+            },
+        )
+        .name_check;
+        if settings.word_list_llm_check && settings.post_process_mode != PostProcessMode::Always {
+            let agrees = matches!(
+                (&asks, &check),
+                (
+                    CheckAsks::Provider { .. },
+                    Some(TextTo::Provider { .. }) | None
+                ) | (
+                    CheckAsks::Server {
+                        provider_id: None,
+                        ..
+                    },
+                    Some(TextTo::Server { .. }),
+                ) | (
+                    CheckAsks::Server {
+                        provider_id: Some(_),
+                        ..
+                    },
+                    Some(TextTo::ServerOnTo { .. }),
+                ) | (CheckAsks::Missing | CheckAsks::Never, None)
+            );
+            if !agrees {
+                failed.push(format!(
+                    "{case}: Word Lists says {asks_text}, the check goes {check:?}"
+                ));
+            }
+            for who in check.iter().flat_map(names_of) {
+                if !named_in_line(&who) {
+                    failed.push(format!(
+                        "{case}: the check goes to {who}, the line doesn't say so"
+                    ));
+                }
+            }
+        }
+    }
+    println!("{}", rows.join("\n"));
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
 }

@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · tekst → {{to}}",
     "danywhereServerName": "serwer DanyWhere",
     "viaServer": "{{provider}} przez {{server}}",
+    "onRequest": "{{to}} na żądanie",
     "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
     "localServerDown": "⚠ {{reason}}: dyktowanie lokalne (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dyktowania czekają w Historii",
@@ -583,7 +584,7 @@
     "general": {
       "title": "Ogólne",
       "startShortcuts": "Skróty rozpoczynające",
-      "otherShortcuts": "Inne skróty",
+      "appShortcuts": "Skróty całej aplikacji",
       "shortcut": {
         "title": "Skróty DanyWhere",
         "description": "Skonfiguruj skróty klawiaturowe do uruchamiania nagrywania mowy",
@@ -606,9 +607,9 @@
             "name": "Zakończ bez wstawiania",
             "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy. Domyślnie bez skrótu."
           },
-          "cycle_word_list": {
-            "name": "Przełącz listę słów",
-            "description": "Włącza następną dodatkową listę słów aktywnego profilu; po ostatniej żadna nie jest włączona."
+          "cycle_profile": {
+            "name": "Zmień profil",
+            "description": "Przełącza na następny profil w kolejności ustawień, tak jak wybór w menu zasobnika; po ostatnim wracają wartości domyślne. Taki sam w każdym profilu."
           },
           "toggle_profile_auto": {
             "name": "Wybieraj profil według aplikacji",
@@ -1298,7 +1299,7 @@
         "switchModelNote": "Korzysta z list słów już podczas rozpoznawania mowy, ale transkrybuje zauważalnie wolniej.",
         "profileDescription": "Słowa, które dodaje tylko ten profil, przed listą słów. Umieść tu słowa dla jednego kontekstu, a słowa potrzebne wszędzie na liście słów ustawień podstawowych.",
         "activeTitle": "Aktywna lista dodatkowa",
-        "activeDescription": "Jej słowa trafiają do modelu jako pierwsze, przed dodatkowymi słowami i listą słów, które obowiązują zawsze. Przełączaj ją skrótem lub w menu zasobnika.",
+        "activeDescription": "Jej słowa trafiają do modelu jako pierwsze, przed dodatkowymi słowami i listą słów, które obowiązują zawsze. Przełączaj ją w menu zasobnika.",
         "onlyGlobal": "Brak",
         "description": "Nazwane listy tego profilu, które możesz dodatkowo włączyć, np. jedną na temat. Tylko jedna naraz.",
         "selectList": "Wybierz listę",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Twoje dyktanda trafiają do: {{name}}, {{country}}, w celu przetworzenia końcowego.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} przekazuje je innym dostawcom.",
-            "byRegion": "Gdzie {{provider}} je przetwarza, zależy od regionu.",
             "ownAddress": "Twoje dyktanda trafiają do serwera {{host}} w celu przetworzenia końcowego.",
+            "localNetwork": "Twoje dyktanda trafiają do przetworzenia na serwer {{host}} w Twojej sieci lokalnej.",
             "stays": "Twoje dyktanda pozostają na tym komputerze podczas przetwarzania końcowego.",
             "nameCheckServer": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}.",
             "nameCheckServerOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}, a stamtąd do: {{provider}}.",
             "nameCheckService": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}), a stamtąd do: {{provider}}."
+            "nameCheckServiceOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}), a stamtąd do: {{provider}}.",
+            "serverDoes": "Przetwarzaniem zajmuje się teraz Twój serwer {{server}}.",
+            "serviceDoes": "Przetwarzaniem zajmuje się teraz serwer DanyWhere ({{country}}).",
+            "serverHandsOn": "Twoje dyktanda trafiają na Twój serwer {{server}}, który przekazuje je do przetworzenia do {{provider}}.",
+            "serviceHandsOn": "Twoje dyktanda trafiają na serwer DanyWhere ({{country}}), który przekazuje je do przetworzenia do {{provider}}.",
+            "ifItCant": "Jeśli nie może: {{recipient}}."
           },
           "custom": "Własny dostawca",
           "local": "DanyWhere (lokalnie)"
@@ -2461,7 +2467,7 @@
       "title": "Kawałki",
       "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
-      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ogólne › Inne skróty.",
+      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
       "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2734,8 +2740,7 @@
     "ready": "Gotowe – {{keys}}, aby wstawić",
     "readyNoShortcut": "Gotowe – wstaw z menu Usługi",
     "notReady": "Jeszcze niegotowe",
-    "wordList": "Lista słów: {{name}}",
-    "wordListGlobalOnly": "Bez dodatkowej listy",
+    "onlyOneProfile": "Tylko jeden profil",
     "cancel": "Anuluj",
     "instruction": "Instrukcja",
     "instructionLine": "Instrukcja: {{text}}",

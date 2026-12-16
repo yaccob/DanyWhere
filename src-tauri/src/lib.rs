@@ -300,6 +300,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
+    app_handle.manage(dictation_place::FrontFollowed::default());
     // DanyWhere: the tray and the footer look again after each stored
     // change of the settings (`SettingsFile::changed`), which may change
     // where a dictation's words go.
@@ -440,8 +441,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
             }
+            // DanyWhere: the same as the shortcut of that name, with what
+            // the end shortcut appends, the sound and the notice; during a
+            // dictation it ends it onto the clipboard.
             "copy_last_transcript" => {
-                tray::copy_last_transcript(app);
+                crate::app_dictation_keys::copy_last_transcript(
+                    app,
+                    crate::actions::current_recording_session(app),
+                );
             }
             // DanyWhere: the collected context's lines
             // (`danywhere_core::context_keys::tray`).
@@ -668,7 +675,7 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_settings::change_post_process_api_key_setting,
             commands::post_process_settings::change_post_process_model_setting,
             commands::post_process_settings::set_post_process_provider,
-            commands::post_process_settings::get_post_process_recipient,
+            commands::post_process_settings::get_post_process_goes,
             commands::post_process_settings::get_server_text_hands,
             commands::post_process_settings::get_name_check_server,
             commands::post_process_settings::fetch_post_process_models,
@@ -936,7 +943,6 @@ pub fn run(cli_args: CliArgs) {
             app_events::overlay::MicLevel,
             app_events::overlay::OverlayNotice,
             app_events::overlay::OverlayReady,
-            app_events::overlay::OverlayWordList,
             app_events::overlay::ProfileSwitchShown,
             app_events::overlay::OverlayDictationProfile,
             app_events::overlay::OverlayDictationContext,
