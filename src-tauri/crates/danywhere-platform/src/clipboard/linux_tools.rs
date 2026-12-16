@@ -1,7 +1,15 @@
 //! Typing and the paste keys through the tools Linux has for it (wtype,
 //! kwtype, dotool, ydotool, xdotool) and wl-copy: which tool is there, which
 //! one goes first, and how each is called.
+//!
+//! Every call of a typing or key tool has a time limit ([`run`]): one that
+//! hangs is ended and counts as failed, so the paste's lock and the
+//! shortcuts that stepped aside for a key don't wait for it. A key tool that
+//! hung may have sent its keys already, and no other way sends them again
+//! then ([`WayFailure::MaybeSent`]); only where it surely sent nothing does
+//! the next way go ([`Tools::send_chord`] says how each tool tells).
 
+use crate::own_keys_out::TextWay;
 use crate::tool_lookup::is_installed;
 use crate::typing_tool_failure::typing_tool_failure;
 use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
@@ -9,8 +17,13 @@ use danywhere_core::append_text::AppendKey;
 use danywhere_core::own_keys::KeyWay;
 use danywhere_core::settings::{PasteMethod, TypingTool};
 use log::info;
+use std::path::PathBuf;
 use std::process::Command;
 use std::sync::OnceLock;
+use std::time::Duration;
+
+pub(crate) mod run;
+use run::Ran;
 
 /// The desktop as the choice of a key's way sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,22 +73,51 @@ pub(crate) fn key_ways(desktop: Desktop, installed: impl Fn(&str) -> bool) -> Ve
     ways
 }
 
+/// Why a way didn't send a key press.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum WayFailure {
+    /// It sent nothing: the next way may.
+    Failed(String),
+    /// It may have sent the keys, in part or whole (a tool that hung and
+    /// was ended after it got them): no other way sends them again.
+    MaybeSent(String),
+}
+
+impl From<String> for WayFailure {
+    fn from(error: String) -> Self {
+        WayFailure::Failed(error)
+    }
+}
+
 /// Sends a key press through the first of `ways` that takes it (`send`):
 /// a way that fails (ydotool without its daemon, wtype on a compositor
 /// without the virtual-keyboard protocol, Enigo without an X display)
-/// hands over to the next one. The way that sent it, or every way's error.
+/// hands over to the next one; one that may have sent it already
+/// ([`WayFailure::MaybeSent`]) hands over to none, so no key goes twice.
+/// The way that sent it, or every way's error.
 pub(crate) fn send_through(
     ways: &[KeyWay],
-    mut send: impl FnMut(KeyWay) -> Result<(), String>,
+    mut send: impl FnMut(KeyWay) -> Result<(), WayFailure>,
 ) -> Result<KeyWay, String> {
     let mut errors = Vec::new();
     for &way in ways {
         info!("Using {:?} for key press", way);
         match send(way) {
             Ok(()) => return Ok(way),
-            Err(error) => {
+            Err(WayFailure::Failed(error)) => {
                 log::warn!("{:?} could not send the key press: {}", way, error);
                 errors.push((way, error));
+            }
+            Err(WayFailure::MaybeSent(error)) => {
+                log::warn!(
+                    "{:?} may have sent the key press already, so no other way sends it: {}",
+                    way,
+                    error
+                );
+                return Err(format!(
+                    "{way:?} may have sent the key press already, and no other way sent it \
+                     again ({error})"
+                ));
             }
         }
     }
@@ -133,6 +175,20 @@ impl Chord {
         Ok(Chord { modifiers, key })
     }
 
+    /// Its modifiers as the shortcuts name them: the left ones.
+    pub(crate) fn held_modifiers(&self) -> danywhere_core::key_combo::Modifiers {
+        use danywhere_core::key_combo::Modifiers;
+        self.modifiers
+            .iter()
+            .fold(Modifiers::empty(), |all, modifier| {
+                all | match modifier {
+                    Modifier::Ctrl => Modifiers::CTRL_LEFT,
+                    Modifier::Shift => Modifiers::SHIFT_LEFT,
+                    Modifier::Super => Modifiers::CMD_LEFT,
+                }
+            })
+    }
+
     /// DanyWhere's own key press `key` after a text (`append_text`).
     pub(crate) fn of(key: AppendKey) -> Chord {
         let (modifiers, key): (&'static [Modifier], ChordKey) = match key {
@@ -147,46 +203,264 @@ impl Chord {
 }
 
 /// Sends `chord` through the tool `way` (not Enigo, which the caller
-/// holds). `clear_modifiers` has xdotool let go of the modifier keys held
-/// meanwhile, as the paste keys always did; a key of DanyWhere's own waits
-/// for them to go up instead (`own_keys`).
+/// holds) as [`Tools::send_chord`] does with the system's tools.
 pub(crate) fn send_chord_via(
     way: KeyWay,
     chord: Chord,
     clear_modifiers: bool,
-) -> Result<(), String> {
-    match way {
-        KeyWay::Wtype => run_key_tool(Command::new("wtype").args(wtype_args(chord)), "wtype"),
-        KeyWay::Dotool => send_via_dotool(&dotool_line(chord)),
-        KeyWay::Ydotool => {
-            let args = ydotool_args(chord, detect_ydotool_key_syntax())?;
-            let output = ydotool_command()
-                .args(&args)
-                .output()
-                .map_err(|e| format!("Failed to execute ydotool: {}", e))?;
-            if !output.status.success() {
-                return Err(ydotool_error(&output));
-            }
-            Ok(())
+) -> Result<(), WayFailure> {
+    Tools::system().send_chord(way, chord, clear_modifiers)
+}
+
+/// The typing and key tools as DanyWhere calls them: where they are found
+/// and how long each call may take.
+#[derive(Debug, Clone)]
+pub(crate) struct Tools {
+    /// The folder they are in; `None` for the search path.
+    dir: Option<PathBuf>,
+    /// A key press with its modifiers ([`run::KEY_LIMIT`]).
+    key: Duration,
+    /// ydotool's `key --help` ([`run::PROBE_LIMIT`]).
+    probe: Duration,
+    /// Letting go of keys a hung tool may have left down
+    /// ([`run::RELEASE_LIMIT`]).
+    release: Duration,
+    /// Typing a text ([`run::typing_limit`]).
+    typing: fn(&str) -> Duration,
+}
+
+impl Tools {
+    /// The tools on the search path, with their limits.
+    pub(crate) fn system() -> Self {
+        Self {
+            dir: None,
+            key: run::KEY_LIMIT,
+            probe: run::PROBE_LIMIT,
+            release: run::RELEASE_LIMIT,
+            typing: run::typing_limit,
         }
-        KeyWay::Xdotool => run_key_tool(
-            Command::new("xdotool").args(xdotool_args(chord, clear_modifiers)),
-            "xdotool",
-        ),
-        KeyWay::Enigo => Err("Enigo is not a tool".into()),
+    }
+
+    /// The tool `name`.
+    fn command(&self, name: &str) -> Command {
+        match &self.dir {
+            Some(dir) => Command::new(dir.join(name)),
+            None => Command::new(name),
+        }
+    }
+
+    /// Sends `chord` through the tool `way` (not Enigo, which the caller
+    /// holds). `clear_modifiers` has xdotool let go of the modifier keys
+    /// held meanwhile, as the paste keys always did; a key of DanyWhere's
+    /// own waits for them to go up instead (`own_keys`).
+    ///
+    /// A tool that still runs after [`run::KEY_LIMIT`] is ended. Whether it
+    /// may have sent the keys by then ([`WayFailure::MaybeSent`]) each tool
+    /// tells its own way:
+    ///
+    /// - wtype has the keys in its arguments and may have sent them before
+    ///   it hung: maybe sent. Its virtual keyboard goes with it, and the
+    ///   compositor lets go of what it held (wlroots' `wlr_keyboard_finish`);
+    /// - dotool reads them on its standard input: where all of it was still
+    ///   unread, it sent nothing, else maybe. Its uinput device goes with
+    ///   it, and the kernel lets go of its keys;
+    /// - ydotool and xdotool have them in their arguments: maybe sent. The
+    ///   keys they may have left down are let go of by a call of their own
+    ///   (ydotoold's device and XTest's outlive the tool), which sends no
+    ///   press. A `ydotool key --help` that hangs before them sent nothing.
+    pub(crate) fn send_chord(
+        &self,
+        way: KeyWay,
+        chord: Chord,
+        clear_modifiers: bool,
+    ) -> Result<(), WayFailure> {
+        match way {
+            KeyWay::Wtype => {
+                let ran = self.run_key(self.command("wtype").args(wtype_args(chord)), None)?;
+                ended_well(ran, "wtype", |output| {
+                    format!("wtype failed: {}", String::from_utf8_lossy(&output.stderr))
+                })
+            }
+            KeyWay::Dotool => {
+                let line = dotool_line(chord);
+                let ran = self.run_key(&mut self.command("dotool"), Some(line.as_bytes()))?;
+                match ran {
+                    Ran::Hung {
+                        unread: Some(unread),
+                    } if unread >= line.len() => Err(WayFailure::Failed(format!(
+                        "dotool didn't end within {:?} and had read nothing; it was ended",
+                        self.key
+                    ))),
+                    ran => ended_well(ran, "dotool", |_| "dotool failed".to_string()),
+                }
+            }
+            KeyWay::Ydotool => {
+                let syntax = self.ydotool_key_syntax()?;
+                let args = ydotool_args(chord, syntax)?;
+                let ran = self.run_key(self.ydotool_command().args(&args), None)?;
+                if matches!(ran, Ran::Hung { .. }) {
+                    self.let_go_ydotool(chord, syntax);
+                }
+                ended_well(ran, "ydotool", ydotool_error)
+            }
+            KeyWay::Xdotool => {
+                let ran = self.run_key(
+                    self.command("xdotool")
+                        .args(xdotool_args(chord, clear_modifiers)),
+                    None,
+                )?;
+                if matches!(ran, Ran::Hung { .. }) {
+                    self.let_go_xdotool(chord);
+                }
+                ended_well(ran, "xdotool", |output| {
+                    format!(
+                        "xdotool failed: {}",
+                        String::from_utf8_lossy(&output.stderr)
+                    )
+                })
+            }
+            KeyWay::Enigo => Err(WayFailure::Failed("Enigo is not a tool".into())),
+        }
+    }
+
+    /// Runs a key tool within [`Tools::key`]; a tool that can't be started
+    /// sent nothing.
+    fn run_key(&self, command: &mut Command, input: Option<&[u8]>) -> Result<Ran, WayFailure> {
+        let program = command.get_program().to_string_lossy().into_owned();
+        run::run(command, input, self.key)
+            .map_err(|e| WayFailure::Failed(format!("Failed to execute {program}: {e}")))
+    }
+
+    /// A `ydotool` command that can reach ydotoold ([`with_ydotool_socket`]).
+    fn ydotool_command(&self) -> Command {
+        with_ydotool_socket(self.command("ydotool"))
+    }
+
+    /// ydotool's key syntax: the system's tool's is asked once and kept
+    /// ([`YDOTOOL_KEY_SYNTAX`]); a probe that hangs is an error,
+    /// before anything was sent.
+    fn ydotool_key_syntax(&self) -> Result<YdotoolKeySyntax, String> {
+        let cached = self.dir.is_none();
+        if cached {
+            if let Some(syntax) = YDOTOOL_KEY_SYNTAX.get() {
+                return Ok(*syntax);
+            }
+        }
+        let ran = run::run(
+            self.ydotool_command().args(["key", "--help"]),
+            None,
+            self.probe,
+        );
+        let output = match ran {
+            Ok(Ran::Ended(output)) => output,
+            Ok(Ran::Hung { .. }) => {
+                return Err(format!(
+                    "ydotool key --help didn't end within {:?}; it was ended",
+                    self.probe
+                ))
+            }
+            Err(error) => {
+                log::warn!(
+                    "Could not query ydotool key syntax: {}; using raw-keycode syntax",
+                    error
+                );
+                return Ok(YDOTOOL_UNKNOWN_HELP_FALLBACK);
+            }
+        };
+        // ydotool 0.x writes help to stderr and its exit status varies by build.
+        let mut help = String::from_utf8_lossy(&output.stdout).into_owned();
+        if !help.is_empty() && !output.stderr.is_empty() {
+            help.push('\n');
+        }
+        help.push_str(&String::from_utf8_lossy(&output.stderr));
+        match classify_ydotool_key_syntax(&help) {
+            Some(syntax) if cached => Ok(*YDOTOOL_KEY_SYNTAX.get_or_init(|| {
+                info!("Detected ydotool key syntax: {:?}", syntax);
+                syntax
+            })),
+            Some(syntax) => Ok(syntax),
+            None => {
+                // Preserve Handy's existing behavior and compatibility with current ydotool.
+                log::warn!(
+                    "Could not recognize ydotool key --help output (exit status {:?}); using raw-keycode syntax",
+                    output.status.code()
+                );
+                Ok(YDOTOOL_UNKNOWN_HELP_FALLBACK)
+            }
+        }
+    }
+
+    /// Lets go of `chord`'s keys on ydotoold's device after a ydotool that
+    /// hung: releases only, in 1.x's key codes. ydotool 0.1.x's names press
+    /// and release together, so there's nothing to send there.
+    fn let_go_ydotool(&self, chord: Chord, syntax: YdotoolKeySyntax) {
+        if syntax != YdotoolKeySyntax::RawKeycodes {
+            log::warn!("ydotool 0.1.x can't let go of keys alone; nothing to release");
+            return;
+        }
+        let args = ydotool_release_args(chord);
+        self.let_go("ydotool", self.ydotool_command().args(&args));
+    }
+
+    /// Lets go of `chord`'s keys on XTest's keyboard after an xdotool that
+    /// hung.
+    fn let_go_xdotool(&self, chord: Chord) {
+        let mut args = vec!["keyup".to_string()];
+        args.extend(xdotool_names(chord));
+        self.let_go("xdotool", self.command("xdotool").args(&args));
+    }
+
+    /// Runs a call that lets go of keys, within [`Tools::release`].
+    fn let_go(&self, name: &str, command: &mut Command) {
+        match run::run(command, None, self.release) {
+            Ok(Ran::Ended(output)) if output.status.success() => {
+                info!("{name} let go of the keys it may have left down")
+            }
+            Ok(Ran::Ended(output)) => log::warn!(
+                "{name} could not let go of the keys it may have left down: {:?}",
+                output.status.code()
+            ),
+            Ok(Ran::Hung { .. }) => {
+                log::warn!("{name} hung again while letting go of the keys; it was ended")
+            }
+            Err(error) => log::warn!("{name} could not let go of the keys: {error}"),
+        }
+    }
+
+    /// Runs a typing tool within [`Tools::typing`] for `text`; one that
+    /// hung is ended and is an error.
+    fn run_typing(
+        &self,
+        command: &mut Command,
+        input: Option<&[u8]>,
+        name: &str,
+        text: &str,
+    ) -> Result<std::process::Output, String> {
+        let limit = (self.typing)(text);
+        match run::run(command, input, limit) {
+            Ok(Ran::Ended(output)) => Ok(output),
+            Ok(Ran::Hung { .. }) => Err(format!(
+                "{name} didn't finish typing within {limit:?} and was ended"
+            )),
+            Err(e) => Err(format!("Failed to execute {name}: {e}")),
+        }
     }
 }
 
-/// Runs a key tool to its end: an error with its output where it failed.
-fn run_key_tool(command: &mut Command, name: &str) -> Result<(), String> {
-    let output = command
-        .output()
-        .map_err(|e| format!("Failed to execute {}: {}", name, e))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("{} failed: {}", name, stderr));
+/// A key tool's run that ended: well, or an error `failed` describes; one
+/// that hung may have sent its keys.
+fn ended_well(
+    ran: Ran,
+    name: &str,
+    failed: impl FnOnce(&std::process::Output) -> String,
+) -> Result<(), WayFailure> {
+    match ran {
+        Ran::Ended(output) if output.status.success() => Ok(()),
+        Ran::Ended(output) => Err(WayFailure::Failed(failed(&output))),
+        Ran::Hung { .. } => Err(WayFailure::MaybeSent(format!(
+            "{name} didn't end within its time and was ended; it may have sent the keys"
+        ))),
     }
-    Ok(())
 }
 
 /// wtype's arguments for `chord`: `-M` presses a modifier, `-k` taps an
@@ -248,30 +522,6 @@ pub(crate) fn dotool_line(chord: Chord) -> String {
         },
     );
     format!("key {chord}\n")
-}
-
-/// Sends `line` to dotool on its standard input.
-fn send_via_dotool(line: &str) -> Result<(), String> {
-    use std::io::Write;
-    use std::process::Stdio;
-    let mut child = Command::new("dotool")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("Failed to execute dotool: {}", e))?;
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(line.as_bytes())
-            .map_err(|e| format!("Failed to write to dotool: {}", e))?;
-    }
-    let status = child
-        .wait()
-        .map_err(|e| format!("Failed to wait for dotool: {}", e))?;
-    if !status.success() {
-        return Err("dotool failed".into());
-    }
-    Ok(())
 }
 
 /// ydotool's arguments for `chord` in its `syntax`: ydotool 0.1.x's names
@@ -336,56 +586,74 @@ pub(crate) fn xdotool_args(chord: Chord, clear_modifiers: bool) -> Vec<String> {
     if clear_modifiers {
         args.push("--clearmodifiers".to_string());
     }
-    args.push(joined(
-        chord,
-        |modifier| match modifier {
+    args.push(xdotool_names(chord).join("+"));
+    args
+}
+
+/// xdotool's keysyms of `chord`, its modifiers first.
+fn xdotool_names(chord: Chord) -> Vec<String> {
+    chord
+        .modifiers
+        .iter()
+        .map(|modifier| match modifier {
             Modifier::Ctrl => "ctrl",
             Modifier::Shift => "shift",
             Modifier::Super => "super",
-        },
-        |key| match key {
+        })
+        .chain([match chord.key {
             ChordKey::V => "v",
             ChordKey::Insert => "Insert",
             ChordKey::Return => "Return",
             ChordKey::Tab => "Tab",
-        },
-    ));
-    args
+        }])
+        .map(str::to_string)
+        .collect()
+}
+
+/// ydotool 1.x's arguments that let go of `chord`'s keys: the key and its
+/// modifiers, each released (`:0`), none pressed.
+pub(crate) fn ydotool_release_args(chord: Chord) -> Vec<String> {
+    let pressed = ydotool_args(chord, YdotoolKeySyntax::RawKeycodes).unwrap_or_default();
+    pressed
+        .into_iter()
+        .filter(|arg| arg == "key" || arg.ends_with(":0"))
+        .collect()
 }
 
 /// Attempts to type text directly using Linux-native tools.
-/// Returns `Ok(true)` if a native tool handled it, `Ok(false)` to fall back to enigo.
+/// Returns how the text went in if a native tool handled it (kwtype or
+/// another, for the keys after it), `Ok(None)` to fall back to enigo.
 pub(super) fn try_direct_typing_linux(
     text: &str,
     preferred_tool: TypingTool,
-) -> Result<bool, String> {
+) -> Result<Option<TextWay>, String> {
     // If user specified a tool, try only that one
     if preferred_tool != TypingTool::Auto {
         return match preferred_tool {
             TypingTool::Wtype if is_wtype_available() => {
                 info!("Using user-specified wtype");
                 type_text_via_wtype(text)?;
-                Ok(true)
+                Ok(Some(TextWay::Other))
             }
             TypingTool::Kwtype if is_kwtype_available() => {
                 info!("Using user-specified kwtype");
                 type_text_via_kwtype(text)?;
-                Ok(true)
+                Ok(Some(TextWay::Kwtype))
             }
             TypingTool::Dotool if is_dotool_available() => {
                 info!("Using user-specified dotool");
                 type_text_via_dotool(text)?;
-                Ok(true)
+                Ok(Some(TextWay::Other))
             }
             TypingTool::Ydotool if is_ydotool_available() => {
                 info!("Using user-specified ydotool");
                 type_text_via_ydotool(text)?;
-                Ok(true)
+                Ok(Some(TextWay::Other))
             }
             TypingTool::Xdotool if is_xdotool_available() => {
                 info!("Using user-specified xdotool");
                 type_text_via_xdotool(text)?;
-                Ok(true)
+                Ok(Some(TextWay::Other))
             }
             _ => Err(format!(
                 "Typing tool {:?} is not available on this system",
@@ -400,7 +668,7 @@ pub(super) fn try_direct_typing_linux(
         if is_kde_wayland() && is_kwtype_available() {
             info!("Using kwtype for direct text input on KDE Wayland");
             type_text_via_kwtype(text)?;
-            return Ok(true);
+            return Ok(Some(TextWay::Kwtype));
         }
         // Wayland: prefer wtype, then dotool, then ydotool
         // Note: wtype doesn't work on KDE (no zwp_virtual_keyboard_manager_v1 support)
@@ -409,33 +677,33 @@ pub(super) fn try_direct_typing_linux(
         if !is_kde_wayland() && !is_gnome_wayland() && is_wtype_available() {
             info!("Using wtype for direct text input");
             type_text_via_wtype(text)?;
-            return Ok(true);
+            return Ok(Some(TextWay::Other));
         }
         if is_dotool_available() {
             info!("Using dotool for direct text input");
             type_text_via_dotool(text)?;
-            return Ok(true);
+            return Ok(Some(TextWay::Other));
         }
         if is_ydotool_available() {
             info!("Using ydotool for direct text input");
             type_text_via_ydotool(text)?;
-            return Ok(true);
+            return Ok(Some(TextWay::Other));
         }
     } else {
         // X11: prefer xdotool, then ydotool
         if is_xdotool_available() {
             info!("Using xdotool for direct text input");
             type_text_via_xdotool(text)?;
-            return Ok(true);
+            return Ok(Some(TextWay::Other));
         }
         if is_ydotool_available() {
             info!("Using ydotool for direct text input");
             type_text_via_ydotool(text)?;
-            return Ok(true);
+            return Ok(Some(TextWay::Other));
         }
     }
 
-    Ok(false)
+    Ok(None)
 }
 
 /// Returns the list of available typing tools on this system.
@@ -499,11 +767,10 @@ pub(super) fn classify_ydotool_key_syntax(help: &str) -> Option<YdotoolKeySyntax
     }
 }
 
-/// A `ydotool` command that can reach ydotoold when `YDOTOOL_SOCKET` is not set
-/// (autostart, desktop launcher): distro packages put the socket in different
-/// places, such as /tmp on Fedora and /run/ydotoold on NixOS.
-pub(super) fn ydotool_command() -> Command {
-    let mut command = Command::new("ydotool");
+/// `command`, a ydotool, that can reach ydotoold when `YDOTOOL_SOCKET` is
+/// not set (autostart, desktop launcher): distro packages put the socket in
+/// different places, such as /tmp on Fedora and /run/ydotoold on NixOS.
+fn with_ydotool_socket(mut command: Command) -> Command {
     if std::env::var_os("YDOTOOL_SOCKET").is_none_or(|v| v.is_empty()) {
         let runtime_dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_default();
         let candidates = [
@@ -522,46 +789,6 @@ pub(super) fn ydotool_command() -> Command {
         }
     }
     command
-}
-
-/// Detects and caches a recognized ydotool key syntax. Unknown or failed probes are not cached,
-/// allowing a transient daemon or PATH problem to recover on a later paste attempt.
-pub(super) fn detect_ydotool_key_syntax() -> YdotoolKeySyntax {
-    if let Some(syntax) = YDOTOOL_KEY_SYNTAX.get() {
-        return *syntax;
-    }
-
-    match ydotool_command().args(["key", "--help"]).output() {
-        Ok(output) => {
-            // ydotool 0.x writes help to stderr and its exit status varies by build.
-            let mut help = String::from_utf8_lossy(&output.stdout).into_owned();
-            if !help.is_empty() && !output.stderr.is_empty() {
-                help.push('\n');
-            }
-            help.push_str(&String::from_utf8_lossy(&output.stderr));
-
-            if let Some(syntax) = classify_ydotool_key_syntax(&help) {
-                *YDOTOOL_KEY_SYNTAX.get_or_init(|| {
-                    info!("Detected ydotool key syntax: {:?}", syntax);
-                    syntax
-                })
-            } else {
-                // Preserve Handy's existing behavior and compatibility with current ydotool.
-                log::warn!(
-                    "Could not recognize ydotool key --help output (exit status {:?}); using raw-keycode syntax",
-                    output.status.code()
-                );
-                YDOTOOL_UNKNOWN_HELP_FALLBACK
-            }
-        }
-        Err(error) => {
-            log::warn!(
-                "Could not query ydotool key syntax: {}; using raw-keycode syntax",
-                error
-            );
-            YDOTOOL_UNKNOWN_HELP_FALLBACK
-        }
-    }
 }
 
 /// ydotool prints its errors, such as a missing ydotoold, on stdout rather than stderr.
@@ -597,11 +824,19 @@ pub(super) fn is_wl_copy_available() -> bool {
 
 /// Type text directly via wtype on Wayland.
 pub(super) fn type_text_via_wtype(text: &str) -> Result<(), String> {
-    let output = Command::new("wtype")
-        .arg("--") // Protect against text starting with -
-        .arg(text)
-        .output()
-        .map_err(|e| format!("Failed to execute wtype: {}", e))?;
+    type_with_wtype(&Tools::system(), text)
+}
+
+fn type_with_wtype(tools: &Tools, text: &str) -> Result<(), String> {
+    let output = tools.run_typing(
+        tools
+            .command("wtype")
+            .arg("--") // Protect against text starting with -
+            .arg(text),
+        None,
+        "wtype",
+        text,
+    )?;
 
     if !output.status.success() {
         return Err(typing_tool_failure(
@@ -618,13 +853,23 @@ pub(super) fn type_text_via_wtype(text: &str) -> Result<(), String> {
 
 /// Type text directly via xdotool on X11.
 pub(super) fn type_text_via_xdotool(text: &str) -> Result<(), String> {
-    let output = Command::new("xdotool")
-        .arg("type")
-        .arg("--clearmodifiers")
-        .arg("--")
-        .arg(text)
-        .output()
-        .map_err(|e| format!("Failed to execute xdotool: {}", e))?;
+    type_with_xdotool(&Tools::system(), text)
+}
+
+fn type_with_xdotool(tools: &Tools, text: &str) -> Result<(), String> {
+    // A typing that hung is ended; the modifiers are let go of below all
+    // the same.
+    let output = tools.run_typing(
+        tools
+            .command("xdotool")
+            .arg("type")
+            .arg("--clearmodifiers")
+            .arg("--")
+            .arg(text),
+        None,
+        "xdotool",
+        text,
+    );
 
     // `--clearmodifiers` restores the modifiers that were held when xdotool
     // started. If the user releases one while xdotool is typing, that synthetic
@@ -641,9 +886,8 @@ pub(super) fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     // changed modifier state before returning an error. Cleanup remains
     // best-effort because the text may already have been partially or fully
     // typed, but failures are logged so they can be diagnosed.
-    match Command::new("xdotool")
-        .arg("keyup")
-        .args([
+    match run::run(
+        tools.command("xdotool").arg("keyup").args([
             "Control_L",
             "Control_R",
             "Shift_L",
@@ -652,10 +896,12 @@ pub(super) fn type_text_via_xdotool(text: &str) -> Result<(), String> {
             "Alt_R",
             "Super_L",
             "Super_R",
-        ])
-        .output()
-    {
-        Ok(cleanup_output) if !cleanup_output.status.success() => {
+        ]),
+        None,
+        tools.release,
+    ) {
+        Ok(Ran::Hung { .. }) => log::warn!("xdotool modifier cleanup hung and was ended"),
+        Ok(Ran::Ended(cleanup_output)) if !cleanup_output.status.success() => {
             let stderr = String::from_utf8_lossy(&cleanup_output.stderr);
             // log-words: xdotool's complaint about key names it was given
             // here, never a text.
@@ -669,6 +915,7 @@ pub(super) fn type_text_via_xdotool(text: &str) -> Result<(), String> {
         _ => {}
     }
 
+    let output = output?;
     if !output.status.success() {
         return Err(typing_tool_failure(
             "xdotool",
@@ -706,23 +953,19 @@ pub(super) fn dotool_type_script(text: &str) -> String {
 
 /// Type text directly via dotool (works on both Wayland and X11 via uinput).
 pub(super) fn type_text_via_dotool(text: &str) -> Result<(), String> {
-    use std::io::Write;
-    use std::process::Stdio;
+    type_with_dotool(&Tools::system(), text)
+}
 
-    let mut child = Command::new("dotool")
-        .stdin(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Failed to spawn dotool: {}", e))?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(dotool_type_script(text).as_bytes())
-            .map_err(|e| format!("Failed to write to dotool stdin: {}", e))?;
-    }
-
-    let output = child
-        .wait_with_output()
-        .map_err(|e| format!("Failed to wait for dotool: {}", e))?;
+fn type_with_dotool(tools: &Tools, text: &str) -> Result<(), String> {
+    // Its uinput device goes with a dotool that hung and was ended, and the
+    // kernel lets go of the keys it held.
+    let script = dotool_type_script(text);
+    let output = tools.run_typing(
+        &mut tools.command("dotool"),
+        Some(script.as_bytes()),
+        "dotool",
+        text,
+    )?;
 
     if !output.status.success() {
         return Err(typing_tool_failure(
@@ -739,12 +982,29 @@ pub(super) fn type_text_via_dotool(text: &str) -> Result<(), String> {
 
 /// Type text directly via ydotool (uinput-based, requires ydotoold daemon).
 pub(super) fn type_text_via_ydotool(text: &str) -> Result<(), String> {
-    let output = ydotool_command()
-        .arg("type")
-        .arg("--")
-        .arg(text)
-        .output()
-        .map_err(|e| format!("Failed to execute ydotool: {}", e))?;
+    type_with_ydotool(&Tools::system(), text)
+}
+
+fn type_with_ydotool(tools: &Tools, text: &str) -> Result<(), String> {
+    let output = tools.run_typing(
+        tools.ydotool_command().arg("type").arg("--").arg(text),
+        None,
+        "ydotool",
+        text,
+    );
+    // ydotoold's device outlives a ydotool that hung: the Shift it types
+    // capitals with is let go of (1.x; 0.1.x presses and releases at once).
+    if output.is_err() {
+        if let Ok(YdotoolKeySyntax::RawKeycodes) = tools.ydotool_key_syntax() {
+            tools.let_go(
+                "ydotool",
+                tools
+                    .ydotool_command()
+                    .args(["key", "42:0", "54:0", "29:0", "125:0"]),
+            );
+        }
+    }
+    let output = output?;
 
     if !output.status.success() {
         return Err(typing_tool_failure(
@@ -761,11 +1021,16 @@ pub(super) fn type_text_via_ydotool(text: &str) -> Result<(), String> {
 
 /// Type text directly via kwtype (KDE Wayland virtual keyboard, uses KDE Fake Input protocol).
 pub(super) fn type_text_via_kwtype(text: &str) -> Result<(), String> {
-    let output = Command::new("kwtype")
-        .arg("--")
-        .arg(text)
-        .output()
-        .map_err(|e| format!("Failed to execute kwtype: {}", e))?;
+    type_with_kwtype(&Tools::system(), text)
+}
+
+fn type_with_kwtype(tools: &Tools, text: &str) -> Result<(), String> {
+    let output = tools.run_typing(
+        tools.command("kwtype").arg("--").arg(text),
+        None,
+        "kwtype",
+        text,
+    )?;
 
     if !output.status.success() {
         return Err(typing_tool_failure(
@@ -1027,14 +1292,16 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             if way == Ydotool {
                 Ok(())
             } else {
-                Err(format!("{way:?} refused"))
+                Err(format!("{way:?} refused").into())
             }
         });
         assert_eq!(sent, Ok(Ydotool));
         assert_eq!(tried, [Wtype, Dotool, Ydotool]);
 
-        let error =
-            send_through(&[Dotool, Enigo], |way| Err(format!("{way:?} refused"))).unwrap_err();
+        let error = send_through(&[Dotool, Enigo], |way| {
+            Err(WayFailure::Failed(format!("{way:?} refused")))
+        })
+        .unwrap_err();
         assert!(
             error.contains("Dotool refused") && error.contains("Enigo refused"),
             "{error}"
@@ -1055,5 +1322,312 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             dotool_type_script("first line\nkey super+l\r\nclick left\n"),
             "type first line\nkey enter\ntype key super+l\nkey enter\ntype click left\nkey enter\n"
         );
+    }
+
+    #[test]
+    fn a_way_that_may_have_sent_the_key_hands_over_to_none() {
+        use KeyWay::{Dotool, Enigo, Wtype};
+        let mut tried = Vec::new();
+        let error = send_through(&[Wtype, Dotool, Enigo], |way| {
+            tried.push(way);
+            Err(WayFailure::MaybeSent(format!("{way:?} hung")))
+        })
+        .unwrap_err();
+        assert_eq!(tried, [Wtype]);
+        assert!(error.contains("may have sent"), "{error}");
+    }
+
+    #[test]
+    fn the_paste_keys_modifiers_are_the_left_ones() {
+        use danywhere_core::key_combo::Modifiers;
+        assert_eq!(
+            paste(PasteMethod::CtrlV).held_modifiers(),
+            Modifiers::CTRL_LEFT
+        );
+        assert_eq!(
+            paste(PasteMethod::CtrlShiftV).held_modifiers(),
+            Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT
+        );
+        assert_eq!(
+            Chord::of(AppendKey::CmdEnter).held_modifiers(),
+            Modifiers::CMD_LEFT
+        );
+        assert_eq!(
+            Chord::of(AppendKey::Enter).held_modifiers(),
+            Modifiers::empty()
+        );
+    }
+
+    #[test]
+    fn letting_go_of_a_chord_on_ydotoold_presses_nothing() {
+        assert_eq!(
+            ydotool_release_args(Chord::of(AppendKey::CtrlEnter)),
+            ["key", "28:0", "29:0"]
+        );
+        assert_eq!(
+            ydotool_release_args(paste(PasteMethod::CtrlShiftV)),
+            ["key", "47:0", "42:0", "29:0"]
+        );
+    }
+
+    /// The tools as stand-ins that hang or answer: each writes what it was
+    /// asked into the log beside it.
+    mod hanging_tools {
+        use super::super::*;
+        use crate::test_program;
+        use std::path::Path;
+        use std::time::Instant;
+
+        /// What a stand-in that hangs is given before it would end by
+        /// itself: far past each limit here, never waited for.
+        const HANG: &str = "exec sleep 30";
+
+        /// The help text of ydotool 1.x.
+        const RAW_HELP: &str = "echo 'Syntax: <keycode>:<pressed>'; exit 0";
+
+        /// Tools in `dir` with limits of a few hundred milliseconds.
+        fn tools_in(dir: &Path) -> Tools {
+            Tools {
+                dir: Some(dir.to_path_buf()),
+                key: Duration::from_millis(400),
+                probe: Duration::from_millis(400),
+                release: Duration::from_secs(5),
+                typing: |_| Duration::from_millis(400),
+            }
+        }
+
+        /// A stand-in `name` in `dir` that logs its arguments, then runs
+        /// `body`.
+        fn stand_in(dir: &Path, name: &str, body: &str) {
+            let log = dir.join("log");
+            test_program::write(
+                &dir.join(name),
+                &format!(
+                    "#!/bin/sh\necho \"{name} $*\" >> '{}'\n{body}\n",
+                    log.display()
+                ),
+            );
+        }
+
+        fn log(dir: &Path) -> String {
+            std::fs::read_to_string(dir.join("log")).unwrap_or_default()
+        }
+
+        /// Sends `key` through `ways` with `tools`, Enigo a stand-in that
+        /// logs: the result, and how long it took.
+        fn send(
+            tools: &Tools,
+            dir: &Path,
+            ways: &[KeyWay],
+            key: AppendKey,
+        ) -> (Result<KeyWay, String>, Duration) {
+            let started = Instant::now();
+            let sent = send_through(ways, |way| match way {
+                KeyWay::Enigo => {
+                    let mut log = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(dir.join("log"))
+                        .unwrap();
+                    std::io::Write::write_all(&mut log, b"enigo\n").unwrap();
+                    Ok(())
+                }
+                tool => tools.send_chord(tool, Chord::of(key), false),
+            });
+            (sent, started.elapsed())
+        }
+
+        fn quick(took: Duration) {
+            assert!(took < Duration::from_secs(5), "took {took:?}");
+        }
+
+        #[test]
+        fn a_wtype_that_hangs_is_ended_and_no_way_sends_the_key_again() {
+            let dir = tempfile::tempdir().unwrap();
+            stand_in(dir.path(), "wtype", HANG);
+            stand_in(dir.path(), "dotool", "cat > /dev/null");
+            let (sent, took) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Wtype, KeyWay::Dotool, KeyWay::Enigo],
+                AppendKey::Enter,
+            );
+            quick(took);
+            let error = sent.unwrap_err();
+            assert!(error.contains("may have sent"), "{error}");
+            assert_eq!(log(dir.path()), "wtype -k Return\n");
+        }
+
+        #[test]
+        fn a_dotool_that_hung_before_reading_its_key_hands_it_on() {
+            let dir = tempfile::tempdir().unwrap();
+            stand_in(dir.path(), "dotool", HANG);
+            stand_in(
+                dir.path(),
+                "ydotool",
+                &format!("[ \"$2\" = --help ] && {{ {RAW_HELP}; }}\nexit 0"),
+            );
+            let (sent, took) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Dotool, KeyWay::Ydotool, KeyWay::Enigo],
+                AppendKey::ShiftEnter,
+            );
+            quick(took);
+            assert_eq!(sent, Ok(KeyWay::Ydotool));
+            assert_eq!(
+                log(dir.path()),
+                "dotool \nydotool key --help\nydotool key 42:1 28:1 28:0 42:0\n"
+            );
+        }
+
+        #[test]
+        fn a_dotool_that_read_its_key_and_hung_sends_it_no_second_time() {
+            let dir = tempfile::tempdir().unwrap();
+            let log_file = dir.path().join("log");
+            stand_in(
+                dir.path(),
+                "dotool",
+                &format!(
+                    "read line\necho \"read $line\" >> '{}'\n{HANG}",
+                    log_file.display()
+                ),
+            );
+            stand_in(dir.path(), "ydotool", "exit 0");
+            let (sent, took) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Dotool, KeyWay::Ydotool, KeyWay::Enigo],
+                AppendKey::Enter,
+            );
+            quick(took);
+            assert!(sent.unwrap_err().contains("may have sent"));
+            assert_eq!(log(dir.path()), "dotool \nread key enter\n");
+        }
+
+        /// ydotoold's device outlives the ydotool that hung: its Ctrl is let
+        /// go of, by releases alone.
+        #[test]
+        fn a_ydotool_that_hangs_lets_go_of_its_keys_and_no_way_sends_again() {
+            let dir = tempfile::tempdir().unwrap();
+            stand_in(
+                dir.path(),
+                "ydotool",
+                &format!(
+                    "[ \"$2\" = --help ] && {{ {RAW_HELP}; }}\ncase \"$*\" in *:1*) {HANG};; esac\nexit 0"
+                ),
+            );
+            let (sent, took) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Ydotool, KeyWay::Enigo],
+                AppendKey::CtrlEnter,
+            );
+            quick(took);
+            assert!(sent.unwrap_err().contains("may have sent"));
+            assert_eq!(
+                log(dir.path()),
+                "ydotool key --help\nydotool key 29:1 28:1 28:0 29:0\nydotool key 28:0 29:0\n"
+            );
+        }
+
+        #[test]
+        fn a_ydotool_whose_help_hangs_sent_nothing_and_hands_the_key_on() {
+            let dir = tempfile::tempdir().unwrap();
+            stand_in(dir.path(), "ydotool", HANG);
+            let (sent, took) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Ydotool, KeyWay::Enigo],
+                AppendKey::Enter,
+            );
+            quick(took);
+            assert_eq!(sent, Ok(KeyWay::Enigo));
+            assert_eq!(log(dir.path()), "ydotool key --help\nenigo\n");
+        }
+
+        /// XTest's keyboard outlives the xdotool that hung: its keys are let
+        /// go of.
+        #[test]
+        fn an_xdotool_that_hangs_lets_go_of_its_keys_and_no_way_sends_again() {
+            let dir = tempfile::tempdir().unwrap();
+            stand_in(
+                dir.path(),
+                "xdotool",
+                &format!("[ \"$1\" = key ] && {HANG}\nexit 0"),
+            );
+            stand_in(dir.path(), "ydotool", "exit 0");
+            let (sent, took) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Xdotool, KeyWay::Ydotool, KeyWay::Enigo],
+                AppendKey::ShiftEnter,
+            );
+            quick(took);
+            assert!(sent.unwrap_err().contains("may have sent"));
+            assert_eq!(
+                log(dir.path()),
+                "xdotool key shift+Return\nxdotool keyup shift Return\n"
+            );
+        }
+
+        /// A tool that ends by itself, well or not, goes as before.
+        #[test]
+        fn a_tool_that_fails_at_once_hands_the_key_on_as_before() {
+            let dir = tempfile::tempdir().unwrap();
+            stand_in(
+                dir.path(),
+                "wtype",
+                "echo 'no virtual keyboard' >&2\nexit 1",
+            );
+            stand_in(dir.path(), "dotool", "cat > /dev/null\nexit 0");
+            let (sent, _) = send(
+                &tools_in(dir.path()),
+                dir.path(),
+                &[KeyWay::Wtype, KeyWay::Dotool, KeyWay::Enigo],
+                AppendKey::Tab,
+            );
+            assert_eq!(sent, Ok(KeyWay::Dotool));
+        }
+
+        #[test]
+        fn a_typing_tool_that_hangs_is_ended_and_the_typing_fails() {
+            let dir = tempfile::tempdir().unwrap();
+            let tools = tools_in(dir.path());
+            stand_in(dir.path(), "wtype", HANG);
+            stand_in(dir.path(), "kwtype", HANG);
+            stand_in(dir.path(), "dotool", HANG);
+            stand_in(
+                dir.path(),
+                "ydotool",
+                &format!(
+                    "[ \"$2\" = --help ] && {{ {RAW_HELP}; }}\n[ \"$1\" = type ] && {HANG}\nexit 0"
+                ),
+            );
+            stand_in(
+                dir.path(),
+                "xdotool",
+                &format!("[ \"$1\" = type ] && {HANG}\nexit 0"),
+            );
+            type Typer = fn(&Tools, &str) -> Result<(), String>;
+            let typers: [(&str, Typer); 5] = [
+                ("wtype", type_with_wtype),
+                ("kwtype", type_with_kwtype),
+                ("dotool", type_with_dotool),
+                ("ydotool", type_with_ydotool),
+                ("xdotool", type_with_xdotool),
+            ];
+            for (name, type_with) in typers {
+                let started = Instant::now();
+                let error = type_with(&tools, "Hallo").unwrap_err();
+                quick(started.elapsed());
+                assert!(error.contains("didn't finish typing"), "{name}: {error}");
+            }
+            let log = log(dir.path());
+            // The Shift ydotool types capitals with, and xdotool's modifiers,
+            // are let go of.
+            assert!(log.contains("ydotool key 42:0 54:0 29:0 125:0\n"), "{log}");
+            assert!(log.contains("xdotool keyup Control_L"), "{log}");
+        }
     }
 }

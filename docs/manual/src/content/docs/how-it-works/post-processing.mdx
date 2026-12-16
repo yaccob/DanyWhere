@@ -137,6 +137,8 @@ For example: you're answering a question about a contract. Select the clause in 
 
 Adding reads the selection the way the selected text as context is read, so it works on a Mac only for now; on Windows and Linux the overlay says it isn't available yet. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and has no combination out of the box; one you set yourself stays.
 
+**Where pieces can't come from:** an app that doesn't share its selection through Accessibility, such as VS Code and editors built like it (the overlay says **Nothing added: the app doesn't share its selection**), password fields, apps listed in **Excluded Apps**, and DanyWhere itself. DanyWhere never presses <kbd>⌘C</kbd> to get at a selection. Browsers such as Safari, Chrome, Edge, Brave and Arc build what they share only once an app asks them: the first press after a browser starts can take a few seconds, while the overlay says **Reading the selection …**; after that a press takes the text at once. Switch to another app while it reads, and nothing is added.
+
 ## Next
 
 With post-processing set up, an instruction shortcut lets you tell the model what to do with one dictation, such as translating it. [The spoken instruction](../spoken-instruction/) shows how.

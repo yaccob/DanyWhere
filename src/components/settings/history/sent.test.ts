@@ -92,6 +92,7 @@ type Entry = Pick<
   | "spoken_instruction"
   | "window_context"
   | "post_process_requested"
+  | "recording_servers"
 >;
 
 const entry = (id: number, fields: Partial<Entry> = {}): Entry => ({
@@ -835,6 +836,81 @@ check("every transcription a server got counts, and each server once", () => {
   // The request to the provider is still its own row and destination.
   assert.equal(summary.requests.length, 1);
   assert.deepEqual(summary.destinations, ["anthropic"]);
+});
+
+// DanyWhere: what the entry keeps of the servers that got its recording,
+// apart from its versions (`HistoryEntry.recording_servers`): a version
+// deleted, the same text transcribed again or a stack started anew took
+// the step that said so.
+check(
+  "a server the entry keeps got the recording, whatever its versions say",
+  () => {
+    for (const name of ["DanyWhere", "trooper-frankfurt", "sharplight-büro"]) {
+      const summary = sentSummary(
+        entry(1866, {
+          versions: [heardWith(undefined)],
+          recording_servers: [{ name, at: 1_795_300_000_000 }],
+        }),
+        [],
+      );
+      assert.deepEqual(
+        summary.recordings,
+        [{ version: null, server: name, atSeconds: 1_795_300_000 }],
+        name,
+      );
+      assert.deepEqual(summary.servers, [name], name);
+      assert.equal(summary.wentOut, "yes", name);
+      assert.equal(summary.leftComputer, true, name);
+    }
+  },
+);
+
+check("a server a step still names is said once, with its version", () => {
+  const summary = sentSummary(
+    entry(1867, {
+      versions: [heardWith(SERVER_RAN, 1_795_300_900_000)],
+      recording_servers: [
+        { name: "trooper-frankfurt", at: 1_795_300_000_000 },
+        { name: null, at: null },
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(
+    summary.recordings.map((r) => [r.version, r.server, r.atSeconds]),
+    [
+      [0, "trooper-frankfurt", 1_795_300_900],
+      [null, null, null],
+    ],
+  );
+  assert.deepEqual(summary.servers, ["trooper-frankfurt", null]);
+});
+
+check("a server that may have got the recording is said as maybe", () => {
+  const summary = sentSummary(
+    entry(1868, {
+      versions: [heardWith(undefined)],
+      recording_servers: [
+        { name: "trooper-frankfurt", at: 1_795_300_000_000, unsure: true },
+      ],
+    }),
+    [],
+  );
+  assert.deepEqual(summary.recordings, []);
+  assert.deepEqual(summary.servers, ["trooper-frankfurt"]);
+  assert.deepEqual(summary.maybeServers, ["trooper-frankfurt"]);
+  assert.equal(summary.wentOut, "maybe");
+});
+
+check("an entry that keeps no server says what its steps say", () => {
+  for (const recording_servers of [undefined, []]) {
+    const summary = sentSummary(
+      entry(1869, { versions: [heardWith(undefined)], recording_servers }),
+      [],
+    );
+    assert.deepEqual(summary.recordings, []);
+    assert.equal(summary.wentOut, "no");
+  }
 });
 
 // ---- a post-processing a DanyWhere server had to do with ------------------------

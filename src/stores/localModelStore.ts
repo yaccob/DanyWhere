@@ -13,7 +13,6 @@
 // 2026-12-04_1800, part D), asked whenever the menu or the setup is shown.
 import { useEffect } from "react";
 import { create } from "zustand";
-import { listen } from "@tauri-apps/api/event";
 import {
   commands,
   events,
@@ -229,9 +228,9 @@ export const useLocalModelStore = create<LocalModelState>()((set, get) => {
         if (model && !get().running[model.model_id]) void get().load();
       };
       await Promise.all([
-        listen("model-download-complete", ended),
-        listen("model-download-cancelled", ended),
-        listen("model-download-failed", ended),
+        events.modelDownloadComplete.listen(ended),
+        events.modelDownloadCancelled.listen(ended),
+        events.modelDownloadFailed.listen(ended),
         // What the helper does with which model: prepared, loading, ready,
         // unloaded or failed (sidecar qa 2026-12-04_0825); every other
         // model is idle.

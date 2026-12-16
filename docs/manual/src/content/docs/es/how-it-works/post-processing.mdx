@@ -137,6 +137,8 @@ Por ejemplo: estás respondiendo una pregunta sobre un contrato. Selecciona la c
 
 Añadir lee la selección igual que se lee el texto seleccionado como contexto, así que por ahora funciona solo en un Mac; en Windows y Linux el overlay dice que todavía no está disponible. Las piezas van adonde va el dictado, y un dictado que no se posprocesa no envía ninguna. Antes, **Copiar la última transcripción** tenía <kbd>⌃⇧C</kbd>: ahora se llama **Terminar sin insertar** y no tiene combinación de fábrica; una que hayas puesto tú se mantiene.
 
+**De dónde no pueden venir las piezas:** de una app que no da su selección por medio de Accesibilidad, como VS Code y los editores hechos como él (el overlay dice **No se añadió nada: la app no comparte su selección**), de los campos de contraseña, de las apps de **Apps excluidas** y del propio DanyWhere. DanyWhere nunca pulsa <kbd>⌘C</kbd> para llegar a una selección. Los navegadores como Safari, Chrome, Edge, Brave y Arc construyen lo que comparten solo cuando una app se lo pide: la primera pulsación tras iniciar un navegador puede tardar unos segundos, mientras el overlay dice **Leyendo la selección …**; después, una pulsación toma el texto al instante. Si cambias a otra app mientras lee, no se añade nada.
+
 ## Siguiente
 
 Con el posprocesamiento configurado, un atajo de instrucción te deja decirle al modelo qué hacer con un solo dictado, como traducirlo. [La instrucción hablada](../spoken-instruction/) muestra cómo.

@@ -35,7 +35,7 @@ Um die Reihenfolge zu ändern, zieh einen Prompt an seinem Griff, oder setz den 
 
 ## Ein Prompt, der allein läuft
 
-Prompts aus älteren Versionen von DanyWhere setzen `${output}` dorthin, wo das Diktat hinsollte. So ein Prompt funktioniert weiter wie früher: Er geht ohne den Anfang hinaus, und solange er aktiv ist, läuft er allein, die anderen aktiven Prompts des Profils fallen also weg. Seine Zeile zeigt **Läuft allein**, und beim Start nennt ihn die Meldung **Prompts anpassen**. Entfern `${output}`, alle `<transcript>`-Tags und die Sätze, die sie erklären, dann wirkt der Prompt wieder mit den anderen zusammen.
+In Prompts aus älteren Versionen von DanyWhere steht `${output}` dort, wo das Diktat hinkommt. So ein Prompt funktioniert weiter wie früher: Er geht ohne den Anfang hinaus, und solange er aktiv ist, läuft er allein, die anderen aktiven Prompts des Profils fallen also weg. Sind daneben andere aktiv, zeigt seine Zeile **Läuft allein**, und beim Start nennt ihn die Meldung **Prompts anpassen**. Entfern `${output}`, alle `<transcript>`-Tags und die Sätze, die sie erklären, dann wirkt der Prompt wieder mit den anderen zusammen.
 
 ## Einen eigenen schreiben
 
@@ -72,7 +72,7 @@ Ein nachbearbeitetes Diktat schickt in einer Anfrage:
 - deine gesprochene Anweisung, wenn du eine gegeben hast,
 - den Text des Diktats.
 
-Die Aufnahme geht nie an das KI-Modell, und auch nicht die Prompts, die in diesem Profil nicht aktiv sind. Ein Modell auf diesem Computer oder eines von DanyWheres eigenen Modellen auf einem Server bekommt **Improve Transcriptions** unter Umständen in der Sprache, in der du diktiert hast, wo DanyWhere gemessen hat, dass das Modell damit besser arbeitet; das gilt nur, solange du den Prompt nicht geändert hast.
+Die Aufnahme geht nie an das KI-Modell. Prompts, die in diesem Profil nicht aktiv sind, gehen auch nicht mit. Eine Besonderheit gibt es bei Modellen auf diesem Computer und bei DanyWheres eigenen Modellen auf einem Server: Manche bekommen **Improve Transcriptions** in der Sprache, in der du diktiert hast, weil sie damit nachweislich besser arbeiten. Das gilt nur, solange du den Prompt nicht geändert hast.
 
 ## Wenn das Ergebnis nicht passt
 
@@ -88,4 +88,4 @@ Um einen Prompt allein auszuprobieren, öffne das Menü mit dem Pfeil neben dem 
 
 ## Weiter
 
-Namen kennen Prompts am besten, wenn deine Wortlisten sie enthalten. [Sprachmodelle und Wortlisten](../speech-models-and-word-lists/) zeigt, wie du sie hinzufügst.
+Namen trifft ein Prompt am besten, wenn sie in deinen Wortlisten stehen. [Sprachmodelle und Wortlisten](../speech-models-and-word-lists/) zeigt, wie du sie hinzufügst.

@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { listen } from "@tauri-apps/api/event";
 import { SettingContainer } from "../ui/SettingContainer";
 import { FactoryResetButton } from "../ui/FactoryResetButton";
 import { InfoTooltip } from "../ui/InfoTooltip";
@@ -13,6 +12,7 @@ import { useLanguageDetector } from "../../hooks/useLanguageDetector";
 import { languageIdentity } from "@handy-computer/models";
 import {
   commands,
+  events,
   type AutoUnavailableReason,
   type LanguageStatus,
 } from "@/bindings";
@@ -64,7 +64,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       });
     refresh();
     // The language detector arriving changes what Auto does.
-    const unlisten = listen("model-download-complete", refresh);
+    const unlisten = events.modelDownloadComplete.listen(refresh);
     return () => {
       cancelled = true;
       unlisten.then((stop) => stop());

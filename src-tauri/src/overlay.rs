@@ -1,3 +1,8 @@
+use crate::app_events::overlay::{
+    HideOverlay, MicLevel, OverlayDictationContext, OverlayDictationInstruction,
+    OverlayDictationProfile, OverlayDictationSelection, OverlayNotice, OverlayReady,
+    OverlayWordList, ProfileSwitchShown, RecordingReady, ShowOverlay,
+};
 use danywhere_core::app_profiles::OverlayProfile;
 use danywhere_core::dictation_state::notice_return::{
     AfterNotice, NoticeEnd, NoticeTicket, OverlayLook, OverlayNow, RecordingLook,
@@ -10,7 +15,8 @@ use danywhere_platform::window_capture;
 use danywhere_platform::window_capture::ScreenRect;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize};
+use tauri_specta::Event;
 
 #[cfg(not(target_os = "macos"))]
 use log::debug;
@@ -69,6 +75,9 @@ const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
 /// holds the keys (`.slock`, two texts of up to two lines each); the card is
 /// as wide as the open Live panel then.
 const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
+
+mod owner;
+use owner::{overlay_now_of, owns_overlay};
 
 const NOTICE_STATE: &str = "notice";
 const LIVE_NOTICE_STATE: &str = "live_notice";
@@ -717,7 +726,7 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) -> NoticeTick
     dictation.notice_return().show(look, || {
         place_overlay_on_main(app_handle, state);
         if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-            let _ = overlay_window.emit("show-overlay", state);
+            let _ = ShowOverlay(state.to_string()).emit(&overlay_window);
         }
     })
 }
@@ -832,7 +841,7 @@ pub fn emit_recording_ready(app_handle: &AppHandle) {
     // and then get reset back to the arming state by the frontend.
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        let _ = handle.emit_to("recording_overlay", "recording-ready", ());
+        let _ = RecordingReady.emit_to(&handle, "recording_overlay");
     });
 }
 
@@ -877,7 +886,7 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
     let notice = notice.clone();
     // On the main thread for the same reason as show_overlay_state.
     let _ = app_handle.run_on_main_thread(move || {
-        let _ = handle.emit_to("recording_overlay", "overlay-notice", notice);
+        let _ = OverlayNotice(notice).emit_to(&handle, "recording_overlay");
         let ticket = show_overlay_state_on_main(&handle, state);
         std::thread::spawn(move || {
             std::thread::sleep(NOTICE_HOLD);
@@ -922,24 +931,23 @@ fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
 /// The overlay as a notice's end asks about it: the session, the
 /// coordinator's phase and whether the overlay is on.
 fn overlay_now(app_handle: &AppHandle) -> OverlayNow {
-    let dictation = crate::app_ports::dictation_state(app_handle);
-    OverlayNow {
-        session: dictation.sessions().current(),
-        phase: crate::app_surface::phase_now(app_handle),
-        enabled: dictation
-            .overlay_look()
-            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
-    }
+    overlay_now_of(
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
 }
 
 /// Whether a recording or its work owns the overlay, so a short message
 /// keeps away: its overlay shows, or a notice in its place will give the
 /// overlay back to it (`NoticeReturn::holds_overlay`).
 pub fn session_owns_overlay(app_handle: &AppHandle) -> bool {
-    is_session_showing()
-        || crate::app_ports::dictation_state(app_handle)
-            .notice_return()
-            .holds_overlay(overlay_now(app_handle))
+    owns_overlay(
+        is_session_showing(),
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
 }
 
 /// Shows the running recording's pill or Live panel again in place of a
@@ -1041,7 +1049,7 @@ pub fn show_ready_notice(
 ) {
     // Sent before the state, so the overlay has the keys when it renders.
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-ready", serde_json::json!({ "keys": keys }));
+        let _ = OverlayReady { keys }.emit(&overlay_window);
     }
     // The show below bumps the generation by one.
     READY_NOTICE_GENERATION.store(
@@ -1077,7 +1085,7 @@ pub fn show_word_list_notice(
 ) {
     // Sent before the state, so the overlay has the name when it renders.
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-word-list", serde_json::json!({ "name": name }));
+        let _ = OverlayWordList { name }.emit(&overlay_window);
     }
     show_timed_state(app_handle, "word_list", duration);
 }
@@ -1113,7 +1121,7 @@ pub fn show_profile_notice(
 ) {
     // Sent before the state, so the overlay has the profile when it renders.
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-profile", profile);
+        let _ = ProfileSwitchShown(profile).emit(&overlay_window);
     }
     show_timed_state(app_handle, "profile", duration);
 }
@@ -1145,7 +1153,7 @@ pub fn set_dictation_profile(
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-dictation-profile", profile);
+        let _ = OverlayDictationProfile(profile).emit(&overlay_window);
     }
 }
 
@@ -1161,7 +1169,7 @@ pub fn set_dictation_context(app_handle: &AppHandle, sends: bool) {
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-dictation-context", sends);
+        let _ = OverlayDictationContext(sends).emit(&overlay_window);
     }
 }
 
@@ -1169,7 +1177,6 @@ pub fn set_dictation_context(app_handle: &AppHandle, sends: bool) {
 /// its text ("Forward typed keys"), shown beside its speech bubble; 0 shows
 /// none. A typed event; only the overlay listens.
 pub fn set_waiting_keys(app_handle: &AppHandle, keys: u32) {
-    use tauri_specta::Event;
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
@@ -1190,7 +1197,6 @@ pub fn set_dictation_pieces(
     app_handle: &AppHandle,
     pieces: Option<danywhere_core::collected_pill::DictationPieces>,
 ) {
-    use tauri_specta::Event;
     if !crate::app_ports::dictation_state(app_handle)
         .overlay_look()
         .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
@@ -1223,7 +1229,6 @@ pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
     }
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        use tauri_specta::Event;
         resize_for_key_lock_on_main(&handle);
         if let Err(e) = (crate::app_events::KeyLockHintChanged { hint }).emit(&handle) {
             log::debug!("Failed to send KeyLockHintChanged: {e}");
@@ -1258,7 +1263,7 @@ fn resize_for_key_lock_on_main(app_handle: &AppHandle) {
 
 /// DanyWhere: the dictation in progress went on to a spoken instruction
 /// (`dictation_flow::instruction`), as the overlay shows it.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DictationInstruction {
     /// The text before the instruction is transcribed: a check mark.
@@ -1282,7 +1287,7 @@ pub fn set_dictation_instruction(
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-dictation-instruction", instruction);
+        let _ = OverlayDictationInstruction(instruction).emit(&overlay_window);
     }
 }
 
@@ -1301,7 +1306,7 @@ pub fn set_dictation_selection(app_handle: &AppHandle, selection: Option<Dictati
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
-        let _ = overlay_window.emit("overlay-dictation-selection", selection);
+        let _ = OverlayDictationSelection(selection).emit(&overlay_window);
     }
 }
 
@@ -1384,7 +1389,7 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
         // after this point invalidates the delayed hide below.
         let scheduled_at = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
         // Emit event to trigger fade-out animation
-        let _ = overlay_window.emit("hide-overlay", ());
+        let _ = HideOverlay.emit(&overlay_window);
         // Hide the window after a short delay to allow animation to complete,
         // unless a newer session has shown the overlay again by then.
         let window_clone = overlay_window.clone();
@@ -1463,7 +1468,7 @@ pub fn emit_levels(app_handle: &AppHandle, levels: &[f32]) {
     // `emit_to` with the overlay's window label produces a single
     // eval_script call per callback, cutting the per-callback WebKit
     // dispatch work in half.
-    let _ = app_handle.emit_to("recording_overlay", "mic-level", levels);
+    let _ = MicLevel(levels.to_vec()).emit_to(app_handle, "recording_overlay");
 }
 
 #[cfg(test)]
@@ -1486,7 +1491,7 @@ mod tests {
         let call = body
             .find("crate::app_ports::own_keys::overlay_hidden(app_handle);")
             .expect("hide_recording_overlay hands an owed notice to the overlay");
-        let hidden = body.find("hide-overlay").expect("the hide itself");
+        let hidden = body.find("HideOverlay.emit(").expect("the hide itself");
         assert!(hidden < call, "after the overlay is hidden");
     }
 
@@ -1548,13 +1553,13 @@ mod tests {
         let told = hide
             .find(".showed(OverlayLook::Other)")
             .expect("a hide tells the core");
-        assert!(told < hide.find("hide-overlay").expect("the hide itself"));
+        assert!(told < hide.find("HideOverlay.emit(").expect("the hide itself"));
         let show = body_of("fn show_overlay_state_on_main(");
         let placed = show
             .find(".show(look, || {")
             .expect("a show tells the core while it places the window");
         assert!(placed < show.find("place_overlay_on_main(").expect("the window"));
-        assert!(placed < show.find("\"show-overlay\"").expect("the look"));
+        assert!(placed < show.find("ShowOverlay(").expect("the look"));
         assert!(!show.contains(".showed("));
 
         let give_back = body_of("fn give_back_on_main(");

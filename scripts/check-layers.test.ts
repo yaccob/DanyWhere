@@ -13,6 +13,7 @@ import {
   parseKindTree,
   parseTree,
   untypedEventLines,
+  untypedWindowEventLines,
 } from "./check-layers";
 import {
   type DepKind,
@@ -392,7 +393,6 @@ const EMPTY: Rules = {
   knownBreaches: [],
   appHandleFiles: {},
   globalStateCeilings: {},
-  untypedEventCeilings: {},
   fileSizeCeilings: {},
 };
 
@@ -1125,7 +1125,7 @@ test("R8: untyped events counted, a typed event's .emit(app) not", () => {
   assert.equal(violations.length, 1, violations.join("\n"));
   assert.match(
     violations[0],
-    /state\.rs has 4 untyped events? .*lines 1, 2, 3, 10.*UNTYPED_EVENT_CEILINGS/,
+    /state\.rs has 4 untyped events? .*lines 1, 2, 3, 10.*typed event/,
   );
 });
 
@@ -1139,16 +1139,160 @@ test("R8: more than the ceiling fails, fewer passes with a note", () => {
   assert.match(over.violations[0], /state\.rs has 2 global states.*ceiling.*1/);
 
   const under = r8(
-    { untypedEventCeilings: { [STATE]: { max: 3, why: "test" } } },
-    'app.emit("a", ());',
+    { globalStateCeilings: { [STATE]: { max: 3, why: "test" } } },
+    "static A: Mutex<u8> = Mutex::new(0);",
   );
   assert.deepEqual(under.violations, []);
   assert.ok(
     under.notes.some((n) =>
-      /state\.rs.*1 untyped event.*ceiling of 3 can be lowered/.test(n),
+      /state\.rs.*1 global state.*ceiling of 3 can be lowered/.test(n),
     ),
     under.notes.join("\n"),
   );
+});
+
+// ---------------------------------------------------------------------------
+// R8: every event between the backend and the windows is typed
+
+test("R8: an untyped event fails in any file; no list excuses one", () => {
+  const { violations } = r8({}, 'app.emit("a", ());');
+  assert.equal(violations.length, 1, violations.join("\n"));
+  assert.match(violations[0], /state\.rs has 1 untyped event \(line 1\)/);
+  assert.doesNotMatch(violations[0], /CEILINGS/);
+});
+
+test("R8: a listener by name counts, a typed event's listen and emit_to don't", () => {
+  assert.deepEqual(
+    untypedEventLines(
+      [
+        'app.listen("model-state-changed", move |_| {});', // 1
+        'app_handle.listen_any("x", |_| {});', // 2
+        'app.once("x", |_| {});', // 3
+        'Listener::listen(&app, "x", |_| {});', // 4
+        'tauri::Listener::once_any(&app, "x", |_| {});', // 5
+        "ModelStateChanged::listen(&app, |_| {});", // 6
+        "server.listen(listener).await;", // 7
+        "START.once(|| {});", // 8
+        'RecordingReady.emit_to(&handle, "recording_overlay");', // 9
+        "event.emit_filter(&app, |t| true);", // 10
+        'handle.emit_to("recording_overlay", "mic-level", levels);', // 11
+      ].join("\n"),
+    ),
+    [1, 2, 3, 4, 5, 11],
+  );
+});
+
+test("R8: emit_str and its kin send by a name too, a unit type in a turbofish hides nothing", () => {
+  assert.deepEqual(
+    untypedEventLines(
+      [
+        'app.emit_str("x", payload);', // 1
+        'app.emit_str_to("main", "x", payload);', // 2
+        'app.emit_str_filter("x", payload, |t| true);', // 3
+        'Emitter::emit_str(&app, "x", payload);', // 4
+        'app.emit::<()>("x", ());', // 5
+        "ThemeChanged(theme).emit(&app);", // 6
+      ].join("\n"),
+    ),
+    [1, 2, 3, 4, 5],
+  );
+});
+
+const OWN = { "log://log": "test" };
+
+test("R8: the windows' listen and emit by name fail, typed ones and Tauri's own pass", () => {
+  assert.deepEqual(
+    untypedWindowEventLines(
+      [
+        'import { listen, once as onceEvent, emit } from "@tauri-apps/api/event";', // 1
+        'import * as tauriEvent from "@tauri-apps/api/event";', // 2
+        'import { events } from "@/bindings";', // 3
+        'listen("model-deleted", () => {});', // 4
+        'onceEvent("x", () => {});', // 5
+        'emit("x");', // 6
+        'tauriEvent.listen("x", () => {});', // 7
+        'getCurrentWindow().listen("x", () => {});', // 8
+        "win.emit(`x`, 1);", // 9
+        "events.modelDeleted.listen(() => {});", // 10
+        'events.modelDeleted.emit("parakeet");', // 11
+        "const once = (f: () => void) => f; once(() => {});", // 12
+        '// listen("x", () => {})', // 13
+        "const s = 'listen(\"x\", cb)';", // 14
+        'listen("log://log", () => {});', // 15
+        "getCurrentWindow().onFocusChanged(() => {});", // 16
+        "listen(NAME, () => {});", // 17
+      ].join("\n"),
+      OWN,
+    ),
+    [4, 5, 6, 7, 8, 9, 17],
+  );
+});
+
+test("R8: a .ts file is read as TypeScript, not TSX, so a generic arrow hides nothing", () => {
+  const code = [
+    'import { listen } from "@tauri-apps/api/event";',
+    "const id = <T>(x: T) => x;",
+    'listen("a", id);',
+  ].join("\n");
+  assert.deepEqual(untypedWindowEventLines(code, OWN, "src/x.ts"), [3]);
+});
+
+test("R8: a window file with an untyped event fails and names its lines", () => {
+  const { violations } = checkLayers([], MEMBERS, appWith(), EMPTY, [
+    {
+      path: "src/x.tsx",
+      text: 'import { listen } from "@tauri-apps/api/event";\nlisten("a", () => {});',
+    },
+    {
+      path: "src/y.test.tsx",
+      text: 'import { emit } from "@tauri-apps/api/event";\n\nemit("a");',
+    },
+  ]);
+  assert.equal(violations.length, 2, violations.join("\n"));
+  assert.match(violations[0], /^src\/x\.tsx has 1 untyped event \(line 2\)/);
+  assert.match(
+    violations[1],
+    /^src\/y\.test\.tsx has 1 untyped event \(line 3\)/,
+  );
+});
+
+test("R8: an event type collect_events! doesn't list fails, one listed or in tests passes", () => {
+  const { violations } = checkLayers(
+    [],
+    MEMBERS,
+    appWith(
+      file(
+        "src-tauri/src/lib.rs",
+        "fn b() { Builder::new().events(collect_events![",
+        "    app_events::Known,",
+        "    other::Shown,",
+        "]); }",
+      ),
+      file(
+        "src-tauri/src/app_events.rs",
+        "#[derive(Clone, Serialize, Type, tauri_specta::Event)]",
+        "pub struct Known;",
+        "#[derive(Clone, Serialize, Type, Event)]",
+        '#[serde(tag = "a")]',
+        "pub enum Forgotten { A }",
+        "#[derive(Clone, Serialize)]",
+        "pub struct Plain;",
+        "#[cfg(test)]",
+        "mod tests { #[derive(tauri_specta::Event)] struct InTest; }",
+      ),
+      file(
+        "src-tauri/src/other.rs",
+        "pub struct Shown;",
+        'impl tauri_specta::Event for Shown { const NAME: &\'static str = "x"; }',
+        "pub struct Hand;",
+        'impl Event for Hand { const NAME: &\'static str = "y"; }',
+      ),
+    ),
+    EMPTY,
+  );
+  assert.equal(violations.length, 2, violations.join("\n"));
+  assert.match(violations[0], /app_events\.rs:5 .*Forgotten.*collect_events!/);
+  assert.match(violations[1], /other\.rs:4 .*Hand.*collect_events!/);
 });
 
 test("R8: an entry whose file is gone or has none left fails", () => {
