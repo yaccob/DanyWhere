@@ -83,15 +83,18 @@ export const KeyboardImplementationSelector: React.FC<
       }
       if (withoutKeys.length > 0) {
         notify({
-          title: t("settings.debug.keyboardImplementation.bindingsWithoutKeys", {
-            names: withoutKeys
-              .map((id) =>
-                t(`settings.general.shortcut.bindings.${id}.name`, {
-                  defaultValue: stored[id]?.name ?? id,
-                }),
-              )
-              .join(", "),
-          }),
+          title: t(
+            "settings.debug.keyboardImplementation.bindingsWithoutKeys",
+            {
+              names: withoutKeys
+                .map((id) =>
+                  t(`settings.general.shortcut.bindings.${id}.name`, {
+                    defaultValue: stored[id]?.name ?? id,
+                  }),
+                )
+                .join(", "),
+            },
+          ),
           level: "warning",
         });
       }

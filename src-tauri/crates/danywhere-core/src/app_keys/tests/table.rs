@@ -444,18 +444,15 @@ fn an_imported_profile_without_end_shortcuts_gets_every_one_of_the_defaults() {
     // takes their place, on each system (macOS has six).
     let copy = crate::context_keys::COPY_LAST_BINDING;
     for platform in PLATFORMS {
-        let (settings, result) = super::importing_into(
-            get_default_settings_for(&facts(platform)),
-            copy,
-            |values| {
+        let (settings, result) =
+            super::importing_into(get_default_settings_for(&facts(platform)), copy, |values| {
                 values.start_keys.truncate(1);
                 values.start_keys[0].shortcut = "f13".to_string();
                 values.hold_keys.truncate(1);
                 values.hold_keys[0].shortcut = "f13".to_string();
                 values.end_keys.truncate(1);
                 values.end_keys[0].shortcut = "f13".to_string();
-            },
-        );
+            });
         let profile = result.profile.expect("imported");
         let defaults = profiles::default_values(&settings);
         assert!(!defaults.end_keys.is_empty(), "{platform:?}");
