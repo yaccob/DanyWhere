@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Instrucción hablada",
           "dictation": "Dictado",
           "text": "Texto",
+          "lastText": "Piezas de texto desactivadas",
           "earlierDictations": "Dictados anteriores",
           "pieces": "Piezas",
           "rule": "Regla",

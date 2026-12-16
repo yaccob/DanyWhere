@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Gesproken instructie",
           "dictation": "Dictering",
           "text": "Tekst",
+          "lastText": "Uitgeschakelde tekststukjes",
           "earlierDictations": "Eerdere dicteringen",
           "pieces": "Stukjes",
           "rule": "Regel",

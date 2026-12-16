@@ -2175,6 +2175,7 @@
           "spokenInstruction": "语音指令",
           "dictation": "听写",
           "text": "文本",
+          "lastText": "已停用的文本片段",
           "earlierDictations": "早前听写",
           "pieces": "片段",
           "rule": "规则",

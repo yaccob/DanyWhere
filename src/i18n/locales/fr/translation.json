@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Instruction orale",
           "dictation": "Dictée",
           "text": "Texte",
+          "lastText": "Morceaux de texte désactivés",
           "earlierDictations": "Dictées précédentes",
           "pieces": "Morceaux",
           "rule": "Règle",

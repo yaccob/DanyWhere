@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Szóbeli utasítás",
           "dictation": "Diktálás",
           "text": "Szöveg",
+          "lastText": "Kikapcsolt szövegdarabok",
           "earlierDictations": "Korábbi diktálások",
           "pieces": "Darabok",
           "rule": "Szabály",

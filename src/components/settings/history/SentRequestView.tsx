@@ -105,6 +105,7 @@ const FORM_NAMES: Record<string, string> = {
   earlier_dictations: "earlierDictations",
   spoken_instruction: "spokenInstruction",
   text: "text",
+  last_text: "lastText",
   context: "pieces",
 };
 
@@ -120,12 +121,17 @@ export const partOrigin = (
       ? t("settings.history.textParts.selected")
       : t("settings.history.textParts.selectedIn", { app });
 
-/** The data of a section as it went out; the section `text` in parts, each
+/** The sections whose data is numbered parts: the text worked on, and the
+ * disabled text pieces an instruction alone took as the text worked on
+ * last. */
+const IN_PARTS = new Set(["text", "last_text"]);
+
+/** The data of a section as it went out; the sections in parts each part
  * by itself with where it came from, where it holds a selected one or
  * more than one (one spoken part shows as it went). */
 const SectionData: React.FC<{ section: FormSection }> = ({ section }) => {
   const { t } = useTranslation();
-  const parts = section.name === "text" ? textParts(section.data) : null;
+  const parts = IN_PARTS.has(section.name) ? textParts(section.data) : null;
   const inParts =
     parts !== null && (parts.length > 1 || parts.some((part) => !part.spoken));
   if (parts === null || !inParts) return <Block text={section.data} />;

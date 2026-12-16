@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Голосова інструкція",
           "dictation": "Диктування",
           "text": "Текст",
+          "lastText": "Вимкнені шматочки тексту",
           "earlierDictations": "Попередні диктування",
           "pieces": "Шматочки",
           "rule": "Правило",

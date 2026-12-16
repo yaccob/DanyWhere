@@ -2175,6 +2175,7 @@
           "spokenInstruction": "التعليمات المنطوقة",
           "dictation": "الإملاء",
           "text": "النص",
+          "lastText": "قطع نص معطّلة",
           "earlierDictations": "الإملاءات السابقة",
           "pieces": "القطع",
           "rule": "القاعدة",

@@ -2175,6 +2175,7 @@
           "spokenInstruction": "음성 지시",
           "dictation": "받아쓰기",
           "text": "텍스트",
+          "lastText": "비활성화된 텍스트 조각",
           "earlierDictations": "이전 받아쓰기",
           "pieces": "조각",
           "rule": "규칙",

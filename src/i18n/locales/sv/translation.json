@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Talad instruktion",
           "dictation": "Diktering",
           "text": "Text",
+          "lastText": "Inaktiverade textbitar",
           "earlierDictations": "Tidigare dikteringar",
           "pieces": "Bitar",
           "rule": "Regel",
