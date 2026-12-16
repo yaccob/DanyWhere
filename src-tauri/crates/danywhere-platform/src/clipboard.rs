@@ -1036,6 +1036,25 @@ pub fn paste_with_values(
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
 ) -> Result<PasteOutcome, String> {
+    paste_into(text, host, values, append_text, KeyWindow::BeforeThePaste)
+}
+
+/// DanyWhere: where the "Append" value's key presses after a text go only
+/// (`own_keys_out`): the place in front right before the paste, or the one
+/// the caller took before an earlier part of the same text went in.
+enum KeyWindow {
+    BeforeThePaste,
+    Taken(Option<danywhere_core::own_keys::FrontWindow>),
+}
+
+/// [`paste_with_values`] with the place its key presses go to.
+fn paste_into(
+    text: String,
+    host: Host,
+    values: Option<danywhere_core::profiles::ProfileValues>,
+    append_text: &str,
+    key_window: KeyWindow,
+) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = danywhere_core::app_profiles::with_values(
         &danywhere_core::settings_access::read(&*host),
@@ -1047,7 +1066,7 @@ pub fn paste_with_values(
     // paste still runs as usual; only what Handy reports changes.
     let blocked =
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
-    let result = paste_as_configured(text, host, settings, append_text);
+    let result = paste_as_configured(text, host, settings, append_text, key_window);
     if !blocked {
         return result.map(|()| PasteOutcome::Pasted);
     }
@@ -1062,14 +1081,23 @@ pub fn paste_with_values(
 /// own and the keys typed before the end shortcut followed it
 /// (`typed_keys::paste_around_typed`). An "Append" value without text only
 /// presses its keys: an empty paste would put nothing on the clipboard.
+/// The keys go only into `window`, the place taken before the dictation's
+/// text went in.
 pub fn paste_append_with_values(
     host: Host,
     values: Option<danywhere_core::profiles::ProfileValues>,
     append_text: &str,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
 ) -> Result<PasteOutcome, String> {
     let append = danywhere_core::append_text::for_value(append_text);
     if !append.text.is_empty() {
-        return paste_with_values(String::new(), host, values, append_text);
+        return paste_into(
+            String::new(),
+            host,
+            values,
+            append_text,
+            KeyWindow::Taken(window),
+        );
     }
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = danywhere_core::app_profiles::with_values(
@@ -1078,8 +1106,6 @@ pub fn paste_append_with_values(
     );
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
-        // The text went in before this call; its window is the one now.
-        let window = crate::own_keys_out::front_window();
         std::thread::sleep(Duration::from_millis(50));
         // DanyWhere: the text is in; a key that isn't sent is told as such
         // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
@@ -1106,18 +1132,17 @@ pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), Str
 /// DanyWhere: sends `keys`, an "Append" value's key presses, after a text
 /// was inserted through DanyWhere's input method, as `paste_as_configured`
 /// sends them after a paste, and takes its turn with pastes as they do.
+/// They go only into `window`, the place taken before the text went in.
 /// Needs Accessibility (Enigo). Call from a worker thread.
 pub fn press_keys(
     host: &Host,
     keys: Vec<danywhere_core::append_text::AppendKey>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
 ) -> Result<(), String> {
     if keys.is_empty() {
         return Ok(());
     }
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    // The input method inserted the text before this call; its window is
-    // the one now.
-    let window = crate::own_keys_out::front_window();
     std::thread::sleep(Duration::from_millis(50));
     send_keys(host, &keys, window)
 }
@@ -1127,6 +1152,7 @@ fn paste_as_configured(
     host: Host,
     settings: AppSettings,
     append_text: &str,
+    key_window: KeyWindow,
 ) -> Result<(), String> {
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
@@ -1143,13 +1169,14 @@ fn paste_as_configured(
         paste_method, paste_delay_ms, paste_delay_after_ms
     );
 
-    // DanyWhere: the window the text goes into, taken right before the
-    // paste, the typing or the script; the keys go only there
+    // DanyWhere: the place the text goes into, taken right before the
+    // paste, the typing or the script, unless the caller took it before an
+    // earlier part of the text; the keys go only there after a wait
     // (`own_keys_out`).
-    let window = if append_keys.is_empty() {
-        None
-    } else {
-        crate::own_keys_out::front_window()
+    let window = match key_window {
+        _ if append_keys.is_empty() => None,
+        KeyWindow::BeforeThePaste => crate::own_keys_out::front_window(),
+        KeyWindow::Taken(window) => window,
     };
 
     // Perform the paste operation
@@ -1918,9 +1945,9 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             settings.keyboard_implementation =
                 danywhere_core::settings::KeyboardImplementation::None;
             let (_, host) = FakeHost::with_settings(&settings).host();
-            assert_eq!(press_keys(&host, Vec::new()), Ok(()));
+            assert_eq!(press_keys(&host, Vec::new(), None), Ok(()));
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter]),
+                press_keys(&host, vec![AppendKey::Enter], None),
                 Err("[Enter] not sent: Enigo state not initialized".to_string())
             );
         }
@@ -1936,7 +1963,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             let (fake, host) = FakeHost::with_settings(&settings).host();
             let pasted =
                 danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
-                    super::super::paste_append_with_values(host.clone(), None, "{Enter}")
+                    super::super::paste_append_with_values(host.clone(), None, "{Enter}", None)
                 });
             assert_eq!(pasted, Ok(PasteOutcome::Pasted));
             assert_eq!(
@@ -1959,7 +1986,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
                 danywhere_core::settings::KeyboardImplementation::Tauri;
             let (_, host) = FakeHost::with_settings(&settings).host();
             assert_eq!(
-                press_keys(&host, vec![AppendKey::Enter]),
+                press_keys(&host, vec![AppendKey::Enter], None),
                 Err("[Enter] not sent: the shortcuts on it couldn't step aside \
                      (no shortcuts to step aside)"
                     .to_string())

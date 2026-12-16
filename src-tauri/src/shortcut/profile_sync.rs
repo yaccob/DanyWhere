@@ -306,13 +306,13 @@ impl Following {
     /// DanyWhere: takes off every registered shortcut whose combination
     /// `hears` a key of DanyWhere's (`own_keys::StepAside`), and keeps
     /// every pass from registering it again until [`Following::put_back`].
-    /// An error names the first the backend refused to take off; those
-    /// before it are off.
+    /// Whether one was there to take off; an error names the first the
+    /// backend refused to take off, and those before it are off.
     pub fn take_off(
         &mut self,
         backend: &dyn ShortcutBackend,
         hears: impl Fn(&ShortcutBinding) -> bool,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let off: Vec<ShortcutBinding> = self
             .registered
             .values()
@@ -330,10 +330,11 @@ impl Following {
             Ok(())
         });
         // Those taken off are off before the key goes, once for them all.
+        let any = last.is_some();
         if let Some(last) = last {
             backend.let_go(&last);
         }
-        taken
+        taken.map(|()| any)
     }
 
     /// DanyWhere: the next pass registers what [`Following::take_off`]
@@ -446,7 +447,7 @@ pub fn set_recording(app: &AppHandle, recording: bool) {
 pub fn take_off(
     app: &AppHandle,
     key: danywhere_core::append_text::AppendKey,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let backend = super::backend::active(app);
     following_lock().take_off(backend.as_ref(), |binding| {
         danywhere_core::own_keys::heard_by(&binding.current_binding, key)
@@ -1307,7 +1308,11 @@ mod tests {
     fn only_the_shortcuts_on_the_key_step_aside_and_no_pass_brings_them_back_meanwhile() {
         let (log, mut following) = b_records();
         let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
-        assert_eq!(following.take_off(&backend, hears_enter), Ok(()));
+        assert_eq!(
+            following.take_off(&backend, hears_enter),
+            Ok(true),
+            "a shortcut was in the way"
+        );
         assert_eq!(
             log.all(),
             [
@@ -1368,6 +1373,19 @@ mod tests {
                 "tauri: unregister end_key:send enter",
                 "tauri: register end_key:send ctrl+enter",
             ]
+        );
+    }
+
+    #[test]
+    fn nothing_on_the_key_is_nothing_in_its_way() {
+        let log = CallLog::default();
+        let mut following = following(&[("transcribe", "ctrl+space")]);
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        assert_eq!(following.take_off(&backend, hears_enter), Ok(false));
+        assert!(
+            log.all().is_empty(),
+            "nothing unregistered: {:?}",
+            log.all()
         );
     }
 
