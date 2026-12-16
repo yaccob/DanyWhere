@@ -507,11 +507,14 @@ fn two_profiles_that_differ_end_with_the_same_keys() {
     own(&mut stored, HOME, crate::context_keys::ADD_BINDING);
     in_use(&mut stored, WORK);
     let settings = read(stored);
-    // What a new installation has here: the factory combination, or none
-    // where no selection can be read (`context_keys`).
-    let factory = get_default_settings().bindings[crate::context_keys::ADD_BINDING]
+    // The defaults' combination, the factory's. Where no selection can be
+    // read they have none (`context_keys`), and the profile in use counts.
+    let mut expected = get_default_settings().bindings[crate::context_keys::ADD_BINDING]
         .current_binding
         .clone();
+    if expected.is_empty() {
+        expected = "f13".to_string();
+    }
     for id in [WORK, HOME, DEFAULT_PROFILE_ID] {
         let now = crate::app_profiles::with_values(
             &settings,
@@ -519,7 +522,7 @@ fn two_profiles_that_differ_end_with_the_same_keys() {
         );
         assert_eq!(
             current(&now, crate::context_keys::ADD_BINDING),
-            factory,
+            expected,
             "{id}"
         );
     }
