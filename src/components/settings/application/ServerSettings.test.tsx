@@ -1787,7 +1787,7 @@ describe("a Sharplight server, on the page Server", () => {
     // A sign-in the server refuses for no reason the sign-in knows: the
     // account isn't let in, as the notice and the tray say.
     const NOT_UNLOCKED =
-      "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.";
+      "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.";
     const SIGN_IN_REFUSED = NOT_UNLOCKED;
     const ACCOUNT = { provider: "google", email: "tester@example.com" };
     const OFFER = [{ id: "google", name: "Google" }];
@@ -1868,7 +1868,9 @@ describe("a Sharplight server, on the page Server", () => {
     const SIGNED_OUT = "You aren't signed in to the server: sign in again.";
     const EXPIRED = "Your sign-in to the server has expired: sign in again.";
     const NOT_LET_IN =
-      "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.";
+      "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.";
+    const MISCONFIGURED =
+      "The server's sign-in isn't set up correctly: tell whoever runs the server.";
     const LOCAL = "Until then this computer transcribes.";
     const HISTORY = "Until then your dictations wait in History.";
     const here = (reason: ServerNeeded): DictationPlace => ({
@@ -1884,6 +1886,12 @@ describe("a Sharplight server, on the page Server", () => {
       ["1, the sign-in has run out", "unknown_key", "sign_in_expired", EXPIRED],
       ["2, not let in yet", "unknown_key", "not_unlocked", NOT_LET_IN],
       ["3, no longer let in", "unknown_key", "not_unlocked", NOT_LET_IN],
+      [
+        "a sign-in set up wrongly on the server",
+        "unknown_key",
+        "sign_in_misconfigured",
+        MISCONFIGURED,
+      ],
       ["signed out", "unknown_key", "not_signed_in", SIGNED_OUT],
       ["4, busy", "busy", "busy", BUSY],
       ["5, not reached", "unreachable", "unreachable", UNREACHABLE],
@@ -1907,31 +1915,21 @@ describe("a Sharplight server, on the page Server", () => {
     }
 
     // 4, 6 and 8 in the pieces alone: the model list answers, and the
-    // server refused the dictation's pieces. The link keeps why for a while.
-    const piecesAlone: [string, ServerNeeded, string][] = [
-      ["4, busy", "busy", BUSY],
-      ["6, something in between", "unreachable", UNREACHABLE],
-      ["8, no longer let in", "not_unlocked", NOT_LET_IN],
-    ];
-    for (const [name, reason, sentence] of piecesAlone) {
-      test(`state ${name}, with the model list answering`, async () => {
-        for (const [place, meanwhile] of [
-          [here(reason), LOCAL],
-          [waits(reason), HISTORY],
-        ] as const) {
-          await backend({
-            ...sharplightConnected([PREVIEW_MODEL], [ULTRA]),
-            reason,
-          });
-          mockCommand("getDictationPlace", async () => place);
-          const { unmount } = await renderServer(CHOSEN);
-          expect(stateText()).toBe(`${sentence} ${meanwhile}`);
-          expect(stateKind()).toBe("down");
-          expect(rawTextIn()).toEqual([]);
-          unmount();
-        }
-      });
-    }
+    // server refused a dictation's pieces. That reason is the dictation's
+    // own (its notice, History); the next dictation goes to the server, so
+    // the backend names no reason and the page says it is connected.
+    test("with the model list answering, it says connected", async () => {
+      await backend(sharplightConnected([PREVIEW_MODEL], [ULTRA]));
+      mockCommand(
+        "getDictationPlace",
+        async (): Promise<DictationPlace> => ({ kind: "danywhere_server" }),
+      );
+      await renderServer(CHOSEN);
+      expect(stateKind()).toBe("connected");
+      expect(visibleText()).not.toContain(LOCAL);
+      expect(visibleText()).not.toContain(HISTORY);
+      expect(rawTextIn()).toEqual([]);
+    });
 
     test("in German", async () => {
       await switchTestLanguage("de");

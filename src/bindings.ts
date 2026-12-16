@@ -4089,7 +4089,7 @@ chars: number }
  */
 export type LocalModelActivity = 
 /**
- * Not in memory (never loaded, stopped, or its helper ended after its idle time): the next request loads it.
+ * Not in memory (never loaded, stopped, or its helper ended after its idle time or by itself): the next request loads it.
  */
 { state: "idle" } | 
 /**
@@ -5613,6 +5613,12 @@ export type ServerNeeded =
  * The sign-in has ended.
  */
 "sign_in_expired" | 
+/**
+ * The server's sign-in is set up in a way that can't work (its
+ * exchange answers 404 or `invalid_client`, say): nothing the person
+ * does mends it; whoever runs the server does.
+ */
+"sign_in_misconfigured" | 
 /**
  * The server refuses the key the app asks with: a DanyWhere server's
  * access key, or a pasted key.

@@ -21,7 +21,7 @@ use std::time::Instant;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum LocalModelActivity {
-    /// Not in memory (never loaded, stopped, or its helper ended after its idle time): the next request loads it.
+    /// Not in memory (never loaded, stopped, or its helper ended after its idle time or by itself): the next request loads it.
     Idle,
     /// Being prepared for this computer after the download (the `--prepare` run).
     Preparing,

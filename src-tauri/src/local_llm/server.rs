@@ -184,7 +184,9 @@ pub struct LocalServer {
     activity: std::sync::Arc<tokio::sync::watch::Sender<State>>,
     /// The model files being deleted and the file the server's place is
     /// for ([`deleting`]).
-    deletions: std::sync::Mutex<deleting::Deletions>,
+    deletions: std::sync::Arc<std::sync::Mutex<deleting::Deletions>>,
+    /// When the model is unloaded for want of use ([`idle`]).
+    idle: std::sync::Arc<idle::Watch>,
     /// Whom to tell that the model has just been loaded
     /// ([`Self::when_loaded`]).
     loaded_hook: std::sync::Mutex<Option<LoadedHook>>,
@@ -203,7 +205,8 @@ impl LocalServer {
             preparing: std::sync::Arc::new(std::sync::Mutex::new(None)),
             read_ahead: None,
             activity: std::sync::Arc::new(tokio::sync::watch::channel(State::default()).0),
-            deletions: std::sync::Mutex::new(deleting::Deletions::default()),
+            deletions: std::sync::Arc::new(std::sync::Mutex::new(deleting::Deletions::default())),
+            idle: std::sync::Arc::new(idle::Watch::new(IDLE_UNLOAD, idle::LOOK_EVERY)),
             loaded_hook: std::sync::Mutex::new(None),
         }
     }
@@ -494,6 +497,9 @@ impl LocalServer {
             }
             deletions.place = Some(model.to_path_buf());
         }
+        // From the first start on, the idle time is watched: nothing else
+        // ends a helper that holds its model without use.
+        self.watch_idle();
         // Loading from here on, also while a preparation ends for it.
         apply(
             &self.activity,
@@ -586,6 +592,7 @@ impl LocalServer {
 
 /// Ending the helper once its model wasn't used for its idle time.
 mod idle;
+pub use idle::RequestRuns;
 
 /// Deleting a model's file while the server and a preparation may use it.
 mod deleting;

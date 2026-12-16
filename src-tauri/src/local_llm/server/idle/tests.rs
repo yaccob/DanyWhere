@@ -268,10 +268,11 @@ async fn a_helper_that_crashes_while_loading_is_not_ready() {
     assert!(!so_far(&told).contains(&LocalModelActivity::Ready));
 }
 
-// A helper that ends while it holds the model is told as soon as the app
-// looks, without a request, and is not ready from then on.
+// A helper that ends while it holds the model is noticed as soon as the
+// app looks, without a request: the model is not loaded (not an error,
+// since the next dictation loads it as usual), and the next use starts it.
 #[tokio::test]
-async fn a_helper_that_ends_while_ready_is_told_without_a_request() {
+async fn a_helper_that_ends_while_ready_is_not_loaded_without_a_request() {
     let test = test();
     test.loaded().await;
     let told = test.told().await;
@@ -279,10 +280,10 @@ async fn a_helper_that_ends_while_ready_is_told_without_a_request() {
 
     test.server.unload_if_idle(Instant::now(), false).await;
     settle().await;
-    assert!(matches!(
-        so_far(&told).last(),
-        Some(LocalModelActivity::Failed { .. })
-    ));
+    assert_eq!(so_far(&told).last(), Some(&LocalModelActivity::Idle));
+    assert!(!so_far(&told)
+        .iter()
+        .any(|told| matches!(told, LocalModelActivity::Failed { .. })));
     test.ask(Asker::Request).await.unwrap();
     assert_eq!(test.launches(), 2);
 }
@@ -298,20 +299,83 @@ async fn without_a_helper_there_is_nothing_to_unload() {
     assert_eq!(test.launches(), 0);
 }
 
-// A recording that runs longer than the idle time is a use: its
-// post-processing still finds the model.
+// A recording that will need the model (its warm-up at the start said
+// so) and runs longer than the idle time is a use: its post-processing
+// still finds the model, and the idle time begins anew from it.
 #[tokio::test]
-async fn a_recording_that_runs_keeps_the_model() {
+async fn a_recording_that_needs_the_model_keeps_it() {
     let test = test();
     let ends = test.loaded().await;
+    test.server.recording_needs(true);
     test.server.unload_if_idle(ends, true).await;
     assert!(test.helper_runs(0));
     assert_eq!(test.activity(), LocalModelActivity::Ready);
-    // Its idle time begins anew from the recording.
     test.server
         .unload_if_idle(ends + IDLE_UNLOAD - Duration::from_secs(1), false)
         .await;
     assert!(test.helper_runs(0));
     test.server.unload_if_idle(ends + IDLE_UNLOAD, false).await;
     assert!(!test.helper_runs(0));
+}
+
+// A recording that won't need the model (another profile, a provider in
+// the cloud) is no use of it: the model goes after its idle time, however
+// often somebody dictates.
+#[tokio::test]
+async fn a_recording_that_does_not_need_the_model_lets_it_go() {
+    let test = test();
+    let ends = test.loaded().await;
+    test.server.recording_needs(true);
+    test.server.recording_needs(false);
+    test.server.unload_if_idle(ends, true).await;
+    assert!(!test.helper_runs(0));
+    assert_eq!(test.activity(), LocalModelActivity::Idle);
+}
+
+// A request that runs is a use until it ends, however long it takes; the
+// idle time begins once it has ended.
+#[tokio::test]
+async fn a_request_that_runs_is_use_until_it_ends() {
+    let test = test();
+    let ends = test.loaded().await;
+    let runs = test.server.request_runs();
+    test.server.unload_if_idle(ends, false).await;
+    test.server.unload_if_idle(ends + IDLE_UNLOAD, false).await;
+    assert!(test.helper_runs(0), "the request still runs");
+    assert_eq!(test.activity(), LocalModelActivity::Ready);
+
+    drop(runs);
+    let ended = ends + IDLE_UNLOAD;
+    test.server
+        .unload_if_idle(ended + IDLE_UNLOAD - Duration::from_secs(1), false)
+        .await;
+    assert!(test.helper_runs(0), "less than the idle time after its end");
+    test.server.unload_if_idle(ended + IDLE_UNLOAD, false).await;
+    assert!(!test.helper_runs(0));
+}
+
+// Nobody has to remember to look: a server that starts a helper watches its
+// idle time itself, so a helper started without an idle time of its own
+// (`--idle-timeout 0`) is ended all the same.
+#[tokio::test]
+async fn a_started_helper_is_ended_after_its_idle_time_without_further_help() {
+    let launcher = FakeLauncher::new(Behaviour::LoadsAfter(0));
+    let alive = launcher.alive.clone();
+    let server = server(launcher, Duration::from_secs(10))
+        .with_idle_times(Duration::from_millis(200), Duration::from_millis(20));
+    server
+        .ensure(Path::new(HOST), model(), Asker::Request)
+        .await
+        .unwrap();
+    let waited = Instant::now();
+    while alive.lock().unwrap()[0].load(Ordering::SeqCst)
+        && waited.elapsed() < Duration::from_secs(3)
+    {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(!alive.lock().unwrap()[0].load(Ordering::SeqCst));
+    assert_eq!(
+        server.activity_at(Instant::now()).activity,
+        LocalModelActivity::Idle
+    );
 }
