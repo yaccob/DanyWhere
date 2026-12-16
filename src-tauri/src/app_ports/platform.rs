@@ -129,8 +129,11 @@ impl PlatformHost for AppSide {
             .map(|state| state.own_keys().clone())
     }
 
-    fn own_key_reach(&self) -> danywhere_core::own_keys::Reach {
-        super::own_keys::reach(&self.0)
+    fn own_key_reach(
+        &self,
+        ways: &[danywhere_core::own_keys::KeyWay],
+    ) -> danywhere_core::own_keys::Reach {
+        super::own_keys::reach(&self.0, ways)
     }
 
     fn step_aside(&self) -> Box<dyn danywhere_core::own_keys::StepAside + '_> {
