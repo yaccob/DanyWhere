@@ -7,6 +7,7 @@
 //! instruction (`begin_instruction`).
 
 use crate::app_ports::AppSide;
+use danywhere_core::dictation_state::OverlayVoice;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -478,8 +479,9 @@ impl Deliver for AppPorts {
     }
 }
 
-impl Report for AppPorts {
-    fn overlay(&self, overlay: Overlay) {
+impl AppPorts {
+    /// What [`Report::overlay`] does once it is this dictation's turn.
+    fn change_overlay(&self, overlay: Overlay) {
         match overlay {
             Overlay::Working {
                 working,
@@ -514,6 +516,21 @@ impl Report for AppPorts {
                 &self.settings,
                 &reason,
             ),
+        }
+    }
+}
+
+impl Report for AppPorts {
+    fn overlay(&self, overlay: Overlay) {
+        // DanyWhere: only while this dictation is the newest session, in
+        // one step with the next one's begin (`overlay_turn`).
+        let state = super::dictation_state(&self.app);
+        if state
+            .sessions()
+            .if_current(self.session, || self.change_overlay(overlay))
+            .is_none()
+        {
+            log::debug!("A newer session has the overlay; this dictation leaves it alone");
         }
     }
 
@@ -559,16 +576,25 @@ impl Report for AppPorts {
         danywhere_platform::window_capture::ask_pending_consent();
     }
 
+    // DanyWhere: whether a notice goes on the overlay, and whether a success
+    // ends the notice, is decided for this dictation's session in one place
+    // (`overlay_turn`), whichever the flow asked for.
     fn raise(&self, notice: Notice) {
-        notices::raise(&AppSide::of(&self.app), notice);
+        super::dictation_state(&self.app).sessions().raise_for(
+            self.session,
+            notice,
+            &AppVoice(&self.app),
+        );
     }
 
     fn raise_without_overlay(&self, notice: Notice) {
-        notices::raise_without_overlay(&AppSide::of(&self.app), notice);
+        self.raise(notice);
     }
 
     fn clear_notice(&self) {
-        notices::clear(&AppSide::of(&self.app), NoticeSource::Dictation);
+        super::dictation_state(&self.app)
+            .sessions()
+            .clear_for(self.session, &AppVoice(&self.app));
     }
 
     fn complete(&self, outcome: TranscriptionOutcome, sample_count: usize, stop_time: Instant) {
@@ -770,4 +796,53 @@ pub fn begin_instruction(
         danywhere_platform::selected_text::cut_came(session);
     }
     cut
+}
+
+/// The app's notices and overlay as a dictation's end reaches them
+/// (`overlay_turn`).
+struct AppVoice<'a>(&'a AppHandle);
+
+impl OverlayVoice for AppVoice<'_> {
+    fn raise(&self, notice: Notice) {
+        notices::raise(&AppSide::of(self.0), notice);
+    }
+
+    fn raise_without_overlay(&self, notice: Notice) {
+        notices::raise_without_overlay(&AppSide::of(self.0), notice);
+    }
+
+    fn clear_notice(&self) {
+        notices::clear(&AppSide::of(self.0), NoticeSource::Dictation);
+    }
+
+    fn overlay_taken(&self) -> bool {
+        recording(self.0) || crate::overlay::is_session_showing()
+    }
+}
+
+/// The overlay was hidden: an older dictation's notice that a newer
+/// session kept from it shows there now, while no recording runs and the
+/// notice is still active.
+pub fn overlay_hidden(app: &AppHandle) {
+    let Some(state) = app.try_state::<danywhere_core::dictation_state::DictationState>() else {
+        return;
+    };
+    let Some(owed) = state.sessions().overlay_free(recording(app)) else {
+        return;
+    };
+    let side = AppSide::of(app);
+    let still = notices::active(danywhere_core::notices::NoticeStoreHost::notice_store(
+        &side,
+    ))
+    .into_iter()
+    .any(|notice| notice == owed);
+    if still {
+        crate::overlay::show_overlay_notice(app, &owed);
+    }
+}
+
+/// Whether the microphone records now.
+fn recording(app: &AppHandle) -> bool {
+    app.try_state::<Arc<AudioRecordingManager>>()
+        .is_some_and(|recorder| recorder.is_recording())
 }

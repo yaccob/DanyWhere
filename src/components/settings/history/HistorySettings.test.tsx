@@ -387,6 +387,17 @@ describe("opening an entry", () => {
     expect(isOpen(5)).toBe(false);
   });
 
+  test("the copy button copies through DanyWhere, which waits for a paste under way", async () => {
+    await showHistory();
+    await press(
+      within(entryElement(5)).getByTitle("Copy transcription to clipboard"),
+    );
+    const calls = callsOf("copyToClipboard");
+    expect(calls.length).toBe(1);
+    expect(typeof calls[0][0]).toBe("string");
+    expect((calls[0][0] as string).length > 0).toBe(true);
+  });
+
   test("the keyboard reaches and works the row", async () => {
     await showHistory();
     const toggle = toggleOf(5);
