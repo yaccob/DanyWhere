@@ -24,8 +24,11 @@
 //! an application without a focused element is waited for up to
 //! `TREE_WAIT` (5 s) after it was asked for its tree, and the overlay says
 //! so meanwhile; an empty answer of an application not read before in this
-//! run is asked again for up to `EMPTY_AGAIN` (1 s); one read before is
-//! believed at once. Every wait looks at the application in front each
+//! run is asked again for up to `EMPTY_AGAIN` (1 s), said in the overlay as
+//! well, one read before for `EMPTY_AGAIN_KNOWN` (0.4 s), since its page
+//! may be new; an element that answers nothing at all is asked again the
+//! same way, since a tree that just came may not be filled in yet. Only a
+//! text or an answer that stayed notes the application as read. Every wait looks at the application in front each
 //! `POLL` and ends when another one came (`AppChanged`); the password checks
 //! are made again on every look. [`read_within`] ends the whole call at
 //! [`ANSWER_LIMIT`] whatever a hung application does.
@@ -134,6 +137,7 @@ pub fn read_on_request<P: SelectionPlatform>(
         state,
         clock: Clock::start(),
         enhanced: false,
+        said: false,
     };
     let answer = read.selection(waiting);
     if read.enhanced {
@@ -200,6 +204,8 @@ struct Read<'a, P: SelectionPlatform> {
     clock: Clock,
     /// `AXEnhancedUserInterface` was switched on, to be switched off again.
     enhanced: bool,
+    /// The person was told that the read waits.
+    said: bool,
 }
 
 impl<P: SelectionPlatform> Read<'_, P> {
@@ -213,26 +219,42 @@ impl<P: SelectionPlatform> Read<'_, P> {
             return Err(NoSelection::SecretField);
         }
         let known = self.state.known(self.front);
-        match look_up(self.platform, &element) {
+        let first = match look_up(self.platform, &element) {
             Lookup::Found { text, .. } => {
+                self.state.note(self.front, Known::Read);
+                return Ok(text);
+            }
+            Lookup::Empty => NoSelection::NothingSelected,
+            // A tree that just came, or a page loaded anew, may answer
+            // nothing yet: asked again as an empty answer is.
+            Lookup::NoAnswer => NoSelection::NotGivenAway,
+        };
+        let again = patience::empty_again(known);
+        self.say_waiting(again, waiting);
+        let last = Cell::new(first);
+        let found = self.wait(again, || self.look_again(&last));
+        match found {
+            Waited::Got(Ok(text)) => {
                 self.state.note(self.front, Known::Read);
                 Ok(text)
             }
-            Lookup::NoAnswer => Err(NoSelection::NotGivenAway),
-            Lookup::Empty => {
-                let again = patience::empty_again(known);
-                if again.is_zero() {
-                    return Err(NoSelection::NothingSelected);
-                }
-                let found = self.wait(again, || self.look_again());
+            // A password field or Secure Input: nothing learnt of the
+            // application.
+            Waited::Got(Err(reason)) => Err(reason),
+            Waited::Over => {
                 self.state.note(self.front, Known::Read);
-                match found {
-                    Waited::Got(Ok(text)) => Ok(text),
-                    Waited::Got(Err(reason)) => Err(reason),
-                    Waited::Over => Err(NoSelection::NothingSelected),
-                    Waited::AppChanged => Err(NoSelection::AppChanged),
-                }
+                Err(last.get())
             }
+            Waited::AppChanged => Err(NoSelection::AppChanged),
+        }
+    }
+
+    /// Calls `waiting` for a wait of `limit` that the person should hear
+    /// of (`patience::SHOW_READING`), once per request.
+    fn say_waiting(&mut self, limit: Duration, waiting: &dyn Fn()) {
+        if limit >= patience::SHOW_READING && !self.said {
+            self.said = true;
+            waiting();
         }
     }
 
@@ -255,9 +277,7 @@ impl<P: SelectionPlatform> Read<'_, P> {
         );
         self.platform.ask_for_tree(front.pid, chromium);
         let limit = patience::tree_wait(known);
-        if limit >= patience::SHOW_READING {
-            waiting();
-        }
+        self.say_waiting(limit, waiting);
         let platform = self.platform;
         match self.wait(limit, || platform.focused_element(front.pid)) {
             Waited::Got(element) => {
@@ -275,8 +295,9 @@ impl<P: SelectionPlatform> Read<'_, P> {
 
     /// The selection looked at again, with every check made anew: a text,
     /// or a reason to stop (Secure Input, a password field); `None` while it
-    /// is still empty.
-    fn look_again(&self) -> Option<Result<String, NoSelection>> {
+    /// is still empty or answers nothing, which `last` notes as the reason
+    /// to give when the wait is over.
+    fn look_again(&self, last: &Cell<NoSelection>) -> Option<Result<String, NoSelection>> {
         if self.platform.secure_input() {
             return Some(Err(NoSelection::SecretField));
         }
@@ -286,7 +307,14 @@ impl<P: SelectionPlatform> Read<'_, P> {
         }
         match look_up(self.platform, &element) {
             Lookup::Found { text, .. } => Some(Ok(text)),
-            Lookup::Empty | Lookup::NoAnswer => None,
+            Lookup::Empty => {
+                last.set(NoSelection::NothingSelected);
+                None
+            }
+            Lookup::NoAnswer => {
+                last.set(NoSelection::NotGivenAway);
+                None
+            }
         }
     }
 
@@ -434,6 +462,9 @@ mod tests {
         focus_moves: RefCell<Option<(Duration, u32)>>,
         /// Secure Input comes on at this time.
         secure_from: RefCell<Option<Duration>>,
+        /// The element answers no question until this time (a tree that
+        /// came, whose elements aren't filled in yet).
+        silent_until: Cell<Duration>,
     }
 
     impl Fake {
@@ -462,6 +493,12 @@ mod tests {
         fn focused_on(self, id: u32) -> Self {
             *self.focus.borrow_mut() = Some(id);
             self
+        }
+        fn silent(&self) -> bool {
+            self.clock.get() < self.silent_until.get()
+        }
+        fn front(&self) -> FrontApp {
+            self.front.borrow().clone().unwrap()
         }
         fn selecting(self, text: &str) -> Self {
             self.with(
@@ -532,6 +569,9 @@ mod tests {
         }
         fn selected_text(&self, e: &El) -> Option<String> {
             self.text_asked.borrow_mut().push(e.0);
+            if self.silent() {
+                return None;
+            }
             let selected = self.nodes.borrow().get(&e.0)?.selected.clone()?;
             Some(if self.clock.get() < self.text_from.get() {
                 String::new()
@@ -540,9 +580,15 @@ mod tests {
             })
         }
         fn marker_text(&self, e: &El) -> Option<String> {
+            if self.silent() {
+                return None;
+            }
             self.nodes.borrow().get(&e.0)?.markers.clone()
         }
         fn selected_range(&self, e: &El) -> Option<TextRange> {
+            if self.silent() {
+                return None;
+            }
             self.nodes.borrow().get(&e.0)?.range
         }
         fn same_element(&self, a: &El, b: &El) -> bool {
@@ -1016,14 +1062,121 @@ mod tests {
     }
 
     #[test]
-    fn a_second_press_believes_an_empty_answer_at_once() {
+    fn a_known_application_says_nothing_selected_within_half_a_second() {
         let fake = Fake::app("com.apple.Safari", 7).selecting("");
         assert_eq!(read(&fake), none(NoSelection::NothingSelected));
         let first = fake.clock.get();
         assert!(first > Duration::ZERO, "the first ask was asked again");
+        let said = fake.waited.get();
         assert_eq!(read(&fake), none(NoSelection::NothingSelected));
-        assert_eq!(fake.clock.get(), first, "the second press waited");
-        assert_eq!(fake.waited.get(), 0, "a short wait isn't said");
+        let second = fake.clock.get() - first;
+        assert!(second <= Duration::from_millis(500), "{second:?}");
+        assert_eq!(fake.waited.get(), said, "a short wait isn't said");
+    }
+
+    // A page loaded anew in a browser read before: its first answer is
+    // empty for a moment, in the same process.
+    #[test]
+    fn a_page_loaded_anew_in_a_known_browser_gives_its_text_at_the_first_press() {
+        let fake = Fake::app("com.apple.Safari", 7).selecting("first page");
+        assert_eq!(text_of(read(&fake)).text, "first page");
+        fake.nodes.borrow_mut().get_mut(&1).unwrap().selected = Some("new page".into());
+        fake.text_from
+            .set(fake.clock.get() + Duration::from_millis(300));
+        assert_eq!(text_of(read(&fake)).text, "new page");
+    }
+
+    #[test]
+    fn an_element_that_answers_nothing_yet_once_the_tree_came_is_asked_again() {
+        let fake = late_chrome(Some(Duration::from_secs(2)), "page text");
+        fake.silent_until.set(Duration::from_millis(2300));
+        assert_eq!(text_of(read(&fake)).text, "page text");
+        assert_eq!(*fake.reset.borrow(), vec![9], "the flag back off");
+        // The same in a browser read before, whose element is silent for a
+        // moment after a new page.
+        let fake = Fake::app("com.apple.Safari", 7).selecting("first page");
+        assert_eq!(text_of(read(&fake)).text, "first page");
+        fake.silent_until
+            .set(fake.clock.get() + Duration::from_millis(300));
+        assert_eq!(text_of(read(&fake)).text, "first page");
+    }
+
+    #[test]
+    fn an_element_that_stays_silent_is_still_not_given_away() {
+        let fake = late_chrome(Some(SECOND), "page text");
+        fake.silent_until.set(Duration::from_secs(60));
+        assert_eq!(read(&fake), none(NoSelection::NotGivenAway));
+        assert!(
+            fake.clock.get() <= patience::READ_LIMIT,
+            "{:?}",
+            fake.clock.get()
+        );
+    }
+
+    #[test]
+    fn read_before_is_not_noted_after_another_application_or_a_password_field() {
+        // Another application came to the front during the second look.
+        let fake = Fake::app("com.apple.Safari", 7).selecting("");
+        *fake.other_front.borrow_mut() = Some((
+            Duration::from_millis(200),
+            FrontApp {
+                id: "com.apple.TextEdit".into(),
+                name: "TextEdit".into(),
+                pid: 12,
+            },
+        ));
+        assert_eq!(read(&fake), none(NoSelection::AppChanged));
+        assert_eq!(fake.state().known(&fake.front()), Known::New);
+        // A password field took the focus.
+        let fake = Fake::app("com.apple.Safari", 7).selecting("").with(
+            2,
+            Node {
+                role: Some("AXSecureTextField"),
+                selected: Some("hunter2".into()),
+                ..Node::default()
+            },
+        );
+        *fake.focus_moves.borrow_mut() = Some((Duration::from_millis(200), 2));
+        assert_eq!(read(&fake), none(NoSelection::SecretField));
+        assert_eq!(fake.state().known(&fake.front()), Known::New);
+        // Secure Input came on.
+        let fake = Fake::app("com.apple.Safari", 7).selecting("");
+        *fake.secure_from.borrow_mut() = Some(Duration::from_millis(200));
+        assert_eq!(read(&fake), none(NoSelection::SecretField));
+        assert_eq!(fake.state().known(&fake.front()), Known::New);
+        // An empty answer that stayed is noted.
+        let fake = Fake::app("com.apple.Safari", 7).selecting("");
+        assert_eq!(read(&fake), none(NoSelection::NothingSelected));
+        assert_eq!(fake.state().known(&fake.front()), Known::Read);
+    }
+
+    #[test]
+    fn the_wait_after_a_first_empty_answer_is_said_once() {
+        let fake = Fake::app("com.apple.Safari", 7).selecting("");
+        assert_eq!(read(&fake), none(NoSelection::NothingSelected));
+        assert_eq!(fake.waited.get(), 1, "the second's wait was said");
+        // A tree waited for and then an empty answer: said once.
+        let fake = late_chrome(Some(SECOND), "");
+        assert_eq!(read(&fake), none(NoSelection::NothingSelected));
+        assert_eq!(fake.waited.get(), 1);
+    }
+
+    #[test]
+    fn the_wait_after_a_first_empty_answer_is_said_through_the_thread() {
+        let said = Cell::new(0);
+        let answer = read_within(
+            || {
+                let fake = Fake::app("com.apple.Safari", 7).selecting("fresh page");
+                fake.text_from.set(Duration::from_millis(400));
+                fake
+            },
+            shared_state(),
+            (OWN, vec![], true),
+            ANSWER_LIMIT,
+            &|| said.set(said.get() + 1),
+        );
+        assert_eq!(text_of(answer).text, "fresh page");
+        assert_eq!(said.get(), 1);
     }
 
     #[test]

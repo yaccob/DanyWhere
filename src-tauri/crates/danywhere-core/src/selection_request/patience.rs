@@ -17,10 +17,16 @@
 //!   tree in a whole wait before is waited for [`TREE_WAIT_AFTER_NONE`]
 //!   only, so an application that never builds one (VS Code, Electron
 //!   without it) doesn't hold every press up.
-//! - **An empty answer:** from an application not yet read in this run
-//!   (its process), an empty selection may mean "not ready yet": it is asked
-//!   again every [`POLL`] for up to [`EMPTY_AGAIN`]. One read before is
-//!   believed at once, so "select text first" comes within half a second.
+//! - **An empty answer, or none:** an element that answers empty, or that
+//!   answers no question at all, may mean "not ready yet" (a tree that just
+//!   came, a page loaded anew): it is asked again every [`POLL`], for up to
+//!   [`EMPTY_AGAIN`] in an application not yet read in this run (its
+//!   process), while the overlay says that the selection is being read, and
+//!   for [`EMPTY_AGAIN_KNOWN`] in one read before, unsaid, so "select text
+//!   first" comes within half a second there. What is known is kept per
+//!   process, not per page: a page loaded anew in a browser read before is
+//!   that short wait's case. A read that another application or a password
+//!   field ended notes nothing.
 //! - **The whole request** ends at [`READ_LIMIT`], whatever the waits add
 //!   up to, and stops at once when another application comes to the front
 //!   (nothing of that one is read).
@@ -38,6 +44,8 @@ pub const TREE_WAIT_AFTER_NONE: Duration = Duration::from_millis(1000);
 /// How long an empty answer of an application not read before is asked
 /// again.
 pub const EMPTY_AGAIN: Duration = Duration::from_millis(1000);
+/// The same for an application read before: its page may be new.
+pub const EMPTY_AGAIN_KNOWN: Duration = Duration::from_millis(400);
 /// How often a wait looks again.
 pub const POLL: Duration = Duration::from_millis(100);
 /// The longest a request reads, all waits together; the call itself ends
@@ -59,8 +67,8 @@ pub enum Known {
     GaveTree,
     /// Gave no tree in a whole wait.
     GaveNoTree,
-    /// Answered: with a text, or with an empty selection after it was
-    /// asked again.
+    /// Answered: with a text, or with an empty selection (or none) after
+    /// it was asked again.
     Read,
 }
 
@@ -104,10 +112,10 @@ pub fn tree_wait(known: Known) -> Duration {
 }
 
 /// How long an empty answer of an application known as `known` is asked
-/// again; zero: it is believed.
+/// again.
 pub fn empty_again(known: Known) -> Duration {
     match known {
-        Known::Read => Duration::ZERO,
+        Known::Read => EMPTY_AGAIN_KNOWN,
         Known::New | Known::GaveTree | Known::GaveNoTree => EMPTY_AGAIN,
     }
 }
@@ -126,13 +134,14 @@ mod tests {
     }
 
     #[test]
-    fn one_read_before_is_believed_at_once() {
+    fn one_read_before_is_asked_again_briefly_since_its_page_may_be_new() {
         let mut asked = AskedApps::new();
         asked.note(7, "com.apple.Safari", Known::Read);
-        assert_eq!(
-            empty_again(asked.known(7, "com.apple.Safari")),
-            Duration::ZERO
-        );
+        let again = empty_again(asked.known(7, "com.apple.Safari"));
+        assert!(again >= Duration::from_millis(300), "{again:?}");
+        // "Select text first" within about half a second, and unsaid.
+        assert!(again + POLL <= Duration::from_millis(500), "{again:?}");
+        assert!(again < SHOW_READING, "{again:?}");
         // Another process of the same application, or another application
         // in the same process number, is new.
         assert_eq!(asked.known(8, "com.apple.Safari"), Known::New);
