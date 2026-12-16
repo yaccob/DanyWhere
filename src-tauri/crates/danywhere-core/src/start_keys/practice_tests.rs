@@ -311,3 +311,65 @@ fn keys_that_can_t_work_here_are_refused_and_the_old_ones_stay() {
         Ok(())
     );
 }
+
+/// The same with a new installation's lists (one end, one hold shortcut on
+/// the start combination; Linux a second on the instruction's): an
+/// instruction, Linux' second hold and an app shortcut still refuse their
+/// keys, and keys an end of before had are free now and taken.
+#[test]
+fn a_new_installation_refuses_what_its_own_shortcuts_have() {
+    let mac = KeyPlatform::Macos;
+    let windows = KeyPlatform::Windows;
+    let linux = KeyPlatform::Linux;
+    let instruction = format!(
+        "conflict:instruction_key:{}",
+        crate::instruction_keys::FACTORY_ID
+    );
+    let app_binding = |settings: &AppSettings| {
+        let mut ids: Vec<&String> = settings
+            .bindings
+            .iter()
+            .filter(|(_, binding)| !binding.current_binding.trim().is_empty())
+            .map(|(id, _)| id)
+            .collect();
+        ids.sort();
+        let id = ids[0].clone();
+        (settings.bindings[&id].current_binding.clone(), id)
+    };
+    let mut cases: Vec<(KeyPlatform, String, String)> = vec![
+        (mac, "tab".into(), instruction.clone()),
+        (windows, "tab".into(), instruction),
+        (
+            linux,
+            "ctrl+alt+shift+space".into(),
+            "conflict:hold_key:hold_no_space".into(),
+        ),
+    ];
+    for platform in SYSTEMS {
+        let (keys, id) = app_binding(&factory_on(platform));
+        cases.push((platform, keys, format!("conflict:{id}")));
+    }
+    for (platform, keys, conflict) in cases {
+        let mut settings = factory_on(platform);
+        let before = lists(&settings);
+        assert_eq!(
+            practice_change(&mut settings, &keys, platform),
+            Err(conflict),
+            "{platform:?} {keys}"
+        );
+        assert_eq!(lists(&settings), before, "{platform:?} {keys}");
+    }
+    // ↩ and ⌃⇧Space were ends and a hold shortcut of before.
+    for (platform, keys) in [(mac, "return"), (windows, "ctrl+shift+space")] {
+        let mut settings = factory_on(platform);
+        assert_eq!(
+            practice_change(&mut settings, keys, platform),
+            Ok(()),
+            "{platform:?} {keys}"
+        );
+        let [starts, holds, ends, _] = lists(&settings);
+        for list in [starts, holds, ends] {
+            assert_eq!(list[0].1, keys, "{platform:?}");
+        }
+    }
+}

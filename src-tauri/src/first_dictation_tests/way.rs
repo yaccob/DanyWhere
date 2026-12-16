@@ -231,3 +231,39 @@ fn a_sign_in_started_again_after_the_browser_was_closed_signs_in() {
     app.choose_the_servers_models();
     went_through(&app.dictate(|| {}));
 }
+
+/// The way that works with a new installation's own keys: tapped twice,
+/// the one combination's first dictation comes out post-processed on the
+/// server; held and let go, it goes in as the server heard it, and no
+/// language model is asked.
+#[test]
+fn somebody_new_taps_for_the_post_processed_text_and_holds_for_the_plain_one() {
+    use danywhere_core::end_keys::{EndChoice, PRESS_ID};
+    let service = Service::start(true);
+    let app = App::with_factory_keys(&service);
+    assert_eq!(
+        app.settings()
+            .end_keys
+            .iter()
+            .map(|end| end.id.as_str())
+            .collect::<Vec<_>>(),
+        [PRESS_ID]
+    );
+    assert_eq!(sign_in(&app), None);
+    assert!(app.connected(), "the link reads the models");
+    assert!(app.choose_the_servers_models().is_some());
+
+    let tapped = app.dictate_ending(EndChoice::Key(PRESS_ID.to_string()), || {});
+    went_through(&tapped);
+    assert_eq!(service.seen_at("/v1/chat/completions").len(), 1);
+
+    let hold = app.settings().hold_keys[0].id.clone();
+    let held = app.dictate_ending(EndChoice::Held(hold), || {});
+    assert_eq!(held.inserted(), [text(&["service", "transcript"])]);
+    assert_eq!(held.notices(), []);
+    assert_eq!(
+        service.seen_at("/v1/chat/completions").len(),
+        1,
+        "nothing more went to a language model"
+    );
+}
