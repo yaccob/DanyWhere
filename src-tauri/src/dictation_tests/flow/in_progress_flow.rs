@@ -34,6 +34,7 @@ pub(super) fn first_note(snapshot: &DictationSnapshot) -> DictationNote {
             post_process_failure: None,
             delivered: None,
             failed_requests: Vec::new(),
+            server_needed: None,
         }),
         window: None,
         instruction: None,

@@ -37,7 +37,8 @@ fn setup_conn() -> Connection {
                 dictation_end TEXT,
                 post_process_failure TEXT,
                 delivered TEXT,
-                context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT
+                context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT,
+                server_needed TEXT
             );",
     )
     .expect("create transcription_history table");

@@ -48,6 +48,7 @@ fn made_by(snapshot: &DictationSnapshot) -> DictationRecord {
         post_process_failure: None,
         delivered: None,
         failed_requests: Vec::new(),
+        server_needed: None,
     }
 }
 
