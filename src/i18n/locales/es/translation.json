@@ -329,6 +329,29 @@
       "waitingLine": "El servidor de DanyWhere todavía no te da acceso.",
       "waitingFinish": "Termina ahora. DanyWhere te avisará cuando puedas dictar."
     },
+    "names": {
+      "say": "Ahora di tu nombre: mantén <keys/> y di «Me llamo …»",
+      "sayAgain": "Otra vez: mantén <keys/> y di tu nombre.",
+      "check": "¿Tu nombre está bien escrito?",
+      "wrote": "DanyWhere escribió: «{{text}}»",
+      "right": "Sí, está bien",
+      "wrong": "No, se escribe:",
+      "fixLine": "¿Cómo se escribe tu nombre?",
+      "add": "Añadir",
+      "suggestion": "Añadir {{name}}",
+      "promiseRecognition": "A partir de ahora, DanyWhere los escribe bien.",
+      "promiseCheck": "DanyWhere los escribe bien cuando revisa tu texto.",
+      "rightAgain": "Ahora tu nombre está bien.",
+      "privacy": "Los términos se quedan en este ordenador. Cuando un servidor o proveedor escribe o mejora tu dictado, también los recibe.",
+      "more": "Más nombres y términos",
+      "placeholder": "Tu nombre, empresa, compañeros, clientes, productos, términos técnicos",
+      "listLabel": "Nombres y términos",
+      "remove": "Quitar {{term}}",
+      "full": "Ya son 10. Puedes añadir más luego en los ajustes.",
+      "again": "Decirlo otra vez",
+      "done": "Listo",
+      "skip": "Omitir"
+    },
     "done": {
       "title": "Todo listo",
       "subMac": "DanyWhere ya está en la barra de menús. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
@@ -344,7 +367,9 @@
         "model": "Modelo de voz",
         "shortcut": "Atajo",
         "changeLanguages": "Cambiar idiomas, {{languages}}",
-        "changeModel": "Cambiar modelo de voz, {{model}}"
+        "changeModel": "Cambiar modelo de voz, {{model}}",
+        "terms": "Nombres y términos",
+        "openTerms": "Nombres y términos: {{count}}. Terminar y abrir la lista de palabras"
       }
     },
     "linux": {

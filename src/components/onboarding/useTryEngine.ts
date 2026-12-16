@@ -6,6 +6,7 @@ import type { OSType } from "@/lib/utils/keyboard";
 import { useOnboardingStore } from "./onboardingStore";
 import { usePracticeShortcut } from "./usePracticeShortcut";
 import { isTooSlow } from "@/lib/models/catalog";
+import { insertedText } from "./firstTerms";
 
 type Mode = "hold" | "tap";
 type Phase = "idle" | "listening" | "typing";
@@ -20,7 +21,10 @@ type TakeResult =
   /** The microphone sent only digital silence. */
   | { kind: "silent" }
   /** Sound, but no words in it. */
-  | { kind: "noWords" };
+  | { kind: "noWords" }
+  /** DanyWhere: a take after both ways were done, with what it put into
+   * the note (the names exercise, `firstTerms.ts`). */
+  | { kind: "extra"; text: string };
 
 /** In the order they're asked for. */
 const WAYS: Mode[] = ["hold", "tap"];
@@ -66,6 +70,8 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
   /** A take's end, deferred until the wait message has had WAIT_SHOWN_MS. */
   const settleTimer = useRef<ReturnType<typeof setTimeout>>();
   const pendingSettle = useRef<(() => void) | null>(null);
+  /** The note's text when the take started, to tell what it put there. */
+  const textBefore = useRef("");
 
   const setWay = (way: Mode | null) => {
     takeRef.current = way;
@@ -119,6 +125,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
         flushSettle();
         // The last result stays up until this take's way is known.
         clearTimeout(resultTimer.current);
+        textBefore.current = field.current?.value ?? "";
         lockedRef.current = false;
         setRecordDown(true);
         setPhase("listening");
@@ -194,7 +201,18 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
         if (isTooSlow(payload.audio_seconds, payload.wait_seconds))
           setSlowWait(payload.wait_seconds);
         if (!fresh) {
-          setResult({ kind: "none" });
+          // DanyWhere: both ways done before it: the names exercise's take.
+          setResult(
+            WAYS.every((w) => before[w])
+              ? {
+                  kind: "extra",
+                  text: insertedText(
+                    textBefore.current,
+                    field.current?.value ?? "",
+                  ),
+                }
+              : { kind: "none" },
+          );
           return;
         }
         // The finale does its own high five, so no fives++ here.

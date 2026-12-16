@@ -294,7 +294,7 @@ describe("the line under the word lists' heading", () => {
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
     expect(llmSwitch()?.disabled).toBe(false);
-    expect(callsOf("getWordListCheckAsks").at(-1)).toEqual([
+    expect(callsOf("getWordListCheckAsks").slice(-1)[0]).toEqual([
       { kind: "profile", id: WORK },
     ]);
   });
@@ -411,7 +411,7 @@ describe("the check over the server's language model", () => {
     expect(text).not.toContain(NEEDS_PROVIDER);
     expect(text).not.toContain("api.danywhere.net");
     expect(rawTextIn()).toEqual([]);
-    expect(callsOf("getWordListCheckAsks").at(-1)).toEqual([
+    expect(callsOf("getWordListCheckAsks").slice(-1)[0]).toEqual([
       { kind: "defaults" },
     ]);
   });

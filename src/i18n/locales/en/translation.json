@@ -329,6 +329,29 @@
       "waitingLine": "DanyWhere's server doesn't let you in yet.",
       "waitingFinish": "Finish now. DanyWhere tells you when you can dictate."
     },
+    "names": {
+      "say": "Now say your name: hold <keys/> and say “My name is …”",
+      "sayAgain": "Once more: hold <keys/> and say your name.",
+      "check": "Is your name spelled right?",
+      "wrote": "DanyWhere wrote: “{{text}}”",
+      "right": "Yes, that's right",
+      "wrong": "No, it's spelled:",
+      "fixLine": "How do you spell your name?",
+      "add": "Add",
+      "suggestion": "Add {{name}}",
+      "promiseRecognition": "From now on DanyWhere spells them right.",
+      "promiseCheck": "DanyWhere spells them right when it checks your text.",
+      "rightAgain": "Now your name is right.",
+      "privacy": "The terms stay on this computer. When a server or provider writes or improves your dictation, it gets them too.",
+      "more": "More names and terms",
+      "placeholder": "Your name, company, colleagues, customers, products, special words",
+      "listLabel": "Names and terms",
+      "remove": "Remove {{term}}",
+      "full": "That's 10. You can add more later in the settings.",
+      "again": "Say it again",
+      "done": "Done",
+      "skip": "Skip"
+    },
     "done": {
       "title": "You're all set",
       "subMac": "DanyWhere's in your menu bar now. Hold or tap <keys/> in any app to talk.",
@@ -344,7 +367,9 @@
         "model": "Speech model",
         "shortcut": "Shortcut",
         "changeLanguages": "Change languages, {{languages}}",
-        "changeModel": "Change speech model, {{model}}"
+        "changeModel": "Change speech model, {{model}}",
+        "terms": "Names and terms",
+        "openTerms": "Names and terms: {{count}}. Finish and open the word list"
       }
     },
     "linux": {

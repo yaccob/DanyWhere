@@ -329,6 +329,29 @@
       "waitingLine": "Máy chủ của DanyWhere chưa cho bạn vào.",
       "waitingFinish": "Hãy hoàn tất ngay. DanyWhere sẽ báo cho bạn khi bạn có thể đọc chính tả."
     },
+    "names": {
+      "say": "Giờ hãy nói tên bạn: giữ <keys/> và nói “Tôi tên là …”",
+      "sayAgain": "Thêm một lần nữa: giữ <keys/> và nói tên bạn.",
+      "check": "Tên bạn có được viết đúng không?",
+      "wrote": "DanyWhere đã viết: “{{text}}”",
+      "right": "Đúng rồi",
+      "wrong": "Không, viết là:",
+      "fixLine": "Tên bạn viết thế nào?",
+      "add": "Thêm",
+      "suggestion": "Thêm {{name}}",
+      "promiseRecognition": "Từ giờ DanyWhere viết đúng các từ này.",
+      "promiseCheck": "DanyWhere viết đúng các từ này khi kiểm tra văn bản của bạn.",
+      "rightAgain": "Giờ tên bạn đã đúng.",
+      "privacy": "Các từ này nằm trên máy tính này. Khi máy chủ hoặc nhà cung cấp viết hay cải thiện bài đọc chính tả của bạn, họ cũng nhận được chúng.",
+      "more": "Thêm tên và thuật ngữ",
+      "placeholder": "Tên bạn, công ty, đồng nghiệp, khách hàng, sản phẩm, từ chuyên môn",
+      "listLabel": "Tên và thuật ngữ",
+      "remove": "Xóa {{term}}",
+      "full": "Đã đủ 10. Bạn có thể thêm nữa sau trong phần cài đặt.",
+      "again": "Nói lại",
+      "done": "Xong",
+      "skip": "Bỏ qua"
+    },
     "done": {
       "title": "Mọi thứ đã sẵn sàng",
       "subMac": "DanyWhere giờ đã ở trên thanh menu. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
@@ -344,7 +367,9 @@
         "model": "Mô hình giọng nói",
         "shortcut": "Phím tắt",
         "changeLanguages": "Đổi ngôn ngữ, {{languages}}",
-        "changeModel": "Đổi mô hình giọng nói, {{model}}"
+        "changeModel": "Đổi mô hình giọng nói, {{model}}",
+        "terms": "Tên và thuật ngữ",
+        "openTerms": "Tên và thuật ngữ: {{count}}. Hoàn tất và mở danh sách từ"
       }
     },
     "linux": {

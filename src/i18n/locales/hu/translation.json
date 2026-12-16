@@ -329,6 +329,29 @@
       "waitingLine": "A DanyWhere szervere még nem engedi be Önt.",
       "waitingFinish": "Fejezze be most. A DanyWhere szól, amikor már diktálhat."
     },
+    "names": {
+      "say": "Most mondd ki a neved: tartsd lenyomva a(z) <keys/> billentyűt, és mondd: „A nevem …”",
+      "sayAgain": "Még egyszer: tartsd lenyomva a(z) <keys/> billentyűt, és mondd ki a neved.",
+      "check": "Jól van írva a neved?",
+      "wrote": "A DanyWhere ezt írta: „{{text}}”",
+      "right": "Igen, jó",
+      "wrong": "Nem, így kell írni:",
+      "fixLine": "Hogyan kell írni a neved?",
+      "add": "Hozzáadás",
+      "suggestion": "{{name}} hozzáadása",
+      "promiseRecognition": "Mostantól a DanyWhere helyesen írja őket.",
+      "promiseCheck": "A DanyWhere helyesen írja őket, amikor ellenőrzi a szövegedet.",
+      "rightAgain": "Most már jó a neved.",
+      "privacy": "A kifejezések ezen a számítógépen maradnak. Ha egy szerver vagy szolgáltató írja vagy javítja a diktálásodat, ő is megkapja őket.",
+      "more": "További nevek és kifejezések",
+      "placeholder": "A neved, cég, kollégák, ügyfelek, termékek, szakszavak",
+      "listLabel": "Nevek és kifejezések",
+      "remove": "{{term}} eltávolítása",
+      "full": "Ez már 10. Később a beállításokban adhatsz hozzá többet.",
+      "again": "Mondd újra",
+      "done": "Kész",
+      "skip": "Kihagyás"
+    },
     "done": {
       "title": "Minden kész",
       "subMac": "A DanyWhere most már a menüsorban van. Bármelyik appban beszélhet, ha lenyomva tartja vagy megnyomja ezt: <keys/>.",
@@ -344,7 +367,9 @@
         "model": "Beszédmodell",
         "shortcut": "Billentyűparancs",
         "changeLanguages": "Nyelvek módosítása, {{languages}}",
-        "changeModel": "Beszédmodell módosítása, {{model}}"
+        "changeModel": "Beszédmodell módosítása, {{model}}",
+        "terms": "Nevek és kifejezések",
+        "openTerms": "Nevek és kifejezések: {{count}}. Befejezés és a szólista megnyitása"
       }
     },
     "linux": {
