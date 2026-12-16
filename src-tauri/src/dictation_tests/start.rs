@@ -189,12 +189,18 @@ impl StartSession for FakeApp {
 struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>, FakeMic);
 
 impl StartReport for FakeReport {
-    fn profile(&self, settings: &AppSettings, _shown: Option<OverlayProfile>) {
+    fn profile(
+        &self,
+        settings: &AppSettings,
+        _shown: Option<OverlayProfile>,
+        run: danywhere_core::server_sign::SignRun<'_>,
+    ) {
         note(&self.0, Did::PillProfile);
-        self.1
-            .lock()
-            .unwrap()
-            .push(("pills", settings.selected_model.clone()));
+        let mut got = self.1.lock().unwrap();
+        got.push(("pills", settings.selected_model.clone()));
+        // The run the overlay's sign of a server asks about
+        // (`server_sign::told`): none without audio.
+        got.push(("sign", run.model().unwrap_or("no audio").to_string()));
     }
     fn context_bubble(&self, sends: bool) {
         note(&self.0, Did::ContextBubble(sends));
@@ -492,6 +498,7 @@ fn a_start_with_its_own_profile_runs_every_step_with_that_profile() {
             own("stream"),
             own("selection"),
             own("pills"),
+            own("sign"),
             own("title"),
             own("warm_up"),
             own("start_sound"),

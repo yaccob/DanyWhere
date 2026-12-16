@@ -140,8 +140,13 @@ impl Surface for FakeApp {
     fn dismiss_overlay_notice(&self) {
         self.surface.dismiss_overlay_notice();
     }
-    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>) {
-        self.surface.set_dictation_profile(settings, profile);
+    fn set_dictation_profile(
+        &self,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: crate::server_sign::SignRun<'_>,
+    ) {
+        self.surface.set_dictation_profile(look, profile, run);
     }
     fn set_dictation_context(&self, sends: bool) {
         self.surface.set_dictation_context(sends);

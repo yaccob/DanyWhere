@@ -47,10 +47,15 @@
 //! - **Only a server gets a sign**: whoever dictates on this computer sees
 //!   the overlay as before.
 //!
+//! - **The sign is one run's**: it asks with the settings the run of audio
+//!   is transcribed with ([`SignRun`]), a dictation's or the profile's a
+//!   redo transcribes the recording again for, never another profile's
+//!   ([`told`]).
+//!
 //! The app asks [`of`] on each of the tray's looks, which follow every
-//! change of the link, the model and the settings, and at each dictation's
-//! start, and tells the overlay when the sign changed
-//! (`begin_sign` and `look_at_sign` in `src-tauri/src/dictation_place.rs`).
+//! change of the link, the model and the settings, and at each run's start,
+//! and tells the overlay when the sign changed ([`SignTold`], through
+//! `begin_sign` and `look_at_sign` in `src-tauri/src/dictation_place.rs`).
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -60,6 +65,9 @@ use crate::server_dictation::{ServerCredential, ServerNeeded};
 use crate::settings::AppSettings;
 use crate::sharplight_server::ServerKind;
 use crate::speech_server::{ServerDown, ServerLink};
+
+pub mod told;
+pub use told::{SignPort, SignRun, SignTold};
 
 /// Who holds a model now, and which, as the transcription knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1121,27 +1121,29 @@ pub fn show_profile_notice(
 /// DanyWhere: the profile a dictation runs with and the glyph of choosing
 /// the profile by application, shown next to its waveform and its working
 /// label (`app_profiles`); `None` (a single profile) shows neither. Sent at
-/// the start of every dictation. `settings` are the dictation's, its
-/// profile's values over the stored ones.
+/// the start of every dictation. `look` are the settings its pills take
+/// their place and style from, its profile's values over the stored ones;
+/// `run` is the run of audio the overlay's sign of a server is about
+/// (`danywhere_core::server_sign::told`).
 pub fn set_dictation_profile(
     app_handle: &AppHandle,
-    settings: &danywhere_core::settings::AppSettings,
+    look: &danywhere_core::settings::AppSettings,
     profile: Option<OverlayProfile>,
+    run: danywhere_core::server_sign::SignRun<'_>,
 ) {
     // Its pills take its profile's position and style from here on.
     crate::app_ports::dictation_state(app_handle)
         .overlay_look()
-        .begin(settings);
-    if !crate::app_ports::dictation_state(app_handle)
+        .begin(look);
+    let shows = crate::app_ports::dictation_state(app_handle)
         .overlay_look()
-        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
-    {
-        crate::dictation_place::no_sign(app_handle);
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed));
+    // DanyWhere: and the sign of the server its audio goes to, if any; only
+    // where an overlay shows it.
+    crate::dictation_place::begin_sign(app_handle, run, shows);
+    if !shows {
         return;
     }
-    // DanyWhere: and the sign of the server its model goes to, if any; only
-    // where an overlay shows it.
-    crate::dictation_place::begin_sign(app_handle, settings);
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         let _ = overlay_window.emit("overlay-dictation-profile", profile);
     }
