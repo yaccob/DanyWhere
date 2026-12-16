@@ -196,3 +196,93 @@ describe("the shortcuts of the whole app", () => {
     expect(readableTexts().join(" ")).not.toContain("Other Shortcuts");
   });
 });
+
+// DanyWhere: where "Add Selected Text" can't read a selection
+// (`selection_request::reads_on_request`: Windows for now), the
+// three shortcuts of the pieces are switched off and say so; keys given
+// to them by hand stay, and "End Without Inserting" keeps its own.
+const NOT_HERE =
+  "Doesn't work on this system yet: DanyWhere can't read the selected text here.";
+const PIECE_NAMES = [
+  "Add Selected Text",
+  "Remove Last Piece",
+  "Remove All Pieces",
+];
+
+const fieldOf = (name: string) =>
+  screen.getByRole("button", {
+    name: new RegExp(`^Change ${name},`),
+  }) as HTMLButtonElement;
+
+describe("where no selection can be read", () => {
+  test("the three shortcuts of the pieces are switched off and say why, once each", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          bindings: {
+            ...appBindings(),
+            copy_last_transcript: binding(
+              "copy_last_transcript",
+              "alt+shift+c",
+            ),
+            add_collected_context: binding("add_collected_context", "", {
+              default_binding: "",
+            }),
+            remove_newest_collected_context: binding(
+              "remove_newest_collected_context",
+              "",
+              { default_binding: "" },
+            ),
+          },
+        } as never,
+      }),
+    });
+
+    for (const name of PIECE_NAMES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, true]);
+    }
+    for (const name of NAMES.filter((n) => !PIECE_NAMES.includes(n))) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, false]);
+    }
+    expect(keysOf("End Without Inserting")).toBe("Alt+Shift+C");
+    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(3);
+    // No description that promises what the shortcut does.
+    expect(visibleTexts().join(" ")).not.toContain(
+      "Adds the text selected in the app in front",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("keys given by hand stay and show, switched off", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          bindings: {
+            ...appBindings(),
+            add_collected_context: binding("add_collected_context", "f13", {
+              default_binding: "",
+            }),
+          },
+        } as never,
+      }),
+    });
+
+    expect(keysOf("Add Selected Text")).toBe("F13");
+    expect(fieldOf("Add Selected Text").disabled).toBe(true);
+    await press(fieldOf("Add Selected Text"));
+    expect(callsOf("changeBinding")).toEqual([]);
+  });
+
+  test("where it can be read, nothing is switched off", async () => {
+    await renderPage(<ApplicationGeneralSettings />, { settings: twoProfiles });
+
+    for (const name of NAMES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, false]);
+    }
+    expect(visibleTexts()).not.toContain(NOT_HERE);
+  });
+});
