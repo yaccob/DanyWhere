@@ -9,6 +9,7 @@ fn work(mode: ReprocessMode, version: Option<u32>) -> Option<Work> {
         prompt_ids: None,
         use_instruction: true,
         instruction: None,
+        app_profile: None,
     })
 }
 
@@ -23,6 +24,7 @@ fn a_job_keeps_the_prompts_it_was_asked_for() {
         prompt_ids: Some(vec!["b".to_string(), "a".to_string()]),
         use_instruction: true,
         instruction: None,
+        app_profile: None,
     };
     assert!(jobs.push(1, Some(chosen.clone())));
     assert!(jobs.push(2, work(PostProcess, None)));
@@ -118,7 +120,13 @@ fn selected_entry(transcript: &str, context: bool) -> HistoryEntry {
 #[test]
 fn post_processing_again_sends_the_stored_selection_when_it_went_along() {
     let entry = selected_entry("ja Donnerstag passt mir", true);
-    let query = post_process_again_query(&entry, "ja Donnerstag passt mir", Vec::new(), None);
+    let query = post_process_again_query(
+        &entry,
+        "ja Donnerstag passt mir",
+        Vec::new(),
+        None,
+        entry.window_context.context_requested,
+    );
     assert!(query.window.is_some());
     let selection = query.selection.expect("the selection");
     assert_eq!(selection.text, "Hättest du Donnerstag Zeit?");
@@ -132,6 +140,7 @@ fn post_processing_again_sends_the_stored_selection_when_it_went_along() {
         "ja Donnerstag passt mir",
         Vec::new(),
         Some("auf Englisch"),
+        entry.window_context.context_requested,
     );
     assert_eq!(
         query.selection.map(|selection| selection.used),
@@ -188,7 +197,14 @@ fn post_processing_again_marks_the_selection_sent_once_it_went_along() {
     let entry = entry_in(&hm, id);
     assert!(entry.window_context.context_requested);
     let before = chrono::Utc::now().timestamp();
-    record_what_went_along(&hm, &entry, &[], true, None);
+    record_what_went_along(
+        &hm,
+        &entry,
+        entry.window_context.context_requested,
+        &[],
+        true,
+        None,
+    );
     let sent_at = entry_in(&hm, id)
         .selection
         .and_then(|selection| selection.sent_at)
@@ -199,7 +215,15 @@ fn post_processing_again_marks_the_selection_sent_once_it_went_along() {
 #[test]
 fn post_processing_again_that_sent_no_selection_leaves_it_unsent() {
     let (_dir, hm, id) = history_with_unsent_selection();
-    record_what_went_along(&hm, &entry_in(&hm, id), &[], false, None);
+    let entry = entry_in(&hm, id);
+    record_what_went_along(
+        &hm,
+        &entry,
+        entry.window_context.context_requested,
+        &[],
+        false,
+        None,
+    );
     let selection = entry_in(&hm, id).selection.expect("the selection");
     assert_eq!(selection.sent_at, None);
 }
@@ -217,7 +241,14 @@ fn post_processing_again_keeps_what_became_of_the_context() {
     let none_earlier = EntryContextOutcome::NoneEarlier {
         scope: ContextScope::Window,
     };
-    record_what_went_along(&hm, &entry, &[], false, Some(&none_earlier));
+    record_what_went_along(
+        &hm,
+        &entry,
+        entry.window_context.context_requested,
+        &[],
+        false,
+        Some(&none_earlier),
+    );
     assert_eq!(outcome_of(&hm, id), Some(none_earlier));
 
     // One dictated without context.
@@ -232,19 +263,39 @@ fn post_processing_again_keeps_what_became_of_the_context() {
         .expect("save");
     assert!(!plain.window_context.context_requested);
     let not_asked = EntryContextOutcome::NotAsked;
-    record_what_went_along(&hm, &plain, &[], false, Some(&not_asked));
+    record_what_went_along(
+        &hm,
+        &plain,
+        plain.window_context.context_requested,
+        &[],
+        false,
+        Some(&not_asked),
+    );
     assert_eq!(outcome_of(&hm, plain.id), Some(not_asked));
     assert!(!entry_in(&hm, plain.id).window_context.context_requested);
 
     // A post-processing that looked for no context leaves none.
-    record_what_went_along(&hm, &entry, &[], false, None);
+    record_what_went_along(
+        &hm,
+        &entry,
+        entry.window_context.context_requested,
+        &[],
+        false,
+        None,
+    );
     assert_eq!(outcome_of(&hm, id), None);
 }
 
 #[test]
 fn post_processing_again_without_context_sends_no_selection() {
     let entry = selected_entry("ja Donnerstag passt mir", false);
-    let query = post_process_again_query(&entry, "ja Donnerstag passt mir", Vec::new(), None);
+    let query = post_process_again_query(
+        &entry,
+        "ja Donnerstag passt mir",
+        Vec::new(),
+        None,
+        entry.window_context.context_requested,
+    );
     assert_eq!(query.window, None);
     assert_eq!(query.selection, None);
 }
@@ -258,7 +309,13 @@ fn a_reworked_entry_reworks_its_selection_again() {
         "",
         Some("mach das höflicher")
     ));
-    let query = post_process_again_query(&entry, "", Vec::new(), Some("mach das höflicher"));
+    let query = post_process_again_query(
+        &entry,
+        "",
+        Vec::new(),
+        Some("mach das höflicher"),
+        entry.window_context.context_requested,
+    );
     assert_eq!(
         query.selection.map(|selection| selection.used),
         Some(danywhere_core::prompt_frame::SelectionUse::Rework)
@@ -353,11 +410,11 @@ fn the_post_processing_modes_always_post_process() {
 fn a_failed_post_processing_without_transcription_has_its_own_notice() {
     let failure = PostProcessFailure::unknown();
     assert_eq!(
-        post_process_failure_notice(&failure, true).code,
+        post_process_failure_notice(&failure, true, None).code,
         NoticeCode::FilePostProcessFailed
     );
     assert_eq!(
-        post_process_failure_notice(&failure, false).code,
+        post_process_failure_notice(&failure, false, None).code,
         NoticeCode::HistoryPostProcessFailed
     );
 }
@@ -381,7 +438,7 @@ fn a_failed_post_processing_of_an_entry_names_its_reason() {
     })
     .to_string();
     for transcribed in [true, false] {
-        let notice = post_process_failure_notice(&failure, transcribed);
+        let notice = post_process_failure_notice(&failure, transcribed, None);
         assert_eq!(notice.source, NoticeSource::File);
         assert_eq!(notice.detail.as_deref(), Some(detail.as_str()));
     }

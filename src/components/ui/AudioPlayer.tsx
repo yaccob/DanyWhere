@@ -318,6 +318,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     <input
       type="range"
       aria-label={t("common.playbackPosition")}
+      aria-valuetext={formatTime(currentTime)}
       min="0"
       max={duration || 0}
       step="0.01"

@@ -3,14 +3,16 @@ import { commands } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import type { OSType } from "@/lib/utils/keyboard";
-import { practiceChange, practiceShortcut } from "@/lib/startKeys";
+import { practiceShortcut } from "@/lib/startKeys";
 
 /**
  * DanyWhere: the keys Demo and Try it practise with (qa 2026-11-26_1810):
  * tapping with the first start shortcut, holding with the first hold
  * shortcut, which out of the box are the same keys (⌃ Space). Changing
- * them there changes the first start shortcut and the hold shortcut on the
- * same keys, so both gestures keep working on the new keys. `preview`
+ * them there changes the first start shortcut and the hold and end
+ * shortcut on the same keys in one change (`changePracticeKeysSetting`),
+ * so that the new keys start and end a recording, tapped or held. Keys
+ * another shortcut has are refused as the settings refuse them. `preview`
  * records without storing.
  */
 export const usePracticeShortcut = (
@@ -27,21 +29,14 @@ export const usePracticeShortcut = (
 
   const change = useCallback(
     async (keys: string) => {
-      const next = practiceChange(starts, holds, keys);
       try {
-        if (next.start_keys) {
-          const result = await commands.changeStartKeysSetting(next.start_keys);
-          if (result.status === "error") throw new Error(result.error);
-        }
-        if (next.hold_keys) {
-          const result = await commands.changeHoldKeysSetting(next.hold_keys);
-          if (result.status === "error") throw new Error(result.error);
-        }
+        const result = await commands.changePracticeKeysSetting(keys);
+        if (result.status === "error") throw new Error(result.error);
       } finally {
         await refreshSettings();
       }
     },
-    [starts, holds, refreshSettings],
+    [refreshSettings],
   );
 
   const capture = useShortcutCapture(captureId, os, {

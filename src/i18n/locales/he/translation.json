@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "תצוגה חיה ב־28 שפות. הדיוק משתנה מאוד משפה לשפה."
+    },
+    "facts": {
+      "onlyLanguage": "{{language}} בלבד.",
+      "namedLanguages": "שפות: {{languages}}.",
+      "languageCount_zero": "{{n}} שפות.",
+      "languageCount_one": "{{n}} שפה.",
+      "languageCount_two": "{{n}} שפות.",
+      "languageCount_few": "{{n}} שפות.",
+      "languageCount_many": "{{n}} שפות.",
+      "languageCount_other": "{{n}} שפות.",
+      "veryAccurate": "מדויק מאוד.",
+      "veryAccurateIn": "מדויק מאוד: {{languages}}.",
+      "veryAccurateInCount_zero": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_one": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_two": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_few": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_many": "מדויק מאוד ב־{{n}} מהן.",
+      "veryAccurateInCount_other": "מדויק מאוד ב־{{n}} מהן.",
+      "livePreview": "תצוגה חיה.",
+      "translates": "מתרגם לאנגלית.",
+      "speechModel": "מודל דיבור להכתבה."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "צליל בסיום",
         "description": "נגן צליל כשהכתבה הסתיימה לגמרי, כולל עיבוד משלים, בין אם הודבקה, הושארה בלוח או מוכנה להוספה"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "הגברת עוצמת המיקרופון",
+        "description": "בתחילת הכתבה מעלה את עוצמת הקלט של המיקרופון ל־75 % אם היא נמוכה יותר וניתנת לכוונון, ומחזירה אותה אחר כך. גם תוכנות אחרות שומעות את השינוי, למשל הצד השני בשיחה."
       },
       "outputDevice": {
         "title": "התקן פלט",
@@ -2000,7 +2025,13 @@
         "title": "עיבוד נוסף עם",
         "active": "פעילה",
         "withoutSpokenInstruction": "בלי ההוראה הקולית",
-        "withInstruction": "עם הוראה…"
+        "withInstruction": "עם הוראה…",
+        "withAppProfile": "עם הפרופיל „{{profile}}” (עבור {{app}})",
+        "withAppProfileHint": "מחיל על הגרסה הזו את העיבוד המשלים שהכתבה ב-{{app}} הייתה מקבלת היום. התוצאה נוספת כגרסה חדשה.",
+        "appProfileOff": "פרופיל זה אף פעם לא מבצע עיבוד משלים.",
+        "appProfileNoProvider": "לפרופיל זה אין ספק לעיבוד המשלים.",
+        "appProfileNoModel": "לפרופיל זה אין מודל לעיבוד המשלים.",
+        "appProfileNoPrompt": "לפרופיל זה אין הנחיה פעילה."
       },
       "instructionField": {
         "label": "ההוראה שלך לעיבוד הנוסף הזה",
@@ -2520,7 +2551,9 @@
         "manageUsage": "ניהול השימוש",
         "changeSetup": "שינוי ההגדרה",
         "signInAgain": "התחברות מחדש"
-      }
+      },
+      "profileGone": "הפרופיל של היישום של הרשומה נמחק בינתיים; דבר לא נשלח.",
+      "inProfile": "פרופיל: „{{profile}}”."
     },
     "appMissedShortcutTitle": "הועתק – נדרשת הפעלה מחדש",
     "appMissedShortcut": "{{app}} כבר היה פתוח כש־DanyWhere הגדיר את קיצור ההכתבה, ולכן יכיר אותו רק אחרי הפעלה מחדש. הטקסט נמצא בלוח.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "מודל הדיבור פגום"
     },
     "instructionTranscriptionFailedTitle": "ההוראה נכשלה – הטקסט מוכן",
-    "instructionTranscriptionFailed": "לא ניתן היה לתמלל את ההוראה הקולית, ולכן לא הוכנס דבר. הטקסט שלפניה מוכן: „הדבק את התמלול האחרון” מכניס אותו, „העתק את התמלול האחרון” מעתיק אותו ללוח."
+    "instructionTranscriptionFailed": "לא ניתן היה לתמלל את ההוראה הקולית, ולכן לא הוכנס דבר. הטקסט שלפניה מוכן: „הדבק את התמלול האחרון” מכניס אותו, „העתק את התמלול האחרון” מעתיק אותו ללוח.",
+    "wrongPackageTitle": "גרסה למעבד אחר"
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",
@@ -2647,5 +2681,12 @@
     "clickTextField": "לחצו על שדה טקסט רגיל ב-{{name}}.",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "זוהי DanyWhere למחשבי Mac עם מעבד Intel, אבל ב-Mac הזה יש Apple silicon. עם DanyWhere ל-Apple silicon, ה-Mac הזה הופך דיבור לטקסט בעצמו.",
+    "windows_arm64": "זוהי DanyWhere למעבדי Intel ו-AMD, אבל במחשב הזה יש מעבד ARM. עם DanyWhere למעבדי ARM הוא הופך דיבור לטקסט מהר הרבה יותר.",
+    "stays": "ההגדרות, המודלים וההיסטוריה שלך נשארים כפי שהם: שתי הגרסאות משתמשות באותן תיקיות.",
+    "download": "הורדת הגרסה הנכונה",
+    "computerCard": "לא בגרסה הזו של DanyWhere: היא מיועדת למעבד אחר."
   }
 }

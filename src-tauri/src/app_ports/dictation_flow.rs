@@ -40,7 +40,6 @@ use danywhere_core::insertion::{InputMethod, PasteOutcome};
 use danywhere_core::sound_type::SoundType;
 use danywhere_storage::history::HistoryManager;
 // The History's half of the port History (strand A1).
-use crate::tray::set_tray_state;
 use danywhere_core::events::StreamWorkKind;
 use danywhere_core::notices;
 use danywhere_core::notices::{Notice, NoticeSource};
@@ -51,9 +50,9 @@ use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::text_selection::{Collapsed, CursorAtEnd, SelectedText, SelectionAnchor};
 use danywhere_core::transcript_text::WordListMatch;
+use danywhere_core::transcription_coordinator::FlowStep;
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 use danywhere_core::transcription_result::Transcription;
-use danywhere_core::tray_state::TrayIconState;
 use danywhere_platform::utils;
 use danywhere_storage::dictation_history::{entry_in, save_recording_with_note};
 use danywhere_transcription::transcription::TranscriptionManager;
@@ -470,10 +469,6 @@ impl Deliver for AppPorts {
 }
 
 impl Report for AppPorts {
-    fn tray(&self, state: TrayIconState) {
-        set_tray_state(&self.app, state);
-    }
-
     fn overlay(&self, overlay: Overlay) {
         match overlay {
             Overlay::Working {
@@ -492,6 +487,9 @@ impl Report for AppPorts {
                 streaming: false,
             } => crate::overlay::show_processing_overlay(&self.app),
             Overlay::Hide => crate::overlay::hide_recording_overlay(&self.app),
+            Overlay::TextComplete => crate::app_ports::dictation_state(&self.app)
+                .text_on_screen()
+                .complete(Instant::now()),
             Overlay::Instruction { text_ready, heard } => {
                 crate::overlay::set_dictation_instruction(
                     &self.app,
@@ -641,6 +639,24 @@ impl Session for AppPorts {
             .name("paste".into())
             .spawn(run)
             .map(|_| ())
+    }
+
+    fn step(&self, step: FlowStep) {
+        if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
+            c.flow_step(step);
+        }
+    }
+
+    fn inserting(&self) {
+        if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
+            c.inserting();
+        }
+    }
+
+    fn inserted(&self) {
+        if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
+            c.inserted();
+        }
     }
 
     /// Finishes the transcription pipeline, including immediate model

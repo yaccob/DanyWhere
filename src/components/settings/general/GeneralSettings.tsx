@@ -15,6 +15,7 @@ import { DoneSound } from "../DoneSound";
 import { useSettings } from "../../../hooks/useSettings";
 import { VolumeSlider } from "../VolumeSlider";
 import { MuteWhileRecording } from "../MuteWhileRecording";
+import { RaiseMicrophoneLevel } from "../RaiseMicrophoneLevel";
 import { ModelSettingsCard } from "./ModelSettingsCard";
 import { PreferredLanguages } from "../PreferredLanguages";
 import { ChineseScriptSetting } from "../ChineseScript";
@@ -108,6 +109,9 @@ export const GeneralSettings: React.FC = () => {
         </ScopedSetting>
         <ScopedSetting field="mute_while_recording">
           <MuteWhileRecording descriptionMode="tooltip" grouped={true} />
+        </ScopedSetting>
+        <ScopedSetting field="raise_microphone_level">
+          <RaiseMicrophoneLevel descriptionMode="tooltip" grouped={true} />
         </ScopedSetting>
         <ScopedSetting field="audio_feedback">
           <AudioFeedback descriptionMode="tooltip" grouped={true} />

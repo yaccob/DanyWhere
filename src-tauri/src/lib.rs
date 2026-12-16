@@ -65,7 +65,7 @@ use tauri::image::Image;
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_log::{Builder as LogBuilder, RotationStrategy, Target, TargetKind};
+use tauri_plugin_log::{Builder as LogBuilder, Target, TargetKind};
 
 use crate::settings_store::get_settings;
 
@@ -198,6 +198,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             events.clone(),
             app_managers::surface(app_handle),
             app_managers::microphone(app_handle),
+            app_managers::input_level(app_handle),
         )
         .expect("Failed to initialize recording manager"),
     );
@@ -653,7 +654,6 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_setup::cancel_post_process_sign_in,
             commands::post_process_setup::disconnect_post_process_sign_in,
             commands::post_process_setup::refresh_openrouter_connection,
-            commands::system::get_system_memory_bytes,
             commands::post_process_settings::add_post_process_prompt,
             commands::post_process_settings::update_post_process_prompt,
             commands::post_process_settings::delete_post_process_prompt,
@@ -691,10 +691,12 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_end_keys_setting,
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
+            commands::key_lists::change_practice_keys_setting,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
             commands::sound::change_mute_while_recording_setting,
+            commands::sound::change_raise_microphone_level_setting,
             commands::text_output::change_append_trailing_space_setting,
             commands::append_text::append_key_options,
             commands::append_text::split_append_text,
@@ -732,7 +734,6 @@ pub fn run(cli_args: CliArgs) {
             commands::app_settings::change_show_whats_new_on_update_setting,
             commands::app_settings::change_whats_new_last_seen_version_setting,
             commands::shortcuts::change_keyboard_implementation_setting,
-            commands::shortcuts::get_keyboard_implementation,
             commands::app_settings::change_show_tray_icon_setting,
             commands::transcription_settings::change_transcribe_accelerator_setting,
             commands::transcription_settings::get_available_accelerators,
@@ -742,7 +743,6 @@ pub fn run(cli_args: CliArgs) {
             commands::system::get_secure_input_status,
             commands::system::get_key_lock,
             commands::system::run_keyboard_diagnostic,
-            commands::app_settings::trigger_update_check,
             commands::app_settings::show_main_window_command,
             commands::cancel_operation,
             commands::end_recording_inserting_only,
@@ -750,6 +750,7 @@ pub fn run(cli_args: CliArgs) {
             commands::is_update_checks_locked,
             commands::get_app_dir_path,
             commands::get_app_settings,
+            commands::get_server_access_key,
             commands::get_default_settings,
             commands::get_log_dir_path,
             commands::set_log_level,
@@ -769,8 +770,8 @@ pub fn run(cli_args: CliArgs) {
             commands::models::get_available_models,
             commands::models::get_model_info,
             commands::models::get_speech_here,
+            commands::models::get_right_package,
             commands::models::download_model,
-            commands::local_llm::get_local_model_status,
             commands::local_llm::list_local_models,
             commands::local_llm::get_local_model_offer,
             commands::local_llm::download_local_model,
@@ -792,40 +793,32 @@ pub fn run(cli_args: CliArgs) {
             commands::models::use_server_model,
             commands::models::get_current_model,
             commands::models::get_transcription_model_status,
-            commands::models::is_model_loading,
             commands::models::rescan_local_models,
             commands::audio::update_microphone_mode,
-            commands::audio::get_microphone_mode,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,
             commands::audio::get_available_microphones,
             commands::audio::set_selected_microphone,
-            commands::audio::get_selected_microphone,
             commands::audio::get_available_output_devices,
             commands::audio::set_selected_output_device,
-            commands::audio::get_selected_output_device,
             commands::audio::play_test_sound,
             commands::audio::check_custom_sounds,
             commands::audio::set_clamshell_microphone,
-            commands::audio::get_clamshell_microphone,
             commands::audio::is_recording,
             commands::audio::get_microphone_channels,
             commands::audio::set_selected_channel,
             commands::audio::change_airpods_mode_setting,
             commands::transcription::set_model_unload_timeout,
-            commands::transcription::get_model_load_status,
             commands::transcription::get_language_status,
-            commands::transcription::unload_model_manually,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::remove_all_collected_context,
             commands::history::toggle_history_entry_saved,
-            commands::history::get_audio_file_path,
             commands::history::delete_history_entry,
-            commands::history::retry_history_entry_transcription,
             commands::history::reprocess_history_entry,
+            commands::history::post_process_history_entry_in_app_profile,
             commands::field_dictation::dictate_into_field,
             commands::field_dictation::stop_field_dictation,
             commands::field_dictation::release_field_dictation,
@@ -896,6 +889,8 @@ pub fn run(cli_args: CliArgs) {
     // note below), not forward to an already-running app.
     let headless_mode = cli_args.runs_headless();
 
+    let (log_folder, log_file_target) = log_file::file_target();
+
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
@@ -903,14 +898,12 @@ pub fn run(cli_args: CliArgs) {
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())
         .plugin(tauri_plugin_dialog::init())
-        // DanyWhere: renames an old handy.log before the log plugin opens
-        // the file (`log_file`).
-        .plugin(log_file::adopt_legacy_log_plugin())
+        // DanyWhere: finds the log folder for the log's files and renames an
+        // old handy.log before the log plugin starts the logger (`log_file`).
+        .plugin(log_file::log_folder_plugin(log_folder))
         .plugin(
             LogBuilder::new()
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
-                .max_file_size(500_000)
-                .rotation_strategy(RotationStrategy::KeepOne)
                 // DanyWhere (user, 2026-12-12, 284 a): the plugin's lines,
                 // in UTC as before, with the time to the millisecond.
                 .format(|out, message, record| {
@@ -934,20 +927,13 @@ pub fn run(cli_args: CliArgs) {
                         let console_filter = console_filter.clone();
                         move |metadata| console_filter.enabled(metadata)
                     }),
-                    // File logs respect the user's settings (stored in logging::FILE_LOG_LEVEL atomic)
-                    Target::new(if let Some(data_dir) = portable::data_dir() {
-                        TargetKind::Folder {
-                            path: data_dir.join("logs"),
-                            file_name: Some(log_file::LOG_FILE_NAME.into()),
-                        }
-                    } else {
-                        TargetKind::LogDir {
-                            file_name: Some(log_file::LOG_FILE_NAME.into()),
-                        }
-                    })
-                    // DanyWhere: Debug and Trace only from its own crates,
-                    // libraries from Warn (`logging::file_takes`).
-                    .filter(logging::file_takes),
+                    // File logs respect the user's settings (stored in logging::FILE_LOG_LEVEL atomic).
+                    // DanyWhere: `danywhere.log` and up to nine older files of
+                    // 2 MB each, for the user only (`log_file::LIMITS`).
+                    Target::new(log_file_target)
+                        // DanyWhere: Debug and Trace only from its own crates,
+                        // libraries from Warn (`logging::file_takes`).
+                        .filter(logging::file_takes),
                     // Stream logs to the webview (via the `log://log` event) so the
                     // debug panel's live log viewer can show them in real time. Only
                     // active while debug mode is on (its sole consumer), and shares the
@@ -1155,6 +1141,10 @@ pub fn run(cli_args: CliArgs) {
             )]
             let main_window = win_builder.build()?;
 
+            // DanyWhere: the smallest inner size, which `fit_main_window`
+            // keeps the window at when it fits it into a screen.
+            #[allow(unused_mut)]
+            let mut min_size = app_ports::main_window::MAIN_WINDOW_SIZE;
             // macOS draws the title bar inside the inner size; grow the window to fit it.
             #[cfg(target_os = "macos")]
             {
@@ -1165,8 +1155,10 @@ pub fn run(cli_args: CliArgs) {
                     let _ = main_window.set_min_size(Some(size));
                     let _ = main_window.set_size(size);
                     let _ = main_window.center();
+                    min_size = (width, height + bar);
                 }
             }
+            app.manage(app_ports::main_window::MainWindowMinSize(min_size.0, min_size.1));
 
             // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
             // A settings window has no use for them, and pressing F6 while
@@ -1252,6 +1244,9 @@ pub fn run(cli_args: CliArgs) {
             // DanyWhere: a chosen speech model DanyWhere doesn't run any
             // more (the user's 173 a), as a notice.
             commands::models::report_dropped_choices(&app_handle);
+            // DanyWhere: the package for another processor, once per
+            // version, as a notice (`package_fit`).
+            app_ports::package_fit::report_at_start(&app_handle);
             // DanyWhere: the speech helper's language detector, for an
             // installation that has none yet, in a thread of its own.
             app_managers::fetch_due_language_identifier(&app_handle.state::<Arc<ModelManager>>());
@@ -1381,6 +1376,13 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {
             local_llm::shutdown();
+            // DanyWhere: a microphone level a recording raised goes back
+            // before the process ends.
+            if let Some(recorder) =
+                app.try_state::<Arc<danywhere_audio::recorder::AudioRecordingManager>>()
+            {
+                recorder.put_input_level_back_now();
+            }
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
             danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));

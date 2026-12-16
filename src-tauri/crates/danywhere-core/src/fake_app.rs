@@ -95,9 +95,6 @@ impl Surface for FakeApp {
     fn dictation_phase(&self) -> TrayIconState {
         self.surface.dictation_phase()
     }
-    fn set_tray_state(&self, state: TrayIconState) {
-        self.surface.set_tray_state(state);
-    }
     fn refresh_tray(&self) {
         self.surface.refresh_tray();
     }
@@ -115,6 +112,9 @@ impl Surface for FakeApp {
     }
     fn hide_overlay(&self) {
         self.surface.hide_overlay();
+    }
+    fn hide_overlay_after(&self, linger: crate::live_text_end::Linger) {
+        self.surface.hide_overlay_after(linger);
     }
     fn show_clipboard_notice(&self, duration: Duration) {
         self.surface.show_clipboard_notice(duration);

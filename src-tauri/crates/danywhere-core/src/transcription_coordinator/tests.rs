@@ -306,7 +306,8 @@ fn drive(events: &[Ev]) -> DriveResult {
                 | Effect::BeginInstruction { .. }
                 | Effect::StartSecret { .. }
                 | Effect::Reveal { .. }
-                | Effect::DiscardSecret { .. },
+                | Effect::DiscardSecret { .. }
+                | Effect::Cancel(_),
             )
             | None => {}
         }
@@ -453,7 +454,7 @@ fn cancel_during_processing_drops_remembered_press() {
     let effect = state.on_input(ptt_input(true), now + Duration::from_millis(200));
     assert!(effect.is_none());
 
-    state.on_cancel(false);
+    state.on_cancel();
     assert_eq!(
         state.stage,
         Stage::Processing,
@@ -975,442 +976,6 @@ fn ms(n: u64) -> Duration {
     Duration::from_millis(n)
 }
 
-/// Hold-or-toggle: a key held past the threshold is push-to-talk — the
-/// (deferred) release stops recording.
-#[test]
-fn hold_or_toggle_long_hold_stops_on_release() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    assert!(matches!(
-        state.on_input(input(mode, true), t0),
-        Some(Effect::Start { .. })
-    ));
-    assert!(state.on_input(input(mode, false), t0 + ms(800)).is_none());
-    assert!(
-        matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
-        "an 800ms hold must stop when its release grace elapses"
-    );
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-/// Hold-or-toggle: a tap keeps recording (locked on); the next press stops.
-#[test]
-fn hold_or_toggle_tap_locks_recording_until_next_press() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    assert!(matches!(
-        state.on_input(input(mode, true), t0),
-        Some(Effect::Start { .. })
-    ));
-    assert!(state.on_input(input(mode, false), t0 + ms(120)).is_none());
-    assert!(
-        state.on_grace_expired().is_none(),
-        "a 120ms tap must not stop recording"
-    );
-    assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
-    assert!(state.is_locked());
-
-    // Seconds later the user presses again to finish.
-    assert!(matches!(
-        state.on_input(input(mode, true), t0 + ms(5000)),
-        Some(Effect::Stop { .. })
-    ));
-    assert_eq!(state.stage, Stage::Processing);
-    // The release of that stopping press lands in the busy window and is
-    // ignored, so nothing is remembered for the drain.
-    assert!(state.on_input(input(mode, false), t0 + ms(5080)).is_none());
-    assert!(state.on_processing_finished().is_none());
-    assert_eq!(state.stage, Stage::Idle);
-}
-
-/// Regression for #2089: the first activation after startup blocks the
-/// coordinator thread in `Effect::Start` while the microphone initializes
-/// (~400ms in the report). A short tap whose release is queued behind
-/// that block must still classify as a tap. The loop therefore measures
-/// the hold from the sender's `received_at` stamps (edge-to-edge), never
-/// from its own dequeue time; this drives the machine with exactly those
-/// stamps. Before the fix the release was stamped at dequeue — after the
-/// init — so a 150ms tap measured past the 300ms threshold, the
-/// just-started recording stopped on the spot, and the transcription
-/// came back empty.
-#[test]
-fn auto_mode_tap_survives_first_activation_start_latency() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    let mut press = input(mode, true);
-    press.received_at = t0;
-    assert!(matches!(
-        state.on_input(press, t0),
-        Some(Effect::Start { .. })
-    ));
-
-    // The user taps: the key really goes up 150ms in, while the
-    // coordinator is still blocked initializing the microphone. The
-    // release carries the edge time, not the much later dequeue time.
-    let mut release = input(mode, false);
-    release.received_at = t0 + ms(150);
-    assert!(state.on_input(release, t0 + ms(150)).is_none());
-    assert!(
-        state.on_grace_expired().is_none(),
-        "a 150ms tap measured edge-to-edge must not stop the recording"
-    );
-    assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
-    assert!(state.is_locked(), "the tap must lock the session on");
-
-    // The next press — long after the drain of that empty start — is what
-    // ends the session, per tap semantics.
-    let mut stop_press = input(mode, true);
-    stop_press.received_at = t0 + ms(5000);
-    assert!(matches!(
-        state.on_input(stop_press, t0 + ms(5000)),
-        Some(Effect::Stop { .. })
-    ));
-}
-
-/// Hold-or-toggle: a locked session ignores stray releases — only a press
-/// ends it.
-#[test]
-fn hold_or_toggle_locked_session_ignores_release() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    state.on_input(input(mode, true), t0);
-    state.on_input(input(mode, false), t0 + ms(100));
-    assert!(state.on_grace_expired().is_none());
-    assert!(state.is_locked());
-
-    assert!(state.on_input(input(mode, false), t0 + ms(900)).is_none());
-    assert!(
-        state.grace_deadline().is_none(),
-        "no release may be deferred once locked"
-    );
-    assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
-}
-
-/// Hold-or-toggle: while the key is genuinely held, extra presses do not
-/// stop the recording (that is the release's job).
-#[test]
-fn hold_or_toggle_press_while_held_is_ignored() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    state.on_input(input(mode, true), t0);
-    assert!(state.on_input(input(mode, true), t0 + ms(400)).is_none());
-    assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
-    assert!(!state.is_locked());
-}
-
-/// Hold-or-toggle under X11 auto-repeat: the synthesized release/press
-/// pairs must not be misread as taps. The hold is measured from the
-/// original key-down to the genuine key-up.
-#[test]
-fn hold_or_toggle_autorepeat_burst_is_one_long_hold() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    let mut clock = t0;
-
-    assert!(matches!(
-        state.on_input(input(mode, true), clock),
-        Some(Effect::Start { .. })
-    ));
-    // ~600ms of auto-repeat pairs a few ms apart.
-    for _ in 0..60 {
-        clock += ms(5);
-        assert!(state.on_input(input(mode, false), clock).is_none());
-        clock += ms(5);
-        assert!(state.on_input(input(mode, true), clock).is_none());
-        assert!(
-            state.grace_deadline().is_none(),
-            "auto-repeat press must cancel the deferred release"
-        );
-    }
-    assert!(!state.is_locked(), "no tap may be classified mid-burst");
-
-    clock += ms(5);
-    assert!(state.on_input(input(mode, false), clock).is_none());
-    assert!(
-        matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
-        "the genuine release after a ~600ms hold must stop recording"
-    );
-}
-
-/// Hold-or-toggle: a press remembered during the busy window is measured
-/// from the real key-down, so a hold that straddles the drain still counts
-/// as a hold when it is released shortly after recording actually starts.
-#[test]
-fn hold_or_toggle_remembered_press_measures_hold_from_real_key_down() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    // Previous session: hold, release, stop → Processing.
-    state.on_input(input(mode, true), t0);
-    state.on_input(input(mode, false), t0 + ms(800));
-    assert!(matches!(
-        state.on_grace_expired(),
-        Some(Effect::Stop { .. })
-    ));
-
-    // Pressed again while busy; still held when the pipeline drains 700ms later.
-    assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-    assert!(matches!(
-        state.on_processing_finished(),
-        Some(Effect::Start { .. })
-    ));
-    // Released 100ms after recording began — but 800ms after key-down.
-    assert!(state.on_input(input(mode, false), t0 + ms(1800)).is_none());
-    assert!(
-        matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
-        "held 800ms overall: must stop, not lock"
-    );
-}
-
-/// Toggle: releases never stop, the next press does. (Toggle is the
-/// combined machine with the session locked from the start.)
-#[test]
-fn toggle_mode_ignores_release_and_stops_on_next_press() {
-    let mode = ShortcutActivation::Toggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    assert!(matches!(
-        state.on_input(input(mode, true), t0),
-        Some(Effect::Start { .. })
-    ));
-    assert!(state.is_locked());
-    assert!(state.on_input(input(mode, false), t0 + ms(100)).is_none());
-    assert!(
-        state.grace_deadline().is_none(),
-        "toggle never defers releases"
-    );
-    assert!(state.on_input(input(mode, false), t0 + ms(3000)).is_none());
-    assert!(matches!(
-        state.on_input(input(mode, true), t0 + ms(4000)),
-        Some(Effect::Stop { .. })
-    ));
-}
-
-/// Push-to-talk (a hold shortcut alone): a press shorter than the
-/// threshold discards the recording, as a cancel would (2026-11-26,
-/// question 3 a); there is no tap-to-lock in this mode.
-#[test]
-fn push_to_talk_short_press_discards_the_recording() {
-    let mode = ShortcutActivation::PushToTalk;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    assert!(matches!(
-        state.on_input(input(mode, true), t0),
-        Some(Effect::Start { .. })
-    ));
-    assert!(state.on_input(input(mode, false), t0 + ms(40)).is_none());
-    assert!(matches!(
-        state.on_grace_expired(),
-        Some(Effect::Discard { .. })
-    ));
-    assert_eq!(state.stage, Stage::Idle);
-}
-
-/// Cancel (Escape) during a locked hold-or-toggle session resets cleanly so
-/// the next press starts a fresh recording rather than stopping a dead one.
-#[test]
-fn hold_or_toggle_cancel_clears_locked_session() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    state.on_input(input(mode, true), t0);
-    state.on_input(input(mode, false), t0 + ms(100));
-    assert!(state.on_grace_expired().is_none());
-    assert!(state.is_locked());
-
-    state.on_cancel(true);
-    assert_eq!(state.stage, Stage::Idle);
-    assert!(!state.is_locked());
-    assert!(matches!(
-        state.on_input(input(mode, true), t0 + ms(2000)),
-        Some(Effect::Start { .. })
-    ));
-}
-
-/// A press of the held key's own combination while it is held is a
-/// repeat, whatever lists its combination is in by now (the profile may
-/// have changed meanwhile); its release ends the recording.
-#[test]
-fn a_press_of_the_held_key_is_a_repeat_whatever_its_lists_are_now() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-
-    state.on_input(input(ShortcutActivation::HoldOrToggle, true), t0);
-    assert!(!state.is_locked());
-    assert!(state
-        .on_input(input(ShortcutActivation::Toggle, true), t0 + ms(2000))
-        .is_none());
-    assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
-}
-
-// Hold-vs-tap classification while the previous transcription is busy.
-fn hold_or_toggle_into_processing(state: &mut CoordinatorState, t0: Instant) {
-    let mode = ShortcutActivation::HoldOrToggle;
-    assert!(matches!(
-        state.on_input(input(mode, true), t0),
-        Some(Effect::Start { .. })
-    ));
-    assert!(state.on_input(input(mode, false), t0 + ms(800)).is_none());
-    assert!(matches!(
-        state.on_grace_expired(),
-        Some(Effect::Stop { .. })
-    ));
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-#[test]
-fn hold_or_toggle_tap_during_processing_queues_locked_start() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    hold_or_toggle_into_processing(&mut state, t0);
-
-    assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-    assert!(state.on_input(input(mode, false), t0 + ms(1100)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    assert!(state.is_locked(), "a busy tap should queue a locked start");
-    assert!(matches!(
-        state.on_processing_finished(),
-        Some(Effect::Start { .. })
-    ));
-    assert!(state.is_locked());
-}
-
-#[test]
-fn hold_or_toggle_completed_hold_during_processing_nets_noop() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    hold_or_toggle_into_processing(&mut state, t0);
-
-    assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-    assert!(state.on_input(input(mode, false), t0 + ms(1600)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    assert!(!state.is_locked());
-
-    assert!(
-        state.on_processing_finished().is_none(),
-        "a 600ms hold that ended before the drain has nothing left to start"
-    );
-    assert_eq!(state.stage, Stage::Idle);
-}
-
-#[test]
-fn hold_or_toggle_two_taps_during_processing_net_noop() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    hold_or_toggle_into_processing(&mut state, t0);
-
-    assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-    assert!(state.on_input(input(mode, false), t0 + ms(1100)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    assert!(state.is_locked());
-
-    assert!(state.on_input(input(mode, true), t0 + ms(1500)).is_none());
-    assert!(
-        !state.is_locked(),
-        "the second tap's press forgets the queued tap"
-    );
-    assert!(state.on_input(input(mode, false), t0 + ms(1600)).is_none());
-    assert!(state.grace_deadline().is_none());
-
-    assert!(state.on_processing_finished().is_none());
-    assert_eq!(state.stage, Stage::Idle);
-}
-
-#[test]
-fn ptt_tap_inside_busy_window_nets_noop() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    hold_or_toggle_into_processing(&mut state, t0);
-
-    assert!(state.on_input(ptt_input(true), t0 + ms(1000)).is_none());
-    assert!(state.on_input(ptt_input(false), t0 + ms(1040)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    assert!(state.on_processing_finished().is_none());
-}
-
-/// The pipeline drains inside the 50ms grace of a busy tap: recording
-/// starts first (unlocked, from the real key-down), and the grace then
-/// resolves against the live recording, locking it as the tap it was.
-#[test]
-fn hold_or_toggle_drain_inside_busy_release_grace_still_classifies_tap() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    hold_or_toggle_into_processing(&mut state, t0);
-
-    assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-    assert!(state.on_input(input(mode, false), t0 + ms(1100)).is_none());
-    assert!(matches!(
-        state.on_processing_finished(),
-        Some(Effect::Start { .. })
-    ));
-    assert!(!state.is_locked());
-
-    assert!(state.on_grace_expired().is_none());
-    assert!(state.is_locked(), "the deferred 100ms release is a tap");
-}
-
-/// X11 auto-repeat while busy, key still held at the drain: recording
-/// starts measured from the first press, not from the last synthesized
-/// press before the drain. Released 400ms after the real key-down but
-/// only ~100ms after the drain — a hold, so it must stop rather than lock.
-#[test]
-fn hold_or_toggle_autorepeat_burst_straddling_drain_measures_from_first_press() {
-    let mode = ShortcutActivation::HoldOrToggle;
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    hold_or_toggle_into_processing(&mut state, t0);
-
-    let mut clock = t0 + ms(1000);
-    assert!(state.on_input(input(mode, true), clock).is_none());
-    for _ in 0..30 {
-        clock += ms(5);
-        assert!(state.on_input(input(mode, false), clock).is_none());
-        clock += ms(5);
-        assert!(state.on_input(input(mode, true), clock).is_none());
-        assert!(state.grace_deadline().is_none());
-    }
-
-    // Drain at ~t0 + 1300ms with the key still down.
-    assert!(matches!(
-        state.on_processing_finished(),
-        Some(Effect::Start { .. })
-    ));
-    assert!(!state.is_locked());
-
-    for _ in 0..10 {
-        clock += ms(5);
-        assert!(state.on_input(input(mode, false), clock).is_none());
-        clock += ms(5);
-        assert!(state.on_input(input(mode, true), clock).is_none());
-    }
-    assert_eq!(clock, t0 + ms(1400));
-    assert!(state.on_input(input(mode, false), clock).is_none());
-    assert!(
-        matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
-        "held 400ms since the real key-down: must stop, not lock"
-    );
-    assert_eq!(state.stage, Stage::Processing);
-}
-
 // ---------------------------------------------------------------------
 // DanyWhere: end shortcuts (`end_keys`, idea 3). An end shortcut ends
 // the recording with its own end, however it was started.
@@ -1520,6 +1085,18 @@ struct FakeEffects {
     panicking_starts: usize,
     /// How many of the next stops panic.
     panicking_stops: usize,
+    /// What the app's recorder says: recording from a start that began
+    /// until a stop, a discard or a cancel.
+    recorder: Arc<std::sync::atomic::AtomicBool>,
+    /// The clean-ups a cancel ran, one entry each.
+    cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    /// What each cancel found, in order.
+    cancellings: Arc<std::sync::Mutex<Vec<Cancelling>>>,
+    /// While set, a start waits for a word on it before it returns, as a
+    /// microphone that takes its time to open.
+    start_gate: Option<mpsc::Receiver<()>>,
+    /// Every phase the coordinator published, in order.
+    phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
 }
 
 impl EffectRunner for FakeEffects {
@@ -1529,10 +1106,20 @@ impl EffectRunner for FakeEffects {
             self.panicking_starts -= 1;
             panic!("a start that panics (test)");
         }
-        self.start_results.pop_front().unwrap_or(true)
+        if let Some(gate) = &self.start_gate {
+            let _ = gate.recv_timeout(ACTS_WITHIN);
+        }
+        let began = self.start_results.pop_front().unwrap_or(true);
+        if began {
+            self.recorder
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        began
     }
 
     fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
+        self.recorder
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         let _ = self.did.send(Did::Stop {
             binding: binding_id.to_string(),
             end: end.clone(),
@@ -1551,11 +1138,32 @@ impl EffectRunner for FakeEffects {
         let _ = self.did.send(Did::Phase(phase));
     }
 
-    fn recording_locked_changed(&mut self, locked: bool) {
-        let _ = self.did.send(Did::LockedChanged(locked));
+    fn phase_changed(&mut self, from: DictationPhase, to: DictationPhase) {
+        if let Some(locked) = PhaseChange::between(from, to).locked {
+            let _ = self.did.send(Did::LockedChanged(locked));
+        }
+        self.phases
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(to);
+    }
+
+    fn cancel(&mut self, cancelling: &Cancelling) {
+        self.recorder
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        self.cleanups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push("cancel");
+        self.cancellings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(*cancelling);
     }
 
     fn discard(&mut self, binding_id: &str) {
+        self.recorder
+            .store(false, std::sync::atomic::Ordering::SeqCst);
         let _ = self.did.send(Did::Discard(binding_id.to_string()));
     }
 
@@ -1590,6 +1198,16 @@ struct Running {
     coordinator: TranscriptionCoordinator,
     did: mpsc::Receiver<Did>,
     mode: Arc<std::sync::Mutex<ShortcutActivation>>,
+    /// The fake recorder's state (`FakeEffects::recorder`).
+    recorder: Arc<std::sync::atomic::AtomicBool>,
+    /// The clean-ups cancels ran (`FakeEffects::cleanups`).
+    cleanups: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    /// What the cancels found (`FakeEffects::cancellings`).
+    cancellings: Arc<std::sync::Mutex<Vec<Cancelling>>>,
+    /// Lets a start held open by [`running_gated`] return.
+    open_microphone: Option<mpsc::Sender<()>>,
+    /// The phases published (`FakeEffects::phases`).
+    phases: Arc<std::sync::Mutex<Vec<DictationPhase>>>,
 }
 
 fn running(keys_ends: &[(&str, &str)], start_results: &[bool]) -> Running {
@@ -1615,7 +1233,41 @@ fn running_with(
     panicking_starts: usize,
     panicking_stops: usize,
 ) -> Running {
+    running_built(
+        keys_ends,
+        start_results,
+        cuts,
+        panicking_starts,
+        panicking_stops,
+        false,
+    )
+}
+
+/// [`running`] whose starts each wait for
+/// [`Running::open_microphone`] before they return.
+fn running_gated(keys_ends: &[(&str, &str)]) -> Running {
+    running_built(keys_ends, &[], true, 0, 0, true)
+}
+
+fn running_built(
+    keys_ends: &[(&str, &str)],
+    start_results: &[bool],
+    cuts: bool,
+    panicking_starts: usize,
+    panicking_stops: usize,
+    gated: bool,
+) -> Running {
     let (tx, did) = mpsc::channel();
+    let recorder = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let cleanups = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let cancellings = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let phases = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let (open_microphone, start_gate) = if gated {
+        let (open, gate) = mpsc::channel();
+        (Some(open), Some(gate))
+    } else {
+        (None, None)
+    };
     let mode = Arc::new(std::sync::Mutex::new(ShortcutActivation::Toggle));
     let coordinator = TranscriptionCoordinator::with_runner(FakeEffects {
         did: tx,
@@ -1628,11 +1280,21 @@ fn running_with(
         cuts,
         panicking_starts,
         panicking_stops,
+        recorder: Arc::clone(&recorder),
+        cleanups: Arc::clone(&cleanups),
+        cancellings: Arc::clone(&cancellings),
+        start_gate,
+        phases: Arc::clone(&phases),
     });
     Running {
         coordinator,
         did,
         mode,
+        recorder,
+        cleanups,
+        cancellings,
+        open_microphone,
+        phases,
     }
 }
 
@@ -1655,16 +1317,69 @@ impl Running {
 
     /// A key's edge, its combination in the lists of `mode`.
     fn key(&self, mode: ShortcutActivation, is_pressed: bool, threshold: Duration) {
+        self.key_at(mode, is_pressed, threshold, Instant::now());
+    }
+
+    /// [`Running::key`], heard of only now although it was at `at`.
+    fn key_at(&self, mode: ShortcutActivation, is_pressed: bool, threshold: Duration, at: Instant) {
         *self
             .mode
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = mode;
         self.coordinator
-            .send_input(TRANSCRIBE, "ctrl+space", is_pressed, threshold);
+            .send_input(TRANSCRIBE, "ctrl+space", is_pressed, threshold, at);
     }
 
     fn toggle_press(&self) {
         self.key(ShortcutActivation::Toggle, true, Duration::ZERO);
+    }
+
+    /// A cancel as the app hands it in (Escape, the overlay, the tray, the
+    /// command): the coordinator cleans up (`FakeEffects::cancel`).
+    fn cancel(&self) {
+        self.coordinator.cancel();
+    }
+
+    /// The phases the coordinator published so far, in order.
+    fn phases(&self) -> Vec<DictationPhase> {
+        self.phases
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The clean-ups the cancels ran so far.
+    fn cleanups(&self) -> Vec<&'static str> {
+        self.cleanups
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// What the cancels found so far.
+    fn cancellings(&self) -> Vec<Cancelling> {
+        self.cancellings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The phase, once the coordinator's thread took what it was sent.
+    fn settled_phase(&self) -> DictationPhase {
+        std::thread::sleep(QUIET_FOR);
+        self.coordinator.phase()
+    }
+
+    /// A start held open by [`running_gated`] returns.
+    fn open_microphone(&self) {
+        if let Some(open) = &self.open_microphone {
+            let _ = open.send(());
+        }
+    }
+
+    /// The dictation flow ended, however (its `Finished` guard).
+    fn flow_finished(&self) {
+        self.coordinator.notify_processing_finished();
     }
 }
 
@@ -1750,10 +1465,10 @@ fn the_thread_goes_on_to_the_instruction_and_a_held_release_sends_it() {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert_eq!(
         run.next(3),
         stopped(EndChoice::Instruction("tab".into()), true)
@@ -1767,10 +1482,12 @@ fn the_thread_sends_a_tapped_instruction_with_an_end_shortcut() {
     assert_eq!(run.next(4), locked_start());
     // A threshold no release reaches, however slow the machine.
     let threshold = Duration::from_secs(2);
-    run.coordinator.send_instruction_key("tab", true, threshold);
     run.coordinator
-        .send_instruction_key("tab", false, threshold);
-    run.coordinator.send_instruction_key("tab", true, threshold);
+        .send_instruction_key("tab", true, threshold, Instant::now());
+    run.coordinator
+        .send_instruction_key("tab", false, threshold, Instant::now());
+    run.coordinator
+        .send_instruction_key("tab", true, threshold, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()], "once only");
     run.coordinator.finish_with_end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
@@ -1790,7 +1507,7 @@ fn the_thread_leaves_the_end_to_an_instruction_key_that_is_down() {
         ]
     );
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     run.key(ShortcutActivation::PushToTalk, false, Duration::ZERO);
     // The grace window passes: the recording outlives its key now.
@@ -1799,7 +1516,7 @@ fn the_thread_leaves_the_end_to_an_instruction_key_that_is_down() {
         vec![Did::Phase(RecordingPhase::Locked), Did::LockedChanged(true)]
     );
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert_eq!(
         run.next(3),
         stopped(EndChoice::Instruction("tab".into()), true)
@@ -1812,11 +1529,11 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     assert_eq!(run.next(1), vec![began_instruction()]);
     // Its release sends nothing: the recording records its text.
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert!(run.next(0).is_empty());
     run.coordinator.finish_with_end_key("send");
     assert_eq!(run.next(3), stopped(EndChoice::Key("send".into()), true));
@@ -1826,9 +1543,9 @@ fn the_thread_records_the_text_on_when_the_recording_was_not_cut() {
 fn the_thread_ignores_an_instruction_key_without_a_recording() {
     let run = running(&[], &[]);
     run.coordinator
-        .send_instruction_key("tab", true, Duration::ZERO);
+        .send_instruction_key("tab", true, Duration::ZERO, Instant::now());
     run.coordinator
-        .send_instruction_key("tab", false, Duration::ZERO);
+        .send_instruction_key("tab", false, Duration::ZERO, Instant::now());
     assert!(run.next(0).is_empty());
 }
 
@@ -1916,7 +1633,7 @@ fn the_thread_reports_a_cancel_and_starts_afresh() {
     let run = running(&[], &[]);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
-    run.coordinator.notify_cancel(true);
+    run.cancel();
     assert_eq!(
         run.next(2),
         vec![
@@ -1943,13 +1660,12 @@ fn the_thread_starts_a_press_made_while_processing_once_it_finished() {
     assert_eq!(run.next(4), locked_start());
 }
 
-/// Review finding 14: a cancel runs on its caller's thread and tells the
-/// coordinator last. When the dictation it cancels finishes first, the
-/// press remembered meanwhile starts a recording the cancel never saw
-/// (`recording_was_active` false). The coordinator drops that recording
-/// rather than go idle with the microphone still open.
+/// Review finding 14, now that a cancel runs on the coordinator's thread:
+/// a press remembered while the dictation was worked on starts its
+/// recording when the flow ends, and a cancel after that drops that
+/// recording, once, as any cancel while recording does.
 #[test]
-fn a_late_cancel_drops_the_recording_a_remembered_press_started_meanwhile() {
+fn a_cancel_after_a_remembered_press_started_drops_that_recording_once() {
     let run = running(&[], &[]);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
@@ -1960,30 +1676,28 @@ fn a_late_cancel_drops_the_recording_a_remembered_press_started_meanwhile() {
     assert_eq!(run.next(0), vec![], "remembered while processing");
     run.coordinator.notify_processing_finished();
     assert_eq!(run.next(4), locked_start());
-    // The cancel looked before that recording began.
-    run.coordinator.notify_cancel(false);
+    run.cancel();
     assert_eq!(
-        run.next(3),
+        run.next(2),
         vec![
-            Did::Discard(TRANSCRIBE.into()),
             Did::Phase(RecordingPhase::Cancelled),
             Did::LockedChanged(false),
         ]
     );
+    assert_eq!(run.cleanups(), vec!["cancel"]);
     // Idle again: the next press starts a recording.
     std::thread::sleep(AFTER_DEBOUNCE);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
 }
 
-/// A cancel that saw the recording stopped it itself: nothing is
-/// dropped twice.
+/// A cancel cleans up itself: nothing is dropped twice.
 #[test]
-fn a_cancel_that_saw_the_recording_drops_nothing_more() {
+fn a_cancel_drops_nothing_more() {
     let run = running(&[], &[]);
     run.toggle_press();
     assert_eq!(run.next(4), locked_start());
-    run.coordinator.notify_cancel(true);
+    run.cancel();
     let did = run.next(2);
     assert!(
         !did.iter().any(|did| matches!(did, Did::Discard(_))),
@@ -2348,507 +2062,23 @@ fn a_press_whose_combination_is_in_no_list_any_more_does_nothing() {
     assert_eq!(state.stage, Stage::Idle);
 }
 
-// ---------------------------------------------------------------------
-// DanyWhere: the spoken instruction (variant b, user, 2026-11-26). An
-// instruction key pressed during a recording switches it to the stage
-// "Recording: instruction"; tapped it locks and an end shortcut sends
-// it, held its release sends it with its own values. A second press
-// does nothing, Escape drops everything, remote control ends it.
-// ---------------------------------------------------------------------
-
-const TAB: &str = "tab";
-
-fn instruction(instruction_id: &str) -> EndChoice {
-    EndChoice::Instruction(instruction_id.to_string())
-}
-
-/// The instruction key's edge at `at`.
-fn instruction_key(state: &mut CoordinatorState, is_pressed: bool, at: Instant) -> Option<Effect> {
-    state.on_instruction_key(TAB, is_pressed, at, THRESHOLD)
-}
-
-fn is_begin_instruction(effect: Option<Effect>, binding: &str) -> bool {
-    effect
-        == Some(Effect::BeginInstruction {
-            binding_id: binding.to_string(),
-            instruction_id: TAB.to_string(),
-        })
-}
-
-/// A tapped recording of [`START`] that went on to the instruction at
-/// `t0 + 1 s`, the cut made.
-fn instructing(state: &mut CoordinatorState, t0: Instant) {
-    tapped_start(state, t0);
-    assert!(is_begin_instruction(
-        instruction_key(state, true, t0 + ms(1000)),
-        START
-    ));
-    state.on_instruction_result(true);
-    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-}
-
-#[test]
-fn an_instruction_key_during_a_recording_goes_on_to_the_instruction() {
-    let mut state = CoordinatorState::new();
-    instructing(&mut state, Instant::now());
-    assert!(
-        state.is_recording_locked(),
-        "the tapped recording stays locked"
-    );
-}
-
-#[test]
-fn an_instruction_key_does_nothing_without_a_recording() {
-    let t0 = Instant::now();
-    let mut idle = CoordinatorState::new();
-    assert!(instruction_key(&mut idle, true, t0).is_none());
-    assert!(instruction_key(&mut idle, false, t0 + ms(800)).is_none());
-    assert_eq!(idle.stage, Stage::Idle);
-    let mut busy = CoordinatorState::new();
-    processing(&mut busy, t0);
-    assert!(instruction_key(&mut busy, true, t0 + ms(2000)).is_none());
-    assert!(instruction_key(&mut busy, false, t0 + ms(2800)).is_none());
-    assert_eq!(busy.stage, Stage::Processing);
-}
-
-#[test]
-fn a_second_press_during_the_instruction_does_nothing() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    instructing(&mut state, t0);
-    assert!(instruction_key(&mut state, true, t0 + ms(1050)).is_none());
-    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-}
-
-#[test]
-fn a_tapped_instruction_key_locks_and_an_end_shortcut_sends() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    instructing(&mut state, t0);
-    assert!(instruction_key(&mut state, false, t0 + ms(1100)).is_none());
-    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-    // Pressed and released again much later: still locked.
-    assert!(instruction_key(&mut state, true, t0 + ms(3000)).is_none());
-    assert!(instruction_key(&mut state, false, t0 + ms(4000)).is_none());
-    assert_end(state.on_end_key("send"), START, key("send"));
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-#[test]
-fn releasing_a_held_instruction_key_sends_with_its_own_values() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    instructing(&mut state, t0);
-    assert_end(
-        instruction_key(&mut state, false, t0 + ms(1000) + THRESHOLD),
-        START,
-        instruction(TAB),
-    );
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-#[test]
-fn a_start_or_hold_key_during_the_instruction_ends_only_as_the_end_of_its_combination() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    instructing(&mut state, t0);
-    assert!(state
-        .on_input(press(HOLD, only_hold()), t0 + ms(2000))
-        .is_none());
-    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-    assert_end(
-        state.on_input(
-            press(START, roles(Some("start"), None, Some("space"))),
-            t0 + ms(3000),
-        ),
-        START,
-        key("space"),
-    );
-}
-
-#[test]
-fn releasing_the_hold_key_that_holds_the_recording_sends_as_its_end() {
-    // The instruction key was tapped (locked, up again): the release of
-    // the key that holds the recording sends it as that key's end.
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    assert!(is_start(state.on_input(press(HOLD, only_hold()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut state, true, t0 + ms(500)),
-        HOLD
-    ));
-    state.on_instruction_result(true);
-    assert!(instruction_key(&mut state, false, t0 + ms(600)).is_none());
-    assert!(state.on_input(release(HOLD), t0 + ms(900)).is_none());
-    assert_end(state.on_grace_expired(), HOLD, held("hold_post"));
-    assert_eq!(state.stage, Stage::Processing);
-    // The instruction key afterwards belongs to nothing.
-    assert!(instruction_key(&mut state, true, t0 + ms(1500)).is_none());
-    assert!(instruction_key(&mut state, false, t0 + ms(2500)).is_none());
-}
-
-// DanyWhere: while an instruction key is down, the end is its own
-// (review finding 3, 2026-11-26): the release of the start or hold
-// shortcut that holds the recording does nothing then; the instruction
-// key's release decides, held from the threshold on it sends with its
-// values, tapped it locks and an end shortcut sends.
-
-/// A recording held with [`HOLD`] alone since `t0`, gone on to the
-/// instruction with ⇥ pressed at `t0 + 500 ms`, the cut made.
-fn holding_and_instructing(state: &mut CoordinatorState, t0: Instant) {
-    assert!(is_start(state.on_input(press(HOLD, only_hold()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(state, true, t0 + ms(500)),
-        HOLD
-    ));
-    state.on_instruction_result(true);
-}
-
-#[test]
-fn the_hold_keys_release_while_the_instruction_key_is_down_does_nothing() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    holding_and_instructing(&mut state, t0);
-    assert!(state.on_input(release(HOLD), t0 + ms(900)).is_none());
-    assert!(state.on_grace_expired().is_none(), "the end is ⇥'s");
-    assert_eq!(state.stage, Stage::Instruction(HOLD.to_string()));
-    // ⇥ held long: its release sends with its own values.
-    assert_end(
-        instruction_key(&mut state, false, t0 + ms(1500)),
-        HOLD,
-        instruction(TAB),
-    );
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-#[test]
-fn the_hold_keys_modifiers_up_while_the_instruction_key_is_held_send_with_its_values() {
-    // ⌃⌥D held, ⇥ held with it (registered as ⇥ with the hold key's
-    // modifiers, `instruction_keys::bindings_while_holding`): handy-keys
-    // reports that binding released as soon as the modifiers go up, just
-    // before or after the hold key's release; ⇥, still down, then
-    // repeats as its own binding and comes up later.
-    let t0 = Instant::now();
-    let mut instruction_first = CoordinatorState::new();
-    holding_and_instructing(&mut instruction_first, t0);
-    assert_end(
-        instruction_key(&mut instruction_first, false, t0 + ms(1500)),
-        HOLD,
-        instruction(TAB),
-    );
-    assert!(instruction_first
-        .on_input(release(HOLD), t0 + ms(1500))
-        .is_none());
-    assert!(instruction_first.on_grace_expired().is_none());
-    assert!(instruction_key(&mut instruction_first, true, t0 + ms(1600)).is_none());
-    assert!(instruction_key(&mut instruction_first, false, t0 + ms(1700)).is_none());
-    assert_eq!(instruction_first.stage, Stage::Processing);
-
-    let mut hold_first = CoordinatorState::new();
-    holding_and_instructing(&mut hold_first, t0);
-    assert!(hold_first.on_input(release(HOLD), t0 + ms(1500)).is_none());
-    assert_end(
-        instruction_key(&mut hold_first, false, t0 + ms(1500)),
-        HOLD,
-        instruction(TAB),
-    );
-    assert!(hold_first.on_grace_expired().is_none());
-    assert_eq!(hold_first.stage, Stage::Processing);
-}
-
-#[test]
-fn a_tap_of_the_instruction_key_after_the_hold_keys_release_locks_and_an_end_key_sends() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    assert!(is_start(state.on_input(press(HOLD, only_hold()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut state, true, t0 + ms(700)),
-        HOLD
-    ));
-    state.on_instruction_result(true);
-    assert!(state.on_input(release(HOLD), t0 + ms(800)).is_none());
-    assert!(state.on_grace_expired().is_none(), "the end is ⇥'s");
-    // ⇥ up after 200 ms, below the threshold: the instruction locks.
-    assert!(instruction_key(&mut state, false, t0 + ms(900)).is_none());
-    assert_eq!(state.stage, Stage::Instruction(HOLD.to_string()));
-    assert_end(state.on_end_key("send"), HOLD, key("send"));
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-#[test]
-fn after_the_hold_keys_release_its_next_press_is_the_end_of_its_combination() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    holding_and_instructing(&mut state, t0);
-    assert!(state.on_input(release(HOLD), t0 + ms(600)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    // ⇥ tapped: up 200 ms after its press.
-    assert!(instruction_key(&mut state, false, t0 + ms(700)).is_none());
-    // ⌃⇧Space again, not held any more: the end with its combination.
-    assert_end(
-        state.on_input(
-            press(HOLD, roles(None, Some("hold_post"), Some("no_space"))),
-            t0 + ms(2000),
-        ),
-        HOLD,
-        key("no_space"),
-    );
-}
-
-#[test]
-fn a_hold_keys_release_in_its_grace_window_still_leaves_the_end_to_the_instruction_key() {
-    // ⌃⇧Space up while ⇥ is down, ⇥ tapped up within the grace window:
-    // the release came while ⇥ was down, so the end stays ⇥'s.
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    assert!(is_start(state.on_input(press(HOLD, only_hold()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut state, true, t0 + ms(800)),
-        HOLD
-    ));
-    state.on_instruction_result(true);
-    assert!(state.on_input(release(HOLD), t0 + ms(900)).is_none());
-    assert!(instruction_key(&mut state, false, t0 + ms(920)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    assert_eq!(state.stage, Stage::Instruction(HOLD.to_string()));
-    assert_end(state.on_end_key("send"), HOLD, key("send"));
-}
-
-#[test]
-fn a_long_held_start_and_hold_key_leaves_the_end_to_the_instruction_key_too() {
-    let t0 = Instant::now();
-    let both = || roles(Some("start"), Some("hold_post"), None);
-    // ⇥ held long after ⌃Space's release: sent with ⇥'s values.
-    let mut long = CoordinatorState::new();
-    assert!(is_start(long.on_input(press(START, both()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut long, true, t0 + ms(1000)),
-        START
-    ));
-    long.on_instruction_result(true);
-    assert!(long.on_input(release(START), t0 + ms(1200)).is_none());
-    assert!(long.on_grace_expired().is_none(), "the end is ⇥'s");
-    assert_eq!(long.stage, Stage::Instruction(START.to_string()));
-    assert_end(
-        instruction_key(&mut long, false, t0 + ms(2000)),
-        START,
-        instruction(TAB),
-    );
-    // ⇥ tapped after ⌃Space's release: locked, an end shortcut sends.
-    let mut tapped = CoordinatorState::new();
-    assert!(is_start(tapped.on_input(press(START, both()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut tapped, true, t0 + ms(1000)),
-        START
-    ));
-    tapped.on_instruction_result(true);
-    assert!(tapped.on_input(release(START), t0 + ms(1100)).is_none());
-    assert!(tapped.on_grace_expired().is_none(), "the end is ⇥'s");
-    assert!(instruction_key(&mut tapped, false, t0 + ms(1200)).is_none());
-    assert_eq!(tapped.stage, Stage::Instruction(START.to_string()));
-    assert_end(tapped.on_end_key("send"), START, key("send"));
-}
-
-#[test]
-fn a_short_release_of_the_starting_key_during_the_instruction_follows_its_rule() {
-    // The instruction key was tapped before (locked, up again).
-    let t0 = Instant::now();
-    // Start and hold shortcut: a short press locks, the instruction goes on.
-    let mut auto = CoordinatorState::new();
-    let both = roles(Some("start"), Some("hold_post"), None);
-    assert!(is_start(auto.on_input(press(START, both), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut auto, true, t0 + ms(50)),
-        START
-    ));
-    auto.on_instruction_result(true);
-    assert!(instruction_key(&mut auto, false, t0 + ms(80)).is_none());
-    assert!(auto.on_input(release(START), t0 + ms(100)).is_none());
-    assert!(auto.on_grace_expired().is_none());
-    assert_eq!(auto.stage, Stage::Instruction(START.to_string()));
-    assert!(auto.is_recording_locked());
-    // A hold shortcut alone: a short press discards everything.
-    let mut hold = CoordinatorState::new();
-    assert!(is_start(hold.on_input(press(HOLD, only_hold()), t0)));
-    assert!(is_begin_instruction(
-        instruction_key(&mut hold, true, t0 + ms(50)),
-        HOLD
-    ));
-    hold.on_instruction_result(true);
-    assert!(instruction_key(&mut hold, false, t0 + ms(80)).is_none());
-    assert!(hold.on_input(release(HOLD), t0 + ms(100)).is_none());
-    assert_eq!(
-        hold.on_grace_expired(),
-        Some(Effect::Discard {
-            binding_id: HOLD.to_string()
-        })
-    );
-    assert_eq!(hold.stage, Stage::Idle);
-    assert!(instruction_key(&mut hold, false, t0 + ms(900)).is_none());
-}
-
-#[test]
-fn escape_drops_the_text_and_the_instruction() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    instructing(&mut state, t0);
-    state.on_cancel(true);
-    assert_eq!(state.stage, Stage::Idle);
-    assert!(!state.is_recording_locked());
-    assert!(instruction_key(&mut state, false, t0 + ms(2000)).is_none());
-    assert!(state.on_end_key("send").is_none());
-}
-
-#[test]
-fn remote_control_and_the_services_end_the_instruction() {
-    let t0 = Instant::now();
-    let start = EndChoice::Start("start".to_string());
-    let mut remote_state = CoordinatorState::new();
-    instructing(&mut remote_state, t0);
-    assert_end(
-        remote_state.on_input(remote(START, start.clone()), t0 + ms(2000)),
-        START,
-        start,
-    );
-    let mut service = CoordinatorState::new();
-    instructing(&mut service, t0);
-    assert_stop(service.on_finish_as(None), START, "start");
-}
-
-#[test]
-fn a_cut_that_was_not_made_leaves_the_recording_as_it_was() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    tapped_start(&mut state, t0);
-    assert!(is_begin_instruction(
-        instruction_key(&mut state, true, t0 + ms(1000)),
-        START
-    ));
-    state.on_instruction_result(false);
-    assert_eq!(state.stage, Stage::Recording(START.to_string()));
-    assert!(instruction_key(&mut state, false, t0 + ms(2000)).is_none());
-    assert_end(state.on_end_key("send"), START, key("send"));
-}
-
-#[test]
-fn an_instruction_key_on_a_start_shortcuts_combination_goes_on_to_the_instruction() {
-    // ⇧⌃Space is a hold shortcut and the instruction key: idle it holds,
-    // during the recording of ⌃Space it instructs.
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    tapped_start(&mut state, t0);
-    let instructs = Roles {
-        instruction: Some(TAB.to_string()),
-        ..only_hold()
-    };
-    assert!(is_begin_instruction(
-        state.on_input(press(HOLD, instructs.clone()), t0 + ms(1000)),
-        START
-    ));
-    state.on_instruction_result(true);
-    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-    // Its own release, held, sends with the instruction key's values
-    // once the release's grace window passed without a repeat's press.
-    assert!(state
-        .on_input(release(HOLD), t0 + ms(1000) + THRESHOLD)
-        .is_none());
-    assert_end(state.on_grace_expired(), START, instruction(TAB));
-    // Idle, the same combination starts a recording as before.
-    let mut idle = CoordinatorState::new();
-    assert!(is_start(idle.on_input(press(HOLD, instructs), t0)));
-    assert_eq!(idle.stage, Stage::Recording(HOLD.to_string()));
-}
-
-// DanyWhere: Linux (user, 2026-11-28; sidecar note
-// `2026-11-28_1405_auftrag-anweisungstaste-linux`) reaches the spoken
-// instruction only through a start or hold shortcut with the instruction
-// key's combination, out of the box Ctrl+Alt+Shift+Space. X11 repeats a
-// held key as release/press pairs (#1539), so that key's release waits
-// out the grace window too: a repeat's press within it takes it back.
-
-/// Roles of [`HOLD`] as the instruction key's combination.
-fn hold_instructs() -> Roles {
-    Roles {
-        instruction: Some(TAB.to_string()),
-        ..only_hold()
-    }
-}
-
-#[test]
-fn an_instruction_through_a_hold_key_outlasts_x11_auto_repeat() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    tapped_start(&mut state, t0);
-    assert!(is_begin_instruction(
-        state.on_input(press(HOLD, hold_instructs()), t0 + ms(1000)),
-        START
-    ));
-    state.on_instruction_result(true);
-    // X11 repeats from 660 ms on, every 40 ms: each release is followed
-    // by a press 2 ms later.
-    for n in 0..5 {
-        let at = t0 + ms(1660 + 40 * n);
-        assert!(
-            state.on_input(release(HOLD), at).is_none(),
-            "a repeat's release ({n}) sends nothing"
-        );
-        assert!(state
-            .on_input(press(HOLD, hold_instructs()), at + ms(2))
-            .is_none());
-        assert!(state.on_grace_expired().is_none());
-        assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-    }
-    // The real release, long after: sent with the instruction key's
-    // values.
-    assert!(state.on_input(release(HOLD), t0 + ms(4000)).is_none());
-    assert_end(state.on_grace_expired(), START, instruction(TAB));
-    assert_eq!(state.stage, Stage::Processing);
-}
-
-#[test]
-fn a_tapped_hold_key_as_instruction_key_locks_after_its_grace_window() {
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    tapped_start(&mut state, t0);
-    assert!(is_begin_instruction(
-        state.on_input(press(HOLD, hold_instructs()), t0 + ms(1000)),
-        START
-    ));
-    state.on_instruction_result(true);
-    assert!(state.on_input(release(HOLD), t0 + ms(1100)).is_none());
-    assert!(state.on_grace_expired().is_none());
-    assert_eq!(state.stage, Stage::Instruction(START.to_string()));
-    // The start shortcut again, the end with its combination: sent.
-    assert_end(
-        state.on_input(
-            press(START, roles(Some("start"), None, Some("plain"))),
-            t0 + ms(3000),
-        ),
-        START,
-        key("plain"),
-    );
-}
-
-#[test]
-fn the_hold_keys_release_waiting_out_its_grace_and_the_recordings_own_both_resolve() {
-    // ⌃Space held (both lists), ⌃⇧Space pressed for the instruction, both
-    // let go within the same grace window: the instruction key's release
-    // decides, held long it sends with its values.
-    let mut state = CoordinatorState::new();
-    let t0 = Instant::now();
-    let both = || roles(Some("start"), Some("hold_post"), None);
-    assert!(is_start(state.on_input(press(START, both()), t0)));
-    assert!(is_begin_instruction(
-        state.on_input(press(HOLD, hold_instructs()), t0 + ms(1000)),
-        START
-    ));
-    state.on_instruction_result(true);
-    assert!(state.on_input(release(HOLD), t0 + ms(2000)).is_none());
-    assert!(state.on_input(release(START), t0 + ms(2010)).is_none());
-    assert_end(state.on_grace_expired(), START, instruction(TAB));
-    assert!(state.on_grace_expired().is_none());
-    assert_eq!(state.stage, Stage::Processing);
-}
-
 #[path = "key_lock_tests.rs"]
 mod key_lock;
+
+#[path = "modes_tests.rs"]
+mod modes;
+
+#[path = "instruction_tests.rs"]
+mod instruction;
+
+#[path = "pinned_tests.rs"]
+mod pinned;
+
+#[path = "one_state_tests.rs"]
+mod one_state;
+
+#[path = "own_keys_tests.rs"]
+mod own_keys;
+
+#[path = "practice_tests.rs"]
+mod practice;

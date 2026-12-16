@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Vista prèvia en directe en 28 llengües. La precisió varia molt segons la llengua."
+    },
+    "facts": {
+      "onlyLanguage": "Només {{language}}.",
+      "namedLanguages": "Llengües: {{languages}}.",
+      "languageCount_zero": "{{n}} llengües.",
+      "languageCount_one": "{{n}} llengua.",
+      "languageCount_two": "{{n}} llengües.",
+      "languageCount_few": "{{n}} llengües.",
+      "languageCount_many": "{{n}} de llengües.",
+      "languageCount_other": "{{n}} llengües.",
+      "veryAccurate": "Molt precís.",
+      "veryAccurateIn": "Molt precís en {{languages}}.",
+      "veryAccurateInCount_zero": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_one": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_two": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_few": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_many": "Molt precís en {{n}} d'elles.",
+      "veryAccurateInCount_other": "Molt precís en {{n}} d'elles.",
+      "livePreview": "Vista prèvia en directe.",
+      "translates": "Tradueix a l'anglès.",
+      "speechModel": "Model de veu per dictar."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "So en acabar",
         "description": "Reprodueix un so quan un dictat ha acabat del tot, postprocessament inclòs, tant si s'ha enganxat com si s'ha deixat al porta-retalls o està a punt per inserir-lo"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Apuja el nivell del micròfon",
+        "description": "En començar un dictat, apuja el nivell d'entrada del micròfon al 75 % si és més baix i es pot ajustar, i després el restableix. Els altres programes també noten el canvi, com ara l'altra persona d'una trucada."
       },
       "outputDevice": {
         "title": "Dispositiu de sortida",
@@ -2000,7 +2025,13 @@
         "title": "Postprocessa amb",
         "active": "activa",
         "withoutSpokenInstruction": "Sense la instrucció parlada",
-        "withInstruction": "Amb una instrucció…"
+        "withInstruction": "Amb una instrucció…",
+        "withAppProfile": "Amb el perfil «{{profile}}» (per a {{app}})",
+        "withAppProfileHint": "Postprocessa aquesta versió com es postprocessaria avui un dictat a {{app}}. El resultat s'afegeix com a versió nova.",
+        "appProfileOff": "Aquest perfil no postprocessa mai.",
+        "appProfileNoProvider": "Aquest perfil no té cap proveïdor per al postprocessament.",
+        "appProfileNoModel": "Aquest perfil no té cap model per al postprocessament.",
+        "appProfileNoPrompt": "Aquest perfil no té cap prompt actiu."
       },
       "instructionField": {
         "label": "La vostra instrucció per a aquest postprocessament",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Gestiona l'ús",
         "changeSetup": "Canvia la configuració",
         "signInAgain": "Torna a iniciar la sessió"
-      }
+      },
+      "profileGone": "Mentrestant s'ha suprimit el perfil de l'aplicació de l'entrada; no s'ha enviat res.",
+      "inProfile": "Perfil: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Copiat – reinicia l'app",
     "appMissedShortcut": "{{app}} ja estava obert quan DanyWhere va configurar la drecera de dictat, així que només la reconeixerà després de reiniciar-lo. El text és al porta-retalls.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Model de veu malmès"
     },
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
-    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls."
+    "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls.",
+    "wrongPackageTitle": "Versió per a un altre processador"
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Fes clic en un camp de text normal de {{name}}.",
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Aquest és DanyWhere per a Mac amb processador Intel, però aquest Mac té Apple silicon. Amb DanyWhere per a Apple silicon, aquest Mac converteix la veu en text per si mateix.",
+    "windows_arm64": "Aquest és DanyWhere per a processadors Intel i AMD, però aquest ordinador té un processador ARM. Amb DanyWhere per a processadors ARM, converteix la veu en text molt més de pressa.",
+    "stays": "La configuració, els models i l'historial es queden com estan: les dues versions fan servir les mateixes carpetes.",
+    "download": "Baixa la versió correcta",
+    "computerCard": "No amb aquesta versió de DanyWhere: és la d'un altre processador."
   }
 }

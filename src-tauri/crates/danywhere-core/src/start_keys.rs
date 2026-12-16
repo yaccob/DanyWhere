@@ -40,6 +40,9 @@ use crate::key_sides::identical_press;
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
 
+mod practice;
+pub use practice::practice_change;
+
 /// The prefix of a start shortcut's binding id while it is registered.
 pub const START_BINDING_PREFIX: &str = "start_key:";
 /// The prefix of a hold shortcut's binding id while it is registered.

@@ -32,6 +32,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
+import { expectSame } from "@/test/same";
 
 const PLAIN = endKey("plain", "ctrl+space");
 const SEND = endKey("end_1795307754299", "ctrl+return", { name: "Senden" });
@@ -576,7 +577,7 @@ describe("End Shortcuts and the post-processing mode", () => {
         polish ? "Post-process ▸ Insert ▸ Space" : "Insert ▸ Space",
       );
       // Said once, by the step: no mark beside it.
-      expect(document.querySelector('[data-mark="post-process"]')).toBeNull();
+      expectSame(document.querySelector('[data-mark="post-process"]'), null);
       expect(visibleText()).not.toContain("post-processed");
       expect(rawTextIn()).toEqual([]);
       cleanup();
@@ -640,7 +641,7 @@ describe("End Shortcuts and the post-processing mode", () => {
       });
       expect(mark(closedRow("⌥⌃K"), "Context") !== null, mode).toBe(plain);
       expect(mark(closedRow("⌥⌃M"), "Context") !== null, mode).toBe(boxed);
-      expect(mark(closedRow("⌃ Space"), "Context")).toBeNull();
+      expectSame(mark(closedRow("⌃ Space"), "Context"), null);
       cleanup();
     }
   });
@@ -1129,6 +1130,16 @@ describe("an end's sequence and its prompt", () => {
   const closedRow = (name: string, expanded = false) =>
     screen.getByRole("button", { name, expanded }).closest("li") as HTMLElement;
   const button = (name: string) => screen.getByRole("button", { name });
+  /** The selection that shows `shown` now. */
+  const field = (shown: string) => {
+    const found = screen
+      .getAllByRole("combobox")
+      .find((candidate) => candidate.textContent === shown);
+    if (!found) throw new Error(`no selection shows “${shown}”`);
+    return found;
+  };
+  /** The entry `name` of the open selection. */
+  const entry = (name: string) => screen.getByRole("option", { name });
   /** The arguments of the last "Append" value composed. */
   const lastCompose = () => {
     const calls = callsOf("composeAppendText");
@@ -1136,8 +1147,8 @@ describe("an end's sequence and its prompt", () => {
   };
   /** Chooses `option` in the selection that shows `shown` now. */
   const choose = async (shown: string, option: string) => {
-    await press(button(shown));
-    await press(button(option));
+    await press(field(shown));
+    await press(entry(option));
   };
 
   test("the row shows the steps: post-process with the end's prompt, insert, then the key press", async () => {
@@ -1179,13 +1190,25 @@ describe("an end's sequence and its prompt", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("the prompt and each key press are named by their labels for a screen reader", async () => {
+    await renderWith([PLAIN, E]);
+    await openRow("Englisch");
+    expectSame(
+      screen.getByRole("combobox", { name: "Prompt" }),
+      field("Only the profile's prompts"),
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Then a key press…" }),
+    ).toBeTruthy();
+  });
+
   test("beside the box, the library's prompts; out of the box only the profile's", async () => {
     await renderWith([PLAIN, E]);
     await openRow("Englisch");
 
-    await press(button("Only the profile's prompts"));
-    expect(screen.getByRole("button", { name: "Diktat (DE/EN)" })).toBeTruthy();
-    await press(button("Auf Englisch"));
+    await press(field("Only the profile's prompts"));
+    expect(entry("Diktat (DE/EN)")).toBeTruthy();
+    await press(entry("Auf Englisch"));
 
     // Choosing a prompt ticks the box: the prompt goes only with it.
     expect(storedEnds()[1]).toEqual({
@@ -1230,7 +1253,7 @@ describe("an end's sequence and its prompt", () => {
     await renderWith([PLAIN, E], "never");
     await openRow("Englisch");
     expect(
-      (button("Only the profile's prompts") as HTMLButtonElement).disabled,
+      (field("Only the profile's prompts") as HTMLButtonElement).disabled,
     ).toBe(true);
     cleanup();
 
@@ -1262,7 +1285,7 @@ describe("an end's sequence and its prompt", () => {
       "Post-process (prompt missing) ▸ Insert",
     );
     await openRow("Englisch");
-    expect(button("Prompt missing")).toBeTruthy();
+    expect(field("Prompt missing")).toBeTruthy();
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -1271,7 +1294,7 @@ describe("an end's sequence and its prompt", () => {
     await openRow("Englisch");
     await settle();
 
-    expect(button("⇥")).toBeTruthy();
+    expect(field("⇥")).toBeTruthy();
     await choose("Then a key press…", "↩");
     expect(lastCompose()).toEqual(["", ["tab", "enter"]]);
     expect(storedEnds()[1].append_text).toBe("{tab}{enter}");
@@ -1305,7 +1328,7 @@ describe("an end's sequence and its prompt", () => {
 
     setOsType("macos");
     await renderWith([PLAIN, E]);
-    expect(document.querySelector('[data-problem="warning"]')).toBeNull();
+    expectSame(document.querySelector('[data-problem="warning"]'), null);
   });
 });
 

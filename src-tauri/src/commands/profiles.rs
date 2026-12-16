@@ -35,7 +35,8 @@ pub fn duplicate_profile(
     name: String,
 ) -> Result<Profile, String> {
     let now = chrono::Utc::now().timestamp_millis();
-    profiles::duplicate_stored(&AppSide::of(&app), &source_id, &name, now)
+    let profile = profiles::duplicate_stored(&AppSide::of(&app), &source_id, &name, now)?;
+    Ok(crate::settings_store::profile_for_window(&app, profile))
 }
 
 /// A new profile named `name` that follows the defaults in everything (P9).
@@ -168,7 +169,12 @@ pub async fn import_profile(
                 result.key
             );
         }
-        Ok(result)
+        Ok(ImportResult {
+            profile: result
+                .profile
+                .map(|profile| crate::settings_store::profile_for_window(&app, profile)),
+            ..result
+        })
     })
     .await
     .map_err(profile_transfer::join_error)?

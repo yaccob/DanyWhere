@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "معاينة مباشرة بـ 28 لغة. تختلف الدقة كثيرًا من لغة إلى أخرى."
+    },
+    "facts": {
+      "onlyLanguage": "{{language}} فقط.",
+      "namedLanguages": "اللغات: {{languages}}.",
+      "languageCount_zero": "{{n}} لغة.",
+      "languageCount_one": "{{n}} لغة.",
+      "languageCount_two": "{{n}} لغة.",
+      "languageCount_few": "{{n}} لغات.",
+      "languageCount_many": "{{n}} لغة.",
+      "languageCount_other": "{{n}} لغة.",
+      "veryAccurate": "دقيق جدًا.",
+      "veryAccurateIn": "دقيق جدًا: {{languages}}.",
+      "veryAccurateInCount_zero": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_one": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_two": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_few": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_many": "دقيق جدًا في {{n}} منها.",
+      "veryAccurateInCount_other": "دقيق جدًا في {{n}} منها.",
+      "livePreview": "معاينة مباشرة.",
+      "translates": "يترجم إلى الإنجليزية.",
+      "speechModel": "نموذج كلام للإملاء."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "صوت عند الانتهاء",
         "description": "تشغيل صوت عند اكتمال الإملاء بالكامل، بما في ذلك المعالجة اللاحقة، سواء تم لصقه أو تُرك في الحافظة أو أصبح جاهزًا للإدراج"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "رفع مستوى الميكروفون",
+        "description": "عند بدء الإملاء، يرفع مستوى إدخال الميكروفون إلى 75 % إذا كان أقل وقابلاً للضبط، ثم يعيده بعد ذلك. تسمع البرامج الأخرى هذا التغيير أيضًا، مثل الطرف الآخر في مكالمة."
       },
       "outputDevice": {
         "title": "جهاز الإخراج",
@@ -2000,7 +2025,13 @@
         "title": "معالجة لاحقة باستخدام",
         "active": "نشط",
         "withoutSpokenInstruction": "دون التعليمات المنطوقة",
-        "withInstruction": "مع تعليمات…"
+        "withInstruction": "مع تعليمات…",
+        "withAppProfile": "مع الملف الشخصي «{{profile}}» (لـ {{app}})",
+        "withAppProfileHint": "يطبّق على هذا الإصدار المعالجة اللاحقة التي كان سيحصل عليها إملاء في {{app}} اليوم. تُضاف النتيجة كإصدار جديد.",
+        "appProfileOff": "هذا الملف الشخصي لا يجري معالجة لاحقة أبدًا.",
+        "appProfileNoProvider": "ليس لهذا الملف الشخصي مزوّد للمعالجة اللاحقة.",
+        "appProfileNoModel": "ليس لهذا الملف الشخصي نموذج للمعالجة اللاحقة.",
+        "appProfileNoPrompt": "ليس لهذا الملف الشخصي موجّه نشط."
       },
       "instructionField": {
         "label": "تعليماتك لهذه المعالجة اللاحقة",
@@ -2520,7 +2551,9 @@
         "manageUsage": "إدارة الاستخدام",
         "changeSetup": "تغيير الإعداد",
         "signInAgain": "تسجيل الدخول من جديد"
-      }
+      },
+      "profileGone": "حُذف الملف الشخصي لتطبيق هذا الإدخال في الأثناء؛ لم يُرسَل شيء.",
+      "inProfile": "الملف الشخصي: «{{profile}}»."
     },
     "appMissedShortcutTitle": "نُسخ – أعد تشغيل التطبيق",
     "appMissedShortcut": "كان {{app}} مفتوحًا بالفعل عندما أعدّ DanyWhere اختصار الإملاء، لذا لن يعرفه إلا بعد إعادة تشغيله. النص في الحافظة.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "نموذج الكلام تالف"
     },
     "instructionTranscriptionFailedTitle": "فشلت التعليمات – النص جاهز",
-    "instructionTranscriptionFailed": "تعذّر تفريغ التعليمات المنطوقة نصيًا، لذا لم يُدرج شيء. النص الذي سبقها جاهز: «لصق آخر نص مفرَّغ» يدرجه، و«نسخ آخر نص مفرَّغ» يضعه في الحافظة."
+    "instructionTranscriptionFailed": "تعذّر تفريغ التعليمات المنطوقة نصيًا، لذا لم يُدرج شيء. النص الذي سبقها جاهز: «لصق آخر نص مفرَّغ» يدرجه، و«نسخ آخر نص مفرَّغ» يضعه في الحافظة.",
+    "wrongPackageTitle": "إصدار لمعالج آخر"
   },
   "notices": {
     "errorOne": "{{n}} خطأ",
@@ -2647,5 +2681,12 @@
     "clickTextField": "انقر على حقل نصي عادي في {{name}}.",
     "recorderBlocked": "لا يمكن تسجيل الاختصارات الآن — يحجب Secure Input في macOS أحداث المفاتيح. عالج تحذير Secure Input أولاً.",
     "dismiss": "تجاهل"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "هذا هو DanyWhere لأجهزة Mac ذات معالج Intel، لكن جهاز Mac هذا يعمل بشريحة Apple silicon. مع DanyWhere لـ Apple silicon يحوّل جهاز Mac هذا الكلام إلى نص بنفسه.",
+    "windows_arm64": "هذا هو DanyWhere لمعالجات Intel وAMD، لكن هذا الكمبيوتر يحتوي على معالج ARM. مع DanyWhere لمعالجات ARM يحوّل الكلام إلى نص بسرعة أكبر بكثير.",
+    "stays": "تبقى إعداداتك ونماذجك وسجلّك كما هي: يستخدم الإصداران المجلدات نفسها.",
+    "download": "تنزيل الإصدار الصحيح",
+    "computerCard": "ليس مع هذا الإصدار من DanyWhere: إنه الإصدار الخاص بمعالج آخر."
   }
 }

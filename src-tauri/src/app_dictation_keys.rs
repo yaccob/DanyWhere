@@ -159,8 +159,9 @@ fn frontmost_app() -> Option<FrontApp> {
     None
 }
 
-/// A safety net for the tray going idle: unless a locked recording runs,
-/// the dictation shortcuts are DanyWhere's again.
+/// The dictation went idle (the coordinator's phase), however it ended: a
+/// safety net, unless a locked recording runs, the dictation shortcuts are
+/// DanyWhere's again.
 pub fn dictation_went_idle(app: &AppHandle) {
     if !RECORDING_LOCKED.load(Ordering::SeqCst) && RELEASE_REQUESTED.load(Ordering::SeqCst) {
         request_release(app, false);

@@ -412,7 +412,6 @@ fn a_server_that_does_not_know_the_pieces_leaves_the_dictated_text_and_keeps_non
             Event::Raise(notice(NoticeCode::PostProcessFailed).with_detail(
                 serde_json::json!({"reason": "server-did-not-post-process"}).to_string()
             )),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]

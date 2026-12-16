@@ -39,6 +39,7 @@ import {
 } from "@/test/postProcessSetupFixtures";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 // The provider a profile's post-processing asks reads "the provider set in
 // the profile" in these texts, in German "Im Profil eingestellter Anbieter"
@@ -201,19 +202,13 @@ const choice = (label: string) => screen.getByRole("group", { name: label });
 const theLine = (who = WHO) =>
   choice(who).parentElement?.previousElementSibling?.textContent ?? null;
 
-/** A choice's button, which shows what is chosen. */
+/** A choice's field, which shows what is chosen. */
 const chosen = (label: string) =>
-  within(choice(label))
-    .getAllByRole("button")
-    .find((button) =>
-      button.hasAttribute("aria-expanded"),
-    ) as HTMLButtonElement;
+  within(choice(label)).getByRole("combobox") as HTMLButtonElement;
 
 /** The entries of a choice's open list; none while it is closed. */
 const entries = (label: string) =>
-  within(choice(label))
-    .getAllByRole("button")
-    .filter((button) => !button.hasAttribute("aria-expanded"));
+  within(choice(label)).queryAllByRole("option");
 
 /** The names in a choice's open list. */
 const offered = (label: string) =>
@@ -252,6 +247,15 @@ const aWhile = () =>
   });
 
 describe("Post-Processing on the Server: who post-processes", () => {
+  test("both choices are named by their labels for a screen reader", async () => {
+    await renderGroup(connected([GEMMA]));
+    expectSame(screen.getByRole("combobox", { name: WHO }), chosen(WHO));
+    expectSame(
+      screen.getByRole("combobox", { name: FALLBACK }),
+      chosen(FALLBACK),
+    );
+  });
+
   test("as it comes, the provider set in the profile does from this computer, and the way back can't be chosen", async () => {
     const group = await renderGroup(connected([GEMMA]));
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();

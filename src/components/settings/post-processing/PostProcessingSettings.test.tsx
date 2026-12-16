@@ -18,6 +18,7 @@ import { PostProcessingSettings } from "./PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
+import { STORED_SECRET } from "@/lib/storedSecret";
 import { press, renderPage, settle } from "@/test/render";
 import {
   isVisible,
@@ -35,6 +36,7 @@ import {
   smallModel,
 } from "@/test/postProcessSetupFixtures";
 import type { SettingsSpec } from "@/test/fixtures";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 
@@ -91,8 +93,8 @@ describe("With What, connected", () => {
     const change = button("Change …")!;
     expect(change.getAttribute("aria-expanded")).toBe("false");
     expect(text).not.toContain("Model: claude-haiku-5-5");
-    expect(button("Disconnect")).toBeNull();
-    expect(button("Answer the questions again")).toBeNull();
+    expectSame(button("Disconnect"), null);
+    expectSame(button("Answer the questions again"), null);
     expect(text).not.toContain("API Key");
     expect(rawTextIn()).toEqual([]);
   });
@@ -102,7 +104,7 @@ describe("With What, connected", () => {
     await renderWith();
     expect(visibleText()).toContain("Connected to OpenRouter");
     expect(visibleText()).toContain("DanyWhere picks the model.");
-    expect(button("Credit")).toBeNull();
+    expectSame(button("Credit"), null);
   });
 
   test("Change … opens the card, the questions again and Advanced", async () => {
@@ -123,7 +125,7 @@ describe("With What, connected", () => {
     // Closing it again folds the provider form away too.
     await press(button("Change …")!);
     expect(visibleText()).not.toContain("API Key");
-    expect(button("Disconnect")).toBeNull();
+    expectSame(button("Disconnect"), null);
   });
 
   test("Try it in the line shows the sample under it", async () => {
@@ -557,6 +559,13 @@ describe("Context: where earlier dictations come from", () => {
     callsOf("setProfileValue").filter(([, field]) => field === "context_scope");
   /** How often `text` shows on the page. */
   const shown = (text: string) => visibleText().split(text).length - 1;
+  /** The selection that shows `name`, or the entry `name` of the open
+   * list; null where neither is. */
+  const shownOrOffered = (name: string): HTMLElement | null =>
+    screen
+      .queryAllByRole("combobox")
+      .find((field) => field.textContent === name) ??
+    screen.queryByRole("option", { name });
 
   test("the section's first row, the same window out of the box", async () => {
     answerStatus(notReady());
@@ -567,8 +576,8 @@ describe("Context: where earlier dictations come from", () => {
       text.indexOf("Context from Earlier Dictations"),
     );
     expect(row).toBeLessThan(text.indexOf("Age Limit"));
-    expect(button(WINDOW)).not.toBeNull();
-    expect(button(APP)).toBeNull();
+    expect(shownOrOffered(WINDOW)).not.toBeNull();
+    expectSame(shownOrOffered(APP), null);
     expect(shown(HINT)).toBe(0);
     expect(rawTextIn()).toEqual([]);
   });
@@ -576,10 +585,10 @@ describe("Context: where earlier dictations come from", () => {
   test("the same app is chosen for the defaults, and says what goes along", async () => {
     answerStatus(notReady());
     await renderWith();
-    await press(button(WINDOW)!);
-    await press(button(APP)!);
+    await press(shownOrOffered(WINDOW)!);
+    await press(shownOrOffered(APP)!);
     expect(placeWrites()).toEqual([[DEFAULTS_SCOPE, "context_scope", "app"]]);
-    expect(button(APP)).not.toBeNull();
+    expect(shownOrOffered(APP)).not.toBeNull();
     expect(shown(HINT)).toBe(1);
     expect(rawTextIn()).toEqual([]);
   });
@@ -588,8 +597,8 @@ describe("Context: where earlier dictations come from", () => {
     answerStatus(notReady());
     await renderWith(work, inWork);
     expect(shown(HINT)).toBe(0);
-    await press(button(WINDOW)!);
-    await press(button(APP)!);
+    await press(shownOrOffered(WINDOW)!);
+    await press(shownOrOffered(APP)!);
     expect(placeWrites()).toEqual([[inWork, "context_scope", "app"]]);
     const text = visibleText();
     expect(shown(HINT)).toBe(1);
@@ -609,8 +618,8 @@ describe("Context: where earlier dictations come from", () => {
         },
       ],
     });
-    expect(button(WINDOW)).not.toBeNull();
-    expect(button(APP)).not.toBeNull();
+    expect(shownOrOffered(WINDOW)).not.toBeNull();
+    expect(shownOrOffered(APP)).not.toBeNull();
     expect(shown(HINT)).toBe(1);
     expect(placeWrites()).toEqual([]);
   });
@@ -623,11 +632,11 @@ describe("Context: where earlier dictations come from", () => {
       apps: [],
     }));
     await renderWith();
-    const choice = button(WINDOW)!;
+    const choice = shownOrOffered(WINDOW)!;
     expect(choice.hasAttribute("disabled")).toBe(true);
     expect(shown(NO_TITLES)).toBe(1);
     await press(choice);
-    expect(button(APP)).toBeNull();
+    expectSame(shownOrOffered(APP), null);
     expect(placeWrites()).toEqual([]);
   });
 
@@ -639,7 +648,7 @@ describe("Context: where earlier dictations come from", () => {
       apps: [],
     }));
     await renderWith();
-    expect(button(WINDOW)!.hasAttribute("disabled")).toBe(false);
+    expect(shownOrOffered(WINDOW)!.hasAttribute("disabled")).toBe(false);
     expect(shown(NO_TITLES)).toBe(0);
   });
 
@@ -649,12 +658,12 @@ describe("Context: where earlier dictations come from", () => {
     await renderWith({ defaults: { context_scope: "app" } });
     const text = visibleText();
     expect(text).toContain("Frühere Diktate aus");
-    expect(button("derselben App")).not.toBeNull();
+    expect(shownOrOffered("derselben App")).not.toBeNull();
     expect(text).toContain(
       "Dann gehen auch Diktate aus anderen Fenstern dieser App mit, etwa aus einem anderen Tab, Chat oder Dokument.",
     );
-    await press(button("derselben App")!);
-    expect(button("demselben Fenster")).not.toBeNull();
+    await press(shownOrOffered("derselben App")!);
+    expect(shownOrOffered("demselben Fenster")).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -698,5 +707,71 @@ describe("a model on this computer by its name in the profiles' lines", () => {
     expect(text).toContain("Default: Gemma 4 12B");
     expect(text).not.toContain("gemma-4-12b");
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// The settings the window gets hold a mark in place of a stored key
+// (`danywhere_core::settings::secrets`): the field shows it as dots, and
+// only what the person typed is ever written.
+describe("a stored API key the window knows only as a mark", () => {
+  const MARK = `${STORED_SECRET}a1b2c3d4e5f60718`;
+  const keyField = () =>
+    document.querySelector<HTMLInputElement>('input[type="password"]')!;
+  const keyWrites = () =>
+    callsOf("setProfileEntry")
+      .filter(([, field]) => field === "post_process_api_keys")
+      .map(([, , provider, key]) => [provider, key]);
+
+  const renderOwnKey = () =>
+    renderWith(
+      {
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["post_process_provider_id", "post_process_api_keys"],
+            values: {
+              post_process_provider_id: "groq",
+              post_process_api_keys: { groq: MARK },
+            },
+          },
+        ],
+      },
+      { kind: "profile", id: WORK },
+    );
+
+  const leave = async (input: HTMLInputElement) => {
+    await act(async () => {
+      fireEvent.blur(input);
+    });
+    await settle();
+  };
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      fireEvent.change(input, { target: { value } });
+    });
+
+  test("left as it is, nothing is written", async () => {
+    answerStatus(notReady());
+    await renderOwnKey();
+    expect(keyField().value).toBe(MARK);
+    await leave(keyField());
+    expect(keyWrites()).toEqual([]);
+  });
+
+  test("a key typed after the dots is that key alone", async () => {
+    answerStatus(notReady());
+    await renderOwnKey();
+    await type(keyField(), `${MARK}gsk-new`);
+    await leave(keyField());
+    expect(keyWrites()).toEqual([["groq", "gsk-new"]]);
+  });
+
+  test("emptied, the key goes", async () => {
+    answerStatus(notReady());
+    await renderOwnKey();
+    await type(keyField(), "");
+    await leave(keyField());
+    expect(keyWrites()).toEqual([["groq", ""]]);
   });
 });

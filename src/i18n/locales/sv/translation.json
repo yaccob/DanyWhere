@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Liveförhandsvisning på 28 språk. Noggrannheten varierar mycket mellan språken."
+    },
+    "facts": {
+      "onlyLanguage": "Endast {{language}}.",
+      "namedLanguages": "Språk: {{languages}}.",
+      "languageCount_zero": "{{n}} språk.",
+      "languageCount_one": "{{n}} språk.",
+      "languageCount_two": "{{n}} språk.",
+      "languageCount_few": "{{n}} språk.",
+      "languageCount_many": "{{n}} språk.",
+      "languageCount_other": "{{n}} språk.",
+      "veryAccurate": "Mycket noggrann.",
+      "veryAccurateIn": "Mycket noggrann på {{languages}}.",
+      "veryAccurateInCount_zero": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_one": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_two": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_few": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_many": "Mycket noggrann på {{n}} av dem.",
+      "veryAccurateInCount_other": "Mycket noggrann på {{n}} av dem.",
+      "livePreview": "Liveförhandsvisning.",
+      "translates": "Översätter till engelska.",
+      "speechModel": "Talmodell för diktering."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Ljud när allt är klart",
         "description": "Spela upp ett ljud när en diktering är helt klar, efterbearbetning inräknad, oavsett om den klistrades in, lämnades i urklipp eller är redo att infogas"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Höj mikrofonnivån",
+        "description": "Höjer mikrofonens ingångsnivå till 75 % när en diktering börjar, om den är lägre och går att ställa in, och återställer den efteråt. Andra program hör också ändringen, till exempel motparten i ett samtal."
       },
       "outputDevice": {
         "title": "Utmatningsenhet",
@@ -2000,7 +2025,13 @@
         "title": "Efterbearbeta med",
         "active": "aktiv",
         "withoutSpokenInstruction": "Utan den talade instruktionen",
-        "withInstruction": "Med en instruktion …"
+        "withInstruction": "Med en instruktion …",
+        "withAppProfile": "Med profilen ”{{profile}}” (för {{app}})",
+        "withAppProfileHint": "Efterbearbetar den här versionen så som en diktering i {{app}} skulle efterbearbetas i dag. Resultatet läggs till som en ny version.",
+        "appProfileOff": "Den här profilen efterbearbetar aldrig.",
+        "appProfileNoProvider": "Den här profilen har ingen leverantör för efterbearbetning.",
+        "appProfileNoModel": "Den här profilen har ingen modell för efterbearbetning.",
+        "appProfileNoPrompt": "Den här profilen har ingen aktiv prompt."
       },
       "instructionField": {
         "label": "Din instruktion för den här efterbearbetningen",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Hantera användning",
         "changeSetup": "Ändra inställning",
         "signInAgain": "Logga in igen"
-      }
+      },
+      "profileGone": "Profilen för postens program har tagits bort under tiden; inget skickades.",
+      "inProfile": "Profil: ”{{profile}}”."
     },
     "appMissedShortcutTitle": "Kopierat – starta om appen",
     "appMissedShortcut": "{{app}} var redan öppen när DanyWhere ställde in kortkommandot för diktering, så den känner till det först efter en omstart. Texten finns i urklipp.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Talmodellen är skadad"
     },
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
-    "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp."
+    "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp.",
+    "wrongPackageTitle": "Version för en annan processor"
   },
   "notices": {
     "errorOne": "{{n}} fel",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Klicka i ett vanligt textfält i {{name}}.",
     "recorderBlocked": "Det går inte att spela in kortkommandon just nu — macOS Secure Input blockerar tangenthändelser. Lös varningen om Secure Input först.",
     "dismiss": "Avfärda"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Det här är DanyWhere för Mac med Intel-processor, men den här Macen har Apple silicon. Med DanyWhere för Apple silicon gör den här Macen själv om tal till text.",
+    "windows_arm64": "Det här är DanyWhere för Intel- och AMD-processorer, men den här datorn har en ARM-processor. Med DanyWhere för ARM-processorer gör den om tal till text mycket snabbare.",
+    "stays": "Dina inställningar, modeller och din historik blir kvar som de är: båda versionerna använder samma mappar.",
+    "download": "Ladda ner rätt version",
+    "computerCard": "Inte med den här versionen av DanyWhere: den är för en annan processor."
   }
 }

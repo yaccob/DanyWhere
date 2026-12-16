@@ -20,6 +20,11 @@ import {
   speechFailureTitle,
 } from "./speechFailure";
 import { SERVER_PAGE } from "./navigation";
+import {
+  RIGHT_PACKAGE_DOWNLOAD,
+  rightPackageOf,
+  wrongPackageSentenceKey,
+} from "./rightPackage";
 import type { NoticeAction } from "./noticeActions";
 
 interface NoticeDisplay {
@@ -342,6 +347,29 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
         button: t("footer.updateAvailableShort"),
       }),
     detailInExplanation: true,
+  },
+  // DanyWhere: the app runs in the package for another processor
+  // (`package_fit`); the detail is the right package's id, whose download
+  // the button opens (lib/rightPackage.ts).
+  WrongPackage: {
+    title: "errors.wrongPackageTitle",
+    explanation: (t, detail) => {
+      const right = rightPackageOf(detail);
+      return right
+        ? `${t(wrongPackageSentenceKey(right))} ${t("wrongPackage.stays")}`
+        : null;
+    },
+    detailInExplanation: (detail) => rightPackageOf(detail) !== null,
+    action: (detail) => {
+      const right = rightPackageOf(detail);
+      return right
+        ? {
+            kind: "open_url",
+            label: "wrongPackage.download",
+            url: RIGHT_PACKAGE_DOWNLOAD[right],
+          }
+        : null;
+    },
   },
 };
 

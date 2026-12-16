@@ -48,6 +48,7 @@ export const AppLanguageSelector: React.FC<AppLanguageSelectorProps> =
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("appLanguage.title")}
           options={languageOptions}
           selectedValue={currentLanguage}
           onSelect={handleLanguageChange}

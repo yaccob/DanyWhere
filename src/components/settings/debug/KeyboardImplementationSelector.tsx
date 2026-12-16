@@ -88,6 +88,7 @@ export const KeyboardImplementationSelector: React.FC<
       layout="horizontal"
     >
       <Dropdown
+        ariaLabel={t("settings.debug.keyboardImplementation.title")}
         options={keyboardImplementationOptions(t, type() === "linux")}
         selectedValue={currentImplementation}
         onSelect={handleSelect}

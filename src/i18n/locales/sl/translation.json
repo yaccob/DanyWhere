@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Predogled v živo v 28 jezikih. Natančnost se med jeziki močno razlikuje."
+    },
+    "facts": {
+      "onlyLanguage": "Samo {{language}}.",
+      "namedLanguages": "Jeziki: {{languages}}.",
+      "languageCount_zero": "{{n}} jezikov.",
+      "languageCount_one": "{{n}} jezik.",
+      "languageCount_two": "{{n}} jezika.",
+      "languageCount_few": "{{n}} jeziki.",
+      "languageCount_many": "{{n}} jezikov.",
+      "languageCount_other": "{{n}} jezikov.",
+      "veryAccurate": "Zelo natančen.",
+      "veryAccurateIn": "Zelo natančen: {{languages}}.",
+      "veryAccurateInCount_zero": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_one": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_two": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_few": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_many": "Zelo natančen v {{n}} od njih.",
+      "veryAccurateInCount_other": "Zelo natančen v {{n}} od njih.",
+      "livePreview": "Predogled v živo.",
+      "translates": "Prevaja v angleščino.",
+      "speechModel": "Model za govor za narekovanje."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Zvok ob dokončanju",
         "description": "Predvajanje zvoka, ko je narek povsem končan, vključno z naknadno obdelavo, ne glede na to, ali je bil prilepljen, ostal v odložišču ali je pripravljen za vstavljanje"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Dvigni raven mikrofona",
+        "description": "Ob začetku nareka dvigne vhodno raven mikrofona na 75 %, če je nižja in jo je mogoče nastaviti, ter jo nato povrne. Spremembo slišijo tudi drugi programi, na primer sogovornik v klicu."
       },
       "outputDevice": {
         "title": "Izhodna naprava",
@@ -2000,7 +2025,13 @@
         "title": "Naknadno obdelaj s pozivom",
         "active": "aktiven",
         "withoutSpokenInstruction": "Brez izgovorjenega navodila",
-        "withInstruction": "Z navodilom …"
+        "withInstruction": "Z navodilom …",
+        "withAppProfile": "S profilom »{{profile}}« (za {{app}})",
+        "withAppProfileHint": "Naknadno obdela to različico tako, kot bi bil danes naknadno obdelan narek v {{app}}. Rezultat se doda kot nova različica.",
+        "appProfileOff": "Ta profil nikoli ne obdeluje naknadno.",
+        "appProfileNoProvider": "Ta profil nima ponudnika za naknadno obdelavo.",
+        "appProfileNoModel": "Ta profil nima modela za naknadno obdelavo.",
+        "appProfileNoPrompt": "Ta profil nima aktivnega poziva."
       },
       "instructionField": {
         "label": "Vaše navodilo za to naknadno obdelavo",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Upravljaj uporabo",
         "changeSetup": "Spremeni nastavitev",
         "signInAgain": "Znova se prijavi"
-      }
+      },
+      "profileGone": "Profil aplikacije tega vnosa je bil medtem izbrisan; nič ni bilo poslano.",
+      "inProfile": "Profil: »{{profile}}«."
     },
     "appMissedShortcutTitle": "Kopirano – znova zaženite aplikacijo",
     "appMissedShortcut": "Aplikacija {{app}} je bila odprta že pred nastavitvijo bližnjice za narekovanje, zato jo bo poznala šele po ponovnem zagonu. Vaše besedilo je v odložišču.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Govorni model poškodovan"
     },
     "instructionTranscriptionFailedTitle": "Navodilo ni uspelo – besedilo čaka",
-    "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče."
+    "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče.",
+    "wrongPackageTitle": "Različica za drug procesor"
   },
   "notices": {
     "errorOne": "Napake: {{n}}",
@@ -2647,5 +2681,12 @@
     "clickTextField": "V {{name}} kliknite v navadno besedilno polje.",
     "recorderBlocked": "Bližnjic trenutno ni mogoče nastaviti – macOS Secure Input blokira pritiske tipk. Najprej odpravite opozorilo Secure Input.",
     "dismiss": "Opusti"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To je DanyWhere za Mac računalnike s procesorjem Intel, ta Mac pa ima Apple silicon. Z DanyWhere za Apple silicon ta Mac sam pretvarja govor v besedilo.",
+    "windows_arm64": "To je DanyWhere za procesorje Intel in AMD, ta računalnik pa ima procesor ARM. Z DanyWhere za procesorje ARM pretvarja govor v besedilo veliko hitreje.",
+    "stays": "Vaše nastavitve, modeli in zgodovina ostanejo, kot so: obe različici uporabljata iste mape.",
+    "download": "Prenesi pravo različico",
+    "computerCard": "Ne s to različico DanyWhere: ta je za drug procesor."
   }
 }

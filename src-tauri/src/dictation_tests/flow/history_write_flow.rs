@@ -24,7 +24,6 @@ fn typed_end_warning(warning: Event) -> Vec<Event> {
         Event::ClearNotice,
         Event::SoundAfterDictation(pasted_end()),
         warning,
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
         Event::Finished,
     ]

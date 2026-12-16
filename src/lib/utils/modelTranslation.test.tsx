@@ -1,8 +1,8 @@
-// DanyWhere: a speech model's description comes from the catalog, in English
-// and written for Handy's whole list. Where DanyWhere describes a model in
-// its own words, that text shows instead, in the language of the interface.
-// Nemotron Streaming is the first: the catalog calls it "accurate", which its
-// own FLEURS measurements don't bear out for most languages.
+// DanyWhere: a speech model's description is made of its facts in the
+// language of the interface (src/lib/models/modelDescription.test.tsx).
+// Where DanyWhere describes a model in its own words, that text shows
+// instead. Nemotron Streaming is the first: the catalog calls it "accurate",
+// which its own FLEURS measurements don't bear out for most languages.
 import { describe, expect, test } from "bun:test";
 import { catalog, languageIdentity } from "@handy-computer/models";
 import type { ModelInfo } from "@/bindings";
@@ -27,7 +27,7 @@ const nemotron = (quant = "Q8_0", extra: Partial<ModelInfo> = {}): ModelInfo =>
   });
 
 const described = (model: ModelInfo) =>
-  getTranslatedModelDescription(model, i18n.t);
+  getTranslatedModelDescription(model, i18n.t, i18n.language);
 
 const EN = "Live preview in 28 languages. Accuracy varies widely by language.";
 const DE =
@@ -67,13 +67,17 @@ describe("speech models › Nemotron Streaming's description", () => {
   });
 
   test("shows in the model table's row, also for another quant found on disk", () => {
-    expect(toTableModel(nemotron(), i18n.t).description).toBe(EN);
-    expect(toTableModel(nemotron("Q4_K_M"), i18n.t).description).toBe(EN);
+    expect(toTableModel(nemotron(), i18n.t, i18n.language).description).toBe(
+      EN,
+    );
+    expect(
+      toTableModel(nemotron("Q4_K_M"), i18n.t, i18n.language).description,
+    ).toBe(EN);
   });
 });
 
 describe("speech models › descriptions of the other models", () => {
-  test("a catalog model without a text of DanyWhere's own keeps the catalog's", () => {
+  test("a catalog model without a text of DanyWhere's own says its facts, not the catalog's English", () => {
     const parakeet = modelInfo(
       "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
       "Parakeet Ultra",
@@ -88,7 +92,7 @@ describe("speech models › descriptions of the other models", () => {
       },
     );
     expect(described(parakeet)).toBe(
-      "Fast and accurate in 25 European languages",
+      "25 languages. Very accurate in 6 of them.",
     );
   });
 

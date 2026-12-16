@@ -37,6 +37,12 @@ sys-locale = "0.3"
 # killed after its time limit.
 tokio = { workspace = true, features = ["process", "io-util", "time", "macros"] }
 
+# `hotkey_time` on macOS: AppKit's events need the main thread, which the
+# test harness keeps to itself.
+[[test]]
+name = "hotkey_time"
+harness = false
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
@@ -73,6 +79,12 @@ windows = { version = "0.61.3", features = [
 [target.'cfg(target_os = "linux")'.dependencies]
 # PRIMARY selection access for Shift+Insert paste.
 arboard = { version = "3.6.1", default-features = false }
+# `clipboard_snapshot`: the whole clipboard saved and offered back, on X11
+# as the selection's owner (the same x11rb arboard uses), on Wayland through
+# the data-control protocol (the same wl-clipboard-rs the clipboard plugin
+# uses).
+x11rb = "0.13.2"
+wl-clipboard-rs = "0.9.3"
 # `webkit_renderer` compares the linked WebKitGTK version against the release
 # that introduced damage-based compositing.
 webkit2gtk-sys = "2.0"

@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28言語でライブプレビュー。精度は言語によって大きく異なります。"
+    },
+    "facts": {
+      "onlyLanguage": "{{language}}のみ。",
+      "namedLanguages": "対応言語：{{languages}}。",
+      "languageCount_zero": "{{n}}言語。",
+      "languageCount_one": "{{n}}言語。",
+      "languageCount_two": "{{n}}言語。",
+      "languageCount_few": "{{n}}言語。",
+      "languageCount_many": "{{n}}言語。",
+      "languageCount_other": "{{n}}言語。",
+      "veryAccurate": "精度が非常に高い。",
+      "veryAccurateIn": "{{languages}}で精度が非常に高い。",
+      "veryAccurateInCount_zero": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_one": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_two": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_few": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_many": "うち{{n}}言語で精度が非常に高い。",
+      "veryAccurateInCount_other": "うち{{n}}言語で精度が非常に高い。",
+      "livePreview": "ライブプレビュー。",
+      "translates": "英語に翻訳可能。",
+      "speechModel": "音声入力用の音声モデル。"
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "完了時のサウンド",
         "description": "後処理を含めて音声入力がすべて終わったときにサウンドを再生（貼り付け済み、クリップボードに残した場合、挿入待ちのいずれでも）"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "マイクレベルを上げる",
+        "description": "音声入力の開始時に、マイクの入力レベルが低く調整できる場合は 75 % に上げ、終了後に元に戻します。この変更は通話の相手など、他のプログラムにも伝わります。"
       },
       "outputDevice": {
         "title": "出力デバイス",
@@ -2000,7 +2025,13 @@
         "title": "後処理に使う",
         "active": "有効",
         "withoutSpokenInstruction": "音声指示なし",
-        "withInstruction": "指示付きで…"
+        "withInstruction": "指示付きで…",
+        "withAppProfile": "プロファイル「{{profile}}」で（{{app}} 用）",
+        "withAppProfileHint": "このバージョンを、今日 {{app}} への音声入力が後処理されるのと同じように後処理します。結果は新しいバージョンとして追加されます。",
+        "appProfileOff": "このプロファイルは後処理しません。",
+        "appProfileNoProvider": "このプロファイルには後処理のプロバイダーがありません。",
+        "appProfileNoModel": "このプロファイルには後処理のモデルがありません。",
+        "appProfileNoPrompt": "このプロファイルには有効なプロンプトがありません。"
       },
       "instructionField": {
         "label": "この後処理への指示",
@@ -2520,7 +2551,9 @@
         "manageUsage": "利用状況を管理",
         "changeSetup": "設定を変更",
         "signInAgain": "もう一度ログイン"
-      }
+      },
+      "profileGone": "この項目のアプリのプロファイルはその間に削除されました。何も送信されていません。",
+      "inProfile": "プロファイル:「{{profile}}」。"
     },
     "appMissedShortcutTitle": "コピー済み – アプリを再起動",
     "appMissedShortcut": "DanyWhere が音声入力のショートカットを設定したとき {{app}} はすでに開いていたため、再起動するまでショートカットを認識しません。テキストはクリップボードにあります。",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "音声モデルの破損"
     },
     "instructionTranscriptionFailedTitle": "指示に失敗 – テキストは準備済み",
-    "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。"
+    "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。",
+    "wrongPackageTitle": "別のプロセッサ用のバージョン"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",
@@ -2647,5 +2681,12 @@
     "clickTextField": "{{name}} の通常のテキストフィールドをクリックしてください。",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "これは Intel プロセッサ搭載 Mac 用の DanyWhere ですが、この Mac は Apple シリコンです。Apple シリコン用の DanyWhere なら、この Mac 自身が音声をテキストにします。",
+    "windows_arm64": "これは Intel・AMD プロセッサ用の DanyWhere ですが、このコンピュータは ARM プロセッサです。ARM プロセッサ用の DanyWhere なら、音声をはるかに速くテキストにします。",
+    "stays": "設定、モデル、履歴はそのまま残ります。どちらのバージョンも同じフォルダを使います。",
+    "download": "正しいバージョンをダウンロード",
+    "computerCard": "この DanyWhere では使えません。別のプロセッサ用のバージョンです。"
   }
 }

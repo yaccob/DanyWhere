@@ -64,6 +64,7 @@ export const SoundPicker: React.FC<SoundPickerProps> = ({
     >
       <div className="flex items-center gap-2">
         <Dropdown
+          ariaLabel={label}
           selectedValue={selectedTheme}
           onSelect={(value) =>
             updateSetting("sound_theme", value as "marimba" | "pop" | "custom")

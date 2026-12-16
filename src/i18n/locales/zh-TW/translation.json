@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "支援 28 種語言的即時預覽。準確度因語言而異，差別很大。"
+    },
+    "facts": {
+      "onlyLanguage": "僅支援{{language}}。",
+      "namedLanguages": "支援{{languages}}。",
+      "languageCount_zero": "支援 {{n}} 種語言。",
+      "languageCount_one": "支援 {{n}} 種語言。",
+      "languageCount_two": "支援 {{n}} 種語言。",
+      "languageCount_few": "支援 {{n}} 種語言。",
+      "languageCount_many": "支援 {{n}} 種語言。",
+      "languageCount_other": "支援 {{n}} 種語言。",
+      "veryAccurate": "準確度很高。",
+      "veryAccurateIn": "{{languages}}準確度很高。",
+      "veryAccurateInCount_zero": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_one": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_two": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_few": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_many": "其中 {{n}} 種準確度很高。",
+      "veryAccurateInCount_other": "其中 {{n}} 種準確度很高。",
+      "livePreview": "即時預覽。",
+      "translates": "可翻譯成英文。",
+      "speechModel": "用於聽寫的語音模型。"
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "完成提示音",
         "description": "聽寫全部完成（包括後處理）時播放聲音，無論已貼上、留在剪貼簿還是等待插入"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "提高麥克風音量",
+        "description": "開始聽寫時，若麥克風的輸入音量較低且可調整，就將其提高到 75 %，結束後再還原。其他程式也會受到這項變更影響，例如通話的另一方。"
       },
       "outputDevice": {
         "title": "輸出裝置",
@@ -2000,7 +2025,13 @@
         "title": "後處理使用",
         "active": "啟用",
         "withoutSpokenInstruction": "不含語音指令",
-        "withInstruction": "附帶指令…"
+        "withInstruction": "附帶指令…",
+        "withAppProfile": "使用設定檔「{{profile}}」（用於 {{app}}）",
+        "withAppProfileHint": "依今天在 {{app}} 中聽寫會得到的後處理方式處理此版本。結果會新增為新版本。",
+        "appProfileOff": "此設定檔從不進行後處理。",
+        "appProfileNoProvider": "此設定檔沒有用於後處理的提供者。",
+        "appProfileNoModel": "此設定檔沒有用於後處理的模型。",
+        "appProfileNoPrompt": "此設定檔沒有啟用的提示詞。"
       },
       "instructionField": {
         "label": "本次後處理的指令",
@@ -2520,7 +2551,9 @@
         "manageUsage": "管理使用量",
         "changeSetup": "變更設定",
         "signInAgain": "重新登入"
-      }
+      },
+      "profileGone": "此項目所屬應用程式的設定檔已在這段期間被刪除；未傳送任何內容。",
+      "inProfile": "設定檔：「{{profile}}」。"
     },
     "appMissedShortcutTitle": "已複製 – 請重新啟動該 App",
     "appMissedShortcut": "DanyWhere 設定聽寫快捷鍵時 {{app}} 已經開著，因此要重新啟動後才能辨識該快捷鍵。文字已在剪貼簿中。",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "語音模型已損毀"
     },
     "instructionTranscriptionFailedTitle": "指令失敗 – 文字已就緒",
-    "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，「複製最近的轉錄」可將其放入剪貼簿。"
+    "instructionTranscriptionFailed": "無法轉錄語音指令，因此沒有插入任何內容。指令之前的文字已就緒：「貼上最近的轉錄」可將其插入，「複製最近的轉錄」可將其放入剪貼簿。",
+    "wrongPackageTitle": "適用於其他處理器的版本"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",
@@ -2647,5 +2681,12 @@
     "clickTextField": "請點按 {{name}} 中的一般文字欄位。",
     "recorderBlocked": "目前無法錄製快捷鍵——macOS 的 Secure Input 正在阻擋按鍵事件。請先解決 Secure Input 警告。",
     "dismiss": "關閉"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "這是適用於 Intel 處理器 Mac 的 DanyWhere，但這台 Mac 使用的是 Apple 晶片。換用適用於 Apple 晶片的 DanyWhere，這台 Mac 就能自己把語音轉成文字。",
+    "windows_arm64": "這是適用於 Intel 和 AMD 處理器的 DanyWhere，但這台電腦使用的是 ARM 處理器。換用適用於 ARM 處理器的 DanyWhere，語音轉文字會快得多。",
+    "stays": "你的設定、模型和歷史記錄保持不變：兩個版本使用相同的資料夾。",
+    "download": "下載正確的版本",
+    "computerCard": "此版本的 DanyWhere 不行：它是適用於其他處理器的版本。"
   }
 }

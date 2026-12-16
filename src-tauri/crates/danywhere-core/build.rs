@@ -1,11 +1,53 @@
 //! Generates the tray's and the notices' strings from the frontend's locale
 //! files (`tray_i18n`), moved here with that module from the app's build
-//! script; and the list of the factory prompt's translations
-//! (`factory_prompts`).
+//! script; the list of the factory prompt's translations
+//! (`factory_prompts`); and the languages' names in every app language
+//! (`languages`).
 
 fn main() {
     generate_tray_translations();
     generate_factory_prompt_list();
+    generate_language_names();
+}
+
+/// DanyWhere: `data/language-names.json`, which `scripts/language-names.ts`
+/// writes, as `NAMES`: per app language one string, a line `code\tname`
+/// for each language in the order of its collation (one string rather than
+/// a slice of pairs keeps the program about a third as large).
+fn generate_language_names() {
+    use std::fs;
+    use std::path::Path;
+
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    let path = Path::new(&manifest_dir)
+        .join("data")
+        .join("language-names.json");
+    println!("cargo:rerun-if-changed={}", path.display());
+    let text = fs::read_to_string(&path).unwrap();
+    let table: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let names = table["names"].as_object().unwrap();
+
+    let mut out = String::from(
+        "// Auto-generated from data/language-names.json - do not edit\n\n\
+         pub(crate) static NAMES: &[(&str, &str)] = &[\n",
+    );
+    for (locale, pairs) in names {
+        let mut lines = String::new();
+        for pair in pairs.as_array().unwrap() {
+            let code = pair[0].as_str().unwrap();
+            let name = pair[1].as_str().unwrap();
+            assert!(
+                !format!("{code}{name}").contains(['\t', '\n']),
+                "{locale} {code}: a tab or a line break in {name:?}"
+            );
+            lines.push_str(&format!("{code}\t{name}\n"));
+        }
+        out.push_str(&format!("    ({locale:?}, {lines:?}),\n"));
+    }
+    out.push_str("];\n");
+
+    let out_dir = std::env::var("OUT_DIR").unwrap();
+    fs::write(Path::new(&out_dir).join("language_names.rs"), out).unwrap();
 }
 
 /// DanyWhere: every `data/factory-prompts/<code>.txt` compiled in as

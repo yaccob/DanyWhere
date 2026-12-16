@@ -21,14 +21,14 @@ use std::time::Duration;
 /// The overlay and the tray, as the core and the adapters use them. Every
 /// method returns at once and may be called from any thread.
 pub trait Surface: Send + Sync {
-    // --- The tray, and through it whether a dictation runs ---
+    // --- Whether a dictation runs, and the tray ---
 
-    /// Whether a dictation is recording, transcribing or delivering.
+    /// Whether a dictation is recording, transcribing or delivering: the
+    /// coordinator's phase (`DictationPhase::in_progress`).
     fn dictation_in_progress(&self) -> bool;
-    /// Whether a dictation is recording, transcribing or done.
+    /// Whether a dictation is recording, transcribing or done, as the tray
+    /// shows the coordinator's phase (`DictationPhase::tray`).
     fn dictation_phase(&self) -> TrayIconState;
-    /// Sets the recording state the tray shows (icon, Cancel or model menu).
-    fn set_tray_state(&self, state: TrayIconState);
     /// Re-syncs the tray after something it shows changed.
     fn refresh_tray(&self);
     /// Rebuilds the tray menu even if nothing it shows changed.
@@ -42,6 +42,9 @@ pub trait Surface: Send + Sync {
     fn show_processing_overlay(&self);
     /// Hides the recording overlay.
     fn hide_overlay(&self);
+    /// Hides the recording overlay after `linger`'s delay, if it is still
+    /// due then (`live_text_end::TextOnScreen::due`); returns at once.
+    fn hide_overlay_after(&self, linger: crate::live_text_end::Linger);
     /// "On the clipboard" for `duration`.
     fn show_clipboard_notice(&self, duration: Duration);
     /// "Ready – <keys> to insert" for `duration`.
@@ -95,12 +98,12 @@ pub mod testing {
     /// A request a [`RecordingSurface`] got.
     #[derive(Clone, Debug, PartialEq)]
     pub enum SurfaceCall {
-        SetTrayState(TrayIconState),
         RefreshTray,
         RebuildTrayMenu,
         ShowTranscribing,
         ShowProcessing,
         HideOverlay,
+        HideOverlayAfter(crate::live_text_end::Linger),
         ClipboardNotice(Duration),
         ReadyNotice(Option<String>, Duration),
         HideReadyNotice,
@@ -168,9 +171,6 @@ pub mod testing {
         fn dictation_phase(&self) -> TrayIconState {
             *self.phase.lock().unwrap_or_else(PoisonError::into_inner)
         }
-        fn set_tray_state(&self, state: TrayIconState) {
-            self.push(SurfaceCall::SetTrayState(state));
-        }
         fn refresh_tray(&self) {
             self.push(SurfaceCall::RefreshTray);
         }
@@ -188,6 +188,9 @@ pub mod testing {
         }
         fn hide_overlay(&self) {
             self.push(SurfaceCall::HideOverlay);
+        }
+        fn hide_overlay_after(&self, linger: crate::live_text_end::Linger) {
+            self.push(SurfaceCall::HideOverlayAfter(linger));
         }
         fn show_clipboard_notice(&self, duration: Duration) {
             self.push(SurfaceCall::ClipboardNotice(duration));

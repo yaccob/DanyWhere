@@ -1027,6 +1027,9 @@ pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
     HistoryVersion::made_of(text, VersionStep::new(by, None))
 }
 
+#[cfg(test)]
+mod offer_cases;
+
 // Helpers shared with the app's tests (`test-support`); the tests
 // themselves run only in this crate's own test build.
 #[cfg(any(test, feature = "test-support"))]

@@ -52,7 +52,7 @@ fn reasons() -> Vec<FailureReason> {
 }
 
 /// Whether `reason` is one [`reasons`] lists: every reason but the two of
-/// `got_nothing_back`.
+/// `got_nothing_back`, and the one only History's wand meets.
 fn tested(reason: &FailureReason) -> bool {
     match reason {
         FailureReason::NotSetUp
@@ -82,6 +82,8 @@ fn tested(reason: &FailureReason) -> bool {
         | FailureReason::Other(_)
         | FailureReason::Unknown => true,
         FailureReason::EmptyReply | FailureReason::ImplausibleReply => false,
+        // History's wand alone: a dictation never fails so.
+        FailureReason::ProfileGone => false,
     }
 }
 
@@ -134,10 +136,9 @@ fn ends_with_the_failure(ports: &FakePorts, events: &[Event], expected: &Notice,
         "{case}: nothing inserted: {events:#?}"
     );
     assert_eq!(
-        events[events.len() - 4..],
+        events[events.len() - 3..],
         [
             Event::Raise(expected.clone()),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAID),
             Event::Finished,
         ],
@@ -210,15 +211,33 @@ fn silent_provider() -> String {
     format!("http://{address}")
 }
 
+/// How long [`an_instruction_alone_that_runs_out_of_time_says_so_with_the_seconds`]
+/// waits for the dictation to end: far past its limit of 5 s, so that a
+/// busy machine has all the time it needs, and well short of Handy's fixed
+/// 60 s, so that a limit taken from anywhere but the settings fails, as one
+/// that isn't kept at all does.
+const LIMIT_KEPT_WITHIN: Duration = Duration::from_secs(30);
+
 #[test]
 fn an_instruction_alone_that_runs_out_of_time_says_so_with_the_seconds() {
-    // For real: the provider takes the request and never answers.
+    // For real: the provider takes the request and never answers, so only
+    // the limit ends the post-processing.
     let mut settings = post_process_settings(&silent_provider());
     settings.post_process_timeout_secs = 5;
     let ports = speaking_alone(Script::default());
     let started = Instant::now();
-    let events = instruction_alone(&ports, settings);
+    // On a thread of its own: a limit that isn't kept fails the test
+    // rather than holding it forever.
+    let (done, ended) = std::sync::mpsc::channel();
+    let dictating = ports.clone();
+    std::thread::spawn(move || {
+        let _ = done.send(instruction_alone(&dictating, settings));
+    });
+    let events = ended
+        .recv_timeout(LIMIT_KEPT_WITHIN)
+        .expect("the post-processing's limit of 5 s ends the dictation");
     let took = started.elapsed();
+    // The seconds come from the limit that ran out.
     let expected = post_process_failed_with(serde_json::json!({
         "reason": "timeout",
         "providerId": "openai",
@@ -227,11 +246,9 @@ fn an_instruction_alone_that_runs_out_of_time_says_so_with_the_seconds() {
         "seconds": 5,
     }));
     ends_with_the_failure(&ports, &events, &expected, "timeout");
-    // The notice comes when the time is up, not later.
-    assert!(
-        took >= Duration::from_secs(5) && took < Duration::from_secs(7),
-        "{took:?}"
-    );
+    // Not before the time is up. How long after it depends on how busy the
+    // machine is, which this test doesn't measure.
+    assert!(took >= Duration::from_secs(5), "{took:?}");
 }
 
 fn post_process_failed_with(detail: serde_json::Value) -> Notice {
@@ -363,12 +380,8 @@ fn a_cancel_after_a_failed_post_processing_still_says_nothing() {
         "{events:#?}"
     );
     assert_eq!(
-        events[events.len() - 3..],
-        [
-            Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
-            Event::Finished,
-        ]
+        events[events.len() - 2..],
+        [Event::Overlay(Overlay::Hide), Event::Finished,]
     );
     assert!(ports.entries().is_empty());
 }
@@ -391,7 +404,6 @@ fn a_dictated_text_the_hook_empties_after_a_failed_post_processing_says_why() {
         after(&events, &Event::Hook("hello".to_string())),
         [
             Event::Raise(failed(&failure)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]
@@ -410,7 +422,6 @@ fn a_dictated_text_the_hook_empties_without_a_failure_still_ends_quietly() {
         after(&events, &Event::Hook("hello".to_string())),
         [
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Empty, SAMPLES),
             Event::Finished,
         ]

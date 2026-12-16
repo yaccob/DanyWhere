@@ -266,6 +266,7 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
             </span>
             <div role="group" aria-labelledby={whoId}>
               <Dropdown
+                ariaLabelledBy={whoId}
                 options={whoOptions}
                 selectedValue={valueOf(setting)}
                 onSelect={async (value) => {
@@ -289,6 +290,7 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
             </span>
             <div role="group" aria-labelledby={fallbackId}>
               <Dropdown
+                ariaLabelledBy={fallbackId}
                 options={fallbackOptions}
                 selectedValue={fallback}
                 onSelect={async (value) => {

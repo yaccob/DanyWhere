@@ -16,8 +16,8 @@ use danywhere_audio::audio_feedback::play_feedback_sound;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::delivery::{
-    clipboard_notice_duration, paste_last, show_overlay_after, sound_after_dictation, text_to_copy,
-    DictationEnd, DictationNotice, PasteLastPorts, INSERT_SERVICE_AVAILABLE,
+    clipboard_notice_duration, paste_last, sound_after_dictation, text_to_copy, DictationEnd,
+    DictationNotice, PasteLastPorts, INSERT_SERVICE_AVAILABLE,
 };
 use danywhere_core::end_keys::EndKey;
 use danywhere_core::history_entry::HistoryEntry;
@@ -196,12 +196,17 @@ pub fn play_sound_after_dictation(app: &AppHandle, settings: &AppSettings, end: 
 }
 
 /// Ends the overlay after a finished dictation as `after` says
-/// ([`danywhere_core::delivery::overlay_after_dictation`]).
+/// ([`danywhere_core::delivery::overlay_after_dictation`]), letting a live
+/// text that was just complete stay a moment
+/// ([`danywhere_core::live_text_end`]).
 pub fn finish_overlay_after_dictation(
     app: &AppHandle,
     after: Option<(DictationNotice, std::time::Duration)>,
 ) {
-    show_overlay_after(&AppSide::of(app), after, || {
+    let linger = crate::app_ports::dictation_state(app)
+        .text_on_screen()
+        .hide_after(std::time::Instant::now());
+    danywhere_core::live_text_end::close_after_dictation(&AppSide::of(app), after, linger, || {
         danywhere_platform::insert_service::current_shortcut(&AppSide::of(app))
     });
 }

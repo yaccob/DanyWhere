@@ -45,6 +45,7 @@ pub mod end_keys;
 // DanyWhere: what follows an end or hold shortcut, as steps (stage 1 of
 // the workflows), and its prompt in a post-processing.
 pub mod end_steps;
+pub mod entry_app_profile;
 pub mod env_vars;
 pub mod events;
 // DanyWhere: the factory prompt's translations, as data.
@@ -72,6 +73,9 @@ pub mod language_guess;
 pub mod languages;
 // DanyWhere: where a recording's live preview comes from.
 pub mod live_preview;
+// DanyWhere: the live overlay once a dictation's text is complete: it
+// stays a moment for its last words, and nothing waits for it.
+pub mod live_text_end;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
@@ -93,11 +97,15 @@ pub mod model_spec;
 // DanyWhere: the port through which the adapters raise notices (step 1e-a).
 pub mod notice_board;
 pub mod notices;
+pub mod own_keys;
+pub mod package_fit;
 // DanyWhere: the way a request to OpenRouter takes by what its key's
 // sign-in was for, and the fields it adds to a request (2026-12-08).
 pub mod openrouter_way;
 pub mod overlay_look;
 pub mod panic_log;
+// DanyWhere: how loud History's player plays a quiet recording.
+pub mod playback_gain;
 pub mod post_process_effort;
 pub mod post_process_failure;
 pub mod post_process_job;
@@ -174,5 +182,6 @@ pub mod tray_i18n;
 pub mod tray_state;
 pub mod typed_keys;
 pub mod variant;
+pub mod window_fit;
 pub mod word_list_check;
 pub mod word_lists;

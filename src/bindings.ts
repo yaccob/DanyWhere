@@ -531,13 +531,6 @@ async refreshOpenrouterConnection() : Promise<Result<OpenRouterConnection, Failu
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * The computer's physical memory in bytes, as the post-processing setup
- * shows it (`get_post_process_setup_status` has it too).
- */
-async getSystemMemoryBytes() : Promise<number> {
-    return await TAURI_INVOKE("get_system_memory_bytes");
-},
 async addPostProcessPrompt(name: string, prompt: string) : Promise<Result<LLMPrompt, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("add_post_process_prompt", { name, prompt }) };
@@ -915,6 +908,19 @@ async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> 
 }
 },
 /**
+ * Changes the keys the onboarding practises with ("Demo", "Try It") to
+ * `shortcut`: the first start shortcut, the hold and the end shortcut on
+ * its keys, in one change (`start_keys::practice_change`).
+ */
+async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_practice_keys_setting", { shortcut }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -952,6 +958,18 @@ async resumeAllBindings() : Promise<Result<null, string>> {
 async changeMuteWhileRecordingSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_mute_while_recording_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * DanyWhere: switches raising the microphone's input level while
+ * recording on or off (`raise_microphone_level`).
+ */
+async changeRaiseMicrophoneLevelSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_raise_microphone_level_setting", { enabled }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1332,12 +1350,6 @@ async changeKeyboardImplementationSetting(implementation: string) : Promise<Resu
     else return { status: "error", error: e  as any };
 }
 },
-/**
- * Get the current keyboard implementation
- */
-async getKeyboardImplementation() : Promise<string> {
-    return await TAURI_INVOKE("get_keyboard_implementation");
-},
 async changeShowTrayIconSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_show_tray_icon_setting", { enabled }) };
@@ -1412,14 +1424,6 @@ async runKeyboardDiagnostic(durationSecs: number | null) : Promise<Result<Keyboa
     else return { status: "error", error: e  as any };
 }
 },
-async triggerUpdateCheck() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("trigger_update_check") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async showMainWindowCommand() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("show_main_window_command") };
@@ -1459,6 +1463,14 @@ async getAppSettings() : Promise<Result<AppSettings, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The DanyWhere server's access key itself, for the page Server's eye: the
+ * settings the window gets hold only a mark in its place
+ * (`danywhere_core::settings::secrets`).
+ */
+async getServerAccessKey() : Promise<string> {
+    return await TAURI_INVOKE("get_server_access_key");
 },
 async getDefaultSettings() : Promise<Result<AppSettings, string>> {
     try {
@@ -1634,6 +1646,14 @@ async getModelInfo(modelId: string) : Promise<Result<ModelInfo | null, string>> 
 async getSpeechHere() : Promise<SpeechHere> {
     return await TAURI_INVOKE("get_speech_here");
 },
+/**
+ * The package this computer should run, where DanyWhere runs in the one
+ * for another processor (`danywhere_core::package_fit`); `None` where it
+ * fits or the system doesn't say.
+ */
+async getRightPackage() : Promise<RightPackage | null> {
+    return await TAURI_INVOKE("get_right_package");
+},
 async downloadModel(modelId: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("download_model", { modelId }) };
@@ -1643,17 +1663,8 @@ async downloadModel(modelId: string) : Promise<Result<null, string>> {
 }
 },
 /**
- * The status of the local model stored as `model_id`: `None`, or an id
- * DanyWhere doesn't know, gives the suggested one's (the status names its
- * model). Off the main thread: on Windows and Linux it may ask the
- * Sharplight helper whether the model fits, which takes seconds once.
- */
-async getLocalModelStatus(modelId: string | null) : Promise<LocalModelStatus> {
-    return await TAURI_INVOKE("get_local_model_status", { modelId });
-},
-/**
  * Every local model DanyWhere offers, in the catalog's order, each with
- * its own status; off the main thread, as [`get_local_model_status`].
+ * its own status; off the main thread: it may ask the Sharplight helper.
  */
 async listLocalModels() : Promise<LocalModelStatus[]> {
     return await TAURI_INVOKE("list_local_models");
@@ -1849,14 +1860,6 @@ async getTranscriptionModelStatus() : Promise<Result<string | null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-async isModelLoading() : Promise<Result<boolean, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("is_model_loading") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 /**
  * Re-scan local sources (custom models dir + shared HF cache) for models added
  * since launch
@@ -1872,14 +1875,6 @@ async rescanLocalModels() : Promise<Result<null, string>> {
 async updateMicrophoneMode(alwaysOn: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("update_microphone_mode", { alwaysOn }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async getMicrophoneMode() : Promise<Result<boolean, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_microphone_mode") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1912,14 +1907,6 @@ async setSelectedMicrophone(deviceName: string) : Promise<Result<null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
-async getSelectedMicrophone() : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_selected_microphone") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async getAvailableOutputDevices() : Promise<Result<AudioDevice[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_available_output_devices") };
@@ -1936,14 +1923,6 @@ async setSelectedOutputDevice(deviceName: string) : Promise<Result<null, string>
     else return { status: "error", error: e  as any };
 }
 },
-async getSelectedOutputDevice() : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_selected_output_device") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async playTestSound(soundType: string) : Promise<void> {
     await TAURI_INVOKE("play_test_sound", { soundType });
 },
@@ -1953,14 +1932,6 @@ async checkCustomSounds() : Promise<CustomSounds> {
 async setClamshellMicrophone(deviceName: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_clamshell_microphone", { deviceName }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-async getClamshellMicrophone() : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_clamshell_microphone") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1996,27 +1967,11 @@ async changeAirpodsModeSetting(enabled: boolean) : Promise<Result<null, string>>
 async setModelUnloadTimeout(timeout: ModelUnloadTimeout) : Promise<void> {
     await TAURI_INVOKE("set_model_unload_timeout", { timeout });
 },
-async getModelLoadStatus() : Promise<Result<ModelLoadStatus, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_model_load_status") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 /**
  * The language transcription on `model_id` will use, for the picker.
  */
 async getLanguageStatus(modelId: string) : Promise<LanguageStatus> {
     return await TAURI_INVOKE("get_language_status", { modelId });
-},
-async unloadModelManually() : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("unload_model_manually") };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
 },
 async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<Result<PaginatedHistory, string>> {
     try {
@@ -2073,14 +2028,6 @@ async toggleHistoryEntrySaved(id: number) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
-async getAudioFilePath(fileName: string) : Promise<Result<string, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("get_audio_file_path", { fileName }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async deleteHistoryEntry(id: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_history_entry", { id }) };
@@ -2088,13 +2035,6 @@ async deleteHistoryEntry(id: number) : Promise<Result<null, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
-},
-/**
- * Queues the entry to be transcribed again with the current model. Its
- * progress and outcome arrive as `TranscriptionJob` events.
- */
-async retryHistoryEntryTranscription(id: number) : Promise<void> {
-    await TAURI_INVOKE("retry_history_entry_transcription", { id });
 },
 /**
  * Queues the entry to be transcribed or post-processed again, as `mode`
@@ -2111,6 +2051,17 @@ async retryHistoryEntryTranscription(id: number) : Promise<void> {
  */
 async reprocessHistoryEntry(id: number, mode: ReprocessMode, version: number | null, promptIds: string[] | null, useSpokenInstruction: boolean, instruction: string | null) : Promise<void> {
     await TAURI_INVOKE("reprocess_history_entry", { id, mode, version, promptIds, useSpokenInstruction, instruction });
+},
+/**
+ * DanyWhere: queues the entry to be post-processed again, version
+ * `version` (`None`: the top), as a dictation into its application would be
+ * today: with the profile that application has, which History's menu named
+ * `profile_id` (`entry_app_profile`). The result goes on top; nothing is
+ * sent when that profile is gone by then. Its progress and outcome arrive
+ * as `TranscriptionJob` events.
+ */
+async postProcessHistoryEntryInAppProfile(id: number, version: number | null, profileId: string) : Promise<void> {
+    await TAURI_INVOKE("post_process_history_entry_in_app_profile", { id, version, profileId });
 },
 /**
  * Starts a dictation whose text goes into the instruction field, with the
@@ -2304,7 +2255,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 /**
  * A WAV of the recording for the history player: Opus recordings are
  * decoded into a short-lived copy, because the webview of older macOS
- * versions can't play Ogg Opus.
+ * versions can't play Ogg Opus. A quiet recording's copy is raised to a
+ * normal loudness; the recording stays as it was.
  */
 async getRecordingPlaybackPath(fileName: string) : Promise<Result<string, string>> {
     try {
@@ -2617,7 +2569,14 @@ post_process_timeout_secs?: number;
  * DanyWhere: time limit for a provider's model list, in seconds (Handy:
  * a fixed 15 s).
  */
-model_list_timeout_secs?: number; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+model_list_timeout_secs?: number; mute_while_recording?: boolean; 
+/**
+ * DanyWhere: raise the input level of the microphone a dictation
+ * records from to 75 % while it records, and put it back afterwards
+ * (`danywhere_audio::recorder::input_level`); off out of the box, since
+ * every program shares that level.
+ */
+raise_microphone_level?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -3349,7 +3308,9 @@ export type EffortSource =
  */
 "common"
 /**
- * One end shortcut.
+ * One end shortcut. A field a stored entry lacks takes its value from
+ * [`EndKey::default`]: an entry from before the collected context's box
+ * sends it.
  */
 export type EndKey = { 
 /**
@@ -4210,7 +4171,6 @@ export type ModelInfo = { id: string; name: string; description: string; filenam
  * transcribes ([`vocabulary_by_architecture`]).
  */
 supports_vocabulary: boolean }
-export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
  * What there is to say of a model; the page has the words.
  */
@@ -4441,7 +4401,15 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * hand. Raised at the start, once the choice has been given up. Detail:
  * the models' names.
  */
-"ModelNoLongerSupported"
+"ModelNoLongerSupported" | 
+/**
+ * DanyWhere: the app runs in the package for another processor (the
+ * Intel package on a Mac with Apple silicon, the x64 one on Windows on
+ * ARM), so this computer turns speech into text itself not at all (the
+ * Mac) or much slower (Windows) (`package_fit`). Raised at a start, once
+ * per version. Detail: the right package's id (`RightPackage::id`).
+ */
+"WrongPackage"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -4479,7 +4447,11 @@ export type NoticeSource = "dictation" | "file" | "model" |
 /**
  * DanyWhere: the History database (`danywhere_storage::history_open`).
  */
-"history"
+"history" | 
+/**
+ * DanyWhere: the package the app runs in (`package_fit`).
+ */
+"package"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -4796,6 +4768,10 @@ audio_feedback: boolean; audio_feedback_volume: number; sound_theme: SoundTheme;
  */
 mute_while_recording: boolean; 
 /**
+ * Raise the microphone's input level while recording.
+ */
+raise_microphone_level: boolean; 
+/**
  * The microphone stays open between dictations; follows the profile in
  * use (`profile_effects`).
  */
@@ -5023,6 +4999,18 @@ export type ReprocessMode =
 /**
  * A retired ONNX model found on disk.
  */
+/**
+ * The package this computer should run, where it runs another one.
+ */
+export type RightPackage = 
+/**
+ * DanyWhere for Macs with Apple silicon, running here as the Intel one.
+ */
+"mac_apple_silicon" | 
+/**
+ * DanyWhere for Windows on ARM64, running here as the x64 one.
+ */
+"windows_arm64"
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
 /**
  * One window, as History's "same window" filter names it.

@@ -279,7 +279,10 @@ fn a_piece_of_a_million_characters_goes_along_whole_and_quickly() {
         assert!(sent.contains(&format!(
             "<piece number=\"1\" from=\"Safari\">\n{long}\n</piece>"
         )));
-        assert!(took < Duration::from_millis(200), "{took:?}");
+        // Linear work on 1,000,000 characters takes a few milliseconds, a
+        // busy machine's included; a quadratic pass over its bytes takes
+        // seconds even as plain memory moves.
+        assert!(took < Duration::from_secs(2), "{took:?}");
     }
 }
 

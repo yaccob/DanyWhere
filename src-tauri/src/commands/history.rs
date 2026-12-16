@@ -44,22 +44,10 @@ pub async fn toggle_history_entry_saved(
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn get_audio_file_path(
-    _app: AppHandle,
-    history_manager: State<'_, Arc<HistoryManager>>,
-    file_name: String,
-) -> Result<String, String> {
-    let path = history_manager.get_audio_file_path(&file_name);
-    path.to_str()
-        .ok_or_else(|| "Invalid file path".to_string())
-        .map(|s| s.to_string())
-}
-
 /// A WAV of the recording for the history player: Opus recordings are
 /// decoded into a short-lived copy, because the webview of older macOS
-/// versions can't play Ogg Opus.
+/// versions can't play Ogg Opus. A quiet recording's copy is raised to a
+/// normal loudness; the recording stays as it was.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_recording_playback_path(
@@ -120,20 +108,6 @@ pub async fn delete_history_entry(
         .map_err(|e| e.to_string())
 }
 
-/// Queues the entry to be transcribed again with the current model. Its
-/// progress and outcome arrive as `TranscriptionJob` events.
-#[tauri::command]
-#[specta::specta]
-pub fn retry_history_entry_transcription(
-    app: AppHandle,
-    jobs: State<'_, Arc<TranscriptionJobManager>>,
-    id: i64,
-) {
-    // DanyWhere: a Sharplight server is asked first where its offer is old.
-    crate::chosen_server::about_to_use(&app);
-    jobs.retry(id);
-}
-
 /// Queues the entry to be transcribed or post-processed again, as `mode`
 /// says. DanyWhere: `version` is the version a post-processing starts from
 /// (`None`: the top); its result, like a new transcription's, goes on top
@@ -170,6 +144,26 @@ pub fn reprocess_history_entry(
         use_spoken_instruction,
         instruction,
     );
+}
+
+/// DanyWhere: queues the entry to be post-processed again, version
+/// `version` (`None`: the top), as a dictation into its application would be
+/// today: with the profile that application has, which History's menu named
+/// `profile_id` (`entry_app_profile`). The result goes on top; nothing is
+/// sent when that profile is gone by then. Its progress and outcome arrive
+/// as `TranscriptionJob` events.
+#[tauri::command]
+#[specta::specta]
+pub fn post_process_history_entry_in_app_profile(
+    app: AppHandle,
+    jobs: State<'_, Arc<TranscriptionJobManager>>,
+    id: i64,
+    version: Option<u32>,
+    profile_id: String,
+) {
+    // DanyWhere: a Sharplight server is asked first where its offer is old.
+    crate::chosen_server::about_to_use(&app);
+    jobs.post_process_in_app_profile(id, version, profile_id);
 }
 
 /// Stops the entry's background transcription: a queued one is dropped, a

@@ -42,8 +42,8 @@ const expect = (what: string, actual: unknown, expected: unknown) => {
   if (actual !== expected)
     failures.push(`${what}: ${actual}, expected ${expected}`);
 };
-expect("custom entry's kind", toTableModel(custom, t).kind, "custom");
-expect("catalog entry's kind", toTableModel(catalog, t).kind, "catalog");
+expect("custom entry's kind", toTableModel(custom, t, "en").kind, "custom");
+expect("catalog entry's kind", toTableModel(catalog, t, "en").kind, "catalog");
 
 assert.deepEqual(
   failures,

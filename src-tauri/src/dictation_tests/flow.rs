@@ -29,7 +29,6 @@ use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::profile_redo::{ForInsert, Working};
 use danywhere_core::profiles::{ensure_profiles, ProfileValues, DEFAULT_PROFILE_ID};
 use danywhere_core::settings::{AppSettings, ClipboardHandling, PasteMethod};
-use danywhere_core::tray_state::TrayIconState;
 use std::time::{Duration, Instant};
 
 /// A new installation's settings with the two built-in ends these tests
@@ -150,7 +149,6 @@ fn notes_window() -> CapturedWindow {
 /// What shows and sounds when the recording stops, without a stream.
 fn stop_events(sends_context: bool) -> Vec<Event> {
     vec![
-        Event::Tray(TrayIconState::Transcribing),
         Event::Overlay(Overlay::Working {
             working: Working::Transcribing,
             streaming: false,
@@ -333,7 +331,6 @@ fn typed_end(access: Access) -> Vec<Event> {
         Event::ClearNotice,
         Event::SoundAfterDictation(pasted_end()),
         Event::Overlay(access.after_dictation()),
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
         Event::Finished,
     ]
@@ -347,7 +344,6 @@ fn failed_end(code: NoticeCode) -> Vec<Event> {
             ..pasted_end()
         }),
         Event::Raise(notice(code)),
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
         Event::Finished,
     ]
@@ -385,7 +381,6 @@ fn a_dictation_without_post_processing_is_saved_and_delivered() {
 
         let mut expected = vec![
             // The recording stops.
-            Event::Tray(TrayIconState::Transcribing),
             Event::Overlay(Overlay::Working {
                 working: Working::Transcribing,
                 streaming: false,
@@ -598,7 +593,6 @@ fn a_post_processed_dictation_keeps_both_versions_and_pastes_with_its_append_tex
         Event::ClearNotice,
         Event::SoundAfterDictation(pasted_end()),
         Event::Overlay(Overlay::AfterDictation(None)),
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
         Event::Finished,
     ]);
@@ -665,7 +659,6 @@ fn a_failed_post_processing_delivers_the_transcript_and_says_so() {
                     Event::SoundAfterDictation(pasted_end()),
                     // DanyWhere: naming why (nothing listens there).
                     Event::Raise(post_process_failed("unreachable")),
-                    Event::Tray(TrayIconState::Idle),
                     Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                     Event::Finished,
                 ],
@@ -801,7 +794,6 @@ fn a_refused_effort_still_pastes_the_text_and_names_the_model() {
             Event::Raise(
                 notice(NoticeCode::PostProcessEffortRefused).with_detail("model".to_string())
             ),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]
@@ -1023,7 +1015,6 @@ fn a_cancel_during_the_check_ends_the_dictation_like_one_during_post_processing(
             }),
             Event::CheckWordList(found),
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Finished,
         ]
     );
@@ -1112,7 +1103,7 @@ fn send_context_sends_the_earlier_dictation_from_the_same_window() {
     let (ports, request) = two_dictations_in_one_window(settings);
 
     let events = ports.take_events();
-    assert_eq!(events[..5], stop_events(true)[..]);
+    assert_eq!(events[..4], stop_events(true)[..]);
     assert!(events.contains(&Event::PostProcess {
         post_process: true,
         with_window: true,
@@ -1150,7 +1141,7 @@ fn without_send_context_no_earlier_dictation_goes_along() {
     let (ports, request) = two_dictations_in_one_window(settings);
 
     let events = ports.take_events();
-    assert_eq!(events[..5], stop_events(false)[..]);
+    assert_eq!(events[..4], stop_events(false)[..]);
     assert!(events.contains(&Event::PostProcess {
         post_process: true,
         with_window: false,
@@ -1442,11 +1433,7 @@ fn a_cancel_ends_the_dictation_at_every_check_without_a_result() {
     let mut saved = vec![transcribed.clone(), post_processed.clone()];
     saved.extend(saved_first(PLAIN));
     saved.push(Event::Hook("hello".to_string()));
-    let gone = [
-        Event::Overlay(Overlay::Hide),
-        Event::Tray(TrayIconState::Idle),
-        Event::Finished,
-    ];
+    let gone = [Event::Overlay(Overlay::Hide), Event::Finished];
     let cases = [
         (CancelAt::Recording, vec![Event::CancelStream], 0),
         (CancelAt::Transcribing, vec![transcribed.clone()], 0),
@@ -1537,7 +1524,6 @@ fn an_empty_recording_types_nothing_and_keeps_nothing() {
             vec![
                 Event::CancelStream,
                 Event::Overlay(Overlay::Hide),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Empty, 0),
                 Event::Finished,
             ],
@@ -1564,7 +1550,6 @@ fn a_silent_microphone_says_so_instead_of_typing_nothing() {
         after(&ports.take_events(), &Event::Hook(String::new())),
         vec![
             Event::Raise(notice(NoticeCode::MicrophoneSilent)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Silent, SAMPLES),
             Event::Finished,
         ]
@@ -1585,7 +1570,6 @@ fn a_silent_microphone_says_so_instead_of_typing_nothing() {
         vec![
             Event::CancelStream,
             Event::Raise(notice(NoticeCode::MicrophoneSilent)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Silent, 0),
             Event::Finished,
         ]
@@ -1611,7 +1595,6 @@ fn a_failed_transcription_says_so_and_keeps_an_empty_entry_to_retry() {
                 notice(NoticeCode::TranscriptionFailed)
                     .with_detail("the model crashed".to_string())
             ),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]
@@ -1661,7 +1644,6 @@ fn a_waiting_service_call_inserts_the_text_and_closes_the_overlay() {
                         ..pasted_end()
                     }),
                     Event::Overlay(Overlay::Hide),
-                    Event::Tray(TrayIconState::Idle),
                     Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                     Event::Finished,
                 ],
@@ -1699,7 +1681,6 @@ fn copy_last_transcript_during_the_dictation_puts_it_on_the_clipboard_instead() 
                     ..pasted_end()
                 }),
                 Event::Overlay(Overlay::OnClipboard(ClipboardReason::CopyLast)),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                 Event::Finished,
             ],
@@ -1781,7 +1762,6 @@ fn a_delivery_that_is_blocked_or_fails_says_so() {
                         ..pasted_end()
                     }),
                     Event::Overlay(Overlay::Hide),
-                    Event::Tray(TrayIconState::Idle),
                     Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                     Event::Finished,
                 ],
@@ -1901,7 +1881,6 @@ fn without_accessibility_the_text_waits_where_pasting_off_leaves_it() {
                     waits_without_accessibility(service_available),
                     NOTICE_TIME,
                 )))),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                 Event::Finished,
             ],
@@ -1996,7 +1975,6 @@ fn the_users_hook_changes_only_what_is_pasted() {
         after(&ports.take_events(), &Event::Hook("hello".to_string())),
         vec![
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Empty, SAMPLES),
             Event::Finished,
         ]
@@ -2073,7 +2051,6 @@ fn the_application_in_front_with_another_profile_gets_its_redo_and_append_text()
                         ..pasted_end()
                     }),
                     Event::Overlay(Overlay::Hide),
-                    Event::Tray(TrayIconState::Idle),
                     Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                     Event::Finished,
                 ],
@@ -2200,7 +2177,6 @@ fn the_dictations_own_profile_decides_how_it_is_pasted_not_the_one_in_use() {
                 DictationNotice::OnClipboard,
                 NOTICE_TIME
             )))),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]
@@ -2218,7 +2194,6 @@ fn a_paste_thread_that_cannot_start_ends_the_dictation_as_failed() {
         after(&ports.take_events(), &Event::SpawnPaste),
         vec![
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Failed, SAMPLES),
             Event::Finished,
         ]
@@ -2247,19 +2222,22 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
     finish(&ports, snapshot);
     let events = ports.take_events();
     assert_eq!(
-        events[1],
+        events[0],
         Event::Overlay(Overlay::Working {
             working: Working::Transcribing,
             streaming: true,
         })
     );
+    // DanyWhere: the live text is complete once transcribed
+    // (`live_text_end`), before post-processing begins.
     assert_eq!(
-        after(&events, &Event::StopRecording)[..2],
+        after(&events, &Event::StopRecording)[..3],
         [
             Event::Transcribe {
                 samples: SAMPLES,
                 load_end_model: true,
             },
+            Event::Overlay(Overlay::TextComplete),
             Event::Overlay(Overlay::Working {
                 working: Working::PostProcessing,
                 streaming: true,
@@ -2328,7 +2306,17 @@ impl EffectRunner for FlowRunner {
 
     fn phase(&mut self, _phase: RecordingPhase) {}
 
-    fn recording_locked_changed(&mut self, _locked: bool) {}
+    fn phase_changed(
+        &mut self,
+        _from: danywhere_core::transcription_coordinator::DictationPhase,
+        _to: danywhere_core::transcription_coordinator::DictationPhase,
+    ) {
+    }
+
+    /// The cancel's clean-up of the app's recorder, which these tests
+    /// leave out; the coordinator still ends what the recording held
+    /// (`recording_cancelled`).
+    fn cancel(&mut self, _cancelling: &danywhere_core::transcription_coordinator::Cancelling) {}
 
     fn discard(&mut self, _binding_id: &str) {}
 
@@ -2361,7 +2349,13 @@ fn coordinator_with(ports: &FakePorts, settings: AppSettings) -> TranscriptionCo
 }
 
 fn toggle_press(coordinator: &TranscriptionCoordinator) {
-    coordinator.send_input(START, "ctrl+space", true, Duration::ZERO);
+    coordinator.send_input(
+        START,
+        "ctrl+space",
+        true,
+        Duration::ZERO,
+        std::time::Instant::now(),
+    );
 }
 
 #[test]
@@ -2377,7 +2371,7 @@ fn two_presses_of_the_shortcut_dictate_and_deliver() {
         assert!(ports.wait_finished(Duration::from_secs(10)), "{access:?}");
 
         let events = ports.take_events();
-        assert_eq!(events[..5], stop_events(false)[..], "{access:?}");
+        assert_eq!(events[..4], stop_events(false)[..], "{access:?}");
         assert!(events.contains(&Event::Remember {
             entry_id: 1,
             profile_id: DEFAULT_PROFILE_ID.to_string(),
@@ -2399,10 +2393,9 @@ fn two_presses_of_the_shortcut_dictate_and_deliver() {
             "{access:?}"
         );
         assert_eq!(
-            events[events.len() - 4..],
+            events[events.len() - 3..],
             [
                 Event::Overlay(access.after_dictation()),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                 Event::Finished,
             ],
@@ -2700,7 +2693,6 @@ fn a_server_that_did_not_post_process_leaves_the_dictated_text_and_says_so() {
             Event::Raise(notice(NoticeCode::PostProcessFailed).with_detail(
                 serde_json::json!({"reason": "server-did-not-post-process"}).to_string()
             )),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]
@@ -2735,7 +2727,6 @@ fn with_the_way_back_on_the_provider_s_text_is_pasted_with_a_warning() {
             Event::ClearNotice,
             Event::SoundAfterDictation(pasted_end()),
             Event::Raise(notice(NoticeCode::ServerDidNotPostProcess)),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]
@@ -2804,7 +2795,6 @@ fn inserted_finish() -> Vec<Event> {
     vec![
         Event::SoundAfterDictation(inserted_end()),
         Event::Overlay(Overlay::AfterDictation(None)),
-        Event::Tray(TrayIconState::Idle),
         Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
         Event::Finished,
     ]
@@ -2949,7 +2939,6 @@ fn a_failed_insertion_with_accessibility_is_pasted_as_before() {
                 im(ImCall::End),
                 Event::SoundAfterDictation(pasted_end()),
                 Event::Overlay(Overlay::AfterDictation(None)),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                 Event::Finished,
             ],
@@ -2977,7 +2966,6 @@ fn a_failed_insertion_without_accessibility_waits_for_the_service_without_a_noti
                 im(ImCall::End),
                 Event::SoundAfterDictation(pasted_end()),
                 Event::Overlay(access.after_dictation()),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                 Event::Finished,
             ],
@@ -3026,7 +3014,6 @@ fn a_text_that_waits_because_the_app_needs_a_restart_names_the_app() {
                 im(ImCall::End),
                 Event::SoundAfterDictation(pasted_end()),
                 Event::Raise(restart_notice("TextEdit")),
-                Event::Tray(TrayIconState::Idle),
                 Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
                 Event::Finished,
             ],
@@ -3201,7 +3188,6 @@ fn a_waiting_service_call_gets_the_text_and_the_input_method_inserts_nothing() {
                 ..pasted_end()
             }),
             Event::Overlay(Overlay::Hide),
-            Event::Tray(TrayIconState::Idle),
             Event::Complete(TranscriptionOutcome::Typed, SAMPLES),
             Event::Finished,
         ]
@@ -3599,7 +3585,7 @@ fn escape_while_recording_restores_the_source_once() {
     let ports = FakePorts::new(with_input_method(Script::default(), inserted()));
     let coordinator = coordinator_with(&ports, pasting_with_keys(Access::With, ""));
     toggle_press(&coordinator);
-    coordinator.notify_cancel(true);
+    coordinator.cancel();
     assert!(ports.wait_for(&im(ImCall::End), Duration::from_secs(5)));
     // Nothing else ends it: no dictation runs.
     std::thread::sleep(Duration::from_millis(150));
@@ -3620,7 +3606,7 @@ fn escape_on_a_recording_that_held_nothing_ends_no_hold() {
     settings.paste_method = PasteMethod::None;
     let coordinator = coordinator_with(&ports, settings);
     toggle_press(&coordinator);
-    coordinator.notify_cancel(true);
+    coordinator.cancel();
     std::thread::sleep(Duration::from_millis(150));
     assert_eq!(input_method_calls(&ports.take_events()), Vec::new());
 }
@@ -3669,7 +3655,7 @@ fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     toggle_press(&coordinator);
     assert!(ports.wait_finished(Duration::from_secs(10)));
     // The coordinator still counts the dictation as processing.
-    coordinator.notify_cancel(false);
+    coordinator.cancel();
     std::thread::sleep(Duration::from_millis(150));
     assert_eq!(
         input_method_calls(&ports.take_events()),
@@ -3720,3 +3706,11 @@ mod in_progress_flow;
 // DanyWhere: the word lists' names alike on every way to a transcript
 // (`word_list_check::Names`).
 mod names_flow;
+
+// DanyWhere: the coordinator as the one place that knows how far a
+// dictation is, with the flow telling it (`flow/one_state_flow.rs`).
+mod one_state_flow;
+
+// DanyWhere: a dictation's live text complete, and nothing waiting for
+// the overlay (`flow/live_text_flow.rs`, `danywhere_core::live_text_end`).
+mod live_text_flow;

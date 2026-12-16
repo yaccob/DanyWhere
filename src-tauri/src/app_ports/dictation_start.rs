@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
-use crate::tray::set_tray_state;
 use danywhere_audio::audio_feedback::play_feedback_sound_blocking;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::app_profiles::{CurrentDictation, OverlayProfile};
@@ -23,7 +22,6 @@ use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
 use danywhere_core::speech_failure::{SpeechFailed, SpeechFailure};
-use danywhere_core::tray_state::TrayIconState;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 
@@ -194,15 +192,6 @@ impl StartSession for AppStart {
         );
     }
 
-    fn register_cancel_shortcut(&self) {
-        // Dynamically registered in a separate task to avoid deadlock.
-        crate::shortcut::register_cancel_shortcut(&self.app);
-    }
-
-    fn unregister_cancel_shortcut(&self) {
-        crate::shortcut::unregister_cancel_shortcut(&self.app);
-    }
-
     fn warm_up(&self, settings: &AppSettings, post_process: bool) {
         // DanyWhere: a server that post-processes the dictation reads ahead
         // instead, or has nothing read ahead (`model_warmup::start_through`).
@@ -235,10 +224,6 @@ struct AppReport {
 }
 
 impl StartReport for AppReport {
-    fn tray(&self, state: TrayIconState) {
-        set_tray_state(&self.app, state);
-    }
-
     fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>) {
         crate::overlay::set_dictation_profile(&self.app, settings, shown);
     }

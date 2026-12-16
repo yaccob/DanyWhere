@@ -27,6 +27,7 @@ src-tauri/gen
 # Generated files
 src/bindings.ts
 src-tauri/crates/danywhere-core/src/catalog/catalog.json
+src-tauri/crates/danywhere-core/data/language-names.json
 
 # The user manual's builds and generated files
 public/manual
@@ -37,3 +38,7 @@ docs/manual/src/content/docs
 # Misc
 .DS_Store
 *.log
+
+# The old settings files, as each version wrote them (settings-files/README.md)
+src-tauri/crates/danywhere-storage/settings-files/*/settings_store.json
+src-tauri/crates/danywhere-storage/settings-files/*/defaults.json

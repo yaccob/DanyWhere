@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Živý náhled ve 28 jazycích. Přesnost se podle jazyka výrazně liší."
+    },
+    "facts": {
+      "onlyLanguage": "Pouze {{language}}.",
+      "namedLanguages": "Jazyky: {{languages}}.",
+      "languageCount_zero": "{{n}} jazyků.",
+      "languageCount_one": "{{n}} jazyk.",
+      "languageCount_two": "{{n}} jazyky.",
+      "languageCount_few": "{{n}} jazyky.",
+      "languageCount_many": "{{n}} jazyka.",
+      "languageCount_other": "{{n}} jazyků.",
+      "veryAccurate": "Velmi přesný.",
+      "veryAccurateIn": "Velmi přesný: {{languages}}.",
+      "veryAccurateInCount_zero": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_one": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_two": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_few": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_many": "Velmi přesný v {{n}} z nich.",
+      "veryAccurateInCount_other": "Velmi přesný v {{n}} z nich.",
+      "livePreview": "Živý náhled.",
+      "translates": "Překládá do angličtiny.",
+      "speechModel": "Model řeči pro diktování."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Zvuk po dokončení",
         "description": "Přehrát zvuk, jakmile je diktát zcela hotový včetně následného zpracování, ať už byl vložen, ponechán ve schránce, nebo je připraven k vložení"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Zvýšit úroveň mikrofonu",
+        "description": "Na začátku diktátu zvýší vstupní úroveň mikrofonu na 75 %, pokud je nižší a dá se nastavit, a potom ji vrátí zpět. Změnu slyší i ostatní programy, například druhá strana hovoru."
       },
       "outputDevice": {
         "title": "Výstupní zařízení",
@@ -2000,7 +2025,13 @@
         "title": "Následně zpracovat pomocí",
         "active": "aktivní",
         "withoutSpokenInstruction": "Bez mluveného pokynu",
-        "withInstruction": "S pokynem…"
+        "withInstruction": "S pokynem…",
+        "withAppProfile": "S profilem „{{profile}}“ (pro {{app}})",
+        "withAppProfileHint": "Následně zpracuje tuto verzi tak, jak by se dnes následně zpracovalo diktování do {{app}}. Výsledek se přidá jako nová verze.",
+        "appProfileOff": "Tento profil nikdy následně nezpracovává.",
+        "appProfileNoProvider": "Tento profil nemá poskytovatele pro následné zpracování.",
+        "appProfileNoModel": "Tento profil nemá model pro následné zpracování.",
+        "appProfileNoPrompt": "Tento profil nemá žádný aktivní prompt."
       },
       "instructionField": {
         "label": "Váš pokyn pro toto následné zpracování",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Spravovat využití",
         "changeSetup": "Změnit nastavení",
         "signInAgain": "Přihlásit se znovu"
-      }
+      },
+      "profileGone": "Profil aplikace tohoto záznamu byl mezitím smazán; nic nebylo odesláno.",
+      "inProfile": "Profil: „{{profile}}“."
     },
     "appMissedShortcutTitle": "Zkopírováno – nutný restart",
     "appMissedShortcut": "{{app}} už byla otevřená, když DanyWhere nastavil zkratku diktování, takže ji rozpozná až po restartu. Text je ve schránce.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Poškozený model řeči"
     },
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
-    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky."
+    "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky.",
+    "wrongPackageTitle": "Verze pro jiný procesor"
   },
   "notices": {
     "errorOne": "{{n}} chyba",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Klikněte do běžného textového pole v {{name}}.",
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Toto je DanyWhere pro Macy s procesorem Intel, ale tento Mac má Apple silicon. S DanyWhere pro Apple silicon tento Mac sám převádí řeč na text.",
+    "windows_arm64": "Toto je DanyWhere pro procesory Intel a AMD, ale tento počítač má procesor ARM. S DanyWhere pro procesory ARM převádí řeč na text mnohem rychleji.",
+    "stays": "Vaše nastavení, modely a historie zůstanou, jak jsou: obě verze používají stejné složky.",
+    "download": "Stáhnout správnou verzi",
+    "computerCard": "Ne s touto verzí DanyWhere: je to verze pro jiný procesor."
   }
 }

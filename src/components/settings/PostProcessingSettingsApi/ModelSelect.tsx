@@ -3,6 +3,8 @@ import type { ModelOption } from "./types";
 import { Select } from "../../ui/Select";
 
 type ModelSelectProps = {
+  /** The name of the row it stands in, for a screen reader. */
+  ariaLabel: string;
   value: string;
   options: ModelOption[];
   disabled?: boolean;
@@ -16,6 +18,7 @@ type ModelSelectProps = {
 
 export const ModelSelect: React.FC<ModelSelectProps> = React.memo(
   ({
+    ariaLabel,
     value,
     options,
     disabled,
@@ -36,6 +39,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = React.memo(
 
     return (
       <Select
+        ariaLabel={ariaLabel}
         className={computedClassName}
         value={value || null}
         options={options}

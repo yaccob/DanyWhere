@@ -63,6 +63,7 @@ import {
 import { HistorySearchBar } from "./HistorySearchBar";
 // DanyWhere (H6, strand E2): the wand's menu with every prompt by name.
 import { promptMenuItems } from "./promptMenu";
+import { appProfileOffer } from "./appProfile";
 // DanyWhere (V5): one entry, as a compact row that opens in place.
 import {
   HistoryEntryItem,
@@ -174,6 +175,11 @@ export const HistorySettings: React.FC = () => {
     [settings?.post_process_prompts, settings?.post_process_prompt_order],
   );
   const promptMenuUsable = canRunChosenPrompt(settings);
+  // DanyWhere: the wand's item with the profile of an entry's application.
+  const appProfileOf = useCallback(
+    (entry: HistoryEntry) => appProfileOffer(settings, entry),
+    [settings],
+  );
   // DanyWhere: for the names of the providers that made a version.
   const providers = useMemo(
     () => settings?.post_process_providers ?? [],
@@ -607,7 +613,8 @@ export const HistorySettings: React.FC = () => {
   };
 
   // Recordings are Opus, which older webviews can't play: the backend hands
-  // over a WAV (decoded if need be), played from memory on every OS.
+  // over a WAV (decoded if need be, raised where the recording is quiet),
+  // played from memory on every OS.
   const getAudioUrl = useCallback(async (fileName: string) => {
     try {
       const result = await commands.getRecordingPlaybackPath(fileName);
@@ -741,6 +748,8 @@ export const HistorySettings: React.FC = () => {
         reprocess={reprocess}
         promptItems={promptItems}
         promptMenuUsable={promptMenuUsable}
+        appProfileOf={appProfileOf}
+        postProcessInAppProfile={commands.postProcessHistoryEntryInAppProfile}
         providers={providers}
         placeColumn={placeColumn}
         contextUsers={contextUsers.get(entry.id)}

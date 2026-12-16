@@ -455,6 +455,7 @@ export const TryIt: React.FC<TryItProps> = ({
                 onMouseDown={(ev) => ev.preventDefault()}
               >
                 <MicrophoneDropdown
+                  ariaLabel={t("settings.sound.microphone.title")}
                   placement="above"
                   tone="neutral"
                   onPicked={() => {

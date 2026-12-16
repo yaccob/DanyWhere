@@ -18,6 +18,7 @@ import {
 import { MANUAL_PAGES } from "@/lib/manual";
 import { repoIdOf } from "@/lib/models/retired";
 import { isOpenToTheNetwork } from "@/lib/serverAddress";
+import { enteredKey, isStoredMark } from "@/lib/storedSecret";
 import { getTranslatedModelName } from "@/lib/utils/modelTranslation";
 import { useModelStore } from "@/stores/modelStore";
 import { notify } from "@/stores/noticeStore";
@@ -257,19 +258,47 @@ const ServerField: React.FC<ServerFieldProps> = ({
   const id = useId();
   const { t } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
+  // A stored key is a mark here (`@/lib/storedSecret`): the window never
+  // holds the key but while its eye shows it.
   const stored = getSetting(settingKey) ?? "";
   const [draft, setDraft] = useState(stored);
   const [shown, setShown] = useState(false);
+  const [revealed, setRevealed] = useState<string | null>(null);
 
-  // Follow changes from elsewhere (another window, a refused save).
-  useEffect(() => setDraft(stored), [stored]);
+  // Follow changes from elsewhere (another window, a refused save); a key
+  // that was shown is forgotten.
+  useEffect(() => {
+    setDraft(stored);
+    setRevealed(null);
+    setShown(false);
+  }, [stored]);
 
   const commit = async () => {
-    const next = draft.trim();
+    const next = enteredKey(stored, draft);
+    if (next === stored || (revealed !== null && next === revealed)) {
+      setDraft(revealed ?? stored);
+      return;
+    }
     setDraft(next);
-    if (next === stored) return;
     await updateSetting(settingKey, next);
     onStored();
+  };
+
+  /** The eye: a stored key is asked for when it is shown, and forgotten
+   * when it is hidden. */
+  const toggleShown = async () => {
+    if (shown) {
+      setShown(false);
+      if (revealed !== null && draft === revealed) setDraft(stored);
+      setRevealed(null);
+      return;
+    }
+    if (secret && isStoredMark(stored) && draft === stored) {
+      const key = await commands.getServerAccessKey();
+      setRevealed(key);
+      setDraft(key);
+    }
+    setShown(true);
   };
 
   const ShownIcon = shown ? EyeOff : Eye;
@@ -291,6 +320,10 @@ const ServerField: React.FC<ServerFieldProps> = ({
         autoCapitalize="off"
         autoComplete="off"
         onChange={(event) => setDraft(event.target.value)}
+        onFocus={(event) => {
+          // A stored key's mark: typing replaces it.
+          if (isStoredMark(draft)) event.currentTarget.select();
+        }}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
@@ -304,7 +337,7 @@ const ServerField: React.FC<ServerFieldProps> = ({
           aria-label={t(
             shown ? `${TEXTS}.hideAccessKey` : `${TEXTS}.showAccessKey`,
           )}
-          onClick={() => setShown((now) => !now)}
+          onClick={() => void toggleShown()}
         >
           <ShownIcon className="size-4" aria-hidden="true" />
         </button>
@@ -598,6 +631,7 @@ export const ServerSettings: React.FC<ServerSettingsProps> = ({
           </span>
           <div role="group" aria-labelledby={kindId} className="min-w-0">
             <Dropdown
+              ariaLabelledBy={kindId}
               options={kindOptions}
               selectedValue={kind}
               onSelect={setKind}

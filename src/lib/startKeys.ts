@@ -1,10 +1,6 @@
 import type { EndKey, StartKey } from "../bindings";
-import {
-  endKeyErrorKey,
-  endKeyName,
-  sameKeys,
-  type FormatShortcut,
-} from "./endKeys";
+import { endKeyErrorKey, endKeyName, type FormatShortcut } from "./endKeys";
+import { identicalPress } from "./keyPress";
 
 /**
  * DanyWhere: start and hold shortcuts, two lists of their own beside the
@@ -63,8 +59,9 @@ export const canRemoveStartOrHold = (
   holds: readonly unknown[],
 ): boolean => starts.length + holds.length > 1;
 
-/** Whether an entry of `list` has exactly the combination `shortcut`; a
- * side (`ctrl_left`) or a covering combination is another one. */
+/** Whether an entry of `list` has exactly the combination `shortcut`,
+ * however it is written (`identicalPress`); a side (`ctrl_left`) or a
+ * covering combination is another one. */
 export const hasCombination = (
   list: readonly { shortcut: string }[],
   shortcut: string,
@@ -72,7 +69,7 @@ export const hasCombination = (
   shortcut.trim() !== "" &&
   list.some(
     (entry) =>
-      entry.shortcut.trim() !== "" && sameKeys(entry.shortcut, shortcut),
+      entry.shortcut.trim() !== "" && identicalPress(entry.shortcut, shortcut),
   );
 
 /** Which list a reference of the backend points into. */
@@ -185,25 +182,3 @@ export const practiceShortcut = (
   starts: readonly StartKey[] | null | undefined,
   holds: readonly EndKey[] | null | undefined,
 ): string => starts?.[0]?.shortcut ?? holds?.[0]?.shortcut ?? "";
-
-/** The lists after the onboarding changed the practised keys to
- * `shortcut`: the first start shortcut takes them, and so does the first
- * hold shortcut if it had the same keys (it practises holding); without a
- * start shortcut, the first hold shortcut. `null` for a list that stays. */
-export const practiceChange = (
-  starts: readonly StartKey[] | null | undefined,
-  holds: readonly EndKey[] | null | undefined,
-  shortcut: string,
-): { start_keys: StartKey[] | null; hold_keys: EndKey[] | null } => {
-  const start = starts?.[0];
-  const hold = holds?.[0];
-  const withFirst = <T extends { shortcut: string }>(list: readonly T[]) =>
-    list.map((entry, index) => (index === 0 ? { ...entry, shortcut } : entry));
-  const holdFollows =
-    hold !== undefined &&
-    (start === undefined || sameKeys(hold.shortcut, start.shortcut));
-  return {
-    start_keys: start && starts ? withFirst(starts) : null,
-    hold_keys: holdFollows && holds ? withFirst(holds) : null,
-  };
-};

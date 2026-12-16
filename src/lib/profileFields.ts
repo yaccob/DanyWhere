@@ -99,6 +99,10 @@ export const PROFILE_FIELDS = {
     page: "general",
     label: "settings.debug.muteWhileRecording.label",
   },
+  raise_microphone_level: {
+    page: "general",
+    label: "settings.sound.raiseMicrophoneLevel.label",
+  },
   audio_feedback: {
     page: "general",
     label: "settings.sound.audioFeedback.label",

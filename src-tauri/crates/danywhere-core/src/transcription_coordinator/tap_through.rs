@@ -16,8 +16,8 @@
 //!   ([`Effect::DiscardSecret`]), the key went to the app;
 //! - [`TapThroughPhase::Released`]: the hold ends as a hold shortcut's does.
 //!
-//! While a recording shows, the app pauses tap-through
-//! ([`EffectRunner::tap_through_paused`]): a press is then the shortcut's
+//! While a recording shows, the app pauses tap-through (told by
+//! [`EffectRunner::phase_changed`], [`PhaseChange::recording_shown`]): a press is then the shortcut's
 //! at once (`Pressed` and `Held` together) and goes the way any press of a
 //! start or hold shortcut goes during a recording.
 
@@ -171,8 +171,9 @@ impl CoordinatorState {
     }
 
     /// Whether a recording shows now: then tap-through is paused.
+    #[cfg(test)]
     pub(super) fn tap_through_paused(&self) -> bool {
-        matches!(self.stage, Stage::Recording(_) | Stage::Instruction(_)) && !self.is_secret()
+        self.phase().records_shown()
     }
 }
 

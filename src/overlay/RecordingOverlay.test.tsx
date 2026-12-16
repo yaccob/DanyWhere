@@ -18,6 +18,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { settle } from "@/test/render";
 import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const send = async (event: string, payload?: unknown) => {
   await act(async () => {
@@ -79,7 +80,7 @@ describe("the selected text in a dictation's pill", () => {
       "Selected text (1.2K) doesn't go along",
     );
     // The bubble of earlier dictations shows only while context goes along.
-    expect(document.querySelector(".sctx")).toBeNull();
+    expectSame(document.querySelector(".sctx"), null);
   });
 
   test("counts a selection cut to the limit as the limit and more", async () => {
@@ -89,8 +90,8 @@ describe("the selected text in a dictation's pill", () => {
 
   test("shows nothing without a selection", async () => {
     await recording(false, null);
-    expect(mark()).toBeNull();
-    expect(document.querySelector(".sprofile")).toBeNull();
+    expectSame(mark(), null);
+    expectSame(document.querySelector(".sprofile"), null);
   });
 
   test("stays in the working pill", async () => {
@@ -103,7 +104,7 @@ describe("the selected text in a dictation's pill", () => {
   test("goes away with the next recording's empty selection", async () => {
     await recording(true, { chars: 342, truncated: false });
     await send("overlay-dictation-selection", null);
-    expect(mark()).toBeNull();
+    expectSame(mark(), null);
   });
 
   test("says it in the app's language", async () => {
@@ -311,6 +312,51 @@ describe("the Live overlay's text", () => {
   });
 });
 
+// DanyWhere: the live text ends on the recognition's final text, which
+// comes after the end shortcut, while the overlay works
+// (`danywhere_core::live_text_end`).
+describe("the Live overlay's final text", () => {
+  const text = async (
+    committed: string,
+    tentative: string,
+    confirms_while_recording: boolean,
+  ) => {
+    await act(async () => {
+      emitEvent("streamTextEvent", {
+        committed,
+        tentative,
+        confirms_while_recording,
+      });
+    });
+    await settle();
+  };
+  const paragraph = () => document.querySelector<HTMLElement>(".stext-cap p");
+
+  test("shows in place of the preview's words once the recording ended", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", "streaming");
+    await text("Heute prüfen", " wi", true);
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "transcribing" });
+    });
+    await settle();
+    await text("Heute prüfen wir den Plan", "", false);
+    expect(visibleText()).toContain("Heute prüfen wir den Plan");
+    expect(visibleText()).not.toContain(" wi ");
+    expect(paragraph()!.classList.contains("confirming")).toBe(false);
+  });
+
+  test("never shows in the next dictation's overlay", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", "streaming");
+    await text("Heute prüfen wir den Plan", "", false);
+    await send("show-overlay", "streaming");
+    expect(visibleText()).not.toContain("Heute");
+  });
+});
+
 // DanyWhere: "Forward Typed Keys" holds what is typed while a dictation runs
 // until its text is in. The pill shows a keyboard sign with how many keys
 // wait, beside the speech bubble, and nothing while none wait.
@@ -327,8 +373,8 @@ describe("the keys that wait for the dictation's text", () => {
   test("shows nothing, and leaves no gap, while none wait", async () => {
     await recording(false, null);
     await waiting(0);
-    expect(sign()).toBeNull();
-    expect(document.querySelector(".sprofile")).toBeNull();
+    expectSame(sign(), null);
+    expectSame(document.querySelector(".sprofile"), null);
     expect(card()!.style.width).toBe("");
   });
 
@@ -356,8 +402,8 @@ describe("the keys that wait for the dictation's text", () => {
     await recording(false, null);
     await waiting(3);
     await waiting(0);
-    expect(sign()).toBeNull();
-    expect(document.querySelector(".sprofile")).toBeNull();
+    expectSame(sign(), null);
+    expectSame(document.querySelector(".sprofile"), null);
   });
 
   test("stands after the speech bubble", async () => {
@@ -366,14 +412,14 @@ describe("the keys that wait for the dictation's text", () => {
     const marks = document.querySelector(".sprofile")!;
     const bubble = marks.querySelector(".sctx");
     expect(bubble).not.toBeNull();
-    expect(bubble!.nextElementSibling).toBe(sign());
+    expectSame(bubble!.nextElementSibling, sign());
   });
 
   test("stands alone after the separator without the bubble", async () => {
     await recording(false, null);
     await waiting(12);
-    expect(document.querySelector(".sctx")).toBeNull();
-    expect(document.querySelector(".ssep")!.nextElementSibling).toBe(sign());
+    expectSame(document.querySelector(".sctx"), null);
+    expectSame(document.querySelector(".ssep")!.nextElementSibling, sign());
   });
 
   test("widens the pill by its room", async () => {
@@ -420,7 +466,7 @@ describe("the keys that wait for the dictation's text", () => {
     await recording(false, null);
     await waiting(5);
     await send("show-overlay", "recording");
-    expect(sign()).toBeNull();
+    expectSame(sign(), null);
   });
 
   test("adds no text", async () => {
@@ -439,7 +485,7 @@ describe("the keys that wait for the dictation's text", () => {
       "rtl",
     );
     expect(sign()!.textContent).toBe("12");
-    expect(document.querySelector(".sctx")!.nextElementSibling).toBe(sign());
+    expectSame(document.querySelector(".sctx")!.nextElementSibling, sign());
   });
 });
 

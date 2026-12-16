@@ -14,6 +14,7 @@ import type {
   PreviewUnavailable,
   ServerKind,
   ServerSignInState,
+  RightPackage,
   ServerState,
   SpeechHere,
   SpeechModelMap,
@@ -34,6 +35,7 @@ import {
   localModel as localModelStatus,
   notReady,
 } from "@/test/postProcessSetupFixtures";
+import { expectSame } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -202,6 +204,9 @@ interface Setup {
   app?: Partial<AppSettings>;
   /** Whether speech models run here (`get_speech_here`). */
   speechHere?: SpeechHere;
+  /** The right package, where the app runs in another
+   * (`get_right_package`). */
+  rightPackage?: RightPackage | null;
 }
 
 /**
@@ -224,6 +229,7 @@ const renderFlow = async ({
   microphone = true,
   app = {},
   speechHere = "yes",
+  rightPackage = null,
 }: Setup) => {
   let signInNow = signIn;
   let stateNow = state;
@@ -251,6 +257,7 @@ const renderFlow = async ({
   }));
   mockCommand("getLivePreviewUnavailable", async () => preview);
   mockCommand("getSpeechHere", async () => speechHere);
+  mockCommand("getRightPackage", async () => rightPackage);
   mockCommand("getLivePreviewModelId", async () => NEMOTRON);
   mockCommand("getServerSignIn", async () => signInNow);
   mockCommand("getServerState", async () => stateNow);
@@ -535,7 +542,7 @@ describe("onboarding › signing in to DanyWhere's server", () => {
   test("it has no field for an access key", async () => {
     await atSignIn();
     await waitFor(() => expect(button(WITH_GOOGLE)).not.toBeNull());
-    expect(document.querySelector("input")).toBeNull();
+    expectSame(document.querySelector("input"), null);
     expect(visibleText()).not.toContain("Access Key");
   });
 
@@ -748,7 +755,7 @@ describe("onboarding › a computer that runs no speech models", () => {
     });
     await waitFor(() => expect(visibleText()).toContain(ALMOST));
     expect(button(CONTINUE_MEANWHILE)).not.toBeNull();
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
   });
 
   test("the sign-in offers no way to this computer where the server lacks a language", async () => {
@@ -762,7 +769,7 @@ describe("onboarding › a computer that runs no speech models", () => {
       speechHere: "intel_mac",
     });
     await waitFor(() => expect(visibleText()).toContain(NO_JAPANESE));
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
   });
 
   test("Try it, not let in yet, keeps its box and Finish but no way to this computer", async () => {
@@ -776,7 +783,80 @@ describe("onboarding › a computer that runs no speech models", () => {
     });
     await waitFor(() => expect(visibleText()).toContain(NOT_LET_IN));
     expect(button("Finish")).not.toBeNull();
-    expect(button(USE_COMPUTER)).toBeNull();
+    expectSame(button(USE_COMPUTER), null);
+  });
+});
+
+// DanyWhere: the package for another processor (`package_fit`). Before the
+// choice where speech becomes text, the onboarding says which package runs,
+// which is right, and offers its download.
+describe("onboarding › the package for another processor", () => {
+  const WRONG_TITLE = "Version for Another Processor";
+  const ON_APPLE_SILICON =
+    "This is DanyWhere for Macs with an Intel processor, but this Mac has Apple silicon. With DanyWhere for Apple silicon, this Mac turns speech into text itself.";
+  const ON_WINDOWS_ARM =
+    "This is DanyWhere for Intel and AMD processors, but this computer has an ARM processor. With DanyWhere for ARM processors, it turns speech into text much faster.";
+  const SAME_FOLDERS =
+    "Your settings, models and History stay as they are: both versions use the same folders.";
+  const CARD =
+    "Not in this version of DanyWhere: it is the one for another processor.";
+  const DOWNLOAD = "Download the Right Version";
+  const computer = () =>
+    screen.getByRole("radio", { name: new RegExp(ON_COMPUTER) });
+  const server = () =>
+    screen.getByRole("radio", { name: new RegExp(ON_SERVER) });
+  const openedInBrowser = (): string[] =>
+    ipcCalls()
+      .filter((call) => call.cmd === "plugin:opener|open_url")
+      .map((call) => (call.args as { url: string }).url);
+
+  test("the Intel package on an Apple silicon Mac: the right package above the choice, the card says why it is closed", async () => {
+    await renderFlow({
+      at: "where",
+      speechHere: "intel_mac",
+      rightPackage: "mac_apple_silicon",
+    });
+    await waitFor(() => expect(visibleText()).toContain(ON_APPLE_SILICON));
+    const text = visibleText();
+    expect(text).toContain(WRONG_TITLE);
+    expect(text).toContain(SAME_FOLDERS);
+    expect(text).not.toContain(INTEL_MAC);
+    expect(computer().textContent).toContain(CARD);
+    expect(computer().getAttribute("aria-disabled")).toBe("true");
+    expect(server().getAttribute("aria-checked")).toBe("true");
+    // Above the choice: the sentence comes before the cards.
+    expect(text.indexOf(ON_APPLE_SILICON)).toBeLessThan(
+      text.indexOf(ON_SERVER),
+    );
+    expect(rawTextIn()).toEqual([]);
+    await press(button(DOWNLOAD)!);
+    expect(openedInBrowser()).toEqual([
+      "https://github.com/yaccob/DanyWhere/releases/download/stable/DanyWhere-mac-apple-silicon.dmg",
+    ]);
+    // The download changes nothing of the choice.
+    expect(step()).toBe("where");
+  });
+
+  test("the x64 package on Windows on ARM: its sentence and download; this computer's way stays open", async () => {
+    await renderFlow({
+      at: "where",
+      speechHere: "yes",
+      rightPackage: "windows_arm64",
+    });
+    await waitFor(() => expect(visibleText()).toContain(ON_WINDOWS_ARM));
+    expect(computer().getAttribute("aria-disabled")).not.toBe("true");
+    expect(computer().textContent).not.toContain(CARD);
+    await press(button(DOWNLOAD)!);
+    expect(openedInBrowser()).toEqual([
+      "https://github.com/yaccob/DanyWhere/releases/download/stable/DanyWhere-windows-arm64-setup.exe",
+    ]);
+  });
+
+  test("the right package says nothing of packages", async () => {
+    await renderFlow({ at: "where", speechHere: "yes", rightPackage: null });
+    await waitFor(() => expect(computer()).toBeTruthy());
+    expect(visibleText()).not.toContain(WRONG_TITLE);
+    expectSame(button(DOWNLOAD), null);
   });
 });
 

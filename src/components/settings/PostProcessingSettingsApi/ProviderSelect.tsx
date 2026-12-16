@@ -2,6 +2,8 @@ import React from "react";
 import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 
 interface ProviderSelectProps {
+  /** The name of the row it stands in, for a screen reader. */
+  ariaLabel: string;
   options: DropdownOption[];
   value: string;
   onChange: (value: string) => void;
@@ -9,9 +11,10 @@ interface ProviderSelectProps {
 }
 
 export const ProviderSelect: React.FC<ProviderSelectProps> = React.memo(
-  ({ options, value, onChange, disabled }) => {
+  ({ ariaLabel, options, value, onChange, disabled }) => {
     return (
       <Dropdown
+        ariaLabel={ariaLabel}
         options={options}
         selectedValue={value}
         onSelect={onChange}

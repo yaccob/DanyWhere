@@ -25,6 +25,7 @@ import {
 } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { isVisible, visibleText } from "@/test/visible";
+import { expectSame, expectSameList } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 const PENDE = endKey("end_1795307930035", "ctrl+alt+l", { name: "PEnde" });
@@ -117,9 +118,7 @@ describe("Open in … under a default", () => {
     expect(buttons.map((button) => visibleText(button.parentElement!))).toEqual(
       ["Work own: PHalten Open in Work", "Work own: PEnde Open in Work"],
     );
-    expect(
-      screen.queryByRole("button", { name: "Open in Private" }),
-    ).toBeNull();
+    expectSame(screen.queryByRole("button", { name: "Open in Private" }), null);
   });
 
   test("opens the profile's page and lights up the end shortcuts there", async () => {
@@ -133,7 +132,7 @@ describe("Open in … under a default", () => {
     const setting = await litSetting();
     expect(setting.textContent).toContain("Add End Shortcut");
     expect(setting.textContent).not.toContain("Add Hold Shortcut");
-    expect(scrolledTo).toEqual([setting]);
+    expectSameList(scrolledTo, [setting]);
     // The page is the profile's: its own end shortcut is there.
     expect(visibleText()).toContain("PEnde own");
   });
@@ -163,7 +162,7 @@ describe("a row of the page Profile", () => {
     ]);
     const setting = await litSetting();
     expect(setting.textContent).toContain("Add End Shortcut");
-    expect(scrolledTo).toEqual([setting]);
+    expectSameList(scrolledTo, [setting]);
   });
 
   test("a setting this device doesn't show just opens the page", async () => {
@@ -180,8 +179,8 @@ describe("a row of the page Profile", () => {
     expect(navigated).toEqual([
       { kind: "profile", profileId: WORK, page: "general" },
     ]);
-    expect(lit()).toEqual([]);
-    expect(scrolledTo).toEqual([]);
+    expectSameList(lit(), []);
+    expectSameList(scrolledTo, []);
     // The jump still waits for a setting that never shows; it lapses after
     // JUMP_WAIT_MS, so a later visit of the page doesn't jump.
     expect(useSettingJump.getState().jump?.field).toBe("selected_channel");

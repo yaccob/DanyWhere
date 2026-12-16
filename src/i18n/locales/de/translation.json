@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Live-Vorschau in 28 Sprachen. Die Genauigkeit schwankt stark je nach Sprache."
+    },
+    "facts": {
+      "onlyLanguage": "Nur {{language}}.",
+      "namedLanguages": "{{languages}}.",
+      "languageCount_zero": "{{n}} Sprachen.",
+      "languageCount_one": "{{n}} Sprache.",
+      "languageCount_two": "{{n}} Sprachen.",
+      "languageCount_few": "{{n}} Sprachen.",
+      "languageCount_many": "{{n}} Sprachen.",
+      "languageCount_other": "{{n}} Sprachen.",
+      "veryAccurate": "Sehr genau.",
+      "veryAccurateIn": "Sehr genau in {{languages}}.",
+      "veryAccurateInCount_zero": "In {{n}} davon sehr genau.",
+      "veryAccurateInCount_one": "In {{n}} davon sehr genau.",
+      "veryAccurateInCount_two": "In {{n}} davon sehr genau.",
+      "veryAccurateInCount_few": "In {{n}} davon sehr genau.",
+      "veryAccurateInCount_many": "In {{n}} davon sehr genau.",
+      "veryAccurateInCount_other": "In {{n}} davon sehr genau.",
+      "livePreview": "Live-Vorschau.",
+      "translates": "Übersetzt ins Englische.",
+      "speechModel": "Sprachmodell zum Diktieren."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Ton, wenn alles fertig ist",
         "description": "Einen Ton abspielen, sobald ein Diktat ganz fertig ist, Nachbearbeitung eingeschlossen – egal ob es eingefügt wurde, in der Zwischenablage liegt oder zum Einfügen bereitsteht"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofonpegel anheben",
+        "description": "Hebt beim Start eines Diktats den Eingangspegel seines Mikrofons auf 75 % an, wo er niedriger ist und sich einstellen lässt, und stellt ihn danach zurück. Andere Programme hören die Änderung mit, etwa die Gegenseite eines Anrufs."
       },
       "outputDevice": {
         "title": "Ausgabegerät",
@@ -2000,7 +2025,13 @@
         "title": "Nachbearbeiten mit",
         "active": "aktiv",
         "withoutSpokenInstruction": "Ohne die gesprochene Anweisung",
-        "withInstruction": "Mit Anweisung …"
+        "withInstruction": "Mit Anweisung …",
+        "withAppProfile": "Mit dem Profil „{{profile}}“ (für {{app}})",
+        "withAppProfileHint": "Bearbeitet diese Version nach, wie ein Diktat in {{app}} heute nachbearbeitet würde. Das Ergebnis kommt als neue Version dazu.",
+        "appProfileOff": "Dieses Profil bearbeitet nie nach.",
+        "appProfileNoProvider": "Dieses Profil hat keinen Anbieter für die Nachbearbeitung.",
+        "appProfileNoModel": "Dieses Profil hat kein Modell für die Nachbearbeitung.",
+        "appProfileNoPrompt": "Dieses Profil hat keinen aktiven Prompt."
       },
       "instructionField": {
         "label": "Deine Anweisung für diese Nachbearbeitung",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Nutzung verwalten",
         "changeSetup": "Einrichtung ändern",
         "signInAgain": "Neu anmelden"
-      }
+      },
+      "profileGone": "Das Profil der Anwendung des Eintrags wurde inzwischen gelöscht; nichts wurde gesendet.",
+      "inProfile": "Profil: „{{profile}}“."
     },
     "appMissedShortcutTitle": "Kopiert – App neu starten",
     "appMissedShortcut": "{{app}} war schon offen, als DanyWhere die Tastenkombination fürs Diktieren eingerichtet hat, und kennt sie erst nach einem Neustart. Der Text liegt in der Zwischenablage.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Sprachmodell beschädigt"
     },
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
-    "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage."
+    "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage.",
+    "wrongPackageTitle": "Version für einen anderen Prozessor"
   },
   "notices": {
     "errorOne": "{{n}} Fehler",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Klick in {{name}} in ein normales Textfeld.",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Das ist DanyWhere für Macs mit Intel-Prozessor, dieser Mac hat aber Apple Silicon. Mit DanyWhere für Apple Silicon macht dieser Mac selbst aus Sprache Text.",
+    "windows_arm64": "Das ist DanyWhere für Intel- und AMD-Prozessoren, dieser Computer hat aber einen ARM-Prozessor. Mit DanyWhere für ARM-Prozessoren macht er viel schneller aus Sprache Text.",
+    "stays": "Deine Einstellungen, Modelle und dein Verlauf bleiben, wie sie sind: Beide Versionen verwenden dieselben Ordner.",
+    "download": "Richtige Version herunterladen",
+    "computerCard": "Nicht mit dieser Version von DanyWhere: Sie ist die für einen anderen Prozessor."
   }
 }

@@ -468,8 +468,9 @@ mod tests {
 
         let started = std::time::Instant::now();
         let result = tokio::time::timeout(
-            // Handy's fixed 15 s would run past this.
-            Duration::from_secs(8),
+            // Far past the 1 s given, so a busy machine still makes it, and
+            // short of Handy's fixed 15 s, which would run past it.
+            Duration::from_secs(12),
             fetch_models(&provider, String::new(), Duration::from_secs(1)),
         )
         .await;
@@ -477,10 +478,12 @@ mod tests {
 
         assert!(
             matches!(result, Ok(Err(_))),
-            "the request must fail after the 1 s it was given"
+            "the request must fail after the 1 s it was given, got {result:?}"
         );
+        // Not before the limit: the request failed because its time ran out,
+        // not for another reason.
         assert!(
-            elapsed < Duration::from_secs(4),
+            elapsed >= Duration::from_millis(900),
             "gave up after {elapsed:?}"
         );
     }

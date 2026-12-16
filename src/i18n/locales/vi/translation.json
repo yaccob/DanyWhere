@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Xem trước trực tiếp bằng 28 ngôn ngữ. Độ chính xác thay đổi nhiều tùy theo ngôn ngữ."
+    },
+    "facts": {
+      "onlyLanguage": "Chỉ {{language}}.",
+      "namedLanguages": "Ngôn ngữ: {{languages}}.",
+      "languageCount_zero": "{{n}} ngôn ngữ.",
+      "languageCount_one": "{{n}} ngôn ngữ.",
+      "languageCount_two": "{{n}} ngôn ngữ.",
+      "languageCount_few": "{{n}} ngôn ngữ.",
+      "languageCount_many": "{{n}} ngôn ngữ.",
+      "languageCount_other": "{{n}} ngôn ngữ.",
+      "veryAccurate": "Rất chính xác.",
+      "veryAccurateIn": "Rất chính xác với {{languages}}.",
+      "veryAccurateInCount_zero": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_one": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_two": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_few": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_many": "Rất chính xác với {{n}} trong số đó.",
+      "veryAccurateInCount_other": "Rất chính xác với {{n}} trong số đó.",
+      "livePreview": "Xem trước trực tiếp.",
+      "translates": "Dịch sang tiếng Anh.",
+      "speechModel": "Mô hình giọng nói để đọc chính tả."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Âm thanh khi hoàn tất",
         "description": "Phát âm thanh khi một lần đọc chính tả đã xong hoàn toàn, kể cả xử lý sau, dù đã được dán, để trong bộ nhớ tạm hay đang chờ chèn"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Tăng mức micrô",
+        "description": "Khi bắt đầu đọc chính tả, tăng mức đầu vào của micrô lên 75 % nếu thấp hơn và có thể chỉnh, rồi khôi phục lại sau đó. Các chương trình khác cũng nghe thấy thay đổi này, chẳng hạn người ở đầu bên kia cuộc gọi."
       },
       "outputDevice": {
         "title": "Thiết bị đầu ra",
@@ -2000,7 +2025,13 @@
         "title": "Hậu xử lý bằng",
         "active": "đang bật",
         "withoutSpokenInstruction": "Không có hướng dẫn bằng giọng nói",
-        "withInstruction": "Kèm hướng dẫn…"
+        "withInstruction": "Kèm hướng dẫn…",
+        "withAppProfile": "Với hồ sơ “{{profile}}” (cho {{app}})",
+        "withAppProfileHint": "Hậu xử lý phiên bản này như một bản đọc chính tả vào {{app}} sẽ được hậu xử lý hôm nay. Kết quả được thêm thành phiên bản mới.",
+        "appProfileOff": "Hồ sơ này không bao giờ hậu xử lý.",
+        "appProfileNoProvider": "Hồ sơ này không có nhà cung cấp để hậu xử lý.",
+        "appProfileNoModel": "Hồ sơ này không có mô hình để hậu xử lý.",
+        "appProfileNoPrompt": "Hồ sơ này không có lời nhắc nào đang bật."
       },
       "instructionField": {
         "label": "Hướng dẫn của bạn cho lần hậu xử lý này",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Quản lý mức sử dụng",
         "changeSetup": "Đổi thiết lập",
         "signInAgain": "Đăng nhập lại"
-      }
+      },
+      "profileGone": "Hồ sơ của ứng dụng của mục này đã bị xóa trong lúc đó; không có gì được gửi.",
+      "inProfile": "Hồ sơ: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Đã sao chép – cần khởi động lại",
     "appMissedShortcut": "{{app}} đã mở sẵn khi DanyWhere thiết lập phím tắt đọc chính tả, nên chỉ nhận ra phím tắt sau khi khởi động lại. Văn bản đang ở trong bảng nhớ tạm.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Mô hình giọng nói bị hỏng"
     },
     "instructionTranscriptionFailedTitle": "Lỗi hướng dẫn – văn bản sẵn sàng",
-    "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm."
+    "instructionTranscriptionFailed": "Không thể phiên âm hướng dẫn bằng giọng nói nên chưa có gì được chèn. Văn bản trước đó đã sẵn sàng: Dán bản chép gần nhất sẽ chèn nó, Sao chép bản chép gần nhất sẽ đưa nó vào bảng nhớ tạm.",
+    "wrongPackageTitle": "Phiên bản cho bộ xử lý khác"
   },
   "notices": {
     "errorOne": "{{n}} lỗi",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Nhấp vào một trường văn bản thông thường trong {{name}}.",
     "recorderBlocked": "Hiện không thể ghi phím tắt — Secure Input của macOS đang chặn các sự kiện phím. Hãy xử lý cảnh báo Secure Input trước.",
     "dismiss": "Bỏ qua"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Đây là DanyWhere cho máy Mac dùng bộ xử lý Intel, nhưng máy Mac này dùng Apple silicon. Với DanyWhere cho Apple silicon, máy Mac này tự chuyển giọng nói thành văn bản.",
+    "windows_arm64": "Đây là DanyWhere cho bộ xử lý Intel và AMD, nhưng máy tính này dùng bộ xử lý ARM. Với DanyWhere cho bộ xử lý ARM, máy chuyển giọng nói thành văn bản nhanh hơn nhiều.",
+    "stays": "Cài đặt, mô hình và lịch sử của bạn vẫn giữ nguyên: cả hai phiên bản dùng chung các thư mục.",
+    "download": "Tải phiên bản phù hợp",
+    "computerCard": "Không dùng được với phiên bản DanyWhere này: đây là bản cho bộ xử lý khác."
   }
 }

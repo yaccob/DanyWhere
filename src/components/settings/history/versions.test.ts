@@ -5,6 +5,7 @@ import type {
   VersionAuthor,
   VersionStep,
 } from "@/bindings";
+import table from "../../../../src-tauri/crates/danywhere-core/src/history_versions/offer_cases.json";
 import { EMPTY_SEARCH, textMatcher, type SearchFields } from "./historySearch";
 import {
   defaultSaveMode,
@@ -578,6 +579,20 @@ check("a step line repeated right after itself shows once", () => {
 });
 check("the same line apart from itself stays", () => {
   assert.deepEqual(distinctLines(["A", "B", "A"]), ["A", "B", "A"]);
+});
+// ---- What the backend accepts too ------------------------------------------
+
+check("every shared case offers what the table says", () => {
+  assert.ok(table.cases.length >= 10, `too few cases: ${table.cases.length}`);
+  for (const c of table.cases) {
+    const stack = entry(
+      Array.from({ length: c.versions }, (_, n) =>
+        n === 0 ? transcription(`version ${n}`) : version(`version ${n}`, "ai"),
+      ),
+    );
+    assert.deepEqual(saveModes(stack, c.at), c.window.save, c.name);
+    assert.deepEqual(versionActions(stack, c.at), c.window.actions, c.name);
+  }
 });
 
 if (failures > 0) {

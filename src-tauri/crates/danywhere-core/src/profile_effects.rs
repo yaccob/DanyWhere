@@ -166,6 +166,7 @@ mod tests {
         let mut after = before.clone();
         after.audio_feedback = !before.audio_feedback;
         after.mute_while_recording = !before.mute_while_recording;
+        after.raise_microphone_level = !before.raise_microphone_level;
         after.vad_enabled = !before.vad_enabled;
         after.custom_words = vec!["Sayuri".to_string()];
         after.post_process_timeout_secs += 10;

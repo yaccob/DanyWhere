@@ -15,6 +15,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { mockIpc, setOsType, type TestOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
+import { expectSame } from "@/test/same";
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -108,7 +109,7 @@ describe("onboarding: when Insert Directly comes", () => {
   test("with Accessibility there is no such step", async () => {
     await renderFlow({ granted: true, at: "insertDirectly" });
     expect(visibleText()).not.toContain(TITLE);
-    expect(button(SET_UP)).toBeNull();
+    expectSame(button(SET_UP), null);
   });
 
   for (const os of ["windows", "linux"] as TestOsType[]) {
@@ -137,7 +138,7 @@ describe("onboarding: when Insert Directly comes", () => {
       inputMethod: null,
     });
     expect(visibleText()).not.toContain(TITLE);
-    expect(button("Back")).toBeNull();
+    expectSame(button("Back"), null);
     expect(step()).toBe("insertDirectly");
     answer(status({}));
     await waitFor(() => expect(visibleText()).toContain(TITLE));
@@ -161,7 +162,7 @@ describe("onboarding › Insert Directly: what it does", () => {
 
   test("Later goes on and marks the guide as seen", async () => {
     await renderFlow({ skipped: true, at: "insertDirectly" });
-    expect(button("Continue")).toBeNull();
+    expectSame(button("Continue"), null);
     await press(button("Later")!);
     expect(step()).toBe("demo");
     expect(callsOf("setInputMethodGuideSeen")).toEqual([[true]]);
@@ -188,8 +189,8 @@ describe("onboarding › Insert Directly: what it does", () => {
     await waitFor(() => expect(visibleText()).toContain(ADDED), {
       timeout: 2500,
     });
-    expect(button(SET_UP)).toBeNull();
-    expect(button("Later")).toBeNull();
+    expectSame(button(SET_UP), null);
+    expectSame(button("Later"), null);
     expect(rawTextIn()).toEqual([]);
     await press(button("Continue")!);
     expect(step()).toBe("demo");

@@ -22,6 +22,8 @@ Drück eine Starttaste: <kbd>⌃ Leertaste</kbd> auf dem Mac, <kbd>Strg+Leertast
 
 Auf dem Mac und unter Windows zeigt ein kleines Overlay unten am Bildschirm den Pegel des Mikrofons und ein ✕, das abbricht. Es nennt das Profil, wenn eines gilt; eine Sprechblase heißt, dass das Diktat Kontext mitschickt, und eine Zahl gibt die Länge des Texts an, den du markiert hattest. Eine Büroklammer 📎 mit zwei Zahlen, etwa 📎 2 · 1234, sagt, wie viele Texte der **Kontextablage** mitgehen und wie lang sie sind, laufend gezählt, während du sprichst; durchgestrichen bleiben sie zurück, weil der Kurzbefehl, der das Diktat beendet, sie nicht mitschickt oder das Diktat nicht nachbearbeitet wird. Mit einem Sprachmodell, das schon beim Sprechen transkribiert, erscheinen deine Worte sofort darin. **Live-Vorschau mit jedem Sprachmodell** zeigt sie auch mit jedem anderen Modell, in den 28 Sprachen von Nemotron Streaming 3.5, auf jedem Computer außer einem Intel-Mac; [Sprachmodelle und Wortlisten](../speech-models-and-word-lists/) erklärt es.
 
+Wenn andere Programme dein Mikrofon leiser stellen, hebt **Mikrofonpegel anheben** auf der Seite **Allgemein** unter **Ton** beim Start eines Diktats den Eingangspegel des Mikrofons, mit dem du diktierst, auf 75 % an, wo er niedriger ist und sich einstellen lässt, und stellt ihn zurück, wenn die Aufnahme endet, außer du oder ein anderes Programm haben ihn inzwischen geändert. Ab Werk ist es aus: Alle Programme teilen sich diesen Pegel, in einem Anruf hört die Gegenseite die Änderung also mit. Wo das System für ein Mikrofon keinen einstellbaren Pegel hat, bleibt es, wie es ist.
+
 ## So beenden, wie du den Text haben willst
 
 Wie du die Aufnahme beendest, entscheidet, was nach dem Text kommt. Lass eine Haltetaste los, tipp eine Endtaste an oder tipp die Starttaste erneut an: Jede legt fest, was nach dem Text kommt und ob Kontext mitgeht. Auf dem Mac beendet zum Beispiel <kbd>↩</kbd> die Aufnahme und drückt nach dem Text Enter, was eine Chatnachricht abschickt. <kbd>⌥↩</kbd> beginnt stattdessen einen neuen Absatz, und erneutes Antippen von <kbd>⌃ Leertaste</kbd> setzt ein Leerzeichen dahinter, bereit für den nächsten Satz.
@@ -65,6 +67,8 @@ Dann kommt hinter den Text, was beim Ende unter **Anhängen** steht: ein Leerzei
 Jetzt kommt der Text dorthin, wo dein Cursor steht.
 
 DanyWhere fügt ihn ein, legt zurück, was vorher in der Zwischenablage war, und sendet dann den Tastendruck aus **Anhängen**, falls es einen gibt.
+
+Zurück kommt alles, was in der Zwischenablage lag: formatierter Text, ein Bild, kopierte Dateien, mehrere Formate zugleich, ein Passwort, das dein Passwortmanager als solches markiert hat, und eine leere Zwischenablage ist danach wieder leer. Kopierst du etwas, während das Diktat in der Zwischenablage wartet, bleibt deine Kopie. Solange es dort wartet, ist das Diktat so markiert, dass der Verlauf der Zwischenablage es auslässt: Zwischenablage-Manager auf dem Mac, **Win+V** und die Cloud-Zwischenablage unter Windows, Klipper unter KDE Plasma. Dauert das Lesen länger als eine Dreiviertelsekunde oder sind es mehr als 32 MB, legt DanyWhere nur den Text oder das Bild zurück; gibt es keins von beiden, bleibt das Diktat in der Zwischenablage statt einer leeren. Unter Linux mit GNOME unter Wayland kann DanyWhere nur Text und Bilder aus der Zwischenablage lesen; alles andere, was du kopiert hattest, etwa Dateien, ersetzt dort das Diktat, und eine leere Zwischenablage behält das Diktat.
 
 <Tabs syncKey="os">
 <TabItem label="macOS">

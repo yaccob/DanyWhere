@@ -384,8 +384,12 @@ describe("links inside the manual", () => {
 
 describe("the manual and Application Theme", () => {
   const choose = async (current: string, option: string) => {
-    await press(screen.getByRole("button", { name: current }));
-    await press(screen.getByRole("button", { name: option }));
+    await press(
+      screen
+        .getAllByRole("combobox")
+        .find((field) => field.textContent === current)!,
+    );
+    await press(screen.getByRole("option", { name: option }));
   };
 
   const themeOf = (shown: HTMLIFrameElement) => ({

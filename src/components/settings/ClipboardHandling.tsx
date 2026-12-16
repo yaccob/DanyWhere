@@ -37,6 +37,7 @@ export const ClipboardHandlingSetting: React.FC<ClipboardHandlingProps> =
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.advanced.clipboardHandling.title")}
           options={clipboardHandlingOptions}
           selectedValue={selectedHandling}
           onSelect={(value) =>

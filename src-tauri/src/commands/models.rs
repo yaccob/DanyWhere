@@ -57,6 +57,15 @@ pub fn get_speech_here() -> SpeechHere {
     crate::local_llm::engine::speech_here()
 }
 
+/// The package this computer should run, where DanyWhere runs in the one
+/// for another processor (`danywhere_core::package_fit`); `None` where it
+/// fits or the system doesn't say.
+#[tauri::command]
+#[specta::specta]
+pub fn get_right_package() -> Option<danywhere_core::package_fit::RightPackage> {
+    crate::app_ports::package_fit::right_package()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn download_model(
@@ -428,16 +437,6 @@ pub async fn get_transcription_model_status(
     transcription_manager: State<'_, Arc<TranscriptionManager>>,
 ) -> Result<Option<String>, String> {
     Ok(transcription_manager.get_current_model())
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn is_model_loading(
-    transcription_manager: State<'_, Arc<TranscriptionManager>>,
-) -> Result<bool, String> {
-    // Check if transcription manager has a loaded model
-    let current_model = transcription_manager.get_current_model();
-    Ok(current_model.is_none())
 }
 
 #[tauri::command]

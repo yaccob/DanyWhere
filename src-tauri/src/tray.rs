@@ -1,8 +1,11 @@
 //! System tray icon and menu.
 //!
 //! The tray is driven by a single *desired state* snapshot ([`TrayDesired`])
-//! that callers update through [`set_tray_state`], [`refresh_tray_icon`] and
-//! [`update_tray_menu`]. Every such call just records intent and schedules a
+//! that callers update through [`refresh_tray_icon`] and
+//! [`update_tray_menu`]; the recording state it shows is the transcription
+//! coordinator's phase (`DictationPhase::tray`), read at each sync, and the
+//! coordinator's executor syncs at each change of it
+//! (`coordinator_effects`). Every such call just records intent and schedules a
 //! single applier on the main thread, which diffs the desired snapshot against
 //! what is currently displayed and touches the native tray only for the parts
 //! that actually changed. Requests that arrive while an apply is pending are
@@ -20,6 +23,7 @@
 //! a hidden tray relies on tray-icon recreating it from the last applied
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
+use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::context_collection::ContextCollection;
@@ -184,8 +188,6 @@ struct TrayDesired {
 }
 
 struct TrayInner {
-    /// Intent set by [`set_tray_state`].
-    icon_state: TrayIconState,
     /// Latest computed snapshot, waiting to be (or just) applied.
     desired: Option<TrayDesired>,
     /// Icon the native tray currently shows. Only updated when `set_icon`
@@ -212,7 +214,6 @@ pub struct TrayState(Mutex<TrayInner>);
 impl TrayState {
     pub fn new() -> Self {
         Self(Mutex::new(TrayInner {
-            icon_state: TrayIconState::Idle,
             desired: None,
             applied_icon: None,
             applied_menu: None,
@@ -316,15 +317,15 @@ pub fn get_icon_path(
             (AppTheme::Dark, true) => return "resources/tray_idle_manual_warning.png",
             (AppTheme::Light, false) => return "resources/tray_idle_manual_dark.png",
             (AppTheme::Light, true) => return "resources/tray_idle_manual_warning_dark.png",
-            (AppTheme::Colored, false) => return "resources/handy_manual.png",
-            (AppTheme::Colored, true) => return "resources/handy_manual_warning.png",
+            (AppTheme::Colored, false) => return "resources/danywhere_manual.png",
+            (AppTheme::Colored, true) => return "resources/danywhere_manual_warning.png",
         }
     }
     if badge && state == TrayIconState::Idle {
         return match theme {
             AppTheme::Dark => "resources/tray_idle_warning.png",
             AppTheme::Light => "resources/tray_idle_warning_dark.png",
-            AppTheme::Colored => "resources/handy_warning.png",
+            AppTheme::Colored => "resources/danywhere_warning.png",
         };
     }
     match (theme, state) {
@@ -337,35 +338,10 @@ pub fn get_icon_path(
         (AppTheme::Light, TrayIconState::Recording) => "resources/tray_recording_dark.png",
         (AppTheme::Light, TrayIconState::Transcribing) => "resources/tray_transcribing_dark.png",
         // Colored theme uses pink icons (for Linux)
-        (AppTheme::Colored, TrayIconState::Idle) => "resources/handy.png",
+        (AppTheme::Colored, TrayIconState::Idle) => "resources/danywhere.png",
         (AppTheme::Colored, TrayIconState::Recording) => "resources/recording.png",
         (AppTheme::Colored, TrayIconState::Transcribing) => "resources/transcribing.png",
     }
-}
-
-/// Sets the recording state shown by the tray (icon + Cancel/model menu).
-pub fn set_tray_state(app: &AppHandle, state: TrayIconState) {
-    sync_tray_with(app, |inner| inner.icon_state = state);
-    // DanyWhere: a finished dictation gives the dictation shortcuts back,
-    // should a path have ended it without the coordinator noticing.
-    if state == TrayIconState::Idle {
-        crate::app_dictation_keys::dictation_went_idle(app);
-    }
-}
-
-/// Whether a dictation is recording, transcribing or delivering. Every start,
-/// finish and cancel sets the tray state, so it's the record of that.
-pub fn dictation_in_progress(app: &AppHandle) -> bool {
-    app.try_state::<TrayState>()
-        .is_some_and(|state| state.lock().icon_state.is_busy())
-}
-
-/// DanyWhere: whether a dictation is recording, transcribing or done, as the
-/// tray shows it (the "Insert Last Dictation" service ends a recording).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn dictation_phase(app: &AppHandle) -> TrayIconState {
-    app.try_state::<TrayState>()
-        .map_or(TrayIconState::Idle, |state| state.lock().icon_state)
 }
 
 /// Re-syncs the tray after something other than the recording state changed
@@ -405,11 +381,14 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
 
     // Record intent and claim a sequence number in one critical section, so
     // sequence order == the order in which state changes were requested.
+    // DanyWhere: the coordinator's phase, read in the same critical
+    // section: it publishes a change before it syncs, so a later sequence
+    // number never carries an older phase.
     let (seq, icon_state) = {
         let mut inner = state.lock();
         update(&mut inner);
         inner.next_seq += 1;
-        (inner.next_seq, inner.icon_state)
+        (inner.next_seq, app.dictation_phase())
     };
 
     // Tray not built yet (early secure-input monitor callbacks). The intent
@@ -609,13 +588,20 @@ fn language_menu(
         }
     }
 
-    let named = |code: &String| (code.clone(), danywhere_core::languages::language_name(code));
+    // Named and ordered in the app's language, as the settings window does.
+    let locale = settings.app_language.as_str();
+    let named = |code: &String| {
+        (
+            code.clone(),
+            danywhere_core::languages::language_name_in(code, locale),
+        )
+    };
     let mut others: Vec<(String, String)> = codes
         .iter()
         .filter(|code| !main.contains(code))
         .map(named)
         .collect();
-    others.sort_by(|a, b| a.1.cmp(&b.1));
+    danywhere_core::languages::sort_by_name(locale, &mut others);
 
     if usize::from(auto_enabled) + main.len() + others.len() < 2 {
         return None;
@@ -776,16 +762,27 @@ fn word_list_submenu(
     Ok(submenu)
 }
 
+/// The language submenu's title's part in brackets: the language in use,
+/// or "Auto".
+fn active_language_label(
+    strings: &danywhere_core::tray_i18n::TrayStrings,
+    menu: &LanguageMenu,
+    locale: &str,
+) -> String {
+    if menu.active == "auto" {
+        strings.auto_language.clone()
+    } else {
+        danywhere_core::languages::language_name_in(&menu.active, locale)
+    }
+}
+
 fn language_submenu(
     app: &AppHandle,
     strings: &danywhere_core::tray_i18n::TrayStrings,
     menu: &LanguageMenu,
+    locale: &str,
 ) -> tauri::Result<Submenu<tauri::Wry>> {
-    let active_label = if menu.active == "auto" {
-        strings.auto_language.clone()
-    } else {
-        danywhere_core::languages::language_name(&menu.active)
-    };
+    let active_label = active_language_label(strings, menu, locale);
     let submenu = Submenu::with_id(
         app,
         "language_submenu",
@@ -1112,7 +1109,10 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
             position += 1;
         }
         if let Some(language) = &inputs.language {
-            menu.insert(&language_submenu(app, &strings, language)?, position)?;
+            menu.insert(
+                &language_submenu(app, &strings, language, &inputs.locale)?,
+                position,
+            )?;
             position += 1;
         }
         // Below the model and language: the words the model is given.
@@ -1248,9 +1248,9 @@ pub fn copy_last_transcript(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::{
-        get_icon_path, icon_path_for, language_menu, last_transcript_text, load_tray_icon,
-        place_label, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired,
-        WordListMenu,
+        active_language_label, get_icon_path, icon_path_for, language_menu, last_transcript_text,
+        load_tray_icon, place_label, profile_menu, word_list_menu, AppTheme, MenuInputs,
+        ProfileMenu, TrayDesired, WordListMenu,
     };
     use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::context_keys::tray::{tray_count, TrayCount};
@@ -1339,6 +1339,65 @@ mod tests {
             .expect("menu");
         assert_eq!(menu.active, "en");
         assert!(!menu.auto_enabled);
+    }
+
+    fn in_app_language(settings: AppSettings, locale: &str) -> AppSettings {
+        AppSettings {
+            app_language: locale.to_string(),
+            ..settings
+        }
+    }
+
+    fn names(list: &[(String, String)]) -> Vec<&str> {
+        list.iter().map(|(_, name)| name.as_str()).collect()
+    }
+
+    #[test]
+    fn language_menu_names_languages_in_the_app_language() {
+        let menu = language_menu(
+            &in_app_language(settings("auto", "fr en"), "de"),
+            &model("en de fr ja hu", true),
+            true,
+        )
+        .expect("menu");
+        assert_eq!(names(&menu.main), ["Französisch", "Englisch"]);
+        // By the German names: Deutsch, Japanisch, Ungarisch.
+        assert_eq!(names(&menu.others), ["Deutsch", "Japanisch", "Ungarisch"]);
+        assert_eq!(entries(&menu.others), ["de", "ja", "hu"]);
+    }
+
+    #[test]
+    fn language_menu_in_traditional_chinese() {
+        let menu = language_menu(
+            &in_app_language(settings("ja", "yue"), "zh-TW"),
+            &model("en ja yue", true),
+            true,
+        )
+        .expect("menu");
+        assert_eq!(names(&menu.main), ["粵語", "日文"]);
+        assert_eq!(names(&menu.others), ["英文"]);
+    }
+
+    #[test]
+    fn the_language_line_names_the_active_language_in_the_app_language() {
+        let menu = language_menu(
+            &in_app_language(settings("fr", "fr en"), "de"),
+            &model("en fr", true),
+            true,
+        )
+        .expect("menu");
+        let strings = get_tray_translations(Some("de".to_string()));
+        assert_eq!(active_language_label(&strings, &menu, "de"), "Französisch");
+        let auto = language_menu(
+            &in_app_language(settings("auto", "fr en"), "de"),
+            &model("en fr", true),
+            true,
+        )
+        .expect("menu");
+        assert_eq!(
+            active_language_label(&strings, &auto, "de"),
+            strings.auto_language
+        );
     }
 
     #[test]
@@ -1701,11 +1760,24 @@ mod tests {
         // The colored theme (Linux) has its own, petrol ones.
         assert_eq!(
             get_icon_path(AppTheme::Colored, TrayIconState::Idle, false, true),
-            "resources/handy_manual.png"
+            "resources/danywhere_manual.png"
         );
         assert_eq!(
             get_icon_path(AppTheme::Colored, TrayIconState::Idle, true, true),
-            "resources/handy_manual_warning.png"
+            "resources/danywhere_manual_warning.png"
+        );
+    }
+
+    /// The colored theme's idle icons carry DanyWhere's name, not Handy's.
+    #[test]
+    fn the_colored_idle_icons_are_named_after_danywhere() {
+        assert_eq!(
+            get_icon_path(AppTheme::Colored, TrayIconState::Idle, false, false),
+            "resources/danywhere.png"
+        );
+        assert_eq!(
+            get_icon_path(AppTheme::Colored, TrayIconState::Idle, true, false),
+            "resources/danywhere_warning.png"
         );
     }
 

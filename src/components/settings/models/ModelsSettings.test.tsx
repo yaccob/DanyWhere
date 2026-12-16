@@ -5,14 +5,16 @@
 // listed, so that the person can delete them.
 import { describe, expect, mock, test } from "bun:test";
 import { screen } from "@testing-library/react";
-import type { ModelInfo, SpeechHere } from "@/bindings";
+import type { ModelInfo, RightPackage, SpeechHere } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useModelStore } from "@/stores/modelStore";
 import { mockCommand, ok } from "@/test/bindings-mock";
 import { modelInfo, settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
+import { ipcCalls } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { ModelsSettings } from "./ModelsSettings";
+import { expectSame } from "@/test/same";
 
 const PARAKEET = "parakeet-ultra";
 const PARAKEET_REPO = "handy-computer/parakeet-ultra-gguf";
@@ -42,7 +44,10 @@ const catalogModel = (
   });
 
 /** The page with Parakeet Ultra on disk and Canary 180M Flash on offer. */
-const renderModels = async (speechHere: SpeechHere) => {
+const renderModels = async (
+  speechHere: SpeechHere,
+  rightPackage: RightPackage | null = null,
+) => {
   const models = [
     catalogModel(PARAKEET, "Parakeet Ultra", PARAKEET_REPO, {
       is_downloaded: true,
@@ -52,6 +57,7 @@ const renderModels = async (speechHere: SpeechHere) => {
   mockCommand("getAvailableModels", () => ok(models));
   mockCommand("getCurrentModel", () => ok(PARAKEET));
   mockCommand("getSpeechHere", async () => speechHere);
+  mockCommand("getRightPackage", async () => rightPackage);
   await useModelStore.getState().initialize();
   await settle();
   const openServer = mock(() => {});
@@ -76,7 +82,7 @@ describe("the Models page on a computer that runs no speech models", () => {
     expect(text).toContain(INTEL_MAC);
     expect(text).toContain(KEEP);
     expect(text).not.toContain(FOR_YOUR_LANGUAGES);
-    expect(row(CANARY)).toBeNull();
+    expectSame(row(CANARY), null);
     expect(row(PARAKEET)).not.toBeNull();
     expect(rawTextIn()).toEqual([]);
   });
@@ -84,7 +90,7 @@ describe("the Models page on a computer that runs no speech models", () => {
   test("a processor without AVX2: its own reason", async () => {
     await renderModels("without_avx2");
     expect(visibleText()).toContain(WITHOUT_AVX2);
-    expect(row(CANARY)).toBeNull();
+    expectSame(row(CANARY), null);
   });
 
   test("its button leads to the page Server", async () => {
@@ -99,5 +105,74 @@ describe("the Models page on a computer that runs no speech models", () => {
     expect(text).not.toContain(TITLE);
     expect(text).toContain(FOR_YOUR_LANGUAGES);
     expect(row(CANARY)).not.toBeNull();
+  });
+});
+
+// DanyWhere: the package for another processor (`package_fit`): the Intel
+// package on a Mac with Apple silicon, the x64 one on Windows on ARM. The
+// page says so in place of "this computer can't", with the download of the
+// right package.
+const WRONG_TITLE = "Version for Another Processor";
+const ON_APPLE_SILICON =
+  "This is DanyWhere for Macs with an Intel processor, but this Mac has Apple silicon. With DanyWhere for Apple silicon, this Mac turns speech into text itself.";
+const ON_WINDOWS_ARM =
+  "This is DanyWhere for Intel and AMD processors, but this computer has an ARM processor. With DanyWhere for ARM processors, it turns speech into text much faster.";
+const SAME_FOLDERS =
+  "Your settings, models and History stay as they are: both versions use the same folders.";
+const DOWNLOAD = "Download the Right Version";
+
+/** The addresses the default browser was asked to open. */
+const openedInBrowser = (): string[] =>
+  ipcCalls()
+    .filter((call) => call.cmd === "plugin:opener|open_url")
+    .map((call) => (call.args as { url: string }).url);
+
+describe("the Models page in the package for another processor", () => {
+  test("the Intel package on an Apple silicon Mac: the right package in place of the Intel Mac's sentence", async () => {
+    await renderModels("intel_mac", "mac_apple_silicon");
+    const text = visibleText();
+    expect(text).toContain(WRONG_TITLE);
+    expect(text).toContain(ON_APPLE_SILICON);
+    expect(text).toContain(SAME_FOLDERS);
+    expect(text).not.toContain(INTEL_MAC);
+    expect(text).not.toContain(TITLE);
+    // Nothing to download in this package, the models here stay listed.
+    expectSame(row(CANARY), null);
+    expect(row(PARAKEET)).not.toBeNull();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("its button opens the download of the right package", async () => {
+    await renderModels("intel_mac", "mac_apple_silicon");
+    await press(screen.getByRole("button", { name: DOWNLOAD }));
+    expect(openedInBrowser()).toEqual([
+      "https://github.com/yaccob/DanyWhere/releases/download/stable/DanyWhere-mac-apple-silicon.dmg",
+    ]);
+  });
+
+  test("the x64 package on Windows on ARM: its sentence and download, the models on offer", async () => {
+    await renderModels("yes", "windows_arm64");
+    const text = visibleText();
+    expect(text).toContain(ON_WINDOWS_ARM);
+    expect(text).toContain(FOR_YOUR_LANGUAGES);
+    expect(row(CANARY)).not.toBeNull();
+    await press(screen.getByRole("button", { name: DOWNLOAD }));
+    expect(openedInBrowser()).toEqual([
+      "https://github.com/yaccob/DanyWhere/releases/download/stable/DanyWhere-windows-arm64-setup.exe",
+    ]);
+  });
+
+  test("the right package says nothing of packages", async () => {
+    await renderModels("yes", null);
+    const text = visibleText();
+    expect(text).not.toContain(WRONG_TITLE);
+    expect(screen.queryAllByRole("button", { name: DOWNLOAD })).toHaveLength(0);
+  });
+
+  test("an Intel Mac in its right package keeps the Intel Mac's sentence", async () => {
+    await renderModels("intel_mac", null);
+    const text = visibleText();
+    expect(text).toContain(INTEL_MAC);
+    expect(text).not.toContain(WRONG_TITLE);
   });
 });

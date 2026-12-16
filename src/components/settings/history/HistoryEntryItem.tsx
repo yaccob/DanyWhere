@@ -80,6 +80,8 @@ import { keepRecordingTooltip } from "./keepRecording";
 import { PostProcessButton } from "./PostProcessButton";
 // DanyWhere (H6, strand E2): the wand's menu with every prompt by name.
 import type { PromptMenuItem } from "./promptMenu";
+import type { AppProfileOffer } from "./appProfile";
+import { profileDisplayName } from "@/lib/utils/profiles";
 import { VersionTrack } from "./VersionTrack";
 import {
   defaultSaveMode,
@@ -299,6 +301,15 @@ export interface HistoryEntryItemProps {
   // DanyWhere (H6): the wand's menu.
   promptItems: PromptMenuItem[];
   promptMenuUsable: boolean;
+  // DanyWhere: the wand's item with the profile the entry's application
+  // has today (`appProfileOffer`; `null`: none), and the post-processing of
+  // version `version` (null: the top) with profile `profileId` it runs.
+  appProfileOf?: (entry: HistoryEntry) => AppProfileOffer | null;
+  postProcessInAppProfile?: (
+    id: number,
+    version: number | null,
+    profileId: string,
+  ) => Promise<void>;
   // DanyWhere: the providers of the settings, for where a version was sent.
   providers: { id: string; label: string }[];
   // DanyWhere (V2): the later entries loaded that took this one as context
@@ -354,6 +365,8 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   reprocess,
   promptItems,
   promptMenuUsable,
+  appProfileOf,
+  postProcessInAppProfile,
   providers,
   contextUsers = NO_CONTEXT_USERS,
   placeColumn = false,
@@ -597,6 +610,15 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
     show(null);
   };
 
+  // DanyWhere: the version shown with the profile the entry's application
+  // has today, as a dictation into it would be post-processed; its result
+  // goes on top too.
+  const appProfile = appProfileOf?.(entry) ?? null;
+  const runInAppProfile = (profileId: string) => {
+    void postProcessInAppProfile?.(entry.id, shown, profileId);
+    show(null);
+  };
+
   // DanyWhere: the new transcription goes on top; every version stays.
   const runRetranscribe = (mode: ReprocessMode) => {
     void reprocess(entry.id, mode, null, null, true);
@@ -805,6 +827,19 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
                       hasSpokenInstruction ? runWithoutInstruction : undefined
                     }
                     onRunWithInstruction={openInstruction}
+                    appProfile={
+                      appProfile && postProcessInAppProfile
+                        ? {
+                            profile: profileDisplayName(
+                              appProfile.profile,
+                              t("tray.defaultSettings"),
+                            ),
+                            app: appProfile.app,
+                            blocked: appProfile.blocked,
+                            onRun: () => runInAppProfile(appProfile.profile.id),
+                          }
+                        : undefined
+                    }
                   />
                 )}
                 {!entry.recording_removed && (

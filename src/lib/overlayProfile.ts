@@ -132,7 +132,7 @@ export function workingLayout(
 // name, or, with a single profile, alone after the separator.
 
 /** The bubble's state, as a glyph. */
-export type ContextGlyph = "context" | "context-off";
+export type ContextGlyph = "context";
 
 /** What a dictation's pill shows after its waveform or working label. */
 export interface DictationSegment {
@@ -215,16 +215,9 @@ export function selectionCount(
 const SEPARATOR = 8; // .ssep: 1px and 7px after it
 const CONTEXT = 20; // .sctx: 14px and 6px after it
 
-/**
- * The bubble: in the notice after turning the switch over its new state
- * (crossed out while off), in a dictation's pill only while it sends context.
- */
-export function contextGlyph(
-  sends: boolean,
-  where: "notice" | "dictation",
-): ContextGlyph | null {
-  if (sends) return "context";
-  return where === "notice" ? "context-off" : null;
+/** The bubble in a dictation's pill, only while it sends context. */
+export function contextGlyph(sends: boolean): ContextGlyph | null {
+  return sends ? "context" : null;
 }
 
 const SELECTION = 20; // .ssel-glyph: 14px; .ssel: 6px after it (or the count)

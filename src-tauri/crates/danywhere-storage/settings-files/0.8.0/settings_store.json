@@ -1,0 +1,1419 @@
+{
+  "settings": {
+    "accessibility_skipped": true,
+    "active_profile_id": "profile_1795300000001",
+    "active_word_list_id": "word_list_1795300000102",
+    "airpods_mode": true,
+    "always_on_microphone": true,
+    "app_language": "de",
+    "append_trailing_space": true,
+    "audio_feedback": false,
+    "audio_feedback_volume": 0.25,
+    "auto_submit": true,
+    "auto_submit_key": "ctrl_enter",
+    "autostart_enabled": true,
+    "bindings": {
+      "cancel": {
+        "current_binding": "ctrl+alt+shift+k",
+        "default_binding": "escape",
+        "description": "Cancels the current recording.",
+        "id": "cancel",
+        "name": "Cancel"
+      },
+      "copy_last_transcript": {
+        "current_binding": "ctrl+alt+shift+m",
+        "default_binding": "alt+shift+c",
+        "description": "Puts the most recent transcript on the clipboard.",
+        "id": "copy_last_transcript",
+        "name": "Copy Last Transcript"
+      },
+      "cycle_word_list": {
+        "current_binding": "ctrl+alt+shift+n",
+        "default_binding": "alt+shift+l",
+        "description": "Switches on the next additional word list.",
+        "id": "cycle_word_list",
+        "name": "Switch Word List"
+      },
+      "paste_last_transcript": {
+        "current_binding": "ctrl+alt+shift+o",
+        "default_binding": "alt+shift+v",
+        "description": "Pastes the most recent transcript again.",
+        "id": "paste_last_transcript",
+        "name": "Paste Last Transcript"
+      },
+      "toggle_profile_auto": {
+        "current_binding": "ctrl+alt+shift+p",
+        "default_binding": "alt+shift+a",
+        "description": "Turns choosing the profile by application on or off.",
+        "id": "toggle_profile_auto",
+        "name": "Choose Profile by Application"
+      }
+    },
+    "chatgpt_host_id": "example-host-1",
+    "chatgpt_signed_in": true,
+    "chinese_script": "traditional_tw",
+    "clamshell_microphone": "Example Microphone 2",
+    "clipboard_handling": "copy_to_clipboard",
+    "clipboard_notice_ms": 2520,
+    "custom_filler_words": [
+      "ähm2",
+      "hmm"
+    ],
+    "custom_words": [
+      "Examplewort1",
+      "Example Person"
+    ],
+    "debug_mode": true,
+    "default_values": {
+      "active_word_list_id": "word_list_1795300000101",
+      "airpods_mode": true,
+      "always_on_microphone": true,
+      "audio_feedback": false,
+      "audio_feedback_volume": 0.5,
+      "bindings": {
+        "cancel": {
+          "current_binding": "ctrl+alt+shift+k",
+          "default_binding": "escape",
+          "description": "Cancels the current recording.",
+          "id": "cancel",
+          "name": "Cancel"
+        },
+        "copy_last_transcript": {
+          "current_binding": "ctrl+alt+shift+m",
+          "default_binding": "alt+shift+c",
+          "description": "Puts the most recent transcript on the clipboard.",
+          "id": "copy_last_transcript",
+          "name": "Copy Last Transcript"
+        },
+        "cycle_word_list": {
+          "current_binding": "ctrl+alt+shift+n",
+          "default_binding": "alt+shift+l",
+          "description": "Switches on the next additional word list.",
+          "id": "cycle_word_list",
+          "name": "Switch Word List"
+        },
+        "paste_last_transcript": {
+          "current_binding": "ctrl+alt+shift+o",
+          "default_binding": "alt+shift+v",
+          "description": "Pastes the most recent transcript again.",
+          "id": "paste_last_transcript",
+          "name": "Paste Last Transcript"
+        },
+        "toggle_profile_auto": {
+          "current_binding": "ctrl+alt+shift+p",
+          "default_binding": "alt+shift+a",
+          "description": "Turns choosing the profile by application on or off.",
+          "id": "toggle_profile_auto",
+          "name": "Choose Profile by Application"
+        }
+      },
+      "chinese_script": "simplified",
+      "clamshell_microphone": "Example Microphone 1",
+      "clipboard_handling": "copy_to_clipboard",
+      "clipboard_notice_ms": 2510,
+      "context_age_limit_minutes": 8,
+      "context_char_budget": 4010,
+      "context_excluded_apps": [
+        "1Password",
+        "com.1password.1password",
+        "Bitwarden",
+        "com.bitwarden.desktop",
+        "KeePassXC",
+        "org.keepassxc.keepassxc",
+        "KeePass",
+        "Passwords",
+        "Passwörter",
+        "com.apple.Passwords",
+        "Keychain Access",
+        "Schlüsselbundverwaltung",
+        "com.apple.keychainaccess",
+        "Dashlane",
+        "Enpass",
+        "LastPass",
+        "com.example.vault1"
+      ],
+      "context_max_entries": 6,
+      "custom_filler_words": [
+        "ähm1",
+        "hmm"
+      ],
+      "custom_words": [
+        "Examplewort1",
+        "Example Person"
+      ],
+      "done_sound": false,
+      "end_keys": [
+        {
+          "append_text": " example1",
+          "id": "plain",
+          "name": "Example 1",
+          "send_context": true,
+          "shortcut": "ctrl+alt+shift+q"
+        }
+      ],
+      "external_script_path": "/opt/example/insert-text.sh",
+      "filler_word_removal_enabled": false,
+      "hold_keys": [
+        {
+          "append_text": " example1",
+          "id": "hold_space",
+          "name": "Example 1",
+          "send_context": true,
+          "shortcut": "ctrl+alt+shift+t"
+        },
+        {
+          "append_text": " example1",
+          "id": "hold_no_space",
+          "name": "Example 1",
+          "send_context": true,
+          "shortcut": "ctrl+alt+shift+u"
+        }
+      ],
+      "instruction_keys": [
+        {
+          "append_text": " example1",
+          "id": "instruction_second",
+          "name": "Example 1",
+          "send_context": true,
+          "shortcut": "ctrl+alt+shift+w"
+        }
+      ],
+      "language_detection": "always",
+      "language_detection_window_secs": 8,
+      "long_form_chunking": false,
+      "mute_while_recording": true,
+      "overlay_position": "top",
+      "overlay_style": "minimal",
+      "paste_method": "ctrl_shift_v",
+      "post_process_api_keys": {
+        "anthropic": "test-key-13",
+        "bedrock_mantle": "test-key-14",
+        "cerebras": "test-key-15",
+        "chatgpt": "test-key-16",
+        "custom": "test-key-17",
+        "gemini": "test-key-18",
+        "groq": "test-key-19",
+        "huggingface": "test-key-20",
+        "ollama_cloud": "test-key-21",
+        "openai": "test-key-22",
+        "openrouter": "test-key-23",
+        "zai": "test-key-24"
+      },
+      "post_process_efforts": {
+        "anthropic": "low"
+      },
+      "post_process_mode": "always",
+      "post_process_models": {
+        "anthropic": "example-model-1",
+        "bedrock_mantle": "example-model-1",
+        "cerebras": "example-model-1",
+        "chatgpt": "example-model-1",
+        "custom": "example-model-1",
+        "gemini": "example-model-1",
+        "groq": "example-model-1",
+        "huggingface": "example-model-1",
+        "ollama_cloud": "example-model-1",
+        "openai": "example-model-1",
+        "openrouter": "example-model-1",
+        "zai": "example-model-1"
+      },
+      "post_process_prompt_order": [
+        {
+          "active": true,
+          "id": "prompt_1795300000201"
+        },
+        {
+          "active": true,
+          "id": "default_improve_transcriptions"
+        }
+      ],
+      "post_process_provider_id": "anthropic",
+      "post_process_providers": [
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "id": "openai",
+          "label": "OpenAI",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.z.ai/api/paas/v4",
+          "id": "zai",
+          "label": "Z.AI",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://openrouter.ai/api/v1",
+          "id": "openrouter",
+          "label": "OpenRouter",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "anthropic",
+          "base_url": "https://api.anthropic.com/v1",
+          "id": "anthropic",
+          "label": "Anthropic",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.groq.com/openai/v1",
+          "id": "groq",
+          "label": "Groq",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://api.cerebras.ai/v1",
+          "id": "cerebras",
+          "label": "Cerebras",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://bedrock-mantle.us-east-1.api.aws/v1",
+          "id": "bedrock_mantle",
+          "label": "AWS Bedrock (Mantle)",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "responses",
+          "base_url": "https://api.openai.com/v1",
+          "id": "chatgpt",
+          "label": "ChatGPT (subscription)",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+          "id": "gemini",
+          "label": "Google Gemini",
+          "models_endpoint": "/models",
+          "supports_structured_output": true
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://router.huggingface.co/v1",
+          "id": "huggingface",
+          "label": "Hugging Face",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": false,
+          "api_format": "openai",
+          "base_url": "https://ollama.com/v1",
+          "id": "ollama_cloud",
+          "label": "Ollama Cloud",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        },
+        {
+          "allow_base_url_edit": true,
+          "api_format": "openai",
+          "base_url": "http://localhost:11434/v1",
+          "id": "custom",
+          "label": "Custom",
+          "models_endpoint": "/models",
+          "supports_structured_output": false
+        }
+      ],
+      "post_process_timeout_secs": 61,
+      "profile_words": [
+        "Examplewort1",
+        "Example Person"
+      ],
+      "selected_channel": 1,
+      "selected_language": "de",
+      "selected_microphone": "Example Microphone 1",
+      "selected_model": "whisper-large-v3-turbo",
+      "selected_output_device": "Example Speakers 1",
+      "sound_theme": "pop",
+      "spoken_languages": [
+        "de",
+        "en"
+      ],
+      "start_keys": [
+        {
+          "id": "start",
+          "shortcut": "ctrl+alt+shift+r"
+        }
+      ],
+      "translate_to_english": true,
+      "typing_tool": "wtype",
+      "vad_enabled": false,
+      "word_list_llm_check": true,
+      "word_lists": [
+        {
+          "id": "word_list_1795300000101",
+          "name": "Example Names",
+          "words": [
+            "Example Person",
+            "Exampleton"
+          ]
+        }
+      ]
+    },
+    "dictation_context": {
+      "age_limit_minutes": 9,
+      "char_budget": 4020,
+      "excluded_apps": [
+        "1Password",
+        "com.1password.1password",
+        "Bitwarden",
+        "com.bitwarden.desktop",
+        "KeePassXC",
+        "org.keepassxc.keepassxc",
+        "KeePass",
+        "Passwords",
+        "Passwörter",
+        "com.apple.Passwords",
+        "Keychain Access",
+        "Schlüsselbundverwaltung",
+        "com.apple.keychainaccess",
+        "Dashlane",
+        "Enpass",
+        "LastPass",
+        "com.example.vault1"
+      ],
+      "max_entries": 7
+    },
+    "dictation_key_inserts": false,
+    "dictation_service_shortcuts_written_at": 1795300000,
+    "dictation_service_when_idle": "do_nothing",
+    "done_sound": false,
+    "end_keys": [
+      {
+        "append_text": " example1",
+        "id": "plain",
+        "name": "Example 1",
+        "send_context": true,
+        "shortcut": "ctrl+alt+shift+q"
+      }
+    ],
+    "experimental_enabled": true,
+    "external_script_path": "/opt/example/insert-text.sh",
+    "extra_recording_buffer_ms": 1,
+    "filler_word_removal_enabled": false,
+    "history_box_height_newest": 3,
+    "history_box_height_other": 3,
+    "history_limit": 25,
+    "hold_keys": [
+      {
+        "append_text": " example1",
+        "id": "hold_space",
+        "name": "Example 1",
+        "send_context": true,
+        "shortcut": "ctrl+alt+shift+t"
+      },
+      {
+        "append_text": " example1",
+        "id": "hold_no_space",
+        "name": "Example 1",
+        "send_context": true,
+        "shortcut": "ctrl+alt+shift+u"
+      }
+    ],
+    "hold_threshold_ms": 450,
+    "input_method_guide_seen": true,
+    "insert_service_shortcut_set": true,
+    "instruction_keys": [
+      {
+        "append_text": " example1",
+        "id": "instruction_second",
+        "name": "Example 1",
+        "send_context": true,
+        "shortcut": "ctrl+alt+shift+w"
+      }
+    ],
+    "keyboard_implementation": "handy_keys",
+    "language_detection": "always",
+    "language_detection_window_secs": 9,
+    "lazy_stream_close": true,
+    "log_level": "info",
+    "long_form_chunking": false,
+    "model_list_timeout_secs": 16,
+    "model_unload_timeout": "immediately",
+    "mute_while_recording": true,
+    "onboarding_completed": true,
+    "openrouter_connection": {
+      "checked_at": 3,
+      "free_models": [
+        "Example openrouter_connection free_models * 1"
+      ],
+      "free_only": true,
+      "free_tier": true,
+      "limit_usd": 0.5,
+      "paid_only": true
+    },
+    "overlay_position": "top",
+    "overlay_style": "live",
+    "paste_delay_after_ms": 510,
+    "paste_delay_ms": 61,
+    "paste_method": "external_script",
+    "post_process_api_keys": {
+      "anthropic": "test-key-13",
+      "bedrock_mantle": "test-key-14",
+      "cerebras": "test-key-15",
+      "chatgpt": "test-key-16",
+      "custom": "test-key-17",
+      "gemini": "test-key-18",
+      "groq": "test-key-19",
+      "huggingface": "test-key-20",
+      "ollama_cloud": "test-key-21",
+      "openai": "test-key-22",
+      "openrouter": "test-key-23",
+      "zai": "test-key-24"
+    },
+    "post_process_efforts": {
+      "anthropic": "low"
+    },
+    "post_process_mode": "never",
+    "post_process_models": {
+      "anthropic": "example-model-1",
+      "bedrock_mantle": "example-model-1",
+      "cerebras": "example-model-1",
+      "chatgpt": "example-model-1",
+      "custom": "example-model-1",
+      "gemini": "example-model-1",
+      "groq": "example-model-1",
+      "huggingface": "example-model-1",
+      "ollama_cloud": "example-model-1",
+      "openai": "example-model-1",
+      "openrouter": "example-model-1",
+      "zai": "example-model-1"
+    },
+    "post_process_prompt_order": [
+      {
+        "active": true,
+        "id": "prompt_1795300000201"
+      },
+      {
+        "active": true,
+        "id": "default_improve_transcriptions"
+      }
+    ],
+    "post_process_prompts": [
+      {
+        "id": "default_improve_transcriptions",
+        "name": "Improve Transcriptions (Example)",
+        "prompt": "Clean up the transcript:\n1. Fix spelling, capitalization, and punctuation errors\n2. Convert number words to digits (twenty-five → 25, ten percent → 10%, five dollars → $5)\n3. Replace spoken punctuation with symbols (period → ., comma → ,, question mark → ?)\n4. Remove filler words (um, uh, like as filler)\n\nPreserve exact meaning and word order. Do not paraphrase or reorder content.\nIf the transcript contains a question, clean it up — do not answer it. E.g. \"Hey, uhh what is the um time\" → \"Hey, what is the time?\"\nExample addition 1."
+      },
+      {
+        "id": "prompt_1795300000201",
+        "name": "Example Prompt",
+        "prompt": "Turn this into an example: ${output}"
+      }
+    ],
+    "post_process_provider_id": "openrouter",
+    "post_process_providers": [
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "id": "openai",
+        "label": "OpenAI",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.z.ai/api/paas/v4",
+        "id": "zai",
+        "label": "Z.AI",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://openrouter.ai/api/v1",
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "anthropic",
+        "base_url": "https://api.anthropic.com/v1",
+        "id": "anthropic",
+        "label": "Anthropic",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.groq.com/openai/v1",
+        "id": "groq",
+        "label": "Groq",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://api.cerebras.ai/v1",
+        "id": "cerebras",
+        "label": "Cerebras",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://bedrock-mantle.us-east-1.api.aws/v1",
+        "id": "bedrock_mantle",
+        "label": "AWS Bedrock (Mantle)",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "responses",
+        "base_url": "https://api.openai.com/v1",
+        "id": "chatgpt",
+        "label": "ChatGPT (subscription)",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "id": "gemini",
+        "label": "Google Gemini",
+        "models_endpoint": "/models",
+        "supports_structured_output": true
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://router.huggingface.co/v1",
+        "id": "huggingface",
+        "label": "Hugging Face",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": false,
+        "api_format": "openai",
+        "base_url": "https://ollama.com/v1",
+        "id": "ollama_cloud",
+        "label": "Ollama Cloud",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      },
+      {
+        "allow_base_url_edit": true,
+        "api_format": "openai",
+        "base_url": "http://localhost:11434/v1",
+        "id": "custom",
+        "label": "Custom",
+        "models_endpoint": "/models",
+        "supports_structured_output": false
+      }
+    ],
+    "post_process_selected_prompt_id": "prompt_1795300000201",
+    "post_process_setup": {
+      "answers": {
+        "next_step": "groq",
+        "subscription": "claude",
+        "texts_may_go": "not_kept"
+      },
+      "finished": true,
+      "skipped": true
+    },
+    "post_process_timeout_secs": 62,
+    "profile_auto_by_app": false,
+    "profile_words": [
+      "Examplewort1",
+      "Example Person"
+    ],
+    "profiles": [
+      {
+        "apps": [
+          "com.example.writer",
+          "Example Writer"
+        ],
+        "id": "profile_1795300000001",
+        "name": "Example Writing",
+        "own": [
+          "active_word_list_id",
+          "airpods_mode",
+          "always_on_microphone",
+          "audio_feedback",
+          "audio_feedback_volume",
+          "chinese_script",
+          "clamshell_microphone",
+          "clipboard_handling",
+          "clipboard_notice_ms",
+          "context_age_limit_minutes",
+          "context_char_budget",
+          "context_max_entries",
+          "custom_filler_words",
+          "done_sound",
+          "external_script_path",
+          "filler_word_removal_enabled",
+          "language_detection",
+          "language_detection_window_secs",
+          "long_form_chunking",
+          "mute_while_recording",
+          "overlay_position",
+          "overlay_style",
+          "paste_method",
+          "post_process_mode",
+          "post_process_provider_id",
+          "post_process_timeout_secs",
+          "selected_channel",
+          "selected_language",
+          "selected_microphone",
+          "selected_model",
+          "selected_output_device",
+          "sound_theme",
+          "translate_to_english",
+          "typing_tool",
+          "vad_enabled",
+          "word_list_llm_check"
+        ],
+        "own_entries": {
+          "word_lists": {
+            "off": [],
+            "own": [
+              "word_list_1795300000102"
+            ]
+          }
+        },
+        "values": {
+          "active_word_list_id": "word_list_1795300000102",
+          "airpods_mode": true,
+          "always_on_microphone": true,
+          "audio_feedback": false,
+          "audio_feedback_volume": 0.25,
+          "bindings": {
+            "cancel": {
+              "current_binding": "ctrl+alt+shift+k",
+              "default_binding": "escape",
+              "description": "Cancels the current recording.",
+              "id": "cancel",
+              "name": "Cancel"
+            },
+            "copy_last_transcript": {
+              "current_binding": "ctrl+alt+shift+m",
+              "default_binding": "alt+shift+c",
+              "description": "Puts the most recent transcript on the clipboard.",
+              "id": "copy_last_transcript",
+              "name": "Copy Last Transcript"
+            },
+            "cycle_word_list": {
+              "current_binding": "ctrl+alt+shift+n",
+              "default_binding": "alt+shift+l",
+              "description": "Switches on the next additional word list.",
+              "id": "cycle_word_list",
+              "name": "Switch Word List"
+            },
+            "paste_last_transcript": {
+              "current_binding": "ctrl+alt+shift+o",
+              "default_binding": "alt+shift+v",
+              "description": "Pastes the most recent transcript again.",
+              "id": "paste_last_transcript",
+              "name": "Paste Last Transcript"
+            },
+            "toggle_profile_auto": {
+              "current_binding": "ctrl+alt+shift+p",
+              "default_binding": "alt+shift+a",
+              "description": "Turns choosing the profile by application on or off.",
+              "id": "toggle_profile_auto",
+              "name": "Choose Profile by Application"
+            }
+          },
+          "chinese_script": "traditional_tw",
+          "clamshell_microphone": "Example Microphone 2",
+          "clipboard_handling": "copy_to_clipboard",
+          "clipboard_notice_ms": 2520,
+          "context_age_limit_minutes": 9,
+          "context_char_budget": 4020,
+          "context_excluded_apps": [
+            "1Password",
+            "com.1password.1password",
+            "Bitwarden",
+            "com.bitwarden.desktop",
+            "KeePassXC",
+            "org.keepassxc.keepassxc",
+            "KeePass",
+            "Passwords",
+            "Passwörter",
+            "com.apple.Passwords",
+            "Keychain Access",
+            "Schlüsselbundverwaltung",
+            "com.apple.keychainaccess",
+            "Dashlane",
+            "Enpass",
+            "LastPass",
+            "com.example.vault1"
+          ],
+          "context_max_entries": 7,
+          "custom_filler_words": [
+            "ähm2",
+            "hmm"
+          ],
+          "custom_words": [
+            "Examplewort1",
+            "Example Person"
+          ],
+          "done_sound": false,
+          "end_keys": [
+            {
+              "append_text": " example1",
+              "id": "plain",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+q"
+            }
+          ],
+          "external_script_path": "/opt/example/insert-text.sh",
+          "filler_word_removal_enabled": false,
+          "hold_keys": [
+            {
+              "append_text": " example1",
+              "id": "hold_space",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+t"
+            },
+            {
+              "append_text": " example1",
+              "id": "hold_no_space",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+u"
+            }
+          ],
+          "instruction_keys": [
+            {
+              "append_text": " example1",
+              "id": "instruction_second",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+w"
+            }
+          ],
+          "language_detection": "always",
+          "language_detection_window_secs": 9,
+          "long_form_chunking": false,
+          "mute_while_recording": true,
+          "overlay_position": "top",
+          "overlay_style": "live",
+          "paste_method": "external_script",
+          "post_process_api_keys": {
+            "anthropic": "test-key-13",
+            "bedrock_mantle": "test-key-14",
+            "cerebras": "test-key-15",
+            "chatgpt": "test-key-16",
+            "custom": "test-key-17",
+            "gemini": "test-key-18",
+            "groq": "test-key-19",
+            "huggingface": "test-key-20",
+            "ollama_cloud": "test-key-21",
+            "openai": "test-key-22",
+            "openrouter": "test-key-23",
+            "zai": "test-key-24"
+          },
+          "post_process_efforts": {
+            "anthropic": "low"
+          },
+          "post_process_mode": "never",
+          "post_process_models": {
+            "anthropic": "example-model-1",
+            "bedrock_mantle": "example-model-1",
+            "cerebras": "example-model-1",
+            "chatgpt": "example-model-1",
+            "custom": "example-model-1",
+            "gemini": "example-model-1",
+            "groq": "example-model-1",
+            "huggingface": "example-model-1",
+            "ollama_cloud": "example-model-1",
+            "openai": "example-model-1",
+            "openrouter": "example-model-1",
+            "zai": "example-model-1"
+          },
+          "post_process_prompt_order": [
+            {
+              "active": true,
+              "id": "prompt_1795300000201"
+            },
+            {
+              "active": true,
+              "id": "default_improve_transcriptions"
+            }
+          ],
+          "post_process_provider_id": "openrouter",
+          "post_process_providers": [
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.openai.com/v1",
+              "id": "openai",
+              "label": "OpenAI",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.z.ai/api/paas/v4",
+              "id": "zai",
+              "label": "Z.AI",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://openrouter.ai/api/v1",
+              "id": "openrouter",
+              "label": "OpenRouter",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "anthropic",
+              "base_url": "https://api.anthropic.com/v1",
+              "id": "anthropic",
+              "label": "Anthropic",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.groq.com/openai/v1",
+              "id": "groq",
+              "label": "Groq",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.cerebras.ai/v1",
+              "id": "cerebras",
+              "label": "Cerebras",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://bedrock-mantle.us-east-1.api.aws/v1",
+              "id": "bedrock_mantle",
+              "label": "AWS Bedrock (Mantle)",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "responses",
+              "base_url": "https://api.openai.com/v1",
+              "id": "chatgpt",
+              "label": "ChatGPT (subscription)",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+              "id": "gemini",
+              "label": "Google Gemini",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://router.huggingface.co/v1",
+              "id": "huggingface",
+              "label": "Hugging Face",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://ollama.com/v1",
+              "id": "ollama_cloud",
+              "label": "Ollama Cloud",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": true,
+              "api_format": "openai",
+              "base_url": "http://localhost:11434/v1",
+              "id": "custom",
+              "label": "Custom",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            }
+          ],
+          "post_process_timeout_secs": 62,
+          "profile_words": [
+            "Examplewort1",
+            "Example Person"
+          ],
+          "selected_channel": 2,
+          "selected_language": "fr",
+          "selected_microphone": "Example Microphone 2",
+          "selected_model": "parakeet-tdt-0.6b-v3",
+          "selected_output_device": "Example Speakers 2",
+          "sound_theme": "custom",
+          "spoken_languages": [
+            "de",
+            "en"
+          ],
+          "start_keys": [
+            {
+              "id": "start",
+              "shortcut": "ctrl+alt+shift+r"
+            }
+          ],
+          "translate_to_english": true,
+          "typing_tool": "kwtype",
+          "vad_enabled": false,
+          "word_list_llm_check": true,
+          "word_lists": [
+            {
+              "id": "word_list_1795300000101",
+              "name": "Example Names",
+              "words": [
+                "Example Person",
+                "Exampleton"
+              ]
+            },
+            {
+              "id": "word_list_1795300000102",
+              "name": "Example Terms",
+              "words": [
+                "Examplify",
+                "Testoria"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "apps": [
+          "org.example.mail"
+        ],
+        "id": "profile_1795300000002",
+        "name": "Example Mail",
+        "own": [
+          "airpods_mode",
+          "audio_feedback",
+          "chinese_script",
+          "clamshell_microphone",
+          "clipboard_handling",
+          "context_max_entries",
+          "filler_word_removal_enabled",
+          "language_detection_window_secs",
+          "long_form_chunking",
+          "mute_while_recording",
+          "overlay_style",
+          "post_process_mode",
+          "post_process_timeout_secs",
+          "selected_microphone",
+          "selected_model",
+          "sound_theme",
+          "typing_tool",
+          "word_list_llm_check"
+        ],
+        "own_entries": {},
+        "values": {
+          "active_word_list_id": "word_list_1795300000101",
+          "airpods_mode": true,
+          "always_on_microphone": true,
+          "audio_feedback": false,
+          "audio_feedback_volume": 0.5,
+          "bindings": {
+            "cancel": {
+              "current_binding": "ctrl+alt+shift+k",
+              "default_binding": "escape",
+              "description": "Cancels the current recording.",
+              "id": "cancel",
+              "name": "Cancel"
+            },
+            "copy_last_transcript": {
+              "current_binding": "ctrl+alt+shift+m",
+              "default_binding": "alt+shift+c",
+              "description": "Puts the most recent transcript on the clipboard.",
+              "id": "copy_last_transcript",
+              "name": "Copy Last Transcript"
+            },
+            "cycle_word_list": {
+              "current_binding": "ctrl+alt+shift+n",
+              "default_binding": "alt+shift+l",
+              "description": "Switches on the next additional word list.",
+              "id": "cycle_word_list",
+              "name": "Switch Word List"
+            },
+            "paste_last_transcript": {
+              "current_binding": "ctrl+alt+shift+o",
+              "default_binding": "alt+shift+v",
+              "description": "Pastes the most recent transcript again.",
+              "id": "paste_last_transcript",
+              "name": "Paste Last Transcript"
+            },
+            "toggle_profile_auto": {
+              "current_binding": "ctrl+alt+shift+p",
+              "default_binding": "alt+shift+a",
+              "description": "Turns choosing the profile by application on or off.",
+              "id": "toggle_profile_auto",
+              "name": "Choose Profile by Application"
+            }
+          },
+          "chinese_script": "traditional_hk",
+          "clamshell_microphone": "Example Microphone 3",
+          "clipboard_handling": "copy_to_clipboard",
+          "clipboard_notice_ms": 2510,
+          "context_age_limit_minutes": 8,
+          "context_char_budget": 4010,
+          "context_excluded_apps": [
+            "1Password",
+            "com.1password.1password",
+            "Bitwarden",
+            "com.bitwarden.desktop",
+            "KeePassXC",
+            "org.keepassxc.keepassxc",
+            "KeePass",
+            "Passwords",
+            "Passwörter",
+            "com.apple.Passwords",
+            "Keychain Access",
+            "Schlüsselbundverwaltung",
+            "com.apple.keychainaccess",
+            "Dashlane",
+            "Enpass",
+            "LastPass",
+            "com.example.vault1"
+          ],
+          "context_max_entries": 8,
+          "custom_filler_words": [
+            "ähm1",
+            "hmm"
+          ],
+          "custom_words": [
+            "Examplewort1",
+            "Example Person"
+          ],
+          "done_sound": false,
+          "end_keys": [
+            {
+              "append_text": " example1",
+              "id": "plain",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+q"
+            }
+          ],
+          "external_script_path": "/opt/example/insert-text.sh",
+          "filler_word_removal_enabled": false,
+          "hold_keys": [
+            {
+              "append_text": " example1",
+              "id": "hold_space",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+t"
+            },
+            {
+              "append_text": " example1",
+              "id": "hold_no_space",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+u"
+            }
+          ],
+          "instruction_keys": [
+            {
+              "append_text": " example1",
+              "id": "instruction_second",
+              "name": "Example 1",
+              "send_context": true,
+              "shortcut": "ctrl+alt+shift+w"
+            }
+          ],
+          "language_detection": "always",
+          "language_detection_window_secs": 10,
+          "long_form_chunking": false,
+          "mute_while_recording": true,
+          "overlay_position": "top",
+          "overlay_style": "minimal",
+          "paste_method": "ctrl_shift_v",
+          "post_process_api_keys": {
+            "anthropic": "test-key-13",
+            "bedrock_mantle": "test-key-14",
+            "cerebras": "test-key-15",
+            "chatgpt": "test-key-16",
+            "custom": "test-key-17",
+            "gemini": "test-key-18",
+            "groq": "test-key-19",
+            "huggingface": "test-key-20",
+            "ollama_cloud": "test-key-21",
+            "openai": "test-key-22",
+            "openrouter": "test-key-23",
+            "zai": "test-key-24"
+          },
+          "post_process_efforts": {
+            "anthropic": "low"
+          },
+          "post_process_mode": "always",
+          "post_process_models": {
+            "anthropic": "example-model-1",
+            "bedrock_mantle": "example-model-1",
+            "cerebras": "example-model-1",
+            "chatgpt": "example-model-1",
+            "custom": "example-model-1",
+            "gemini": "example-model-1",
+            "groq": "example-model-1",
+            "huggingface": "example-model-1",
+            "ollama_cloud": "example-model-1",
+            "openai": "example-model-1",
+            "openrouter": "example-model-1",
+            "zai": "example-model-1"
+          },
+          "post_process_prompt_order": [
+            {
+              "active": true,
+              "id": "prompt_1795300000201"
+            },
+            {
+              "active": true,
+              "id": "default_improve_transcriptions"
+            }
+          ],
+          "post_process_provider_id": "anthropic",
+          "post_process_providers": [
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.openai.com/v1",
+              "id": "openai",
+              "label": "OpenAI",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.z.ai/api/paas/v4",
+              "id": "zai",
+              "label": "Z.AI",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://openrouter.ai/api/v1",
+              "id": "openrouter",
+              "label": "OpenRouter",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "anthropic",
+              "base_url": "https://api.anthropic.com/v1",
+              "id": "anthropic",
+              "label": "Anthropic",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.groq.com/openai/v1",
+              "id": "groq",
+              "label": "Groq",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://api.cerebras.ai/v1",
+              "id": "cerebras",
+              "label": "Cerebras",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://bedrock-mantle.us-east-1.api.aws/v1",
+              "id": "bedrock_mantle",
+              "label": "AWS Bedrock (Mantle)",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "responses",
+              "base_url": "https://api.openai.com/v1",
+              "id": "chatgpt",
+              "label": "ChatGPT (subscription)",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+              "id": "gemini",
+              "label": "Google Gemini",
+              "models_endpoint": "/models",
+              "supports_structured_output": true
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://router.huggingface.co/v1",
+              "id": "huggingface",
+              "label": "Hugging Face",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": false,
+              "api_format": "openai",
+              "base_url": "https://ollama.com/v1",
+              "id": "ollama_cloud",
+              "label": "Ollama Cloud",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            },
+            {
+              "allow_base_url_edit": true,
+              "api_format": "openai",
+              "base_url": "http://localhost:11434/v1",
+              "id": "custom",
+              "label": "Custom",
+              "models_endpoint": "/models",
+              "supports_structured_output": false
+            }
+          ],
+          "post_process_timeout_secs": 63,
+          "profile_words": [
+            "Examplewort1",
+            "Example Person"
+          ],
+          "selected_channel": 1,
+          "selected_language": "de",
+          "selected_microphone": "Example Microphone 3",
+          "selected_model": "whisper-small",
+          "selected_output_device": "Example Speakers 1",
+          "sound_theme": "pop",
+          "spoken_languages": [
+            "de",
+            "en"
+          ],
+          "start_keys": [
+            {
+              "id": "start",
+              "shortcut": "ctrl+alt+shift+r"
+            }
+          ],
+          "translate_to_english": true,
+          "typing_tool": "dotool",
+          "vad_enabled": false,
+          "word_list_llm_check": true,
+          "word_lists": [
+            {
+              "id": "word_list_1795300000101",
+              "name": "Example Names",
+              "words": [
+                "Example Person",
+                "Exampleton"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "recording_retention_period": "days3",
+    "recording_storage_limit": "gb_1",
+    "reliable_paste": true,
+    "selected_channel": 2,
+    "selected_language": "fr",
+    "selected_microphone": "Example Microphone 2",
+    "selected_model": "parakeet-tdt-0.6b-v3",
+    "selected_output_device": "Example Speakers 2",
+    "settings_schema_version": 3,
+    "show_tray_icon": false,
+    "show_whats_new_on_update": false,
+    "sound_theme": "custom",
+    "spoken_languages": [
+      "de",
+      "en"
+    ],
+    "start_hidden": true,
+    "start_keys": [
+      {
+        "id": "start",
+        "shortcut": "ctrl+alt+shift+r"
+      }
+    ],
+    "theme": "light",
+    "transcribe_accelerator": "cpu",
+    "transcribe_gpu_device": "Example transcribe_gpu_device 1",
+    "translate_to_english": true,
+    "typing_tool": "kwtype",
+    "update_checks_enabled": false,
+    "vad_backend": "earshot",
+    "vad_enabled": false,
+    "whats_new_last_seen_version": "0.7.4",
+    "word_list_llm_check": true,
+    "word_lists": [
+      {
+        "id": "word_list_1795300000101",
+        "name": "Example Names",
+        "words": [
+          "Example Person",
+          "Exampleton"
+        ]
+      },
+      {
+        "id": "word_list_1795300000102",
+        "name": "Example Terms",
+        "words": [
+          "Examplify",
+          "Testoria"
+        ]
+      }
+    ]
+  }
+}

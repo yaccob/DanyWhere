@@ -1430,7 +1430,6 @@ dependencies = [
  "tauri-plugin-os",
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
- "tauri-plugin-store",
  "tauri-plugin-updater",
  "tauri-specta",
  "tempfile",
@@ -1455,6 +1454,7 @@ dependencies = [
  "isolang",
  "log",
  "objc2-core-audio",
+ "objc2-core-foundation",
  "once_cell",
  "regex",
  "rodio",
@@ -1538,6 +1538,8 @@ dependencies = [
  "tokio",
  "webkit2gtk-sys",
  "windows 0.61.3",
+ "wl-clipboard-rs",
+ "x11rb",
 ]
 
 [[package]]
@@ -3080,12 +3082,6 @@ dependencies = [
  "http-body",
  "pin-project-lite",
 ]
-
-[[package]]
-name = "http-range"
-version = "0.1.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "21dec9db110f5f872ed9699c3ecf50cf16f423502706ba5c72462e28d3157573"
 
 [[package]]
 name = "httparse"
@@ -7017,7 +7013,6 @@ dependencies = [
  "gtk",
  "heck 0.5.0",
  "http",
- "http-range",
  "image",
  "jni 0.21.1",
  "libc",
@@ -7351,22 +7346,6 @@ dependencies = [
  "tracing",
  "windows-sys 0.60.2",
  "zbus",
-]
-
-[[package]]
-name = "tauri-plugin-store"
-version = "2.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ca1a8ff83c269b115e98726ffc13f9e548a10161544a92ad121d6d0a96e16ea"
-dependencies = [
- "dunce",
- "serde",
- "serde_json",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
 ]
 
 [[package]]

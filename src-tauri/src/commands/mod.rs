@@ -28,7 +28,7 @@ pub mod user_files;
 pub mod word_lists;
 
 use crate::app_ports::cancel::cancel_current_operation;
-use crate::settings_store::{get_settings, update_settings};
+use crate::settings_store::update_settings;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::settings::{AppSettings, LogLevel};
 use tauri::{AppHandle, Manager};
@@ -78,7 +78,16 @@ pub fn get_app_dir_path(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_app_settings(app: AppHandle) -> Result<AppSettings, String> {
-    Ok(get_settings(&app))
+    Ok(crate::settings_store::settings_for_window(&app))
+}
+
+/// The DanyWhere server's access key itself, for the page Server's eye: the
+/// settings the window gets hold only a mark in its place
+/// (`danywhere_core::settings::secrets`).
+#[tauri::command]
+#[specta::specta]
+pub fn get_server_access_key(app: AppHandle) -> String {
+    crate::settings_store::server_access_key(&app)
 }
 
 #[tauri::command]

@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "28 dilde canlı önizleme. Doğruluk dile göre büyük ölçüde değişir."
+    },
+    "facts": {
+      "onlyLanguage": "Yalnızca {{language}}.",
+      "namedLanguages": "Diller: {{languages}}.",
+      "languageCount_zero": "{{n}} dil.",
+      "languageCount_one": "{{n}} dil.",
+      "languageCount_two": "{{n}} dil.",
+      "languageCount_few": "{{n}} dil.",
+      "languageCount_many": "{{n}} dil.",
+      "languageCount_other": "{{n}} dil.",
+      "veryAccurate": "Doğruluğu çok yüksek.",
+      "veryAccurateIn": "Doğruluğu çok yüksek: {{languages}}.",
+      "veryAccurateInCount_zero": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_one": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_two": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_few": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_many": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "veryAccurateInCount_other": "Bunların {{n}} tanesinde doğruluğu çok yüksek.",
+      "livePreview": "Canlı önizleme.",
+      "translates": "İngilizceye çevirir.",
+      "speechModel": "Dikte için konuşma modeli."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Bitince ses",
         "description": "Bir dikte son işlem dahil tamamen bittiğinde ses çalar; yapıştırılmış, panoya bırakılmış veya eklenmeye hazır olması fark etmez"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofon seviyesini yükselt",
+        "description": "Bir dikte başladığında mikrofonun giriş seviyesini, daha düşükse ve ayarlanabiliyorsa %75'e yükseltir, sonra eski haline getirir. Diğer programlar da bu değişikliği duyar, örneğin bir görüşmedeki karşı taraf."
       },
       "outputDevice": {
         "title": "Çıkış Cihazı",
@@ -2000,7 +2025,13 @@
         "title": "Şununla son işlem",
         "active": "etkin",
         "withoutSpokenInstruction": "Sesli talimat olmadan",
-        "withInstruction": "Talimatla…"
+        "withInstruction": "Talimatla…",
+        "withAppProfile": "“{{profile}}” profiliyle ({{app}} için)",
+        "withAppProfileHint": "Bu sürüme, bugün {{app}} içine yapılan bir dikteye uygulanacak son işlemi uygular. Sonuç yeni bir sürüm olarak eklenir.",
+        "appProfileOff": "Bu profil hiçbir zaman son işlem yapmaz.",
+        "appProfileNoProvider": "Bu profilin son işlem için sağlayıcısı yok.",
+        "appProfileNoModel": "Bu profilin son işlem için modeli yok.",
+        "appProfileNoPrompt": "Bu profilin etkin istemi yok."
       },
       "instructionField": {
         "label": "Bu son işlem için talimatınız",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Kullanımı yönet",
         "changeSetup": "Ayarı değiştir",
         "signInAgain": "Yeniden oturum aç"
-      }
+      },
+      "profileGone": "Bu kaydın uygulamasının profili bu arada silindi; hiçbir şey gönderilmedi.",
+      "inProfile": "Profil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Kopyalandı – yeniden başlatın",
     "appMissedShortcut": "DanyWhere dikte kısayolunu ayarladığında {{app}} zaten açıktı, bu yüzden kısayolu ancak yeniden başlatıldıktan sonra tanır. Metin panoda.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Konuşma Modeli Bozuk"
     },
     "instructionTranscriptionFailedTitle": "Talimat başarısız – metin hazır",
-    "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar."
+    "instructionTranscriptionFailed": "Sesli talimat transkribe edilemedi, bu yüzden hiçbir şey eklenmedi. Ondan önceki metin hazır: Son transkripti yapıştır onu ekler, Son transkripti kopyala onu panoya koyar.",
+    "wrongPackageTitle": "Başka Bir İşlemci İçin Sürüm"
   },
   "notices": {
     "errorOne": "{{n}} hata",
@@ -2647,5 +2681,12 @@
     "clickTextField": "{{name}} içinde normal bir metin alanına tıklayın.",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Bu, Intel işlemcili Mac'ler için DanyWhere, ancak bu Mac'te Apple silicon var. Apple silicon için DanyWhere ile bu Mac konuşmayı kendisi metne çevirir.",
+    "windows_arm64": "Bu, Intel ve AMD işlemciler için DanyWhere, ancak bu bilgisayarda ARM işlemci var. ARM işlemciler için DanyWhere ile konuşmayı çok daha hızlı metne çevirir.",
+    "stays": "Ayarların, modellerin ve geçmişin olduğu gibi kalır: iki sürüm de aynı klasörleri kullanır.",
+    "download": "Doğru Sürümü İndir",
+    "computerCard": "DanyWhere'in bu sürümüyle olmaz: bu, başka bir işlemci için olan sürüm."
   }
 }

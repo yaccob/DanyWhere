@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Vista previa en vivo en 28 idiomas. La precisión varía mucho según el idioma."
+    },
+    "facts": {
+      "onlyLanguage": "Solo {{language}}.",
+      "namedLanguages": "Idiomas: {{languages}}.",
+      "languageCount_zero": "{{n}} idiomas.",
+      "languageCount_one": "{{n}} idioma.",
+      "languageCount_two": "{{n}} idiomas.",
+      "languageCount_few": "{{n}} idiomas.",
+      "languageCount_many": "{{n}} de idiomas.",
+      "languageCount_other": "{{n}} idiomas.",
+      "veryAccurate": "Muy preciso.",
+      "veryAccurateIn": "Muy preciso en {{languages}}.",
+      "veryAccurateInCount_zero": "Muy preciso en {{n}} de ellos.",
+      "veryAccurateInCount_one": "Muy preciso en {{n}} de ellos.",
+      "veryAccurateInCount_two": "Muy preciso en {{n}} de ellos.",
+      "veryAccurateInCount_few": "Muy preciso en {{n}} de ellos.",
+      "veryAccurateInCount_many": "Muy preciso en {{n}} de ellos.",
+      "veryAccurateInCount_other": "Muy preciso en {{n}} de ellos.",
+      "livePreview": "Vista previa en vivo.",
+      "translates": "Traduce al inglés.",
+      "speechModel": "Modelo de voz para dictar."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Sonido al terminar",
         "description": "Reproducir un sonido cuando un dictado haya terminado por completo, post proceso incluido, ya sea que se haya pegado, dejado en el portapapeles o esté listo para insertar"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Subir el nivel del micrófono",
+        "description": "Al empezar un dictado, sube el nivel de entrada de su micrófono al 75 % si es menor y se puede ajustar, y luego lo restablece. Los demás programas también notan el cambio, por ejemplo la otra persona en una llamada."
       },
       "outputDevice": {
         "title": "Dispositivo de salida",
@@ -2000,7 +2025,13 @@
         "title": "Posprocesar con",
         "active": "activa",
         "withoutSpokenInstruction": "Sin la instrucción hablada",
-        "withInstruction": "Con una instrucción…"
+        "withInstruction": "Con una instrucción…",
+        "withAppProfile": "Con el perfil «{{profile}}» (para {{app}})",
+        "withAppProfileHint": "Posprocesa esta versión como se posprocesaría hoy un dictado en {{app}}. El resultado se añade como versión nueva.",
+        "appProfileOff": "Este perfil nunca posprocesa.",
+        "appProfileNoProvider": "Este perfil no tiene proveedor para el posproceso.",
+        "appProfileNoModel": "Este perfil no tiene modelo para el posproceso.",
+        "appProfileNoPrompt": "Este perfil no tiene ningún prompt activo."
       },
       "instructionField": {
         "label": "Tu instrucción para este posprocesado",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Gestionar el uso",
         "changeSetup": "Cambiar la configuración",
         "signInAgain": "Volver a iniciar sesión"
-      }
+      },
+      "profileGone": "Mientras tanto se eliminó el perfil de la aplicación de la entrada; no se envió nada.",
+      "inProfile": "Perfil: «{{profile}}»."
     },
     "appMissedShortcutTitle": "Copiado – reinicia la app",
     "appMissedShortcut": "{{app}} ya estaba abierta cuando DanyWhere configuró el atajo de dictado, así que solo lo reconocerá tras reiniciarla. El texto está en el portapapeles.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Modelo de voz dañado"
     },
     "instructionTranscriptionFailedTitle": "Instrucción fallida – texto listo",
-    "instructionTranscriptionFailed": "No se pudo transcribir la instrucción hablada, así que no se insertó nada. El texto de antes está listo: «Pegar la última transcripción» lo inserta y «Copiar la última transcripción» lo pone en el portapapeles."
+    "instructionTranscriptionFailed": "No se pudo transcribir la instrucción hablada, así que no se insertó nada. El texto de antes está listo: «Pegar la última transcripción» lo inserta y «Copiar la última transcripción» lo pone en el portapapeles.",
+    "wrongPackageTitle": "Versión para otro procesador"
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Haz clic en un campo de texto normal de {{name}}.",
     "recorderBlocked": "Ahora mismo no se pueden grabar atajos: Secure Input de macOS está bloqueando los eventos de teclado. Resuelve primero el aviso de Secure Input.",
     "dismiss": "Descartar"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Esta es DanyWhere para Mac con procesador Intel, pero este Mac tiene Apple silicon. Con DanyWhere para Apple silicon, este Mac convierte la voz en texto por sí mismo.",
+    "windows_arm64": "Esta es DanyWhere para procesadores Intel y AMD, pero este ordenador tiene un procesador ARM. Con DanyWhere para procesadores ARM, convierte la voz en texto mucho más rápido.",
+    "stays": "Tus ajustes, modelos e historial se quedan como están: ambas versiones usan las mismas carpetas.",
+    "download": "Descargar la versión correcta",
+    "computerCard": "No con esta versión de DanyWhere: es la de otro procesador."
   }
 }

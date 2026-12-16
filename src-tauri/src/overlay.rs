@@ -93,7 +93,7 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         (OVERLAY_STREAM_WIDTH, OVERLAY_STREAM_HEIGHT)
     } else if matches!(
         state,
-        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "context" | "collected"
+        "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "collected"
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
     } else {
@@ -695,6 +695,11 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
         // Invalidate any delayed hide still in flight from a previous session
         // (see `hide_recording_overlay`).
         OVERLAY_SHOW_GENERATION.fetch_add(1, Ordering::SeqCst);
+        // DanyWhere: whatever shows now, an earlier dictation's text no
+        // longer stays (`live_text_end`).
+        crate::app_ports::dictation_state(app_handle)
+            .text_on_screen()
+            .forget();
 
         #[cfg(target_os = "linux")]
         let shown_with_layer_shell = if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
@@ -1227,9 +1232,43 @@ static OVERLAY_SESSION_SHOWING: AtomicBool = AtomicBool::new(false);
 /// can't say: a model that doesn't stream gets the compact pill under Live too.
 static OVERLAY_SESSION_LIVE: AtomicBool = AtomicBool::new(false);
 
+/// DanyWhere: hides the recording overlay after `linger`'s delay, as
+/// [`hide_recording_overlay`] does, unless anything showed in it or hid
+/// it meanwhile: the next dictation, a notice, an error, a cancel, each of
+/// which takes the overlay at once (`danywhere_core::live_text_end`).
+/// Returns at once. Asked and hidden on the main thread, where every show
+/// runs (`show_overlay_state_on_main`), so a show can't come between the
+/// question and the hide.
+pub fn hide_recording_overlay_after(
+    app_handle: &AppHandle,
+    linger: danywhere_core::live_text_end::Linger,
+) {
+    let handle = app_handle.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(linger.delay);
+        let on_main = handle.clone();
+        let _ = handle.run_on_main_thread(move || {
+            if crate::app_ports::dictation_state(&on_main)
+                .text_on_screen()
+                .due(linger)
+            {
+                hide_recording_overlay(&on_main);
+            } else {
+                log::debug!(
+                    "The overlay was taken since; the finished dictation's text went with it"
+                );
+            }
+        });
+    });
+}
+
 /// Hides the recording overlay window with fade-out animation
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
+    // DanyWhere: a text that was to stay goes now (`live_text_end`).
+    crate::app_ports::dictation_state(app_handle)
+        .text_on_screen()
+        .forget();
     // DanyWhere: what shows next follows the settings in use.
     crate::app_ports::dictation_state(app_handle)
         .overlay_look()
@@ -1376,17 +1415,6 @@ mod tests {
         });
         assert!(!usable);
         assert!(!asked.get());
-    }
-
-    /// DanyWhere: the notice after turning "Send Context" over is as wide
-    /// as the profile notice it looks like.
-    #[test]
-    fn the_context_notice_gets_the_notice_window() {
-        assert_eq!(
-            overlay_dimensions("context"),
-            (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
-        );
-        assert_eq!(overlay_dimensions("context"), overlay_dimensions("profile"));
     }
 
     fn rect(x: f64, y: f64, width: f64, height: f64) -> ScreenRect {

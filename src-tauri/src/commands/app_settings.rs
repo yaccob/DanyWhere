@@ -227,18 +227,6 @@ pub fn change_experimental_enabled_setting(app: AppHandle, enabled: bool) -> Res
 
 #[tauri::command]
 #[specta::specta]
-pub fn trigger_update_check(app: AppHandle) -> Result<(), String> {
-    let settings = crate::settings_store::get_settings(&app);
-    if !crate::update_checks::effectively_enabled(&settings) {
-        return Ok(());
-    }
-    app.emit("check-for-updates", ())
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
 pub fn show_main_window_command(app: AppHandle) -> Result<(), String> {
     crate::app_ports::main_window::show_main_window(&app);
     Ok(())

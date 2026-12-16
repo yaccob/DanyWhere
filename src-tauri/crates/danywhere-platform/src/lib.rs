@@ -20,6 +20,8 @@ pub mod accessibility;
 pub mod clipboard;
 pub mod clipboard_probe;
 pub mod clipboard_restore;
+pub mod clipboard_snapshot;
+pub mod hotkey_time;
 pub mod input;
 pub mod input_method;
 pub mod insert_service;
@@ -28,6 +30,7 @@ pub mod paste_tx;
 pub mod platform_host;
 #[cfg(target_os = "linux")]
 pub mod primary_selection;
+pub mod processor;
 pub mod secure_input;
 pub mod selected_text;
 pub mod system_languages;

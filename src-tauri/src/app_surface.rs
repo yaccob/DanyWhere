@@ -13,9 +13,10 @@ use danywhere_core::notices::Notice;
 use danywhere_core::overlay_look::DictationSelection;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::surface::Surface;
+use danywhere_core::transcription_coordinator::{DictationPhase, TranscriptionCoordinator};
 use danywhere_core::tray_state::TrayIconState;
 use std::time::Duration;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 /// The [`Surface`] on the `AppHandle` itself, for code that holds one
 /// (decision N11; see [`AppSide`]): the port's methods that code holding a
@@ -23,21 +24,25 @@ use tauri::AppHandle;
 pub trait SurfaceExt {
     fn dictation_in_progress(&self) -> bool;
     fn dictation_phase(&self) -> TrayIconState;
-    fn set_tray_state(&self, state: TrayIconState);
     fn refresh_tray(&self);
     fn hide_overlay(&self);
     fn show_clipboard_notice(&self, duration: Duration);
 }
 
+/// DanyWhere: the dictation's phase as the transcription coordinator
+/// published it last: the one place that knows whether a dictation runs.
+/// Idle before the coordinator exists.
+fn phase_now(app: &AppHandle) -> DictationPhase {
+    app.try_state::<TranscriptionCoordinator>()
+        .map_or(DictationPhase::Idle, |coordinator| coordinator.phase())
+}
+
 impl Surface for AppSide {
     fn dictation_in_progress(&self) -> bool {
-        tray::dictation_in_progress(&self.0)
+        phase_now(&self.0).in_progress()
     }
     fn dictation_phase(&self) -> TrayIconState {
-        tray::dictation_phase(&self.0)
-    }
-    fn set_tray_state(&self, state: TrayIconState) {
-        tray::set_tray_state(&self.0, state);
+        phase_now(&self.0).tray()
     }
     fn refresh_tray(&self) {
         tray::refresh_tray_icon(&self.0);
@@ -56,6 +61,9 @@ impl Surface for AppSide {
     }
     fn hide_overlay(&self) {
         overlay::hide_recording_overlay(&self.0);
+    }
+    fn hide_overlay_after(&self, linger: danywhere_core::live_text_end::Linger) {
+        overlay::hide_recording_overlay_after(&self.0, linger);
     }
     fn show_clipboard_notice(&self, duration: Duration) {
         overlay::show_clipboard_notice(&self.0, duration);
@@ -116,9 +124,6 @@ impl SurfaceExt for AppHandle {
     }
     fn dictation_phase(&self) -> TrayIconState {
         Surface::dictation_phase(&AppSide::of(self))
-    }
-    fn set_tray_state(&self, state: TrayIconState) {
-        Surface::set_tray_state(&AppSide::of(self), state)
     }
     fn refresh_tray(&self) {
         Surface::refresh_tray(&AppSide::of(self))

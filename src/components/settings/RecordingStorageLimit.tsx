@@ -65,6 +65,7 @@ export const RecordingStorageLimitSetting: React.FC<RecordingStorageLimitProps> 
       >
         <div className="flex flex-col items-end gap-1">
           <Dropdown
+            ariaLabel={t("settings.debug.recordingStorage.title")}
             options={options}
             selectedValue={limit}
             onSelect={(value) =>

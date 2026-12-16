@@ -258,13 +258,11 @@ describe("Hold Shortcuts: values", () => {
     });
     await openRow("⌃⇧ Space held");
 
+    const prompt = within(holdCard()).getByRole("combobox", { name: "Prompt" });
+    expect(prompt.textContent).toBe("Only the profile's prompts");
+    await press(prompt);
     await press(
-      within(holdCard()).getByRole("button", {
-        name: "Only the profile's prompts",
-      }),
-    );
-    await press(
-      within(holdCard()).getByRole("button", { name: "Auf Englisch" }),
+      within(holdCard()).getByRole("option", { name: "Auf Englisch" }),
     );
     expect(storedHolds()[1]).toEqual({
       ...POST,

@@ -4,6 +4,8 @@ import { Button } from "../../ui/Button";
 import { Radio } from "../../ui/Radio";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import type { Way } from "../serverWay";
+import type { RightPackage } from "@/bindings";
+import { WrongPackageNotice } from "../../shared/WrongPackageNotice";
 
 interface WhereProps {
   progress: { index: number; count: number };
@@ -24,6 +26,9 @@ interface WhereProps {
    * computer's card is greyed out and says so, and the server's stays
    * open even where it lacks a language. Null: speech models run here. */
   computerLacks: string | null;
+  /** The right package, where DanyWhere runs in the one for another
+   * processor (`get_right_package`): said above the choice. */
+  wrongPackage?: RightPackage | null;
   onChoose: (way: Way) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -45,6 +50,7 @@ export const Where: React.FC<WhereProps> = ({
   liveHere,
   ownModelHere,
   computerLacks,
+  wrongPackage = null,
   onChoose,
   onBack,
   onContinue,
@@ -167,6 +173,11 @@ export const Where: React.FC<WhereProps> = ({
           />
         }
       >
+        {wrongPackage && (
+          <div className="mb-[10px] w-full flex-none">
+            <WrongPackageNotice right={wrongPackage} />
+          </div>
+        )}
         <div
           role="radiogroup"
           aria-label={t("onboarding.where.label")}

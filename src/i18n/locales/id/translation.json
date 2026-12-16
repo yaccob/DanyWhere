@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Pratinjau langsung dalam 28 bahasa. Akurasinya sangat bervariasi menurut bahasa."
+    },
+    "facts": {
+      "onlyLanguage": "Hanya bahasa {{language}}.",
+      "namedLanguages": "Bahasa: {{languages}}.",
+      "languageCount_zero": "{{n}} bahasa.",
+      "languageCount_one": "{{n}} bahasa.",
+      "languageCount_two": "{{n}} bahasa.",
+      "languageCount_few": "{{n}} bahasa.",
+      "languageCount_many": "{{n}} bahasa.",
+      "languageCount_other": "{{n}} bahasa.",
+      "veryAccurate": "Sangat akurat.",
+      "veryAccurateIn": "Sangat akurat dalam bahasa {{languages}}.",
+      "veryAccurateInCount_zero": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_one": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_two": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_few": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_many": "Sangat akurat dalam {{n}} di antaranya.",
+      "veryAccurateInCount_other": "Sangat akurat dalam {{n}} di antaranya.",
+      "livePreview": "Pratinjau langsung.",
+      "translates": "Menerjemahkan ke bahasa Inggris.",
+      "speechModel": "Model ucapan untuk dikte."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Suara Saat Selesai",
         "description": "Putar suara saat dikte benar-benar selesai, termasuk pascaproses, baik ditempel, ditinggalkan di papan klip, maupun siap disisipkan"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Naikkan level mikrofon",
+        "description": "Saat dikte dimulai, menaikkan level input mikrofonnya ke 75 % jika lebih rendah dan dapat diatur, lalu mengembalikannya setelahnya. Program lain juga mendengar perubahan ini, misalnya lawan bicara dalam panggilan."
       },
       "outputDevice": {
         "title": "Perangkat Keluaran",
@@ -2000,7 +2025,13 @@
         "title": "Pascaproses dengan",
         "active": "aktif",
         "withoutSpokenInstruction": "Tanpa instruksi lisan",
-        "withInstruction": "Dengan instruksi…"
+        "withInstruction": "Dengan instruksi…",
+        "withAppProfile": "Dengan profil “{{profile}}” (untuk {{app}})",
+        "withAppProfileHint": "Melakukan pascaproses pada versi ini seperti dikte di {{app}} akan dipascaproses hari ini. Hasilnya ditambahkan sebagai versi baru.",
+        "appProfileOff": "Profil ini tidak pernah melakukan pascaproses.",
+        "appProfileNoProvider": "Profil ini tidak memiliki penyedia untuk pascaproses.",
+        "appProfileNoModel": "Profil ini tidak memiliki model untuk pascaproses.",
+        "appProfileNoPrompt": "Profil ini tidak memiliki prompt aktif."
       },
       "instructionField": {
         "label": "Instruksi Anda untuk pascaproses ini",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Kelola penggunaan",
         "changeSetup": "Ubah pengaturan",
         "signInAgain": "Masuk lagi"
-      }
+      },
+      "profileGone": "Profil aplikasi entri ini telah dihapus sementara itu; tidak ada yang dikirim.",
+      "inProfile": "Profil: “{{profile}}”."
     },
     "appMissedShortcutTitle": "Disalin – Mulai Ulang Aplikasi",
     "appMissedShortcut": "{{app}} sudah terbuka saat DanyWhere menyiapkan pintasan dikte, jadi aplikasi itu baru mengenalinya setelah dimulai ulang. Teksnya ada di papan klip.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Model Ucapan Rusak"
     },
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
-    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip."
+    "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip.",
+    "wrongPackageTitle": "Versi untuk Prosesor Lain"
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Klik bidang teks biasa di {{name}}.",
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Ini DanyWhere untuk Mac dengan prosesor Intel, tetapi Mac ini memakai Apple silicon. Dengan DanyWhere untuk Apple silicon, Mac ini mengubah ucapan menjadi teks sendiri.",
+    "windows_arm64": "Ini DanyWhere untuk prosesor Intel dan AMD, tetapi komputer ini memakai prosesor ARM. Dengan DanyWhere untuk prosesor ARM, komputer ini mengubah ucapan menjadi teks jauh lebih cepat.",
+    "stays": "Pengaturan, model, dan riwayat Anda tetap seperti semula: kedua versi memakai folder yang sama.",
+    "download": "Unduh Versi yang Tepat",
+    "computerCard": "Tidak dengan versi DanyWhere ini: ini versi untuk prosesor lain."
   }
 }

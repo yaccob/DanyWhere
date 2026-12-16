@@ -75,6 +75,7 @@ export const ChannelSelector: React.FC<ChannelSelectorProps> = React.memo(
         grouped={grouped}
       >
         <Dropdown
+          ariaLabel={t("settings.sound.channel.title")}
           options={options}
           selectedValue={currentValue}
           onSelect={handleChannelSelect}

@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Élő előnézet 28 nyelven. A pontosság nyelvenként erősen eltér."
+    },
+    "facts": {
+      "onlyLanguage": "Csak {{language}}.",
+      "namedLanguages": "Nyelvek: {{languages}}.",
+      "languageCount_zero": "{{n}} nyelv.",
+      "languageCount_one": "{{n}} nyelv.",
+      "languageCount_two": "{{n}} nyelv.",
+      "languageCount_few": "{{n}} nyelv.",
+      "languageCount_many": "{{n}} nyelv.",
+      "languageCount_other": "{{n}} nyelv.",
+      "veryAccurate": "Nagyon pontos.",
+      "veryAccurateIn": "Nagyon pontos: {{languages}}.",
+      "veryAccurateInCount_zero": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_one": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_two": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_few": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_many": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "veryAccurateInCount_other": "Ezek közül {{n}} nyelven nagyon pontos.",
+      "livePreview": "Élő előnézet.",
+      "translates": "Angolra fordít.",
+      "speechModel": "Beszédmodell diktáláshoz."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Hang, ha minden kész",
         "description": "Hang lejátszása, amikor egy diktálás az utófeldolgozással együtt teljesen elkészült, akár be lett illesztve, akár a vágólapon maradt, akár beszúrásra vár"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Mikrofonszint emelése",
+        "description": "A diktálás kezdetén 75 %-ra emeli a mikrofon bemeneti szintjét, ha alacsonyabb és állítható, majd utána visszaállítja. A változást más programok is hallják, például a hívás másik fele."
       },
       "outputDevice": {
         "title": "Kimeneti eszköz",
@@ -2000,7 +2025,13 @@
         "title": "Utófeldolgozás ezzel:",
         "active": "aktív",
         "withoutSpokenInstruction": "A szóbeli utasítás nélkül",
-        "withInstruction": "Utasítással…"
+        "withInstruction": "Utasítással…",
+        "withAppProfile": "A(z) „{{profile}}” profillal ({{app}} alkalmazáshoz)",
+        "withAppProfileHint": "Úgy utófeldolgozza ezt a verziót, ahogy ma egy diktálás utófeldolgozása történne a(z) {{app}} alkalmazásban. Az eredmény új verzióként kerül hozzá.",
+        "appProfileOff": "Ez a profil soha nem végez utófeldolgozást.",
+        "appProfileNoProvider": "Ennek a profilnak nincs szolgáltatója az utófeldolgozáshoz.",
+        "appProfileNoModel": "Ennek a profilnak nincs modellje az utófeldolgozáshoz.",
+        "appProfileNoPrompt": "Ennek a profilnak nincs aktív promptja."
       },
       "instructionField": {
         "label": "Az Ön utasítása ehhez az utófeldolgozáshoz",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Használat kezelése",
         "changeSetup": "Beállítás módosítása",
         "signInAgain": "Bejelentkezés"
-      }
+      },
+      "profileGone": "A bejegyzés alkalmazásának profilját időközben törölték; semmi sem lett elküldve.",
+      "inProfile": "Profil: „{{profile}}”."
     },
     "appMissedShortcutTitle": "Másolva – indítsa újra az appot",
     "appMissedShortcut": "A(z) {{app}} app már nyitva volt, amikor a DanyWhere beállította a diktálás billentyűparancsát, ezért csak újraindítás után ismeri. A szövege a vágólapon van.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Sérült beszédmodell"
     },
     "instructionTranscriptionFailedTitle": "Utasítás sikertelen – szöveg kész",
-    "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, az „Utolsó átirat másolása” a vágólapra teszi."
+    "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, az „Utolsó átirat másolása” a vágólapra teszi.",
+    "wrongPackageTitle": "Másik processzorhoz készült verzió"
   },
   "notices": {
     "errorOne": "{{n}} hiba",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Kattintson egy szokásos szövegmezőbe itt: {{name}}.",
     "recorderBlocked": "A billentyűparancsok most nem rögzíthetők – a macOS Secure Input funkciója blokkolja a billentyűleütéseket. Először hárítsa el a Secure Input figyelmeztetés okát.",
     "dismiss": "Elrejtés"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "Ez a DanyWhere Intel processzoros Macekhez készült, de ebben a Macben Apple silicon van. A DanyWhere Apple siliconhoz készült verziójával ez a Mac maga alakítja szöveggé a beszédet.",
+    "windows_arm64": "Ez a DanyWhere Intel és AMD processzorokhoz készült, de ebben a számítógépben ARM processzor van. A DanyWhere ARM processzorokhoz készült verziójával sokkal gyorsabban alakítja szöveggé a beszédet.",
+    "stays": "A beállításaid, modelljeid és az előzmények megmaradnak: mindkét verzió ugyanazokat a mappákat használja.",
+    "download": "A megfelelő verzió letöltése",
+    "computerCard": "Nem ezzel a DanyWhere-verzióval: ez egy másik processzorhoz készült."
   }
 }

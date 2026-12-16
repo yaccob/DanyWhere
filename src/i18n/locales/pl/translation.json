@@ -431,6 +431,27 @@
   "speechModels": {
     "nemotronStreaming": {
       "description": "Podgląd na żywo w 28 językach. Dokładność bardzo zależy od języka."
+    },
+    "facts": {
+      "onlyLanguage": "Tylko {{language}}.",
+      "namedLanguages": "Języki: {{languages}}.",
+      "languageCount_zero": "{{n}} języków.",
+      "languageCount_one": "{{n}} język.",
+      "languageCount_two": "{{n}} języki.",
+      "languageCount_few": "{{n}} języki.",
+      "languageCount_many": "{{n}} języków.",
+      "languageCount_other": "{{n}} języka.",
+      "veryAccurate": "Bardzo dokładny.",
+      "veryAccurateIn": "Bardzo dokładny: {{languages}}.",
+      "veryAccurateInCount_zero": "Bardzo dokładny w {{n}} z nich.",
+      "veryAccurateInCount_one": "Bardzo dokładny w {{n}} z nich.",
+      "veryAccurateInCount_two": "Bardzo dokładny w {{n}} z nich.",
+      "veryAccurateInCount_few": "Bardzo dokładny w {{n}} z nich.",
+      "veryAccurateInCount_many": "Bardzo dokładny w {{n}} z nich.",
+      "veryAccurateInCount_other": "Bardzo dokładny w {{n}} z nich.",
+      "livePreview": "Podgląd na żywo.",
+      "translates": "Tłumaczy na angielski.",
+      "speechModel": "Model mowy do dyktowania."
     }
   },
   "languagePicker": {
@@ -910,6 +931,10 @@
       "doneSound": {
         "label": "Dźwięk po zakończeniu",
         "description": "Odtwarzaj dźwięk, gdy dyktowanie jest całkowicie gotowe, łącznie z postprocesem, niezależnie od tego, czy zostało wklejone, pozostawione w schowku, czy czeka na wstawienie"
+      },
+      "raiseMicrophoneLevel": {
+        "label": "Podnieś poziom mikrofonu",
+        "description": "Na początku dyktowania podnosi poziom wejściowy mikrofonu do 75 %, jeśli jest niższy i da się go ustawić, a potem go przywraca. Zmianę słyszą też inne programy, na przykład druga strona rozmowy."
       },
       "outputDevice": {
         "title": "Urządzenie wyjściowe",
@@ -2000,7 +2025,13 @@
         "title": "Przetwórz za pomocą",
         "active": "aktywne",
         "withoutSpokenInstruction": "Bez instrukcji głosowej",
-        "withInstruction": "Z instrukcją…"
+        "withInstruction": "Z instrukcją…",
+        "withAppProfile": "Z profilem „{{profile}}” (dla {{app}})",
+        "withAppProfileHint": "Przetwarza końcowo tę wersję tak, jak dziś zostałoby przetworzone dyktowanie w {{app}}. Wynik zostaje dodany jako nowa wersja.",
+        "appProfileOff": "Ten profil nigdy nie wykonuje postprocesu.",
+        "appProfileNoProvider": "Ten profil nie ma dostawcy do postprocesu.",
+        "appProfileNoModel": "Ten profil nie ma modelu do postprocesu.",
+        "appProfileNoPrompt": "Ten profil nie ma aktywnego promptu."
       },
       "instructionField": {
         "label": "Twoja instrukcja do tego przetwarzania",
@@ -2520,7 +2551,9 @@
         "manageUsage": "Zarządzaj użyciem",
         "changeSetup": "Zmień konfigurację",
         "signInAgain": "Zaloguj się ponownie"
-      }
+      },
+      "profileGone": "Profil aplikacji tego wpisu został w międzyczasie usunięty; nic nie wysłano.",
+      "inProfile": "Profil: „{{profile}}”."
     },
     "appMissedShortcutTitle": "Skopiowano – wymagany restart",
     "appMissedShortcut": "{{app}} była już otwarta, gdy DanyWhere ustawił skrót dyktowania, więc rozpozna go dopiero po ponownym uruchomieniu. Tekst jest w schowku.",
@@ -2550,7 +2583,8 @@
       "fileDamaged": "Uszkodzony model mowy"
     },
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
-    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku."
+    "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku.",
+    "wrongPackageTitle": "Wersja dla innego procesora"
   },
   "notices": {
     "errorOne": "{{n}} błąd",
@@ -2647,5 +2681,12 @@
     "clickTextField": "Kliknij zwykłe pole tekstowe w {{name}}.",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
+  },
+  "wrongPackage": {
+    "mac_apple_silicon": "To jest DanyWhere dla Maców z procesorem Intel, ale ten Mac ma Apple silicon. Z DanyWhere dla Apple silicon ten Mac sam zamienia mowę na tekst.",
+    "windows_arm64": "To jest DanyWhere dla procesorów Intel i AMD, ale ten komputer ma procesor ARM. Z DanyWhere dla procesorów ARM zamienia mowę na tekst znacznie szybciej.",
+    "stays": "Twoje ustawienia, modele i historia zostają bez zmian: obie wersje używają tych samych folderów.",
+    "download": "Pobierz właściwą wersję",
+    "computerCard": "Nie w tej wersji DanyWhere: jest ona przeznaczona dla innego procesora."
   }
 }

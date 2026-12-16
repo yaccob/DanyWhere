@@ -117,9 +117,8 @@ impl CatalogModel {
         self.files.get(&self.quant)
     }
 
-    /// Handy uses a flat models directory for mirror downloads, so only
-    /// transcription models with root-level default files can be offered.
-    /// Must match `offered_models` in `scripts/mirror_models.py`.
+    /// The models directory is flat, so only transcription models with
+    /// root-level default files can be offered.
     fn is_offered(&self) -> bool {
         self.role == "asr"
             && self
@@ -305,6 +304,13 @@ static LANGUAGES: Lazy<HashSet<String>> = Lazy::new(|| {
         .flat_map(|m| m.languages.iter().map(|l| language_identity(l)))
         .collect()
 });
+
+/// Every language identity the picker offers, sorted.
+pub fn offered_languages() -> Vec<String> {
+    let mut languages: Vec<String> = LANGUAGES.iter().cloned().collect();
+    languages.sort();
+    languages
+}
 
 /// Whether the picker offers this language identity.
 pub fn offers_language(identity: &str) -> bool {

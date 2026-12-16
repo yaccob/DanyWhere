@@ -22,6 +22,8 @@ Pulsa un atajo de inicio: <kbd>⌃ Espacio</kbd> en un Mac, <kbd>Ctrl+Espacio</k
 
 En Mac y en Windows, un pequeño overlay en la parte inferior de la pantalla muestra el nivel del micrófono y una ✕ que cancela. Nombra el perfil, si se aplica uno; un bocadillo indica que el dictado envía contexto, y un número da la longitud del texto que tenías seleccionado. Un clip 📎 con dos números, como 📎 2 · 1,2 mil, dice cuántos textos de **Contexto recopilado** se envían y cuánto miden, contados en vivo mientras hablas; tachado, se quedan atrás, porque el atajo que termina el dictado no los envía o el dictado no se posprocesa. Con un modelo de voz que transcribe mientras hablas, tus palabras aparecen en él al momento. **Vista previa en vivo con cualquier modelo de voz** las muestra también con cualquier otro modelo, en los 28 idiomas de Nemotron Streaming 3.5, en cualquier equipo salvo un Mac con Intel; [Modelos de voz y listas de palabras](../speech-models-and-word-lists/) lo explica.
 
+Si otros programas bajan tu micrófono, **Subir el nivel del micrófono**, en la página **General**, bajo **Sonido**, sube al empezar un dictado el nivel de entrada del micrófono con el que dictas al 75 %, si es menor y se puede ajustar, y lo restablece cuando termina la grabación, salvo que tú u otro programa lo hayáis cambiado entretanto. Viene desactivado: todos los programas comparten ese nivel, así que en una llamada la otra persona también nota el cambio. Si el sistema no tiene un nivel ajustable para un micrófono, este se queda como está.
+
 ## Termina como quieras el texto
 
 La forma en que terminas la grabación decide qué va detrás del texto. Suelta un atajo de mantener, toca un atajo de fin o vuelve a tocar el atajo de inicio: cada uno indica qué va detrás del texto y si se envía contexto. En un Mac, por ejemplo, <kbd>↩</kbd> termina la grabación y pulsa Intro después del texto, lo que envía un mensaje de chat. <kbd>⌥↩</kbd> empieza en su lugar un párrafo nuevo, y tocar otra vez <kbd>⌃ Espacio</kbd> pone un espacio detrás del texto, listo para la siguiente frase.
@@ -65,6 +67,8 @@ Después, detrás del texto va lo que el final tenga en **Añadir al final**: un
 Ahora el texto va donde está el cursor.
 
 DanyWhere lo pega, devuelve al portapapeles lo que había antes y luego envía la pulsación de tecla de **Añadir al final**, si la hay.
+
+Vuelve todo lo que había en el portapapeles: texto con formato, una imagen, archivos copiados, varios formatos a la vez, una contraseña que tu gestor de contraseñas marcó como tal, y un portapapeles vacío vuelve a estar vacío. Si copias algo mientras el dictado espera en el portapapeles, tu copia se queda. Mientras espera ahí, el dictado está marcado para que el historial del portapapeles lo omita: los gestores del portapapeles en un Mac, **Win+V** y el portapapeles en la nube en Windows, Klipper en KDE Plasma. Si leerlo todo tarda más de tres cuartos de segundo o son más de 32 MB, DanyWhere devuelve solo el texto o la imagen; si no hay ninguno de los dos, el dictado se queda en el portapapeles en lugar de dejarlo vacío. En Linux con GNOME en Wayland, DanyWhere solo puede leer texto e imágenes del portapapeles, así que lo demás que hubieras copiado, como archivos, queda sustituido por el dictado, y un portapapeles vacío conserva el dictado.
 
 <Tabs syncKey="os">
 <TabItem label="macOS">

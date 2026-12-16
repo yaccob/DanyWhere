@@ -1,10 +1,12 @@
 //! The state a dictation keeps between the calls that make it up: the
 //! recording session, what the last dictation was made with, the overlay's
 //! look, the hold on the input source, the spoken instruction, the
-//! instruction field's wait and the dictation whose text goes on the
-//! clipboard. The app owns one [`DictationState`] in its
-//! state and hands it (or one of its parts) to the code that needs it;
-//! tests make their own, so they no longer share it.
+//! instruction field's wait, the dictation whose text goes on the
+//! clipboard, the keys sent after a text and when the live overlay's text
+//! was complete. The app owns one
+//! [`DictationState`] in its state and hands it (or one of its parts) to
+//! the code that needs it; tests make their own, so they no longer share
+//! it.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -13,7 +15,9 @@ use crate::delivery::RecordingHold;
 use crate::dictation_flow::instruction::InstructionSlot;
 use crate::dictation_key_inserts::ClipboardRequest;
 use crate::field_dictation::FieldWait;
+use crate::live_text_end::TextOnScreen;
 use crate::overlay_look::SessionLook;
+use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
 
 /// Counts the recording sessions, so a late step of an earlier session
@@ -44,6 +48,8 @@ pub struct DictationState {
     field: FieldWait,
     clipboard_request: ClipboardRequest,
     collected_pill: CollectedPill,
+    own_keys: OwnKeys,
+    text_on_screen: TextOnScreen,
 }
 
 impl DictationState {
@@ -87,6 +93,18 @@ impl DictationState {
     /// overlay shows.
     pub fn collected_pill(&self) -> &CollectedPill {
         &self.collected_pill
+    }
+
+    /// The keys DanyWhere sent after a dictation's text and hasn't heard
+    /// back from yet, which no shortcut takes for the person's.
+    pub fn own_keys(&self) -> &OwnKeys {
+        &self.own_keys
+    }
+
+    /// When the live overlay's text was complete, so the overlay stays a
+    /// moment for its last words (`live_text_end`).
+    pub fn text_on_screen(&self) -> &TextOnScreen {
+        &self.text_on_screen
     }
 }
 

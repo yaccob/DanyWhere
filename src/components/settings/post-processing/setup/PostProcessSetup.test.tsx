@@ -36,6 +36,7 @@ import {
 import type { AppSettings, SetupStatus } from "@/bindings";
 import type { SetupAnswers } from "@/lib/postProcessSetup/questions";
 import { runFailureAction } from "@/lib/postProcessSetup/actions";
+import { expectSame } from "@/test/same";
 
 const WORK = "profile_1795300000001";
 
@@ -1006,7 +1007,7 @@ describe("post-processing setup: connected", () => {
     expect(visibleText()).toContain("Connected to Anthropic");
     await press(button("Disconnect")!);
     expect(callsOf("applyPostProcessChoice")).toEqual([]);
-    expect(button("Disconnect")).toBeNull();
+    expectSame(button("Disconnect"), null);
     await press(button("Click again to remove the key")!);
     expect(callsOf("applyPostProcessChoice")).toEqual([
       [{ provider_id: "anthropic", model: null, api_key: "", effort: null }],
@@ -1041,7 +1042,7 @@ describe("post-processing setup: connected", () => {
     await openCard();
     expect(visibleText()).toContain("Model: llama3.2");
     expect(button("Try it")).not.toBeNull();
-    expect(button("Disconnect")).toBeNull();
+    expectSame(button("Disconnect"), null);
   });
 
   test("Answer the questions again brings them back with the answers kept", async () => {
@@ -1320,8 +1321,10 @@ describe("post-processing setup: a model of the DanyWhere server's own", () => {
         model: "claude-sonnet-5-5",
         way: null,
       });
-      await press(button("OpenAI")!);
-      await press(button("Anthropic")!);
+      const provider = screen.getByRole("combobox", { name: "Provider" });
+      expect(provider.textContent).toBe("OpenAI");
+      await press(provider);
+      await press(screen.getByRole("option", { name: "Anthropic" }));
 
       const text = visibleText();
       expect([name, text.includes("Connected to Anthropic")]).toEqual([

@@ -1,0 +1,137 @@
+{
+  "about": "What History offers for version `at` of a stack of `versions` versions: how an edit of it can be saved (`save`) and what its menu offers (`actions`, in the menu's order). `window` is what src/components/settings/history/versions.ts offers (`saveModes`, `versionActions`), `backend` what `history_versions` accepts (`save_version`, `move_version`, `delete_version`). Both tests read this file; where the two differ, `note` says why.",
+  "cases": [
+    {
+      "name": "an entry's only version",
+      "versions": 1,
+      "at": 0,
+      "window": {
+        "save": ["replace", "new"],
+        "actions": []
+      },
+      "backend": {
+        "save": ["replace", "new"],
+        "actions": []
+      }
+    },
+    {
+      "name": "the transcription below one other",
+      "versions": 2,
+      "at": 0,
+      "window": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "delete"]
+      },
+      "backend": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "delete"]
+      }
+    },
+    {
+      "name": "the top of two",
+      "versions": 2,
+      "at": 1,
+      "window": {
+        "save": ["replace", "new"],
+        "actions": ["down", "delete"]
+      },
+      "backend": {
+        "save": ["replace", "new"],
+        "actions": ["down", "delete"]
+      }
+    },
+    {
+      "name": "the bottom of three",
+      "versions": 3,
+      "at": 0,
+      "window": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "delete"]
+      },
+      "backend": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "delete"]
+      }
+    },
+    {
+      "name": "the middle of three",
+      "versions": 3,
+      "at": 1,
+      "window": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "down", "delete"]
+      },
+      "backend": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "down", "delete"]
+      }
+    },
+    {
+      "name": "the top of three",
+      "versions": 3,
+      "at": 2,
+      "window": {
+        "save": ["replace", "new"],
+        "actions": ["down", "delete"]
+      },
+      "backend": {
+        "save": ["replace", "new"],
+        "actions": ["down", "delete"]
+      }
+    },
+    {
+      "name": "one below the top of five",
+      "versions": 5,
+      "at": 3,
+      "window": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "down", "delete"]
+      },
+      "backend": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "down", "delete"]
+      }
+    },
+    {
+      "name": "one above the bottom of five",
+      "versions": 5,
+      "at": 1,
+      "window": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "down", "delete"]
+      },
+      "backend": {
+        "save": ["new"],
+        "actions": ["to_top", "up", "down", "delete"]
+      }
+    },
+    {
+      "name": "a version past the top",
+      "versions": 3,
+      "at": 3,
+      "window": {
+        "save": ["new"],
+        "actions": []
+      },
+      "backend": {
+        "save": [],
+        "actions": []
+      },
+      "note": "A version the stack doesn't have: the window still offers a new version, which the backend refuses (NoSuchVersion). The window only asks for versions it shows."
+    },
+    {
+      "name": "an entry without versions",
+      "versions": 0,
+      "at": 0,
+      "window": {
+        "save": ["new"],
+        "actions": []
+      },
+      "backend": {
+        "save": [],
+        "actions": []
+      },
+      "note": "A version the stack doesn't have: the window still offers a new version, which the backend refuses (NoSuchVersion). The window only asks for versions it shows."
+    }
+  ]
+}

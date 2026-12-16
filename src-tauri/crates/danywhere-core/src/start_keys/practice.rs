@@ -1,0 +1,109 @@
+//! The keys the onboarding practises with ("Demo" and "Try It"): tapping
+//! with the first start shortcut, holding with the first hold shortcut,
+//! out of the box the same keys. Changing them there is one change of the
+//! lists ([`practice_change`]).
+
+use super::*;
+
+/// The combination the onboarding practises with: the first start
+/// shortcut's (tapping), else the first hold shortcut's (holding).
+pub fn practised(values: &ProfileValues) -> Option<&str> {
+    values
+        .start_keys
+        .first()
+        .map(|key| key.shortcut.as_str())
+        .or_else(|| values.hold_keys.first().map(|hold| hold.shortcut.as_str()))
+}
+
+/// The active profile's lists after the onboarding changed the practised
+/// keys to `shortcut`, in one change: the first start shortcut takes them,
+/// the first hold shortcut if it had the practised keys (it practises
+/// holding), and the end shortcut that had them, so that a tapped
+/// recording also ends with the new keys. An end shortcut on other keys
+/// stays. Changed again, the same entries move on, so only the last choice
+/// counts.
+///
+/// Keys that any other start, hold, end, instruction or app shortcut has,
+/// or overlaps (`key_sides::same_press`), are refused with the conflict the
+/// settings name (`conflict:<binding id>`), and nothing changes; so is
+/// whatever the change commands of the lists refuse.
+pub fn practice_change(
+    settings: &mut AppSettings,
+    shortcut: &str,
+    platform: KeyPlatform,
+) -> Result<(), String> {
+    let before = ProfileValues::from_settings(settings);
+    let Some(old) = practised(&before).map(str::to_string) else {
+        return Ok(());
+    };
+    let shortcut = shortcut.trim();
+    let moves = |keys: &str| identical_press(keys, &old);
+    let mut after = before.clone();
+    let start = after.start_keys.first_mut().map(|key| {
+        key.shortcut = shortcut.to_string();
+        key.id.clone()
+    });
+    let hold = after
+        .hold_keys
+        .first_mut()
+        .filter(|hold| moves(&hold.shortcut))
+        .map(|hold| {
+            hold.shortcut = shortcut.to_string();
+            hold.id.clone()
+        });
+    let end = after
+        .end_keys
+        .iter_mut()
+        .find(|end| moves(&end.shortcut))
+        .map(|end| {
+            end.shortcut = shortcut.to_string();
+            end.id.clone()
+        });
+
+    crate::end_keys::check_against_bindings(shortcut, &after.bindings)?;
+    let others = after
+        .start_keys
+        .iter()
+        .filter(|key| Some(&key.id) != start.as_ref())
+        .map(|key| (KeyList::Start, &key.id, &key.shortcut))
+        .chain(
+            after
+                .hold_keys
+                .iter()
+                .filter(|key| Some(&key.id) != hold.as_ref())
+                .map(|key| (KeyList::Hold, &key.id, &key.shortcut)),
+        )
+        .chain(
+            after
+                .end_keys
+                .iter()
+                .filter(|key| Some(&key.id) != end.as_ref())
+                .map(|key| (KeyList::End, &key.id, &key.shortcut)),
+        )
+        .chain(
+            after
+                .instruction_keys
+                .iter()
+                .map(|key| (KeyList::Instruction, &key.id, &key.shortcut)),
+        );
+    for (list, id, keys) in others {
+        if crate::key_sides::same_press(keys, shortcut) {
+            return Err(format!("conflict:{}{id}", list.prefix()));
+        }
+    }
+
+    let implementation = settings.keyboard_implementation;
+    check_start_keys(&after, implementation)?;
+    check_hold_keys(&mut after, implementation)?;
+    crate::end_keys::check_end_keys(&mut after, implementation)?;
+    still_starts(&before, &after, platform == KeyPlatform::Linux)?;
+    crate::end_keys::still_ends(&before, &after)?;
+    settings.start_keys = after.start_keys;
+    settings.hold_keys = after.hold_keys;
+    settings.end_keys = after.end_keys;
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "practice_tests.rs"]
+mod tests;

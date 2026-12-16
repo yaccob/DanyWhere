@@ -81,6 +81,7 @@ export const ModelUnloadTimeoutSetting: React.FC<ModelUnloadTimeoutProps> = ({
       grouped={grouped}
     >
       <Dropdown
+        ariaLabel={t("settings.advanced.modelUnload.title")}
         options={options}
         selectedValue={currentValue}
         onSelect={(value) =>
