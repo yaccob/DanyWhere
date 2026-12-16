@@ -2330,7 +2330,8 @@
           "readKeyboard": "Toetsenbord direct uitlezen",
           "none": "Geen"
         },
-        "bindingsReset": "Sneltoetsen waren incompatibel en zijn teruggezet naar de standaardwaarden"
+        "bindingsReset": "Sneltoetsen waren incompatibel en zijn teruggezet naar de standaardwaarden",
+        "bindingsWithoutKeys": "Geen toetscombinatie meer: {{names}}"
       },
       "pasteDelay": {
         "title": "Plakvertraging (voor)",

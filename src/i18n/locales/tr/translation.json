@@ -2330,7 +2330,8 @@
           "readKeyboard": "Klavyeyi Doğrudan Oku",
           "none": "Yok"
         },
-        "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı"
+        "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı",
+        "bindingsWithoutKeys": "Artık tuş kombinasyonu yok: {{names}}"
       },
       "pasteDelay": {
         "title": "Yapıştırma Gecikmesi (Önce)",
