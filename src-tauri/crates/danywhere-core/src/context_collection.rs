@@ -684,6 +684,14 @@ pub trait CollectedPieces: Send + Sync {
     /// for the pill of a dictation (`collected_pill`), without reading a
     /// text out.
     fn tally(&self) -> Result<Tally, String>;
+    /// How many pieces each collection holds, with how many characters,
+    /// for the pill's two signs; by default the context alone.
+    fn tallies(&self) -> Result<Tallies, String> {
+        Ok(Tallies {
+            text: Tally::default(),
+            context: self.tally()?,
+        })
+    }
     /// What a dictation takes when its recording ends, under one lock
     /// ([`ContextCollection::take_at_end`]); by default the context alone,
     /// without text pieces.
@@ -723,6 +731,10 @@ impl CollectedPieces for ContextCollection {
 
     fn tally(&self) -> Result<Tally, String> {
         Ok(ContextCollection::tally(self))
+    }
+
+    fn tallies(&self) -> Result<Tallies, String> {
+        Ok(ContextCollection::tallies(self))
     }
 }
 

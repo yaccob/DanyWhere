@@ -1,22 +1,24 @@
 //! DanyWhere: the collected context as the settings show it, and the
 //! changes the settings and the shortcuts (`context_keys`) make to it.
 //!
-//! The page asks for the list ([`listing`]): every context piece, the last
-//! first, with its whole text, which goes to the window only then; text
-//! pieces ([`Role::Text`]) and their numbers don't show here yet. Every change
-//! made through this module ([`add`], [`remove_newest`], [`remove_piece`],
-//! [`remove_all`]) tells the window through the port [`EventSink`] that the
+//! The page asks for the list ([`listing`]): both collections, the text
+//! ([`Role::Text`]) and the context, each in its order (the first goes
+//! first), every piece with its whole text, which goes to the window only
+//! then. Every change made through this module (adding, removing one, the
+//! newest, one collection or all, placing a piece elsewhere in either
+//! collection) tells the window through the port [`EventSink`] that the
 //! collection changed ([`CoreEvent::CollectedContextChanged`]), with the
-//! number of context pieces and characters only, and a call that changes nothing
-//! tells nothing; the app's menu bar redraws its number on that event too.
-//! Neither the event nor an error holds a text or a window title.
+//! number of pieces and characters of each collection only, and a call that
+//! changes nothing tells nothing; the app's menu bar and a recording's pill
+//! redraw their numbers on that event too. Neither the event nor an error
+//! holds a text or a window title.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{
-    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, NewPiece, Removed, Role,
-    Tally, Unreadable,
+    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, Moved, NewPiece, Removed,
+    Role, Tallies, Tally, Unreadable,
 };
 use crate::events::{CoreEvent, EventSink};
 
@@ -32,6 +34,8 @@ pub struct ListedPiece {
     pub taken_at_ms: i64,
     /// The text's length in characters.
     pub chars: u32,
+    /// Which collection it is in.
+    pub role: Role,
 }
 
 /// Without the text or the window's title.
@@ -46,6 +50,7 @@ impl std::fmt::Debug for ListedPiece {
             )
             .field("taken_at_ms", &self.taken_at_ms)
             .field("chars", &self.chars)
+            .field("role", &self.role)
             .finish()
     }
 }
@@ -76,12 +81,40 @@ impl From<ContextTally> for Tally {
     }
 }
 
+/// How many pieces each collection holds, with how many characters: what
+/// the event says, the menu bar's number and the lines above the lists.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct CollectionTallies {
+    pub text: ContextTally,
+    pub context: ContextTally,
+}
+
+impl From<Tallies> for CollectionTallies {
+    fn from(tallies: Tallies) -> Self {
+        Self {
+            text: tallies.text.into(),
+            context: tallies.context.into(),
+        }
+    }
+}
+
+impl From<CollectionTallies> for Tallies {
+    fn from(tallies: CollectionTallies) -> Self {
+        Self {
+            text: tallies.text.into(),
+            context: tallies.context.into(),
+        }
+    }
+}
+
 /// The collection as the settings show it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct CollectedContext {
-    /// The newest first.
-    pub pieces: Vec<ListedPiece>,
-    pub tally: ContextTally,
+    /// The text pieces, in their order: the first goes in first.
+    pub text: Vec<ListedPiece>,
+    /// The context pieces, in their order.
+    pub context: Vec<ListedPiece>,
+    pub tallies: CollectionTallies,
     /// Why the file couldn't be used, or that a file set aside by this run
     /// or an earlier one is still there.
     pub unreadable: Option<Unreadable>,
@@ -96,15 +129,18 @@ pub fn listing(collection: Option<&ContextCollection>) -> CollectedContext {
             ..CollectedContext::default()
         };
     };
-    // The page shows the context alone until it shows both roles.
-    let pieces: Vec<CollectedPiece> = collection
-        .pieces()
-        .into_iter()
-        .filter(|piece| piece.role == Role::Context)
-        .collect();
+    let pieces = collection.pieces();
+    let of = |role: Role| {
+        pieces
+            .iter()
+            .filter(|piece| piece.role == role)
+            .map(listed)
+            .collect()
+    };
     CollectedContext {
-        pieces: pieces.iter().rev().map(listed).collect(),
-        tally: tally_of(&pieces),
+        text: of(Role::Text),
+        context: of(Role::Context),
+        tallies: super::tallies_of(&pieces).into(),
         unreadable: collection.unreadable(),
     }
 }
@@ -119,7 +155,7 @@ pub fn add(
 ) -> Result<Added, CollectionError> {
     let added = collection.add(new, taken_at_ms)?;
     if let Added::Piece { left, .. } = &added {
-        tell(events, left.context);
+        tell(events, *left);
     }
     Ok(added)
 }
@@ -135,7 +171,7 @@ pub fn add_as(
 ) -> Result<Added, CollectionError> {
     let added = collection.add_as(new, role, taken_at_ms)?;
     if let Added::Piece { left, .. } = &added {
-        tell(events, left.context);
+        tell(events, *left);
     }
     Ok(added)
 }
@@ -158,13 +194,13 @@ pub fn dictation_over(
                 "Collected context: {} text pieces used up ({outcome:?})",
                 removed.len()
             );
-            tell(events, left.context);
+            tell(events, left);
         }
         Ok(Removed::Nothing { .. }) => {}
         Err(error) => {
             log::warn!("Collected context: used-up text pieces not written: {error}");
             if collection.tallies().all() != before {
-                tell(events, collection.tallies().context);
+                tell(events, collection.tallies());
             }
         }
     }
@@ -184,13 +220,13 @@ pub fn use_up(collection: &ContextCollection, ids: &[String], events: &dyn Event
                 "Collected context: {} text pieces used up by a text put in again",
                 removed.len()
             );
-            tell(events, left.context);
+            tell(events, left);
         }
         Ok(Removed::Nothing { .. }) => {}
         Err(error) => {
             log::warn!("Collected context: used-up text pieces not written: {error}");
             if collection.tallies().all() != before {
-                tell(events, collection.tallies().context);
+                tell(events, collection.tallies());
             }
         }
     }
@@ -204,7 +240,7 @@ pub fn remove_newest(
 ) -> Result<Removed, CollectionError> {
     let removed = collection.remove_newest()?;
     if let Removed::Pieces { left, .. } = &removed {
-        tell(events, left.context);
+        tell(events, *left);
     }
     Ok(removed)
 }
@@ -217,7 +253,7 @@ pub fn remove_piece(
     events: &dyn EventSink,
 ) -> Result<CollectedContext, CollectionError> {
     if let Removed::Pieces { left, .. } = collection.remove(id)? {
-        tell(events, left.context);
+        tell(events, left);
     }
     Ok(listing(Some(collection)))
 }
@@ -231,17 +267,91 @@ pub fn remove_all(
     let cleared = collection.clear()?;
     let shown = listing(Some(collection));
     if cleared.changed() {
-        events.send(CoreEvent::CollectedContextChanged(shown.tally));
+        events.send(CoreEvent::CollectedContextChanged(shown.tallies));
     }
     Ok(shown)
 }
 
-fn tell(events: &dyn EventSink, left: Tally) {
-    events.send(CoreEvent::CollectedContextChanged(left.into()));
+/// Removes every piece of `role` ([`ContextCollection::remove_role`]),
+/// the other collection's stay, and tells the window when any went.
+pub fn remove_role(
+    collection: &ContextCollection,
+    role: Role,
+    events: &dyn EventSink,
+) -> Result<Removed, CollectionError> {
+    let removed = collection.remove_role(role)?;
+    if let Removed::Pieces { left, .. } = &removed {
+        tell(events, *left);
+    }
+    Ok(removed)
 }
 
-fn tally_of(pieces: &[CollectedPiece]) -> ContextTally {
-    super::tally_of(pieces).into()
+/// Removes every piece of `role` as [`remove_role`] does, for the page's
+/// "Clear Text" and "Clear Context", and returns the collection as it is
+/// now.
+pub fn clear_role(
+    collection: &ContextCollection,
+    role: Role,
+    events: &dyn EventSink,
+) -> Result<CollectedContext, CollectionError> {
+    remove_role(collection, role, events)?;
+    Ok(listing(Some(collection)))
+}
+
+/// Moves the piece with the id `id` to `role`'s end
+/// ([`ContextCollection::move_to`]), and tells the window when it moved.
+pub fn move_to(
+    collection: &ContextCollection,
+    id: &str,
+    role: Role,
+    events: &dyn EventSink,
+) -> Result<Moved, CollectionError> {
+    told(collection.move_to(id, role)?, events)
+}
+
+/// Moves the piece with the id `id` one place up within its collection
+/// ([`ContextCollection::move_up`]), and tells the window when it moved.
+pub fn move_up(
+    collection: &ContextCollection,
+    id: &str,
+    events: &dyn EventSink,
+) -> Result<Moved, CollectionError> {
+    told(collection.move_up(id)?, events)
+}
+
+/// Moves the piece with the id `id` one place down within its collection
+/// ([`ContextCollection::move_down`]), and tells the window when it moved.
+pub fn move_down(
+    collection: &ContextCollection,
+    id: &str,
+    events: &dyn EventSink,
+) -> Result<Moved, CollectionError> {
+    told(collection.move_down(id)?, events)
+}
+
+/// Puts the piece with the id `id` into `role` at `index`
+/// ([`ContextCollection::place`]), tells the window when it moved, and
+/// returns the collection as it is now.
+pub fn place_piece(
+    collection: &ContextCollection,
+    id: &str,
+    role: Role,
+    index: usize,
+    events: &dyn EventSink,
+) -> Result<CollectedContext, CollectionError> {
+    told(collection.place(id, role, index)?, events)?;
+    Ok(listing(Some(collection)))
+}
+
+fn told(moved: Moved, events: &dyn EventSink) -> Result<Moved, CollectionError> {
+    if let Moved::Piece { left, .. } = &moved {
+        tell(events, *left);
+    }
+    Ok(moved)
+}
+
+fn tell(events: &dyn EventSink, left: Tallies) {
+    events.send(CoreEvent::CollectedContextChanged(left.into()));
 }
 
 fn saturating(count: usize) -> u32 {
@@ -256,6 +366,7 @@ fn listed(piece: &CollectedPiece) -> ListedPiece {
         window_title: piece.window_title.clone(),
         taken_at_ms: piece.taken_at_ms,
         chars: saturating(chars_of(&piece.text)),
+        role: piece.role,
     }
 }
 
