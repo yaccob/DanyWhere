@@ -22,7 +22,7 @@ fn collection(app: &AppHandle) -> Option<Arc<ContextCollection>> {
 /// Shown by the settings after a notice's title, as the window names them.
 const NONE_IN_THIS_RUN: &str = "there are no pieces in this run";
 
-/// Whether "Add Selected Text" can read a selection on this system
+/// Whether the pieces' adding keys can read a selection on this system
 /// (`danywhere_core::selection_request::reads_on_request`); where it
 /// can't, the settings show the three shortcuts of the pieces switched off
 /// and the group "Pieces" says so.

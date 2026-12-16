@@ -1111,6 +1111,7 @@ pub(crate) async fn process_transcription_through(
                     // 2026-12-06).
                     request: Some(request),
                     server: step_server,
+                    text_pieces: 0,
                 };
             }
         }
@@ -1160,6 +1161,11 @@ fn take_dictation_snapshot(
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
     danywhere_core::dictation_snapshot::build(danywhere_core::dictation_snapshot::SnapshotInputs {
+        // DanyWhere: when its recording session began, for the order of
+        // its text pieces and what is spoken.
+        recording_began_ms: crate::app_ports::dictation_state(app)
+            .sessions()
+            .began_at_ms(),
         stored,
         own_profile: app
             .state::<danywhere_core::app_profiles::CurrentDictation>()

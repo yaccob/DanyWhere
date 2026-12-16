@@ -14,6 +14,7 @@ fn dictate(settings: &AppSettings, end: EndChoice, script: Script, live: bool) -
     stored.overlay_style = danywhere_core::settings::OverlayStyle::Live;
     ensure_profiles(&mut stored);
     let snapshot = build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: None,
         end: &end,

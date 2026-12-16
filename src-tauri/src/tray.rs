@@ -542,8 +542,9 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     // DanyWhere: read at every look, so the number is right from the
     // tray's first look after a start on.
     let collected = tray_count(
+        // DanyWhere: the pieces of both collections, text and context.
         app.try_state::<Arc<ContextCollection>>()
-            .map(|collection| collection.tally())
+            .map(|collection| collection.tallies().all())
             .unwrap_or_default(),
         KeyPlatform::current(),
         &get_tray_translations(Some(settings.app_language.clone())),

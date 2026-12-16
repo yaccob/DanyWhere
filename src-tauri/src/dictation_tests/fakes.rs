@@ -75,6 +75,8 @@ pub enum CancelAt {
     Hook,
     /// When the paste thread starts.
     PasteThread,
+    /// While the text is pasted, which goes on.
+    Pasting,
 }
 
 /// What the app does in a test dictation.
@@ -475,6 +477,12 @@ pub struct Fake {
     raised_twice: Mutex<Vec<Vec<Notice>>>,
     history: HistoryManager,
     _dir: tempfile::TempDir,
+    /// DanyWhere: the collection a dictation's text pieces are given back
+    /// to or used up in ([`FakePorts::with_collection`]); none: they go
+    /// nowhere.
+    collection: Mutex<Option<Arc<danywhere_core::context_collection::ContextCollection>>>,
+    /// DanyWhere: how each dictation with text pieces ended for them.
+    pieces_over: Mutex<Vec<danywhere_core::context_collection::Outcome>>,
     /// DanyWhere: the coordinator the flow tells of its end, as the app's
     /// session does ([`FakePorts::tell`]); weak, as its thread owns these
     /// ports.
@@ -524,6 +532,30 @@ impl EventSink for HistoryEvents {
 pub struct FakePorts(Arc<Fake>);
 
 impl FakePorts {
+    /// DanyWhere: these ports with `collection`, where a dictation's text
+    /// pieces are given back or used up.
+    pub fn with_collection(
+        self,
+        collection: Arc<danywhere_core::context_collection::ContextCollection>,
+    ) -> Self {
+        *self
+            .0
+            .collection
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(collection);
+        self
+    }
+
+    /// DanyWhere: how each dictation with text pieces ended for them, in
+    /// order.
+    pub fn pieces_over(&self) -> Vec<danywhere_core::context_collection::Outcome> {
+        self.0
+            .pieces_over
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
     pub fn new(script: Script) -> Self {
         let dir = tempfile::tempdir().expect("temp dir");
         let events: Arc<Mutex<Vec<Event>>> = Arc::default();
@@ -564,6 +596,8 @@ impl FakePorts {
             raised_twice: Mutex::new(Vec::new()),
             history,
             _dir: dir,
+            collection: Mutex::new(None),
+            pieces_over: Mutex::new(Vec::new()),
             coordinator: Mutex::new(std::sync::Weak::new()),
             held_paste: Mutex::new(None),
             flow_told: Mutex::new(Vec::new()),
@@ -1302,6 +1336,14 @@ impl History for FakePorts {
         self.0.history.record_entry_pieces(entry_id, pieces)
     }
 
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &danywhere_core::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.0.history.record_entry_text_pieces(entry_id, pieces)
+    }
+
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
         entry_in(&self.0.history, entry_id)
     }
@@ -1400,6 +1442,7 @@ impl Deliver for FakePorts {
             values,
             append_text: append_text.to_string(),
         });
+        self.cancel_if(CancelAt::Pasting);
         let script = self.script();
         if sends_keys && !script.input_simulation {
             return Err("Enigo state not initialized".to_string());
@@ -1410,6 +1453,32 @@ impl Deliver for FakePorts {
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
         self.record(Event::LeftOnClipboard(text.to_string()));
         self.script().clipboard.clone()
+    }
+
+    fn text_pieces_over(
+        &self,
+        taken: &danywhere_core::context_collection::TextPieces,
+        outcome: danywhere_core::context_collection::Outcome,
+    ) {
+        self.0
+            .pieces_over
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(outcome);
+        let collection = self
+            .0
+            .collection
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(collection) = collection {
+            danywhere_core::context_collection::listing::dictation_over(
+                &collection,
+                taken,
+                outcome,
+                &danywhere_core::events::testing::RecordingSink::default(),
+            );
+        }
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {

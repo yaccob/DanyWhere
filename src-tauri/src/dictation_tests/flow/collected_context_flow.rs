@@ -80,6 +80,7 @@ pub(super) fn taking(
     let mut stored = settings;
     ensure_profiles(&mut stored);
     build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: None,
         end: &end,

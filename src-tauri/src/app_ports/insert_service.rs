@@ -74,23 +74,36 @@ fn redo_for_caller(
 fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
     let settings = crate::settings_store::get_settings(app);
     let in_progress = danywhere_core::surface::Surface::dictation_in_progress(&AppSide::of(app));
+    // DanyWhere: the entry whose text, with its text pieces, is handed
+    // over; `None` where a redo's post-processing failed and what was spoken
+    // goes alone.
+    let mut pieces_of = None;
     let (latest, values, end) = match (!in_progress)
         .then(|| crate::last_dictation::latest_entry_and_text(app))
         .flatten()
     {
         Some((entry, text)) => {
+            let entry_id = entry.id;
             let ended_with =
                 tauri::Manager::state::<danywhere_core::dictation_state::DictationState>(app)
                     .last_dictation()
                     .made_with(entry.id)
                     .map(|made| made.end);
             match redo_for_caller(app, entry, pump) {
-                Redone::Done(Some(insert)) => (
-                    Some(insert.text.unwrap_or(text)),
-                    Some(insert.values),
-                    Some(insert.end),
-                ),
-                Redone::Done(None) => (Some(text), None, ended_with),
+                Redone::Done(Some(insert)) => {
+                    if insert.post_process_failure.is_none() {
+                        pieces_of = Some(entry_id);
+                    }
+                    (
+                        Some(insert.text.unwrap_or(text)),
+                        Some(insert.values),
+                        Some(insert.end),
+                    )
+                }
+                Redone::Done(None) => {
+                    pieces_of = Some(entry_id);
+                    (Some(text), None, ended_with)
+                }
                 Redone::GaveUp => {
                     log::info!(
                         "Insert Last Dictation: redoing the last dictation for this application took too long; inserting nothing."
@@ -113,6 +126,9 @@ fn answer_call(app: &tauri::AppHandle, pump: impl FnMut()) -> Option<String> {
         ServiceReply::Insert(text) => {
             log::info!("Insert Last Dictation: handing over the last dictation.");
             danywhere_core::surface::Surface::hide_ready_notice(&AppSide::of(app));
+            if let Some(entry_id) = pieces_of {
+                crate::last_dictation::text_went_in(app, entry_id);
+            }
             Some(text)
         }
         ServiceReply::NotReady => {

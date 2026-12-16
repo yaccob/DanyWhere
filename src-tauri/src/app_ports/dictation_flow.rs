@@ -334,6 +334,14 @@ impl History for AppPorts {
         self.hm.record_entry_pieces(entry_id, pieces)
     }
 
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &danywhere_core::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.hm.record_entry_text_pieces(entry_id, pieces)
+    }
+
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
         entry_in(&self.hm, entry_id)
     }
@@ -447,6 +455,24 @@ impl Deliver for AppPorts {
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
         danywhere_platform::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
+    }
+
+    fn text_pieces_over(
+        &self,
+        taken: &danywhere_core::context_collection::TextPieces,
+        outcome: danywhere_core::context_collection::Outcome,
+    ) {
+        if let Some(collection) = self
+            .app
+            .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>()
+        {
+            danywhere_core::context_collection::listing::dictation_over(
+                &collection,
+                taken,
+                outcome,
+                &AppSide::of(&self.app),
+            );
+        }
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
