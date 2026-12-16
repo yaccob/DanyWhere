@@ -72,6 +72,7 @@ async fn processing(
         &[],
         None,
         |_| block,
+        None,
     )
     .await
 }
@@ -250,6 +251,7 @@ fn a_post_processing_asked_for_that_asked_nobody_keeps_that_nobody_got_it() {
         &[],
         None,
         |_| None,
+        None,
     ));
     assert_eq!(processed.post_process_sent, None);
 }

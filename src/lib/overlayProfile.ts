@@ -42,6 +42,13 @@ const LABEL_PAD = 16; // .swork-label: padding 0 8px
 const SEGMENT = 14; // .ssep: 1px and 7px after it; .sprofile-name: 6px after
 const GLYPH = 19; // .sglyph: 14px and 5px after it
 const NOTICE_CHROME = 47; // .sprofile-notice: padding 0 13px, 14px glyph, 7px gap
+// The open Live panel's row: its waveform and segment stand centred between
+// two side columns as wide as the wider one, the timer (about 26px), 10px
+// and the ✕ (22px), inside the card's 392px (`--ov-open-w`).
+const LIVE_SIDE = 58;
+/** The room a Live pill's row may take, measured from `PILL.live`: the open
+ * panel's, less what its side columns take beyond the pill's own. */
+const LIVE_CONTENT = PILL.open - (ROW_PAD + 2 * LIVE_SIDE + WAVE - PILL.live);
 
 /** The recording pill cuts a longer name than this, to stay a pill. */
 export const RECORDING_NAME_MAX = 90;
@@ -81,9 +88,16 @@ export interface PillLayout {
    * first, whole, in the order of `GIVE_WAY_TO_CLOUD`, and the cloud only
    * where it wouldn't fit even alone; left out: no cloud asked for. */
   server?: boolean;
-  /** With the cloud, the signs that gave way to it, whole; left out: none
-   * did. */
+  /** With the cloud or ➤, the signs that gave way to them, whole; left
+   * out: none did. */
   gaveWay?: GivenWay[];
+  /** A segment with ➤ (`DictationSegment.text`): whether ➤ shows; it gives
+   * way second to last, before the cloud. Left out: no ➤ asked for. */
+  text?: boolean;
+  /** Whether the receiver's name shows behind ➤, cut at `textNameMax`: it
+   * gives way first of all. */
+  textName?: boolean;
+  textNameMax?: number;
 }
 
 /** A sign of a dictation's pill that gives way, whole, to the cloud. */
@@ -92,15 +106,18 @@ export type GivenWay =
   | "selection"
   | "context"
   | "profile"
-  | "pieces";
+  | "pieces"
+  | "text";
 
 /**
  * The order in which the signs give way to the cloud once the pieces'
  * length, the selection's count, the profile's name and the label are cut
  * as far as they go: the keys that wait, the selection's glyph, the speech
  * bubble, the profile (its glyph and what is left of its name), the
- * paperclip with its number; the cloud goes last of all, since it says
- * where the person's voice goes. The ✕ and the level never give way.
+ * paperclip with its number, ➤ for the text; the cloud goes last of all,
+ * since it says where the person's voice goes. The ✕ and the level never
+ * give way. The receiver's name behind ➤ goes before any of them, as soon
+ * as it doesn't fit (`textName`).
  */
 export const GIVE_WAY_TO_CLOUD: readonly GivenWay[] = [
   "waiting",
@@ -108,6 +125,7 @@ export const GIVE_WAY_TO_CLOUD: readonly GivenWay[] = [
   "context",
   "profile",
   "pieces",
+  "text",
 ];
 
 /** `chrome` plus the name, which is cut at `nameMax`, at least `min` wide. */
@@ -191,6 +209,10 @@ export interface DictationSegment {
   /** The cloud: the dictation's audio goes to a server
    * (`server_sign.rs`); false or left out: this computer transcribes. */
   server?: boolean;
+  /** ➤: the text goes to somebody else than the server that gets the
+   * audio (`words_go/sign.rs`): the measured width of the receiver's name;
+   * null or left out: no ➤. */
+  text?: number | null;
 }
 
 // DanyWhere: the text selected when a recording starts
@@ -340,6 +362,20 @@ const hasPieces = (s: DictationSegment) =>
 // History. It goes last of all signs (`GIVE_WAY_TO_CLOUD`).
 const SERVER = 20; // .ssrv-glyph: 14px; .ssrv: 6px after it
 
+// DanyWhere: the dictation's text goes to somebody else than the server
+// that gets its audio (`words_go/sign.rs`): a paper plane after the cloud,
+// with the receiver's name behind it while it fits.
+const TEXT = 20; // .splane-glyph: 14px; .splane: 6px after it
+const TEXT_NAME_GAP = 3; // .splane-name: 3px before it
+/** The pill cuts a longer receiver's name than this. */
+export const TEXT_NAME_MAX = 90;
+/** What a cut receiver's name keeps at least, else it goes: about three
+ * letters and the ellipsis. */
+export const TEXT_NAME_KEPT = 24;
+
+const hasText = (s: DictationSegment) =>
+  s.text !== undefined && s.text !== null;
+
 /** Whether a dictation's pill shows a segment after its waveform or label. */
 const hasSegment = (s: DictationSegment) =>
   s.named ||
@@ -347,12 +383,18 @@ const hasSegment = (s: DictationSegment) =>
   hasSelection(s) ||
   hasWaiting(s) ||
   hasPieces(s) ||
-  s.server === true;
+  s.server === true ||
+  hasText(s);
 
 /** The segment's width without the name, which `layout` adds; with or
- * without the selection's count and the pieces' length. The paperclip
- * always has its number. */
-const segmentChrome = (s: DictationSegment, count = false, length = false) =>
+ * without the selection's count, the pieces' length and the receiver's
+ * name behind ➤. The paperclip always has its number. */
+const segmentChrome = (
+  s: DictationSegment,
+  count = false,
+  length = false,
+  textName = 0,
+) =>
   (s.named ? segment(s.glyph) : SEPARATOR) +
   (s.context ? CONTEXT : 0) +
   (hasSelection(s)
@@ -365,14 +407,18 @@ const segmentChrome = (s: DictationSegment, count = false, length = false) =>
       (length ? PIECES_LENGTH_GAP + s.pieces.length : 0)
     : 0) +
   (hasWaiting(s) ? WAITING + WAITING_COUNT_GAP + (s.waiting ?? 0) : 0) +
-  (s.server ? SERVER : 0);
+  (s.server ? SERVER : 0) +
+  (hasText(s) ? TEXT + (textName > 0 ? TEXT_NAME_GAP + textName : 0) : 0);
 
 /**
  * `base` and the segment, then the name, cut at `nameCap` and at the edge
  * of `content`. The pieces' length, then the selection's count, show when
  * they still leave the name `NAME_KEPT` and fit; the length gives way
- * first. The paperclip with its number never gives way: the name is cut
- * for it. A pill without a segment (`segmented` false) is `base` alone.
+ * first. The receiver's name behind ➤ takes only the room left after all
+ * of that and the whole name, cut down to `TEXT_NAME_KEPT`, so it gives
+ * way before anything else. The paperclip
+ * with its number never gives way: the name is cut for it. A pill without
+ * a segment (`segmented` false) is `base` alone.
  */
 function segmentLayout(
   base: number,
@@ -383,19 +429,37 @@ function segmentLayout(
   min: number,
   segmented = true,
 ): PillLayout {
-  const chromeOf = (count: boolean, length: boolean) =>
-    base + (segmented ? segmentChrome(s, count, length) : 0);
+  const chromeOf = (count: boolean, length: boolean, textName = 0) =>
+    base + (segmented ? segmentChrome(s, count, length, textName) : 0);
   const name = s.named ? nameWidth : 0;
   const fits = (count: boolean, length: boolean) =>
     chromeOf(count, length) + Math.min(name, NAME_KEPT) <= content;
   const count = segmented && hasSelection(s) && fits(true, false);
   const length = segmented && hasPieces(s) && fits(count, true);
-  const chrome = chromeOf(count, length);
-  return {
+  // The receiver's name: what is left once the profile's name is whole.
+  const wanted = Math.min(s.text ?? 0, TEXT_NAME_MAX);
+  const room =
+    content - chromeOf(count, length) - Math.min(name, nameCap) - TEXT_NAME_GAP;
+  const textNameMax = Math.min(wanted, room);
+  const textName =
+    segmented &&
+    hasText(s) &&
+    wanted > 0 &&
+    textNameMax >= Math.min(wanted, TEXT_NAME_KEPT);
+  const chrome = chromeOf(count, length, textName ? textNameMax : 0);
+  const shown = {
     ...layout(chrome, name, Math.min(nameCap, content - chrome), min),
     count,
     length,
   };
+  return hasText(s)
+    ? {
+        ...shown,
+        text: true,
+        textName,
+        textNameMax: textName ? textNameMax : wanted,
+      }
+    : shown;
 }
 
 /** `s` without the sign `sign`; whether it had it. */
@@ -414,22 +478,25 @@ function without(
       return [{ ...s, named: false, glyph: false }, s.named];
     case "pieces":
       return [{ ...s, pieces: null }, hasPieces(s)];
+    case "text":
+      return [{ ...s, text: null }, hasText(s)];
   }
 }
 
 /**
- * `pill` of `s`, with the cloud where it asks for one. Where that pill
- * doesn't fit in `content`, the other signs give way to the cloud, whole,
- * in the order of `GIVE_WAY_TO_CLOUD`, until it fits; where it wouldn't
- * fit even with all of them gone, the pill without the cloud, as it was
- * before there was one. Without the cloud `pill` of `s` as it is.
+ * `pill` of `s`, with the cloud and ➤ where it asks for them. Where that
+ * pill doesn't fit in `content`, the other signs give way, whole, in the
+ * order of `GIVE_WAY_TO_CLOUD` (➤ second to last), until it fits; where it
+ * wouldn't fit even with all of them gone but the cloud, the pill without
+ * the cloud and ➤, as it was before there were any. Without either `pill`
+ * of `s` as it is.
  */
 function withCloud(
   s: DictationSegment,
   content: number,
   pill: (s: DictationSegment) => PillLayout,
 ): PillLayout {
-  if (!s.server) return pill(s);
+  if (!s.server && !hasText(s)) return pill(s);
   let kept = s;
   let shown = pill(kept);
   const gone: GivenWay[] = [];
@@ -441,11 +508,15 @@ function withCloud(
     gone.push(sign);
     shown = pill(kept);
   }
+  // Whether the cloud and ➤ show, where they were asked for.
+  const asked = (layout: PillLayout, fits: boolean): PillLayout => ({
+    ...layout,
+    ...(s.server ? { server: fits } : {}),
+    ...(hasText(s) && !(fits && hasText(kept)) ? { text: false } : {}),
+  });
   if (shown.width <= content)
-    return gone.length > 0
-      ? { ...shown, server: true, gaveWay: gone }
-      : { ...shown, server: true };
-  return { ...pill({ ...s, server: false }), server: false };
+    return asked(gone.length > 0 ? { ...shown, gaveWay: gone } : shown, true);
+  return asked(pill({ ...s, server: false, text: null }), false);
 }
 
 /** The recording pill with `segment` after the waveform. */
@@ -454,8 +525,7 @@ export function recordingPill(
   s: DictationSegment,
   live = false,
 ): PillLayout {
-  const content =
-    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  const content = live ? LIVE_CONTENT : OVERLAY_WINDOW.session - BORDER;
   return withCloud(s, content, (s) => recordingPillOf(nameWidth, s, live));
 }
 
@@ -466,8 +536,7 @@ function recordingPillOf(
 ): PillLayout {
   const min = live ? PILL.live : PILL.rest;
   const base = live ? PILL.live : ROW_PAD + SIDES + WAVE;
-  const content =
-    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  const content = live ? LIVE_CONTENT : OVERLAY_WINDOW.session - BORDER;
   return segmentLayout(base, s, nameWidth, RECORDING_NAME_MAX, content, min);
 }
 
@@ -540,7 +609,7 @@ function cutLabel(
   labelWidth: number,
   content: number,
 ): PillLayout {
-  if (!hasPieces(s) && !s.server) return pill;
+  if (!hasPieces(s) && !s.server && !hasText(s)) return pill;
   const over = Math.min(
     Math.max(0, labelWidth - LABEL_KEPT),
     Math.max(0, pill.width - content),
@@ -572,8 +641,7 @@ export function instructionPill(
     labelWidth +
     INSTRUCTION_LABEL_GAP +
     TEXT_READY;
-  const content =
-    (live ? OVERLAY_WINDOW.live : OVERLAY_WINDOW.session) - BORDER;
+  const content = live ? LIVE_CONTENT : OVERLAY_WINDOW.session - BORDER;
   return withCloud(s, content, (s) =>
     cutLabel(
       segmentLayout(

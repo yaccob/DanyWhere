@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{Holder, ServerSign, SignPort};
+use danywhere_core::server_sign::{AudioSent, Holder, ServerSign, SignPort, Signs};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
@@ -128,14 +128,23 @@ pub fn text_goes_now(
         offer: crate::app_ports::word_list_check::server_offer(app, settings),
         heard_there: place.is_some_and(danywhere_core::words_go::speech_at_server),
     };
-    // A model that takes the word lists gets no check of the names; one
-    // that isn't known is taken as one that doesn't, so the line never
-    // leaves the check out where it may run.
-    let takes_vocabulary = app
-        .try_state::<Arc<ModelManager>>()
+    danywhere_core::words_go::text_goes(
+        settings,
+        &server,
+        Asked::Now {
+            takes_vocabulary: takes_vocabulary(app, settings),
+        },
+    )
+}
+
+/// Whether the model `settings` select takes the word lists as vocabulary:
+/// such a model gets no check of the names. One that isn't known is taken
+/// as one that doesn't, so neither the line nor the overlay's ➤ ever leaves
+/// the check out where it may run.
+fn takes_vocabulary(app: &AppHandle, settings: &AppSettings) -> bool {
+    app.try_state::<Arc<ModelManager>>()
         .and_then(|models| models.get_model_info(&settings.selected_model))
-        .is_some_and(|info| info.supports_vocabulary);
-    danywhere_core::words_go::text_goes(settings, &server, Asked::Now { takes_vocabulary })
+        .is_some_and(|info| info.supports_vocabulary)
 }
 
 /// Where a dictation with the model `settings` select is transcribed now;
@@ -197,37 +206,68 @@ pub fn sign_port(app: &AppHandle) -> AppSign<'_> {
 }
 
 impl SignPort for AppSign<'_> {
-    fn sign_for(&self, settings: &AppSettings) -> Option<ServerSign> {
+    fn sign_for(&self, settings: &AppSettings, dictation: bool) -> Option<ServerSign> {
         let app = self.0;
         let transcription = app.try_state::<Arc<TranscriptionManager>>();
-        let holder = transcription
-            .as_ref()
-            .map_or(Holder::Nobody, |transcription| {
-                transcription.dictation_holder()
-            });
-        let sent = transcription
-            .as_ref()
-            .and_then(|transcription| transcription.audio_sent());
-        ask(app, settings, |link, model, credential| {
-            danywhere_core::server_sign::of(
-                settings,
-                link,
-                model,
-                credential,
-                &holder,
-                sent.as_ref(),
-            )
-        })
+        sign_with(
+            transcription.as_ref().map(|state| state.inner().as_ref()),
+            dictation,
+            |holder, sent| {
+                ask(app, settings, |link, model, credential| {
+                    danywhere_core::server_sign::of(settings, link, model, credential, holder, sent)
+                })
+            },
+        )
     }
 
-    fn tell(&self, sign: &Option<ServerSign>) -> bool {
-        let event = ServerSignChanged { sign: sign.clone() };
+    fn text_for(
+        &self,
+        settings: &AppSettings,
+        post_process: bool,
+        audio: Option<&ServerSign>,
+    ) -> TextGoes {
+        let app = self.0;
+        let server = ServerSide {
+            offer: crate::app_ports::word_list_check::server_offer(app, settings),
+            heard_there: danywhere_core::words_go::sign::audio_at_server(audio),
+        };
+        danywhere_core::words_go::text_goes(
+            settings,
+            &server,
+            Asked::Running {
+                post_process,
+                takes_vocabulary: takes_vocabulary(app, settings),
+            },
+        )
+    }
+
+    fn tell(&self, signs: &Signs) -> bool {
+        let event = ServerSignChanged {
+            sign: signs.server.clone(),
+            text: signs.text.clone(),
+        };
         if let Err(e) = event.emit(self.0) {
             warn!("Failed to send ServerSignChanged: {e}");
             return false;
         }
         true
     }
+}
+
+/// [`AppSign::sign_for`] with the transcription manager the app holds
+/// (`None` before it is made): who holds the model, and what of the last
+/// dictation went out, which only a dictation's run counts
+/// (`server_sign::sent_for_run`), handed to `sign`.
+fn sign_with(
+    transcription: Option<&TranscriptionManager>,
+    dictation: bool,
+    sign: impl FnOnce(&Holder, Option<&AudioSent>) -> Option<ServerSign>,
+) -> Option<ServerSign> {
+    let holder = transcription.map_or(Holder::Nobody, TranscriptionManager::dictation_holder);
+    let sent = danywhere_core::server_sign::sent_for_run(dictation, || {
+        transcription.and_then(TranscriptionManager::audio_sent)
+    });
+    sign(&holder, sent.as_ref())
 }
 
 /// Something the sign follows may have changed (one of the tray's looks:
@@ -237,6 +277,26 @@ pub fn look_at_sign(app: &AppHandle) {
     crate::app_ports::dictation_state(app)
         .server_sign()
         .look(&AppSign(app));
+}
+
+/// The end of the dictation of recording session `session` decided whether
+/// its text is post-processed: the overlay's ➤ follows, while that
+/// dictation is the newest (`SignTold::decide_text`).
+pub fn text_decided(app: &AppHandle, session: u64, post_process: bool) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().decide_text(post_process, &AppSign(app));
+    });
+}
+
+/// The profile's provider takes the post-processing of the dictation of
+/// `session` over from the server, now: the overlay's ➤ names it, while
+/// that dictation is the newest (`SignTold::fell_back`).
+pub fn fell_back(app: &AppHandle, session: u64) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().fell_back(&AppSign(app));
+    });
 }
 
 /// What the main window was last told, so that it hears only of a change,
@@ -289,8 +349,17 @@ fn note<T: PartialEq + Clone>(last: &mut Option<(u64, T)>, look: u64, place: &T)
 
 #[cfg(test)]
 mod tests {
-    use super::note;
+    use super::{note, sign_with};
+    use std::sync::Arc;
+
+    use danywhere_core::app_paths::{AppPaths, SystemDirs};
     use danywhere_core::dictation_place::DictationPlace;
+    use danywhere_core::dictation_place::SelectedModel;
+    use danywhere_core::server_dictation::ServerCredential;
+    use danywhere_core::server_sign::{AudioSent, ServerSign};
+    use danywhere_core::settings::testing::MemoryFile;
+    use danywhere_transcription::model::ModelManager;
+    use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 
     fn local() -> Option<DictationPlace> {
         Some(DictationPlace::Local {
@@ -331,5 +400,124 @@ mod tests {
         assert!(!note(&mut last, 7, &server()));
         assert!(!note(&mut last, 6, &local()));
         assert_eq!(last, Some((7, server())));
+    }
+
+    /// A transcription manager as the app holds it, without a speech helper
+    /// or a server, in a data folder of its own.
+    fn manager(data: &std::path::Path) -> TranscriptionManager {
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let settings = Arc::new(MemoryFile::default());
+        let events = Arc::new(danywhere_core::events::testing::RecordingSink::default());
+        let models = Arc::new(
+            ModelManager::new(&paths, events.clone(), settings.clone())
+                .expect("models in a folder of their own"),
+        );
+        TranscriptionManager::new(
+            models,
+            events,
+            TranscriptionHost {
+                settings,
+                surface: Arc::new(danywhere_core::surface::testing::RecordingSurface::default()),
+                notices: Arc::new(
+                    danywhere_core::notice_board::testing::RecordingNotices::default(),
+                ),
+                is_recording: Arc::new(|| false),
+                preview: None,
+                recognition: None,
+                server: None,
+                language: None,
+            },
+        )
+        .expect("a transcription manager without the app")
+    }
+
+    /// The sign the app's port gives with `transcription`, for a model whose
+    /// files are here and no server: the rule of the core, with what
+    /// `sign_with` hands it.
+    fn sign(transcription: &TranscriptionManager, dictation: bool) -> Option<ServerSign> {
+        let settings = danywhere_core::settings::get_default_settings();
+        sign_with(Some(transcription), dictation, |holder, sent| {
+            danywhere_core::server_sign::of(
+                &settings,
+                None,
+                &SelectedModel {
+                    id: "parakeet-tdt-0.6b-v3",
+                    name: "Parakeet V3",
+                    files_here: true,
+                },
+                ServerCredential::Nothing,
+                holder,
+                sent,
+            )
+        })
+    }
+
+    #[test]
+    fn app_sign_a_run_outside_a_dictation_counts_none_of_the_last_dictations_audio() {
+        let data = tempfile::tempdir().expect("a data folder");
+        let transcription = manager(data.path());
+        transcription.dictation_begins();
+        transcription.dictation_named(7);
+        transcription.note_audio_sent(Some("Our server".to_string()));
+        assert_eq!(
+            transcription.audio_sent(),
+            Some(AudioSent {
+                name: Some("Our server".to_string())
+            }),
+            "the last dictation's audio went to the server"
+        );
+
+        let mut handed = Vec::new();
+        sign_with(Some(&transcription), false, |_, sent| {
+            handed.push(sent.cloned());
+            None
+        });
+        sign_with(Some(&transcription), true, |_, sent| {
+            handed.push(sent.cloned());
+            None
+        });
+        assert_eq!(
+            handed,
+            vec![
+                None,
+                Some(AudioSent {
+                    name: Some("Our server".to_string())
+                })
+            ],
+            "only a dictation's run counts what of the dictation went out"
+        );
+
+        assert_eq!(
+            sign(&transcription, false),
+            None,
+            "a redo that runs here alone shows no cloud with an arrow"
+        );
+        assert!(
+            matches!(
+                sign(&transcription, true),
+                Some(ServerSign::PartlySent { .. })
+            ),
+            "the dictation itself keeps saying that a part went out"
+        );
+    }
+
+    #[test]
+    fn app_sign_without_a_transcription_manager_nobody_holds_and_nothing_went_out() {
+        let mut handed = None;
+        sign_with(None, true, |holder, sent| {
+            handed = Some((
+                matches!(holder, danywhere_core::server_sign::Holder::Nobody),
+                sent.cloned(),
+            ));
+            None
+        });
+        assert_eq!(handed, Some((true, None)));
     }
 }

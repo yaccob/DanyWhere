@@ -28,6 +28,14 @@ const collect = (
   const element = node as Element;
   if (isHidden(element)) return;
   if (element.tagName === "SCRIPT" || element.tagName === "STYLE") return;
+  // An SVG's <title> is its tooltip, which shows only when pointed at.
+  if (
+    element.namespaceURI === "http://www.w3.org/2000/svg" &&
+    element.localName === "title" &&
+    !withAttributes
+  ) {
+    return;
+  }
   if (withAttributes) {
     for (const name of ATTRIBUTES) {
       const value = element.getAttribute(name)?.trim();
