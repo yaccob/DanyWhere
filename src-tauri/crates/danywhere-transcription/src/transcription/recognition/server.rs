@@ -355,8 +355,15 @@ impl TranscriptionManager {
     /// again where `look`. A run's end doesn't: one with a text leaves the
     /// server's cloud as it is, and one without looks again once this
     /// computer holds the model, so nothing is added to the way of a text.
-    pub(in crate::transcription) fn audio_went_out(&self, look: bool) {
-        let name = self.host.server.as_ref().and_then(|server| server.name());
+    /// `held_by`: the name of the server that held the model, which a run
+    /// knows after the connection went, when the link names none.
+    pub(in crate::transcription) fn audio_went_out(&self, look: bool, held_by: Option<String>) {
+        let name = self
+            .host
+            .server
+            .as_ref()
+            .and_then(|server| server.name())
+            .or(held_by);
         {
             let mut sent = lock(&self.sharplight.sent);
             if sent.is_some() {
@@ -423,7 +430,7 @@ impl TranscriptionManager {
                 | Err(RunError::Failed(_) | RunError::TimedOut(_))
                 | Err(RunError::Unreachable { sent: true, .. })
         ) {
-            self.audio_went_out(false);
+            self.audio_went_out(false, held.name.clone());
         }
         let (reason, part, sent) = match asked {
             Ok(text) => {

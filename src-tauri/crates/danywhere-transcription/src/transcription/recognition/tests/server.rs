@@ -749,3 +749,24 @@ fn the_holder_of_a_model_without_files_stays_the_server_when_it_is_not_reached()
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(manager.holder(), held);
 }
+
+/// The connection went while the server had a run's audio: the link names
+/// no server any more, and what went out keeps the name of the server that
+/// held the model, as the overlay's sign says it.
+#[test]
+fn audio_that_went_out_before_the_connection_went_keeps_the_servers_name() {
+    let with = with_server();
+    with.server_is_there();
+    let manager = &with.test.manager;
+    manager.load_model(&id(ULTRA)).unwrap();
+    manager.dictation_begins();
+    with.remote.answer_run(Err(RunError::Unreachable {
+        reason: "the connection went".to_string(),
+        sent: true,
+    }));
+    with.link.down_for(ServerDown::Unreachable);
+
+    let _ = with.test.dictate(2);
+
+    assert_eq!(manager.audio_sent().and_then(|sent| sent.name), named());
+}

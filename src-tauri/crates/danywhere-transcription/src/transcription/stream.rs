@@ -246,12 +246,13 @@ impl TranscriptionManager {
         let in_server = preview
             .as_ref()
             .is_some_and(|preview| preview.through_server());
-        // DanyWhere: the recording goes to the server for its words, as
-        // History counts it (`previewed_by_server`).
-        if in_server {
-            self.audio_went_out(true);
-        }
         let previewing = preview.is_some_and(|preview| self.router.set_preview(preview));
+        // DanyWhere: the recording goes to the server for its words, as
+        // History counts it (`previewed_by_server`); said once the preview
+        // hears the recording, so that the tray's look keeps no frame from it.
+        if in_server {
+            self.audio_went_out(true, None);
+        }
 
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).
