@@ -120,19 +120,56 @@ impl PhaseChange {
 }
 
 /// The phase the coordinator published last, for anyone to read on any
-/// thread. Owned by its coordinator; a clone reads the same phase.
+/// thread, with the start it belongs to. Owned by its coordinator; a clone
+/// reads the same phase.
 #[derive(Debug, Clone, Default)]
-pub struct PhaseBoard(Arc<Mutex<DictationPhase>>);
+pub struct PhaseBoard(Arc<Mutex<Published>>);
+
+#[derive(Debug, Default)]
+struct Published {
+    phase: DictationPhase,
+    /// Counts the starts: each `Starting` published after another phase.
+    start: u64,
+}
 
 impl PhaseBoard {
+    fn published(&self) -> std::sync::MutexGuard<'_, Published> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// The phase now.
     pub fn now(&self) -> DictationPhase {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.published().phase
+    }
+
+    /// The latest start's number: each start the coordinator published
+    /// (`Starting`, also a secret recording's reveal) counts one; 0 before
+    /// the first. A recording session begun by that start carries it
+    /// (`RecordingSessions::begin_for`).
+    pub fn start(&self) -> u64 {
+        self.published().start
+    }
+
+    /// The phase now and the start it belongs to, read together.
+    pub fn now_in_start(&self) -> (DictationPhase, u64) {
+        let published = self.published();
+        (published.phase, published.start)
     }
 
     /// Only the coordinator's thread writes it.
     pub(super) fn set(&self, phase: DictationPhase) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = phase;
+        let mut published = self.published();
+        if phase == DictationPhase::Starting && published.phase != DictationPhase::Starting {
+            published.start += 1;
+        }
+        published.phase = phase;
+    }
+
+    /// Publishes `phase` as the coordinator would, for tests that play a
+    /// dictation without one.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn publish(&self, phase: DictationPhase) {
+        self.set(phase);
     }
 }
 
@@ -263,5 +300,23 @@ mod tests {
         assert_eq!(reader.now(), DictationPhase::Idle);
         board.set(LOCKED);
         assert_eq!(reader.now(), LOCKED);
+    }
+
+    #[test]
+    fn the_board_counts_each_start_it_publishes() {
+        let board = PhaseBoard::default();
+        assert_eq!(board.now_in_start(), (DictationPhase::Idle, 0));
+        board.publish(DictationPhase::Starting);
+        assert_eq!(board.start(), 1);
+        board.publish(SHOWN);
+        board.publish(WORKING);
+        assert_eq!(board.now_in_start(), (WORKING, 1), "its dictation's phases");
+        board.publish(DictationPhase::Idle);
+        board.publish(SECRET);
+        assert_eq!(board.start(), 1, "a secret recording isn't shown yet");
+        board.publish(DictationPhase::Starting);
+        assert_eq!(board.now_in_start(), (DictationPhase::Starting, 2));
+        board.publish(DictationPhase::Starting);
+        assert_eq!(board.start(), 2, "the same start published again");
     }
 }
