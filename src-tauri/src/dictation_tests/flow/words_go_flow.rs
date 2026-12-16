@@ -431,3 +431,26 @@ fn words_go_the_names_check_the_server_away_and_the_text_kept() {
     assert_eq!(said, Got::default());
     assert_eq!(done, said);
 }
+
+/// The names' check is told to the overlay's ➤ once the transcript shows
+/// whether it asks somebody: nobody where no word resembles a term, so ➤
+/// for the check goes; the provider where one does.
+#[test]
+fn words_go_the_names_check_tells_the_overlay_whether_it_asks() {
+    for (heard, asks) in [
+        ("Hallo, wie geht es dir?", false),
+        (danywhere_core::word_list_check::testing::HEARD, true),
+    ] {
+        let (url, _requests) = llm_server(vec![]);
+        let snapshot = snapshot_with(word_list_settings(&url, true));
+        let session = snapshot.session;
+        let ports = FakePorts::new(Script {
+            transcription: Ok(heard.to_string()),
+            ..Script::default()
+        });
+        finish(&ports, snapshot);
+        let events = ports.take_events();
+        assert_eq!(checked(&events), asks, "{heard}");
+        assert_eq!(ports.name_check_told(), vec![(session, asks)], "{heard}");
+    }
+}

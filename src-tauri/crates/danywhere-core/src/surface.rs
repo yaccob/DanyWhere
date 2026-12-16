@@ -198,6 +198,15 @@ pub mod testing {
             }
         }
 
+        /// The profile's provider took a post-processing over from the
+        /// server, as the app's way back tells it
+        /// (`dictation_place::fell_back`): ➤ names that provider.
+        pub fn sign_fell_back(&self) {
+            if let Some(port) = self.sign_port() {
+                self.state.server_sign().fell_back(&*port);
+            }
+        }
+
         /// The speech model of the run the sign is about now.
         pub fn sign_run_model(&self) -> Option<String> {
             self.state.server_sign().run_model()

@@ -393,6 +393,11 @@ pub struct MadeWith {
     /// take the lists as vocabulary (`word_list_check::Names::misheard`),
     /// so that the switch for the word list check could change its text.
     pub misheard: bool,
+    /// DanyWhere: the recording session of the dictation that made it
+    /// (`dictation_state::RecordingSessions`), which a redo of it counts
+    /// its audio for and tells the overlay's ➤ of; `None` where it isn't
+    /// known.
+    pub session: Option<u64>,
 }
 
 impl MadeWith {
@@ -478,7 +483,10 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     /// `transcription` post-processed with `settings` when `post_process`
     /// asks for it, with the context of `query` and the spoken
     /// `instruction` (`actions::process_transcription_output_with`), waited
-    /// for.
+    /// for. `way_back`: the recording session whose overlay's ➤ is told
+    /// at the moment the profile's provider takes the post-processing over
+    /// from the server (`SignTold::fell_back`), as a dictation's own
+    /// post-processing tells it; `None`: nobody's.
     fn post_process(
         &self,
         settings: &AppSettings,
@@ -486,6 +494,7 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
+        way_back: Option<u64>,
     ) -> ProcessedTranscription;
     /// Stores a post-processing of entry `entry_id` where `target` says
     /// (`HistoryManager::store_post_processing`).
@@ -567,6 +576,13 @@ struct RedoTarget<'a> {
     /// Whether the dictation's transcript had a candidate of the word list
     /// check ([`MadeWith::misheard`]).
     misheard: bool,
+    /// The dictation's session ([`MadeWith::session`]).
+    session: Option<u64>,
+    /// The session whose overlay's ➤ names the profile's provider where it
+    /// takes the post-processing over from the server
+    /// ([`RedoPorts::post_process`]): the dictation's at its own end;
+    /// `None` outside it.
+    way_back: Option<u64>,
 }
 
 /// Looks at inserting `entry` into the application in front now: redoes it
@@ -691,6 +707,10 @@ fn redo_for_insert(
         end: &target_end,
         instruction_key,
         misheard: made.misheard,
+        session: made.session,
+        // At a dictation's end its ➤ follows the way back, as on the
+        // dictation's ordinary way; outside one no dictation's does.
+        way_back: made.session.filter(|_| within == Within::Dictation),
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
     if aside {
@@ -763,6 +783,7 @@ fn run(
         end: target.end.clone(),
         instruction_key: target.instruction_key,
         misheard,
+        session: target.session,
     };
     match plan {
         RedoPlan::Keep => (None, None),
@@ -778,6 +799,7 @@ fn run(
                 where_to,
                 target.end,
                 target.id,
+                target.way_back,
             ) {
                 Ok(text) => {
                     // Its transcript stays the one it had.
@@ -807,6 +829,7 @@ fn run(
                 (post_process, with_context),
                 target.end,
                 show,
+                target.way_back,
             ) {
                 Ok(TranscribedAgain {
                     text,
@@ -858,6 +881,7 @@ fn post_process_again(
     where_to: PostProcessTarget,
     end: &EndKey,
     profile_id: &str,
+    way_back: Option<u64>,
 ) -> Result<String, PostProcessFailure> {
     let with_context = end.send_context;
     // The word list's hint goes along with the transcription it was made in.
@@ -879,7 +903,14 @@ fn post_process_again(
         transcription,
         instruction,
     );
-    let processed = ports.post_process(settings, transcription, true, &query, request.as_deref());
+    let processed = ports.post_process(
+        settings,
+        transcription,
+        true,
+        &query,
+        request.as_deref(),
+        way_back,
+    );
     // DanyWhere: whom a request that gave no text went to, for History's
     // line "Sent" (`failed_request`).
     keep_failed_request(ports, entry.id, &processed);
@@ -967,6 +998,7 @@ fn transcribe_again(
     (post_process, with_context): (bool, bool),
     end: &EndKey,
     show: &dyn Fn(Working),
+    way_back: Option<u64>,
 ) -> anyhow::Result<TranscribedAgain> {
     let samples = ports.recording_samples(entry)?;
     if samples.is_empty() {
@@ -1089,6 +1121,7 @@ fn transcribe_again(
         post_process,
         &query,
         request.as_deref(),
+        way_back,
     );
     keep_failed_request(ports, entry.id, &processed);
     ports.update_transcription(

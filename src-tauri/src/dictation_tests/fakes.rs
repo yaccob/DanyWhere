@@ -438,6 +438,8 @@ pub struct Fake {
     collected_told: Mutex<Vec<CollectedTold>>,
     /// [`FakePorts::text_told`].
     text_told: Mutex<Vec<(u64, bool)>>,
+    /// [`FakePorts::name_check_told`].
+    name_check_told: Mutex<Vec<(u64, bool)>>,
     /// [`FakePorts::ways_back`].
     ways_back: Arc<AtomicUsize>,
     /// [`FakePorts::notes_kept`].
@@ -539,6 +541,7 @@ impl FakePorts {
             texts_inserted: AtomicUsize::new(0),
             collected_told: Mutex::new(Vec::new()),
             text_told: Mutex::new(Vec::new()),
+            name_check_told: Mutex::new(Vec::new()),
             ways_back: Arc::new(AtomicUsize::new(0)),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
@@ -651,6 +654,13 @@ impl FakePorts {
     /// overlay's ➤ (`Report::text_decided`), with its session, in order.
     pub fn text_told(&self) -> Vec<(u64, bool)> {
         self.0.text_told.lock().unwrap().clone()
+    }
+
+    /// Whether the names' check asks somebody, as the flow told the
+    /// overlay's ➤ (`Report::name_check_decided`), with its session, in
+    /// order.
+    pub fn name_check_told(&self) -> Vec<(u64, bool)> {
+        self.0.name_check_told.lock().unwrap().clone()
     }
 
     /// How often the profile's provider took a post-processing over from
@@ -1502,6 +1512,10 @@ impl Report for FakePorts {
             .lock()
             .unwrap()
             .push((session, post_process));
+    }
+
+    fn name_check_decided(&self, session: u64, asks: bool) {
+        self.0.name_check_told.lock().unwrap().push((session, asks));
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {

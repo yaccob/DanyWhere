@@ -613,6 +613,10 @@ impl Report for AppPorts {
         crate::dictation_place::text_decided(&self.app, session, post_process);
     }
 
+    fn name_check_decided(&self, session: u64, asks: bool) {
+        crate::dictation_place::name_check_decided(&self.app, session, asks);
+    }
+
     fn sound_after_dictation(&self, end: DictationEnd) {
         crate::app_delivery::play_sound_after_dictation(&self.app, &self.settings, end);
     }
