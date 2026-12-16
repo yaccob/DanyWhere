@@ -354,7 +354,7 @@
       "desktopTaps": "押すたびに音声入力が始まるか終わります。この方法ではタップはできますが、長押しはできません。"
     },
     "names": {
-      "say": "では名前を言ってみて：<keys/> を押したまま「私の名前は…」と言ってください",
+      "say": "では名前を言ってみましょう：<keys/> を押したまま「私の名前は…」と言ってください",
       "sayAgain": "もう一度：<keys/> を押したまま名前を言ってください。",
       "check": "名前は正しく書かれていますか？",
       "wrote": "DanyWhere の書いた文：「{{text}}」",
@@ -365,6 +365,8 @@
       "suggestion": "{{name}} を追加",
       "promiseRecognition": "これから DanyWhere は正しく書きます。",
       "promiseCheck": "DanyWhere がテキストを確認するときに正しく書きます。",
+      "nameRight": "よさそうです。ほかに DanyWhere に覚えさせたい名前や用語はありますか？",
+      "notFound": "DanyWhere は {{terms}} をテキストの中から探せません。単語がスペースで区切られる文字体系の単語しか見つけられないため、中国語、日本語、タイ語は対象外です。",
       "rightAgain": "名前が正しくなりました。",
       "privacy": "用語はこのコンピューターに保存されます。サーバーやプロバイダーが音声入力を書き起こしたり改善したりするときは、用語も送られます。",
       "more": "ほかの名前と用語",
@@ -393,7 +395,12 @@
         "changeLanguages": "言語を変更、{{languages}}",
         "changeModel": "音声モデルを変更、{{model}}",
         "terms": "名前と用語",
-        "openTerms": "名前と用語：{{count}}。設定を終えて単語リストを開く"
+        "termsRecognition": "{{count}} 個、音声モデルが正しく書きます",
+        "termsCheck": "{{count}} 個、テキストの確認時に修正されます",
+        "termsNothing": "{{count}} 個、この音声モデルでは補助なし",
+        "openTermsRecognition": "名前と用語：{{count}} 個、音声モデルが正しく書きます。設定を終えて単語リストを開く",
+        "openTermsCheck": "名前と用語：{{count}} 個、テキストの確認時に修正されます。設定を終えて単語リストを開く",
+        "openTermsNothing": "名前と用語：{{count}} 個、この音声モデルでは補助なし。設定を終えて単語リストを開く"
       }
     },
     "linux": {

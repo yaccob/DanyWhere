@@ -365,6 +365,8 @@
       "suggestion": "Thêm {{name}}",
       "promiseRecognition": "Từ giờ DanyWhere viết đúng các từ này.",
       "promiseCheck": "DanyWhere viết đúng các từ này khi kiểm tra văn bản của bạn.",
+      "nameRight": "Tốt. Còn tên hoặc thuật ngữ nào khác mà DanyWhere nên biết không?",
+      "notFound": "DanyWhere không thể tìm {{terms}} trong văn bản của bạn: nó chỉ tìm được các từ của hệ chữ viết có dấu cách giữa các từ, không phải tiếng Trung, tiếng Nhật hay tiếng Thái.",
       "rightAgain": "Giờ tên bạn đã đúng.",
       "privacy": "Các từ này nằm trên máy tính này. Khi máy chủ hoặc nhà cung cấp viết hay cải thiện bài đọc chính tả của bạn, họ cũng nhận được chúng.",
       "more": "Thêm tên và thuật ngữ",
@@ -393,7 +395,12 @@
         "changeLanguages": "Đổi ngôn ngữ, {{languages}}",
         "changeModel": "Đổi mô hình giọng nói, {{model}}",
         "terms": "Tên và thuật ngữ",
-        "openTerms": "Tên và thuật ngữ: {{count}}. Hoàn tất và mở danh sách từ"
+        "termsRecognition": "{{count}}, được mô hình giọng nói viết đúng",
+        "termsCheck": "{{count}}, được sửa khi văn bản của bạn được kiểm tra",
+        "termsNothing": "{{count}}, không được hỗ trợ với mô hình giọng nói này",
+        "openTermsRecognition": "Tên và thuật ngữ: {{count}}, được mô hình giọng nói viết đúng. Hoàn tất và mở danh sách từ",
+        "openTermsCheck": "Tên và thuật ngữ: {{count}}, được sửa khi văn bản của bạn được kiểm tra. Hoàn tất và mở danh sách từ",
+        "openTermsNothing": "Tên và thuật ngữ: {{count}}, không được hỗ trợ với mô hình giọng nói này. Hoàn tất và mở danh sách từ"
       }
     },
     "linux": {

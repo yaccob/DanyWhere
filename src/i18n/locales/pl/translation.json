@@ -365,6 +365,8 @@
       "suggestion": "Dodaj {{name}}",
       "promiseRecognition": "Od teraz DanyWhere zapisuje je poprawnie.",
       "promiseCheck": "DanyWhere zapisuje je poprawnie, gdy sprawdza twój tekst.",
+      "nameRight": "Dobrze. Czy są jeszcze inne nazwy lub terminy, które DanyWhere powinien znać?",
+      "notFound": "DanyWhere nie może szukać {{terms}} w twoim tekście: znajduje tylko słowa pism ze spacjami między słowami, nie chińskie, japońskie ani tajskie.",
       "rightAgain": "Teraz twoje imię jest dobrze.",
       "privacy": "Terminy zostają na tym komputerze. Gdy serwer lub dostawca zapisuje lub poprawia twoje dyktowanie, też je dostaje.",
       "more": "Więcej nazw i terminów",
@@ -393,7 +395,12 @@
         "changeLanguages": "Zmień języki, {{languages}}",
         "changeModel": "Zmień model mowy, {{model}}",
         "terms": "Nazwy i terminy",
-        "openTerms": "Nazwy i terminy: {{count}}. Zakończ i otwórz listę słów"
+        "termsRecognition": "{{count}}, poprawnie zapisane przez model mowy",
+        "termsCheck": "{{count}}, poprawiane przy sprawdzaniu twojego tekstu",
+        "termsNothing": "{{count}}, bez pomocy przy tym modelu mowy",
+        "openTermsRecognition": "Nazwy i terminy: {{count}}, poprawnie zapisane przez model mowy. Zakończ i otwórz listę słów",
+        "openTermsCheck": "Nazwy i terminy: {{count}}, poprawiane przy sprawdzaniu twojego tekstu. Zakończ i otwórz listę słów",
+        "openTermsNothing": "Nazwy i terminy: {{count}}, bez pomocy przy tym modelu mowy. Zakończ i otwórz listę słów"
       }
     },
     "linux": {

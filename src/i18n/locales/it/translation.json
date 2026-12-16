@@ -365,6 +365,8 @@
       "suggestion": "Aggiungi {{name}}",
       "promiseRecognition": "D’ora in poi DanyWhere li scrive correttamente.",
       "promiseCheck": "DanyWhere li scrive correttamente quando controlla il tuo testo.",
+      "nameRight": "Bene. Ci sono altri nomi o termini che DanyWhere dovrebbe conoscere?",
+      "notFound": "DanyWhere non può cercare {{terms}} nel tuo testo: trova solo parole di scritture con spazi tra le parole, non cinese, giapponese o thailandese.",
       "rightAgain": "Ora il tuo nome è giusto.",
       "privacy": "I termini restano su questo computer. Quando un server o un fornitore scrive o migliora la tua dettatura, li riceve anche lui.",
       "more": "Altri nomi e termini",
@@ -393,7 +395,12 @@
         "changeLanguages": "Cambia lingue, {{languages}}",
         "changeModel": "Cambia modello vocale, {{model}}",
         "terms": "Nomi e termini",
-        "openTerms": "Nomi e termini: {{count}}. Termina e apri l’elenco di parole"
+        "termsRecognition": "{{count}}, scritti bene dal modello vocale",
+        "termsCheck": "{{count}}, corretti quando il tuo testo viene controllato",
+        "termsNothing": "{{count}}, nessun aiuto con questo modello vocale",
+        "openTermsRecognition": "Nomi e termini: {{count}}, scritti bene dal modello vocale. Termina e apri l’elenco di parole",
+        "openTermsCheck": "Nomi e termini: {{count}}, corretti quando il tuo testo viene controllato. Termina e apri l’elenco di parole",
+        "openTermsNothing": "Nomi e termini: {{count}}, nessun aiuto con questo modello vocale. Termina e apri l’elenco di parole"
       }
     },
     "linux": {

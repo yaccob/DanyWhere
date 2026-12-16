@@ -365,6 +365,8 @@
       "suggestion": "Lägg till {{name}}",
       "promiseRecognition": "Från och med nu stavar DanyWhere dem rätt.",
       "promiseCheck": "DanyWhere stavar dem rätt när det kontrollerar din text.",
+      "nameRight": "Bra. Finns det fler namn eller termer som DanyWhere ska känna till?",
+      "notFound": "DanyWhere kan inte söka efter {{terms}} i din text: det hittar bara ord i skriftsystem med mellanrum mellan orden, inte kinesiska, japanska eller thai.",
       "rightAgain": "Nu stämmer ditt namn.",
       "privacy": "Termerna stannar på den här datorn. När en server eller leverantör skriver eller förbättrar din diktering får den dem också.",
       "more": "Fler namn och termer",
@@ -393,7 +395,12 @@
         "changeLanguages": "Ändra språk, {{languages}}",
         "changeModel": "Ändra talmodell, {{model}}",
         "terms": "Namn och termer",
-        "openTerms": "Namn och termer: {{count}}. Slutför och öppna ordlistan"
+        "termsRecognition": "{{count}}, rätt stavade av talmodellen",
+        "termsCheck": "{{count}}, rättas när din text kontrolleras",
+        "termsNothing": "{{count}}, ingen hjälp med den här talmodellen",
+        "openTermsRecognition": "Namn och termer: {{count}}, rätt stavade av talmodellen. Slutför och öppna ordlistan",
+        "openTermsCheck": "Namn och termer: {{count}}, rättas när din text kontrolleras. Slutför och öppna ordlistan",
+        "openTermsNothing": "Namn och termer: {{count}}, ingen hjälp med den här talmodellen. Slutför och öppna ordlistan"
       }
     },
     "linux": {

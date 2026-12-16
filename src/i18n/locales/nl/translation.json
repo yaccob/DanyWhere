@@ -365,6 +365,8 @@
       "suggestion": "{{name}} toevoegen",
       "promiseRecognition": "Vanaf nu schrijft DanyWhere ze goed.",
       "promiseCheck": "DanyWhere schrijft ze goed wanneer het je tekst controleert.",
+      "nameRight": "Goed. Zijn er nog andere namen of termen die DanyWhere moet kennen?",
+      "notFound": "DanyWhere kan niet naar {{terms}} zoeken in je tekst: het vindt alleen woorden van schriften met spaties tussen de woorden, geen Chinees, Japans of Thai.",
       "rightAgain": "Nu klopt je naam.",
       "privacy": "De termen blijven op deze computer. Als een server of aanbieder je dictaat schrijft of verbetert, krijgt die ze ook.",
       "more": "Meer namen en termen",
@@ -393,7 +395,12 @@
         "changeLanguages": "Talen wijzigen, {{languages}}",
         "changeModel": "Spraakmodel wijzigen, {{model}}",
         "terms": "Namen en termen",
-        "openTerms": "Namen en termen: {{count}}. Afronden en de woordenlijst openen"
+        "termsRecognition": "{{count}}, goed geschreven door het spraakmodel",
+        "termsCheck": "{{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd",
+        "termsNothing": "{{count}}, geen hulp met dit spraakmodel",
+        "openTermsRecognition": "Namen en termen: {{count}}, goed geschreven door het spraakmodel. Afronden en de woordenlijst openen",
+        "openTermsCheck": "Namen en termen: {{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd. Afronden en de woordenlijst openen",
+        "openTermsNothing": "Namen en termen: {{count}}, geen hulp met dit spraakmodel. Afronden en de woordenlijst openen"
       }
     },
     "linux": {

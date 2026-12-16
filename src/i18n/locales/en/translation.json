@@ -365,6 +365,8 @@
       "suggestion": "Add {{name}}",
       "promiseRecognition": "From now on DanyWhere spells them right.",
       "promiseCheck": "DanyWhere spells them right when it checks your text.",
+      "nameRight": "Good. Are there other names or terms DanyWhere should know?",
+      "notFound": "DanyWhere can't look for {{terms}} in your text: it finds only words of scripts with spaces between them, not Chinese, Japanese or Thai.",
       "rightAgain": "Now your name is right.",
       "privacy": "The terms stay on this computer. When a server or provider writes or improves your dictation, it gets them too.",
       "more": "More names and terms",
@@ -393,7 +395,12 @@
         "changeLanguages": "Change languages, {{languages}}",
         "changeModel": "Change speech model, {{model}}",
         "terms": "Names and terms",
-        "openTerms": "Names and terms: {{count}}. Finish and open the word list"
+        "termsRecognition": "{{count}}, spelled right by the speech model",
+        "termsCheck": "{{count}}, corrected when your text is checked",
+        "termsNothing": "{{count}}, no help with this speech model",
+        "openTermsRecognition": "Names and terms: {{count}}, spelled right by the speech model. Finish and open the word list",
+        "openTermsCheck": "Names and terms: {{count}}, corrected when your text is checked. Finish and open the word list",
+        "openTermsNothing": "Names and terms: {{count}}, no help with this speech model. Finish and open the word list"
       }
     },
     "linux": {

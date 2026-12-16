@@ -365,6 +365,8 @@
       "suggestion": "添加 {{name}}",
       "promiseRecognition": "从现在起，DanyWhere 会把它们写对。",
       "promiseCheck": "DanyWhere 在检查你的文字时会把它们写对。",
+      "nameRight": "好的。还有其他 DanyWhere 应该认识的名字或词语吗？",
+      "notFound": "DanyWhere 无法在你的文字中查找 {{terms}}：它只能找到词与词之间有空格的文字系统中的词，不支持中文、日文和泰文。",
       "rightAgain": "现在你的名字写对了。",
       "privacy": "这些词语保存在这台电脑上。当服务器或服务商撰写或改进你的听写时，也会收到它们。",
       "more": "更多名字和词语",
@@ -393,7 +395,12 @@
         "changeLanguages": "更改语言，当前为{{languages}}",
         "changeModel": "更改语音模型，当前为{{model}}",
         "terms": "名字和词语",
-        "openTerms": "名字和词语：{{count}}。完成设置并打开词语列表"
+        "termsRecognition": "{{count}} 个，由语音模型写对",
+        "termsCheck": "{{count}} 个，在检查你的文字时更正",
+        "termsNothing": "{{count}} 个，此语音模型无法提供帮助",
+        "openTermsRecognition": "名字和词语：{{count}} 个，由语音模型写对。完成设置并打开词语列表",
+        "openTermsCheck": "名字和词语：{{count}} 个，在检查你的文字时更正。完成设置并打开词语列表",
+        "openTermsNothing": "名字和词语：{{count}} 个，此语音模型无法提供帮助。完成设置并打开词语列表"
       }
     },
     "linux": {
