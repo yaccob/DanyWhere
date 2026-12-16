@@ -70,6 +70,15 @@ pub const STATUS_ERROR_PREFIX: &str = "API request failed with status ";
 /// DanyWhere: how the error of an answer cut off at the output limit begins.
 pub const TRUNCATED_ERROR_PREFIX: &str = "Response was truncated";
 
+/// How the error of a failure inside the stream of ChatGPT's plan begins,
+/// when its code is none of the documented ones with an HTTP status; the
+/// code, ": " and the provider's message follow (`llm_responses`).
+pub const STREAM_FAILED_PREFIX: &str = "Response failed: ";
+
+/// How the error of a response of ChatGPT's plan that ended incomplete
+/// begins; the provider's reason follows (`llm_responses`).
+pub const INCOMPLETE_PREFIX: &str = "Response incomplete: ";
+
 /// Why a post-processing failed. See the module's table for when each one
 /// is used.
 ///

@@ -29,8 +29,12 @@ pub const STATUS_ERROR_PREFIX: &str = "API request failed with status ";
 pub const TRUNCATED_ERROR_PREFIX: &str = "Response was truncated";
 
 /// How a failure reported inside the stream begins, when its code is none of
-/// the documented ones with an HTTP status.
-pub const STREAM_FAILED_PREFIX: &str = "Response failed: ";
+/// the documented ones with an HTTP status (the core's, which the log's
+/// `error_without_words` reads).
+pub use danywhere_core::post_process_failure::STREAM_FAILED_PREFIX;
+
+/// How the error of a response that ended incomplete begins (the core's).
+use danywhere_core::post_process_failure::INCOMPLETE_PREFIX;
 
 /// The name structured output goes under (as in `llm_client`).
 pub const SCHEMA_NAME: &str = "transcription_output";
@@ -395,7 +399,7 @@ impl SseCollector {
                 self.failure = Some(if reason == "max_output_tokens" {
                     format!("{TRUNCATED_ERROR_PREFIX} at the model's output limit")
                 } else {
-                    format!("Response incomplete: {reason}")
+                    format!("{INCOMPLETE_PREFIX}{reason}")
                 });
             }
             _ => {}
@@ -461,7 +465,29 @@ fn failure_text(error: &Value) -> String {
 
 /// A transport error in `llm_client::report_reqwest_error`'s form, "context
 /// (kind: …, url: …): caused by: …", without query, user or password.
+///
+/// It goes to the log here, with the address's origin only: further up the
+/// log keeps only its kinds (`log_without_words::error_without_words`), and
+/// the causes (a DNS, certificate or proxy fault) are the system's words,
+/// never an answer's, since a decode's are left out.
 fn transport_error(context: &str, error: &reqwest::Error) -> String {
+    let (kinds, causes) = transport_kinds_and_causes(error);
+    let named = |shown: String| format!(", url: {shown}");
+    let logged_url = error
+        .url()
+        .map(|address| named(origin(address)))
+        .unwrap_or_default();
+    log::error!("{context} (kind: {kinds}{logged_url}){causes}");
+    let shown_url = error
+        .url()
+        .map(|address| named(sanitized(address.as_str())))
+        .unwrap_or_default();
+    format!("{context} (kind: {kinds}{shown_url}){causes}")
+}
+
+/// The kinds of a transport error and its causes (": caused by: …", or
+/// nothing).
+fn transport_kinds_and_causes(error: &reqwest::Error) -> (String, String) {
     let checks: [(bool, &str); 9] = [
         (error.is_builder(), "builder"),
         (error.is_connect(), "connect"),
@@ -483,10 +509,6 @@ fn transport_error(context: &str, error: &reqwest::Error) -> String {
     } else {
         kinds.join(", ")
     };
-    let url = error
-        .url()
-        .map(|url| format!(", url: {}", sanitized(url.as_str())))
-        .unwrap_or_default();
     let mut causes = Vec::new();
     if !error.is_decode() {
         let mut source = error.source();
@@ -503,7 +525,12 @@ fn transport_error(context: &str, error: &reqwest::Error) -> String {
     } else {
         format!(": caused by: {}", causes.join(" -> "))
     };
-    format!("{context} (kind: {kinds}{url}){details}")
+    (kinds, details)
+}
+
+/// `url`'s scheme, host and port, as the log names a request's address.
+fn origin(url: &reqwest::Url) -> String {
+    url.origin().ascii_serialization()
 }
 
 /// `url` without user, password, query and fragment.
@@ -1105,6 +1132,41 @@ mod tests {
         )
         .await;
         assert_eq!(result, Ok(TEXT.to_string()));
+    }
+
+    /// A DNS, certificate or proxy fault of the plan's request leaves its causes in the log, without the address's
+    /// path and query.
+    #[tokio::test]
+    async fn a_request_that_doesn_t_get_through_logs_its_causes() {
+        let port = {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+            listener.local_addr().expect("its address").port()
+        };
+        danywhere_core::log_capture::start();
+        let before = danywhere_core::log_capture::mine().len();
+        let base = format!("http://127.0.0.1:{port}/private-path");
+        let result = send(
+            &reqwest::Client::builder()
+                .no_proxy()
+                .build()
+                .expect("a client"),
+            &base,
+            "t",
+            &HeaderMap::new(),
+            &request(None),
+        )
+        .await;
+        let lines = danywhere_core::log_capture::mine().split_off(before);
+        assert!(result.is_err());
+        let line = lines
+            .iter()
+            .find(|line| line.contains("Responses request failed"))
+            .unwrap_or_else(|| panic!("no line of the failure: {lines:?}"));
+        assert!(line.contains("kind: connect"), "{line}");
+        assert!(line.contains("caused by"), "{line}");
+        assert!(line.contains(&format!("127.0.0.1:{port}")), "{line}");
+        assert!(!line.contains("private-path"), "{line}");
+        assert!(!line.contains("responses?"), "{line}");
     }
 
     #[tokio::test]

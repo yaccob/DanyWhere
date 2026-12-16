@@ -230,4 +230,26 @@ describe("the portable version's update button", () => {
     // Without the address: the command takes nothing.
     expect(callsOf("reportUpdateAddressNotOurs")).toEqual([[]]);
   });
+
+  test("an installed version never checks the address: its update runs as always", async () => {
+    setOsType("windows");
+    mockCommand("isPortable", async () => false);
+    looksAnswer({
+      ...release("0.9.1"),
+      rawJson: {
+        version: "0.9.1",
+        platforms: {
+          "windows-aarch64-nsis": {
+            url: "https://evil.example/x.exe",
+            signature: "…",
+          },
+        },
+      },
+    });
+    await render();
+    expect(
+      screen.queryByRole("button", { name: "Update available" }) !== null,
+    ).toBe(true);
+    expect(callsOf("reportUpdateAddressNotOurs")).toHaveLength(0);
+  });
 });
