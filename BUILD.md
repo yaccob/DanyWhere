@@ -31,23 +31,23 @@ This guide covers how to set up the development environment and build DanyWhere 
 
 #### Linux
 
-- Build essentials
+- Build essentials, among them `perl` and `make`: on Linux OpenSSL is compiled into the programs (native-tls's feature `vendored`, the `native-tls` entry in `src-tauri/Cargo.toml`), so a package needs no OpenSSL of the system and no `libssl-dev`; a clean build takes about a minute longer for it
 - ALSA development libraries
 - Install with:
 
   ```bash
   # Ubuntu/Debian
   sudo apt update
-  sudo apt install build-essential libevdev-dev libasound2-dev pkg-config libssl-dev libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell0 libgtk-layer-shell-dev patchelf cmake
+  sudo apt install build-essential libevdev-dev libasound2-dev pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libgtk-layer-shell0 libgtk-layer-shell-dev patchelf cmake
 
   # Fedora/RHEL
   sudo dnf groupinstall "Development Tools"
-  sudo dnf install alsa-lib-devel pkgconf openssl-devel libevdev-devel \
+  sudo dnf install alsa-lib-devel pkgconf perl perl-FindBin perl-IPC-Cmd perl-File-Compare perl-File-Copy libevdev-devel \
     gtk3-devel webkit2gtk4.1-devel libappindicator-gtk3-devel librsvg2-devel \
     gtk-layer-shell gtk-layer-shell-devel cmake
 
   # Arch Linux
-  sudo pacman -S base-devel libevdev alsa-lib pkgconf openssl \
+  sudo pacman -S base-devel libevdev alsa-lib pkgconf perl \
     gtk3 webkit2gtk-4.1 libappindicator-gtk3 librsvg gtk-layer-shell cmake
   ```
 

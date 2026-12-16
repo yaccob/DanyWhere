@@ -933,13 +933,10 @@ jobs:
           # there keeps the step green ("FAILED as known"), passing there fails
           # it, so that an entry goes when its finding does. glibc: what is built
           # on Ubuntu 24.04 needs glibc 2.38 or 2.39, which Debian 12 and Ubuntu
-          # 22.04 lack: the ARM64 deb. libssl: Fedora 45 has no libssl.so.3, and
-          # the rpm does not ask for it.
+          # 22.04 lack: the ARM64 deb.
           KNOWN_FINDINGS: >-
             aarch64:deb:debian:12=glibc
             aarch64:deb:ubuntu:22.04=glibc
-            x86_64:rpm:fedora:45=libssl
-            aarch64:rpm:fedora:45=libssl
         run: |
           set -euo pipefail
           bundle="src-tauri/target/${PROFILE}/bundle"
