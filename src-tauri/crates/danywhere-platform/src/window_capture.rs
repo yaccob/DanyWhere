@@ -214,6 +214,10 @@ pub fn take_capture(session: u64) -> FrontCapture {
     SLOT.take(session, CAPTURE_LIMIT)
 }
 
+mod windows_shell;
+#[cfg_attr(not(target_os = "windows"), allow(unused_imports))]
+pub(crate) use windows_shell::windows_shell_part;
+
 /// DanyWhere: the frontmost application's id and name, without its window
 /// title, for choosing a dictation's profile (`app_profiles`). Quick: neither
 /// Accessibility nor an Apple event. `None` for DanyWhere itself and on Linux.
@@ -1532,7 +1536,7 @@ mod platform {
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetCursorPos, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW,
+        GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW,
         GetWindowThreadProcessId,
     };
 
@@ -1640,6 +1644,15 @@ mod platform {
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().to_string())
                 .unwrap_or_else(|| exe.clone());
+            // The taskbar, the hidden icons, the start menu, the task
+            // switcher: no application one works in, so as if nothing
+            // were in front (`windows_shell_part`).
+            let mut class = [0u16; 256];
+            let class_length = GetClassNameW(window, &mut class);
+            let class = String::from_utf16_lossy(&class[..class_length.max(0) as usize]);
+            if super::windows_shell_part(&exe, &class) {
+                return None;
+            }
             let title = title.filter(|_| wants_title(&exe, &name));
             Some((exe, name, title))
         }
