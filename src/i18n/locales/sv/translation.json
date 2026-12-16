@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Start- och avslutningskortkommandon",
       "defaultsAndProfiles": "Grundinställningar och profiler",
       "postProcessingSetup": "Ställa in efterbearbetning",
-      "danywhereServer": "En DanyWhere-server"
+      "danywhereServer": "En DanyWhere-server",
+      "history": "Historik",
+      "speechModels": "Talmodeller och ordlistor",
+      "wordLists": "Ordlistor",
+      "prompts": "Prompter"
     },
     "unavailable": "Den här versionen av DanyWhere har ingen handbok."
   },

@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Клавиши запуска и завершения",
       "defaultsAndProfiles": "Основные настройки и профили",
       "postProcessingSetup": "Настройка постобработки",
-      "danywhereServer": "Сервер DanyWhere"
+      "danywhereServer": "Сервер DanyWhere",
+      "history": "История",
+      "speechModels": "Речевые модели и списки слов",
+      "wordLists": "Списки слов",
+      "prompts": "Запросы к модели"
     },
     "unavailable": "В этой сборке DanyWhere нет руководства."
   },

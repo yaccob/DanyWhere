@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "开始与结束快捷键",
       "defaultsAndProfiles": "基本设置与配置文件",
       "postProcessingSetup": "设置后处理",
-      "danywhereServer": "DanyWhere 服务器"
+      "danywhereServer": "DanyWhere 服务器",
+      "history": "历史记录",
+      "speechModels": "语音模型与词汇列表",
+      "wordLists": "词汇列表",
+      "prompts": "提示词"
     },
     "unavailable": "此 DanyWhere 版本不含使用手册。"
   },
