@@ -385,13 +385,11 @@ mod imp {
             known.clone_from(&culprit);
         }
         debug!("SecureInput is held by {culprit:?} now");
-        // Not amid a reconciliation, whose lists are empty for a moment.
-        let operation = state.fallback_operation.lock().unwrap();
-        let now = status(state);
-        drop(operation);
-        reconcile_if_asked(state);
-        let recording = state.cancel_requested.load(Ordering::SeqCst);
-        state.host.publish(now, recording);
+        // DanyWhere: told by a reconciliation, which tells the status once
+        // it let go of the operation mutex, not amid one, whose lists are
+        // empty for a moment; one under way runs it for us, so nothing
+        // waits for a holder that may wait for the main thread.
+        reconcile_fallback(state);
     }
 
     fn refresh_tray(state: &Arc<SecureInputState>) {
@@ -767,11 +765,41 @@ mod imp {
         state: &Arc<SecureInputState>,
         hears: &dyn Fn(&str) -> bool,
     ) -> Result<bool, String> {
-        let operation = state.fallback_operation.lock().unwrap();
+        let Some(operation) = operation_within(state, OPERATION_WAIT) else {
+            log::error!(
+                "SecureInput fallback: gave up waiting {OPERATION_WAIT:?} for a change of the \
+                 hot keys to take them off for a key of DanyWhere's"
+            );
+            return Err("the fallback's hot keys are being changed".to_string());
+        };
         let taken = take_off_held(state, hears);
         drop(operation);
         reconcile_if_asked(state);
         taken
+    }
+
+    /// DanyWhere: how long a key of DanyWhere's waits for a change of the
+    /// hot keys under way, whose plugin calls may wait for the main thread.
+    const OPERATION_WAIT: Duration = Duration::from_secs(1);
+
+    /// DanyWhere: the operation mutex, waited for at most `limit`.
+    fn operation_within(
+        state: &SecureInputState,
+        limit: Duration,
+    ) -> Option<std::sync::MutexGuard<'_, ()>> {
+        let until = Instant::now() + limit;
+        loop {
+            match state.fallback_operation.try_lock() {
+                Ok(operation) => return Some(operation),
+                Err(std::sync::TryLockError::Poisoned(poisoned)) => {
+                    return Some(poisoned.into_inner())
+                }
+                Err(std::sync::TryLockError::WouldBlock) if Instant::now() < until => {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                Err(std::sync::TryLockError::WouldBlock) => return None,
+            }
+        }
     }
 
     fn take_off_held(

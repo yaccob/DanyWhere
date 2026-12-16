@@ -2,7 +2,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use super::imp::{self, SecureInputState};
+use super::imp::{self, Culprit, SecureInputState};
 use super::*;
 use crate::platform_host::testing::FakeHost;
 use danywhere_core::settings::{get_default_settings, SettingsFile};
@@ -66,15 +66,28 @@ fn held() -> (
     Receiver<Task>,
     Arc<Mutex<Vec<String>>>,
 ) {
+    held_by(|| None)
+}
+
+/// [`held`], with `lookup` saying who holds Secure Input.
+fn held_by(
+    lookup: fn() -> Option<Culprit>,
+) -> (
+    Arc<SecureInputState>,
+    Receiver<Task>,
+    Arc<Mutex<Vec<String>>>,
+) {
     let mut settings = get_default_settings();
     settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
     let (main, tasks) = mpsc::channel();
     let calls = Arc::new(Mutex::new(Vec::new()));
-    let state = Arc::new(SecureInputState::new(Box::new(OnMain {
+    let mut state = SecureInputState::new(Box::new(OnMain {
         settings: FakeHost::with_settings(&settings),
         main: Mutex::new(main),
         calls: calls.clone(),
-    })));
+    }));
+    state.held_by_for_test(lookup);
+    let state = Arc::new(state);
     state.hold_for_test();
     (state, tasks, calls)
 }
@@ -150,4 +163,65 @@ fn an_ask_while_another_reconciles_is_run_by_that_one() {
         ["+start_key:front", "-start_key:front"]
     );
     assert!(!imp::holds_hot_keys(&state));
+}
+
+/// A reconciliation whose registration waits for the main thread, which is
+/// busy: `answer` runs on another thread and has to come back while it
+/// still waits. The main thread is served once it did (or it gave up).
+fn while_a_reconciliation_waits_for_the_main_thread(
+    lookup: fn() -> Option<Culprit>,
+    what: &'static str,
+    answer: impl FnOnce(&Arc<SecureInputState>) + Send + 'static,
+) {
+    let (state, tasks, _calls) = held_by(lookup);
+    let monitor = {
+        let state = state.clone();
+        std::thread::spawn(move || imp::reconcile_fallback(&state))
+    };
+    let first = tasks
+        .recv_timeout(Duration::from_secs(3))
+        .expect("the registration reaches the main thread");
+    let (answered, came_back) = mpsc::channel();
+    {
+        let state = state.clone();
+        std::thread::spawn(move || {
+            answer(&state);
+            let _ = answered.send(());
+        });
+    }
+    let back = came_back.recv_timeout(Duration::from_secs(4));
+    first();
+    monitor.join().unwrap();
+    assert!(back.is_ok(), "{what} waited for the fallback's lock");
+}
+
+/// A key of DanyWhere's takes the hot keys off from a worker: while a
+/// reconciliation waits for the main thread, it gives up after a time
+/// limit and says so, rather than wait for ever.
+#[test]
+fn taking_hot_keys_off_gives_up_on_a_reconciliation_that_waits() {
+    while_a_reconciliation_waits_for_the_main_thread(
+        || None,
+        "taking off",
+        |state| {
+            assert!(imp::take_off_hot_keys(state, &|_| true).is_err());
+        },
+    );
+}
+
+/// A recording's start asks again who holds Secure Input: while a
+/// reconciliation waits for the main thread, the new name is told once
+/// that one is done, and the asker doesn't wait for it.
+#[test]
+fn asking_who_holds_secure_input_never_waits_for_a_reconciliation() {
+    while_a_reconciliation_waits_for_the_main_thread(
+        || {
+            Some(Culprit {
+                pid: 4242,
+                name: "Terminal".to_string(),
+            })
+        },
+        "asking who holds it",
+        |state| imp::refresh_culprit(state),
+    );
 }
