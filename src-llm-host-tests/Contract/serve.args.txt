@@ -13,5 +13,5 @@ k3y
 --kv-type
 q8_0
 --idle-timeout
-1800
+0
 --exit-on-stdin-eof

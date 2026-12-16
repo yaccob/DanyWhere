@@ -152,6 +152,12 @@ check("downloaded, loading", () =>
     { kind: "loading" },
   ),
 );
+check("downloaded, its helper ending: not loaded, as after the end", () =>
+  assert.deepEqual(
+    localModelShown(downloaded({ state: "unloading" }), NO_DOWNLOAD, null),
+    { kind: "idle" },
+  ),
+);
 check("downloaded and ready", () =>
   assert.deepEqual(
     localModelShown(downloaded({ state: "ready" }), NO_DOWNLOAD, null),

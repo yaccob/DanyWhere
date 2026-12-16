@@ -563,6 +563,16 @@ pub fn free_disk_bytes(path: &Path) -> Option<u64> {
     }
 }
 
+/// Ends the local model's helper once its model wasn't used for its idle
+/// time, and notes a helper that ended by itself, for as long as the app
+/// runs (`server/idle.rs`); a recording that runs (`recording`) counts as
+/// use. Nothing where no local model runs.
+pub fn unload_when_idle(recording: impl Fn() -> bool + Send + 'static) {
+    if let Some(server) = SERVER.get() {
+        danywhere_core::runtime::spawn(server.keep_unloading_when_idle(recording));
+    }
+}
+
 /// Stops the server when DanyWhere quits.
 pub fn shutdown() {
     if let Some(server) = SERVER.get() {

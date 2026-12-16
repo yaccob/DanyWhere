@@ -135,15 +135,10 @@ impl Warmed {
 const UNLOAD_MARGIN: Duration = Duration::from_secs(120);
 
 /// Whether a server last asked for at `last_used` still holds its model and
-/// prompts at `now`: it unloads them `server::IDLE_UNLOAD` after a request.
+/// prompts at `now`: the app ends it `server::IDLE_UNLOAD` after its last use
+/// (`server/idle.rs`).
 pub fn still_loaded(last_used: Instant, now: Instant) -> bool {
     now.saturating_duration_since(last_used) + UNLOAD_MARGIN < super::server::IDLE_UNLOAD
-}
-
-/// From when [`still_loaded`] says no for a server last asked for at
-/// `last_used`.
-pub fn unloaded_at(last_used: Instant) -> Instant {
-    last_used + (super::server::IDLE_UNLOAD - UNLOAD_MARGIN)
 }
 
 /// What the app tells the worker.

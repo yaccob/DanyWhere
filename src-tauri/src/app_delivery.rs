@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
+use danywhere_platform::clipboard_copy::{copy_now, Copied, Copies};
 use log::{error, info};
 use tauri::{AppHandle, Manager};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use crate::app_ports::AppSide;
 use crate::app_surface::SurfaceExt;
@@ -31,6 +31,8 @@ use danywhere_core::sound_type::SoundType;
 /// the "on the clipboard" notice, both as the stored settings with `values`
 /// in them say (`app_profiles::with_values`); without `values` the sound
 /// follows the dictation in progress, if any (`app_profiles::CurrentDictation`).
+/// Waits for a paste under way (`clipboard_copy::copy_now`): call from a
+/// worker thread.
 fn put_on_clipboard_with(
     app: &AppHandle,
     text: String,
@@ -38,9 +40,16 @@ fn put_on_clipboard_with(
     sound: bool,
     notice: bool,
 ) -> Result<(), String> {
-    app.clipboard()
-        .write_text(text)
-        .map_err(|err| err.to_string())?;
+    let host = crate::app_ports::platform::host(app);
+    if copy_now(&*host, &text)? == Copied::Written {
+        clipboard_feedback(app, values, sound, notice);
+    }
+    Ok(())
+}
+
+/// The clipboard sound and, if `notice`, the "on the clipboard" notice
+/// once a text is on the clipboard (see [`put_on_clipboard_with`]).
+fn clipboard_feedback(app: &AppHandle, values: Option<ProfileValues>, sound: bool, notice: bool) {
     let stored = get_settings(app);
     let settings = danywhere_core::app_profiles::with_values(&stored, values.as_ref());
     if sound {
@@ -62,19 +71,29 @@ fn put_on_clipboard_with(
             app.show_clipboard_notice(duration);
         }
     }
-    Ok(())
 }
 
-/// Puts `text` on the clipboard with the clipboard sound and the "on the
-/// clipboard" notice.
-fn put_on_clipboard_with_notice(app: &AppHandle, text: String) {
-    match put_on_clipboard_with(app, text, None, true, true) {
-        Ok(()) => info!("Put the last transcript on the clipboard."),
-        Err(err) => error!(
-            "Failed to put the last transcript on the clipboard: {}",
-            err
-        ),
-    }
+/// Puts `text` on the clipboard as the person asked for, without waiting:
+/// on the copies' thread, once no paste is under way
+/// (`clipboard_copy::Copies`); with the clipboard sound and the "on the
+/// clipboard" notice if `feedback`, once it is there. `what` names the text
+/// in the log.
+pub fn copy_for_person(app: &AppHandle, text: String, feedback: bool, what: &'static str) {
+    let Some(copies) = app.try_state::<Copies>() else {
+        error!("Can't copy {what}: the copies aren't started");
+        return;
+    };
+    let app = app.clone();
+    copies.copy(text, move |copied| match copied {
+        Ok(Copied::Written) => {
+            info!("Put {what} on the clipboard.");
+            if feedback {
+                clipboard_feedback(&app, None, true, true);
+            }
+        }
+        Ok(Copied::NothingToCopy) => info!("{what} is empty; the clipboard stays as it is."),
+        Err(err) => error!("Failed to put {what} on the clipboard: {err}"),
+    });
 }
 
 /// DanyWhere: puts the most recent completed transcript on the clipboard,
@@ -85,9 +104,11 @@ pub fn copy_last_transcript_now(app: &AppHandle) {
             .last_dictation()
             .made_with(entry.id)
             .map(|made| made.end);
-        put_on_clipboard_with_notice(
+        copy_for_person(
             app,
             text_to_copy(text, &get_settings(app), ended_with.as_ref()),
+            true,
+            "the last transcript",
         );
     }
 }
