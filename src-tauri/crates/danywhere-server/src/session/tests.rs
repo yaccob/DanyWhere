@@ -1355,6 +1355,8 @@ fn no_line_of_the_log_holds_what_was_said() {
     const IN_SELECTION: &str = "Johannisbeere";
     const IN_FALLBACK: &str = "Apfelbeere";
     const IN_PIECE: &str = "Aroniabeere";
+    // The computer's id (`llm_request`): never in the log either.
+    const IN_ID: &str = "qu1tt3";
     const IN_KEY: &str = "sk-Vogelbeere";
     const IN_PROVIDERS_MODEL: &str = "Moltebeere";
     const IN_UNKNOWN_MODEL: &str = "Heidelbeere";
@@ -1374,6 +1376,7 @@ fn no_line_of_the_log_holds_what_was_said() {
         IN_SELECTION,
         IN_FALLBACK,
         IN_PIECE,
+        IN_ID,
     ];
     let beside_a_job = [
         IN_KEY,
@@ -1437,6 +1440,7 @@ fn no_line_of_the_log_holds_what_was_said() {
             selection: Some(JobSelection {
                 text: format!("der Satz mit {IN_SELECTION}"),
                 used: SelectionUse::Context,
+                app: None,
             }),
             pieces: vec![danywhere_core::collected_context::ContextPiece {
                 text: format!("ein Glas {IN_PIECE}"),
@@ -1451,6 +1455,7 @@ fn no_line_of_the_log_holds_what_was_said() {
         }),
         time_limit_ms: 60_000,
         name_check: None,
+        request_id: Some(IN_ID.to_string()),
     };
     let with = |id: OpId, model: JobModel, requires: &[&str]| App::PostProcess {
         id,

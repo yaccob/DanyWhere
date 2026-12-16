@@ -415,6 +415,7 @@ mod tests {
                 selection: Some(JobSelection {
                     text: "der markierte Satz".to_string(),
                     used: SelectionUse::Context,
+                    app: None,
                 }),
                 pieces: Vec::new(),
             }),
@@ -423,6 +424,7 @@ mod tests {
             openrouter_way: None,
             time_limit_ms: 60_000,
             name_check: None,
+            request_id: Some("t3st1d".to_string()),
         }
     }
 

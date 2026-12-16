@@ -225,6 +225,7 @@ fn empty_block() -> ContextBlock {
         entry_ids: Vec::new(),
         selection: None,
         selected_text: None,
+        selection_app: None,
         earlier: Vec::new(),
         word_replacements: Vec::new(),
         pieces: Vec::new(),

@@ -57,4 +57,9 @@ impl<M: Model> Model for Logged<'_, M> {
         self.log.end(reached_by(&result));
         result
     }
+
+    fn answer_unusable(&self, answer: &str) {
+        self.log.answer_unusable(answer);
+        self.model.answer_unusable(answer);
+    }
 }

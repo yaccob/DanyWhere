@@ -206,6 +206,9 @@ impl AtServer {
         FailedRequest {
             server,
             provider,
+            // What came back from the provider this computer asked and
+            // couldn't be used without losing text (`llm_request`).
+            answer: self.provider.came_back(),
             ..FailedRequest::new(at)
         }
     }
@@ -256,6 +259,9 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
         time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
         // A post-processing, not a check of the names.
         name_check: None,
+        // This computer's id, so that the server's request begins as
+        // every request of this computer does (`llm_request`).
+        request_id: Some(danywhere_core::llm_request::id_of(settings).to_string()),
     }
 }
 

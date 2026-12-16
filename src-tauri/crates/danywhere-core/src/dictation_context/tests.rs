@@ -764,6 +764,7 @@ fn earlier_block() -> ContextBlock {
         entry_ids: vec![7, 8],
         selection: None,
         selected_text: None,
+        selection_app: None,
         earlier: Vec::new(),
         word_replacements: Vec::new(),
         pieces: Vec::new(),
@@ -807,12 +808,18 @@ fn rebuilt(block: &ContextBlock, prompt: &str) -> Option<ContextBlock> {
             used,
             truncated: false,
         });
+    // The application goes beside the parts, as a job carries it
+    // (`post_process_job`).
     context_from_parts(
         &block.earlier,
         &block.word_replacements,
         selection.as_ref(),
         prompt,
     )
+    .map(|rebuilt| ContextBlock {
+        selection_app: block.selection_app.clone(),
+        ..rebuilt
+    })
 }
 
 #[test]
