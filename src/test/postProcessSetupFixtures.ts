@@ -331,10 +331,31 @@ export const openedUrls = (): string[] =>
     .filter((call) => call.cmd === "plugin:opener|open_url")
     .map((call) => (call.args as { url: string }).url);
 
+/** What the browser says on the tab of a sign-in try that is over. */
+export const OLD_TABS = {
+  replaced: "This page belongs to an earlier try. Go on in the newer tab.",
+  signed_in: "This sign-in is done. You can close this window.",
+  ended: "This sign-in has ended. Start it again in DanyWhere.",
+  language: "en",
+  rtl: false,
+};
+
+/** The same in German. */
+export const OLD_TABS_DE = {
+  replaced:
+    "Diese Seite gehört zu einem früheren Versuch. Mach im neueren Tab weiter.",
+  signed_in:
+    "Diese Anmeldung ist erledigt. Du kannst dieses Fenster schließen.",
+  ended: "Diese Anmeldung ist beendet. Starte sie in DanyWhere neu.",
+  language: "de",
+  rtl: false,
+};
+
 /** The texts the browser shows after the sign-in's callback, in English. */
 export const BROWSER_PAGE = {
   success: "Done. You can close this window and go back to DanyWhere.",
   failure: "That didn't work. Go back to DanyWhere and try again.",
+  ...OLD_TABS,
 };
 
 /** The same in German. */
@@ -343,6 +364,7 @@ export const BROWSER_PAGE_DE = {
     "Fertig. Du kannst dieses Fenster schließen und zu DanyWhere zurückkehren.",
   failure:
     "Das hat nicht geklappt. Geh zurück zu DanyWhere und versuch es noch einmal.",
+  ...OLD_TABS_DE,
 };
 
 /** Starting a sign-in works and gives this page. */

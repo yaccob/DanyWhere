@@ -2600,5 +2600,10 @@
     "stays": "Dina inställningar, modeller och din historik blir kvar som de är: båda versionerna använder samma mappar.",
     "download": "Ladda ner rätt version",
     "computerCard": "Inte med den här versionen av DanyWhere: den är för en annan processor."
+  },
+  "signInBrowser": {
+    "replaced": "Den här sidan hör till ett tidigare försök. Fortsätt i den nyare fliken.",
+    "signedIn": "Den här inloggningen är klar. Du kan stänga det här fönstret.",
+    "ended": "Den här inloggningen har avslutats. Starta den igen i DanyWhere."
   }
 }

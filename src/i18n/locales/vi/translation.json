@@ -2600,5 +2600,10 @@
     "stays": "Cài đặt, mô hình và lịch sử của bạn vẫn giữ nguyên: cả hai phiên bản dùng chung các thư mục.",
     "download": "Tải phiên bản phù hợp",
     "computerCard": "Không dùng được với phiên bản DanyWhere này: đây là bản cho bộ xử lý khác."
+  },
+  "signInBrowser": {
+    "replaced": "Trang này thuộc về một lần thử trước. Hãy tiếp tục ở thẻ mới hơn.",
+    "signedIn": "Lần đăng nhập này đã hoàn tất. Bạn có thể đóng cửa sổ này.",
+    "ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong DanyWhere."
   }
 }

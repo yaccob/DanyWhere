@@ -2600,5 +2600,10 @@
     "stays": "Your settings, models and History stay as they are: both versions use the same folders.",
     "download": "Download the Right Version",
     "computerCard": "Not in this version of DanyWhere: it is the one for another processor."
+  },
+  "signInBrowser": {
+    "replaced": "This page belongs to an earlier try. Go on in the newer tab.",
+    "signedIn": "This sign-in is done. You can close this window.",
+    "ended": "This sign-in has ended. Start it again in DanyWhere."
   }
 }

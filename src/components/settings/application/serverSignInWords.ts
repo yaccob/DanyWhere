@@ -7,6 +7,8 @@ import type {
   ServerSignInFailure,
   ServerSignInProvider,
 } from "@/bindings";
+import i18n from "@/i18n";
+import { oldTabTexts } from "@/lib/signInBrowserPage";
 
 // The page's texts keep the key they had as a row of the Debug page.
 export const SERVER_TEXTS = "settings.advanced.danywhereServer";
@@ -57,9 +59,10 @@ export const providerName = (
   KNOWN_NAMES[id] ??
   id;
 
-/** The two sentences the browser shows after the callback, in the app's
- * language. */
+/** The sentences the browser shows after the callback, and on the tab of
+ * a try that is over, in the app's language. */
 export const callbackPage = (t: TFunction): CallbackPage => ({
   success: t(`${SIGN_IN}.callback.success`),
   failure: t(`${SIGN_IN}.callback.failure`),
+  ...oldTabTexts(t, i18n.language),
 });

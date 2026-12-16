@@ -2600,5 +2600,10 @@
     "stays": "Ayarların, modellerin ve geçmişin olduğu gibi kalır: iki sürüm de aynı klasörleri kullanır.",
     "download": "Doğru Sürümü İndir",
     "computerCard": "DanyWhere'in bu sürümüyle olmaz: bu, başka bir işlemci için olan sürüm."
+  },
+  "signInBrowser": {
+    "replaced": "Bu sayfa önceki bir denemeye ait. Daha yeni sekmede devam edin.",
+    "signedIn": "Bu oturum açma işlemi tamamlandı. Bu pencereyi kapatabilirsiniz.",
+    "ended": "Bu oturum açma işlemi sona erdi. DanyWhere uygulamasında yeniden başlatın."
   }
 }

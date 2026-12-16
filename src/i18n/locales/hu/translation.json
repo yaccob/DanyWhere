@@ -2600,5 +2600,10 @@
     "stays": "A beállításaid, modelljeid és az előzmények megmaradnak: mindkét verzió ugyanazokat a mappákat használja.",
     "download": "A megfelelő verzió letöltése",
     "computerCard": "Nem ezzel a DanyWhere-verzióval: ez egy másik processzorhoz készült."
+  },
+  "signInBrowser": {
+    "replaced": "Ez az oldal egy korábbi próbálkozáshoz tartozik. Folytassa az újabb lapon.",
+    "signedIn": "Ez a bejelentkezés megtörtént. Bezárhatja ezt az ablakot.",
+    "ended": "Ez a bejelentkezés véget ért. Indítsa újra a DanyWhere-ben."
   }
 }

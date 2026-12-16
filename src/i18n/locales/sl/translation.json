@@ -2600,5 +2600,10 @@
     "stays": "Vaše nastavitve, modeli in zgodovina ostanejo, kot so: obe različici uporabljata iste mape.",
     "download": "Prenesi pravo različico",
     "computerCard": "Ne s to različico DanyWhere: ta je za drug procesor."
+  },
+  "signInBrowser": {
+    "replaced": "Ta stran pripada prejšnjemu poskusu. Nadaljujte v novejšem zavihku.",
+    "signedIn": "Ta prijava je opravljena. To okno lahko zaprete.",
+    "ended": "Ta prijava se je končala. Znova jo začnite v aplikaciji DanyWhere."
   }
 }

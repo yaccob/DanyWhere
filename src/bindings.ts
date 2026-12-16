@@ -2891,10 +2891,30 @@ export type Availability = "available" |
 export type AvailableAccelerators = { transcribe: string[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
- * The two short texts the browser shows after the callback, in the app's
- * language.
+ * The short texts the browser shows after the callback, and on a tab of a
+ * try that is over (`loopback::KeptPorts`), in the app's language.
  */
-export type CallbackPage = { success: string; failure: string }
+export type CallbackPage = { success: string; failure: string; 
+/**
+ * A tab of a try a newer one replaced.
+ */
+replaced: string; 
+/**
+ * A tab of a try that signed the person in: that it is done.
+ */
+signed_in: string; 
+/**
+ * A tab of a try that was cancelled, ran out of time or failed.
+ */
+ended: string; 
+/**
+ * The app's language (`de`, `zh-TW`).
+ */
+language: string; 
+/**
+ * Whether it is written right to left.
+ */
+rtl: boolean }
 /**
  * Script applied to Mandarin and Cantonese output. Traditional carries its region
  * (Taiwan vs Hong Kong forms, e.g. 裡/裏) rather than guessing it.

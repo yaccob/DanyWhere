@@ -23,6 +23,7 @@ import { press, renderPage, settle } from "@/test/render";
 import { ipcCalls } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
+import { OLD_TABS, OLD_TABS_DE } from "@/test/postProcessSetupFixtures";
 
 const FACTORY = "https://api.danywhere.net/v1";
 const CONSOLE = "https://account.danywhere.net";
@@ -229,7 +230,10 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     await renderServer();
     await press(button(WITH_GITHUB));
     expect(callsOf("startServerSignIn")).toEqual([
-      ["github", { success: BROWSER_SUCCESS, failure: BROWSER_FAILURE }],
+      [
+        "github",
+        { success: BROWSER_SUCCESS, failure: BROWSER_FAILURE, ...OLD_TABS },
+      ],
     ]);
     expect(visibleText()).toContain(WAITING);
     expect(signInButtons()).toEqual([]);
@@ -410,6 +414,30 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     expectSame(maybeButton(REMOVE_KEY), null);
   });
 
+  test("in Hebrew the browser's pages are Hebrew and right to left", async () => {
+    await switchTestLanguage("he");
+    signIn({ providers: OFFER });
+    await renderServer();
+    const github = screen
+      .getAllByRole("button")
+      .find((element) => element.textContent?.includes("GitHub"));
+    expect(github).toBeDefined();
+    await press(github!);
+    const [[provider, page]] = callsOf("startServerSignIn");
+    expect(provider).toBe("github");
+    expect(page.language).toBe("he");
+    expect(page.rtl).toBe(true);
+    expect(page.replaced).toBe(
+      "הדף הזה שייך לניסיון קודם. ממשיכים בכרטיסייה החדשה יותר.",
+    );
+    expect(page.signed_in).toBe(
+      "ההתחברות הזו הושלמה. אפשר לסגור את החלון הזה.",
+    );
+    expect(page.ended).toBe(
+      "ההתחברות הזו הסתיימה. מתחילים אותה מחדש ב-DanyWhere.",
+    );
+  });
+
   test("in German", async () => {
     await switchTestLanguage("de");
     const backend = signIn({ providers: OFFER, key_stored: true });
@@ -434,6 +462,7 @@ describe("signing in to a Sharplight server, on the page Server", () => {
             "Fertig. Du kannst dieses Fenster schließen und zu DanyWhere zurückkehren.",
           failure:
             "Das hat nicht geklappt. Geh zurück zu DanyWhere und versuch es noch einmal.",
+          ...OLD_TABS_DE,
         },
       ],
     ]);

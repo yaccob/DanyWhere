@@ -12,7 +12,7 @@
 
 use super::chatgpt::{self, ChatGptFlow, ChatGptSession};
 use super::completion::{complete, OpenRouterSignedIn};
-use super::loopback::{self, PendingSignIn, SignInError};
+use super::loopback::{self, KeptPorts, OldTabTexts, PendingSignIn, SignInError, TryEnded};
 use super::openrouter::{self, OpenRouterFlow};
 use super::SignInFlow;
 use danywhere_core::events::{SignInFailure, SignInFinished, SignInProvider};
@@ -41,12 +41,43 @@ pub(crate) enum SignInIntent {
     Credit,
 }
 
-/// The two short texts the browser shows after the callback, in the app's
-/// language.
+/// The short texts the browser shows after the callback, and on a tab of a
+/// try that is over (`loopback::KeptPorts`), in the app's language.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
 pub(crate) struct CallbackPage {
     pub(crate) success: String,
     pub(crate) failure: String,
+    /// A tab of a try a newer one replaced.
+    pub(crate) replaced: String,
+    /// A tab of a try that signed the person in: that it is done.
+    pub(crate) signed_in: String,
+    /// A tab of a try that was cancelled, ran out of time or failed.
+    pub(crate) ended: String,
+    /// The app's language (`de`, `zh-TW`).
+    pub(crate) language: String,
+    /// Whether it is written right to left.
+    pub(crate) rtl: bool,
+}
+
+impl CallbackPage {
+    /// The page for the browser's callback.
+    pub(crate) fn callback(&self) -> loopback::CallbackPage {
+        loopback::CallbackPage {
+            success: self.success.clone(),
+            failure: self.failure.clone(),
+        }
+    }
+
+    /// The texts for a tab of a try that is over.
+    pub(crate) fn old_tabs(&self) -> OldTabTexts {
+        OldTabTexts {
+            replaced: self.replaced.clone(),
+            signed_in: self.signed_in.clone(),
+            ended: self.ended.clone(),
+            language: self.language.clone(),
+            rtl: self.rtl,
+        }
+    }
 }
 
 /// A started sign-in: the page the browser was sent to.
@@ -113,6 +144,8 @@ pub(crate) struct SignIns {
 struct Inner {
     current: Mutex<Option<Attempt>>,
     next_id: AtomicU64,
+    /// The ports of tries that are over, still answering their tabs.
+    kept: KeptPorts,
 }
 
 struct Attempt {
@@ -182,18 +215,10 @@ impl SignIns {
                 Flow::ChatGpt(ChatGptFlow::new(client_id, host_id)?)
             }
         };
-        let pending = PendingSignIn::start(
-            flow.sign_in_flow(),
-            loopback::CallbackPage {
-                success: page.success,
-                failure: page.failure,
-            },
-        )?;
+        let pending = PendingSignIn::start(flow.sign_in_flow(), page.callback())?
+            .in_language(&page.language, page.rtl);
+        let old_tabs = page.old_tabs();
         let auth_url = pending.auth_url().to_string();
-        log::debug!(
-            "The {provider:?} sign-in calls back on {}",
-            pending.redirect_uri()
-        );
         host.open_url(&auth_url)
             .map_err(|error| format!("Cannot open the sign-in page in the browser: {error}"))?;
 
@@ -218,26 +243,38 @@ impl SignIns {
         let spawned = std::thread::Builder::new()
             .name("post-process-sign-in".to_string())
             .spawn(move || {
-                let waited = pending.wait(timeout, &cancel);
+                let (waited, leftover) = pending.wait_keeping(timeout, &cancel);
                 // The browser called back: the user just acted there and
                 // wants to see the result. Not after a cancel (the user is
                 // in DanyWhere) or a timeout (the user is elsewhere).
                 let came_back = matches!(waited, Ok(_) | Err(SignInError::Denied(_)));
                 let event = match waited {
                     // Replaced by a newer sign-in, which reports for itself.
-                    Err(SignInError::Cancelled) if !inner.is_current(id) => return,
+                    Err(SignInError::Cancelled) if !inner.is_current(id) => None,
                     Err(error) => {
                         if provider == SignInProvider::Chatgpt && refuses_the_client(&error) {
                             forget_dead_client(host.as_ref());
                         }
-                        failed(provider, wait_failure(provider, &error))
+                        Some(failed(provider, wait_failure(provider, &error)))
                     }
                     Ok(code) => danywhere_core::runtime::block_on(complete(
                         flow,
                         code,
                         host.as_ref(),
                         &endpoints,
+                        &|| inner.is_current(id),
                     )),
+                };
+                // The port is kept only once the result is handed on.
+                let Some(event) = event else {
+                    log::info!("A replaced {provider:?} sign-in ended");
+                    inner.kept.keep(leftover, TryEnded::Replaced, &old_tabs);
+                    return;
+                };
+                let ended = if event.ok {
+                    TryEnded::SignedIn
+                } else {
+                    TryEnded::Ended
                 };
                 if inner.finish(id) {
                     if came_back {
@@ -247,6 +284,7 @@ impl SignIns {
                 } else {
                     log::info!("A replaced {provider:?} sign-in ended: {:?}", event.error);
                 }
+                inner.kept.keep(leftover, ended, &old_tabs);
             });
         if let Err(error) = spawned {
             self.inner.finish(id);

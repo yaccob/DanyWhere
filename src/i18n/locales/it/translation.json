@@ -2600,5 +2600,10 @@
     "stays": "Impostazioni, modelli e cronologia restano come sono: le due versioni usano le stesse cartelle.",
     "download": "Scarica la versione giusta",
     "computerCard": "Non con questa versione di DanyWhere: è quella per un altro processore."
+  },
+  "signInBrowser": {
+    "replaced": "Questa pagina appartiene a un tentativo precedente. Continua nella scheda più recente.",
+    "signedIn": "Questo accesso è stato completato. Puoi chiudere questa finestra.",
+    "ended": "Questo accesso è terminato. Avvialo di nuovo in DanyWhere."
   }
 }

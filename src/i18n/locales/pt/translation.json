@@ -2600,5 +2600,10 @@
     "stays": "Suas configurações, modelos e histórico continuam como estão: as duas versões usam as mesmas pastas.",
     "download": "Baixar a versão certa",
     "computerCard": "Não nesta versão do DanyWhere: ela é a de outro processador."
+  },
+  "signInBrowser": {
+    "replaced": "Esta página é de uma tentativa anterior. Continue na aba mais recente.",
+    "signedIn": "Este login foi concluído. Pode fechar esta janela.",
+    "ended": "Este login terminou. Comece de novo no DanyWhere."
   }
 }

@@ -32,6 +32,11 @@ pub(super) fn page() -> CallbackPage {
     CallbackPage {
         success: "Connected.".to_string(),
         failure: "That did not work.".to_string(),
+        replaced: "Go on in the newer tab.".to_string(),
+        signed_in: "This sign-in is done.".to_string(),
+        ended: "This sign-in has ended.".to_string(),
+        language: "en".to_string(),
+        rtl: false,
     }
 }
 
@@ -265,6 +270,22 @@ pub(super) async fn play_browser(
         .send()
         .await
         .map(|response| response.status())
+}
+
+/// [`play_browser`], also reading the page the browser shows.
+pub(super) async fn browser_page(
+    auth_url: &str,
+    callback_param: &str,
+    params: &[(&str, &str)],
+) -> Result<(reqwest::StatusCode, String), reqwest::Error> {
+    let query = query_of(auth_url);
+    let redirect = query.get(callback_param).expect("a redirect URI").clone();
+    let mut pairs: Vec<(&str, &str)> = params.to_vec();
+    pairs.push(("state", query.get("state").expect("a state")));
+    let url = reqwest::Url::parse_with_params(&redirect, &pairs).unwrap();
+    let response = reqwest::Client::new().get(url).send().await?;
+    let status = response.status();
+    Ok((status, response.text().await?))
 }
 
 pub(super) fn jwt(claims: &Value) -> String {
