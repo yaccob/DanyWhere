@@ -1135,14 +1135,14 @@ pub(crate) async fn process_transcription_through(
 /// which says whether the recording is `transcribed_with_end_values`.
 fn take_dictation_snapshot(
     app: &AppHandle,
+    stored: &danywhere_core::settings::AppSettings,
     end: &danywhere_core::end_keys::EndChoice,
     binding_id: &str,
     transcribed_with_end_values: bool,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
-    let stored = crate::settings_store::get_settings(app);
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
     danywhere_core::dictation_snapshot::build(danywhere_core::dictation_snapshot::SnapshotInputs {
-        stored: &stored,
+        stored,
         own_profile: app
             .state::<danywhere_core::app_profiles::CurrentDictation>()
             .own(),
@@ -1207,37 +1207,31 @@ pub fn stop_transcription(
         // The pills name it from here on. A live decode made with the
         // start's values no longer fits: the recording is transcribed in one
         // go with the end's values, its model loading meanwhile.
+        let stored = crate::settings_store::get_settings(app);
         let transcribed_with_end_values = {
-            let stored = crate::settings_store::get_settings(app);
             let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
                 &stored,
                 &danywhere_platform::window_capture::SystemFrontmost,
             );
-            let current = app.state::<danywhere_core::app_profiles::CurrentDictation>();
-            match danywhere_core::app_profiles::choose_at_end(
+            danywhere_core::app_profiles::settle_at_end(
                 &stored,
-                current.own().as_ref(),
+                &app.state::<danywhere_core::app_profiles::CurrentDictation>(),
                 frontmost.as_deref(),
-            ) {
-                Some(change) => {
-                    current.set(change.own.clone());
-                    let settings = current.settings(&stored);
-                    crate::overlay::set_dictation_profile(app, &settings, change.shown);
-                    if change.transcription_differs {
-                        tm.cancel_stream();
-                        tm.initiate_model_load(&settings.selected_model, true);
-                    }
-                    change.transcription_differs
-                }
-                None => false,
-            }
+                &crate::app_ports::AppSide::of(app),
+                &|model| {
+                    tm.cancel_stream();
+                    tm.initiate_model_load(model, true);
+                },
+            )
         };
         // DanyWhere: everything the rest of this dictation runs with, read
         // once now that its profile is settled (`dictation_snapshot`): its
         // profile's settings and values, the end it ends with, whether it
         // post-processes and sends context, its session and cancel
-        // generation.
-        let snapshot = take_dictation_snapshot(app, end, binding_id, transcribed_with_end_values);
+        // generation. From the same stored settings the overlay's sign was
+        // asked with at a change of profile.
+        let snapshot =
+            take_dictation_snapshot(app, &stored, end, binding_id, transcribed_with_end_values);
         let snapshot = match &instruction {
             Some(pending) => snapshot.with_spoken_instruction(pending.use_streaming_overlay()),
             None => snapshot,

@@ -1455,3 +1455,4 @@ fn the_redo_for_another_profile_sends_the_pieces_the_entry_keeps() {
 // DanyWhere: the word lists' names when the redo transcribes again
 // (`word_list_check::Names`).
 mod names;
+mod sign;

@@ -384,8 +384,16 @@ pub trait Microphone: Send + Sync {
 /// coordinator's phase.
 pub trait StartReport: Send + Sync {
     /// The dictation's profile on its pills (from two profiles on); the
-    /// pills take their look from the dictation's `settings`.
-    fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>);
+    /// pills take their look from the dictation's `settings`. `run`: the
+    /// run of audio the overlay's sign of a server asks about
+    /// (`server_sign::told`), the dictation's, transcribed with the same
+    /// `settings` its model loads with.
+    fn profile(
+        &self,
+        settings: &AppSettings,
+        shown: Option<OverlayProfile>,
+        run: crate::server_sign::SignRun<'_>,
+    );
     /// The speech bubble while the expected end sends context.
     fn context_bubble(&self, sends: bool);
     /// DanyWhere: the collected context's paperclip in the pill of the
@@ -543,7 +551,11 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // profile with the glyph of choosing it by application, and shows a
     // speech bubble while the end it is expected to take sends context.
     let overlay_started = Instant::now();
-    ports.report.profile(settings, profile.shown.clone());
+    ports.report.profile(
+        settings,
+        profile.shown.clone(),
+        crate::server_sign::SignRun::Audio(settings),
+    );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.sends_collected);
     ports.report.overlay(plan.overlay);
@@ -738,7 +750,11 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
         ports.model.start_stream(settings);
     }
     ports.session.read_selection(settings, plan.sends_context);
-    ports.report.profile(settings, profile.shown.clone());
+    ports.report.profile(
+        settings,
+        profile.shown.clone(),
+        crate::server_sign::SignRun::Audio(settings),
+    );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.sends_collected);
     ports.report.overlay(plan.overlay);
@@ -1502,7 +1518,13 @@ mod tests {
     }
 
     impl StartReport for OldFailure {
-        fn profile(&self, _settings: &AppSettings, _shown: Option<OverlayProfile>) {}
+        fn profile(
+            &self,
+            _settings: &AppSettings,
+            _shown: Option<OverlayProfile>,
+            _run: crate::server_sign::SignRun<'_>,
+        ) {
+        }
         fn context_bubble(&self, _sends: bool) {}
         fn collected_context(&self, _goes: bool) {}
         fn overlay(&self, _overlay: StartOverlay) {}

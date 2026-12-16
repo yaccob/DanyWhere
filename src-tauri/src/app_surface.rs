@@ -99,8 +99,13 @@ impl Surface for AppSide {
     fn dismiss_overlay_notice(&self) {
         overlay::dismiss_overlay_notice(&self.0);
     }
-    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>) {
-        overlay::set_dictation_profile(&self.0, settings, profile);
+    fn set_dictation_profile(
+        &self,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: danywhere_core::server_sign::SignRun<'_>,
+    ) {
+        overlay::set_dictation_profile(&self.0, look, profile, run);
     }
     fn set_dictation_context(&self, sends: bool) {
         overlay::set_dictation_context(&self.0, sends);

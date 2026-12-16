@@ -1671,3 +1671,103 @@ fn a_kept_piece_reason_ends_with_the_next_start_and_with_a_piece_written_while_s
     assert_eq!(text.text, "geschrieben");
     assert_eq!(client.refused_piece(), None, "a piece written while spoken");
 }
+
+/// A piece of a model whose files are here goes out exactly where the
+/// core's rule says so, the rule the overlay's sign asks
+/// (`danywhere_core::server_sign::run_hands_audio`): with the link down for
+/// any reason it sends nothing and ends at once, so this computer runs the
+/// audio; with the server answering it goes out.
+#[test]
+fn a_piece_of_a_model_whose_files_are_here_goes_out_by_the_cores_rule() {
+    use danywhere_core::server_sign::run_hands_audio;
+    const BUSY: &str = r#"{"error":{"code":"rate_limit_exceeded"}}"#;
+    let mut downs = Vec::new();
+    for answer in [
+        None,
+        Some(Answer::json(429, BUSY)),
+        Some(Answer::json(401, "{}")),
+        Some(Answer::json(502, "{}")),
+    ] {
+        let stub = Stub::start();
+        let (client, runs) = runs_at(
+            &stub,
+            vec![Answer::json(200, r#"{"text":"Hallo","language":"de"}"#)],
+        );
+        if let Some(answer) = answer {
+            stub.answer("/v1/models", vec![answer]);
+            // The same server set again, past the gap, is asked again.
+            std::thread::sleep(Duration::from_millis(400));
+            client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
+            until("the link found the server away", || {
+                client.last_down().is_some()
+            });
+        }
+        let down = client.last_down();
+        downs.push(down);
+        let hands = run_hands_audio(ServerKind::Sharplight, down, false);
+        let begun = Instant::now();
+        let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
+        let sent = stub.seen_at("/v1/audio/transcriptions").len();
+        if hands {
+            assert_eq!(
+                run.map(|text| text.text),
+                Ok("Hallo".to_string()),
+                "{down:?}"
+            );
+            assert_eq!(sent, 1, "{down:?}");
+        } else {
+            assert!(
+                matches!(run, Err(RunError::Unreachable { sent: false, .. })),
+                "{down:?}: {run:?}"
+            );
+            assert_eq!(sent, 0, "{down:?}");
+            assert!(begun.elapsed() < Duration::from_millis(300), "{down:?}");
+        }
+    }
+    assert_eq!(
+        downs,
+        vec![
+            None,
+            Some(ServerDown::Busy),
+            Some(ServerDown::Unauthorized),
+            Some(ServerDown::Unreachable)
+        ]
+    );
+}
+
+/// A sign-in whose dates have run out hands the server nothing by the
+/// core's rule, before the link has asked and found it ended: a piece of a
+/// model whose files are here asks for no token and ends at once, as the
+/// overlay's sign shows no cloud for it.
+#[test]
+fn a_piece_of_a_sign_in_whose_dates_ran_out_asks_for_no_token_where_the_files_are_here() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"Hallo","language":"de"}"#)],
+    );
+    let source = FakeSignIn::new("google:sub-1");
+    let client = SharplightClient::start_polling_every(Duration::from_secs(60));
+    client.set_target(SharplightTarget::signed_in(
+        &stub.base(),
+        Arc::clone(&source) as Arc<dyn BearerSource>,
+    ));
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    source.run_out();
+    let asked = source.tokens_asked();
+    assert!(!danywhere_core::server_sign::run_hands_audio(
+        ServerKind::Sharplight,
+        client.last_down(),
+        true
+    ));
+    let run = runs.run(&[0.0; 160], &RunRequest::default(), LIMIT);
+    assert!(
+        matches!(run, Err(RunError::Unreachable { sent: false, .. })),
+        "{run:?}"
+    );
+    assert_eq!(source.tokens_asked(), asked, "no token asked for");
+    assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
+}

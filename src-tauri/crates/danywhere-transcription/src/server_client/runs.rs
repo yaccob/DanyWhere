@@ -18,6 +18,13 @@
 //! whether a session was handed the audio: History keeps both, and audio
 //! that found no session never left this computer.
 //!
+//! **A server the link found away** (not reached, the key or the session
+//! refused) gets nothing of a model whose files are here: the run ends at
+//! once, and this computer runs the audio, by the same rule the overlay's
+//! sign asks (`danywhere_core::server_sign::run_hands_audio`). A run of a
+//! model that runs nowhere else (`RunRequest::only_there`) waits for a
+//! session as before.
+//!
 //! **A cancel** ends the wait at once and tells the server, which drops the
 //! run's text; it stops no engine there.
 
@@ -28,6 +35,7 @@ use danywhere_core::recognition::{
     LoadError, LoadRequest, Loaded, RunEngine, RunError, RunRequest, RunText,
 };
 use danywhere_core::server_protocol::{audio_message, AudioHead, AudioKind};
+use danywhere_core::sharplight_server::ServerKind;
 use tokio::sync::{oneshot, watch};
 use tokio::time::Instant;
 
@@ -263,6 +271,18 @@ impl ServerRuns {
     }
 }
 
+impl ServerRuns {
+    /// Whether a run of a model whose files are here hands the server its
+    /// audio now, by the core's one rule, which the overlay's sign asks too.
+    fn hands_audio(&self) -> bool {
+        danywhere_core::server_sign::run_hands_audio(
+            ServerKind::Danywhere,
+            self.0.client.state().server_down(),
+            false,
+        )
+    }
+}
+
 impl RunEngine for ServerRuns {
     /// Asks whether the server offers the model of the file `request`
     /// names, for whole recordings; nothing is loaded anywhere. While a
@@ -313,6 +333,17 @@ impl RunEngine for ServerRuns {
         let Some(model) = self.held() else {
             return Err(failed("the server holds no model for this engine"));
         };
+        // The model's files are here and the core's rule says that a run
+        // hands the server nothing now (not reached, the key or the session
+        // refused): nothing goes out, and this computer takes over at once,
+        // as the overlay's sign already says, rather than after a wait for a
+        // session (`danywhere_core::server_sign::run_hands_audio`).
+        if !request.only_there && !self.hands_audio() {
+            return Err(RunError::Unreachable {
+                reason: "the link to the DanyWhere server found it away".to_string(),
+                sent: false,
+            });
+        }
         // Before the task starts: a cancel from here on is this run's.
         let cancels = self.cancels();
         let runs = self.clone();
@@ -871,6 +902,89 @@ mod tests {
         // Let go, the engine runs nothing.
         runs.unload();
         assert!(failed(&runs.run(&[0.25; 16], &request, LIMIT)));
+    }
+
+    /// A run of a model whose files are here hands the server its audio
+    /// exactly where the core's rule says so, the rule the overlay's sign
+    /// asks (`danywhere_core::server_sign::run_hands_audio`): where it says
+    /// no, the run ends at once without handing the link anything, and this
+    /// computer runs the audio; where it says yes, the run goes to the
+    /// session that opens. A model that runs nowhere else is tried all the
+    /// same. On the real clock, as the transcription's thread has no other.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_run_of_a_model_whose_files_are_here_hands_audio_by_the_cores_rule() {
+        use danywhere_core::server_protocol::Refused;
+        use danywhere_core::server_sign::run_hands_audio;
+        use danywhere_core::sharplight_server::ServerKind;
+        let downs = [
+            Down::Unreachable,
+            Down::Invalid,
+            Down::NotAServer,
+            Down::Refused(Refused::Unauthorized),
+            Down::Refused(Refused::NoCommonVersion),
+            Down::Refused(Refused::TooManySessions),
+            Down::Busy,
+        ];
+        let mut said = Vec::new();
+        for down in downs {
+            for only_there in [false, true] {
+                let state = LinkState::Down(down);
+                let hands = only_there
+                    || run_hands_audio(ServerKind::Danywhere, state.server_down(), false);
+                let (client, mut link) = by_hand(a_session());
+                let runs = client.runs();
+                runs.load(&load_request(FILE), LIMIT).expect("offered");
+                link.stands(state);
+                let request = RunRequest {
+                    language: Some("de".to_string()),
+                    only_there,
+                    ..Default::default()
+                };
+                let waiting = {
+                    let runs = runs.clone();
+                    std::thread::spawn(move || {
+                        let begun = std::time::Instant::now();
+                        let result = runs.run(&vec![0.25; SAMPLES], &request, LIMIT);
+                        (result, begun.elapsed())
+                    })
+                };
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                let case = format!("{down:?}, only there: {only_there}");
+                if hands {
+                    assert!(!waiting.is_finished(), "{case}: waits for a session");
+                    link.opens(2, hello(PostProcessOffer::default()));
+                    let reply = taken_run(&mut link).await;
+                    let _ = reply.send(RunReply::Done {
+                        text: "Heute ist Montag.".to_string(),
+                        language: Some("de".to_string()),
+                    });
+                } else {
+                    assert!(waiting.is_finished(), "{case}: ends at once");
+                }
+                let (result, took) =
+                    tokio::task::spawn_blocking(move || waiting.join().expect("no panic"))
+                        .await
+                        .unwrap();
+                if hands {
+                    assert_eq!(result, text("Heute ist Montag."), "{case}");
+                } else {
+                    assert!(not_reached(&result, false), "{case}: {result:?}");
+                    // Nothing reached the link: no run, nothing sent.
+                    while let Ok(command) = link.taken.try_recv() {
+                        assert!(
+                            !matches!(command, Command::Run { .. }),
+                            "{case}: the link was handed the run"
+                        );
+                    }
+                    said.push((case, took));
+                }
+            }
+        }
+        // Where the rule says no, this computer gets the audio at once.
+        for (case, took) in &said {
+            println!("{case}: the run ended after {took:?}");
+            assert!(*took < Duration::from_millis(100), "{case}: {took:?}");
+        }
     }
 
     /// A client as the app starts it, with a session open to a server that
