@@ -1,5 +1,5 @@
-// DanyWhere: the names exercise of Try it (user, 2026-12-15, on 135;
-// variant A of the design on 78). After holding and tapping, the person
+// DanyWhere: the names exercise of Try it (decided by the user on
+// 2026-12-15). After holding and tapping, the person
 // says their name, sees what the model wrote, and corrects it; more terms
 // go in as chips. What it promises is the backend's answer
 // (`get_first_terms_way`); the terms reach the word list through

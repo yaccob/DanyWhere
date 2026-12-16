@@ -1,6 +1,6 @@
 /**
- * DanyWhere: the names exercise of the step "Try it out!" (user,
- * 2026-12-15, on 135; variant A of the design on 78): after holding and
+ * DanyWhere: the names exercise of the step "Try it out!" (decided by the
+ * user on 2026-12-15): after holding and
  * tapping, the person says their name, sees what the speech model wrote,
  * and corrects it; more terms can be typed as chips. What it may promise
  * is the backend's one answer (`get_first_terms_way`,

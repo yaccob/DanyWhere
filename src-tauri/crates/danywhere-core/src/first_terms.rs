@@ -1,5 +1,5 @@
 //! DanyWhere: the names and terms the first setup asks for, in its step
-//! "Try it out!" (user, 2026-12-15, on 135: variant A of the design on 78).
+//! "Try it out!" (decided by the user on 2026-12-15).
 //! After holding and tapping, the person says their name, sees what the
 //! speech model wrote, and corrects it; more terms can be typed. They go
 //! into the word list of the defaults (`custom_words`).
