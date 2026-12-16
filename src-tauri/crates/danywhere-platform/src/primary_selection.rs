@@ -128,3 +128,6 @@ fn clear() -> Result<(), String> {
     }
     with_arboard(|c| c.clear_with().clipboard(LinuxClipboardKind::Primary))
 }
+
+#[cfg(test)]
+mod tests;
