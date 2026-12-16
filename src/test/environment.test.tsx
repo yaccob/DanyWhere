@@ -58,6 +58,52 @@ describe("component test environment", () => {
     expect(rawTextIn()).toEqual([`unfilled placeholder: ${unfilled}`]);
   });
 
+  test("a missing key of the manual shows as a raw key", () => {
+    const missing = i18n.t("manual.pages.noSuchPage");
+    expect(missing).toBe("manual.pages.noSuchPage");
+    document.body.innerHTML = `<p>${missing}</p>`;
+    expect(rawTextIn()).toEqual([`translation key: ${missing}`]);
+  });
+
+  test("a missing key of two parts shows as a raw key, as text and as a label", () => {
+    const missing = i18n.t("theme.noSuchTheme");
+    expect(missing).toBe("theme.noSuchTheme");
+    document.body.innerHTML = `<p>${missing}</p><button aria-label="${missing}">x</button>`;
+    expect(rawTextIn()).toEqual([
+      `translation key: ${missing}`,
+      `translation key: ${missing}`,
+    ]);
+  });
+
+  test("a key of two parts the locale has shows as a raw key inside a sentence too", () => {
+    document.body.innerHTML = "<p>The heading theme.title stays.</p>";
+    expect(rawTextIn()).toEqual([
+      "translation key: The heading theme.title stays.",
+    ]);
+  });
+
+  test("every root of the locale counts, and a key at a sentence's end too", () => {
+    document.body.innerHTML =
+      "<p>keyNames.space.long</p><p>See signInBrowser.title.main.</p>";
+    expect(rawTextIn()).toEqual([
+      "translation key: keyNames.space.long",
+      "translation key: See signInBrowser.title.main.",
+    ]);
+  });
+
+  test("a file name, a web address and an abbreviation are no keys", () => {
+    document.body.innerHTML = [
+      "<p>Open theme.css, which changes the app's colors.</p>",
+      "<p>settings.json</p>",
+      "<p>Read https://manual.danywhere.net/settings/general.html first.</p>",
+      '<a title="www.settings.example.com/manual.pdf">link</a>',
+      "<p>Write to support@common.example.org.</p>",
+      "<p>Pick a model, e.g. Whisper, i.e. one that runs here (z.B. Parakeet).</p>",
+      "<p>Version 0.9.8 of overlay_look.rs</p>",
+    ].join("");
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("hidden markup is not visible text", () => {
     document.body.innerHTML =
       '<div><span>shown</span><span class="hidden">gone</span><span aria-hidden="true">icon</span></div>';
