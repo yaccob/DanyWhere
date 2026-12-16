@@ -919,6 +919,89 @@ mod tests {
         assert_eq!(e.own_post_process_requested, None);
     }
 
+    // DanyWhere: the redo for another application's profile that
+    // transcribes again starts the stack anew (`update_transcription`); the
+    // entry keeps whether the dictation itself asked for post-processing,
+    // and where the dictation's own request went, without its texts.
+    #[test]
+    fn the_redo_that_transcribes_again_keeps_the_dictations_own_ask_and_request() {
+        let conn = database();
+        let redo = |id: i64, post_processed: Option<&str>| {
+            HistoryManager::update_transcription_with_conn(
+                &conn,
+                id,
+                "new words".into(),
+                post_processed.map(str::to_string),
+                None,
+                danywhere_core::history_entry::TranscribedWith::default(),
+                true,
+            )
+            .expect("transcribe again")
+        };
+
+        // A dictation that didn't ask, redone with a post-processing that
+        // gave no text: it still didn't ask.
+        let never = insert(&conn, "raw", None);
+        let e = redo(never, None);
+        assert!(e.post_process_requested);
+        assert_eq!(e.own_post_process_requested, Some(false));
+
+        // A dictation whose own request went to Anthropic.
+        let own = insert(&conn, "raw", None);
+        let mut step = VersionStep::new(Ai, Some(5));
+        step.provider = Some("anthropic".into());
+        step.model = Some("claude-fable-5-2".into());
+        step.instruction = Some("formeller".into());
+        step.request = Some(SentRequest {
+            system: Some("system words".into()),
+            user: "the dictation's words".into(),
+            context_entry_ids: vec![3],
+        });
+        let stack = vec![
+            HistoryVersion::transcribed("raw", Some(1)),
+            HistoryVersion {
+                text: "Clean.".into(),
+                steps: vec![step],
+            },
+        ];
+        conn.execute(
+            "UPDATE transcription_history SET versions = ?1, post_process_requested = 1
+             WHERE id = ?2",
+            params![stored_json(&stack).expect("json"), own],
+        )
+        .expect("store the dictation's stack");
+        for (post_processed, ai_steps) in [(None, 0), (Some("New words."), 1)] {
+            let e = redo(own, post_processed);
+            assert_eq!(e.own_post_process_requested, Some(true));
+            let steps: Vec<&VersionStep> = e
+                .versions
+                .iter()
+                .flat_map(|version| version.steps.iter())
+                .collect();
+            let kept: Vec<&VersionStep> = steps
+                .iter()
+                .filter_map(|step| step.replaced.as_deref())
+                .collect();
+            assert_eq!(kept.len(), 1, "{post_processed:?}");
+            assert_eq!(kept[0].provider.as_deref(), Some("anthropic"));
+            assert_eq!(kept[0].instruction, None);
+            let request = kept[0].request.as_ref().expect("what went along");
+            assert_eq!(
+                (request.system.as_deref(), request.user.as_str()),
+                (None, "")
+            );
+            // The redo's own post-processing is History's, not the
+            // dictation's.
+            let redone: Vec<&&VersionStep> = steps.iter().filter(|s| s.by == Ai).collect();
+            assert_eq!(redone.len(), ai_steps);
+            assert!(redone.iter().all(|step| step.added_later));
+            let column = stored_column(&conn, own).expect("stored");
+            assert!(!column.contains("dictation's words"), "{column}");
+            assert!(!column.contains("system words"), "{column}");
+            assert!(!column.contains("formeller"), "{column}");
+        }
+    }
+
     // ---- The spoken instruction (DanyWhere, F6 ii) ----------------------
 
     fn set_instruction(conn: &Connection, id: i64, text: &str) {

@@ -5,7 +5,7 @@
 //! turn a known "sent to X" into "nothing" or "not known"
 //! (`VersionStep::replaced`).
 
-use super::{HistoryVersion, SentRequest, VersionAuthor, VersionStep};
+use super::{transcript_index, HistoryVersion, SentRequest, VersionAuthor, VersionStep};
 
 /// What the step that replaces `top` keeps: its AI step where that is the
 /// dictation's own, else what that step kept of the one it replaced
@@ -16,6 +16,51 @@ pub(super) fn kept(top: HistoryVersion) -> Option<Box<VersionStep>> {
         .steps
         .into_iter()
         .find(|step| step.by == VersionAuthor::Ai)?;
+    own(step)
+}
+
+/// What a stack started anew keeps of `old` (the redo for another
+/// application's profile that transcribes again, Handy's
+/// `update_transcription`): the dictation's own AI step, or what a step
+/// History added kept of it, as [`kept`] keeps it; only where it says whom
+/// its request went to (a provider, a server or what went along), since a
+/// step that says none of it tells nothing that would stay.
+pub fn of_the_stack(old: &[HistoryVersion]) -> Option<Box<VersionStep>> {
+    old.iter()
+        .flat_map(|version| version.steps.iter())
+        .find_map(|step| match step.by {
+            VersionAuthor::Ai => own(step.clone()),
+            // What an earlier such redo put onto the transcription.
+            _ => step.replaced.clone(),
+        })
+        .filter(|step| step.provider.is_some() || step.server.is_some() || step.request.is_some())
+}
+
+/// Puts `kept` into the stack started anew, `versions`: on its AI step,
+/// else on its transcription, so that History's line "Sent" still finds
+/// it. Its AI steps are the redo's, not the dictation's (`added_later`).
+pub fn keep_in(versions: &mut [HistoryVersion], kept: Box<VersionStep>) {
+    let mut ai_steps = versions
+        .iter_mut()
+        .flat_map(|version| version.steps.iter_mut())
+        .filter(|step| step.by == VersionAuthor::Ai)
+        .peekable();
+    if ai_steps.peek().is_some() {
+        for step in ai_steps {
+            step.added_later = true;
+            step.replaced = Some(kept.clone());
+        }
+        return;
+    }
+    let step = transcript_index(versions).and_then(|index| versions[index].steps.first_mut());
+    if let Some(step) = step {
+        step.replaced = Some(kept);
+    }
+}
+
+/// `step` where it is the dictation's own, without its texts; else what it
+/// kept of the dictation's own.
+fn own(step: VersionStep) -> Option<Box<VersionStep>> {
     if step.added_later {
         return step.replaced;
     }
@@ -35,6 +80,7 @@ pub(super) fn kept(top: HistoryVersion) -> Option<Box<VersionStep>> {
 mod tests {
     use super::super::tests::*;
     use super::super::*;
+    use super::{keep_in, of_the_stack};
 
     fn own_step() -> VersionStep {
         let mut step = VersionStep::new(VersionAuthor::Ai, Some(5));
@@ -85,6 +131,46 @@ mod tests {
             second.replaced.and_then(|step| step.provider),
             Some("anthropic".to_string())
         );
+    }
+
+    #[test]
+    fn a_stack_started_anew_keeps_where_the_dictations_own_request_went() {
+        let old = vec![
+            HistoryVersion::transcribed("raw", Some(1)),
+            HistoryVersion::made_of("Clean.", own_step()),
+        ];
+        let kept = of_the_stack(&old).expect("kept");
+        assert_eq!(kept.provider.as_deref(), Some("anthropic"));
+        assert_eq!(kept.instruction, None);
+        assert_eq!(kept.request.as_ref().map(|r| r.user.as_str()), Some(""));
+
+        // Without a post-processing it goes onto the transcription.
+        let mut bare = vec![HistoryVersion::transcribed("new", Some(9))];
+        keep_in(&mut bare, kept.clone());
+        assert_eq!(bare[0].steps[0].replaced.as_deref(), Some(&*kept));
+        assert_eq!(of_the_stack(&bare).as_deref(), Some(&*kept));
+
+        // With one onto the redo's AI step, which is History's.
+        let mut redone = vec![
+            HistoryVersion::transcribed("new", Some(9)),
+            HistoryVersion::made_of("New.", VersionStep::new(VersionAuthor::Ai, Some(9))),
+        ];
+        keep_in(&mut redone, kept.clone());
+        assert_eq!(redone[0].steps[0].replaced, None);
+        assert!(redone[1].steps[0].added_later);
+        assert_eq!(redone[1].steps[0].replaced.as_deref(), Some(&*kept));
+        // A second such redo keeps the dictation's, not the first redo's.
+        assert_eq!(of_the_stack(&redone).as_deref(), Some(&*kept));
+    }
+
+    #[test]
+    fn a_stack_whose_own_step_says_nothing_of_its_way_keeps_nothing() {
+        let old = vec![
+            HistoryVersion::transcribed("raw", Some(1)),
+            HistoryVersion::made_of("Clean.", VersionStep::new(VersionAuthor::Ai, Some(5))),
+        ];
+        assert_eq!(of_the_stack(&old), None);
+        assert_eq!(of_the_stack(&old[..1]), None);
     }
 
     #[test]

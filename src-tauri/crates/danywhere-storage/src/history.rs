@@ -872,9 +872,16 @@ impl HistoryManager {
         post_process_requested: bool,
     ) -> Result<HistoryEntry> {
         let (language, language_source) = split_language(made_with.language);
+        // DanyWhere: where the dictation's own request went, which the stack
+        // started anew keeps without its texts (`history_versions::replaced`).
+        let kept = Self::entry_with_conn(conn, id).ok().and_then(|before| {
+            danywhere_core::history_versions::replaced::of_the_stack(&before.versions)
+        });
         // DanyWhere: a new transcription replaces the user's corrections of the
         // old one and of its post-processing, and every version made of it;
-        // the versions are derived anew (`history_versions`).
+        // the versions are derived anew (`history_versions`). The entry keeps
+        // whether the dictation itself asked for post-processing, as
+        // `history_stack::store_stack` does (`own_post_process_requested`).
         let updated = conn.execute(
             "UPDATE transcription_history
              SET transcription_text = ?1,
@@ -882,6 +889,8 @@ impl HistoryManager {
                  post_process_prompt = ?3,
                  language = ?4,
                  language_source = ?5,
+                 own_post_process_requested =
+                     COALESCE(own_post_process_requested, post_process_requested),
                  post_process_requested = ?6,
                  transcription_model = ?7,
                  transcription_correction = NULL,
@@ -908,11 +917,14 @@ impl HistoryManager {
         // DanyWhere: what a DanyWhere server had to do with the new
         // transcription. The columns the stack is derived from don't hold
         // it, so the stack is stored with it (`history_versions`).
-        if made_with.server.is_some() {
+        if made_with.server.is_some() || kept.is_some() {
             danywhere_core::history_versions::note_the_server(
                 &mut entry.versions,
                 made_with.server.as_ref(),
             );
+            if let Some(kept) = kept {
+                danywhere_core::history_versions::replaced::keep_in(&mut entry.versions, kept);
+            }
             conn.execute(
                 "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
                 params![

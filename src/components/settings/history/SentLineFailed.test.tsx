@@ -617,3 +617,66 @@ describe("the redo in place of the dictation's own post-processing", () => {
     expect(text).not.toContain(UNKNOWN);
   });
 });
+
+// DanyWhere: the redo for another application's profile that transcribes
+// again starts the stack anew (`update_transcription`); it keeps the
+// dictation's own ask and its own step without texts, on the redo's AI
+// step or, where that gave no text, on the new transcription.
+describe("the redo that transcribes again", () => {
+  const anew = (replaced: boolean): HistoryVersion => ({
+    text: "Übergib das Nachsehen bitte an die Koordinatorin!",
+    steps: [
+      {
+        by: "transcription",
+        at: (AT + 50) * 1000,
+        prompt_name: null,
+        ...(replaced
+          ? {
+              replaced: {
+                by: "ai",
+                at: (AT + 5) * 1000,
+                prompt_name: "Korrektur",
+                provider: "anthropic",
+                model: "claude-fable-5-2",
+              },
+            }
+          : {}),
+      },
+    ],
+  });
+
+  test("of a dictation that never asked, with no text from History's try here, says nothing went", () => {
+    sentLine({
+      dictation: record({
+        post_process_failure: null,
+        failed_requests: [
+          failedRequest({
+            provider: { id: "local", model: "gemma-4-e4b", reached: "no" },
+            from_history: true,
+          }),
+        ],
+      }),
+      versions: [anew(false)],
+      post_process_requested: true,
+      own_post_process_requested: false,
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain(NOTHING);
+    expect(text).not.toContain(UNKNOWN);
+  });
+
+  test("of a dictation whose own request went to Anthropic still names it", () => {
+    sentLine({
+      dictation: record({ post_process_failure: null }),
+      versions: [anew(true)],
+      post_process_requested: true,
+      own_post_process_requested: true,
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain("Sent to");
+    expect(text).toContain("Anthropic");
+    expect(text).not.toContain(NOTHING);
+    expect(text).not.toContain(UNKNOWN);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});

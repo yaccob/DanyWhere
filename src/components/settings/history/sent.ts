@@ -401,14 +401,17 @@ export const keyWentToServer = (server: RequestServer | null): boolean =>
   server.role !== "own_model" &&
   (server.withKey || server.role === "forwarded");
 
-// DanyWhere: with the dictation's own step a redo took the place of
-// (`VersionStep.replaced`), which took what it took as context.
+/** DanyWhere: the AI steps `step` stands for: itself where it is one, and
+ * the dictation's own step a redo took the place of (`VersionStep.replaced`,
+ * on the redo's AI step, or on its new transcription where the redo that
+ * transcribed again gave no text), which took what it took as context. */
+const aiStepsOf = (step: VersionStep): VersionStep[] => [
+  ...(step.replaced ? [step.replaced] : []),
+  ...(step.by === "ai" ? [step] : []),
+];
+
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
-  entry.versions.flatMap((version) =>
-    version.steps
-      .filter((step) => step.by === "ai")
-      .flatMap((step) => (step.replaced ? [step.replaced, step] : [step])),
-  );
+  entry.versions.flatMap((version) => version.steps.flatMap(aiStepsOf));
 
 /** The step of `user` that sent entry `id` as context: the one whose
  * recorded request names it, else its earliest AI step (its own
@@ -460,11 +463,10 @@ export const sentSummary = (
           atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
         });
       }
-      if (step.by !== "ai") continue;
       // DanyWhere: the dictation's own step a redo took the place of
       // (`VersionStep.replaced`), kept without its texts: whom its request
       // went to still holds.
-      for (const made of step.replaced ? [step.replaced, step] : [step]) {
+      for (const made of aiStepsOf(step)) {
         const provider = filled(made.provider);
         requests.push({
           version: index,

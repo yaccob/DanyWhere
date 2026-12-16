@@ -1049,7 +1049,7 @@ pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
 
 #[cfg(test)]
 mod offer_cases;
-mod replaced;
+pub mod replaced;
 
 // Helpers shared with the app's tests (`test-support`); the tests
 // themselves run only in this crate's own test build.
