@@ -640,6 +640,7 @@ impl Speech for AppSpeech {
 /// instruction key", that is the dictation that comes out post-processed).
 fn snapshot_of(settings: &AppSettings, end: &EndChoice) -> DictationSnapshot {
     build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: settings,
         own_profile: None,
         end,

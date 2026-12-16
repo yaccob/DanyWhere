@@ -137,6 +137,10 @@ impl RedoPorts for AppSide {
         self.history().entry_pieces_or_none(entry_id)
     }
 
+    fn entry_text_pieces(&self, entry_id: i64) -> danywhere_core::history_entry::EntryTextPieces {
+        self.history().entry_text_pieces_or_none(entry_id)
+    }
+
     fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
         HistoryManager::recording_samples_in(entry, self.history().recordings_dir())
     }

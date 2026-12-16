@@ -28,3 +28,4 @@ pub mod recordings_without_entry;
 pub mod selection_history;
 pub mod sent_recording_history;
 pub mod settings_disk;
+pub mod text_piece_history;

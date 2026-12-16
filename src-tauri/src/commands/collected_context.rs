@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use danywhere_core::context_collection::listing::{self, CollectedContext};
-use danywhere_core::context_collection::ContextCollection;
+use danywhere_core::context_collection::{ContextCollection, Role};
 use tauri::{AppHandle, Manager};
 
 use crate::app_ports::AppSide;
@@ -22,7 +22,7 @@ fn collection(app: &AppHandle) -> Option<Arc<ContextCollection>> {
 /// Shown by the settings after a notice's title, as the window names them.
 const NONE_IN_THIS_RUN: &str = "there are no pieces in this run";
 
-/// Whether "Add Selected Text" can read a selection on this system
+/// Whether the pieces' adding keys can read a selection on this system
 /// (`danywhere_core::selection_request::reads_on_request`); where it
 /// can't, the settings show the three shortcuts of the pieces switched off
 /// and the group "Pieces" says so.
@@ -32,8 +32,8 @@ pub fn get_selection_on_request() -> bool {
     danywhere_core::settings::system_reads_selection()
 }
 
-/// Every piece, the newest first, with the tally and why the file couldn't
-/// be used, if it couldn't.
+/// Both collections, each in its order, with their tallies and why the
+/// file couldn't be used, if it couldn't.
 #[tauri::command]
 #[specta::specta]
 pub fn get_collected_context(app: AppHandle) -> CollectedContext {
@@ -56,4 +56,29 @@ pub fn remove_collected_piece(app: AppHandle, id: String) -> Result<CollectedCon
 pub fn remove_all_collected_context(app: AppHandle) -> Result<CollectedContext, String> {
     let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
     listing::remove_all(&collection, &AppSide::of(&app)).map_err(|error| error.to_string())
+}
+
+/// Puts the piece with the id `id` into `role` at `index` among that
+/// collection's pieces (past the last: last), as dragging it or its
+/// buttons on the page do, and returns the collection as it is now.
+#[tauri::command]
+#[specta::specta]
+pub fn place_collected_piece(
+    app: AppHandle,
+    id: String,
+    role: Role,
+    index: u32,
+) -> Result<CollectedContext, String> {
+    let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
+    listing::place_piece(&collection, &id, role, index as usize, &AppSide::of(&app))
+        .map_err(|error| error.to_string())
+}
+
+/// Removes every piece of `role` ("Clear Text", "Clear Context"); the
+/// other collection stays. Returns the collection as it is now.
+#[tauri::command]
+#[specta::specta]
+pub fn clear_collected_role(app: AppHandle, role: Role) -> Result<CollectedContext, String> {
+    let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
+    listing::clear_role(&collection, role, &AppSide::of(&app)).map_err(|error| error.to_string())
 }

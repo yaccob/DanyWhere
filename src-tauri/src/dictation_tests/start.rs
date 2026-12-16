@@ -564,7 +564,7 @@ fn a_start_in_the_profile_in_use_runs_with_the_stored_settings() {
 }
 
 // DanyWhere: a dictation and a spoken instruction no longer look at what is
-// selected (user, 2026-12-16): "Add Selected Text" is the one way a
+// selected (user, 2026-12-16): "Add to Context" and "Add to Text" are the ways a
 // selection goes along. No start asks for it, whatever the settings say.
 
 /// How often the start asked for the selection in `log`.

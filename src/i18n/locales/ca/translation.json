@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} no és en aquest ordinador: els dictats esperen a l'Historial",
     "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
     "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar.",
-    "collectedContextTally": "Peces: {{pieces}} · {{chars}} caràcters",
-    "collectedContextEmpty": "Encara no hi ha cap peça",
-    "collectedContextTooltip": "Peces: {{pieces}}",
+    "collectedContextTally": "Context: {{pieces}} · {{chars}} caràcters",
+    "collectedContextEmpty": "Context: cap peça",
     "removeNewestPiece": "Elimina l'última peça",
-    "removeAllPieces": "Elimina totes les peces"
+    "collectedTextTally": "Text: {{pieces}} · {{chars}} caràcters",
+    "collectedTextEmpty": "Text: cap peça",
+    "collectedTooltip": "Text: {{text}} · Context: {{context}}",
+    "collectedMore": "{{count}} més …",
+    "pieceUnknownApp": "Aplicació desconeguda",
+    "pieceLookAt": "Mostra …",
+    "pieceToContext": "Mou al context",
+    "pieceToText": "Mou al text",
+    "pieceUp": "Mou amunt",
+    "pieceRemove": "Elimina",
+    "clearText": "Buida el text",
+    "clearContext": "Buida el context",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
     "general": "General",
@@ -630,8 +642,12 @@
             "description": "Activa o desactiva la tria del perfil segons l'aplicació. Funciona mentre hi hagi aplicacions assignades a un perfil."
           },
           "add_collected_context": {
-            "name": "Afegeix el text seleccionat",
-            "description": "Afegeix com a peça el text seleccionat a l'aplicació en primer pla. Funciona en qualsevol moment, també durant un dictat, que pren les peces que hi ha quan s'acaba el seu enregistrament."
+            "name": "Afegeix al context",
+            "description": "Afegeix el text seleccionat a l'app en primer pla com a peça de context: el model de llenguatge el llegeix al costat del que dictes. Funciona en qualsevol moment, també durant un dictat."
+          },
+          "add_collected_text": {
+            "name": "Afegeix al text",
+            "description": "Afegeix el text seleccionat a l'app en primer pla com a peça del text: el dictat següent l'insereix amb el que dius, i el postprocessament treballa amb tots dos. Amb només la tecla d'instrucció, la instrucció s'hi aplica."
           },
           "remove_newest_collected_context": {
             "name": "Elimina l'última peça",
@@ -639,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Elimina totes les peces",
-            "description": "Elimina totes les peces. Sense drecera de sèrie."
+            "description": "Elimina totes les peces del text i del context. Només apareix mentre tingui una drecera; «Buida el text» i «Buida el context» n'han ocupat el lloc."
+          },
+          "clear_collected_text": {
+            "name": "Buida el text",
+            "description": "Elimina totes les peces del text; el context es queda. Sense drecera de fàbrica."
+          },
+          "clear_collected_context": {
+            "name": "Buida el context",
+            "description": "Elimina totes les peces del context; el text es queda. Sense drecera de fàbrica."
           }
         },
         "errors": {
@@ -787,7 +811,7 @@
       "sendContext": "Envia el context",
       "contextShort": "Context",
       "sendCollectedContext": "Envia les peces",
-      "sendCollectedContextHint": "Les vostres peces s'envien també. Només compta quan el dictat es posprocessa.",
+      "sendCollectedContextHint": "Les vostres peces del context s'envien també. Només compta quan el dictat es posprocessa. Les peces del text s'insereixen amb cada dictat, marcat o no.",
       "contextAfterInstruction": "Tots dos només compten després d'una drecera d'instrucció, que demana el posprocessament.",
       "contextOnlyWithPostProcessing": "El context només s'envia quan el dictat es posprocessa. Marca Posprocessa per enviar-lo.",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
@@ -2107,6 +2131,12 @@
           "spokenInstruction": "instrucció parlada",
           "typedInstruction": "la vostra instrucció",
           "selection": "text seleccionat",
+          "textPieces_zero": "{{count}} peces del text",
+          "textPieces_one": "{{count}} peça del text",
+          "textPieces_two": "{{count}} peces del text",
+          "textPieces_few": "{{count}} peces del text",
+          "textPieces_many": "{{count}} peces del text",
+          "textPieces_other": "{{count}} peces del text",
           "prompts_zero": "{{count}} indicacions",
           "prompts_one": "indicació",
           "prompts_two": "{{count}} indicacions",
@@ -2490,9 +2520,9 @@
     },
     "collectedContext": {
       "title": "Peces",
-      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Una peça del context va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Una peça del text s'insereix un cop, amb el dictat següent, sigui quina sigui la drecera que l'acabi, posprocessat o no. Les peces no caduquen i es mantenen després de reiniciar.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
-      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
+      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
       "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
       "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
@@ -2522,7 +2552,22 @@
       "removePiece": "Elimina la peça de {{app}}, {{time}}",
       "unknownApp": "Aplicació desconeguda",
       "wholeText": "El text sencer de {{app}}",
-      "removeFailed": "Peces no eliminades"
+      "removeFailed": "Peces no eliminades",
+      "textTitle": "Text",
+      "textHint": "S'insereix un cop, amb el dictat següent, i després desapareix.",
+      "contextTitle": "Context",
+      "contextHint": "El model de llenguatge el llegeix al costat dels vostres dictats, fins que l'elimineu.",
+      "listEmpty": "Cap peça.",
+      "moveToText": "Mou al text",
+      "moveToContext": "Mou al context",
+      "pieceLabel": "{{collection}}, peça {{index}} de {{count}}:",
+      "dragHint": "Arrossegueu una peça per la nansa per canviar-ne el lloc o moure-la a l'altra llista; a la nansa, les fletxes amunt i avall fan el mateix.",
+      "moved": "La peça de {{app}} ara és la peça {{index}} de {{count}} a {{collection}}.",
+      "clearText": "Buida el text",
+      "clearContext": "Buida el context",
+      "clearQuestion": "Voleu eliminar {{pieces}} de {{collection}}?",
+      "moveFailed": "Peça no moguda",
+      "dragHandle": "Mou la peça de {{app}}: arrossegueu-la o feu servir les fletxes amunt i avall"
     }
   },
   "footer": {
@@ -2595,6 +2640,8 @@
     "pasteBlockedElevated": "L'aplicació activa s'executa com a administrador, així que DanyWhere no hi pot enganxar. Pots copiar la transcripció des d'Historial.",
     "postProcessFailedTitle": "Sense postprocessament",
     "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció no ha canviat.",
+    "postProcessFailedPiecesKept": "El postprocessament no ha acabat, així que el text és només el que has dit, sense les peces del text. Es queden recollides per al dictat següent.",
+    "postProcessFailedNothingInserted": "El postprocessament no ha acabat, així que no s'ha inserit res. Les peces del text es queden recollides per al dictat següent.",
     "historySetAsideTitle": "No s'ha pogut llegir l'historial",
     "historySetAside": "DanyWhere no ha pogut llegir el seu historial i n'ha començat un de buit. El fitxer illegible es conserva aquí: {{file}}",
     "historyUnavailableTitle": "Historial no disponible",
@@ -2604,6 +2651,7 @@
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
     "instructionGaveNoTextPieces": "Les peces s'han enviat amb la instrucció, però la resposta ha tornat buida.",
     "instructionGaveNoTextNothing": "No hi havia res per treballar: no s'havia dictat res i no s'ha enviat cap peça.",
+    "instructionGaveNoTextNotPostProcessed": "Aquest perfil no fa postprocessament, així que la instrucció no s'ha dut a terme. No s'ha inserit res; les peces del text es queden recollides.",
     "instructionGaveNoTextAddPiece": "Per treballar un text, seleccioneu-lo i premeu {{key}} («{{action}}») abans de la instrucció.",
     "instructionGaveNoTextAddPieceNoKey": "Per treballar un text, assigneu una drecera a «{{action}}» i, després, seleccioneu el text i premeu-la abans de la instrucció.",
     "settingsRestoredTitle": "Configuració restaurada d'una còpia",
@@ -2779,13 +2827,11 @@
     "piecesStay_other": "{{count}} peces ({{size}}) no s'envien",
     "loadingLocalModel": "S'està carregant el model local...",
     "collected": {
-      "addedFrom": "Afegida des de {{app}}: {{chars}} · {{pieces}}",
-      "added": "Afegida: {{chars}} · {{pieces}}",
-      "removedFrom": "Eliminada de {{app}}: {{chars}} · en queden {{pieces}}",
-      "removed": "Eliminada: {{chars}} · en queden {{pieces}}",
-      "removedLastFrom": "Eliminada de {{app}}: {{chars}} · cap més",
-      "removedLast": "Eliminada: {{chars}} · cap més",
-      "removedAll": "Eliminades {{pieces}} · cap més",
+      "addedToTextFrom": "Al text des de {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Al text: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Al context des de {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Al context: {{chars}} · {{pieces}}",
+      "removedAll": "Eliminades {{pieces}} · el text i el context són buits",
       "empty": "Encara no hi ha cap peça",
       "notAdded": "No s'ha afegit res: no es pot desar",
       "notRemoved": "No s'ha eliminat res: no es pot desar",
@@ -2799,7 +2845,19 @@
       "reading": "S'està llegint la selecció …",
       "appChanged": "No s'ha afegit res: una altra app ha passat al davant",
       "noPrimarySelection": "No s'ha llegit res: aquest escriptori no deixa que DanyWhere llegeixi la selecció",
-      "alreadyAdded": "No s'ha tornat a afegir: aquest text ja és la peça més recent"
+      "alreadyAdded": "No s'ha tornat a afegir: aquest text ja és la peça més recent",
+      "removedFromTextApp": "Eliminada del text ({{app}}): {{chars}} · en queden {{pieces}}",
+      "removedFromText": "Eliminada del text: {{chars}} · en queden {{pieces}}",
+      "removedLastFromTextApp": "Eliminada del text ({{app}}): {{chars}} · el text és buit",
+      "removedLastFromText": "Eliminada del text: {{chars}} · el text és buit",
+      "removedFromContextApp": "Eliminada del context ({{app}}): {{chars}} · en queden {{pieces}}",
+      "removedFromContext": "Eliminada del context: {{chars}} · en queden {{pieces}}",
+      "removedLastFromContextApp": "Eliminada del context ({{app}}): {{chars}} · el context és buit",
+      "removedLastFromContext": "Eliminada del context: {{chars}} · el context és buit",
+      "clearedText": "Text buidat: {{pieces}} eliminades",
+      "clearedContext": "Context buidat: {{pieces}} eliminades",
+      "textEmpty": "El text no té cap peça",
+      "contextEmpty": "El context no té cap peça"
     },
     "keyLock": {
       "insert": "Insereix",
@@ -2836,7 +2894,9 @@
       "alongHere": "Res d'això surt d'aquest ordinador.",
       "serviceName": "servidor del DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Text amb aquest dictat: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Context: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

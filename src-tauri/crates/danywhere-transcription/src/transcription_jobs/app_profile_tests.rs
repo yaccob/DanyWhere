@@ -366,6 +366,7 @@ fn the_job_asks_as_a_dictation_into_the_application_asks_today() {
         values: profile.values.clone(),
     });
     let dictation = build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &settings,
         own_profile: own,
         end: &EndChoice::Key(MADE_END.to_string()),

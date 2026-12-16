@@ -213,10 +213,10 @@ describe("importing a profile file", () => {
     // A named shortcut and cancel say their keys too: the profile no
     // longer has them.
     expect(notice).toContain(
-      "End shortcut Senden (⌃⇧C): “Add Selected Text” has these keys here.",
+      "End shortcut Senden (⌃⇧C): “Add to Context” has these keys here.",
     );
     expect(notice).toContain(
-      "Cancel Shortcut (F13): “Add Selected Text” has these keys here.",
+      "Cancel Shortcut (F13): “Add to Context” has these keys here.",
     );
     expect(rawTextIn()).toEqual([]);
   });

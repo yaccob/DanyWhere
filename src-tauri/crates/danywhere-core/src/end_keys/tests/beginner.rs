@@ -40,6 +40,7 @@ fn snapshot(settings: &AppSettings, end: EndChoice, binding_id: &str) -> Dictati
         session: 1,
         cancel_generation: 0,
         collected: &crate::context_collection::NoCollection,
+        recording_began_ms: 0,
     })
 }
 

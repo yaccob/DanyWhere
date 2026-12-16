@@ -387,6 +387,7 @@ fn the_word_list_hint_goes_along_only_with_the_transcript_wherever_it_is() {
             selection: None,
             request: None,
             server: None,
+            text_pieces: 0,
             added_later: false,
             replaced: None,
         });
@@ -860,5 +861,80 @@ fn a_prompt_chosen_an_instruction_typed_or_none_leave_the_ends_prompt_out() {
         request_instruction_for(&older, &wand(true), &library(), "words", Some("kürzer"))
             .as_deref(),
         Some("kürzer")
+    );
+}
+
+// DanyWhere: the text pieces an entry's dictation put in with what was
+// spoken (`context_collection::text`): History's wand puts them in again
+// where it starts from the transcript, and leaves a version made from it,
+// which has them in already, as it is.
+
+fn paragraph_before() -> danywhere_core::history_entry::EntryTextPieces {
+    danywhere_core::history_entry::EntryTextPieces {
+        pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+            text: "Der Vertrag läuft bis März.".to_string(),
+            app: Some("Mail".to_string()),
+            taken_at_ms: 500,
+            ..Default::default()
+        }],
+        spoken_from_ms: 1000,
+    }
+}
+
+#[test]
+fn post_processing_the_transcript_again_puts_its_text_pieces_in() {
+    let entry = test_entry(vec![HistoryVersion::transcribed("hallo", None)]);
+    assert_eq!(
+        with_text_pieces(&entry, None, "hallo", &paragraph_before()),
+        "Der Vertrag läuft bis März.\n\nhallo"
+    );
+    assert_eq!(
+        with_text_pieces(&entry, Some(0), "hallo", &paragraph_before()),
+        "Der Vertrag läuft bis März.\n\nhallo"
+    );
+}
+
+#[test]
+fn a_version_made_from_the_transcript_has_its_text_pieces_in_already() {
+    let entry = test_entry(vec![
+        HistoryVersion::transcribed("hallo", None),
+        test_version("Der Vertrag läuft bis März. Hallo.", VersionAuthor::Ai),
+    ]);
+    let top = "Der Vertrag läuft bis März. Hallo.";
+    assert_eq!(
+        with_text_pieces(&entry, None, top, &paragraph_before()),
+        top
+    );
+    // The transcript beneath, chosen, gets them.
+    assert_eq!(
+        with_text_pieces(&entry, Some(0), "hallo", &paragraph_before()),
+        "Der Vertrag läuft bis März.\n\nhallo"
+    );
+}
+
+#[test]
+fn without_text_pieces_the_transcript_goes_exactly() {
+    let entry = test_entry(vec![HistoryVersion::transcribed("  hallo ", None)]);
+    assert_eq!(
+        with_text_pieces(&entry, None, "  hallo ", &Default::default()),
+        "  hallo "
+    );
+}
+
+#[test]
+fn an_older_transcript_post_processed_again_gets_its_text_pieces_too() {
+    // "Transcribe Again" put a newer transcript on top; the first is still
+    // what was spoken, beside the same pieces.
+    let entry = test_entry(vec![
+        HistoryVersion::transcribed("hallo", Some(100)),
+        HistoryVersion::transcribed("hallo neu", Some(200)),
+    ]);
+    assert_eq!(
+        with_text_pieces(&entry, Some(0), "hallo", &paragraph_before()),
+        "Der Vertrag läuft bis März.\n\nhallo"
+    );
+    assert_eq!(
+        with_text_pieces(&entry, Some(1), "hallo neu", &paragraph_before()),
+        "Der Vertrag läuft bis März.\n\nhallo neu"
     );
 }

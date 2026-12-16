@@ -131,11 +131,14 @@ impl ShortcutAction for ContextKeyAction {
     }
 }
 
-/// The three actions by their binding ids, for `actions::ACTION_MAP`.
+/// The four actions by their binding ids, for `actions::ACTION_MAP`.
 pub fn actions() -> Vec<(String, Arc<dyn ShortcutAction>)> {
     [
         ContextKey::Add,
+        ContextKey::AddToText,
         ContextKey::RemoveNewest,
+        ContextKey::ClearText,
+        ContextKey::ClearContext,
         ContextKey::RemoveAll,
     ]
     .into_iter()

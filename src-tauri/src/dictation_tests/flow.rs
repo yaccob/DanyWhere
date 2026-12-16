@@ -70,6 +70,7 @@ fn snapshot_of(
     let mut stored = settings;
     ensure_profiles(&mut stored);
     build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: own
             .map(|(id, values)| danywhere_core::app_profiles::DictationProfile { id, values }),
@@ -2269,6 +2270,7 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
     stored.overlay_style = danywhere_core::settings::OverlayStyle::Live;
     ensure_profiles(&mut stored);
     let snapshot = build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: None,
         end: &post_processing(),
@@ -2342,6 +2344,7 @@ impl EffectRunner for FlowRunner {
 
     fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
         let snapshot = build(SnapshotInputs {
+            recording_began_ms: 0,
             stored: &self.settings,
             own_profile: None,
             end,
@@ -3754,8 +3757,9 @@ mod selection_flow;
 // (`flow/collected_context_flow.rs`).
 mod collected_context_flow;
 
-// DanyWhere: a dictation's language on its way to post-processing
-// (`tests/language_flow.rs`).
+// DanyWhere: text pieces, from the collection to the inserted text.
+mod text_pieces_flow;
+// DanyWhere: a dictation's language on its way to post-processing (`tests/language_flow.rs`).
 mod language_flow;
 
 // DanyWhere: a dictation whose recording broke off before the user ended
@@ -3774,13 +3778,13 @@ mod record_flow;
 // didn't take (`flow/server_needed_flow.rs`).
 mod server_needed_flow;
 
-// DanyWhere: a dictation between the end of its recording and its entry
-// (`flow/in_progress_flow.rs`).
+// DanyWhere: a dictation between its recording's end and its entry (`flow/in_progress_flow.rs`).
 mod in_progress_flow;
 
-// DanyWhere: the word lists' names alike on every way to a transcript
-// (`word_list_check::Names`).
+// DanyWhere: the word lists' names alike on every way to a transcript (`word_list_check::Names`).
 mod names_flow;
+// DanyWhere: a new installation's dictation (`flow/new_installation_flow.rs`).
+mod new_installation_flow;
 
 // DanyWhere: the coordinator as the one place that knows how far a
 // dictation is, with the flow telling it (`flow/one_state_flow.rs`).
@@ -3794,7 +3798,3 @@ mod live_text_flow;
 // what the dictation does (`flow/words_go_flow.rs`,
 // `danywhere_core::words_go`).
 mod words_go_flow;
-
-// DanyWhere: a new installation's dictation, pressed and held, with and
-// without post-processing set up (`flow/new_installation_flow.rs`).
-mod new_installation_flow;

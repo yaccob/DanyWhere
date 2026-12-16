@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} finns inte på den här datorn: dikteringar väntar i Historik",
     "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig.",
     "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera.",
-    "collectedContextTally": "Bitar: {{pieces}} · {{chars}} tecken",
-    "collectedContextEmpty": "Inga bitar än",
-    "collectedContextTooltip": "Bitar: {{pieces}}",
+    "collectedContextTally": "Kontext: {{pieces}} · {{chars}} tecken",
+    "collectedContextEmpty": "Kontext: inga bitar",
     "removeNewestPiece": "Ta bort senaste biten",
-    "removeAllPieces": "Ta bort alla bitar"
+    "collectedTextTally": "Text: {{pieces}} · {{chars}} tecken",
+    "collectedTextEmpty": "Text: inga bitar",
+    "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
+    "collectedMore": "{{count}} till …",
+    "pieceUnknownApp": "Okänd app",
+    "pieceLookAt": "Visa …",
+    "pieceToContext": "Flytta till kontext",
+    "pieceToText": "Flytta till text",
+    "pieceUp": "Flytta upp",
+    "pieceRemove": "Ta bort",
+    "clearText": "Töm text",
+    "clearContext": "Töm kontext",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Kontext: {{piece}}"
   },
   "sidebar": {
     "general": "Allmänt",
@@ -630,8 +642,12 @@
             "description": "Slår på eller av valet av profil efter app. Fungerar så länge appar är tilldelade en profil."
           },
           "add_collected_context": {
-            "name": "Lägg till markerad text",
-            "description": "Lägger till texten som är markerad i appen längst fram som en bit. Fungerar när som helst, även under en diktering, som tar de bitar som finns när dess inspelning slutar."
+            "name": "Lägg till i kontext",
+            "description": "Lägger till den markerade texten i appen längst fram som en bit kontext: språkmodellen läser den bredvid det du dikterar. Fungerar när som helst, även under en diktering."
+          },
+          "add_collected_text": {
+            "name": "Lägg till i text",
+            "description": "Lägger till den markerade texten i appen längst fram som en bit av texten: nästa diktering infogar den tillsammans med det du säger, och efterbearbetningen arbetar med båda. Med bara instruktionstangenten gäller instruktionen den."
           },
           "remove_newest_collected_context": {
             "name": "Ta bort senaste biten",
@@ -639,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Ta bort alla bitar",
-            "description": "Tar bort alla bitar. Inget kortkommando som standard."
+            "description": "Tar bort alla bitar ur text och kontext. Visas bara så länge den har ett kortkommando; ”Töm text” och ”Töm kontext” har tagit dess plats."
+          },
+          "clear_collected_text": {
+            "name": "Töm text",
+            "description": "Tar bort alla bitar ur texten; kontexten blir kvar. Inget kortkommando från början."
+          },
+          "clear_collected_context": {
+            "name": "Töm kontext",
+            "description": "Tar bort alla bitar ur kontexten; texten blir kvar. Inget kortkommando från början."
           }
         },
         "errors": {
@@ -787,7 +811,7 @@
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
       "sendCollectedContext": "Skicka bitar",
-      "sendCollectedContextHint": "Dina bitar skickas med. Det gäller bara när dikteringen efterbearbetas.",
+      "sendCollectedContextHint": "Dina bitar i kontexten skickas med. Det gäller bara när dikteringen efterbearbetas. Bitar i texten infogas med varje diktering, markerat eller inte.",
       "contextAfterInstruction": "Båda gäller bara efter ett instruktionskortkommando, som ber om efterbearbetning.",
       "contextOnlyWithPostProcessing": "Kontext skickas bara med när dikteringen efterbearbetas. Markera Efterbearbeta för att skicka den.",
       "sendContextHint": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -2107,6 +2131,12 @@
           "spokenInstruction": "talad instruktion",
           "typedInstruction": "din instruktion",
           "selection": "markerad text",
+          "textPieces_zero": "{{count}} bitar av texten",
+          "textPieces_one": "{{count}} bit av texten",
+          "textPieces_two": "{{count}} bitar av texten",
+          "textPieces_few": "{{count}} bitar av texten",
+          "textPieces_many": "{{count}} bitar av texten",
+          "textPieces_other": "{{count}} bitar av texten",
           "prompts_zero": "{{count}} promptar",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} promptar",
@@ -2490,9 +2520,9 @@
     },
     "collectedContext": {
       "title": "Bitar",
-      "description": "En bit är en text som du lägger till från valfri app. Den skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. Bitar går aldrig ut och finns kvar efter en omstart.",
+      "description": "En bit är en text som du lägger till från valfri app. En bit i kontexten skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. En bit i texten infogas en gång, med nästa diktering, vilket kortkommando som än avslutar den, efterbearbetad eller inte. Bitar går aldrig ut och finns kvar efter en omstart.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
-      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
+      "emptyWithoutKeys": "Inga bitar än. Lägg till i kontext har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
       "notOnThisSystem": "Att lägga till bitar fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här.",
       "setAside": "Dina bitar kunde inte läsas och deras fil lades åt sidan. ”Ta bort alla” raderar den.",
       "blocked": "Filen med bitarna kan inte öppnas, så ingen bit kan läggas till nu. ”Ta bort alla” raderar den.",
@@ -2522,7 +2552,22 @@
       "removePiece": "Ta bort biten från {{app}}, {{time}}",
       "unknownApp": "Okänd app",
       "wholeText": "Hela texten från {{app}}",
-      "removeFailed": "Bitar inte borttagna"
+      "removeFailed": "Bitar inte borttagna",
+      "textTitle": "Text",
+      "textHint": "Infogas en gång, med nästa diktering, och är sedan borta.",
+      "contextTitle": "Kontext",
+      "contextHint": "Språkmodellen läser den bredvid dina dikteringar, tills du tar bort den.",
+      "listEmpty": "Inga bitar.",
+      "moveToText": "Flytta till text",
+      "moveToContext": "Flytta till kontext",
+      "pieceLabel": "{{collection}}, bit {{index}} av {{count}}:",
+      "dragHint": "Dra en bit i dess handtag för att ändra dess plats eller flytta den till den andra listan; på handtaget gör piltangenterna upp och ned samma sak.",
+      "moved": "Biten från {{app}} är nu bit {{index}} av {{count}} i {{collection}}.",
+      "clearText": "Töm text",
+      "clearContext": "Töm kontext",
+      "clearQuestion": "Ta bort {{pieces}} ur {{collection}}?",
+      "moveFailed": "Biten flyttades inte",
+      "dragHandle": "Flytta biten från {{app}}: dra den, eller använd piltangenterna upp och ned"
     }
   },
   "footer": {
@@ -2595,6 +2640,8 @@
     "pasteBlockedElevated": "Det aktiva programmet körs som administratör, så DanyWhere kan inte klistra in i det. Du kan kopiera transkriptionen från Historik.",
     "postProcessFailedTitle": "Utan efterbearbetning",
     "postProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen är oförändrad.",
+    "postProcessFailedPiecesKept": "Efterbearbetningen slutfördes inte, så texten är bara det du sa, utan textens bitar. De finns kvar till nästa diktering.",
+    "postProcessFailedNothingInserted": "Efterbearbetningen slutfördes inte, så inget infogades. Textens bitar finns kvar till nästa diktering.",
     "historySetAsideTitle": "Historikfilen kunde inte läsas",
     "historySetAside": "DanyWhere kunde inte läsa sin historik och började med en tom. Den oläsbara filen finns här: {{file}}",
     "historyUnavailableTitle": "Historiken är inte tillgänglig",
@@ -2604,6 +2651,7 @@
     "instructionGaveNoTextTitle": "Instruktion utan resultat",
     "instructionGaveNoTextPieces": "Bitarna skickades med instruktionen, men svaret kom tillbaka tomt.",
     "instructionGaveNoTextNothing": "Det fanns inget att arbeta med: inget var dikterat och inga bitar skickades med.",
+    "instructionGaveNoTextNotPostProcessed": "Den här profilen efterbearbetar inte, så instruktionen utfördes inte. Inget infogades; textens bitar finns kvar.",
     "instructionGaveNoTextAddPiece": "Om du vill arbeta med en text markerar du den och trycker på {{key}} (”{{action}}”) före instruktionen.",
     "instructionGaveNoTextAddPieceNoKey": "Om du vill arbeta med en text ger du ”{{action}}” ett kortkommando, markerar sedan texten och trycker på det före instruktionen.",
     "settingsRestoredTitle": "Inställningar återställda från säkerhetskopia",
@@ -2779,13 +2827,11 @@
     "piecesStay_other": "{{count}} bitar ({{size}}) skickas inte med",
     "loadingLocalModel": "Laddar lokal modell...",
     "collected": {
-      "addedFrom": "Tillagd från {{app}}: {{chars}} · {{pieces}}",
-      "added": "Tillagd: {{chars}} · {{pieces}}",
-      "removedFrom": "Borttagen från {{app}}: {{chars}} · {{pieces}} kvar",
-      "removed": "Borttagen: {{chars}} · {{pieces}} kvar",
-      "removedLastFrom": "Borttagen från {{app}}: {{chars}} · inga bitar kvar",
-      "removedLast": "Borttagen: {{chars}} · inga bitar kvar",
-      "removedAll": "Borttaget {{pieces}} · inga bitar kvar",
+      "addedToTextFrom": "Till texten från {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Till texten: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Till kontexten från {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Till kontexten: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} borttagna · texten och kontexten är tomma",
       "empty": "Inga bitar än",
       "notAdded": "Inget tillagt: bitarna kan inte sparas",
       "notRemoved": "Inget borttaget: bitarna kan inte sparas",
@@ -2799,7 +2845,19 @@
       "reading": "Läser markeringen …",
       "appChanged": "Inget tillagt: en annan app kom fram",
       "noPrimarySelection": "Inget läst: den här skrivbordsmiljön låter inte DanyWhere läsa markeringen",
-      "alreadyAdded": "Inte tillagt igen: den här texten är redan den nyaste biten"
+      "alreadyAdded": "Inte tillagt igen: den här texten är redan den nyaste biten",
+      "removedFromTextApp": "Borttagen ur texten ({{app}}): {{chars}} · {{pieces}} kvar",
+      "removedFromText": "Borttagen ur texten: {{chars}} · {{pieces}} kvar",
+      "removedLastFromTextApp": "Borttagen ur texten ({{app}}): {{chars}} · texten är tom",
+      "removedLastFromText": "Borttagen ur texten: {{chars}} · texten är tom",
+      "removedFromContextApp": "Borttagen ur kontexten ({{app}}): {{chars}} · {{pieces}} kvar",
+      "removedFromContext": "Borttagen ur kontexten: {{chars}} · {{pieces}} kvar",
+      "removedLastFromContextApp": "Borttagen ur kontexten ({{app}}): {{chars}} · kontexten är tom",
+      "removedLastFromContext": "Borttagen ur kontexten: {{chars}} · kontexten är tom",
+      "clearedText": "Texten tömd: {{pieces}} borttagna",
+      "clearedContext": "Kontexten tömd: {{pieces}} borttagna",
+      "textEmpty": "Texten har inga bitar",
+      "contextEmpty": "Kontexten har inga bitar"
     },
     "keyLock": {
       "insert": "Infoga",
@@ -2836,7 +2894,9 @@
       "alongHere": "Inget av det lämnar den här datorn.",
       "serviceName": "DanyWheres server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Text med den här dikteringen: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontext: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

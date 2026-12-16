@@ -168,6 +168,24 @@ check("an instruction typed in History is the user's own", () => {
   ]);
 });
 
+// DanyWhere: the text pieces a dictation put in with what was spoken
+// went along, right after the dictation.
+check("the text pieces a request carried come after the dictation", () => {
+  const items = sentItems(recorded({ text_pieces: 2 }), {
+    spoken_instruction: null,
+  });
+  assert.deepEqual(items, [
+    { kind: "dictation" },
+    { kind: "textPieces", count: 2 },
+    { kind: "prompts", count: 1 },
+  ]);
+  // Without them, nothing more.
+  assert.deepEqual(
+    sentItems(recorded({ text_pieces: 0 }), { spoken_instruction: null }),
+    [{ kind: "dictation" }, { kind: "prompts", count: 1 }],
+  );
+});
+
 check("an instruction alone sends no prompt", () => {
   const items = sentItems(
     recorded({ prompt_name: null, prompts: [], instruction: "kürzer" }),

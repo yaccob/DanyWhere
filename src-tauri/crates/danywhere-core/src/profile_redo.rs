@@ -548,6 +548,12 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     /// (`HistoryManager::entry_pieces`); none when it keeps none or they
     /// can't be read.
     fn entry_pieces(&self, entry_id: i64) -> Vec<crate::collected_context::ContextPiece>;
+    /// DanyWhere: the text pieces entry `entry_id`'s dictation put in with
+    /// what was spoken (`HistoryManager::entry_text_pieces`); none when it
+    /// had none or they can't be read.
+    fn entry_text_pieces(&self, _entry_id: i64) -> crate::history_entry::EntryTextPieces {
+        crate::history_entry::EntryTextPieces::default()
+    }
     /// The entry's recording (`HistoryManager::recording_samples_in`).
     fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>>;
     /// Transcribes `samples` with `settings`, after loading their model once
@@ -805,11 +811,28 @@ fn run(
     };
     match plan {
         RedoPlan::Keep => (None, None),
-        RedoPlan::UseTranscription => (Some(transcript_text(entry).to_string()), None),
+        // DanyWhere: with the entry's text pieces, as its dictation put them
+        // in.
+        // An instruction alone has no transcript: its pieces, untouched by
+        // a profile that doesn't post-process, aren't what the dictation
+        // came to, which goes in instead, and they stay collected.
+        RedoPlan::UseTranscription => (
+            Some(if transcript_text(entry).trim().is_empty() {
+                String::new()
+            } else {
+                ports
+                    .entry_text_pieces(entry.id)
+                    .text_with(transcript_text(entry))
+            }),
+            None,
+        ),
         RedoPlan::PostProcess(where_to) => {
             show(Working::PostProcessing);
             let transcription = transcript_text(entry);
-            match post_process_again(ports, target, entry, transcription, where_to) {
+            // DanyWhere: the text pieces go in with what was spoken; where
+            // post-processing fails, what was spoken goes in alone.
+            let text = ports.entry_text_pieces(entry.id).text_with(transcription);
+            match post_process_again(ports, target, entry, &text, where_to) {
                 Ok(text) => {
                     // Its transcript stays the one it had.
                     ports.remember(redone(target.misheard));
@@ -939,7 +962,8 @@ fn post_process_again(
                 spoken_instruction: instruction.is_some_and(|text| !text.trim().is_empty()),
                 details: processed
                     .post_process_details
-                    .in_profile(&ports.stored_settings().profiles, profile_id),
+                    .in_profile(&ports.stored_settings().profiles, profile_id)
+                    .with_text_pieces(ports.entry_text_pieces(entry.id).pieces.len()),
             },
         )
         .map_err(|e| {
@@ -1042,7 +1066,10 @@ fn transcribe_again(
         takes_vocabulary,
         server,
     } = transcribed;
-    if text.trim().is_empty() {
+    // DanyWhere: the text pieces the entry's dictation put in with what was
+    // spoken, which stay its own.
+    let text_pieces = ports.entry_text_pieces(entry.id);
+    if text_pieces.heard_nothing_stops(&text, &entry.transcription_text) {
         keep_recording(server);
         anyhow::bail!("the recording contains no speech for this profile");
     }
@@ -1091,11 +1118,13 @@ fn transcribe_again(
     if post_process {
         show(Working::PostProcessing);
     }
+    // DanyWhere: the text with its pieces, where the transcript alone went.
+    let joined = text_pieces.text_with(&transcription.text);
     // DanyWhere: with the language the new transcription names, and its
     // possibly misheard names as a dictation's.
     let query = redo_query(
         entry,
-        &transcription.text,
+        &joined,
         transcription.word_replacements.clone(),
         with_context,
     )
@@ -1118,7 +1147,7 @@ fn transcribe_again(
         crate::end_steps::request_instruction(
             end,
             &settings.post_process_prompts,
-            &transcription.text,
+            &joined,
             instruction_of(entry),
         )
     } else {
@@ -1126,7 +1155,7 @@ fn transcribe_again(
     };
     let processed = ports.post_process(
         settings,
-        &transcription.text,
+        &joined,
         post_process,
         &query,
         request.as_deref(),
@@ -1135,7 +1164,7 @@ fn transcribe_again(
     keep_failed_request(ports, entry.id, &processed);
     ports.update_transcription(
         entry.id,
-        transcription.text,
+        transcription.text.clone(),
         processed.post_processed_text,
         processed.post_process_prompt,
         TranscribedWith {
@@ -1163,7 +1192,13 @@ fn transcribe_again(
         }
     }
     Ok(TranscribedAgain {
-        text: processed.final_text,
+        // DanyWhere: a post-processing that failed puts in what was spoken
+        // alone, without the pieces.
+        text: if processed.post_process_failure.is_some() && !text_pieces.is_empty() {
+            transcription.text
+        } else {
+            processed.final_text
+        },
         failure: processed.post_process_failure,
         misheard: names.misheard(),
     })

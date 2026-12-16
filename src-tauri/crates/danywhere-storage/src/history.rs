@@ -403,6 +403,9 @@ impl HistoryManager {
         // DanyWhere: the collected context's pieces, in tables of their own
         // beside the entries (`context_piece_history`).
         crate::context_piece_history::create_schema(conn)?;
+        // DanyWhere: and the text pieces a dictation put in, beside them
+        // (`text_piece_history`).
+        crate::text_piece_history::create_schema(conn)?;
 
         Ok(())
     }
@@ -1168,6 +1171,28 @@ impl HistoryManager {
 
         let entry = stmt.query_row([], Self::map_history_entry).optional()?;
         Ok(entry)
+    }
+
+    /// DanyWhere: the newest `limit` dictations, the newest first, whatever
+    /// their text; files left out. "Paste Last Transcript" looks among them
+    /// for the newest whose text, with its text pieces, isn't empty
+    /// (`latest_dictation`).
+    pub fn latest_dictations(&self, limit: usize) -> Result<Vec<HistoryEntry>> {
+        let conn = self.get_connection()?;
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {ENTRY_COLUMNS}
+             FROM transcription_history
+             WHERE source_name IS NULL
+             ORDER BY timestamp DESC, id DESC
+             LIMIT ?1"
+        ))?;
+        let entries = stmt
+            .query_map(
+                [i64::try_from(limit).unwrap_or(i64::MAX)],
+                Self::map_history_entry,
+            )?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(entries)
     }
 
     pub async fn toggle_saved_status(&self, id: i64) -> Result<()> {

@@ -1182,6 +1182,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             selection: None,
             request: None,
             server: None,
+            text_pieces: 0,
             added_later: false,
             replaced: None,
         },
@@ -1198,6 +1199,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             selection: None,
             request: None,
             server: None,
+            text_pieces: 0,
             added_later: false,
             replaced: None,
         },
@@ -1500,6 +1502,10 @@ fn the_redo_for_another_profile_sends_the_pieces_the_entry_keeps() {
         }
     }
 }
+
+// DanyWhere: the text pieces an entry's dictation put in with what was
+// spoken.
+mod text_pieces;
 
 // DanyWhere: the word lists' names when the redo transcribes again
 // (`word_list_check::Names`).

@@ -18,6 +18,10 @@ interface Failure {
   /** DanyWhere: History's wand ran with the profile of the entry's
    * application, not the one in use: its name. */
   profile?: unknown;
+  /** DanyWhere: the dictation's text pieces didn't go in and stay
+   * collected; what was spoken went in alone (`spoken_inserted`), or
+   * nothing did (`nothing_inserted`, an instruction alone). */
+  pieces_kept?: unknown;
 }
 
 const parse = (detail?: string | null): Failure | null => {
@@ -29,13 +33,19 @@ const parse = (detail?: string | null): Failure | null => {
         reason?: unknown;
         rework?: unknown;
         profile?: unknown;
+        pieces_kept?: unknown;
       };
       if (typeof fields.reason === "string") return value as Failure;
       // A failure whose reason isn't known may come as `{"rework": true}`
-      // alone (the old way's mark, which says nothing any more), or with
-      // the profile of the entry's application, `{"profile": "…"}`: no
-      // reason sentence, and no raw text.
-      if (fields.rework === true || typeof fields.profile === "string") {
+      // alone (the old way's mark, which says nothing any more), with the
+      // profile of the entry's application, `{"profile": "…"}`, or with the
+      // mark of text pieces that stayed collected: no reason sentence, and
+      // no raw text.
+      if (
+        fields.rework === true ||
+        typeof fields.profile === "string" ||
+        typeof fields.pieces_kept === "string"
+      ) {
         return { ...fields, reason: "" };
       }
     }
@@ -185,14 +195,30 @@ export const postProcessFailureReason = (
   return failure === null ? null : reasonSentence(t, failure);
 };
 
+/** The explanation's key for a dictation whose text pieces stayed collected
+ * (`PostProcessFailure::notice_with_pieces_kept`): only what was spoken
+ * went in, or nothing; else null. */
+const piecesKeptKey = (failure: Failure | null): string | null => {
+  if (failure?.pieces_kept === "spoken_inserted")
+    return "errors.postProcessFailedPiecesKept";
+  if (failure?.pieces_kept === "nothing_inserted")
+    return "errors.postProcessFailedNothingInserted";
+  return null;
+};
+
 /** The explanation of a dictation's failed post-processing, with its
- * reason: the transcript is unchanged (it doesn't say where the text went:
- * with pasting off, or without Accessibility, it isn't pasted). */
+ * reason: the transcript is unchanged, or, with text pieces collected, only
+ * what was spoken went in and the pieces stay (it doesn't say where the text
+ * went: with pasting off, or without Accessibility, it isn't pasted). */
 export const dictationFailureExplanation = (
   t: Translate,
   detail?: string | null,
 ): string =>
-  withPostProcessFailureReason(t, t("errors.postProcessFailed"), detail);
+  withPostProcessFailureReason(
+    t,
+    t(piecesKeptKey(parse(detail)) ?? "errors.postProcessFailed"),
+    detail,
+  );
 
 /** The title a failure's notice has instead of its code's, if any: before
  * the setup was ever finished, "Post-Processing Not Set Up" (qa
