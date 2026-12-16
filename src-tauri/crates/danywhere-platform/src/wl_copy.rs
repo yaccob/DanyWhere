@@ -4,6 +4,8 @@
 //! The text goes on the tool's standard input, never as an argument: Linux
 //! takes at most 128 KiB per argument (`MAX_ARG_STRLEN`), and a longer one
 //! keeps the tool from starting at all ("Copy Log", a long History entry).
+//! Its type is named, as wl-copy gave a text from an argument, rather than
+//! inferred from the input.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -19,8 +21,12 @@ fn write_with(program: &str, args: &[&str], text: &str) -> Result<(), String> {
     // Stdout and stderr to null: wl-copy forks a server that would keep
     // piped fds open, and a wait for them would last until the next copy.
     // Its standard input is read to the end before it forks.
+    // The type named: from its input, unlike from an argument, wl-copy
+    // infers the type with xdg-mime, a process more per write, and may
+    // offer a text as something other than text (its man page, BUGS).
     let mut child = Command::new(program)
         .args(args)
+        .args(["--type", "text/plain;charset=utf-8"])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -84,8 +90,8 @@ mod tests {
         );
         assert_eq!(
             std::fs::read_to_string(dir.path().join("args")).unwrap(),
-            "\n",
-            "and no argument"
+            "--type\ntext/plain;charset=utf-8\n",
+            "and no argument but its type"
         );
     }
 
@@ -96,7 +102,7 @@ mod tests {
         assert_eq!(write_with(&tool, &["--primary"], "-n kurz"), Ok(()));
         assert_eq!(
             std::fs::read_to_string(dir.path().join("args")).unwrap(),
-            "--primary\n"
+            "--primary\n--type\ntext/plain;charset=utf-8\n"
         );
         assert_eq!(
             std::fs::read_to_string(dir.path().join("input")).unwrap(),
