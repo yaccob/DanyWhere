@@ -9,7 +9,10 @@
 //! without asking anybody and without a notice, while one with an
 //! instruction still says it: an instruction that came to nothing is never
 //! lost in silence. An end of the person's own with the box, and every end
-//! of an installation from before, says it each time, as before.
+//! of an installation from before, says it each time, as before. During
+//! the first setup ("Try it", before the screen that sets post-processing
+//! up) a press says nothing and isn't counted: the first press after it
+//! says it.
 
 use crate::post_process_failure::FailureReason;
 use crate::post_process_place::ServerPostProcessing;
@@ -20,13 +23,14 @@ use crate::settings::{AppSettings, PostProcessMode};
 /// goes in as dictated without a word: it asks only through the box of a
 /// new installation's end (`end_keys::PRESS_ID`; no instruction shortcut,
 /// `instruction_key`, and the mode "On Request"), the notice was told
-/// before, the setup was never finished and nothing but this computer
-/// would post-process it (no server is to).
+/// before or the first setup isn't finished yet, the setup of
+/// post-processing was never finished and nothing but this computer would
+/// post-process it (no server is to).
 pub fn stays_quiet(settings: &AppSettings, instruction_key: bool, end_id: &str) -> bool {
     !instruction_key
         && end_id == crate::end_keys::PRESS_ID
         && settings.post_process_mode == PostProcessMode::WithInstructionKey
-        && settings.not_set_up_told
+        && (settings.not_set_up_told || !settings.onboarding_completed)
         && settings.server_post_processing == ServerPostProcessing::Off
         && crate::post_process_setup::missing_reason(settings) == Some(FailureReason::NotSetUp)
 }
@@ -51,8 +55,23 @@ mod tests {
 
     const PRESS: &str = crate::end_keys::PRESS_ID;
 
+    /// A new installation once its first setup is finished.
     fn new_installation() -> AppSettings {
-        get_default_settings()
+        AppSettings {
+            onboarding_completed: true,
+            ..get_default_settings()
+        }
+    }
+
+    #[test]
+    fn during_the_first_setup_a_press_says_nothing() {
+        let mut settings = new_installation();
+        settings.onboarding_completed = false;
+        assert!(stays_quiet(&settings, false, PRESS));
+        assert!(
+            !stays_quiet(&settings, true, PRESS),
+            "an instruction says it"
+        );
     }
 
     #[test]

@@ -10,11 +10,15 @@ use crate::start_keys::{hold_binding_id, remote_toggle, roles_for, start_binding
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 
+/// A new installation on `platform` once its first setup is finished.
 fn new_installation(platform: KeyPlatform) -> AppSettings {
-    get_default_settings_for(&SystemFacts {
-        platform: Some(platform),
-        ..SystemFacts::default()
-    })
+    AppSettings {
+        onboarding_completed: true,
+        ..get_default_settings_for(&SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        })
+    }
 }
 
 /// The one combination a new installation dictates with.

@@ -12,12 +12,16 @@ use danywhere_core::settings::{get_default_settings_for, SystemFacts};
 
 const SYSTEMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 
-/// A new installation on `platform`, as it comes.
+/// A new installation on `platform`, as it comes once the first setup is
+/// finished.
 fn fresh(platform: KeyPlatform) -> AppSettings {
-    get_default_settings_for(&SystemFacts {
-        platform: Some(platform),
-        ..SystemFacts::default()
-    })
+    AppSettings {
+        onboarding_completed: true,
+        ..get_default_settings_for(&SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        })
+    }
 }
 
 /// [`fresh`] with post-processing set up as the setup leaves it, against
@@ -191,6 +195,16 @@ fn not_set_up_a_press_says_so_once_and_an_instruction_every_time() {
             assert_eq!(held.pasted, hello, "{platform:?}");
             assert_eq!(held.raised, [], "{platform:?}");
         }
+
+        // During the first setup ("Try it") a press says nothing and
+        // notes nothing, so the first press after it says it.
+        let mut trying = fresh(platform);
+        trying.onboarding_completed = false;
+        let tried = dictate(trying, Ended::Pressed, false);
+        assert!(!tried.asked, "{platform:?}");
+        assert_eq!(tried.pasted, hello, "{platform:?}");
+        assert_eq!(tried.raised, [], "{platform:?}");
+        assert!(!tried.told, "{platform:?}");
 
         // An instruction says it every time, pressed or held.
         for ended in [Ended::Pressed, Ended::Held] {
