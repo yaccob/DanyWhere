@@ -1908,6 +1908,14 @@
         "nothingHeard": "không nhận dạng được gì",
         "audio": "Âm thanh của hướng dẫn bằng giọng nói"
       },
+      "textParts": {
+        "label": "Gồm các phần sau:",
+        "spoken": "Đã đọc",
+        "selected": "Đã chọn",
+        "selectedIn": "Đã chọn trong {{app}}",
+        "part": "Phần {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Hủy phiên âm",
       "transcribing": "Đang phiên âm...",
       "postProcessing": "Đang xử lý sau...",

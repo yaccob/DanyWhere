@@ -562,6 +562,7 @@ mod tests {
 
     fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQuery {
         ContextQuery {
+            text_parts: Vec::new(),
             app: win.clone().map(CapturedApp::from),
             window: win,
             no_app: NoApp::NotCaptured,

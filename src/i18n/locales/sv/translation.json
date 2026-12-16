@@ -1908,6 +1908,14 @@
         "nothingHeard": "inget hördes",
         "audio": "Ljud från den talade instruktionen"
       },
+      "textParts": {
+        "label": "Består av dessa delar:",
+        "spoken": "Talat",
+        "selected": "Markerat",
+        "selectedIn": "Markerat i {{app}}",
+        "part": "Del {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Avbryt transkribering",
       "transcribing": "Transkriberar...",
       "postProcessing": "Efterbearbetar...",

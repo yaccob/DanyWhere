@@ -1908,6 +1908,14 @@
         "nothingHeard": "nothing heard",
         "audio": "Audio of the spoken instruction"
       },
+      "textParts": {
+        "label": "Made of these parts:",
+        "spoken": "Spoken",
+        "selected": "Selected",
+        "selectedIn": "Selected in {{app}}",
+        "part": "Part {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Cancel transcription",
       "transcribing": "Transcribing...",
       "postProcessing": "Post-processing...",

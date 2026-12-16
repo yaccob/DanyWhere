@@ -1908,6 +1908,14 @@
         "nothingHeard": "niets verstaan",
         "audio": "Audio van de gesproken instructie"
       },
+      "textParts": {
+        "label": "Bestaat uit deze delen:",
+        "spoken": "Gesproken",
+        "selected": "Geselecteerd",
+        "selectedIn": "Geselecteerd in {{app}}",
+        "part": "Deel {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Transcriptie annuleren",
       "transcribing": "Transcriberen...",
       "postProcessing": "Naverwerken...",

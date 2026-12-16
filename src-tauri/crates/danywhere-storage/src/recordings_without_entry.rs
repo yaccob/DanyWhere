@@ -365,6 +365,7 @@ impl HistoryManager {
 fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry {
     let transcript = note.text.as_deref().unwrap_or_default();
     HistoryEntry {
+        text_parts: Vec::new(),
         id: 0,
         file_name,
         timestamp: time,

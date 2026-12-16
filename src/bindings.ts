@@ -3868,6 +3868,23 @@ export type EntryContextOutcome =
  */
 { kind: "rework" }
 /**
+ * DanyWhere: a part of an entry's text as History shows it: what was
+ * spoken, or a text piece with the application it came from.
+ */
+export type EntryPart = { 
+/**
+ * It was spoken; else a text piece.
+ */
+spoken: boolean; 
+/**
+ * The application a text piece came from, where that is known.
+ */
+app: string | null; 
+/**
+ * Its text, as it went in.
+ */
+text: string }
+/**
  * A selection as History keeps it with its entry, when it went along.
  */
 export type EntrySelection = { 
@@ -4108,7 +4125,15 @@ dictation?: DictationRecord | null;
  * the recording, whatever becomes of the versions. Empty for an entry
  * whose stack never changed, whose steps still say it.
  */
-recording_servers?: RecordingServer[] }
+recording_servers?: RecordingServer[]; 
+/**
+ * DanyWhere: the parts its dictation's text was made of, where it had
+ * text pieces: what was spoken and each piece, in the dictation's
+ * order, each with where it came from (`EntryTextPieces::shown_parts`).
+ * Empty without text pieces. History's database keeps the pieces;
+ * reading a page of entries fills this.
+ */
+text_parts?: EntryPart[] }
 /**
  * What History is searched for. An empty field asks for nothing.
  */

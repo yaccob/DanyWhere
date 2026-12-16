@@ -1908,6 +1908,14 @@
         "nothingHeard": "nada entendido",
         "audio": "Áudio da instrução falada"
       },
+      "textParts": {
+        "label": "Formado por estas partes:",
+        "spoken": "Ditado",
+        "selected": "Selecionado",
+        "selectedIn": "Selecionado em {{app}}",
+        "part": "Parte {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Cancelar transcrição",
       "transcribing": "Transcrevendo...",
       "postProcessing": "Pós-processando...",

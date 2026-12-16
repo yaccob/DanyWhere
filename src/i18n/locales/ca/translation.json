@@ -1908,6 +1908,14 @@
         "nothingHeard": "no s'ha entès res",
         "audio": "Àudio de la instrucció parlada"
       },
+      "textParts": {
+        "label": "Format per aquestes parts:",
+        "spoken": "Dictat",
+        "selected": "Seleccionat",
+        "selectedIn": "Seleccionat a {{app}}",
+        "part": "Part {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Cancel·la la transcripció",
       "transcribing": "S'està transcrivint...",
       "postProcessing": "S'està postprocessant...",

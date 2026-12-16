@@ -941,7 +941,14 @@ fn post_process_again(
         entry.window_context.word_replacements.clone(),
         with_context,
     )
-    .with_pieces(pieces_for(ports, entry, end));
+    .with_pieces(pieces_for(ports, entry, end))
+    // DanyWhere: the parts of its text, each by itself, as its dictation
+    // sent them.
+    .with_text_parts(
+        ports
+            .entry_text_pieces(entry.id)
+            .parts_with(transcript_text(entry)),
+    );
     // DanyWhere: the dictation's spoken instruction goes along, after the
     // prompt of the end it takes in the target (`end_steps`).
     let instruction = instruction_of(entry);
@@ -1174,7 +1181,10 @@ fn transcribe_again(
         pieces_for(ports, entry, end)
     } else {
         Vec::new()
-    });
+    })
+    // DanyWhere: the parts of its text, each by itself, with the new
+    // transcript in the parts it was heard in.
+    .with_text_parts(text_pieces.parts_of(&parts));
     // DanyWhere: the dictation's spoken instruction goes along, after the
     // prompt of the end it takes in the target when it post-processes
     // (`end_steps`).

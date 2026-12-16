@@ -170,6 +170,83 @@ fn a_table_made_before_its_ids_and_places_gets_them_and_keeps_its_rows() {
 }
 
 #[test]
+fn a_page_of_entries_and_one_entry_show_each_part_with_where_it_came_from() {
+    use danywhere_core::history_entry::EntryPart;
+    let dir = tempfile::tempdir().unwrap();
+    let history = open_history(dir.path());
+    let id = saved(&history, "handy-1797000040.opus");
+    let other = saved(&history, "handy-1797000050.opus");
+    history.record_entry_text_pieces(id, &pieces()).unwrap();
+    let expected = vec![
+        EntryPart {
+            spoken: false,
+            app: Some("Mail \"Posteingang\"".to_string()),
+            text: "Liebe Frau Berger,\r\n  danke für Ihre Mail.".to_string(),
+        },
+        EntryPart {
+            spoken: true,
+            app: None,
+            text: "und zwei Sätze dazu".to_string(),
+        },
+        EntryPart {
+            spoken: false,
+            app: None,
+            text: "Grüße aus Łódź 🌊".to_string(),
+        },
+    ];
+    let page = danywhere_core::runtime::block_on(history.get_history_entries(None, Some(10)))
+        .expect("a page");
+    let parts_of = |wanted: i64| {
+        page.entries
+            .iter()
+            .find(|entry| entry.id == wanted)
+            .expect("on the page")
+            .text_parts
+            .clone()
+    };
+    assert_eq!(parts_of(id), expected);
+    assert!(parts_of(other).is_empty());
+    let one = danywhere_core::runtime::block_on(history.get_entry_by_id(id))
+        .expect("read")
+        .expect("the entry");
+    assert_eq!(one.text_parts, expected);
+}
+
+/// The parts an `Updated` event for entry `id` among `events` carries.
+fn told_parts(events: &[danywhere_core::events::CoreEvent], id: i64) -> Option<usize> {
+    events.iter().rev().find_map(|event| match event {
+        danywhere_core::events::CoreEvent::History(
+            danywhere_core::events::HistoryChange::Updated { entry },
+        ) if entry.id == id => Some(entry.text_parts.len()),
+        _ => None,
+    })
+}
+
+#[test]
+fn storing_the_pieces_tells_the_window_and_every_change_s_event_carries_the_parts() {
+    let dir = tempfile::tempdir().unwrap();
+    let sink = Arc::new(RecordingSink::default());
+    let history = HistoryManager::open(
+        dir.path(),
+        sink.clone(),
+        Arc::new(|| RecordingStorageLimit::Unlimited),
+    )
+    .expect("open history");
+    let id = saved(&history, "handy-1797000040.opus");
+    sink.take();
+    history.record_entry_text_pieces(id, &pieces()).unwrap();
+    assert_eq!(told_parts(&sink.take(), id), Some(3));
+    // A change told later, such as a new version on top, keeps them.
+    let entry = danywhere_core::runtime::block_on(history.get_entry_by_id(id))
+        .unwrap()
+        .unwrap();
+    let mut without = entry.clone();
+    without.text_parts.clear();
+    history.emit_entry(&without);
+    assert_eq!(told_parts(&sink.take(), id), Some(3));
+}
+
+#[test]
 fn a_transcription_again_post_processed_with_pieces_counts_them_on_its_step() {
     // The redo for the application in front's profile stores its result
     // through `update_transcription`, which derives the stack anew: its AI

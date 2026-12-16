@@ -1908,6 +1908,14 @@
         "nothingHeard": "لم يُتعرَّف على شيء",
         "audio": "صوت التعليمات المنطوقة"
       },
+      "textParts": {
+        "label": "يتكون من هذه الأجزاء:",
+        "spoken": "منطوق",
+        "selected": "محدد",
+        "selectedIn": "محدد في {{app}}",
+        "part": "الجزء {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "إلغاء النسخ",
       "transcribing": "جارٍ النسخ...",
       "postProcessing": "جارٍ المعالجة اللاحقة...",

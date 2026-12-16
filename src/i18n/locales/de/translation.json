@@ -1908,6 +1908,14 @@
         "nothingHeard": "nichts verstanden",
         "audio": "Ton der gesprochenen Anweisung"
       },
+      "textParts": {
+        "label": "Aus diesen Teilen:",
+        "spoken": "Gesprochen",
+        "selected": "Markiert",
+        "selectedIn": "Markiert in {{app}}",
+        "part": "Teil {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Transkription abbrechen",
       "transcribing": "Transkribiere...",
       "postProcessing": "Wird nachbearbeitet...",

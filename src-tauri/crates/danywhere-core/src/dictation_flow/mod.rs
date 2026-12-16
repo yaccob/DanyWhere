@@ -742,7 +742,8 @@ async fn finish_transcribed<P: DictationPorts>(
     // (`spoken_parts`), in the order of the time of collecting
     // (`context_collection::text`); without text pieces, what was spoken
     // exactly. It goes where the transcript went before: into
-    // post-processing's request, through the hook and in. The word lists,
+    // post-processing (whose request carries each of its parts by itself,
+    // `ContextQuery::text_parts`), through the hook and in. The word lists,
     // their check and the text replacements above treated what was spoken
     // alone, and History keeps that as the transcript, its parts joined
     // with a space, with the pieces and their places beside it.
@@ -823,6 +824,9 @@ async fn finish_transcribed<P: DictationPorts>(
         .with_selection(prompt_selection.clone())
         // DanyWhere: the collected context taken when the recording ended.
         .with_pieces(snapshot.pieces_to_send())
+        // DanyWhere: with text pieces each part goes and comes back by
+        // itself (`llm_request`).
+        .with_text_parts(snapshot.parts_of(&spoken.parts))
         // DanyWhere: the language the speech recognition named for it.
         .with_dictation_language(
             language
@@ -883,7 +887,8 @@ async fn finish_transcribed<P: DictationPorts>(
     let mut history_notice: Option<Notice> = None;
     // DanyWhere: its text pieces as History keeps them, each at its cut in
     // the recording and its place in the transcript.
-    let kept_text_pieces = (!snapshot.text_pieces.is_empty()).then(|| {
+    // DanyWhere: kept where they went in (`pieces_kept`: they didn't).
+    let kept_text_pieces = (!snapshot.text_pieces.is_empty() && !pieces_kept).then(|| {
         crate::history_entry::EntryTextPieces::of(
             &snapshot.text_pieces,
             snapshot.recording_began_ms,

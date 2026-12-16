@@ -1908,6 +1908,14 @@
         "nothingHeard": "hiçbir şey duyulmadı",
         "audio": "Sesli talimatın ses kaydı"
       },
+      "textParts": {
+        "label": "Şu parçalardan oluşur:",
+        "spoken": "Söylendi",
+        "selected": "Seçildi",
+        "selectedIn": "{{app}} içinde seçildi",
+        "part": "Parça {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Transkripsiyonu iptal et",
       "transcribing": "Transkribe ediliyor...",
       "postProcessing": "Son işlem uygulanıyor...",

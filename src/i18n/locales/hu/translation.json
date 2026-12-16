@@ -1908,6 +1908,14 @@
         "nothingHeard": "nem hallatszott semmi",
         "audio": "A szóbeli utasítás hangja"
       },
+      "textParts": {
+        "label": "Ezekből a részekből áll:",
+        "spoken": "Diktálva",
+        "selected": "Kijelölve",
+        "selectedIn": "Kijelölve itt: {{app}}",
+        "part": "{{number}}. rész · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Átírás megszakítása",
       "transcribing": "Átírás...",
       "postProcessing": "Utófeldolgozás...",

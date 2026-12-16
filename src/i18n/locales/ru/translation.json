@@ -1908,6 +1908,14 @@
         "nothingHeard": "ничего не распознано",
         "audio": "Аудио голосовой инструкции"
       },
+      "textParts": {
+        "label": "Состоит из этих частей:",
+        "spoken": "Продиктовано",
+        "selected": "Выделено",
+        "selectedIn": "Выделено в {{app}}",
+        "part": "Часть {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Отменить транскрипцию",
       "transcribing": "Транскрибирование...",
       "postProcessing": "Постобработка...",

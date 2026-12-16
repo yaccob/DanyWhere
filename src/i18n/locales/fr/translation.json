@@ -1908,6 +1908,14 @@
         "nothingHeard": "rien entendu",
         "audio": "Audio de l'instruction orale"
       },
+      "textParts": {
+        "label": "Composé de ces parties :",
+        "spoken": "Dicté",
+        "selected": "Sélectionné",
+        "selectedIn": "Sélectionné dans {{app}}",
+        "part": "Partie {{number}} · {{origin}}",
+        "item": "{{origin}} :"
+      },
       "cancelTranscription": "Annuler la transcription",
       "transcribing": "Transcription en cours...",
       "postProcessing": "Post-traitement en cours...",

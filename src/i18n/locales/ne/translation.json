@@ -1908,6 +1908,14 @@
         "nothingHeard": "केही बुझिएन",
         "audio": "बोलिएको निर्देशनको अडियो"
       },
+      "textParts": {
+        "label": "यी भागहरूबाट बनेको:",
+        "spoken": "बोलिएको",
+        "selected": "चयन गरिएको",
+        "selectedIn": "{{app}} मा चयन गरिएको",
+        "part": "भाग {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "ट्रान्सक्रिप्सन रद्द गर्नुहोस्",
       "transcribing": "ट्रान्सक्राइब गरिँदैछ...",
       "postProcessing": "पोस्ट प्रोसेस गरिँदैछ...",

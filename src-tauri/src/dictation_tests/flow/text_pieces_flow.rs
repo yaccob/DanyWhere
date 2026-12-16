@@ -1,7 +1,7 @@
 //! DanyWhere: a dictation with text pieces, as a whole, from the
 //! collection to the inserted text: the pieces collected with "Add to
 //! Text" are put in with what was spoken, go into post-processing's
-//! request where the transcript alone went, and are used up once the
+//! request each as a part of its own beside it, and are used up once the
 //! result is in; after a cancel or a failed post-processing they stay.
 //! Fakes as in the other flow tests, real History, a real collection in a
 //! folder of its own, and real post-processing against a local server.
@@ -12,6 +12,11 @@ use std::sync::Arc;
 use super::*;
 use danywhere_core::context_collection::{ContextCollection, NewPiece, Outcome, Role};
 use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
+
+// DanyWhere: the text of such a dictation in parts, each to the language
+// model by itself.
+#[path = "text_parts_flow.rs"]
+mod text_parts_flow;
 
 const LONG: Duration = Duration::from_secs(10);
 
@@ -26,8 +31,13 @@ const PARAGRAPH: &str = "Der Zug fährt um 7:12 auf Gleis 3.";
 const CONTEXT_MAIL: &str = "Bitte schick mir die Zahlen für das dritte Quartal.";
 
 /// What the provider answers to a dictation here, and what goes in then.
-const REPLY: &str = r#"{"choices":[{"message":{"content":"Der Zug fährt um 7:12 auf Gleis 3. Ich schicke dir noch zwei Sätze dazu."}}]}"#;
-const ANSWERED: &str = "Der Zug fährt um 7:12 auf Gleis 3. Ich schicke dir noch zwei Sätze dazu.";
+const REPLY: &str = r#"{"choices":[{"message":{"content":"Der Zug fährt um 7:12 auf Gleis 3.\n\nIch schicke dir noch zwei Sätze dazu."}}]}"#;
+const ANSWERED: &str =
+    "Der Zug fährt um 7:12 auf Gleis 3.\n\nIch schicke dir noch zwei Sätze dazu.";
+/// An answer without a schema to the three parts of a recording cut
+/// between two sentences, each part a paragraph.
+const PARAGRAPHS: &str = r#"{"choices":[{"message":{"content":"Der erste Satz.\n\nEinschub\n\nDer zweite Satz. Der dritte Satz."}}]}"#;
+const PARAGRAPHS_TEXT: &str = "Der erste Satz.\n\nEinschub\n\nDer zweite Satz. Der dritte Satz.";
 /// What it answers to an instruction.
 const TRANSLATED: &str = "polished";
 
@@ -163,20 +173,24 @@ fn dictation(
 // ---- Case 2: a paragraph added to the text, two sentences dictated --------
 
 #[test]
-fn case_2_with_post_processing_the_paragraph_and_the_sentences_go_out_as_the_one_text() {
+fn case_2_with_post_processing_the_paragraph_and_the_sentences_go_out_as_two_parts() {
     let spoken = "und noch zwei Sätze. Der zweite Satz.";
     let joined = format!("{PARAGRAPH}\n\n{spoken}");
-    // The request of a dictation whose transcript was the joined text,
-    // without pieces: what the transcript alone sent before.
-    let (_, _, plain) = dictation(&[], &joined, post_process_settings(""), post_processing());
-    let plain = plain.expect("a request");
     let (ports, collection, request) = dictation(
         &[(PARAGRAPH, Role::Text, BEGAN - 5_000)],
         spoken,
         post_process_settings(""),
         post_processing(),
     );
-    assert_eq!(request.as_deref(), Some(plain.as_str()));
+    // The paragraph and what was spoken, each a part of its own
+    // (`text_parts_flow` below has the whole request).
+    let request = request.expect("a request");
+    assert!(
+        request.contains(&format!(
+            "<part number=\"1\" kind=\"selected\" from=\"Mail\">\n{PARAGRAPH}\n</part>\n<part number=\"2\" kind=\"spoken\">\n{spoken}\n</part>"
+        )),
+        "{request}"
+    );
     let events = ports.take_events();
     assert_eq!(pasted(&events), [ANSWERED]);
     // Used up, the moment the result was in.
@@ -347,9 +361,13 @@ fn instruction_heard(
 
 #[test]
 fn case_1_translate_that_works_on_the_mail_added_to_the_text_without_anything_dictated() {
-    // The same request as an instruction on the mail dictated as the text.
+    // The same request as an instruction on the mail dictated as the text,
+    // with the mail as a part selected in Mail.
     let (_, _, dictated) = instruction(&[], MAIL, POLISHED);
-    let dictated = dictated.expect("a request");
+    let dictated = dictated.expect("a request").replace(
+        "<part number=\"1\" kind=\"spoken\">",
+        "<part number=\"1\" kind=\"selected\" from=\"Mail\">",
+    );
     let (ports, collection, request) =
         instruction(&[(MAIL, Role::Text, BEGAN - 5_000)], "", POLISHED);
     assert_eq!(request.as_deref(), Some(dictated.as_str()));
@@ -827,40 +845,6 @@ fn insert_last_after_a_dictation_without_post_processing_gives_it_with_its_piece
     assert_eq!(text, format!("{PARAGRAPH}\n\n{spoken}"));
 }
 
-#[test]
-fn a_waiting_service_call_that_takes_the_text_during_end_without_inserting_uses_the_pieces_up() {
-    // "End Without Inserting" asked for a copy, but a waiting call of
-    // "Insert Last Dictation" took the text first: it is in, with the piece.
-    let access = Access::WithoutForService;
-    let dir = tempfile::tempdir().unwrap();
-    let collection = collection_with(dir.path(), &[(PARAGRAPH, Role::Text, BEGAN - 5_000)]);
-    let ports = FakePorts::new(access.script(Script {
-        transcription: Ok("zwei Sätze".to_string()),
-        copy_requested: true,
-        clipboard_reason: None,
-        call_waiting: true,
-        service_takes: true,
-        ..Script::default()
-    }))
-    .with_collection(collection.clone());
-    finish(
-        &ports,
-        taking(
-            access.settings(post_process_settings(&no_server())),
-            EndChoice::Start(FACTORY_START_ID.to_string()),
-            collection.as_ref(),
-        ),
-    );
-    let events = ports.take_events();
-    assert!(
-        events
-            .iter()
-            .any(|event| matches!(event, Event::ServiceInserted(text) if text.contains(PARAGRAPH))),
-        "the service didn't take the text"
-    );
-    assert!(left(&collection, Role::Text).is_empty());
-}
-
 // ---- A piece collected while the recording ran stands where it was spoken --
 
 /// The words of the recordings below: each is a stretch of loud noise whose
@@ -1149,10 +1133,11 @@ fn a_cancel_while_the_parts_are_transcribed_inserts_nothing_and_keeps_the_piece(
 }
 
 #[test]
-fn with_post_processing_the_text_with_the_piece_in_place_goes_out_as_the_one_text() {
+fn with_post_processing_each_part_goes_out_by_itself_with_the_piece_in_place() {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_with(dir.path(), &[("Einschub", Role::Text, BEGAN + 1_200)]);
-    let (url, requests) = llm_server(vec![("200 OK", REPLY)]);
+    // A model without a schema gives the parts back as paragraphs.
+    let (url, requests) = llm_server(vec![("200 OK", PARAGRAPHS)]);
     let ports = FakePorts::new(Script {
         recording: Some(three_sentences()),
         ear: Some(ear),
@@ -1169,10 +1154,10 @@ fn with_post_processing_the_text_with_the_piece_in_place_goes_out_as_the_one_tex
     );
     let request = messages_of(&requests.recv_timeout(LONG).expect("a request"));
     assert!(
-        request.contains("Der erste Satz.\n\nEinschub\n\nDer zweite Satz. Der dritte Satz."),
+        request.contains("<part number=\"1\" kind=\"spoken\">\nDer erste Satz.\n</part>\n<part number=\"2\" kind=\"selected\" from=\"Mail\">\nEinschub\n</part>\n<part number=\"3\" kind=\"spoken\">\nDer zweite Satz. Der dritte Satz.\n</part>"),
         "{request}"
     );
-    assert_eq!(pasted(&ports.take_events()), [ANSWERED]);
+    assert_eq!(pasted(&ports.take_events()), [PARAGRAPHS_TEXT]);
     drop(dir);
 }
 
@@ -1223,7 +1208,7 @@ fn a_piece_collected_before_the_instruction_key_stands_where_it_was_spoken() {
     ));
     let request = messages_of(&requests.recv_timeout(LONG).expect("a request"));
     assert!(
-        request.contains("Der erste Satz.\n\nEinschub\n\nDer zweite Satz. Der dritte Satz."),
+        request.contains("<part number=\"1\" kind=\"spoken\">\nDer erste Satz.\n</part>\n<part number=\"2\" kind=\"selected\" from=\"Mail\">\nEinschub\n</part>\n<part number=\"3\" kind=\"spoken\">\nDer zweite Satz. Der dritte Satz.\n</part>"),
         "{request}"
     );
     assert!(request.contains("übersetz das"), "{request}");
@@ -1367,9 +1352,10 @@ fn insert_last_puts_a_piece_collected_during_the_recording_where_it_was_spoken()
     let pasted = pasted(&ports.take_events());
     let entry = &ports.entries()[0];
     let kept = ports.history().entry_text_pieces(entry.id).unwrap();
-    let again = danywhere_core::history_versions::entry_text_with_pieces(entry, &kept);
-    assert_eq!([again.text], pasted.as_slice());
-    assert!(again.pieces_in);
+    assert_eq!(
+        [danywhere_core::history_versions::entry_text_with_pieces(entry, &kept).text],
+        pasted.as_slice()
+    );
     assert_eq!(
         kept.text_with(&entry.transcription_text),
         "Ich schicke dir den Vertrag vom 3. März den Brief morgen zurück."
@@ -1389,4 +1375,38 @@ fn a_press_right_after_the_last_word_of_the_text_puts_the_piece_behind_it() {
         pasted(&events),
         ["Der erste Satz. Der zweite Satz. Der dritte Satz.\n\nGrüße"]
     );
+}
+
+#[test]
+fn a_waiting_service_call_that_takes_the_text_during_end_without_inserting_uses_the_pieces_up() {
+    // "End Without Inserting" asked for a copy, but a waiting call of
+    // "Insert Last Dictation" took the text first: it is in, with the piece.
+    let access = Access::WithoutForService;
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(PARAGRAPH, Role::Text, BEGAN - 5_000)]);
+    let ports = FakePorts::new(access.script(Script {
+        transcription: Ok("zwei Sätze".to_string()),
+        copy_requested: true,
+        clipboard_reason: None,
+        call_waiting: true,
+        service_takes: true,
+        ..Script::default()
+    }))
+    .with_collection(collection.clone());
+    finish(
+        &ports,
+        taking(
+            access.settings(post_process_settings(&no_server())),
+            EndChoice::Start(FACTORY_START_ID.to_string()),
+            collection.as_ref(),
+        ),
+    );
+    let events = ports.take_events();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::ServiceInserted(text) if text.contains(PARAGRAPH))),
+        "the service didn't take the text"
+    );
+    assert!(left(&collection, Role::Text).is_empty());
 }

@@ -1908,6 +1908,14 @@
         "nothingHeard": "нищо не е разпознато",
         "audio": "Аудио на гласовата инструкция"
       },
+      "textParts": {
+        "label": "Съставен от тези части:",
+        "spoken": "Продиктувано",
+        "selected": "Маркирано",
+        "selectedIn": "Маркирано в {{app}}",
+        "part": "Част {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Отказ от транскрипцията",
       "transcribing": "Транскрибиране...",
       "postProcessing": "Постобработка...",

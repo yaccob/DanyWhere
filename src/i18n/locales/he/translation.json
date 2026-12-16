@@ -1908,6 +1908,14 @@
         "nothingHeard": "לא זוהה דבר",
         "audio": "שמע של ההוראה הקולית"
       },
+      "textParts": {
+        "label": "מורכב מהחלקים האלה:",
+        "spoken": "הוכתב",
+        "selected": "סומן",
+        "selectedIn": "סומן ב-{{app}}",
+        "part": "חלק {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "ביטול התמלול",
       "transcribing": "מתמלל...",
       "postProcessing": "מבצע עיבוד משלים...",

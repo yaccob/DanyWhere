@@ -1908,6 +1908,14 @@
         "nothingHeard": "聞き取れませんでした",
         "audio": "音声指示の録音"
       },
+      "textParts": {
+        "label": "次の部分から成ります：",
+        "spoken": "話した内容",
+        "selected": "選択したテキスト",
+        "selectedIn": "{{app}} で選択",
+        "part": "部分 {{number}} · {{origin}}",
+        "item": "{{origin}}："
+      },
       "cancelTranscription": "文字起こしをキャンセル",
       "transcribing": "文字起こし中…",
       "postProcessing": "後処理中…",

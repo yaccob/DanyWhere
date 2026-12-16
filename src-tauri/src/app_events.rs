@@ -501,6 +501,7 @@ mod tests {
 
     fn entry(id: i64) -> HistoryEntry {
         HistoryEntry {
+            text_parts: Vec::new(),
             id,
             file_name: "handy-1764180000.opus".to_string(),
             timestamp: 1_764_180_000,

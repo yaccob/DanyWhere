@@ -1908,6 +1908,14 @@
         "nothingHeard": "nulla di comprensibile",
         "audio": "Audio dell'istruzione vocale"
       },
+      "textParts": {
+        "label": "Composto da queste parti:",
+        "spoken": "Dettato",
+        "selected": "Selezionato",
+        "selectedIn": "Selezionato in {{app}}",
+        "part": "Parte {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Annulla trascrizione",
       "transcribing": "Trascrizione in corso...",
       "postProcessing": "Post-elaborazione in corso...",

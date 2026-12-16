@@ -1908,6 +1908,14 @@
         "nothingHeard": "कुछ समझ नहीं आया",
         "audio": "बोले गए निर्देश का ऑडियो"
       },
+      "textParts": {
+        "label": "इन हिस्सों से बना:",
+        "spoken": "बोला गया",
+        "selected": "चुना गया",
+        "selectedIn": "{{app}} में चुना गया",
+        "part": "हिस्सा {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "ट्रांसक्रिप्शन रद्द करें",
       "transcribing": "ट्रांसक्राइब हो रहा है...",
       "postProcessing": "पोस्ट प्रोसेस हो रहा है...",

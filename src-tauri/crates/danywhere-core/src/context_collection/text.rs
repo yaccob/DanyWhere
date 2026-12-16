@@ -72,6 +72,16 @@ impl TextPieces {
     pub fn text_with(&self, spoken: &[SpokenPart]) -> String {
         dictation_text(&self.pieces, spoken)
     }
+
+    /// The parts of the dictation's text of these pieces and `spoken`
+    /// ([`dictation_parts`]); none without pieces, where what was spoken
+    /// goes as the one text it always was.
+    pub fn parts_with(&self, spoken: &[SpokenPart]) -> Vec<TextPart> {
+        if self.pieces.is_empty() {
+            return Vec::new();
+        }
+        dictation_parts(&self.pieces, spoken)
+    }
 }
 
 /// What was spoken in `parts`, as one transcript: each part's text without
@@ -143,6 +153,22 @@ impl std::fmt::Debug for TextPart {
             .field("kind", &self.kind)
             .field("text_chars", &chars_of(&self.text))
             .finish()
+    }
+}
+
+impl TextPart {
+    /// The part as a request to a language model carries it
+    /// (`llm_request::Part`): spoken, or selected with its application.
+    pub fn for_request(&self) -> crate::llm_request::Part<'_> {
+        crate::llm_request::Part {
+            kind: match &self.kind {
+                PartKind::Spoken => crate::llm_request::PartKind::Spoken,
+                PartKind::Piece { app } => crate::llm_request::PartKind::Selected {
+                    app: app.as_deref(),
+                },
+            },
+            text: &self.text,
+        }
     }
 }
 
@@ -236,35 +262,69 @@ fn fits_in_a_sentence(piece: &str) -> bool {
 /// sentence, a space between them. The rule is the same with and without
 /// post-processing, and for the parts a language model gives back.
 pub fn join_parts(parts: &[TextPart]) -> String {
+    let texts: Vec<&str> = parts.iter().map(|part| part.text.as_str()).collect();
+    joined(&texts, &separators(parts))
+}
+
+/// `texts`, one for each of `like` (a language model's entries for the
+/// parts that went out), joined by what [`join_parts`] puts between those
+/// parts, so that an entry the model ended otherwise than its part
+/// doesn't break a sentence apart or run two together. An empty text is
+/// left out with its part.
+pub fn join_as(texts: &[&str], like: &[TextPart]) -> String {
+    let (kept, parts): (Vec<&str>, Vec<TextPart>) = texts
+        .iter()
+        .zip(like)
+        .filter(|(text, _)| !text.trim().is_empty())
+        .map(|(text, part)| (*text, part.clone()))
+        .unzip();
+    joined(&kept, &separators(&parts))
+}
+
+/// `texts`, each trimmed, with `separators` before them; one without a
+/// separator is left out.
+fn joined(texts: &[&str], separators: &[Option<&'static str>]) -> String {
     let mut text = String::new();
+    for (part, separator) in texts.iter().zip(separators) {
+        if let Some(separator) = separator {
+            text.push_str(separator);
+            text.push_str(part.trim());
+        }
+    }
+    text
+}
+
+/// What stands before each of `parts` in [`join_parts`]: nothing before
+/// the first, `None` for a part left out (empty).
+fn separators(parts: &[TextPart]) -> Vec<Option<&'static str>> {
     // Whether the part before ended inside a sentence.
     let mut open = false;
     let mut first = true;
-    for part in parts {
-        let part_text = part.text.trim();
-        if part_text.is_empty() {
-            continue;
-        }
-        let (separator, inside) = match &part.kind {
-            PartKind::Piece { .. } if open && fits_in_a_sentence(part_text) => {
-                (IN_A_SENTENCE, true)
+    parts
+        .iter()
+        .map(|part| {
+            let part_text = part.text.trim();
+            if part_text.is_empty() {
+                return None;
             }
-            PartKind::Piece { .. } => (BETWEEN_PARTS, false),
-            PartKind::Spoken if open => (IN_A_SENTENCE, true),
-            PartKind::Spoken => (BETWEEN_PARTS, false),
-        };
-        if !first {
-            text.push_str(separator);
-        }
-        first = false;
-        text.push_str(part_text);
-        open = match &part.kind {
-            PartKind::Spoken => !ends_a_sentence(part_text),
-            // A piece in a sentence leaves it open; a passage ends it.
-            PartKind::Piece { .. } => inside,
-        };
-    }
-    text
+            let (separator, inside) = match &part.kind {
+                PartKind::Piece { .. } if open && fits_in_a_sentence(part_text) => {
+                    (IN_A_SENTENCE, true)
+                }
+                PartKind::Piece { .. } => (BETWEEN_PARTS, false),
+                PartKind::Spoken if open => (IN_A_SENTENCE, true),
+                PartKind::Spoken => (BETWEEN_PARTS, false),
+            };
+            let separator = if first { "" } else { separator };
+            first = false;
+            open = match &part.kind {
+                PartKind::Spoken => !ends_a_sentence(part_text),
+                // A piece in a sentence leaves it open; a passage ends it.
+                PartKind::Piece { .. } => inside,
+            };
+            Some(separator)
+        })
+        .collect()
 }
 
 impl Outcome {

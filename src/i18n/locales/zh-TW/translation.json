@@ -1908,6 +1908,14 @@
         "nothingHeard": "未辨識到內容",
         "audio": "語音指令的音訊"
       },
+      "textParts": {
+        "label": "由以下部分組成：",
+        "spoken": "口述",
+        "selected": "選取",
+        "selectedIn": "選自 {{app}}",
+        "part": "第 {{number}} 部分 · {{origin}}",
+        "item": "{{origin}}："
+      },
       "cancelTranscription": "取消轉錄",
       "transcribing": "轉錄中...",
       "postProcessing": "後處理中...",

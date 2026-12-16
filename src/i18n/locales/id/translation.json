@@ -1908,6 +1908,14 @@
         "nothingHeard": "tidak ada yang terdengar",
         "audio": "Audio instruksi lisan"
       },
+      "textParts": {
+        "label": "Terdiri dari bagian berikut:",
+        "spoken": "Diucapkan",
+        "selected": "Dipilih",
+        "selectedIn": "Dipilih di {{app}}",
+        "part": "Bagian {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Batalkan transkripsi",
       "transcribing": "Mentranskripsikan...",
       "postProcessing": "Menjalankan pascaproses...",

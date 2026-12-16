@@ -126,6 +126,7 @@ pub(crate) fn marked_job() -> Job {
             term: term.to_string(),
         }],
         context: Some(JobContext {
+            parts: Vec::new(),
             earlier: vec![format!("Gestern blühte der {earlier}.")],
             word_replacements: vec![WordReplacement {
                 original: replaced.to_string(),

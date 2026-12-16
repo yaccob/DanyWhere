@@ -509,6 +509,7 @@ impl HistoryManager {
             .flat_map(|version| version.steps.iter())
             .any(|step| step.server.is_some());
         Ok(HistoryEntry {
+            text_parts: Vec::new(),
             id: row.get("id")?,
             file_name: row.get("file_name")?,
             timestamp: row.get("timestamp")?,
@@ -657,6 +658,7 @@ impl HistoryManager {
             danywhere_core::history_versions::mark_spoken_instruction(&mut versions);
         }
         let inserted = self.insert_entry(HistoryEntry {
+            text_parts: Vec::new(),
             id: 0,
             file_name,
             timestamp,
@@ -711,6 +713,7 @@ impl HistoryManager {
     pub fn save_file_entry(&self, file_name: String, source_name: String) -> Result<HistoryEntry> {
         let timestamp = Utc::now().timestamp();
         let entry = self.insert_entry(HistoryEntry {
+            text_parts: Vec::new(),
             id: 0,
             file_name,
             timestamp,
@@ -986,8 +989,22 @@ impl HistoryManager {
         });
     }
 
-    /// Hand `change` to the frontend (the app's sink, or a test's).
-    fn announce(&self, change: HistoryChange) {
+    /// Hand `change` to the frontend (the app's sink, or a test's); an
+    /// entry it carries with the parts of its text, as a page shows them
+    /// (`text_piece_history::show_text_parts`).
+    fn announce(&self, mut change: HistoryChange) {
+        if let HistoryChange::Added { entry } | HistoryChange::Updated { entry } = &mut change {
+            match self.get_connection() {
+                Ok(conn) => crate::text_piece_history::show_text_parts(
+                    &conn,
+                    std::slice::from_mut(entry.as_mut()),
+                ),
+                Err(e) => warn!(
+                    "Can't read the text parts of history entry {}: {e}",
+                    entry.id
+                ),
+            }
+        }
         self.events.send(CoreEvent::History(change));
     }
 
@@ -1137,6 +1154,9 @@ impl HistoryManager {
             entries.pop();
         }
 
+        // DanyWhere: each with the parts of its text, where it had text
+        // pieces.
+        crate::text_piece_history::show_text_parts(&conn, &mut entries);
         Ok(PaginatedHistory { entries, has_more })
     }
 
@@ -1232,7 +1252,11 @@ impl HistoryManager {
              WHERE id = ?1"
         ))?;
 
-        let entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+        let mut entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+        // DanyWhere: with the parts of its text, where it had text pieces.
+        if let Some(entry) = entry.as_mut() {
+            crate::text_piece_history::show_text_parts(&conn, std::slice::from_mut(entry));
+        }
 
         Ok(entry)
     }

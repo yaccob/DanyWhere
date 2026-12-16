@@ -1908,6 +1908,14 @@
         "nothingHeard": "ničesar ni bilo slišati",
         "audio": "Zvok izgovorjenega navodila"
       },
+      "textParts": {
+        "label": "Sestavljeno iz teh delov:",
+        "spoken": "Narekovano",
+        "selected": "Označeno",
+        "selectedIn": "Označeno v {{app}}",
+        "part": "Del {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Prekliči prepisovanje",
       "transcribing": "Prepisovanje...",
       "postProcessing": "Naknadna obdelava...",

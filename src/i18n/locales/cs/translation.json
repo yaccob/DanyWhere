@@ -1908,6 +1908,14 @@
         "nothingHeard": "nic nezachyceno",
         "audio": "Zvuk mluveného pokynu"
       },
+      "textParts": {
+        "label": "Skládá se z těchto částí:",
+        "spoken": "Namluveno",
+        "selected": "Označeno",
+        "selectedIn": "Označeno v {{app}}",
+        "part": "Část {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Zrušit přepis",
       "transcribing": "Přepisuji...",
       "postProcessing": "Probíhá následné zpracování...",
