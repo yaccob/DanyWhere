@@ -67,9 +67,13 @@ pub enum Seat {
 ///   <https://docs.z.ai/legal-agreement/privacy-policy>, 2026-12-16.
 /// - `openrouter`: passes a request on to one of many providers.
 ///   <https://openrouter.ai/docs/features/provider-routing>, 2026-12-16.
-/// - `huggingface`: its router passes a request on to one of many
-///   providers, through OpenRouter's router.
-///   <https://huggingface.co/docs/inference-providers>, 2026-12-16.
+/// - `huggingface`: Hugging Face's own router (`router.huggingface.co`, "a
+///   unified proxy layer") passes a request on to one of its partner
+///   providers (Cerebras, Fireworks, Together AI, Novita, …); the page says
+///   "Routing is powered by OpenRouter". Hugging Face, Inc. is a Delaware
+///   corporation, which says nothing of the partner that gets the text.
+///   <https://huggingface.co/docs/inference-providers/index> and
+///   <https://huggingface.co/terms-of-service>, both read again 2026-12-16.
 /// - `bedrock_mantle`: AWS processes a request in the region its address
 ///   names. <https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-regions.html>,
 ///   2026-12-16.

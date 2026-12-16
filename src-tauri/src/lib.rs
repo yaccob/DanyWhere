@@ -300,6 +300,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
+    // DanyWhere: the tray and the footer look again after each stored
+    // change of the settings (`SettingsFile::changed`), which may change
+    // where a dictation's words go.
+    app_handle.manage(tray::AfterChange::start({
+        let app = app_handle.clone();
+        move || tray::update_tray_menu(&app)
+    }));
     // DanyWhere: the overlay's sign of a server, the dictation it is for
     // and what the overlay was last told (`dictation_place::tell_sign`).
     app_handle.manage(dictation_place::SignShown::default());

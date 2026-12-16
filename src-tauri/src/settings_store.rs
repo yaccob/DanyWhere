@@ -154,6 +154,13 @@ impl SettingsFile for AppSettingsFile<'_> {
     fn window_marks(&self) -> Option<&WindowMarks> {
         Some(&self.0.state::<SettingsFileSlot>().inner().marks)
     }
+
+    /// The tray and the footer look again (`tray::AfterChange`).
+    fn changed(&self) {
+        if let Some(after) = self.0.try_state::<Arc<crate::tray::AfterChange>>() {
+            after.poke();
+        }
+    }
 }
 
 impl danywhere_core::settings_access::SettingsAccess for crate::app_ports::AppSide {

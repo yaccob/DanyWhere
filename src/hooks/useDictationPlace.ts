@@ -19,9 +19,13 @@ export interface DictationLine {
  * DanyWhere: where a dictation with the selected model is transcribed now
  * (`danywhere_core::dictation_place`) and whom its text goes to
  * (`danywhere_core::words_go`), as the tray's line says it: asked when the
- * window opens and when the model it shows changes; every other change
- * (the server's link, the sign-in, a download, the settings) the backend
- * tells as `DictationPlaceChanged`. The footer's line shows it.
+ * window opens and when the model it shows changes; every other change the
+ * backend tells as `DictationPlaceChanged`, from each look of the tray: the
+ * server's link, the sign-in, a download, and each stored change of the
+ * settings (the post-processing's provider, model, key and mode, the
+ * names' check, the server's post-processing, the profile in use), after
+ * which the tray looks again (`tray::AfterChange`). The footer's line shows
+ * it.
  */
 export const useDictationLine = (): DictationLine => {
   const [line, setLine] = useState<DictationLine>({

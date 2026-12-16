@@ -17,7 +17,9 @@
 //!   or a model of the server's own, `post_process_place::needs_no_provider`).
 //! - **The check of the word lists' names** ([`crate::word_list_check::wanted`]):
 //!   a dictation that isn't post-processed asks the profile's provider from
-//!   here, never through a server.
+//!   here, never through a server, and only where a word list has a term
+//!   and the speech model doesn't take them as vocabulary (Whisper does;
+//!   [`crate::word_list_check::candidates`] finds nothing then).
 //!
 //! A provider that runs on this computer (DanyWhere's local model, Apple
 //! Intelligence, an address of one's own at `localhost` or a loopback
@@ -115,13 +117,20 @@ impl TextGoes {
     }
 }
 
-/// Which dictation is asked about.
+/// Which dictation is asked about, and whether its speech model takes the
+/// word lists as vocabulary when it decodes (`takes_vocabulary`: Whisper;
+/// `recognition::Loaded::takes_vocabulary`, for one as it would start now
+/// the selected model's word, `ModelInfo::supports_vocabulary`): such a
+/// model's text gets no check of the names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Asked {
     /// One as it would start now, however it will end.
-    Now,
+    Now { takes_vocabulary: bool },
     /// One that runs or ended: whether it post-processes.
-    Running { post_process: bool },
+    Running {
+        post_process: bool,
+        takes_vocabulary: bool,
+    },
 }
 
 /// The provider `provider` as a recipient of the text; `None` where it
@@ -186,11 +195,15 @@ fn server_recipient(settings: &AppSettings, name: &str) -> Recipient {
 pub fn text_goes(settings: &AppSettings, offer: Option<&ServerOffer>, asked: Asked) -> TextGoes {
     // Whether it post-processes, and whether it may go without (the check
     // asks only then).
-    let (post_processes, may_go_without) = match asked {
-        Asked::Running { post_process } => (post_process, !post_process),
-        Asked::Now => (
+    let (post_processes, may_go_without, takes_vocabulary) = match asked {
+        Asked::Running {
+            post_process,
+            takes_vocabulary,
+        } => (post_process, !post_process, takes_vocabulary),
+        Asked::Now { takes_vocabulary } => (
             settings.post_process_mode.allows(),
             settings.post_process_mode != PostProcessMode::Always,
+            takes_vocabulary,
         ),
     };
     let post_processing = post_processes
@@ -198,9 +211,14 @@ pub fn text_goes(settings: &AppSettings, offer: Option<&ServerOffer>, asked: Ask
         .flatten();
     // The check goes from here to the profile's provider, never through a
     // server (`word_list_check::check`).
-    let name_check = (may_go_without && crate::word_list_check::wanted(settings, false))
-        .then(|| set_up_provider(settings))
-        .flatten();
+    // It has something to ask only where a word list has a term and the
+    // model didn't take them (`word_list_check::candidates`).
+    let name_check = (may_go_without
+        && !takes_vocabulary
+        && !crate::word_lists::merged_vocabulary(settings).is_empty()
+        && crate::word_list_check::wanted(settings, false))
+    .then(|| set_up_provider(settings))
+    .flatten();
     TextGoes {
         post_processing,
         name_check,

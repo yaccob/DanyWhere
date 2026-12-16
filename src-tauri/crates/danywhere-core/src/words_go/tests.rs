@@ -112,8 +112,19 @@ fn way_back(mut settings: AppSettings) -> AppSettings {
     settings
 }
 
+/// `settings` with the check of the names on and a term in the word lists.
 fn checked(mut settings: AppSettings) -> AppSettings {
     settings.word_list_llm_check = true;
+    settings.custom_words = vec!["Kubernetes".to_string()];
+    settings
+}
+
+/// `settings` with the check on and no term in any word list.
+fn checked_without_terms(mut settings: AppSettings) -> AppSettings {
+    settings.word_list_llm_check = true;
+    settings.custom_words.clear();
+    settings.profile_words.clear();
+    settings.word_lists.clear();
     settings
 }
 
@@ -182,9 +193,17 @@ fn stays() -> TextGoes {
     TextGoes::default()
 }
 
-const POST_PROCESSES: Asked = Asked::Running { post_process: true };
+const POST_PROCESSES: Asked = Asked::Running {
+    post_process: true,
+    takes_vocabulary: false,
+};
 const PLAIN: Asked = Asked::Running {
     post_process: false,
+    takes_vocabulary: false,
+};
+/// As it would start now, with a model that doesn't take the word lists.
+const NOW: Asked = Asked::Now {
+    takes_vocabulary: false,
 };
 
 struct Case {
@@ -479,12 +498,63 @@ fn table() -> Vec<Case> {
                 },
             }),
         ),
+        // ---- The check only where there is something to check.
+        case(
+            "the check on, no word list has a term: nothing to check",
+            checked_without_terms(openai()),
+            None,
+            PLAIN,
+            stays(),
+        ),
+        case(
+            "the service's own model, the check on, no term: nothing goes",
+            checked_without_terms(server_model(on_service(openai()))),
+            service_offer(),
+            PLAIN,
+            stays(),
+        ),
+        case(
+            "the check on, a model that takes the word lists: nothing to check",
+            checked(openai()),
+            None,
+            Asked::Running {
+                post_process: false,
+                takes_vocabulary: true,
+            },
+            stays(),
+        ),
+        case(
+            "a model that takes the word lists, post-processed: the provider still",
+            checked(openai()),
+            None,
+            Asked::Running {
+                post_process: true,
+                takes_vocabulary: true,
+            },
+            from_here(openai_recipient()),
+        ),
+        case(
+            "now, on request, the check on, a model that takes the word lists",
+            checked(mode(openai(), PostProcessMode::WithInstructionKey)),
+            None,
+            Asked::Now {
+                takes_vocabulary: true,
+            },
+            from_here(openai_recipient()),
+        ),
+        case(
+            "now, on request, the check on, no term",
+            checked_without_terms(mode(openai(), PostProcessMode::WithInstructionKey)),
+            None,
+            NOW,
+            from_here(openai_recipient()),
+        ),
         // ---- As it would start now.
         case(
             "now, on request, the check on: either may go",
             checked(mode(openai(), PostProcessMode::WithInstructionKey)),
             None,
-            Asked::Now,
+            NOW,
             TextGoes {
                 post_processing: Some(TextTo::Provider {
                     provider: openai_recipient(),
@@ -496,21 +566,21 @@ fn table() -> Vec<Case> {
             "now, always post-processed: never the check",
             checked(mode(openai(), PostProcessMode::Always)),
             None,
-            Asked::Now,
+            NOW,
             from_here(openai_recipient()),
         ),
         case(
             "now, never post-processed: nothing, the check neither",
             checked(mode(openai(), PostProcessMode::Never)),
             None,
-            Asked::Now,
+            NOW,
             stays(),
         ),
         case(
             "now, on request without the check",
             mode(openai(), PostProcessMode::WithInstructionKey),
             None,
-            Asked::Now,
+            NOW,
             from_here(openai_recipient()),
         ),
         case(
@@ -520,7 +590,7 @@ fn table() -> Vec<Case> {
                 PostProcessMode::WithInstructionKey,
             )))),
             service_offer(),
-            Asked::Now,
+            NOW,
             TextGoes {
                 post_processing: Some(TextTo::Server { server: service() }),
                 name_check: Some(openai_recipient()),

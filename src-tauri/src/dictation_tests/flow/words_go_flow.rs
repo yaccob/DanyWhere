@@ -83,6 +83,7 @@ fn said_and_done(
         offer.as_ref(),
         Asked::Running {
             post_process: snapshot.post_process,
+            takes_vocabulary: script.takes_vocabulary,
         },
     );
     let ports = FakePorts::new(Script {
@@ -155,6 +156,45 @@ fn words_go_the_names_check_goes_to_the_provider() {
 fn words_go_the_names_check_off_nothing_goes() {
     let (url, requests) = llm_server(vec![]);
     let snapshot = snapshot_with(word_list_settings(&url, false));
+    let (said, done) = said_and_done(
+        snapshot,
+        None,
+        &requests,
+        Script {
+            transcription: Ok(danywhere_core::word_list_check::testing::HEARD.to_string()),
+            ..Script::default()
+        },
+    );
+    assert_eq!(said, Got::default());
+    assert_eq!(done, said);
+}
+
+#[test]
+fn words_go_the_names_check_after_a_model_that_takes_the_word_lists() {
+    let (url, requests) = llm_server(vec![]);
+    let snapshot = snapshot_with(word_list_settings(&url, true));
+    let (said, done) = said_and_done(
+        snapshot,
+        None,
+        &requests,
+        Script {
+            transcription: Ok(danywhere_core::word_list_check::testing::HEARD.to_string()),
+            takes_vocabulary: true,
+            ..Script::default()
+        },
+    );
+    assert_eq!(said, Got::default());
+    assert_eq!(done, said);
+}
+
+#[test]
+fn words_go_the_names_check_without_a_term() {
+    let (url, requests) = llm_server(vec![]);
+    let mut settings = word_list_settings(&url, true);
+    settings.custom_words.clear();
+    settings.profile_words.clear();
+    settings.word_lists.clear();
+    let snapshot = snapshot_with(settings);
     let (said, done) = said_and_done(
         snapshot,
         None,

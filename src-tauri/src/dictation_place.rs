@@ -61,7 +61,14 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
 pub fn text_goes_now(app: &AppHandle, settings: &AppSettings) -> TextGoes {
     let server = crate::chosen_server::PostProcessServer::of(app, settings);
     let offer = server.as_ref().and_then(|server| server.port().offer());
-    danywhere_core::words_go::text_goes(settings, offer.as_ref(), Asked::Now)
+    // A model that takes the word lists gets no check of the names; one
+    // that isn't known is taken as one that doesn't, so the line never
+    // leaves the check out where it may run.
+    let takes_vocabulary = app
+        .try_state::<Arc<ModelManager>>()
+        .and_then(|models| models.get_model_info(&settings.selected_model))
+        .is_some_and(|info| info.supports_vocabulary);
+    danywhere_core::words_go::text_goes(settings, offer.as_ref(), Asked::Now { takes_vocabulary })
 }
 
 /// Where a dictation with the model `settings` select is transcribed now;
