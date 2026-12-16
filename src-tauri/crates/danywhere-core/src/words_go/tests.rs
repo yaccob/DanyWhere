@@ -1839,3 +1839,38 @@ fn words_go_every_place_says_the_same() {
 
 mod sign;
 mod way_back;
+
+/// A Sharplight server of one's own that asks for no key: without a
+/// sign-in and without a key the app sends its requests all the same, and
+/// the server takes them. Nothing shuts the person out until the server
+/// refuses (`server_dictation::shut_out`), so the page and the line name
+/// the server that gets the text.
+#[test]
+fn words_go_an_open_server_without_a_key_gets_the_text() {
+    use crate::server_dictation::{shut_out, ServerCredential};
+    let settings = server_model(on_other_sharplight(openai()));
+    let shut = shut_out(None, ServerCredential::Nothing);
+    let server_named = Some(TextTo::Server {
+        server: Recipient::Server {
+            name: "sharplight.example".to_string(),
+        },
+    });
+    let page = post_process_goes(&settings, Some(&offer("sharplight.example")), shut);
+    let line = text_goes(
+        &settings,
+        &ServerSide {
+            offer: Some(offer("sharplight.example")),
+            heard_there: false,
+            shut_out: shut,
+        },
+        POST_PROCESSES,
+    );
+    let mut wrong = Vec::new();
+    if page.to != server_named || page.not_now.is_some() {
+        wrong.push(format!("page: {page:?}"));
+    }
+    if line.post_processing != server_named {
+        wrong.push(format!("line: {line:?}"));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
