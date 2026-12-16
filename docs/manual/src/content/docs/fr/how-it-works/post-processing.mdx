@@ -137,6 +137,8 @@ Par exemple : vous répondez à une question sur un contrat. Sélectionnez la c
 
 L'ajout lit la sélection comme est lu le texte sélectionné comme contexte, il ne fonctionne donc pour l'instant que sur un Mac ; sous Windows et Linux, l'overlay dit que ce n'est pas encore disponible. Les morceaux vont là où va la dictée, et une dictée qui n'est pas post-traitée n'en envoie aucun. Auparavant, **Copier la dernière transcription** avait <kbd>⌃⇧C</kbd> : il s'appelle désormais **Terminer sans insérer** et n'a pas de combinaison d'origine ; une combinaison que vous avez définie vous-même reste.
 
+**D'où les morceaux ne peuvent pas venir :** d'une app qui ne donne pas sa sélection par l'Accessibilité, comme VS Code et les éditeurs construits comme lui (l'overlay dit **Rien d'ajouté : l'appli ne partage pas sa sélection**), des champs de mot de passe, des apps de **Apps exclues** et de DanyWhere lui-même. DanyWhere n'appuie jamais sur <kbd>⌘C</kbd> pour obtenir une sélection. Les navigateurs comme Safari, Chrome, Edge, Brave et Arc ne construisent ce qu'ils partagent qu'une fois qu'une app le leur demande : le premier appui après le lancement d'un navigateur peut prendre quelques secondes, pendant lesquelles l'overlay dit **Lecture de la sélection …** ; ensuite, un appui prend le texte aussitôt. Si vous passez à une autre app pendant la lecture, rien n'est ajouté.
+
 ## Ensuite
 
 Une fois le post-traitement configuré, un raccourci d'instruction vous permet de dire au modèle quoi faire d'une seule dictée, par exemple la traduire. [L'instruction orale](../spoken-instruction/) montre comment.
