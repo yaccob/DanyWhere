@@ -50,6 +50,7 @@ fn paragraph() -> EntryTextPieces {
             text_checksum: None,
         }],
         spoken_from_ms: 2_000,
+        last_text: false,
     }
 }
 

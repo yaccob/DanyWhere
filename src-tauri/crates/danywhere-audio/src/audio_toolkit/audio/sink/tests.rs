@@ -465,3 +465,165 @@ fn without_a_detector_only_a_sound_as_loud_as_a_voice_counts_as_one() {
     assert!(!voice(0..FRAME), "room noise");
     assert!(voice(FRAME..2 * FRAME));
 }
+
+/// DanyWhere: a detector that calls its first `unjudged` frames noise,
+/// whatever they hold, as Earshot does during its warm-up, and then a frame
+/// that begins above 0.1 a voice; a voice sets in at once and hands back
+/// every frame not handed back before as its prefill.
+struct WarmingVad {
+    unjudged: usize,
+    heard: usize,
+    buffered: Vec<f32>,
+    out: Vec<f32>,
+    last_voiced: bool,
+    in_voice: bool,
+}
+
+impl VoiceActivityDetector for WarmingVad {
+    fn push_frame<'a>(&'a mut self, frame: &'a [f32]) -> anyhow::Result<VadFrame<'a>> {
+        let judged = self.heard >= self.unjudged;
+        self.heard += 1;
+        self.last_voiced = judged && frame[0] > 0.1;
+        if !self.last_voiced {
+            self.in_voice = false;
+            self.buffered.extend_from_slice(frame);
+            return Ok(VadFrame::Noise);
+        }
+        if self.in_voice {
+            return Ok(VadFrame::Speech(frame));
+        }
+        self.in_voice = true;
+        self.out = std::mem::take(&mut self.buffered);
+        self.out.extend_from_slice(frame);
+        Ok(VadFrame::Speech(&self.out))
+    }
+
+    fn last_frame_voiced(&self) -> Option<bool> {
+        Some(self.last_voiced)
+    }
+
+    fn unjudged_frames(&self) -> usize {
+        self.unjudged
+    }
+
+    fn frame_samples(&self) -> usize {
+        EARSHOT_FRAME
+    }
+}
+
+const EARSHOT_FRAME: usize = 256;
+
+/// A sink of Earshot's frame size with a detector that judges no frame
+/// before its `unjudged`-th.
+fn warming_sink(unjudged: usize) -> CaptureSink {
+    let vad = WarmingVad {
+        unjudged,
+        heard: 0,
+        buffered: Vec::new(),
+        out: Vec::new(),
+        last_voiced: false,
+        in_voice: false,
+    };
+    let (ready_tx, _ready) = mpsc::channel();
+    CaptureSink::new(
+        CaptureVad::new(Box::new(vad), 10, 20),
+        VadPolicy::Offline,
+        Arc::new(|_| {}),
+        Arc::new(|_: &[f32]| {}),
+        ready_tx,
+    )
+}
+
+/// Feeds one frame of `level` per entry.
+fn feed(sink: &mut CaptureSink, levels: &[f32]) {
+    for level in levels {
+        let frame = [*level; EARSHOT_FRAME];
+        sink.process_chunk(chunk(&frame, EARSHOT_FRAME));
+    }
+}
+
+/// DanyWhere: a short word right at the recording's start ("Ja.") falls
+/// into the frames the detector hears before it can judge any, and reaches
+/// the recording only as the prefill of the voice it then hears: those
+/// frames count as voice by their level, so the word isn't taken for a
+/// pause before an instruction (`HeardBefore`).
+#[test]
+fn a_word_in_the_frames_before_the_detector_judges_counts_as_voice_by_its_level() {
+    let mut sink = warming_sink(15);
+    // 2 quiet frames, a word of 5 frames (80 ms), 8 quiet frames: all
+    // before the detector judges; then a voice for 6 frames.
+    let mut levels = vec![0.000_1; 2];
+    levels.extend([0.5; 5]);
+    levels.extend([0.000_1; 8]);
+    levels.extend([0.5; 6]);
+    feed(&mut sink, &levels);
+    let captured = sink.finish();
+    assert_eq!(captured.samples.len(), levels.len() * EARSHOT_FRAME);
+    let frames =
+        |range: std::ops::Range<usize>| range.start * EARSHOT_FRAME..range.end * EARSHOT_FRAME;
+    let voice = |range| captured.timeline.voice_in(&captured.samples, frames(range));
+    assert!(voice(2..7), "the word in the warm-up");
+    assert!(!voice(0..2), "the quiet before it");
+    assert!(!voice(7..11), "the quiet after it, before the onset");
+    assert!(captured.timeline.judged_by_detector());
+    // The word's 5 frames, the 4 of the onset and the 5 voiced after it.
+    assert_eq!(captured.timeline.voiced_samples(), Some(14 * EARSHOT_FRAME));
+}
+
+/// DanyWhere: a loud sound in the warm-up (the start sound from a
+/// loudspeaker) followed by silence, which the detector judges as such
+/// before it hears a voice, counts as no voice: the warm-up counts by its
+/// level only where its first judged frame is already voice.
+#[test]
+fn a_start_sound_in_the_warm_up_and_then_silence_is_a_pause() {
+    let mut sink = warming_sink(15);
+    // 7 quiet frames, a sound of 3 frames, 10 quiet ones (five of them
+    // judged, more than the onset's four), then a voice for 6 frames.
+    let mut levels = vec![0.000_1; 7];
+    levels.extend([0.5; 3]);
+    levels.extend([0.000_1; 10]);
+    levels.extend([0.5; 6]);
+    feed(&mut sink, &levels);
+    let captured = sink.finish();
+    let frames =
+        |range: std::ops::Range<usize>| range.start * EARSHOT_FRAME..range.end * EARSHOT_FRAME;
+    assert!(
+        !captured.timeline.voice_in(&captured.samples, frames(0..16)),
+        "the sound before the silence"
+    );
+    // The 4 frames of the onset and the 5 voiced after it.
+    assert_eq!(captured.timeline.voiced_samples(), Some(9 * EARSHOT_FRAME));
+}
+
+/// DanyWhere: once the detector judges, a loud frame it called noise
+/// counts as none in the prefill: only the warm-up is judged by its level.
+#[test]
+fn a_loud_frame_the_detector_judged_as_noise_counts_as_none() {
+    let mut sink = warming_sink(2);
+    // Two unjudged quiet frames, 4 loud ones judged as noise (they begin
+    // below 0.1), 6 quiet ones, a voice of 6 frames.
+    let mut levels = vec![0.000_1; 2];
+    levels.extend([-0.5; 4]);
+    levels.extend([0.000_1; 6]);
+    levels.extend([0.5; 6]);
+    feed(&mut sink, &levels);
+    let captured = sink.finish();
+    let frames =
+        |range: std::ops::Range<usize>| range.start * EARSHOT_FRAME..range.end * EARSHOT_FRAME;
+    assert!(!captured.timeline.voice_in(&captured.samples, frames(2..6)));
+    // The 4 frames of the onset and the 5 voiced after it.
+    assert_eq!(captured.timeline.voiced_samples(), Some(9 * EARSHOT_FRAME));
+}
+
+/// DanyWhere: without a detector the timeline says nobody judged a voice,
+/// only a level (`Timeline::judged_by_detector`), so a section before an
+/// instruction is transcribed as any recording.
+#[test]
+fn without_a_detector_the_timeline_says_it_was_judged_by_level() {
+    let mut h = harness(VadPolicy::Disabled);
+    h.sink.process_chunk(chunk(&[0.5; FRAME], FRAME));
+    assert!(!h.sink.finish().timeline.judged_by_detector());
+    let mut h = harness(VadPolicy::Offline);
+    h.sink.process_chunk(chunk(&[0.5; FRAME], FRAME));
+    assert!(h.sink.finish().timeline.judged_by_detector());
+}

@@ -517,6 +517,10 @@ impl Deliver for AppPorts {
         danywhere_platform::own_keys_out::front_window()
     }
 
+    fn insertion_place(&self) -> danywhere_core::insertion_place::InsertionPlace {
+        danywhere_platform::insertion_place::now()
+    }
+
     fn press_keys(
         &self,
         keys: Vec<AppendKey>,

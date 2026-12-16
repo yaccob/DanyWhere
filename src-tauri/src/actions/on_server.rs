@@ -373,6 +373,16 @@ pub(super) async fn attempt(
     if !knows_parts {
         job.context = job.context.and_then(JobContext::without_parts);
     }
+    // DanyWhere: and one that doesn't know the text worked on last gets it
+    // as ordinary text pieces, as before (`server_protocol::LAST_TEXT`).
+    let knows_last_text = offer.as_ref().is_some_and(|offer| {
+        offer
+            .post_process
+            .knows(danywhere_core::server_protocol::LAST_TEXT)
+    });
+    if !knows_last_text {
+        job.context = job.context.map(JobContext::without_last_text);
+    }
     // Without a prompt and without an instruction there is nothing to ask
     // for: nobody is asked, as from this computer.
     let instructions = danywhere_core::prompt_library::request_instructions(

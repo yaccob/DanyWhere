@@ -84,6 +84,7 @@ fn form_of(settings: &AppSettings) -> String {
         replaced: &[],
         earlier: &[],
         parts: &parts,
+        last_text: &[],
         pieces: &[],
         instruction: None,
     };
@@ -167,7 +168,7 @@ fn each_part_goes_to_a_provider_by_itself_and_comes_back_by_itself() {
         ["Können wir das Treffen auf Donnerstag um zehn verschieben?\n\nBei mir geht das. Sag bitte auch den anderen Bescheid.\n\nGruß, Tom"]
     );
     assert!(raised(&events).is_empty(), "{:?}", raised(&events));
-    assert!(left(&collection, Role::Text).is_empty());
+    super::all_text_disabled(&collection);
     assert_eq!(ports.pieces_over(), [Outcome::Inserted]);
     // History's "Show what was sent" has the request with its parts.
     let entry = &ports.entries()[0];
@@ -294,7 +295,7 @@ fn job_at(
         "nothing goes to the provider"
     );
     assert_eq!(pasted(&ports.take_events()), ["vom Server"]);
-    assert!(left(&collection, Role::Text).is_empty());
+    super::all_text_disabled(&collection);
     let ran = server.ran();
     assert_eq!(ran.len(), 1);
     ran[0].1.clone()
@@ -516,7 +517,7 @@ fn a_piece_in_a_cut_recording_stands_in_the_middle_in_the_request_the_text_and_h
         pasted(&events),
         ["Ich schicke dir. den Vertrag den Brief morgen zurück."]
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    super::all_text_disabled(&collection);
     // History keeps where the piece stands in the transcript, and shows
     // it between the two spoken parts.
     let entry = &ports.entries()[0];

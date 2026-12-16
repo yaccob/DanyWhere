@@ -198,6 +198,20 @@ impl JobContext {
         (left != Self::default()).then_some(left)
     }
 
+    /// This context with the text worked on last as ordinary text pieces
+    /// (`TextPart::as_piece`), for a server that doesn't know it
+    /// (`server_protocol::LAST_TEXT`): it gets them as before.
+    pub fn without_last_text(self) -> Self {
+        Self {
+            parts: self
+                .parts
+                .into_iter()
+                .map(crate::context_collection::TextPart::as_piece)
+                .collect(),
+            ..self
+        }
+    }
+
     /// The parts of `block`, as a job carries them: its earlier dictations,
     /// what the word list replaced, its selection, the collected pieces and
     /// the parts of the text. `None` for a block that carries no part.

@@ -49,6 +49,15 @@ pub fn remove_collected_piece(app: AppHandle, id: String) -> Result<CollectedCon
     listing::remove_piece(&collection, &id, &AppSide::of(&app)).map_err(|error| error.to_string())
 }
 
+/// Switches the disabled text piece with the id `id` on again, so the next
+/// dictation takes it, and returns the collection as it is now.
+#[tauri::command]
+#[specta::specta]
+pub fn enable_collected_piece(app: AppHandle, id: String) -> Result<CollectedContext, String> {
+    let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
+    listing::enable_piece(&collection, &id, &AppSide::of(&app)).map_err(|error| error.to_string())
+}
+
 /// Removes every piece, every file set aside and a file that couldn't be
 /// opened, and returns the collection as it is now.
 #[tauri::command]

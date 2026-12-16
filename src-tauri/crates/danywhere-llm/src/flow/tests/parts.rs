@@ -66,7 +66,7 @@ fn request_parts(parts: &[TextPart]) -> Vec<Part<'_>> {
         .map(|part| Part {
             kind: match &part.kind {
                 TextKind::Spoken => PartKind::Spoken,
-                TextKind::Piece { app } => PartKind::Selected {
+                TextKind::Piece { app } | TextKind::LastText { app } => PartKind::Selected {
                     app: app.as_deref(),
                 },
             },
@@ -109,6 +109,7 @@ fn form_of(parts: &[TextPart], said: Option<&str>) -> ((String, String), String)
         replaced: &[],
         earlier: &[],
         parts: &parts,
+        last_text: &[],
         pieces: &[],
         instruction: said,
     };

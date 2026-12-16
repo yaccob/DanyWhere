@@ -53,6 +53,81 @@ pub struct Recording {
     pub timeline: crate::piece_cuts::Timeline,
 }
 
+/// DanyWhere: the least voice the text section before a spoken
+/// instruction's key holds to count as a dictation
+/// ([`Recording::heard_before_instruction`]): a key's click or a breath
+/// sets the detector off for a few of its frames (16 ms each, the four
+/// that set it off counted as voice), a short word ("Ja.", "Danke.") holds
+/// 200 ms and more.
+pub const LEAST_VOICE_MS: usize = 150;
+
+/// DanyWhere: what was heard in the text section before a spoken
+/// instruction's key ([`Recording::heard_before_instruction`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeardBefore {
+    /// No audio: the key came before anything was kept.
+    Nothing,
+    /// The voice activity detector heard a voice for less than
+    /// [`LEAST_VOICE_MS`] (`voice_ms`), or none: a pause, a click, a
+    /// breath. It isn't transcribed: Whisper makes a word up from it, and
+    /// the instruction would work on that word. Its audio stays for
+    /// History all the same.
+    Pause { voice_ms: usize },
+    /// The detector heard a voice for [`LEAST_VOICE_MS`] at least.
+    Speech,
+    /// No detector judged it (voice activity detection off in the
+    /// profile): it is transcribed as any recording, since its level alone
+    /// can't tell a whisper from a pause.
+    NotJudged,
+}
+
+impl HeardBefore {
+    /// Whether a model hears it.
+    pub fn is_transcribed(self) -> bool {
+        matches!(self, Self::Speech | Self::NotJudged)
+    }
+
+    /// Whether something was said before the key, with `text` what its
+    /// transcription gave: never in a pause; always where the detector
+    /// heard speech, also where the model gave nothing back (a dictation
+    /// that failed, not one that wasn't there); without a detector, where
+    /// the model wrote something.
+    pub fn said(self, text: &str) -> bool {
+        match self {
+            Self::Nothing | Self::Pause { .. } => false,
+            Self::Speech => true,
+            Self::NotJudged => !text.trim().is_empty(),
+        }
+    }
+}
+
+impl Recording {
+    /// DanyWhere: what the text section before a spoken instruction's key
+    /// holds ([`HeardBefore`]), by the voice the detector heard in it
+    /// (`piece_cuts::Timeline`).
+    pub fn heard_before_instruction(&self) -> HeardBefore {
+        if self.samples.is_empty() {
+            return HeardBefore::Nothing;
+        }
+        let timeline = &self.timeline;
+        let judged = timeline.judged_by_detector();
+        if !judged && (self.speech || timeline.voiced_samples().is_some()) {
+            return HeardBefore::NotJudged;
+        }
+        let voiced = if self.speech {
+            timeline.voiced_samples().unwrap_or(0)
+        } else {
+            0
+        };
+        let voice_ms = voiced * 1000 / crate::piece_cuts::SAMPLE_RATE;
+        if voice_ms >= LEAST_VOICE_MS {
+            HeardBefore::Speech
+        } else {
+            HeardBefore::Pause { voice_ms }
+        }
+    }
+}
+
 /// DanyWhere: how a recording failed before the user ended it, so what it
 /// handed over is not all that was said, or nothing at all, though not
 /// because nothing was said (review of 2026-12-05, finding 13).
@@ -379,7 +454,7 @@ pub trait Deliver {
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
     /// DanyWhere: tells the collection how a dictation that reserved the
     /// text pieces `taken` ended (`ContextCollection::dictation_over`):
-    /// used up, or given back; and the window and the menu bar of what
+    /// disabled, or given back; and the window and the menu bar of what
     /// changed.
     fn text_pieces_over(
         &self,
@@ -404,6 +479,10 @@ pub trait Deliver {
     /// The place a text is about to go into, for the "Append" value's key
     /// presses after it (`own_keys_out::front_window`).
     fn key_window(&self) -> Option<FrontWindow>;
+    /// DanyWhere: the application in front and whether a text field has the
+    /// focus there, for the log's line before a text goes in
+    /// (`insertion_place`, `danywhere_platform::insertion_place::now`).
+    fn insertion_place(&self) -> crate::insertion_place::InsertionPlace;
     /// Sends `keys`, the "Append" value's key presses, after the text was
     /// inserted through the input method into `window`, the place
     /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).
@@ -595,4 +674,106 @@ impl<T> DictationPorts for T where
         + Sync
         + 'static
 {
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::piece_cuts::{Timeline, SAMPLE_RATE};
+
+    /// A detector's frame: 16 ms.
+    const FRAME: usize = 256;
+
+    /// A text section of `frames` frames, of which the detector heard a
+    /// voice in `voiced`; `by_level`: no detector, a level judged it.
+    fn section(frames: usize, voiced: std::ops::Range<usize>, by_level: bool) -> Recording {
+        let mut timeline = Timeline::default();
+        for frame in 0..frames {
+            let kept = frame * FRAME..(frame + 1) * FRAME;
+            let voice = voiced.contains(&frame);
+            if by_level {
+                timeline.note_kept_by_level(kept, voice);
+            } else {
+                timeline.note_kept(kept, voice);
+            }
+        }
+        Recording {
+            samples: vec![0.1; frames * FRAME],
+            input_silent: false,
+            speech: !voiced.is_empty(),
+            timeline,
+        }
+    }
+
+    #[test]
+    fn a_click_or_a_breath_before_the_instruction_is_a_pause() {
+        // 1.3 s with the 4 frames a click sets the detector off with.
+        assert_eq!(
+            section(81, 40..44, false).heard_before_instruction(),
+            HeardBefore::Pause { voice_ms: 64 }
+        );
+        assert_eq!(
+            section(81, 0..0, false).heard_before_instruction(),
+            HeardBefore::Pause { voice_ms: 0 }
+        );
+        assert_eq!(
+            Recording::default().heard_before_instruction(),
+            HeardBefore::Nothing
+        );
+    }
+
+    /// "Ja." holds 200 ms, "Danke." more: both are a dictation, also a word
+    /// right at the start; the edge is [`LEAST_VOICE_MS`] to the sample.
+    #[test]
+    fn a_short_word_before_the_instruction_is_speech() {
+        assert_eq!(
+            section(81, 30..43, false).heard_before_instruction(),
+            HeardBefore::Speech
+        );
+        assert_eq!(
+            section(81, 0..13, false).heard_before_instruction(),
+            HeardBefore::Speech,
+            "in the first 300 ms"
+        );
+        let edge = LEAST_VOICE_MS * SAMPLE_RATE / 1000;
+        for (voiced, heard) in [
+            (edge, HeardBefore::Speech),
+            (edge - 1, HeardBefore::Pause { voice_ms: 149 }),
+        ] {
+            let mut timeline = Timeline::default();
+            timeline.note_kept(0..voiced, true);
+            timeline.note_kept(voiced..SAMPLE_RATE, false);
+            let recording = Recording {
+                samples: vec![0.1; SAMPLE_RATE],
+                input_silent: false,
+                speech: true,
+                timeline,
+            };
+            assert_eq!(recording.heard_before_instruction(), heard, "{voiced}");
+        }
+    }
+
+    /// Without voice activity detection only a level judged the section:
+    /// a whisper or a quiet microphone stays below it, so the section is
+    /// transcribed as any recording, however little "voice" it holds.
+    #[test]
+    fn without_a_detector_the_section_is_transcribed_as_before() {
+        let heard = section(81, 0..0, true).heard_before_instruction();
+        assert_eq!(heard, HeardBefore::NotJudged);
+        assert!(heard.is_transcribed());
+        assert!(!heard.said(""), "the model wrote nothing");
+        assert!(heard.said("Ja."));
+    }
+
+    /// Speech the detector heard counts as said, whatever the model made of
+    /// it; a pause never does.
+    #[test]
+    fn what_counts_as_said_before_the_key() {
+        assert!(HeardBefore::Speech.said(""));
+        assert!(!HeardBefore::Pause { voice_ms: 64 }.said("Ja."));
+        assert!(!HeardBefore::Nothing.said(""));
+        assert!(!HeardBefore::Pause { voice_ms: 0 }.is_transcribed());
+        assert!(!HeardBefore::Nothing.is_transcribed());
+        assert!(HeardBefore::Speech.is_transcribed());
+    }
 }

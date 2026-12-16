@@ -1,8 +1,9 @@
 //! DanyWhere: a dictation with text pieces, as a whole, from the
 //! collection to the inserted text: the pieces collected with "Add to
 //! Text" are put in with what was spoken, go into post-processing's
-//! request each as a part of its own beside it, and are used up once the
-//! result is in; after a cancel or a failed post-processing they stay.
+//! request each as a part of its own beside it, and stay as disabled
+//! once the result is in; after a cancel or a failed post-processing they
+//! stay new.
 //! Fakes as in the other flow tests, real History, a real collection in a
 //! folder of its own, and real post-processing against a local server.
 
@@ -17,6 +18,19 @@ use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 // model by itself.
 #[path = "text_parts_flow.rs"]
 mod text_parts_flow;
+
+// DanyWhere: a pause before the instruction's key, and an instruction with
+// nothing to work on.
+#[path = "pause_before_instruction_flow.rs"]
+mod pause_before_instruction_flow;
+
+// DanyWhere: the log's line before the text goes in.
+#[path = "insertion_place_flow.rs"]
+mod insertion_place_flow;
+
+// DanyWhere: his two tries of 2026-12-16 as one, and disabled text.
+#[path = "disabled_text_flow.rs"]
+mod disabled_text_flow;
 
 const LONG: Duration = Duration::from_secs(10);
 
@@ -143,6 +157,22 @@ fn left(collection: &ContextCollection, role: Role) -> Vec<String> {
         .collect()
 }
 
+/// Asserts that `collection` holds text, all of it disabled: what a
+/// result that went in leaves (`context_collection::disabled`).
+fn all_text_disabled(collection: &ContextCollection) {
+    let text: Vec<bool> = collection
+        .pieces()
+        .into_iter()
+        .filter(|piece| piece.role == Role::Text)
+        .map(|piece| piece.disabled)
+        .collect();
+    assert!(!text.is_empty(), "the text stays");
+    assert!(
+        text.iter().all(|disabled| *disabled),
+        "and is disabled: {text:?}"
+    );
+}
+
 /// A dictation of "spoken" with `pieces` in a fresh collection, ended as
 /// `end` with `settings` at a provider that answers [`ANSWERED`]; the
 /// ports, the collection and the request's messages, if one went out.
@@ -194,7 +224,7 @@ fn case_2_with_post_processing_the_paragraph_and_the_sentences_go_out_as_two_par
     let events = ports.take_events();
     assert_eq!(pasted(&events), [ANSWERED]);
     // Used up, the moment the result was in.
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
     assert_eq!(ports.pieces_over(), [Outcome::Inserted]);
     // History keeps what was spoken as the transcript, the piece beside it.
     let entry = &ports.entries()[0];
@@ -247,7 +277,7 @@ fn case_2_without_post_processing_the_one_text_goes_through_the_hook_and_in() {
         pasted(&events),
         [format!("[{PARAGRAPH}\n\n{spoken}\n\nNachsatz]")]
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
 }
 
 // ---- Case 1: a mail added to the text, "translate that" ------------------
@@ -297,12 +327,61 @@ fn instruction_heard(
     answer: &'static str,
     mode: Option<danywhere_core::settings::PostProcessMode>,
 ) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
+    let split = tone(if dictated.is_empty() { 0 } else { 8_000 });
+    instruction_after(pieces, split, dictated, heard, answer, mode)
+}
+
+/// [`instruction_heard`] with `split` as the text section before the
+/// instruction key, which the model hears as `dictated`.
+fn instruction_after(
+    pieces: &[(&str, Role, i64)],
+    split: Recording,
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_with(dir.path(), pieces);
+    let (ports, request) = instruction_on(collection.clone(), split, dictated, heard, answer, mode);
+    drop(dir);
+    (ports, collection, request)
+}
+
+/// [`instruction_after`] on `collection` as it is.
+fn instruction_on(
+    collection: Arc<ContextCollection>,
+    split: Recording,
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Option<String>) {
+    instruction_said(
+        collection,
+        split,
+        tone(8_000),
+        dictated,
+        heard,
+        answer,
+        mode,
+    )
+}
+
+/// [`instruction_on`] with `said` as the instruction's recording.
+fn instruction_said(
+    collection: Arc<ContextCollection>,
+    split: Recording,
+    said: Recording,
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Option<String>) {
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
     let ports = FakePorts::new(Script {
-        split: Some(tone(if dictated.is_empty() { 0 } else { 8_000 })),
-        recording: Some(tone(8_000)),
+        split: Some(split),
+        recording: Some(said),
         transcription: Ok(dictated.to_string()),
         instruction: Ok(heard.to_string()),
         ..Script::default()
@@ -355,8 +434,7 @@ fn instruction_heard(
         .recv_timeout(Duration::from_millis(500))
         .ok()
         .map(|request| messages_of(&request));
-    drop(dir);
-    (ports, collection, request)
+    (ports, request)
 }
 
 #[test]
@@ -373,7 +451,7 @@ fn case_1_translate_that_works_on_the_mail_added_to_the_text_without_anything_di
     assert_eq!(request.as_deref(), Some(dictated.as_str()));
     let events = ports.take_events();
     assert_eq!(pasted(&events), [TRANSLATED]);
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
     let entry = &ports.entries()[0];
     assert_eq!(entry.transcription_text, "");
     let kept = ports.history().entry_text_pieces(entry.id).unwrap();
@@ -525,7 +603,7 @@ fn an_instruction_key_with_nothing_heard_in_either_part_inserts_no_piece_and_kee
         pasted(&events)
     );
     assert_eq!(left(&collection, Role::Text), [MAIL]);
-    assert!(!ports.pieces_over().iter().any(|outcome| outcome.uses_up()));
+    assert!(!ports.pieces_over().iter().any(|outcome| outcome.disables()));
 }
 
 // ---- Two dictations one right after the other ------------------------------
@@ -556,7 +634,7 @@ fn the_second_of_two_dictations_gets_none_of_the_firsts_pieces() {
         pasted(&ports.take_events()),
         [format!("{PARAGRAPH}\n\neins"), "zwei".to_string()]
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
 }
 
 // ---- Over a server -----------------------------------------------------------
@@ -590,7 +668,7 @@ fn a_server_gets_the_whole_text_as_the_jobs_text() {
     assert_eq!(ran.len(), 1);
     assert_eq!(ran[0].1.text, format!("{PARAGRAPH}\n\n{spoken}"));
     assert_eq!(pasted(&ports.take_events()), ["vom Server"]);
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
 }
 
 #[test]
@@ -697,7 +775,7 @@ fn a_dictation_in_which_nothing_was_heard_inserts_no_piece_keeps_it_and_says_wha
             }
             assert_eq!(left(&collection, Role::Text), [PARAGRAPH], "{case}");
             assert!(
-                !ports.pieces_over().iter().any(|outcome| outcome.uses_up()),
+                !ports.pieces_over().iter().any(|outcome| outcome.disables()),
                 "{case}"
             );
         }
@@ -729,7 +807,7 @@ fn a_cancel_while_the_text_goes_in_uses_the_pieces_up_all_the_same() {
         pasted(&ports.take_events()),
         [format!("{PARAGRAPH}\n\n{spoken}")]
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
     assert_eq!(ports.pieces_over(), [Outcome::Inserted]);
     // The next dictation doesn't get it again.
     let next = taking(
@@ -744,10 +822,7 @@ fn a_cancel_while_the_text_goes_in_uses_the_pieces_up_all_the_same() {
 
 #[test]
 fn end_without_inserting_uses_the_pieces_up_only_where_the_copy_was_made() {
-    for (copied, expected) in [
-        (Some(ClipboardReason::CopyLast), Vec::<String>::new()),
-        (None, vec![PARAGRAPH.to_string()]),
-    ] {
+    for (copied, disabled) in [(Some(ClipboardReason::CopyLast), true), (None, false)] {
         let dir = tempfile::tempdir().unwrap();
         let collection = collection_with(dir.path(), &[(PARAGRAPH, Role::Text, BEGAN - 5_000)]);
         let ports = FakePorts::new(Script {
@@ -765,7 +840,12 @@ fn end_without_inserting_uses_the_pieces_up_only_where_the_copy_was_made() {
                 collection.as_ref(),
             ),
         );
-        assert_eq!(left(&collection, Role::Text), expected, "{copied:?}");
+        let text: Vec<(String, bool)> = collection
+            .pieces()
+            .into_iter()
+            .map(|piece| (piece.text, piece.disabled))
+            .collect();
+        assert_eq!(text, [(PARAGRAPH.to_string(), disabled)], "{copied:?}");
     }
 }
 
@@ -819,15 +899,15 @@ fn pieces_given_back_go_once_their_entrys_text_goes_in_later() {
         danywhere_storage::latest_dictation::latest_entry_and_text_in(ports.history())
             .expect("the last dictation");
     assert_eq!(text, format!("{PARAGRAPH}\n\n{spoken}"));
-    // Once it went in, its pieces go from the collection.
+    // Once it went in, its pieces stay, as disabled.
     let ids = ports
         .history()
         .entry_text_pieces(entry.id)
         .unwrap()
         .piece_ids();
     assert_eq!(ids.len(), 1);
-    collection.use_up(&ids).unwrap();
-    assert!(left(&collection, Role::Text).is_empty());
+    collection.disable_after_use(&ids).unwrap();
+    all_text_disabled(&collection);
 }
 
 #[test]
@@ -839,7 +919,7 @@ fn insert_last_after_a_dictation_without_post_processing_gives_it_with_its_piece
         post_process_settings(&no_server()),
         EndChoice::Start(FACTORY_START_ID.to_string()),
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
     let (_, text) = danywhere_storage::latest_dictation::latest_entry_and_text_in(ports.history())
         .expect("the last dictation");
     assert_eq!(text, format!("{PARAGRAPH}\n\n{spoken}"));
@@ -1006,7 +1086,7 @@ fn a_piece_collected_before_the_recording_goes_before_what_was_spoken_in_one_run
         pasted(&events),
         ["Vorweg\n\nDer erste Satz. Der zweite Satz. Der dritte Satz."]
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
 }
 
 #[test]
@@ -1025,7 +1105,7 @@ fn a_piece_in_the_middle_of_a_sentence_stands_where_it_was_spoken() {
         pasted(&events),
         ["Ich schicke dir den Vertrag vom 3. März den Brief morgen zurück."]
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
     // History: what was spoken as the transcript, the piece at its place.
     let entry = &ports.entries()[0];
     assert_eq!(
@@ -1408,5 +1488,5 @@ fn a_waiting_service_call_that_takes_the_text_during_end_without_inserting_uses_
             .any(|event| matches!(event, Event::ServiceInserted(text) if text.contains(PARAGRAPH))),
         "the service didn't take the text"
     );
-    assert!(left(&collection, Role::Text).is_empty());
+    all_text_disabled(&collection);
 }

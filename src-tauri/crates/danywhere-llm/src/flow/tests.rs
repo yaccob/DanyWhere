@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 
 mod collected;
+mod last_text;
 mod memory;
 mod parts;
 mod reach;
@@ -198,6 +199,7 @@ fn spoken_form(text: &str, answering: llm_request::Answering) -> (String, String
             replaced: &[],
             earlier: &[],
             parts: &parts,
+            last_text: &[],
             pieces: &[],
             instruction: None,
         },
@@ -302,6 +304,7 @@ fn anthropic_gets_one_message_that_keeps_several_parts_apart() {
         replaced: &[],
         earlier: &[],
         parts: &parts,
+        last_text: &[],
         pieces: &[],
         instruction: Some(SAID),
     };
@@ -1220,6 +1223,7 @@ fn every_provider_gets_the_same_request_for_a_spoken_instruction() {
         replaced: &[],
         earlier: &[],
         parts: &parts,
+        last_text: &[],
         pieces: &[],
         instruction: Some(said),
     };

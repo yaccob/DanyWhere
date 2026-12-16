@@ -20,6 +20,10 @@ struct ReferenceCase {
     earlier: Vec<String>,
     pieces: Vec<(String, String)>,
     instruction: String,
+    /// The text pieces worked on last, by application and text: added to
+    /// the measurement on 2026-12-16 (`names::LAST_TEXT`).
+    #[serde(default)]
+    last_text: Vec<(String, String)>,
 }
 
 /// Builds `reference`'s case with this module and says what differs.
@@ -34,6 +38,14 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
             } else {
                 PartKind::Selected { app: Some(app) }
             },
+            text,
+        })
+        .collect();
+    let last_text: Vec<Part<'_>> = case
+        .last_text
+        .iter()
+        .map(|(app, text)| Part {
+            kind: PartKind::Selected { app: Some(app) },
             text,
         })
         .collect();
@@ -54,12 +66,13 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
         replaced: &[],
         earlier: &case.earlier,
         parts: &parts,
+        last_text: &last_text,
         pieces: &pieces,
         instruction: Some(&case.instruction),
     };
     let (system, message) = build(&contents, Answering::Entries);
     let commanded = !case.instruction.trim().is_empty();
-    let schema = answer_schema(parts.len(), commanded, Counts::InSchema);
+    let schema = answer_schema(answer_parts(&contents).len(), commanded, Counts::InSchema);
     let mut out = Vec::new();
     for (what, ours, theirs) in [
         ("system", &system, &reference.system),
@@ -97,7 +110,7 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
 fn the_request_is_the_measured_one_character_for_character() {
     let cases: Vec<Reference> =
         serde_json::from_str(include_str!("reference_cases.json")).expect("the fixture reads");
-    assert_eq!(cases.len(), 16);
+    assert_eq!(cases.len(), 20);
     let differences: Vec<String> = cases
         .iter()
         .enumerate()
@@ -145,6 +158,7 @@ fn contents<'a>(prompts: &'a [String], parts: &'a [Part<'a>]) -> Contents<'a> {
         replaced: &[],
         earlier: &[],
         parts,
+        last_text: &[],
         pieces: &[],
         instruction: None,
     }
@@ -688,3 +702,6 @@ fn two_equal_entries_where_the_parts_differ_lost_a_part() {
 
 #[path = "tests/answer_parts.rs"]
 mod answer_parts;
+
+#[path = "tests/last_text.rs"]
+mod last_text;

@@ -29,7 +29,7 @@ pub struct LatestDictation {
     pub entry: HistoryEntry,
     pub text: String,
     /// The entry's text pieces stand in `text`: once it went in or on the
-    /// clipboard they are used up (`history_versions::EntryText::pieces_in`).
+    /// clipboard they are disabled (`history_versions::EntryText::pieces_in`).
     pub pieces_in: bool,
 }
 
