@@ -24,7 +24,7 @@ import { press, renderPage, settle } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { keycapLabel } from "@/lib/utils/keyboard";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 type OSType = "macos" | "windows" | "linux";
@@ -674,5 +674,24 @@ describe("Linux with Wayland from an AppImage", () => {
     expect(shows(APPIMAGE_COMMAND)).toBe(true);
     await press(button("Copy")[0]);
     expect(callsOf("copyToClipboard")).toEqual([[APPIMAGE_COMMAND]]);
+  });
+
+  // happy-dom lays nothing out, so the rule is read: the command, about
+  // 78 characters, is wider than the bubble (at most 418 px, which cuts
+  // off what lies outside it). It has to wrap in itself, beside "Copy".
+  test("the command wraps in itself, so Copy stays in the bubble", () => {
+    const css = readFileSync(
+      join(import.meta.dir, "screens", "tryit.css"),
+      "utf8",
+    );
+    const rule = (selector: string) => {
+      const at = css.indexOf(`${selector} {`);
+      expect(at).toBeGreaterThan(-1);
+      return css.slice(at, css.indexOf("}", at));
+    };
+    const code = rule(".try-desktop-command code");
+    expect(code).not.toContain("white-space: nowrap");
+    expect(code).toContain("min-width: 0");
+    expect(code).toContain("overflow-wrap: anywhere");
   });
 });
