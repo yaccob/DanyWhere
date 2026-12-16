@@ -66,7 +66,8 @@ fn said(goes: &TextGoes) -> Got {
 }
 
 /// A server with a session named "trooper-frankfurt" that offers the
-/// model [`SERVER_MODEL`] and hands on to OpenAI.
+/// model [`SERVER_MODEL`] and hands on to OpenAI, and knows what a job of
+/// this build may require, the word lists' check among it.
 fn serving() -> FakeServer {
     let server = FakeServer::default();
     server.connected(
@@ -76,6 +77,7 @@ fn serving() -> FakeServer {
                 id: SERVER_MODEL.to_string(),
             }],
             forwards: vec!["openai".to_string()],
+            knows: PostProcessOffer::known_requirements(),
             ..Default::default()
         },
     );

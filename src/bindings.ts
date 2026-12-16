@@ -2846,6 +2846,15 @@ server_post_processing?: ServerPostProcessing;
  */
 server_post_processing_chosen?: boolean; 
 /**
+ * DanyWhere: the person's choices of `server_post_processing`, each
+ * with the server it was made on
+ * (`server_post_process_choice::follow_server`): back on that server,
+ * its choice counts again. A setting stored before has none, and its
+ * `server_post_processing_chosen` is the choice for the server set
+ * then.
+ */
+server_post_processing_choices?: ServerChoice[]; 
+/**
  * DanyWhere: what follows when the server was to post-process a
  * dictation and didn't (`post_process_place`, user, 2026-12-08). As it
  * comes, the dictation's text goes out as dictated, with a notice;
@@ -5824,6 +5833,12 @@ export type SentTo =
  * Another server; its name.
  */
 { kind: "server"; name: string }
+/**
+ * The person's choice of `server_post_processing` on one server: the
+ * server by its kind and its address, written the same however it was
+ * typed, and the value chosen there.
+ */
+export type ServerChoice = { kind: ServerKind; address: string; value: ServerPostProcessing }
 /**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
