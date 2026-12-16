@@ -139,24 +139,14 @@ impl TranscriptionManager {
     /// dictation started right after sees no model and loads it again, and
     /// its load is queued behind this unload, so the unload can never affect
     /// it. Only the helper's end is left to wait for.
+    ///
+    /// DanyWhere: the person asked for it (the tray, a model deleted, a run
+    /// without a window that ends), so it goes on during a recording, whose
+    /// preview then ends; an unload owed is made up for with it.
     pub(super) fn begin_unload(&self) -> recognition::LettingGo {
         let unloading = self.unload_dictation_model();
-        self.unload_beside();
+        self.unload_beside_unless(|| false, Self::now_ms());
         unloading
-    }
-
-    /// The models beside the dictation's: the language identifier's and
-    /// the preview's, whose helpers end before this returns.
-    pub(super) fn unload_beside(&self) {
-        if let Some(identifier) = &self.host.language {
-            identifier.unload();
-        }
-        // DanyWhere: the preview's model goes with the dictation's: after
-        // the same time without use, at once after a dictation, or by hand
-        // (`live_preview`).
-        if let Some(preview) = &self.host.preview {
-            preview.unload();
-        }
     }
 
     /// The state changes of the dictation's model's unload, done at once;
@@ -192,7 +182,9 @@ impl TranscriptionManager {
             && self.is_model_loaded()
         {
             info!("Immediately unloading model after {}", context);
-            self.request_unload();
+            // DanyWhere: not while a recording runs: another dictation's,
+            // whose model and preview are in use (`unasked_unload`).
+            self.unload_unasked();
         }
     }
 

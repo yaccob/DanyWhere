@@ -45,6 +45,8 @@ mod final_text;
 // DanyWhere: "Unload Model" after its time without use, and a dictation
 // that starts as that time ends.
 mod idle_unload;
+// DanyWhere: an unload nobody asked for while a recording's preview runs.
+mod unasked_unload;
 // DanyWhere: a failed transcription whose recording a server got
 // (`danywhere_core::sent_recording`).
 mod sent_recording;

@@ -33,6 +33,8 @@ mod recognition;
 mod run_setup;
 mod stream;
 mod text;
+// DanyWhere: an unload nobody asked for, put off while a recording runs.
+pub(crate) mod unasked_unload;
 // DanyWhere: a model without files on this computer, which only the server
 // in use holds (`danywhere_core::server_dictation`).
 mod without_files;
@@ -131,6 +133,9 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
+    /// DanyWhere: an unload nobody asked for that a recording put off, and
+    /// the gate of the preview's begin and unload (`unasked_unload`).
+    owed: Arc<Mutex<Option<unasked_unload::Owed>>>,
 }
 
 impl TranscriptionManager {
@@ -161,6 +166,7 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
+            owed: Arc::default(),
         };
 
         // DanyWhere: a server the link finds unreachable for a dictation
@@ -214,8 +220,11 @@ impl TranscriptionManager {
     /// language identifier's and the preview's) are let go after the lock,
     /// since the preview waits for its helper's end, which no dictation's
     /// start may wait for; and only where no use began meanwhile, so a
-    /// dictation that started keeps its preview.
+    /// dictation that started keeps its preview: their unload is then owed
+    /// until that dictation is over (`unasked_unload`), and each look first
+    /// makes up for one owed.
     fn unload_if_idle(&self, now_ms: u64) {
+        self.make_up_for_owed_unload(now_ms);
         let settings = self.stored_settings();
         let timeout = settings.model_unload_timeout;
 
@@ -240,7 +249,7 @@ impl TranscriptionManager {
             }
             // While recording or transcribing a file, keep the idle
             // timer fresh so the model is never unloaded mid-session.
-            if (self.host.is_recording)() || self.job_active() {
+            if self.recording_under_way() || self.job_active() {
                 self.touch_activity();
                 return;
             }
@@ -257,9 +266,10 @@ impl TranscriptionManager {
             );
             (self.unload_dictation_model(), last)
         };
-        if self.last_activity.load(Ordering::Relaxed) == last {
-            self.unload_beside();
-        }
+        self.unload_beside_unless(
+            || self.last_activity.load(Ordering::Relaxed) != last || self.recording_under_way(),
+            now_ms,
+        );
         letting_go.wait();
         info!(
             "Model unloaded due to inactivity (took {}ms)",
@@ -371,6 +381,7 @@ impl Drop for TranscriptionManager {
 #[cfg(test)]
 pub(crate) mod testing {
     use super::{TranscriptionHost, TranscriptionManager};
+    use crate::language_detection::identifier::LanguageIdentifier;
     use crate::model::ModelManager;
     use danywhere_core::app_paths::{AppPaths, SystemDirs};
     use danywhere_core::events::testing::RecordingSink;
@@ -405,7 +416,7 @@ pub(crate) mod testing {
         data: &Path,
         preview: Option<Arc<dyn PreviewEngine>>,
     ) -> (TranscriptionManager, Fakes) {
-        build(data, preview, None, None, MemoryFile::default())
+        build(data, preview, None, None, None, MemoryFile::default())
     }
 
     /// [`manager`] with `stored` as its settings and `recognition` as
@@ -420,6 +431,7 @@ pub(crate) mod testing {
             data,
             None,
             Some(recognition),
+            None,
             None,
             MemoryFile::holding(stored),
         )
@@ -439,6 +451,27 @@ pub(crate) mod testing {
             Some(preview),
             Some(recognition),
             None,
+            None,
+            MemoryFile::holding(stored),
+        )
+    }
+
+    /// [`manager_with_recognition_and_preview`] with `language` as the
+    /// identifier of the spoken language, which is let go with the model.
+    pub(crate) fn manager_with_recognition_preview_and_identifier(
+        data: &Path,
+        stored: &AppSettings,
+        recognition: Arc<SharplightRecognition>,
+        preview: Arc<dyn PreviewEngine>,
+        language: Arc<dyn LanguageIdentifier>,
+    ) -> (TranscriptionManager, Fakes) {
+        let stored = serde_json::to_value(stored).expect("settings as JSON");
+        build(
+            data,
+            Some(preview),
+            Some(recognition),
+            None,
+            Some(language),
             MemoryFile::holding(stored),
         )
     }
@@ -457,6 +490,7 @@ pub(crate) mod testing {
             None,
             Some(recognition),
             Some(server),
+            None,
             MemoryFile::holding(stored),
         )
     }
@@ -466,6 +500,7 @@ pub(crate) mod testing {
         preview: Option<Arc<dyn PreviewEngine>>,
         recognition: Option<Arc<SharplightRecognition>>,
         server: Option<Arc<ServerRecognition>>,
+        language: Option<Arc<dyn LanguageIdentifier>>,
         settings: MemoryFile,
     ) -> (TranscriptionManager, Fakes) {
         let paths = AppPaths::new(
@@ -497,7 +532,7 @@ pub(crate) mod testing {
                 preview,
                 recognition,
                 server,
-                language: None,
+                language,
             },
         )
         .expect("a transcription manager without the app");

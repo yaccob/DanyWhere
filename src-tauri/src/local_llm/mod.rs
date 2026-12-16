@@ -564,7 +564,7 @@ pub fn free_disk_bytes(path: &Path) -> Option<u64> {
 }
 
 /// Says how to tell whether a recording runs (`recording`): one that will
-/// need the local model ([`recording_needs`]) keeps it loaded
+/// need the local model (`model_warmup::start_through`) keeps it loaded
 /// (`server/idle.rs`). Nothing where no local model runs.
 pub fn count_recordings(recording: impl Fn() -> bool + Send + Sync + 'static) {
     if let Some(server) = SERVER.get() {
@@ -572,12 +572,11 @@ pub fn count_recordings(recording: impl Fn() -> bool + Send + Sync + 'static) {
     }
 }
 
-/// Says whether the recording that begins now will need the local model
-/// (`needs`), as its warm-up decided (`model_warmup::start_through`).
-pub fn recording_needs(needs: bool) {
-    if let Some(server) = SERVER.get() {
-        server.recording_needs(needs);
-    }
+/// The local model's server, once [`init`] set it up: the dictation's
+/// start tells it whether the recording will need the model
+/// (`model_warmup::start_through`).
+pub fn server() -> Option<&'static server::LocalServer> {
+    SERVER.get()
 }
 
 /// A request to `provider` that runs from now until the value is dropped:
