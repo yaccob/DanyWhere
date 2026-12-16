@@ -267,6 +267,7 @@ impl TranscriptionManager {
             );
             (self.unload_dictation_model(), last)
         };
+        self.tell_unloaded_unless_loaded_again();
         self.unload_beside_unless(
             || self.last_activity.load(Ordering::Relaxed) != last || self.recording_under_way(),
             now_ms,

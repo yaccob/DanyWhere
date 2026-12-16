@@ -680,6 +680,13 @@ pub fn counts_at(provider_id: &str) -> Counts {
     }
 }
 
+/// Whether the provider `provider_id` is asked with the answer's schema at
+/// all. Z.AI isn't, whatever its stored settings say: it documents
+/// `json_object` only ([`counts_at`]), so its answer is the text itself.
+pub fn takes_schema(provider_id: &str) -> bool {
+    provider_id != "zai"
+}
+
 /// The schema of the answer to a request with `parts` parts (none counts
 /// as one) and a spoken instruction or not (`commanded`).
 pub fn answer_schema(parts: usize, commanded: bool, counts: Counts) -> serde_json::Value {
@@ -726,6 +733,17 @@ pub enum Malformed {
     EmptyEntry { at: usize },
 }
 
+/// `content` without the Markdown code fence around all of it, as models
+/// that pass over the schema write JSON.
+fn without_fence(content: &str) -> &str {
+    let content = content.trim();
+    content
+        .strip_prefix("```")
+        .and_then(|rest| rest.strip_suffix("```"))
+        .and_then(|rest| rest.split_once('\n'))
+        .map_or(content, |(_language, body)| body.trim())
+}
+
 /// The text of an answer after [`answer_schema`] to a request with
 /// `parts` and a spoken instruction or not (`commanded`): its entries
 /// joined with an empty line.
@@ -740,7 +758,7 @@ pub fn read_answer(
         return Err(Malformed::Empty);
     }
     let value: serde_json::Value =
-        serde_json::from_str(content.trim()).map_err(|_| Malformed::NoList)?;
+        serde_json::from_str(without_fence(content)).map_err(|_| Malformed::NoList)?;
     let list = value
         .get(PARTS_FIELD)
         .and_then(serde_json::Value::as_array)

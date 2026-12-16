@@ -1,7 +1,6 @@
 //! DanyWhere: what can't work about keys the person just chose for a
 //! shortcut, said at once at the field, in the setup and in the settings
-//! alike (the user's card "Tasten, die nichts bewirken, sagen warum",
-//! point 3). The field asks before it keeps the keys (the command
+//! alike. The field asks before it keeps the keys (the command
 //! `check_key_choice`), so a choice that can't work here isn't stored as if
 //! it did, and what was set before stays until a working one is chosen.
 //!

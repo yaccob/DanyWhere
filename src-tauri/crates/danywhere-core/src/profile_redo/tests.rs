@@ -560,6 +560,49 @@ fn outside_a_dictation_a_failed_post_processing_raises_its_notice() {
     );
 }
 
+/// An instruction alone on pieces has no transcript: a redo of it for the
+/// application in front that fails, or whose profile never post-processes,
+/// would put in nothing, over what is selected there. Its first result
+/// goes in instead, and no notice speaks of a text left as it was.
+#[test]
+fn an_instruction_alone_whose_redo_gives_no_text_keeps_its_first_result() {
+    use crate::surface::testing::SurfaceCall;
+    use testing::FakeRedo;
+    let never: fn(&mut ProfileValues) = |mail| {
+        mail.post_process_mode = crate::settings::PostProcessMode::Never;
+    };
+    for (case, mail) in [
+        ("fails", formal as fn(&mut ProfileValues)),
+        ("never", never),
+    ] {
+        let settings = choosing_mail(mail);
+        let mut e = entry(vec![
+            transcription(""),
+            test_version("Could you send it to me?", VersionAuthor::Ai),
+        ]);
+        e.spoken_instruction = Some("make it polite".to_string());
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.post_processed = Err(PostProcessFailure::unknown());
+
+        let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+        assert_eq!(insert.text, None, "{case}");
+        assert_eq!(insert.post_process_failure, None, "{case}");
+        ports.take();
+        ports.surface.take();
+
+        let insert = for_insert_outside_dictation(&ports, &e).expect("choosing");
+        assert_eq!(insert.text, None, "{case}, outside a dictation");
+        assert_eq!(ports.notices.take(), [], "{case}");
+        let surface = ports.surface.take();
+        assert_eq!(
+            surface.contains(&SurfaceCall::ShowProcessing),
+            surface.contains(&SurfaceCall::HideOverlay),
+            "{case}: {surface:?}"
+        );
+    }
+}
+
 /// DanyWhere: a redo for the application's profile whose post-processing
 /// gave no text keeps whom its request went to, for History's line "Sent";
 /// one that gave its text keeps none.

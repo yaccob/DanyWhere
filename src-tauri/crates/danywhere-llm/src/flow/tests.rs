@@ -725,6 +725,68 @@ fn an_answer_that_is_no_text_is_an_implausible_reply() {
 }
 
 #[test]
+fn an_answer_without_the_list_is_asked_for_again_as_one_message() {
+    // A model that passes over the schema, as some behind OpenRouter do.
+    let passed_over = || {
+        Ok(Answer {
+            content: Some(WRITTEN.to_string()),
+            effort_ignored: false,
+            form: AnswerForm::Json,
+        })
+    };
+    let model = Scripted::new("openrouter", true, vec![passed_over(), text(WRITTEN)]);
+    let done = done(block_on(run(&dictation(SPOKEN), &model)));
+    assert_eq!(done.text, WRITTEN);
+    let asked = model.asked();
+    assert_eq!(asked.len(), 2);
+    let (system, user) = spoken_form(SPOKEN, llm_request::Answering::Text);
+    assert_eq!(single(&asked, 1), format!("{system}\n\n{user}"));
+
+    // A failure of the second is the post-processing's.
+    let model = Scripted::new(
+        "openrouter",
+        true,
+        vec![
+            passed_over(),
+            Err(AskError::Failed(FailureReason::RateLimited)),
+        ],
+    );
+    assert_eq!(
+        block_on(run(&dictation(SPOKEN), &model)),
+        Outcome::Failed(FailureReason::RateLimited)
+    );
+
+    // DanyWhere's own model writes by the schema's grammar: asked again it
+    // would take as long again for the same.
+    let model = Scripted::new(LOCAL_MODEL_PROVIDER_ID, true, vec![passed_over()]);
+    assert_eq!(
+        block_on(run(&dictation(SPOKEN), &model)),
+        Outcome::Failed(FailureReason::ImplausibleReply)
+    );
+    assert_eq!(model.asked().len(), 1);
+
+    // A list of the wrong length is an answer, only not one that fits.
+    let model = Scripted::new("openrouter", true, vec![entries(&["Heute.", "Morgen."])]);
+    assert_eq!(
+        block_on(run(&dictation(SPOKEN), &model)),
+        Outcome::Failed(FailureReason::ImplausibleReply)
+    );
+    assert_eq!(model.asked().len(), 1);
+}
+
+#[test]
+fn a_provider_without_answer_schemas_gets_one_message_from_the_start() {
+    // Its stored settings say that it takes a structured request.
+    let model = Scripted::new("zai", true, vec![text(WRITTEN)]);
+    assert_eq!(
+        done_text(block_on(run(&dictation(SPOKEN), &model))),
+        WRITTEN
+    );
+    let (system, user) = spoken_form(SPOKEN, llm_request::Answering::Text);
+    assert_eq!(single(&model.asked(), 0), format!("{system}\n\n{user}"));
+}
+
+#[test]
 fn the_known_terms_and_the_misheard_words_follow_the_instructions() {
     let terms = ["DanyWhere".to_string(), "Sharplight".to_string()];
     let misheard = [WordListMatch {
@@ -1161,21 +1223,23 @@ fn every_provider_gets_the_same_request_for_a_spoken_instruction() {
     for id in providers {
         // The scripted model names its provider for the whole test run.
         let id: &'static str = Box::leak(id.into_boxed_str());
-        let model = Scripted::new(id, true, vec![json(WRITTEN)]);
-        let done = done(block_on(run(&request, &model)));
-        let (system, user) = structured(&model.asked(), 0);
-        assert_eq!(system, expected_system, "{id}");
-        assert_eq!(user, expected_user, "{id}");
-        // The schema of a spoken instruction: one entry up to one per
-        // part, the counts only where the provider takes them.
-        let schema = &model.schemas()[0];
-        assert_eq!(
-            *schema,
-            llm_request::answer_schema(1, true, llm_request::counts_at(id)),
-            "{id}"
-        );
-        // History's prompt has the section that went out.
-        assert_eq!(done.prompt, format!("{CLEAN}\n\n{section}"), "{id}");
+        if llm_request::takes_schema(id) {
+            let model = Scripted::new(id, true, vec![json(WRITTEN)]);
+            let done = done(block_on(run(&request, &model)));
+            let (system, user) = structured(&model.asked(), 0);
+            assert_eq!(system, expected_system, "{id}");
+            assert_eq!(user, expected_user, "{id}");
+            // The schema of a spoken instruction: one entry up to one per
+            // part, the counts only where the provider takes them.
+            let schema = &model.schemas()[0];
+            assert_eq!(
+                *schema,
+                llm_request::answer_schema(1, true, llm_request::counts_at(id)),
+                "{id}"
+            );
+            // History's prompt has the section that went out.
+            assert_eq!(done.prompt, format!("{CLEAN}\n\n{section}"), "{id}");
+        }
         // As one message, the same request without the sentence on
         // entries, and its answer is the text itself.
         let model = Scripted::new(id, false, vec![text(WRITTEN)]);
@@ -1188,7 +1252,8 @@ fn every_provider_gets_the_same_request_for_a_spoken_instruction() {
         );
         assert_eq!(
             message,
-            format!("{system}\n\n{user}").replace(" Return the result as one entry.", ""),
+            format!("{expected_system}\n\n{expected_user}")
+                .replace(" Return the result as one entry.", ""),
             "{id}"
         );
     }

@@ -1,10 +1,3 @@
-## Ein markierter Text geht nur noch als Baustein mit
-
-- **Ein Diktat schaut nicht mehr, was du markiert hast,** auf keinem System und mit keiner Einstellung. Bisher ging auf dem Mac der Text, den du beim Start markiert hattest, mit **Kontext senden** zur Nachbearbeitung mit, und eine Anweisung allein überarbeitete ihn. **Kontext senden** schickt jetzt nur noch frühere Diktate mit.
-- **Um einen Text aus einer anderen App zu bearbeiten, füg ihn als Baustein hinzu:** Markiere ihn und drück **Markierten Text hinzufügen** (⌃⇧C auf dem Mac), dann sprich nur deine Anweisung. Das Modell arbeitet an deinen Bausteinen, und das Ergebnis kommt dorthin, wo der Cursor steht, wie getippter Text.
-- **Bringt eine Anweisung allein nichts zurück,** sagt die Meldung jetzt, ob deine Bausteine mitgingen und die Antwort leer war oder ob es nichts zu bearbeiten gab, mit der Taste, die einen Baustein hinzufügt.
-- **Einträge im Verlauf behalten die Markierung, die eine frühere Version mitschickte,** und der Zauberstab schickt sie weiter mit.
-
 ## Whisper verliert in langen Diktaten viel seltener Text
 
 - **Mit einer Wortliste lässt Whisper in langen Diktaten nur noch selten Sätze aus.** In 0.10.0 konnte das in jedem Diktat über 30 Sekunden geschehen. In unserem Test mit 48 vorgelesenen Aufnahmen von 48 Sekunden bis 5 Minuten, auf Englisch und Deutsch, mit Whisper Small und Whisper Large v3 Turbo auf der Grafikkarte eines Macs, fehlte in 1 von 96 Texten eine Passage; mit 0.10.0 waren es 17, mit 0.9.10 waren es 4. Du kannst deine Wortlisten wieder mit Whisper benutzen.

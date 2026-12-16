@@ -1,6 +1,6 @@
 //! DanyWhere: what the overlay says when a press of a shortcut comes to
-//! nothing and DanyWhere knows why (the user's card "Tasten, die nichts
-//! bewirken, sagen warum", decided 2026-12-15):
+//! nothing and DanyWhere knows why (decided
+//! by the user on 2026-12-16):
 //!
 //! - **Held too short** ([`tell_too_short`]): a hold shortcut alone,
 //!   released before its threshold, drops its recording. The overlay says

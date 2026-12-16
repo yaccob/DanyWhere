@@ -5,6 +5,10 @@
 //! The clock is the test's: the idle watcher is handed the moment it looks.
 
 use super::*;
+use crate::transcription::unasked_unload::Owed;
+use danywhere_core::events::{CoreEvent, EventSink, ModelStateKind};
+use danywhere_core::server_sign::Holder;
+use std::sync::OnceLock;
 
 /// Five minutes: the factory's "Unload Model" (`ModelUnloadTimeout::Min5`).
 const LIMIT_MS: u64 = 5 * 60 * 1000;
@@ -171,4 +175,99 @@ fn a_dictation_start_does_not_wait_for_the_previews_end() {
     watcher.join().unwrap();
     assert_eq!(loads, Ok(true), "the start went on and loads the model");
     assert_eq!(test.dictate(3).unwrap(), RecordingRuns::TEXT);
+}
+
+/// Looks at the model in the moment each of its changes is told, on the
+/// thread that tells it, as the app's tray and overlay do
+/// (`tray::update_tray_menu`, `dictation_place::look_at_sign`).
+#[derive(Default)]
+struct TrayLooks {
+    manager: OnceLock<TranscriptionManager>,
+    told: Mutex<Vec<(ModelStateKind, Holder)>>,
+}
+
+impl EventSink for TrayLooks {
+    fn send(&self, event: CoreEvent) {
+        let (CoreEvent::ModelState(state), Some(manager)) = (event, self.manager.get()) else {
+            return;
+        };
+        let _ = manager.dictation_holder();
+        let holder = manager.holder();
+        lock(&self.told).push((state.kind, holder));
+    }
+}
+
+/// Whether `work` ends within five seconds, on a thread of its own.
+fn ends(work: impl FnOnce() + Send + 'static) -> bool {
+    let (done, end) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        work();
+        let _ = done.send(());
+    });
+    end.recv_timeout(Duration::from_secs(5)).is_ok()
+}
+
+/// `unload` while the tray looks at the model: it ends, the model is told
+/// as unloaded once, with nobody holding it, and a dictation right after
+/// loads it again and gets its text.
+fn unloads_while_the_tray_looks(unload: fn(&Setup)) {
+    let mut test = loaded();
+    let looks = Arc::new(TrayLooks::default());
+    test.manager.events = looks.clone();
+    assert!(looks.manager.set(test.manager.clone()).is_ok());
+    let test = Arc::new(test);
+
+    let unloading = test.clone();
+    assert!(
+        ends(move || unload(&unloading)),
+        "the unload waits for itself"
+    );
+    assert!(!test.manager.is_model_loaded());
+    assert_eq!(
+        *lock(&looks.told),
+        [(ModelStateKind::Unloaded, Holder::Nobody)]
+    );
+
+    let starting = test.clone();
+    assert!(
+        ends(move || {
+            starting.manager.initiate_model_load(&id(ULTRA), true);
+        }),
+        "the next dictation's start hangs"
+    );
+    assert_eq!(test.dictate(3).unwrap(), RecordingRuns::TEXT);
+}
+
+#[test]
+fn the_unload_after_its_time_ends_while_the_tray_looks_at_the_model() {
+    unloads_while_the_tray_looks(|test| {
+        let now = TranscriptionManager::now_ms();
+        last_used(test, now, LIMIT_MS + 1000);
+        test.manager.unload_if_idle(now);
+    });
+}
+
+#[test]
+fn the_unload_right_after_a_dictation_ends_while_the_tray_looks_at_the_model() {
+    unloads_while_the_tray_looks(|test| test.manager.unload_unasked());
+}
+
+#[test]
+fn an_owed_unload_ends_while_the_tray_looks_at_the_model() {
+    unloads_while_the_tray_looks(|test| {
+        let now = TranscriptionManager::now_ms();
+        *test.manager.owed_unload() = Some(Owed::whole_since(now));
+        test.manager.make_up_for_owed_unload(now + 1000);
+    });
+}
+
+// A load that began once the unload had let the lock go tells its own
+// state: "unloaded" never comes after it.
+#[test]
+fn an_unload_overtaken_by_a_load_says_nothing() {
+    let mut test = loaded();
+    let events = Arc::new(danywhere_core::events::testing::RecordingSink::default());
+    test.manager.events = events.clone();
+    test.manager.tell_unloaded_unless_loaded_again();
+    assert_eq!(events.take(), []);
 }

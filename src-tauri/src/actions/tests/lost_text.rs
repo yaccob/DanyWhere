@@ -19,14 +19,6 @@ fn an_answer_that_would_lose_text_inserts_the_text_as_it_was_and_history_keeps_i
     let rework = || selection_block(SelectionUse::Rework, CURT);
     for (name, text, said, block, content, reason) in [
         (
-            "no list",
-            "hallo welt",
-            None,
-            None,
-            "Hallo Welt.",
-            FailureReason::ImplausibleReply,
-        ),
-        (
             "an empty list",
             "hallo welt",
             None,
