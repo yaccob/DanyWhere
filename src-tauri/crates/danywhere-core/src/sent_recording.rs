@@ -41,6 +41,47 @@ impl RecordingSent {
     }
 }
 
+/// What two parts of one dictation's recording say of a server (its text
+/// section and its spoken instruction, or what an error carried and what a
+/// transcription that gave a text said): the server that got either, as one
+/// step says it (`StepServer::of_runs`); `None` where neither reached one.
+pub fn either(a: Option<StepServer>, b: Option<StepServer>) -> Option<StepServer> {
+    let sent: Vec<StepServer> = a
+        .into_iter()
+        .chain(b)
+        .filter(|server| server.sent)
+        .collect();
+    StepServer::of_runs(sent.into_iter().map(Some))
+}
+
+/// What History keeps of a recording the server `server` got for a
+/// transcription whose text no version's step keeps (one that failed, was
+/// cancelled or heard no speech), at `at`: that the recording reached it
+/// (`failed_request::RequestKind::Recording`). `from_history`: History
+/// transcribed the entry again. `None` where it didn't get it.
+pub fn request_of(
+    server: Option<StepServer>,
+    at: i64,
+    from_history: bool,
+) -> Option<crate::failed_request::FailedRequest> {
+    use crate::failed_request::{FailedRequest, Reached, RequestKind, ServerReached};
+    let server = server.filter(|server| server.sent)?;
+    Some(FailedRequest {
+        kind: RequestKind::Recording,
+        from_history,
+        server: Some(ServerReached {
+            name: server.name,
+            reached: if server.unsure {
+                Reached::Maybe
+            } else {
+                Reached::Yes
+            },
+            with_key: false,
+        }),
+        ..FailedRequest::new(at)
+    })
+}
+
 impl fmt::Display for RecordingSent {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(&self.error, f)
@@ -90,6 +131,18 @@ mod tests {
         ));
         assert_eq!(server.map(|server| server.sent), Some(true));
         assert_eq!(error.downcast_ref::<ServerNeededForModel>(), Some(&needed));
+    }
+
+    #[test]
+    fn either_part_that_reached_the_server_says_the_recording_did() {
+        let not_sent = StepServer::here(None, ServerPart::Unreachable, false);
+        assert_eq!(either(Some(got_it()), None).map(|s| s.sent), Some(true));
+        assert_eq!(
+            either(Some(not_sent.clone()), Some(got_it())).map(|s| s.sent),
+            Some(true)
+        );
+        assert_eq!(either(Some(not_sent), None), None);
+        assert_eq!(either(None, None), None);
     }
 
     #[test]

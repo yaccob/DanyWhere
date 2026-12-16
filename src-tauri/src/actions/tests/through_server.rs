@@ -164,6 +164,7 @@ fn step(name: Option<&str>, part: ServerPart, sent: bool) -> StepServer {
         part,
         sent,
         with_key: false,
+        unsure: false,
     }
 }
 
@@ -619,7 +620,8 @@ fn not_run_cases() -> Vec<NotRunCase> {
             name: "the session ends before the answer",
             server: loses,
             handed: 1,
-            says: step(Some(SERVER), ServerPart::Unreachable, true),
+            // No answer came: the server may have got it, not surely.
+            says: step(Some(SERVER), ServerPart::Unreachable, true).sent_unsure(),
         },
         NotRunCase {
             name: "the session is gone when the job is to go",
@@ -701,7 +703,7 @@ fn a_job_to_hand_on_that_the_server_got_says_that_the_key_went_with_it() {
         ),
         (
             ServerJobError::Lost { sent: true },
-            step_with_key(Some(SERVER), ServerPart::Unreachable),
+            step_with_key(Some(SERVER), ServerPart::Unreachable).sent_unsure(),
         ),
         (
             ServerJobError::Lost { sent: false },

@@ -125,6 +125,12 @@ pub struct VersionStep {
     /// column when `None`, so stacks stored without it read the same.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub server: Option<StepServer>,
+    /// DanyWhere: an AI step History or the redo added after the entry was
+    /// made, which says nothing of the dictation's own post-processing.
+    /// False for the dictation's own and for steps stored before this was
+    /// kept; left out of the column when false.
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub added_later: bool,
 }
 
 /// DanyWhere: what a DanyWhere server had to do with a step
@@ -153,6 +159,12 @@ pub struct StepServer {
     /// without a key.
     #[serde(skip_serializing_if = "is_false", default)]
     pub with_key: bool,
+    /// Whether [`Self::sent`] isn't sure: a session took the job and the
+    /// connection was lost before any answer came, so the server may have
+    /// got it, or not. Left out of the column when false; an older build
+    /// reads such a step as sent.
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub unsure: bool,
 }
 
 /// DanyWhere: a DanyWhere server's part in a step.
@@ -181,6 +193,7 @@ impl StepServer {
             part: ServerPart::Ran,
             sent: true,
             with_key: false,
+            unsure: false,
         }
     }
 
@@ -193,6 +206,16 @@ impl StepServer {
             part,
             sent,
             with_key: false,
+            unsure: false,
+        }
+    }
+
+    /// The same step of a job the server may or may not have got: a
+    /// session took it and the connection was lost before an answer came.
+    pub fn sent_unsure(self) -> Self {
+        Self {
+            unsure: self.sent,
+            ..self
         }
     }
 
@@ -385,6 +408,7 @@ impl VersionStep {
             selection: None,
             request: None,
             server: None,
+            added_later: false,
         }
     }
 
@@ -981,6 +1005,8 @@ pub fn with_new_transcription(
     if let Some(post_processed) = &new.post_processed {
         let mut step = VersionStep::ai(Some(at), post_processed);
         step.spoken_instruction = new.instruction_applied;
+        // DanyWhere: History's, not the dictation's own.
+        step.added_later = true;
         if let Some(applied) = apply_post_processing(
             &versions,
             PostProcessTarget::OnTop,
@@ -1058,6 +1084,7 @@ pub mod tests {
             selection: None,
             request: None,
             server: None,
+            added_later: false,
         }
     }
 
@@ -1340,6 +1367,7 @@ pub mod tests {
                     selection: None,
                     request: None,
                     server: None,
+                    added_later: false,
                 },
             ),
         ])

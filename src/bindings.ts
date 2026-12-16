@@ -3527,6 +3527,12 @@ context_entry_ids: number[];
  */
 sent_as_context_at: number | null; 
 /**
+ * DanyWhere: when it last went out as context of a request that may
+ * have reached its server or provider and got no answer (Unix
+ * seconds); `None`: never. Left out when `None`.
+ */
+maybe_sent_as_context_at?: number | null; 
+/**
  * What the word list replaced in its transcription.
  */
 word_replacements: WordReplacement[]; 
@@ -3537,14 +3543,21 @@ word_replacements: WordReplacement[];
  */
 context_outcome?: EntryContextOutcome | null }
 /**
- * A post-processing's request that gave no text: whom it was for and
- * whether it reached them. Both `None`: nobody was to get it.
+ * A request whose outcome no version's step keeps: whom it was for and
+ * whether it reached them. A post-processing's that gave no text, unless
+ * [`Self::kind`] says otherwise. Both `None`: nobody was to get it.
  */
 export type FailedRequest = { 
 /**
  * When it ended, in Unix seconds.
  */
 at: number; 
+/**
+ * What it carried; a post-processing's request where it is left out,
+ * as in a record from before this was kept. An older build reads every
+ * kind as a post-processing's, and so still says that it went out.
+ */
+kind?: RequestKind; 
 /**
  * History ran it again for an entry; otherwise the dictation did.
  */
@@ -5111,6 +5124,28 @@ export type ReprocessMode =
  * A retired ONNX model found on disk.
  */
 /**
+ * What a request kept in the entry's record carried, and what for
+ * ([`FailedRequest::kind`]).
+ */
+export type RequestKind = 
+/**
+ * A post-processing's request that gave no text.
+ */
+"post_process" | 
+/**
+ * The dictation's recording, for its text, which no version's step
+ * keeps: History transcribed the entry again and got no text, or the
+ * app ended before the dictation's entry was made. Its server says
+ * where it went; without one, whether it left isn't known.
+ */
+"recording" | 
+/**
+ * The transcript, sent to the profile's provider to check the word
+ * lists' names (`word_list_check`), which no step keeps, whatever
+ * came of it.
+ */
+"word_check"
+/**
  * The package this computer should run, where it runs another one.
  */
 export type RightPackage = 
@@ -5943,7 +5978,14 @@ sent?: boolean;
  * when false, so a step stored before this was kept reads as one
  * without a key.
  */
-with_key?: boolean }
+with_key?: boolean; 
+/**
+ * Whether [`Self::sent`] isn't sure: a session took the job and the
+ * connection was lost before any answer came, so the server may have
+ * got it, or not. Left out of the column when false; an older build
+ * reads such a step as sent.
+ */
+unsure?: boolean }
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -6190,7 +6232,16 @@ request?: SentRequest | null;
  * without a server set, or before it was recorded. Left out of the
  * column when `None`, so stacks stored without it read the same.
  */
-server?: StepServer | null }
+server?: StepServer | null; 
+/**
+ * DanyWhere: for an AI step, whether it was added after the entry was
+ * made (History post-processed it again, or the redo for the
+ * application in front did), so that it says nothing of the
+ * dictation's own post-processing. False for one of the dictation's
+ * own, and for every step stored before this was kept. Left out of
+ * the column when false.
+ */
+added_later?: boolean }
 /**
  * DanyWhere: how many keys typed during the dictation in progress wait for
  * its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);

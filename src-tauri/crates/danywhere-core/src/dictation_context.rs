@@ -283,6 +283,11 @@ pub struct EntryWindowContext {
     /// When it last went to the provider as context of another entry (Unix
     /// seconds); `None`: never.
     pub sent_as_context_at: Option<i64>,
+    /// DanyWhere: when it last went out as context of a request that may
+    /// have reached its server or provider and got no answer (Unix
+    /// seconds); `None`: never. Left out when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub maybe_sent_as_context_at: Option<i64>,
     /// What the word list replaced in its transcription.
     pub word_replacements: Vec<WordReplacement>,
     /// What became of its context when it was last post-processed; `None`
@@ -797,8 +802,10 @@ impl ContextBlock {
 /// cancelled, or whose redo failed, still counts; one that never got a
 /// connection doesn't.
 pub trait SentAsContext: Send + Sync {
-    /// The entries `ids` went out as context now.
-    fn sent_as_context(&self, ids: &[i64]);
+    /// The entries `ids` went out as context now, as far as `reached`
+    /// says: surely, or maybe (the request got no answer). `No` notes
+    /// nothing.
+    fn sent_as_context(&self, ids: &[i64], reached: crate::failed_request::Reached);
 }
 
 /// History as the source of earlier dictations (layer rework, strand W6):
