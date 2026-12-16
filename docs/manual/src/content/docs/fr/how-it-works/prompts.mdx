@@ -1,0 +1,91 @@
+---
+title: "Prompts"
+description: "Ce qu'un prompt dit au modèle de langage, comment activer et ordonner des prompts pour un profil et comment écrire le vôtre."
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Un prompt dit au modèle de langage quoi faire de votre dictée : la mettre au propre, en faire un e-mail, la garder courte. Chaque dictée post-traitée part avec les prompts actifs dans son profil. Ce chapitre montre où sont les prompts, comment les activer et les ordonner, comment écrire les vôtres et où regarder quand un résultat n'est pas celui que vous vouliez.
+
+## Ce que fait un prompt
+
+Un prompt est un court texte d'instructions, comme « Corrige l'orthographe et la ponctuation ». Il dit seulement ce qui doit arriver au texte. DanyWhere ajoute le reste lui-même : avant vos instructions, un début fixe qui dit au modèle qu'il reçoit une dictée et qu'il doit répondre par le résultat seul ; après elles, la dictée. Vous voyez ce début, dans votre langue, sous **Envoyé avant vos instructions** quand vous modifiez un prompt ; le modèle le reçoit en anglais.
+
+Les prompts n'agissent que lorsqu'une dictée est post-traitée. Quelles dictées le sont, et comment connecter un modèle de langage, [Configurer le post-traitement](../post-processing/) le montre.
+
+## La bibliothèque
+
+Vous trouvez les prompts sous **Paramètres de base › Post-traitement › Prompts**. Ils forment une bibliothèque que tous les profils partagent : si vous changez le texte d'un prompt, il change dans chaque profil qui l'utilise. Une nouvelle installation en apporte un, **Improve Transcriptions**. Il corrige l'orthographe et la ponctuation, écrit les nombres en chiffres, remplace la ponctuation dite, comme « virgule », par le signe et retire les mots de remplissage comme « euh ». Il garde vos mots et leur ordre, et met une question au propre au lieu d'y répondre.
+
+Chaque ligne montre le nom d'un prompt, sa longueur et un crayon pour le modifier. Un nom n'existe qu'une fois dans la bibliothèque : un second prompt nommé **E-mail** est donc refusé. **Supprimer le prompt** dans l'éditeur le supprime de la bibliothèque et de chaque profil ; s'il est actif dans un profil, DanyWhere nomme les profils et demande d'abord. Le dernier prompt ne peut pas être supprimé.
+
+## Activer un prompt pour un profil
+
+Cochez **Actif** à côté d'un prompt. Les prompts actifs, et leur ordre, appartiennent au profil : le même groupe **Prompts** sur la page **Post-traitement** d'un profil montre le choix de ce profil. Votre profil de travail peut utiliser **E-mail**, votre profil de chat seulement **Improve Transcriptions** ([Paramètres de base et profils](../defaults-and-profiles/)).
+
+D'usine, aucun prompt n'est actif. La configuration du post-traitement coche **Improve Transcriptions** si aucun n'était actif. Si un profil n'a aucun prompt actif, la liste le dit, et une dictée sans instruction orale n'est pas post-traitée : la notification **Sans post-traitement** dit **Aucune instruction n'est active.** Une instruction orale fonctionne sans aucun prompt ([L'instruction orale](../spoken-instruction/)).
+
+## Plusieurs prompts et leur ordre
+
+Plusieurs prompts actifs partent ensemble vers le modèle, en une seule requête, chacun sous son nom, dans l'ordre de la liste. Le modèle les applique l'un après l'autre, et là où deux se contredisent, le dernier l'emporte. Placez donc le prompt général d'abord et le prompt particulier ensuite : **Improve Transcriptions**, puis **E-mail**.
+
+Pour changer l'ordre, faites glisser un prompt par sa poignée, ou placez le focus sur la poignée et appuyez sur <kbd>↑</kbd> ou <kbd>↓</kbd>. Un prompt actif affiche sa place sous forme de nombre devant lui ; vous pouvez aussi y taper une autre place et appuyer sur <kbd>↩</kbd> (<kbd>Entrée</kbd> sous Windows et Linux). Un seul prompt actif part comme son texte seul, sans son nom.
+
+## Un prompt qui s'exécute seul
+
+Les prompts des anciennes versions de DanyWhere mettaient `${output}` là où la dictée devait aller. Un tel prompt fonctionne toujours comme avant : il part sans le début et, tant qu'il est actif, il s'exécute seul, si bien que les autres prompts actifs du profil sont laissés de côté. Si d'autres sont actifs aussi, sa ligne affiche **S'exécute seul**, et au démarrage la notification **Mettez à jour les prompts** le nomme. Retirez `${output}`, les balises `<transcript>` et les phrases qui les expliquent, et le prompt fonctionne de nouveau avec les autres.
+
+## Écrire le vôtre
+
+Imaginons qu'une dictée dans votre messagerie doive devenir un court e-mail, avec une formule d'appel et une formule de politesse.
+
+<Steps>
+
+1. Cliquez sur **Créer un nouveau prompt** sous la liste.
+
+2. Tapez un nom dans **Libellé du prompt**, par exemple **E-mail**.
+
+3. Écrivez dans **Instructions du prompt** ce qui doit arriver au texte, par exemple :
+
+   ```
+   Transforme le texte en un court e-mail : une formule d'appel, des paragraphes courts et "Bien cordialement" à la fin. N'ajoute rien que je n'aie pas dit.
+   ```
+
+4. Cliquez sur **Créer le prompt**. Le nouveau prompt va à la fin de la liste, actif dans aucun profil.
+
+5. Ouvrez le profil que vous utilisez pour les e-mails, cochez **Actif** à côté de **E-mail** et laissez-le après **Improve Transcriptions**.
+
+</Steps>
+
+Dictez ensuite dans votre messagerie : « bonjour anne euh la réunion passe à jeudi à dix heures à bientôt ». Post-traitée, elle devrait revenir comme un court e-mail à Anne, avec une formule d'appel, l'heure en chiffres et « Bien cordialement » à la fin ; la fidélité du modèle à vos mots dépend du modèle. Écrivez un prompt comme des instructions au modèle, pas comme un exemple du résultat. Ne répétez pas ce que dit déjà le début : inutile de demander le résultat seul ou de garder la langue.
+
+## Ce qui part vers le modèle, et ce qui n'y part pas
+
+Une dictée post-traitée envoie, en une seule requête :
+
+- le début, en anglais,
+- les prompts actifs dans le profil de la dictée,
+- les mots de vos listes de mots, comme termes connus ([Modèles vocaux et listes de mots](../speech-models-and-word-lists/)),
+- avec **Envoyer le contexte**, des dictées précédentes et le texte que vous aviez sélectionné, et avec **Envoyer les morceaux**, vos morceaux ([Configurer le post-traitement](../post-processing/)),
+- votre instruction orale, si vous en avez donné une,
+- le texte de la dictée.
+
+L'enregistrement ne part jamais vers le modèle de langage, pas plus que les prompts inactifs dans ce profil. Un modèle sur cet ordinateur ou l'un des modèles propres de DanyWhere sur un serveur peut recevoir **Improve Transcriptions** dans la langue de votre dictée, là où DanyWhere a mesuré que le modèle fait mieux ainsi ; cela vaut seulement tant que vous n'avez pas modifié le prompt.
+
+## Quand le résultat n'est pas celui que vous vouliez
+
+Ouvrez la dictée dans l'[historique](../history/). Sous la version post-traitée, une ligne nomme les prompts dans leur ordre et le profil, par exemple **Post-traité avec « Improve Transcriptions → E-mail »** avec **Profil « Travail »**. Vérifiez ensuite :
+
+- **Le bon profil.** Avec **Choisir le profil selon l'application** activé, comme d'usine, une dictée dans une app qui a son propre profil utilise les prompts de ce profil, pas ceux du profil en cours.
+- **Les cases.** Le prompt est-il **Actif** dans ce profil ?
+- **L'ordre.** Là où deux prompts se contredisent, le dernier l'emporte.
+- **S'exécute seul.** Tant qu'un prompt avec cette mention est actif, les autres sont laissés de côté.
+- **Ce qui a été envoyé.** **Afficher ce qui a été envoyé** ouvre la requête ; **Vos instructions** montre les prompts exactement tels qu'ils sont partis.
+
+Pour essayer un prompt seul, ouvrez le menu avec la flèche à côté de la baguette de l'historique et choisissez le prompt sous **Post-traiter avec** : il s'exécute seul sur la version affichée, et le résultat se place au-dessus. **Essayer** sous **Avec quoi** fait passer les prompts actifs de vos paramètres de base sur un texte d'exemple.
+
+## Suite
+
+Les prompts connaissent mieux les noms quand vos listes de mots les contiennent. [Modèles vocaux et listes de mots](../speech-models-and-word-lists/) montre comment les ajouter.

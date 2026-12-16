@@ -130,6 +130,8 @@ impl Transcribe for AppPorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        // DanyWhere: its runs are this dictation's, for the overlay's sign.
+        let _runs = self.tm.runs_of_dictation(self.session);
         if load_end_model {
             self.tm
                 .load_wanted_model_after_current(&settings.selected_model, true);
@@ -151,6 +153,7 @@ impl Transcribe for AppPorts {
         samples: Vec<f32>,
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         self.tm.transcribe_text_section(samples, settings)
     }
 
@@ -160,6 +163,7 @@ impl Transcribe for AppPorts {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         if load_end_model {
             self.tm
                 .load_wanted_model_after_current(&settings.selected_model, true);
@@ -172,9 +176,7 @@ impl Transcribe for AppPorts {
     }
 
     fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded {
-        crate::chosen_server::without_files(&self.app, &self.tm, model)
-            .and_then(Result::err)
-            .unwrap_or(danywhere_core::server_dictation::ServerNeeded::Unknown)
+        crate::chosen_server::why_not_written(&self.app, &self.tm, model)
     }
 
     fn runs_speech_here(&self) -> bool {
@@ -219,7 +221,9 @@ impl CheckWordList for AppPorts {
         settings: &AppSettings,
         text: &str,
         candidates: &[WordListMatch],
-    ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
+    ) -> impl std::future::Future<
+        Output = Result<Vec<WordListMatch>, danywhere_core::word_list_check::CheckFailed>,
+    > + Send {
         danywhere_core::word_list_check::check(
             &crate::app_ports::word_list_check::LlmProvider,
             settings,
@@ -377,6 +381,7 @@ impl Deliver for AppPorts {
         entry: &HistoryEntry,
         show: &dyn Fn(Working),
     ) -> Option<ForInsert> {
+        let _runs = self.tm.runs_of_dictation(self.session);
         danywhere_core::profile_redo::for_insert(
             &AppSide::of(&self.app),
             entry,
@@ -566,6 +571,20 @@ impl Report for AppPorts {
 
     fn sends_context(&self, sends: bool) {
         danywhere_core::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
+    }
+
+    fn collected_context(
+        &self,
+        session: u64,
+        goes: bool,
+        taken: Option<danywhere_core::context_collection::Tally>,
+    ) {
+        super::dictation_state(&self.app).collected_pill().decide(
+            &AppSide::of(&self.app),
+            session,
+            goes,
+            taken,
+        );
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {
@@ -775,6 +794,7 @@ pub fn begin_instruction(
     let values = ProfileValues::from_settings(&settings);
     let session = crate::actions::current_recording_session(app);
     let sends_context = instruction::sends_context_at_the_cut(&values, instruction_key_id);
+    let sends_collected = instruction::sends_collected_at_the_cut(&values, instruction_key_id);
     let cut = instruction::begin(
         &ports,
         super::dictation_state(app).instruction(),
@@ -788,6 +808,7 @@ pub fn begin_instruction(
             ),
             settings,
             sends_context,
+            sends_collected,
         },
     );
     // DanyWhere: a copy with ⌘C put off at the start comes now, while the
@@ -842,7 +863,7 @@ pub fn overlay_hidden(app: &AppHandle) {
 }
 
 /// Whether the microphone records now.
-fn recording(app: &AppHandle) -> bool {
+pub(crate) fn recording(app: &AppHandle) -> bool {
     app.try_state::<Arc<AudioRecordingManager>>()
         .is_some_and(|recorder| recorder.is_recording())
 }

@@ -2,14 +2,20 @@
 // pill (user, 2026-11-29, sidecar qa/2026-11-29_2235_markierung-als-kontext.md):
 // the overlay shows that a selection was taken, with its length, and whether
 // it goes along as context, which follows the end shortcut's "Send Context".
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test, setSystemTime } from "bun:test";
 import { act, render } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
-import type { LocalModelActivityChanged } from "@/bindings";
-import { emitEvent } from "@/test/bindings-mock";
+import type {
+  CollectedNotice,
+  LocalModelActivityChanged,
+  NotTaken,
+} from "@/bindings";
+import i18n from "@/i18n";
+import { collectedNoticeText } from "./collectedNotice";
+import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
-import { settle } from "@/test/render";
+import { press, settle } from "@/test/render";
 import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
@@ -488,5 +494,384 @@ describe("the keys that wait for the dictation's text", () => {
     );
     expect(sign()!.textContent).toBe("12");
     expectSame(document.querySelector(".sctx")!.nextElementSibling, sign());
+  });
+});
+
+// DanyWhere: what a shortcut of the collected context did
+// (`danywhere_core::context_keys`), in a pill with one label that goes by
+// itself: the application and the length of a piece and how many there
+// are, or why nothing was taken. Never a text or a window's title.
+describe("the collected context's notice", () => {
+  const collected = async (notice: CollectedNotice) => {
+    render(<RecordingOverlay />);
+    await settle();
+    await act(async () => {
+      emitEvent("collectedContextNotice", { notice });
+    });
+    await send("show-overlay", "collected");
+  };
+
+  test("says what was added, from where, and how many there are now", async () => {
+    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
+    expect(visibleText()).toBe("Added from Notes: 245 characters · 3 pieces");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("one piece, one character, and no application", async () => {
+    await collected({ kind: "added", app: null, chars: 1, pieces: 1 });
+    expect(visibleText()).toBe("Added: 1 character · 1 piece");
+  });
+
+  test("says what was removed and how many are left, or that it is empty", async () => {
+    await collected({ kind: "removed", app: "Mail", chars: 12, pieces: 2 });
+    expect(visibleText()).toBe(
+      "Removed from Mail: 12 characters · 2 pieces left",
+    );
+  });
+
+  test("the last piece removed: empty", async () => {
+    await collected({ kind: "removed", app: "Mail", chars: 1234, pieces: 0 });
+    expect(visibleText()).toBe(
+      "Removed from Mail: 1,234 characters · none left",
+    );
+  });
+
+  test("all removed, and nothing to remove", async () => {
+    await collected({ kind: "removed_all", pieces: 12 });
+    expect(visibleText()).toBe("Removed 12 pieces · none left");
+  });
+
+  test("every reason for nothing taken has its own sentence", async () => {
+    const reasons: NotTaken[] = [
+      "nothing_selected",
+      "not_given_away",
+      "excluded_app",
+      "secret_field",
+      "own_app",
+      "no_accessibility",
+      "unavailable",
+    ];
+    const said = new Set<string>();
+    for (const reason of reasons) {
+      said.add(
+        collectedNoticeText({ kind: "not_taken", reason }, i18n.t, "en"),
+      );
+    }
+    said.add(collectedNoticeText({ kind: "not_added" }, i18n.t, "en"));
+    said.add(collectedNoticeText({ kind: "not_removed" }, i18n.t, "en"));
+    said.add(collectedNoticeText({ kind: "empty" }, i18n.t, "en"));
+    expect(said.size).toBe(reasons.length + 3);
+    for (const text of said) {
+      expect(text).not.toContain("{{");
+      expect(text).not.toContain("overlay.");
+    }
+    await collected({ kind: "not_taken", reason: "unavailable" });
+    expect(visibleText()).toBe("Adding selected text isn't available here yet");
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await collected({ kind: "added", app: "Notizen", chars: 245, pieces: 3 });
+    expect(visibleText()).toBe(
+      "Baustein aus Notizen: 245 Zeichen · 3 Bausteine",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("right to left, in Arabic", async () => {
+    await switchTestLanguage("ar");
+    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expect(visibleText()).toContain("Notes");
+    expect(visibleText()).not.toContain("Added");
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: the collected context in a dictation's pill
+// (`collected_pill.rs`): a paperclip with how many pieces and their length,
+// plain while they go along, crossed out while they stay behind; nothing
+// without pieces. The backend sends the number live while the recording
+// runs and keeps it from its end on; the pill shows what it is told.
+describe("the collected context in a dictation's pill", () => {
+  const clip = () => document.querySelector<HTMLElement>(".sclip");
+  const card = () => document.querySelector<HTMLElement>(".scard");
+  const pieces = async (
+    shown: { pieces: number; chars: number; goes: boolean } | null,
+  ) => {
+    await act(async () => {
+      emitEvent("dictationPiecesChanged", { shown });
+    });
+    await settle();
+  };
+  const waiting = async (keys: number) => {
+    await act(async () => {
+      emitEvent("waitingKeysChanged", { keys });
+    });
+    await settle();
+  };
+
+  test("shows the paperclip, the number and the length while they go along", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 2, chars: 1234, goes: true });
+    expect(clip()).not.toBeNull();
+    expect(clip()!.classList.contains("off")).toBe(false);
+    expect(clip()!.querySelector("svg")).not.toBeNull();
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "2 pieces (1.2K characters) go along",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("is crossed out while they stay behind", async () => {
+    await recording(false, null);
+    await pieces({ pieces: 1, chars: 5, goes: false });
+    expect(clip()!.classList.contains("off")).toBe(true);
+    expect(clip()!.textContent).toBe("1· 5");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "1 piece (5 characters) doesn't go along",
+    );
+  });
+
+  test("says one character in the singular, and a short length by its number", async () => {
+    await recording(false, null);
+    await pieces({ pieces: 3, chars: 1, goes: false });
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "3 pieces (1 character) don't go along",
+    );
+    await pieces({ pieces: 1, chars: 2, goes: true });
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "1 piece (2 characters) goes along",
+    );
+  });
+
+  test("changes while the recording runs, and when the end changes", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 1, chars: 40, goes: true });
+    await pieces({ pieces: 2, chars: 8_040, goes: true });
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 8K");
+    // The end it takes doesn't send them.
+    await pieces({ pieces: 2, chars: 8_040, goes: false });
+    expect(clip()!.classList.contains("off")).toBe(true);
+    // All removed.
+    await pieces(null);
+    expectSame(clip(), null);
+  });
+
+  test("stays at what the dictation took while it is transcribed and post-processed", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 3, chars: 1_200_000, goes: true });
+    await send("show-overlay", "transcribing");
+    expect(clip()!.textContent).toBe("3· 1.2M");
+    await send("show-overlay", "processing");
+    expect(clip()!.textContent).toBe("3· 1.2M");
+  });
+
+  test("shows in the Live look and while a spoken instruction is recorded", async () => {
+    await recording(false, null, "streaming");
+    await pieces({ pieces: 12, chars: 900, goes: true });
+    expect(
+      document.querySelector(".scard .sbase .sclip .sclip-count")!.textContent,
+    ).toBe("12");
+    await send("overlay-dictation-instruction", {
+      textReady: false,
+      heard: null,
+    });
+    expect(
+      document.querySelector(".sinstr .sclip .sclip-count")!.textContent,
+    ).toBe("12");
+  });
+
+  test("keeps what it was told for the next recording before it shows", async () => {
+    await recording(true, null);
+    await pieces({ pieces: 1, chars: 40, goes: true });
+    await send("show-overlay", "transcribing");
+    // The next recording's start tells its own number, then the pill shows.
+    await pieces({ pieces: 2, chars: 80, goes: false });
+    await send("show-overlay", "recording");
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.classList.contains("off")).toBe(true);
+  });
+
+  test("stands after the selected text's glyph and before the waiting keys", async () => {
+    await recording(true, { chars: 342, truncated: false });
+    await pieces({ pieces: 2, chars: 100, goes: true });
+    await waiting(3);
+    expectSame(document.querySelector(".ssel")!.nextElementSibling, clip());
+    expectSame(clip()!.nextElementSibling, document.querySelector(".skeys"));
+    // Each says its own: the selection goes along as context, plain too.
+    expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
+      false,
+    );
+  });
+
+  test("crossed out beside a selection that goes along", async () => {
+    await recording(true, { chars: 342, truncated: false });
+    await pieces({ pieces: 2, chars: 100, goes: false });
+    expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
+      false,
+    );
+    expect(clip()!.classList.contains("off")).toBe(true);
+  });
+
+  test("widens the pill by its room, and without pieces the pill is today's", async () => {
+    await recording(true, null);
+    const today = card()!.style.width;
+    await pieces({ pieces: 2, chars: 100, goes: true });
+    expect(parseFloat(card()!.style.width)).toBeGreaterThan(parseFloat(today));
+    await pieces(null);
+    expect(card()!.style.width).toBe(today);
+  });
+
+  test("shows nothing, and leaves no gap, without pieces", async () => {
+    await recording(false, null);
+    await pieces(null);
+    expectSame(clip(), null);
+    expectSame(document.querySelector(".sprofile"), null);
+    expect(card()!.style.width).toBe("");
+  });
+
+  test("says it in German", async () => {
+    await switchTestLanguage("de");
+    await recording(false, null);
+    await pieces({ pieces: 2, chars: 1234, goes: false });
+    expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1234");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "2 Bausteine (1234 Zeichen) gehen nicht mit",
+    );
+  });
+
+  test("keeps its order right to left, in Arabic", async () => {
+    await switchTestLanguage("ar");
+    await recording(true, null);
+    await pieces({ pieces: 2, chars: 1234, goes: true });
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
+    expect(clip()!.getAttribute("aria-label")).toBe(
+      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا)",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: a notice over a recording that goes on (the server can't take
+// the dictation that starts, say) gives the recording's overlay back once
+// it is over (`danywhere_core::dictation_state::notice_return`), as the
+// recording left it.
+describe("a notice over a running recording", () => {
+  const START = new Date("2026-12-16T09:00:00Z");
+  const at = (seconds: number) =>
+    setSystemTime(new Date(START.getTime() + seconds * 1000));
+  afterEach(() => setSystemTime());
+
+  const notice = {
+    code: "ServerNeededForDictation",
+    level: "Warning",
+    source: "Dictation",
+    detail: null,
+  };
+  const noticeRow = () => document.querySelector(".snotice");
+
+  /** The Live panel's words; the panel, and its time, show with them. */
+  const words = async (committed: string) => {
+    await act(async () => {
+      emitEvent("streamTextEvent", {
+        committed,
+        tentative: "",
+        confirms_while_recording: false,
+      });
+    });
+    await settle();
+  };
+
+  /** The notice is over and gives the recording's overlay back. */
+  const givenBack = async (live: boolean) => {
+    await act(async () => {
+      emitEvent("overlayGivenBack", { live });
+    });
+    await settle();
+  };
+
+  /** A recording shows `state`, its microphone ready at second 0. */
+  const recordingAs = async (state: "recording" | "streaming") => {
+    at(0);
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", state);
+    await send("recording-ready");
+  };
+
+  /** A notice takes the overlay's place at `seconds`. */
+  const noticeAt = async (seconds: number, live: boolean) => {
+    at(seconds);
+    await send("overlay-notice", notice);
+    await send("show-overlay", live ? "live_notice" : "notice");
+    expect(noticeRow()).not.toBeNull();
+  };
+
+  test("gives the Live panel back with its words and the recording's time", async () => {
+    await recordingAs("streaming");
+    await words("Heute prüfen");
+    await noticeAt(2, true);
+    at(11);
+    await givenBack(true);
+    expectSame(noticeRow(), null);
+    expect(visibleText()).toContain("Heute prüfen");
+    expect(document.querySelector(".stimer")?.textContent).toBe("0:11");
+  });
+
+  test("gives the pill back with its buttons working", async () => {
+    await recordingAs("recording");
+    await noticeAt(0, false);
+    at(4);
+    await givenBack(false);
+    expectSame(noticeRow(), null);
+    const cancel = document.querySelector<HTMLElement>(
+      'button[aria-label="Cancel"]',
+    );
+    expect(cancel).not.toBeNull();
+    await press(cancel!);
+    expect(callsOf("cancelOperation")).toHaveLength(1);
+    await press(document.querySelector<HTMLElement>(".scard")!);
+    expect(callsOf("dismissOverlayNotice")).toHaveLength(0);
+  });
+
+  test("gives a Live panel at work back with its work", async () => {
+    await recordingAs("streaming");
+    await words("Heute prüfen");
+    await noticeAt(2, true);
+    // The recording ends under the notice: the Live panel turns to its
+    // work without a show of its own.
+    await act(async () => {
+      emitEvent("streamPhaseEvent", { phase: "working", kind: "polishing" });
+    });
+    await settle();
+    expect(noticeRow()).not.toBeNull();
+    await givenBack(true);
+    expectSame(noticeRow(), null);
+    expect(visibleText()).toContain("Heute prüfen");
+    expect(visibleText()).toContain("Processing");
+  });
+
+  test("leaves the next recording's time at zero", async () => {
+    await recordingAs("streaming");
+    await words("Heute");
+    await noticeAt(1, true);
+    at(5);
+    await givenBack(true);
+    expect(document.querySelector(".stimer")?.textContent).toBe("0:05");
+    at(9);
+    await send("show-overlay", "streaming");
+    await send("recording-ready");
+    await words("Morgen");
+    expect(document.querySelector(".stimer")?.textContent).toBe("0:00");
   });
 });

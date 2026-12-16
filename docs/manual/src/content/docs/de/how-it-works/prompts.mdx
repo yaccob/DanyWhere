@@ -1,0 +1,91 @@
+---
+title: "Prompts"
+description: "Was ein Prompt dem KI-Modell sagt, wie du Prompts für ein Profil einschaltest und ordnest und wie du einen eigenen schreibst."
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Ein Prompt sagt dem KI-Modell, was es mit deinem Diktat tun soll: es aufräumen, eine E-Mail daraus machen, es kurz halten. Jedes nachbearbeitete Diktat geht mit den Prompts hinaus, die in seinem Profil aktiv sind. Dieses Kapitel zeigt, wo die Prompts sind, wie du sie einschaltest und ordnest, wie du eigene schreibst und wo du nachsiehst, wenn ein Ergebnis nicht so ist, wie du es wolltest.
+
+## Was ein Prompt tut
+
+Ein Prompt ist ein kurzer Text mit Anweisungen, etwa „Korrigiere Rechtschreibung und Satzzeichen“. Er sagt nur, was mit dem Text geschehen soll. Den Rest fügt DanyWhere selbst hinzu: vor deinen Anweisungen einen festen Anfang, der dem Modell sagt, dass es ein Diktat bekommt und nur mit dem Ergebnis antworten soll, nach ihnen das Diktat. Den Anfang siehst du in deiner Sprache als **Wird vor deinen Anweisungen mitgeschickt**, wenn du einen Prompt bearbeitest; das Modell bekommt ihn auf Englisch.
+
+Prompts wirken nur, wenn ein Diktat nachbearbeitet wird. Welche Diktate das sind und wie du ein KI-Modell verbindest, zeigt [Nachbearbeitung einrichten](../post-processing/).
+
+## Die Bibliothek
+
+Du findest die Prompts unter **Grundeinstellungen › Nachbearbeitung › Prompts**. Sie bilden eine Bibliothek, die alle Profile teilen: Änderst du den Text eines Prompts, ändert er sich in jedem Profil, das ihn nutzt. Eine neue Installation bringt einen mit, **Improve Transcriptions**. Er korrigiert Rechtschreibung und Satzzeichen, schreibt Zahlen als Ziffern, macht aus gesprochenen Satzzeichen wie „Komma“ das Zeichen und lässt Füllwörter wie „äh“ weg. Er behält deine Wörter und ihre Reihenfolge, und eine Frage räumt er auf, statt sie zu beantworten.
+
+Jede Zeile zeigt den Namen eines Prompts, seine Länge und einen Stift, um ihn zu bearbeiten. Ein Name kommt in der Bibliothek nur einmal vor, ein zweiter Prompt namens **E-Mail** wird also abgelehnt. **Prompt löschen** im Editor löscht ihn aus der Bibliothek und aus jedem Profil; ist er in einem Profil aktiv, nennt DanyWhere die Profile und fragt vorher. Den letzten Prompt kannst du nicht löschen.
+
+## Einen Prompt für ein Profil einschalten
+
+Hake **Aktiv** neben einem Prompt an. Welche Prompts aktiv sind und in welcher Reihenfolge, gehört zum Profil: Dieselbe Gruppe **Prompts** auf der Seite **Nachbearbeitung** eines Profils zeigt die Wahl dieses Profils. Dein Arbeitsprofil kann **E-Mail** laufen lassen, dein Chat-Profil nur **Improve Transcriptions** ([Grundeinstellungen und Profile](../defaults-and-profiles/)).
+
+Ab Werk ist kein Prompt aktiv. Das Einrichten der Nachbearbeitung hakt **Improve Transcriptions** an, wenn keiner aktiv war. Hat ein Profil keinen Prompt aktiv, sagt die Liste das, und ein Diktat ohne gesprochene Anweisung wird nicht nachbearbeitet: Die Meldung **Ohne Nachbearbeitung** sagt **Es ist kein Prompt aktiv.** Eine gesprochene Anweisung wirkt auch ohne Prompt ([Die gesprochene Anweisung](../spoken-instruction/)).
+
+## Mehrere Prompts und ihre Reihenfolge
+
+Mehrere aktive Prompts gehen zusammen an das Modell, in einer Anfrage, jeder unter seinem Namen, in der Reihenfolge der Liste. Das Modell wendet sie nacheinander an, und wo sich zwei widersprechen, gewinnt der spätere. Stell also den allgemeinen Prompt nach vorn und den besonderen dahinter: **Improve Transcriptions**, dann **E-Mail**.
+
+Um die Reihenfolge zu ändern, zieh einen Prompt an seinem Griff, oder setz den Fokus auf den Griff und drück <kbd>↑</kbd> oder <kbd>↓</kbd>. Ein aktiver Prompt zeigt seinen Platz als Zahl vor sich; du kannst auch einen anderen Platz hineintippen und <kbd>↩</kbd> drücken (<kbd>Eingabe</kbd> unter Windows und Linux). Ein einzelner aktiver Prompt geht als sein Text allein hinaus, ohne seinen Namen.
+
+## Ein Prompt, der allein läuft
+
+In Prompts aus älteren Versionen von DanyWhere steht `${output}` dort, wo das Diktat hinkommt. So ein Prompt funktioniert weiter wie früher: Er geht ohne den Anfang hinaus, und solange er aktiv ist, läuft er allein, die anderen aktiven Prompts des Profils fallen also weg. Sind daneben andere aktiv, zeigt seine Zeile **Läuft allein**, und beim Start nennt ihn die Meldung **Prompts anpassen**. Entfern `${output}`, alle `<transcript>`-Tags und die Sätze, die sie erklären, dann wirkt der Prompt wieder mit den anderen zusammen.
+
+## Einen eigenen schreiben
+
+Angenommen, ein Diktat in dein Mailprogramm soll eine kurze E-Mail werden, mit Anrede und Grußzeile.
+
+<Steps>
+
+1. Klick unter der Liste auf **Neuen Prompt erstellen**.
+
+2. Tipp einen Namen in **Prompt-Name**, etwa **E-Mail**.
+
+3. Schreib in **Prompt-Anweisungen**, was mit dem Text geschehen soll, zum Beispiel:
+
+   ```
+   Mach aus dem Text eine kurze E-Mail: eine Anrede, kurze Absätze und am Ende "Viele Grüße". Füge nichts hinzu, was ich nicht gesagt habe.
+   ```
+
+4. Klick auf **Prompt erstellen**. Der neue Prompt kommt ans Ende der Liste und ist in keinem Profil aktiv.
+
+5. Öffne das Profil, das du für E-Mails nutzt, hake **Aktiv** neben **E-Mail** an und lass ihn hinter **Improve Transcriptions** stehen.
+
+</Steps>
+
+Dann diktiere in dein Mailprogramm: „hallo anna äh das treffen ist jetzt am donnerstag um zehn bis dann“. Nachbearbeitet sollte daraus eine kurze E-Mail an Anna werden, mit Anrede, der Uhrzeit als Zahl und „Viele Grüße“ am Ende; wie genau das Modell deinen Worten folgt, hängt vom Modell ab. Schreib einen Prompt als Anweisung an das Modell, nicht als Beispiel für das Ergebnis. Wiederhol nicht, was der Anfang schon sagt: Du musst weder nur das Ergebnis verlangen noch darum bitten, die Sprache zu behalten.
+
+## Was an das Modell geht und was nicht
+
+Ein nachbearbeitetes Diktat schickt in einer Anfrage:
+
+- den Anfang, auf Englisch,
+- die Prompts, die im Profil des Diktats aktiv sind,
+- die Wörter aus deinen Wortlisten, als bekannte Begriffe ([Sprachmodelle und Wortlisten](../speech-models-and-word-lists/)),
+- mit **Kontext senden** frühere Diktate und den Text, den du markiert hattest, und mit **Bausteine mitsenden** deine Bausteine ([Nachbearbeitung einrichten](../post-processing/)),
+- deine gesprochene Anweisung, wenn du eine gegeben hast,
+- den Text des Diktats.
+
+Die Aufnahme geht nie an das KI-Modell. Prompts, die in diesem Profil nicht aktiv sind, gehen auch nicht mit. Eine Besonderheit gibt es bei Modellen auf diesem Computer und bei DanyWheres eigenen Modellen auf einem Server: Manche bekommen **Improve Transcriptions** in der Sprache, in der du diktiert hast, weil sie damit nachweislich besser arbeiten. Das gilt nur, solange du den Prompt nicht geändert hast.
+
+## Wenn das Ergebnis nicht passt
+
+Öffne das Diktat im [Verlauf](../history/). Unter der nachbearbeiteten Fassung nennt eine Zeile die Prompts in ihrer Reihenfolge und das Profil, etwa **Nachbearbeitet mit „Improve Transcriptions → E-Mail“** mit **Profil „Arbeit“**. Dann sieh nach:
+
+- **Das richtige Profil.** Ist **Profil nach Anwendung wählen** an, wie ab Werk, nutzt ein Diktat in eine App mit eigenem Profil die Prompts dieses Profils, nicht die des Profils in Verwendung.
+- **Die Haken.** Ist der Prompt in diesem Profil **Aktiv**?
+- **Die Reihenfolge.** Wo sich zwei Prompts widersprechen, gewinnt der spätere.
+- **Läuft allein.** Solange ein Prompt mit diesem Hinweis aktiv ist, fallen die anderen weg.
+- **Was gesendet wurde.** **Zeigen, was gesendet wurde** öffnet die Anfrage; **Deine Anweisungen** zeigt die Prompts genau so, wie sie hinausgingen.
+
+Um einen Prompt allein auszuprobieren, öffne das Menü mit dem Pfeil neben dem Zauberstab im Verlauf und wähl den Prompt unter **Nachbearbeiten mit**: Er läuft dann allein über die Fassung, die du siehst, und das Ergebnis kommt obendrauf. **Ausprobieren** unter **Womit** lässt die aktiven Prompts deiner Grundeinstellungen über einen Beispieltext laufen.
+
+## Weiter
+
+Namen trifft ein Prompt am besten, wenn sie in deinen Wortlisten stehen. [Sprachmodelle und Wortlisten](../speech-models-and-word-lists/) zeigt, wie du sie hinzufügst.

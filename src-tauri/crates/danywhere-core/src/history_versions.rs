@@ -775,8 +775,7 @@ pub fn save_version(
     Ok(Some(saved))
 }
 
-/// The stack without version `index`. Any version can go, the
-/// transcription too, as long as one is left.
+/// The stack without version `index`, while one is left (`replaced::remove`).
 pub fn delete_version(
     versions: &[HistoryVersion],
     index: u32,
@@ -789,7 +788,7 @@ pub fn delete_version(
         return Err(VersionError::LastVersion);
     }
     let mut left = versions.to_vec();
-    left.remove(index);
+    replaced::remove(&mut left, index);
     Ok(left)
 }
 
@@ -847,8 +846,8 @@ pub fn post_processing_input(
 
 /// The stack with a post-processing's `text` (trimmed) applied as `target`
 /// says, to the stack as it is when the post-processing ends; `None` when
-/// it stays as it is. A result equal to the top's text adds nothing, which
-/// History tells the user, since nothing visible happens then.
+/// it stays as it is. A result equal to the top's text adds no version, which
+/// History tells the user; its request stays on the top (`replaced`).
 pub fn apply_post_processing(
     versions: &[HistoryVersion],
     target: PostProcessTarget,
@@ -864,8 +863,9 @@ pub fn apply_post_processing(
     if replaces_top {
         step.replaced = applied.pop().and_then(replaced::kept);
     }
-    if applied.last().is_none_or(|top| top.text.trim() != text) {
-        applied.push(HistoryVersion::made_of(text, step));
+    match applied.last_mut() {
+        Some(top) if top.text.trim() == text => replaced::keep_on_top(top, step),
+        _ => applied.push(HistoryVersion::made_of(text, step)),
     }
     (applied != versions).then_some(applied)
 }

@@ -32,7 +32,7 @@ pub trait SurfaceExt {
 /// DanyWhere: the dictation's phase as the transcription coordinator
 /// published it last: the one place that knows whether a dictation runs.
 /// Idle before the coordinator exists.
-fn phase_now(app: &AppHandle) -> DictationPhase {
+pub(crate) fn phase_now(app: &AppHandle) -> DictationPhase {
     app.try_state::<TranscriptionCoordinator>()
         .map_or(DictationPhase::Idle, |coordinator| coordinator.phase())
 }
@@ -51,7 +51,7 @@ impl Surface for AppSide {
         tray::rebuild_tray_menu(&self.0);
     }
     fn overlay_session_showing(&self) -> bool {
-        overlay::is_session_showing()
+        overlay::session_owns_overlay(&self.0)
     }
     fn show_transcribing_overlay(&self) {
         overlay::show_transcribing_overlay(&self.0);
@@ -100,6 +100,12 @@ impl Surface for AppSide {
     }
     fn set_waiting_keys(&self, keys: u32) {
         overlay::set_waiting_keys(&self.0, keys);
+    }
+    fn set_dictation_pieces(
+        &self,
+        pieces: Option<danywhere_core::collected_pill::DictationPieces>,
+    ) {
+        overlay::set_dictation_pieces(&self.0, pieces);
     }
     fn update_overlay_position(&self) {
         overlay::update_overlay_position(&self.0);

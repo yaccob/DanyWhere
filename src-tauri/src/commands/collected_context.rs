@@ -1,0 +1,49 @@
+//! DanyWhere: the collected context as the settings list and remove it
+//! (`danywhere_core::context_collection::listing`). Each change tells the
+//! window with `CollectedContextChanged`; the list with its texts goes to
+//! the window only when it asks with `get_collected_context`. An error
+//! names a reason, never a text.
+
+use std::sync::Arc;
+
+use danywhere_core::context_collection::listing::{self, CollectedContext};
+use danywhere_core::context_collection::ContextCollection;
+use tauri::{AppHandle, Manager};
+
+use crate::app_ports::AppSide;
+
+/// The app's collection; none when the app's data folder was unknown at
+/// the start (`lib.rs`).
+fn collection(app: &AppHandle) -> Option<Arc<ContextCollection>> {
+    app.try_state::<Arc<ContextCollection>>()
+        .map(|state| state.inner().clone())
+}
+
+/// Shown by the settings after a notice's title, as the window names them.
+const NONE_IN_THIS_RUN: &str = "there are no pieces in this run";
+
+/// Every piece, the newest first, with the tally and why the file couldn't
+/// be used, if it couldn't.
+#[tauri::command]
+#[specta::specta]
+pub fn get_collected_context(app: AppHandle) -> CollectedContext {
+    listing::listing(collection(&app).as_deref())
+}
+
+/// Removes the piece with the id `id` (one that is gone changes nothing)
+/// and returns the collection as it is now.
+#[tauri::command]
+#[specta::specta]
+pub fn remove_collected_piece(app: AppHandle, id: String) -> Result<CollectedContext, String> {
+    let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
+    listing::remove_piece(&collection, &id, &AppSide::of(&app)).map_err(|error| error.to_string())
+}
+
+/// Removes every piece, every file set aside and a file that couldn't be
+/// opened, and returns the collection as it is now.
+#[tauri::command]
+#[specta::specta]
+pub fn remove_all_collected_context(app: AppHandle) -> Result<CollectedContext, String> {
+    let collection = collection(&app).ok_or(NONE_IN_THIS_RUN)?;
+    listing::remove_all(&collection, &AppSide::of(&app)).map_err(|error| error.to_string())
+}

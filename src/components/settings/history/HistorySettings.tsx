@@ -18,10 +18,8 @@ import {
   type HistoryUpdatePayload,
 } from "@/bindings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
-import { useDictationPlace } from "@/hooks/useDictationPlace";
 import { useDictationInProgress } from "@/hooks/useDictationInProgress";
 import { InProgressRow } from "./InProgressRow";
-import { serverMissingOf } from "./serverMissing";
 import { AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -88,6 +86,8 @@ import {
 import { HistoryViewSwitch } from "./HistoryViewSwitch";
 import { computePlace, transcriptStep } from "./computePlace";
 import { contextUsersOf } from "./sent";
+import { ManualHelpButton } from "../../ui/ManualHelpButton";
+import { MANUAL_PAGES } from "@/lib/manual";
 
 const PAGE_SIZE = 30;
 
@@ -186,10 +186,6 @@ export const HistorySettings: React.FC = () => {
     [settings?.post_process_providers],
   );
   const jobs = useTranscriptionJobsStore((state) => state.jobs);
-  // DanyWhere: what keeps the server from taking a dictation now, which an
-  // entry without text names (finding 3 of the sidecar's
-  // qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
-  const serverMissing = serverMissingOf(useDictationPlace());
   const reads = useFileReadsStore((state) => state.reads);
   // DanyWhere: the dictation between the end of its recording and its entry
   // (`dictation_flow::in_progress`).
@@ -780,7 +776,6 @@ export const HistorySettings: React.FC = () => {
         appHighlight={appHighlight}
         titleHighlight={titleHighlight}
         job={jobs[entry.id]}
-        serverMissing={serverMissing}
         onToggleSaved={() => toggleSaved(entry.id)}
         onCopyText={(text) => copyToClipboard(text)}
         getAudioUrl={getAudioUrl}
@@ -915,9 +910,16 @@ export const HistorySettings: React.FC = () => {
       <div className="space-y-2">
         <div className="px-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-              {t("settings.history.title")}
-            </h2>
+            <div className="flex items-center gap-1">
+              <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
+                {t("settings.history.title")}
+              </h2>
+              {/* DanyWhere: the manual's chapter on History. */}
+              <ManualHelpButton
+                page={MANUAL_PAGES.history}
+                chapter={t("manual.chapters.history")}
+              />
+            </div>
             {/* DanyWhere (V5): compact or detailed. */}
             <HistoryViewSwitch view={view} onChange={chooseView} />
           </div>

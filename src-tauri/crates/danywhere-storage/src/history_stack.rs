@@ -146,8 +146,12 @@ pub fn store_post_processing_with_conn(
     let mut step = VersionStep::ai(Some(at), &result);
     step.added_later = true;
     let applied = apply_post_processing(&entry.versions, target, &result.text, step);
-    let unchanged = applied.is_none();
     let versions = applied.unwrap_or_else(|| entry.versions.clone());
+    // DanyWhere: no version came, though the stack may keep the request.
+    let texts = |versions: &[HistoryVersion]| -> Vec<String> {
+        versions.iter().map(|v| v.text.clone()).collect()
+    };
+    let unchanged = texts(&entry.versions) == texts(&versions);
     store_stack(
         conn,
         &entry,
@@ -202,6 +206,9 @@ pub fn add_transcription_with_conn(
             id
         ],
     )?;
+    // DanyWhere: with a text (`refuse_blank`), why the server didn't write
+    // one is over.
+    crate::dictation_record_history::forget_server_needed(&transaction, id)?;
     // DanyWhere: the spoken instruction, heard again (F6 ii).
     if let Some(instruction) = &new.spoken_instruction {
         transaction.execute(
@@ -800,6 +807,42 @@ mod tests {
             texts(&stored.entry.versions),
             vec!["raw words", "Clean words.", "raw words"]
         );
+    }
+
+    /// DanyWhere: the provider gave the top's text back: no version came,
+    /// and History says so, but whom the request went to stays said.
+    #[test]
+    fn a_post_processing_equal_to_the_top_keeps_its_request() {
+        let conn = database();
+        let id = insert(&conn, "raw words", Some("Clean words."));
+        let before = texts(&get(&conn, id).versions)
+            .into_iter()
+            .map(str::to_string)
+            .collect::<Vec<_>>();
+
+        let stored = store_post_processing_with_conn(
+            &conn,
+            id,
+            OnTop,
+            PostProcessed {
+                text: "Clean words.".into(),
+                details: danywhere_core::history_versions::AiStepDetails {
+                    provider: Some("anthropic".into()),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            78,
+        )
+        .expect("store");
+
+        assert!(stored.unchanged);
+        assert_eq!(texts(&stored.entry.versions), before);
+        let top = stored.entry.versions.last().expect("the top");
+        let kept = top.steps[0].replaced.as_deref().expect("kept");
+        assert_eq!(kept.provider.as_deref(), Some("anthropic"));
+        assert!(kept.added_later);
+        assert_eq!(get(&conn, id).versions, stored.entry.versions);
     }
 
     #[test]

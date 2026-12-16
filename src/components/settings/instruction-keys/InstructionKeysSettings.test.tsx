@@ -165,11 +165,15 @@ describe("Instruction Shortcuts: where and what", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("each entry has Append and Send Context, but no Post-process", async () => {
+  test("each entry has Append, Send Context and Send Collected Context, but no Post-process", async () => {
     await renderGeneral({ defaults: READY });
     await openRow("⇥");
 
-    expect(within(card()).getAllByRole("checkbox").length).toBe(1);
+    expect(
+      within(card())
+        .getAllByRole("checkbox")
+        .map((box) => box.closest("label")?.textContent),
+    ).toEqual(["Send Context", "Send Pieces"]);
     expect(
       within(card()).queryAllByRole("checkbox", { name: "Post-process" })
         .length,

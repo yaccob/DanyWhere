@@ -16,6 +16,7 @@ use serde::Deserialize;
 use super::offer::{Discovery, OfferedProvider};
 use crate::post_process_signin::loopback::{CallbackHost, CallbackSpec, Pkce};
 use crate::post_process_signin::{SignInCode, SignInFlow};
+use danywhere_transcription::sharplight_client::{self, Answered};
 
 /// The path the provider calls back on: the loopback address's root, which
 /// Google's desktop clients and Dex's public clients take with any port.
@@ -183,6 +184,13 @@ async fn token_request(
         .send()
         .await
         .map_err(|_| ProviderError::Unreachable)?;
+    // The one rule the server's model list and a piece follow too.
+    if sharplight_client::answered_by(&response) == Answered::InBetween {
+        // A hotel's or a company's page in the provider's place: not
+        // reached, and the sign-in is as it was.
+        log::info!("Something in between answered in place of the provider's token endpoint");
+        return Err(ProviderError::Unreachable);
+    }
     let status = response.status().as_u16();
     let body = response
         .bytes()
@@ -212,8 +220,12 @@ async fn token_request(
 /// the first one's refresh token (Dex keeps one per person and client);
 /// its next renewal gets `invalid_grant`, which ends the sign-in there.
 fn error_of(status: u16, body: &[u8]) -> ProviderError {
+    match sharplight_client::answered_as(status, false) {
+        Answered::Busy => return ProviderError::Busy,
+        Answered::InBetween => return ProviderError::Unreachable,
+        Answered::Server => {}
+    }
     match status {
-        429 => ProviderError::Busy,
         500..=599 => ProviderError::Unreachable,
         _ => {
             let code = serde_json::from_slice::<TokenRefusal>(body)
@@ -565,11 +577,8 @@ mod tests {
                 ProviderError::Misconfigured,
             ),
             ("429 Too Many Requests", json!({}), ProviderError::Busy),
-            (
-                "503 Service Unavailable",
-                json!({}),
-                ProviderError::Unreachable,
-            ),
+            // Busy, as the server's model list and a piece read it.
+            ("503 Service Unavailable", json!({}), ProviderError::Busy),
             (
                 "200 OK",
                 json!({"access_token": "only"}),
@@ -587,6 +596,32 @@ mod tests {
             )
             .await;
             assert_eq!(answer, Err(expected), "{status}");
+        }
+        // Something in between answers in the provider's place: not reached,
+        // never a sign-in that ended or a set-up that can't work.
+        for status in [
+            "200 OK",
+            "400 Bad Request",
+            "503 Service Unavailable",
+            "511 Network Authentication Required",
+        ] {
+            let fake = Fake::start(Arc::new(move |_| {
+                (
+                    status.to_string(),
+                    "<html>Sign in to the network</html>".to_string(),
+                )
+            }))
+            .await;
+            let endpoint = format!("{}/token", fake.base);
+            let answer = refresh(
+                &Client {
+                    token_endpoint: &endpoint,
+                    ..client
+                },
+                "r",
+            )
+            .await;
+            assert_eq!(answer, Err(ProviderError::Unreachable), "{status}");
         }
         let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let gone = format!("http://{}/token", free.local_addr().unwrap());

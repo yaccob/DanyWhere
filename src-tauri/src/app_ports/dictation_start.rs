@@ -119,8 +119,10 @@ impl StartModel for AppStart {
     /// answer, before the load and the checks read it; the dictation finds
     /// what the server offers now and a connection open for its pieces and
     /// its post-processing (284 a). Nothing while no Sharplight server is in
-    /// use.
+    /// use. And nothing of this dictation's audio has gone to a server yet,
+    /// as the overlay's sign is told (`danywhere_core::server_sign`).
     fn before_checks(&self) {
+        self.tm.dictation_begins();
         crate::chosen_server::about_to_use(&self.app);
     }
 
@@ -175,8 +177,11 @@ impl StartModel for AppStart {
 }
 
 impl StartSession for AppStart {
+    /// DanyWhere: and the dictation under way is this session's from now
+    /// on, as the overlay's sign asks about it (`danywhere_core::server_sign`).
     fn begin(&self) {
-        crate::actions::begin_recording_session(&self.app);
+        let session = crate::actions::begin_recording_session(&self.app);
+        self.tm.dictation_named(session);
     }
 
     fn prime_title_query(&self, settings: &AppSettings) {
@@ -230,6 +235,23 @@ impl StartReport for AppReport {
 
     fn context_bubble(&self, sends: bool) {
         danywhere_core::send_context::begin_dictation(&AppSide::of(&self.app), sends);
+    }
+
+    fn collected_context(&self, goes: bool) {
+        // The recording session began before (`StartSession::begin`).
+        let state = super::dictation_state(&self.app);
+        let collection = self
+            .app
+            .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
+        state.collected_pill().begin(
+            &AppSide::of(&self.app),
+            state.sessions().current(),
+            match &collection {
+                Some(collection) => collection.inner().as_ref(),
+                None => &danywhere_core::context_collection::NoCollection,
+            },
+            goes,
+        );
     }
 
     fn overlay(&self, overlay: StartOverlay) {

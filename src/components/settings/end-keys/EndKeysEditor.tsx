@@ -25,6 +25,7 @@ import { useAccessibility } from "@/hooks/useAccessibility";
 import { useSettings } from "@/hooks/useSettings";
 import {
   canRemove,
+  contextReach,
   endStepWords,
   endSteps,
   nameToStore,
@@ -34,6 +35,7 @@ import {
   removeEndKey,
   sendContextHintKey,
   updateEndKey,
+  type ContextReach,
   type FormatShortcut,
 } from "@/lib/endKeys";
 import { holdKeyDefaultName } from "@/lib/startKeys";
@@ -117,7 +119,11 @@ interface EndKeysEditorProps {
  * DanyWhere: the list of end shortcuts (end_keys.rs, qa 2026-11-22_2134),
  * of hold or of instruction shortcuts (qa 2026-11-26_1810), each with its
  * name, its own key combination, its "Append" field, and whether it sends
- * context, which counts only when the dictation is post-processed. An end
+ * context and the Collected Context ("Send Pieces"), each of
+ * which counts only when the dictation is post-processed, so the two boxes
+ * show only where they can have an effect (`contextReach`): where that is
+ * only after an instruction shortcut, a sentence under them says so, and
+ * where they can't, a hidden box keeps what is stored. An end
  * or hold shortcut has the box "Post-process" (sidecar qa 2026-12-06_0545,
  * question 1 (a)), which counts while the mode of the level being edited
  * is "On Request"; with "Never" or "Always" it is greyed out and says why.
@@ -137,9 +143,10 @@ interface EndKeysEditorProps {
  * where it is post-processed without an instruction shortcut
  * (`endKeyPostProcesses`, which a mark said before); an instruction
  * shortcut's row says only what is appended, since it always asks for
- * post-processing. The mark "Context" is greyed where the mode is "Never"
- * (user, 2026-12-06). An end or hold shortcut's editor has, beside its box
- * "Post-process", the prompt of the library it post-processes with
+ * post-processing. The mark "Context" shows where context goes along
+ * without an instruction shortcut (user, 2026-12-06; `contextReach`). An
+ * end or hold shortcut's editor has, beside its box "Post-process", the
+ * prompt of the library it post-processes with
  * (272 a), and "Append" takes several key presses. A click on the
  * row opens its editor below it, one at a time; a second click or Escape
  * closes it. A new entry opens with its name field focused. Hints wait
@@ -169,8 +176,11 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
   const box = texts.postProcessBox ? postProcessBox(mode) : null;
   // The prompt library all profiles share, for an end's own prompt.
   const library = getSetting("post_process_prompts") ?? [];
-  // Context goes along only with post-processing, so with "Never" never.
-  const contextCounts = postProcessingOn({ post_process_mode: mode });
+  // The level's instruction shortcuts, after which an end or hold shortcut
+  // without its box sends context with "On Request"; for the instruction
+  // shortcuts' own list, the list being edited.
+  const instructionKeys =
+    (kind === "instruction" ? value : getSetting("instruction_keys")) ?? [];
   const format = useCallback<FormatShortcut>(
     (keys) => formatKeyCombination(keys, osType, t),
     [osType, t],
@@ -228,7 +238,7 @@ export const EndKeysEditor: React.FC<EndKeysEditorProps> = ({
               hints={hintsOf?.(entry) ?? []}
               problems={problemsOf?.(entry) ?? []}
               contextHint={contextHint}
-              contextCounts={contextCounts}
+              reach={contextReach(mode, kind, entry, instructionKeys)}
               box={box}
               mode={mode}
               library={library}
@@ -285,9 +295,9 @@ interface KeyRowProps {
   problems: ShownProblem[];
   /** "Send Context"'s tooltip: what goes along on this system. */
   contextHint: string;
-  /** Whether context can go along at all: not while the level's mode is
-   * "Never". */
-  contextCounts: boolean;
+  /** Whether its context can go along (`contextReach`): its boxes show
+   * only where it can, its mark only where it goes without more. */
+  reach: ContextReach;
   /** What its box "Post-process" does under the level's mode; none for an
    * instruction shortcut. */
   box: PostProcessBox | null;
@@ -320,7 +330,7 @@ const KeyRow: React.FC<KeyRowProps> = ({
   hints,
   problems,
   contextHint,
-  contextCounts,
+  reach,
   box,
   mode,
   library,
@@ -386,23 +396,19 @@ const KeyRow: React.FC<KeyRowProps> = ({
           {/* DanyWhere: whether context goes along, which counts only with
               post-processing (user, 2026-12-06). Whether it is
               post-processed says the first step of its sequence, since
-              stage 1 of the workflows (user, 2026-12-11, 271 a); an end
-              without it keeps the mark: it counts after an instruction
-              shortcut. */}
+              stage 1 of the workflows (user, 2026-12-11, 271 a). The mark
+              shows only where context goes along without more
+              (`contextReach` "yes"); after an instruction shortcut only,
+              its editor says so. */}
           <span
             id={marksId}
             className="flex min-w-0 flex-col gap-0.5 text-xs text-ink-2"
           >
-            {entry.send_context && (
+            {entry.send_context && reach === "yes" && (
               <RowMark
                 name="context"
                 label={t("settings.endKeys.contextShort")}
-                title={
-                  contextCounts
-                    ? contextHint
-                    : t("settings.endKeys.postProcessNever")
-                }
-                counts={contextCounts}
+                title={contextHint}
               />
             )}
           </span>
@@ -450,6 +456,7 @@ const KeyRow: React.FC<KeyRowProps> = ({
           shownName={shownName}
           hints={hints}
           contextHint={contextHint}
+          reach={reach}
           box={box}
           mode={mode}
           library={library}
@@ -477,6 +484,8 @@ interface EndKeyEditorProps {
   hints: string[];
   /** "Send Context"'s tooltip: what goes along on this system. */
   contextHint: string;
+  /** Whether its context can go along (`contextReach`). */
+  reach: ContextReach;
   /** What its box "Post-process" does; none for an instruction shortcut. */
   box: PostProcessBox | null;
   /** The level's post-processing mode: with "Never" no prompt is chosen. */
@@ -491,8 +500,9 @@ interface EndKeyEditorProps {
 }
 
 /** The editor of one entry, below its open row: name and combination;
- * "Append"; "Post-process" (end and hold shortcuts) and "Send Context";
- * the hints. Its delete button is in the row. */
+ * "Append"; "Post-process" (end and hold shortcuts), "Send Context" and
+ * "Send Pieces" where they can have an effect (`reach`); the
+ * hints. Its delete button is in the row. */
 const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
   id,
   labelledBy,
@@ -502,6 +512,7 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
   shownName,
   hints,
   contextHint,
+  reach,
   box,
   mode,
   library,
@@ -584,7 +595,9 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
       {/* DanyWhere: "Post-process" asks for post-processing where the
           level's mode is "On Request" (sidecar qa 2026-12-06_0545); Send
           Context stays per key (recommendation 3 i) and counts only when the
-          dictation is post-processed, which its tooltip says. */}
+          dictation is post-processed, which its tooltip says. The two
+          context boxes show only where they can have an effect (`reach`);
+          hidden, they keep what is stored and show it again. */}
       <div className="flex flex-wrap items-center gap-4 text-sm">
         {box && (
           <label
@@ -620,22 +633,56 @@ const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
             disabled={disabled}
           />
         )}
-        <label
-          className="flex items-center gap-2 cursor-pointer"
-          title={contextHint}
-        >
-          <input
-            type="checkbox"
-            className="accent-logo-primary"
-            checked={entry.send_context}
-            disabled={disabled}
-            onChange={(event) =>
-              void onChange({ send_context: event.target.checked })
-            }
-          />
-          {t("settings.endKeys.sendContext")}
-        </label>
+        {reach !== "never" && (
+          <label
+            className="flex items-center gap-2 cursor-pointer"
+            title={contextHint}
+          >
+            <input
+              type="checkbox"
+              className="accent-logo-primary"
+              checked={entry.send_context}
+              disabled={disabled}
+              onChange={(event) =>
+                void onChange({ send_context: event.target.checked })
+              }
+            />
+            {t("settings.endKeys.sendContext")}
+          </label>
+        )}
+        {/* DanyWhere: whether the Collected Context goes along, beside
+            Send Context and shown, greyed out and saved as it is; it too
+            counts only when the dictation is post-processed. */}
+        {reach !== "never" && (
+          <label
+            className="flex items-center gap-2 cursor-pointer"
+            title={t("settings.endKeys.sendCollectedContextHint")}
+          >
+            <input
+              type="checkbox"
+              className="accent-logo-primary"
+              checked={entry.send_collected_context}
+              disabled={disabled}
+              onChange={(event) =>
+                void onChange({ send_collected_context: event.target.checked })
+              }
+            />
+            {t("settings.endKeys.sendCollectedContext")}
+          </label>
+        )}
       </div>
+      {reach === "after_instruction" && (
+        <p className="text-xs text-ink-3">
+          {t("settings.endKeys.contextAfterInstruction")}
+        </p>
+      )}
+      {/* With "Never" the mode's sentence says enough (`box.hint`, or the
+          instruction shortcuts' card). */}
+      {reach === "never" && mode === "with_instruction_key" && (
+        <p className="text-xs text-ink-3">
+          {t("settings.endKeys.contextOnlyWithPostProcessing")}
+        </p>
+      )}
       {box?.hint && <p className="text-xs text-ink-3">{t(box.hint)}</p>}
       {hints.map((hint) => (
         <p key={hint} className="text-xs text-ink-3">

@@ -132,30 +132,35 @@ pub(crate) fn unregister_all(
 /// "Paste Last Transcript" while it is the shortcut of the "Insert Last
 /// Dictation" service (`insert_service::paste_last_is_service_shortcut`).
 /// `service_available` is `delivery::INSERT_SERVICE_AVAILABLE`, passed in
-/// so tests cover every platform. The cancel shortcut is registered only
+/// so tests cover every platform. Nothing without a combination. The cancel shortcut is registered only
 /// while recording, by its callers' own rule; the start and hold shortcuts
 /// by theirs (`start_keys::bindings_to_register`).
 pub(crate) fn registers_binding(id: &str, settings: &AppSettings, service_available: bool) -> bool {
+    // DanyWhere: a shortcut without a combination ("Remove All Pieces" and
+    // "End Without Inserting" out of the box) registers nothing.
+    let stored = settings
+        .bindings
+        .get(id)
+        .map(|b| b.current_binding.clone())
+        .or_else(|| {
+            settings::get_default_settings()
+                .bindings
+                .get(id)
+                .map(|b| b.current_binding.clone())
+        })
+        .unwrap_or_default();
+    if stored.trim().is_empty() && id != "cancel" {
+        return false;
+    }
     if id == danywhere_core::app_profiles::TOGGLE_BINDING
         && !danywhere_core::app_profiles::has_assignments(settings)
     {
         return false;
     }
     if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
-        let binding = settings
-            .bindings
-            .get(id)
-            .map(|b| b.current_binding.clone())
-            .or_else(|| {
-                settings::get_default_settings()
-                    .bindings
-                    .get(id)
-                    .map(|b| b.current_binding.clone())
-            })
-            .unwrap_or_default();
         return !danywhere_platform::insert_service::paste_last_is_service_shortcut(
             danywhere_platform::accessibility::state(settings).runs_without_accessibility(),
-            &binding,
+            &stored,
             service_available,
         );
     }
@@ -225,6 +230,10 @@ pub(crate) fn reset_invalid(
         let Some(default) = defaults.get(&binding.id) else {
             continue;
         };
+        // DanyWhere: none is valid everywhere, and registers nothing.
+        if binding.current_binding.trim().is_empty() {
+            continue;
+        }
         if let Err(e) = backend.validate(&binding.current_binding) {
             log::info!(
                 "Shortcut '{}' ({}) is invalid for {:?}: {}. Resetting to default.",
@@ -619,7 +628,15 @@ mod tests {
     fn without_accessibility_danywhere_leaves_paste_last_to_the_service() {
         let settings = with_paste_last(settings_without_accessibility(), "ctrl+shift+v");
         assert!(!registers_binding("paste_last_transcript", &settings, true));
-        // The others stay DanyWhere's, the copy shortcut included.
+        // The others stay DanyWhere's, the copy shortcut included once it
+        // has a combination; out of the box it has none.
+        assert!(!registers_binding("copy_last_transcript", &settings, true));
+        let mut settings = settings;
+        settings
+            .bindings
+            .get_mut("copy_last_transcript")
+            .unwrap()
+            .current_binding = "ctrl+shift+x".to_string();
         assert!(registers_binding("copy_last_transcript", &settings, true));
         assert!(registers_binding("cycle_word_list", &settings, true));
     }
@@ -695,5 +712,94 @@ mod tests {
         let mut with_mail = with_mail_profile();
         danywhere_core::app_profiles::toggle_auto(&mut with_mail);
         assert!(registered_keys(&with_mail).contains(&"hold_key:hold_no_space".to_string()));
+    }
+
+    // DanyWhere: the shortcuts of the collected context
+    // (`danywhere_core::context_keys`) register through handy-keys and
+    // through Tauri's shortcuts alike, also during a recording; one
+    // without a combination registers nothing and is never "reset".
+    #[test]
+    fn the_collected_context_shortcuts_register_through_either_implementation() {
+        use danywhere_core::append_text::KeyPlatform;
+        use danywhere_core::context_keys::{
+            factory_add_keys, factory_remove_newest_keys, ADD_BINDING, COPY_LAST_BINDING,
+            REMOVE_ALL_BINDING, REMOVE_NEWEST_BINDING,
+        };
+        let settings = get_default_settings();
+        let platform = KeyPlatform::current();
+        for implementation in [
+            KeyboardImplementation::HandyKeys,
+            KeyboardImplementation::Tauri,
+        ] {
+            let log = CallLog::default();
+            let backend = RecordingBackend::new(implementation, &log);
+            let mut bindings = start_bindings(&settings, true);
+            let mut changed = settings.clone();
+            let reset = reset_invalid(&backend, &mut bindings, &mut changed);
+            for id in [
+                ADD_BINDING,
+                REMOVE_NEWEST_BINDING,
+                REMOVE_ALL_BINDING,
+                COPY_LAST_BINDING,
+            ] {
+                assert!(
+                    !reset.iter().any(|r| r == id),
+                    "{implementation:?}: {id} reset"
+                );
+            }
+            register_all(&backend, &bindings, |_, _| {});
+            let lines = log.lines();
+            let name = fake::name(implementation);
+            for (id, keys) in [
+                (ADD_BINDING, factory_add_keys(platform)),
+                (REMOVE_NEWEST_BINDING, factory_remove_newest_keys(platform)),
+            ] {
+                let line = format!("{name}: register {id} {keys}");
+                assert!(
+                    lines.contains(&line),
+                    "{implementation:?}: {line} in {lines:?}"
+                );
+            }
+            for id in [REMOVE_ALL_BINDING, COPY_LAST_BINDING] {
+                assert!(
+                    !lines.iter().any(|line| line.contains(&format!(" {id} "))
+                        || line.ends_with(&format!(" {id}"))),
+                    "{implementation:?}: {id} registered: {lines:?}"
+                );
+            }
+            for recording in [false, true] {
+                let wanted = super::super::profile_sync::desired_through(
+                    &settings,
+                    recording,
+                    true,
+                    platform,
+                    implementation,
+                );
+                assert!(
+                    wanted.contains_key(ADD_BINDING),
+                    "{implementation:?} {recording}"
+                );
+                assert!(wanted.contains_key(REMOVE_NEWEST_BINDING));
+                assert!(!wanted.contains_key(REMOVE_ALL_BINDING));
+                assert!(!wanted.contains_key(COPY_LAST_BINDING));
+            }
+        }
+        for id in [
+            ADD_BINDING,
+            REMOVE_NEWEST_BINDING,
+            REMOVE_ALL_BINDING,
+            COPY_LAST_BINDING,
+        ] {
+            assert!(
+                crate::actions::ACTION_MAP.contains_key(id),
+                "{id} has an action"
+            );
+        }
+        // Only a shortcut whose factory has no combination may be left
+        // without one.
+        assert!(super::super::may_have_none(REMOVE_ALL_BINDING));
+        assert!(super::super::may_have_none(COPY_LAST_BINDING));
+        assert!(!super::super::may_have_none(ADD_BINDING));
+        assert!(!super::super::may_have_none("cycle_word_list"));
     }
 }

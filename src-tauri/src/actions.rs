@@ -44,9 +44,10 @@ pub fn current_recording_session(app: &AppHandle) -> u64 {
     crate::app_ports::dictation_state(app).sessions().current()
 }
 
-/// DanyWhere: a new recording session begins (`dictation_start`).
-pub(crate) fn begin_recording_session(app: &AppHandle) {
-    crate::app_ports::dictation_state(app).sessions().begin();
+/// DanyWhere: a new recording session begins (`dictation_start`); its
+/// number.
+pub(crate) fn begin_recording_session(app: &AppHandle) -> u64 {
+    crate::app_ports::dictation_state(app).sessions().begin()
 }
 
 // Shortcut Action Trait
@@ -1395,6 +1396,8 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         danywhere_core::app_profiles::TOGGLE_BINDING.to_string(),
         Arc::new(ToggleProfileAutoAction) as Arc<dyn ShortcutAction>,
     );
+    // DanyWhere: the shortcuts of the collected context.
+    map.extend(crate::app_ports::context_keys::actions());
     map.insert(
         "test".to_string(),
         Arc::new(TestAction) as Arc<dyn ShortcutAction>,

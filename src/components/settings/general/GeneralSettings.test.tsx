@@ -9,7 +9,12 @@ import { describe, expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import { GeneralSettings } from "./GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { settingsWith, type SettingsSpec } from "@/test/fixtures";
+import {
+  binding,
+  defaultValues,
+  settingsWith,
+  type SettingsSpec,
+} from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -85,10 +90,18 @@ const ROWS = [
   "Add End Shortcut",
   "Cancel Shortcut",
   "Paste Last Transcript",
-  "Copy Last Transcript",
+  "End Without Inserting",
   "Switch Word List",
   "Choose Profile by Application",
+  "Add Selected Text",
+  "Remove Last Piece",
+  "Remove All Pieces",
 ];
+
+/** The keys on the button of the shortcut `name`. */
+const keysOf = (name: string) =>
+  screen.getByRole("button", { name: new RegExp(`^Change ${name},`) })
+    .textContent;
 
 const ALSO_START =
   "Also a start shortcut: a short tap starts a recording that keeps running.";
@@ -175,15 +188,68 @@ describe("General: start, hold and end shortcuts", () => {
     ]);
   });
 
-  test("Other Shortcuts: paste, copy, word list, profile by application", async () => {
+  test("Other Shortcuts: paste, end without inserting, word list, profile by application, then the collected context's three", async () => {
     await renderGeneral();
 
     expect(shownIn("Other Shortcuts", ROWS)).toEqual([
       "Paste Last Transcript",
-      "Copy Last Transcript",
+      "End Without Inserting",
       "Switch Word List",
       "Choose Profile by Application",
+      "Add Selected Text",
+      "Remove Last Piece",
+      "Remove All Pieces",
     ]);
+    expect(visibleText()).not.toContain("Copy Last Transcript");
+  });
+
+  test("the collected context's shortcuts show their keys, and None where there is none", async () => {
+    await renderGeneral();
+
+    expect(keysOf("Add Selected Text")).toBe("⌃⇧C");
+    expect(keysOf("Remove Last Piece")).toBe("⌃⇧⌫");
+    expect(keysOf("Remove All Pieces")).toBe("None");
+    expect(keysOf("End Without Inserting")).toBe("None");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on Windows and Linux: Alt+Shift+C and Alt+Shift+Backspace", async () => {
+    setOsType("windows");
+    const bindings = defaultValues().bindings as Record<string, unknown>;
+    await renderGeneral({
+      defaults: {
+        bindings: {
+          ...bindings,
+          add_collected_context: binding(
+            "add_collected_context",
+            "alt+shift+c",
+          ),
+          remove_newest_collected_context: binding(
+            "remove_newest_collected_context",
+            "alt+shift+backspace",
+          ),
+        },
+      },
+    });
+
+    expect(keysOf("Add Selected Text")).toBe("Alt+Shift+C");
+    expect(keysOf("Remove Last Piece")).toBe("Alt+Shift+Backspace");
+    expect(keysOf("Remove All Pieces")).toBe("None");
+  });
+
+  test("right to left, in Arabic: the three rows by name, no raw keys or ids", async () => {
+    await switchTestLanguage("ar");
+    await renderGeneral();
+
+    const texts = visibleTexts();
+    for (const name of [
+      "إضافة النص المحدد",
+      "إزالة آخر قطعة",
+      "إزالة كل القطع",
+    ]) {
+      expect(texts).toContain(name);
+    }
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("on Linux: no Cancel, the instruction shortcuts, and the Linux hint opens End Shortcuts", async () => {

@@ -23,7 +23,7 @@
 //! paste delays) when it runs.
 
 use crate::collected_context::ContextPiece;
-use crate::context_collection::CollectedPieces;
+use crate::context_collection::{CollectedPieces, Tally};
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
@@ -70,6 +70,11 @@ pub struct DictationSnapshot {
     /// changes nothing about this dictation. What goes out:
     /// [`DictationSnapshot::pieces_to_send`].
     pub collected: Vec<ContextPiece>,
+    /// DanyWhere: how many pieces the collection held when the recording
+    /// ended, with how many characters, whether or not they go along: the
+    /// number its pill keeps from then on (`collected_pill`). Where they
+    /// were read for `collected`, the tally of those.
+    pub collected_tally: Tally,
 }
 
 impl DictationSnapshot {
@@ -92,11 +97,18 @@ impl DictationSnapshot {
     /// post-processing: those taken when its recording ended, where it
     /// post-processes and its end lets them go along; else none.
     pub fn pieces_to_send(&self) -> Vec<ContextPiece> {
-        if self.post_process && self.end.send_collected_context {
+        if self.pieces_go() {
             self.collected.clone()
         } else {
             Vec::new()
         }
+    }
+
+    /// DanyWhere: whether the collected pieces go along with this
+    /// dictation: it post-processes and its end sends them. Its pill shows
+    /// them plain then, crossed out otherwise (`collected_pill`).
+    pub fn pieces_go(&self) -> bool {
+        self.post_process && self.end.send_collected_context
     }
 
     /// DanyWhere: the snapshot of a dictation whose recording went on to a
@@ -188,7 +200,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     let end = crate::end_keys::resolve(&values, inputs.end, inputs.binding_id);
     let instruction_key = inputs.end.after_instruction_key();
     let post_process = wants_post_processing(&values, instruction_key, end.post_processes);
-    let collected = collected_at_end(inputs.collected, &values, &end);
+    let (collected, collected_tally) = collected_at_end(inputs.collected, &values, &end);
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
             settings.overlay_style,
@@ -205,28 +217,37 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
         session: inputs.session,
         cancel_generation: inputs.cancel_generation,
         collected,
+        collected_tally,
     }
 }
 
 /// DanyWhere: the pieces of `collection` a dictation with `values` that
 /// ends with `end` keeps for its post-processing: none where the end
-/// doesn't let them go along or the profile never post-processes, so the
-/// collection isn't even read then. A collection that can't be read gives
-/// none, and the log says why, without a text.
+/// doesn't let them go along or the profile never post-processes, so no
+/// text is read out then. A collection that can't be read gives none, and
+/// the log says why, without a text. Beside them, how many pieces there
+/// were, for the pill: the tally of those read, else the collection's
+/// numbers alone.
 fn collected_at_end(
     collection: &dyn CollectedPieces,
     values: &ProfileValues,
     end: &EndKey,
-) -> Vec<ContextPiece> {
+) -> (Vec<ContextPiece>, Tally) {
     if !end.send_collected_context || !values.post_process_mode.allows() {
-        return Vec::new();
+        let tally = collection.tally().unwrap_or_else(|reason| {
+            log::warn!("The collected context can't be counted: {reason}");
+            Tally::default()
+        });
+        return (Vec::new(), tally);
     }
-    collection.context_pieces().unwrap_or_else(|reason| {
+    let pieces = collection.context_pieces().unwrap_or_else(|reason| {
         log::warn!(
             "The collected context can't be read; the dictation goes on without it: {reason}"
         );
         Vec::new()
-    })
+    });
+    let tally = crate::collected_pill::tally_of(&pieces);
+    (pieces, tally)
 }
 
 /// Whether the overlay of `style` shows a stream's working states.
@@ -788,6 +809,13 @@ mod tests {
                 None => Ok(self.pieces.clone()),
             }
         }
+
+        fn tally(&self) -> Result<Tally, String> {
+            match self.fails {
+                Some(reason) => Err(reason.to_string()),
+                None => Ok(crate::collected_pill::tally_of(&self.pieces)),
+            }
+        }
     }
 
     fn two_pieces() -> Vec<ContextPiece> {
@@ -921,6 +949,253 @@ mod tests {
         assert!(snapshot.with_context);
         assert!(snapshot.pieces_to_send().is_empty());
         assert_eq!(broken.reads(), 1);
+    }
+
+    // DanyWhere: the pill keeps what the dictation took (`collected_pill`).
+    #[test]
+    fn the_pill_gets_the_pieces_at_the_end_for_each_combination_of_the_two_boxes() {
+        // "Treffen am Hafen um acht, Gruß Wiebke" and "Liste: Seile, Laterne".
+        let taken = Tally {
+            pieces: 2,
+            chars: 37 + 21,
+        };
+        for send_context in [false, true] {
+            for send_collected in [false, true] {
+                for asks in [false, true] {
+                    let collection = Collection::holding(two_pieces());
+                    let end = if asks {
+                        EndChoice::Key("send".to_string()).with_instruction_key()
+                    } else {
+                        EndChoice::Key("send".to_string())
+                    };
+                    let snapshot = ended_in_mail(send_context, send_collected, end, &collection);
+                    let case = format!(
+                        "context {send_context}, collected {send_collected}, post-processes {asks}"
+                    );
+                    assert_eq!(snapshot.post_process, asks, "{case}");
+                    // Plain exactly where the pieces go along.
+                    assert_eq!(snapshot.pieces_go(), send_collected && asks, "{case}");
+                    assert_eq!(
+                        snapshot.pieces_go(),
+                        !snapshot.pieces_to_send().is_empty(),
+                        "{case}"
+                    );
+                    // Counted either way, crossed out or plain.
+                    assert_eq!(snapshot.collected_tally, taken, "{case}");
+                    // No text read out where they can't go along.
+                    assert_eq!(collection.reads(), usize::from(send_collected), "{case}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_held_shortcut_whose_release_ends_the_dictation_decides_with_its_own_boxes() {
+        let taken = crate::collected_pill::tally_of(&two_pieces());
+        for post_processes in [false, true] {
+            for send_collected in [false, true] {
+                let stored = with_mail_profile();
+                let mut mail = mail_values(&stored);
+                mail.hold_keys = vec![EndKey {
+                    post_processes,
+                    send_collected_context: send_collected,
+                    ..end_key("hold", "", false)
+                }];
+                // The end shortcuts would send them: the hold's own box counts.
+                for end in &mut mail.end_keys {
+                    end.send_collected_context = true;
+                }
+                let collection = Collection::holding(two_pieces());
+                let snapshot = build(SnapshotInputs {
+                    stored: &stored,
+                    own_profile: Some(crate::app_profiles::DictationProfile {
+                        id: "mail".to_string(),
+                        values: mail,
+                    }),
+                    end: &EndChoice::Held("hold".to_string()),
+                    binding_id: "hold_key:hold",
+                    transcribed_with_end_values: false,
+                    streaming: false,
+                    session: 1,
+                    cancel_generation: 0,
+                    collected: &collection,
+                });
+                let case = format!("post-processes {post_processes}, collected {send_collected}");
+                assert_eq!(snapshot.post_process, post_processes, "{case}");
+                assert_eq!(
+                    snapshot.pieces_go(),
+                    post_processes && send_collected,
+                    "{case}"
+                );
+                assert_eq!(snapshot.collected_tally, taken, "{case}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_pill_counts_the_pieces_a_never_post_processing_profile_leaves_behind() {
+        let stored = with_mail_profile();
+        let mut mail = mail_values(&stored);
+        mail.post_process_mode = crate::settings::PostProcessMode::Never;
+        let never = Collection::holding(two_pieces());
+        let snapshot = build(SnapshotInputs {
+            stored: &stored,
+            own_profile: Some(crate::app_profiles::DictationProfile {
+                id: "mail".to_string(),
+                values: mail,
+            }),
+            end: &EndChoice::Key("send".to_string()).with_instruction_key(),
+            binding_id: START,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: &never,
+        });
+        assert!(!snapshot.pieces_go());
+        assert_eq!(snapshot.collected_tally.pieces, 2);
+        assert_eq!(never.reads(), 0);
+    }
+
+    #[test]
+    fn a_spoken_instruction_turns_the_pieces_plain() {
+        let collection = Collection::holding(two_pieces());
+        let snapshot = ended_in_mail(false, true, EndChoice::Key("send".to_string()), &collection);
+        assert!(!snapshot.pieces_go());
+        let instructed = snapshot.with_spoken_instruction(false);
+        assert!(instructed.pieces_go());
+        assert_eq!(instructed.collected_tally.pieces, 2);
+    }
+
+    #[test]
+    fn a_collection_that_cannot_be_counted_leaves_the_pill_empty() {
+        for send_collected in [false, true] {
+            let broken = Collection {
+                pieces: two_pieces(),
+                fails: Some("the collection's lock is gone"),
+                reads: Default::default(),
+            };
+            let snapshot = ended_in_mail(
+                true,
+                send_collected,
+                EndChoice::Key("send".to_string()).with_instruction_key(),
+                &broken,
+            );
+            assert_eq!(snapshot.collected_tally, Tally::default());
+            assert!(snapshot.post_process);
+        }
+    }
+
+    // ---- Where context can go along (the settings' `contextReach`) ------
+
+    /// One line of `context_reach_cases.json`, the table the settings page's
+    /// `contextReach` (`src/lib/endKeys.ts`) is tested against too.
+    #[derive(serde::Deserialize)]
+    struct ReachCase {
+        mode: crate::settings::PostProcessMode,
+        kind: String,
+        post_processes: bool,
+        instruction_shortcut: String,
+        expected: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ReachTable {
+        cases: Vec<ReachCase>,
+    }
+
+    /// The level of `case`: its mode, an end "e" and a hold shortcut "h"
+    /// with its box, the instruction shortcuts it names, each shortcut with
+    /// both kinds of context ticked.
+    fn reach_level(case: &ReachCase) -> AppSettings {
+        let entry = |id: &str, shortcut: &str| EndKey {
+            id: id.to_string(),
+            shortcut: shortcut.to_string(),
+            send_context: true,
+            send_collected_context: true,
+            post_processes: case.post_processes,
+            ..Default::default()
+        };
+        let mut settings = AppSettings {
+            post_process_mode: case.mode,
+            ..crate::end_keys::with_builtin_ends(AppSettings::default())
+        };
+        settings.end_keys = vec![entry("e", "ctrl+e")];
+        settings.hold_keys = vec![entry("h", "ctrl+h")];
+        settings.instruction_keys = match case.instruction_shortcut.as_str() {
+            "none" => Vec::new(),
+            "without_keys" => vec![entry("silent", "")],
+            "with_keys" => vec![entry("tab", "tab")],
+            other => panic!("instruction_shortcut {other}"),
+        };
+        ensure_profiles(&mut settings);
+        settings
+    }
+
+    /// Whether both kinds of context go along with the dictation `end`
+    /// gives in `stored`, in the defaults (`own` none) or in a profile of
+    /// its own with the same values; they always agree here, since both
+    /// boxes are ticked.
+    fn context_goes(stored: &AppSettings, own: bool, end: &EndChoice, case: &str) -> bool {
+        let collection = Collection::holding(two_pieces());
+        let own_profile = own.then(|| crate::app_profiles::DictationProfile {
+            id: "mail".to_string(),
+            values: ProfileValues::from_settings(stored),
+        });
+        let snapshot = build(SnapshotInputs {
+            stored,
+            own_profile,
+            end,
+            binding_id: START,
+            transcribed_with_end_values: false,
+            streaming: false,
+            session: 1,
+            cancel_generation: 0,
+            collected: &collection,
+        });
+        assert!(
+            ["e", "hold:h", "instruction:tab"].contains(&snapshot.end.id.as_str()),
+            "{case}: ended as {}",
+            snapshot.end.id
+        );
+        let pieces = !snapshot.pieces_to_send().is_empty();
+        assert_eq!(snapshot.with_context, pieces, "{case}");
+        pieces
+    }
+
+    #[test]
+    fn context_goes_along_as_the_settings_page_says() {
+        let table: ReachTable =
+            serde_json::from_str(include_str!("context_reach_cases.json")).expect("the table");
+        assert!(table.cases.len() > 30, "too few cases");
+        for case in &table.cases {
+            let stored = reach_level(case);
+            let direct = match case.kind.as_str() {
+                "end" => EndChoice::Key("e".to_string()),
+                "hold" => EndChoice::Held("h".to_string()),
+                "instruction" => EndChoice::Instruction("tab".to_string()),
+                other => panic!("kind {other}"),
+            };
+            let after = direct.clone().with_instruction_key();
+            let instruction_pressable = stored
+                .instruction_keys
+                .iter()
+                .any(|key| !key.shortcut.trim().is_empty());
+            for own in [false, true] {
+                let name = format!(
+                    "{:?} {} box {} instruction {} own profile {own}",
+                    case.mode, case.kind, case.post_processes, case.instruction_shortcut
+                );
+                let answer = if context_goes(&stored, own, &direct, &name) {
+                    "yes"
+                } else if instruction_pressable && context_goes(&stored, own, &after, &name) {
+                    "after_instruction"
+                } else {
+                    "never"
+                };
+                assert_eq!(answer, case.expected, "{name}");
+            }
+        }
     }
 
     #[test]

@@ -203,6 +203,29 @@ pub struct Script {
     /// task doesn't wait for it: the dictation's task ends while its text
     /// still goes in, as in the app.
     pub hold_paste: Option<Gate>,
+    /// DanyWhere: the app's own speech recognition, which transcribes in
+    /// place of `transcription` and `needs_server` and says why a server
+    /// was needed (the way from the sign-in to the first dictation,
+    /// `first_dictation_tests`). `None`: the script answers.
+    pub speech: Option<Arc<dyn Speech>>,
+    /// DanyWhere: the server the post-processing asks, as the app hands it
+    /// over (`chosen_server::PostProcessServer::port`), in place of
+    /// `server_session`.
+    pub server_port: Option<Arc<dyn danywhere_core::post_process_place::ServerPostProcess>>,
+}
+
+/// DanyWhere: what a test hands [`Script::speech`]: the app's
+/// `Transcribe::transcribe` and `Transcribe::why_server_needed`, as
+/// `app_ports::dictation_flow` runs them, over a real transcription
+/// manager.
+pub trait Speech: Send + Sync {
+    fn transcribe(
+        &self,
+        samples: Vec<f32>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Transcription>;
+    fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded;
 }
 
 /// DanyWhere: what was known of a dictation at one point of its end: the
@@ -295,6 +318,8 @@ impl Default for Script {
             server_session: None,
             post_process_fails: None,
             hold_paste: None,
+            speech: None,
+            server_port: None,
         }
     }
 }
@@ -399,12 +424,18 @@ pub enum Event {
     Finished,
 }
 
+/// What a flow told the pill's paperclip: the recording session, whether
+/// the pieces go along, and what the dictation took at its end.
+pub type CollectedTold = (u64, bool, Option<danywhere_core::context_collection::Tally>);
+
 pub struct Fake {
     script: Mutex<Script>,
     events: Arc<Mutex<Vec<Event>>>,
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::collected_told`].
+    collected_told: Mutex<Vec<CollectedTold>>,
     /// [`FakePorts::notes_kept`].
     notes_kept: Mutex<Vec<(DictationNote, usize)>>,
     /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
@@ -502,6 +533,7 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            collected_told: Mutex::new(Vec::new()),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
             checkpoints: Mutex::new(Vec::new()),
@@ -601,6 +633,12 @@ impl FakePorts {
     fn checkpoint(&self, at: &'static str) {
         let seen = self.look(at);
         self.0.checkpoints.lock().unwrap().push(seen);
+    }
+
+    /// What the pill's paperclip was told (`Report::collected_context`), in
+    /// order; kept apart from the events, which tests compare as a whole.
+    pub fn collected_told(&self) -> Vec<CollectedTold> {
+        self.0.collected_told.lock().unwrap().clone()
     }
 
     /// How often a dictation's text was in the application in front
@@ -789,6 +827,11 @@ impl Transcribe for FakePorts {
         if let Some(gate) = gate {
             gate.pass();
         }
+        // Not under the script's lock: it takes its time.
+        let speech = self.script().speech.clone();
+        if let Some(speech) = speech {
+            return speech.transcribe(samples, settings, load_end_model);
+        }
         let script = self.script();
         if script.needs_server.is_some() {
             return Err(anyhow::Error::new(
@@ -879,6 +922,10 @@ impl Transcribe for FakePorts {
 
     fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded {
         self.record(Event::WhyServerNeeded(model.to_string()));
+        let speech = self.script().speech.clone();
+        if let Some(speech) = speech {
+            return speech.why_server_needed(model);
+        }
         self.script()
             .needs_server
             .unwrap_or(danywhere_core::server_dictation::ServerNeeded::Unknown)
@@ -916,6 +963,7 @@ impl PostProcess for FakePorts {
         let pend = self.cancel_if(CancelAt::PostProcessing);
         // DanyWhere: the DanyWhere server the script gives the app.
         let server = self.0.script.lock().unwrap().server_session.clone();
+        let port = self.0.script.lock().unwrap().server_port.clone();
         let fails = self.0.script.lock().unwrap().post_process_fails.clone();
         async move {
             if pend {
@@ -941,9 +989,9 @@ impl PostProcess for FakePorts {
                 };
             }
             let processed = post_process_dictation(
-                server.as_ref().map(|server| {
+                port.as_deref().or(server.as_ref().map(|server| {
                     server as &dyn danywhere_core::post_process_place::ServerPostProcess
-                }),
+                })),
                 &self.0.history,
                 settings,
                 transcription,
@@ -968,7 +1016,9 @@ impl CheckWordList for FakePorts {
         settings: &AppSettings,
         text: &str,
         candidates: &[WordListMatch],
-    ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
+    ) -> impl std::future::Future<
+        Output = Result<Vec<WordListMatch>, danywhere_core::word_list_check::CheckFailed>,
+    > + Send {
         self.record(Event::CheckWordList(candidates.to_vec()));
         self.checkpoint("word list check");
         let pend = self.cancel_if(CancelAt::WordListCheck);
@@ -977,13 +1027,25 @@ impl CheckWordList for FakePorts {
             .check_answers
             .clone()
             .map(danywhere_core::word_list_check::testing::FakeProvider::answering);
-        let answer = self.script().word_list_check.clone().map(|heard| {
-            candidates
-                .iter()
-                .filter(|candidate| heard.contains(&candidate.heard.as_str()))
-                .cloned()
-                .collect()
-        });
+        // A script's error is one without an answer: it may have reached
+        // the provider.
+        let answer = self
+            .script()
+            .word_list_check
+            .clone()
+            .map(|heard| {
+                candidates
+                    .iter()
+                    .filter(|candidate| heard.contains(&candidate.heard.as_str()))
+                    .cloned()
+                    .collect()
+            })
+            .map_err(|e| {
+                danywhere_core::word_list_check::CheckFailed::new(
+                    e,
+                    danywhere_core::failed_request::Reached::Maybe,
+                )
+            });
         let (settings, text, candidates) =
             (settings.clone(), text.to_string(), candidates.to_vec());
         async move {
@@ -1359,6 +1421,19 @@ impl Report for FakePorts {
 
     fn sends_context(&self, sends: bool) {
         self.record(Event::SendsContext(sends));
+    }
+
+    fn collected_context(
+        &self,
+        session: u64,
+        goes: bool,
+        taken: Option<danywhere_core::context_collection::Tally>,
+    ) {
+        self.0
+            .collected_told
+            .lock()
+            .unwrap()
+            .push((session, goes, taken));
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {

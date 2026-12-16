@@ -19,14 +19,28 @@
     "serverTranscribes": "Strežnik {{server}} prepisuje",
     "dictationOnDanywhereServer": "Narekovanje prek strežnika DanyWhere",
     "dictationLocal": "Lokalno narekovanje (model {{model}})",
-    "serverNotConnectedLocal": "⚠ Strežnik ni povezan: lokalno narekovanje (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Strežnik ne ponuja modela {{model}}: nareki čakajo v Zgodovini",
-    "serverNotConnectedNoFiles": "⚠ Strežnik ni povezan: nareki čakajo v Zgodovini",
-    "signedOutNoFiles": "⚠ Odjavljeni s strežnika: nareki čakajo v Zgodovini",
-    "notUnlockedNoFiles": "⚠ Strežnik računa še ni odklenil: nareki čakajo v Zgodovini",
+    "localServerDown": "⚠ {{reason}}: lokalno narekovanje (model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: nareki čakajo v Zgodovini",
+    "reasonNoServer": "Strežnik ni nastavljen",
+    "reasonNotSignedIn": "Odjavljeni s strežnika",
+    "reasonSignInExpired": "Prijava v strežnik je potekla",
+    "reasonSignInMisconfigured": "Prijava v strežnik ni pravilno nastavljena",
+    "reasonNotUnlocked": "Strežnik vas ni spustil noter",
+    "reasonKeyRefused": "Strežnik ne sprejme ključa",
+    "reasonUnreachable": "Strežnik ni dosegljiv",
+    "reasonBusy": "Strežnik je zaseden",
+    "reasonNotOffered": "Strežnik ne ponuja modela",
+    "reasonNoModelForLanguages": "Ni modela za vaše jezike",
+    "reasonUnknown": "Strežnik zdaj ne sprejema narekov",
     "noServerNoFiles": "⚠ Modela {{model}} ni na tem računalniku: nareki čakajo v Zgodovini",
     "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
-    "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali."
+    "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali.",
+    "collectedContextTally": "Koščki: {{pieces}} · znaki: {{chars}}",
+    "collectedContextEmpty": "Še ni koščkov",
+    "collectedContextTooltip": "Koščki: {{pieces}}",
+    "removeNewestPiece": "Odstrani zadnji košček",
+    "removeAllPieces": "Odstrani vse koščke"
   },
   "sidebar": {
     "general": "Splošno",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Bližnjice za začetek in konec",
       "defaultsAndProfiles": "Osnovne nastavitve in profili",
       "postProcessingSetup": "Nastavitev naknadne obdelave",
-      "danywhereServer": "Strežnik DanyWhere"
+      "danywhereServer": "Strežnik DanyWhere",
+      "history": "Zgodovina",
+      "speechModels": "Govorni modeli in seznami besed",
+      "wordLists": "Seznami besed",
+      "prompts": "Pozivi"
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },
@@ -537,8 +555,8 @@
             "description": "Prilepi zadnji prepis tja, kjer je zdaj kazalec, npr. če ni prispel, ker nobeno besedilno polje ni bilo v fokusu. Brez dovoljenja za Dostopnost ga vstavi storitev macOS, ki pred tem konča tekoče narekovanje; aplikacije, ki so že odprte, spremenjeno bližnjico upoštevajo šele po ponovnem zagonu."
           },
           "copy_last_transcript": {
-            "name": "Kopiraj zadnji prepis",
-            "description": "Zadnji prepis kopira v odložišče, npr. za aplikacije, v katere ga ni mogoče vstaviti. Med narekovanjem ga konča in besedilo kopira v odložišče, ko je pripravljeno."
+            "name": "Končaj brez vstavljanja",
+            "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno. Privzeto brez bližnjice."
           },
           "cycle_word_list": {
             "name": "Zamenjaj seznam besed",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Izbira profila po aplikaciji",
             "description": "Vklopi ali izklopi izbiro profila po aplikaciji. Deluje, dokler so profilu dodeljene aplikacije."
+          },
+          "add_collected_context": {
+            "name": "Dodaj izbrano besedilo",
+            "description": "Kot košček doda besedilo, izbrano v aplikaciji v ospredju. Deluje kadar koli, tudi med narekom, ki vzame koščke, ki so tam, ko se njegov posnetek konča."
+          },
+          "remove_newest_collected_context": {
+            "name": "Odstrani zadnji košček",
+            "description": "Odstrani nazadnje dodani košček."
+          },
+          "remove_all_collected_context": {
+            "name": "Odstrani vse koščke",
+            "description": "Odstrani vse koščke. Privzeto brez bližnjice."
           }
         },
         "errors": {
           "set": "Bližnjice ni bilo mogoče nastaviti: {{error}}"
-        }
+        },
+        "noKeys": "Brez"
       },
       "language": {
         "title": "Jezik",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
+      "sendCollectedContext": "Pošlji koščke",
+      "sendCollectedContextHint": "Vaši koščki se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela.",
+      "contextAfterInstruction": "Oboje učinkuje samo po bližnjici za navodila, ki zahteva naknadno obdelavo.",
+      "contextOnlyWithPostProcessing": "Kontekst se pošlje samo, kadar se narek naknadno obdela. Za pošiljanje označite Naknadno obdelaj.",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije in besedilo, označeno ob začetku, se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutAccessibility": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Brez dovoljenja za Dostopnost DanyWhere bere označeno besedilo iz polj, v katera lahko pišete (z dodanim virom vnosa DanyWhere), in iz iTerm2. Učinkuje samo, kadar se narek naknadno obdela.",
       "sendContextHintWithoutSelection": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Prikazuje besede, medtem ko narekujete.",
         "offersText": "Prepisuje z modeli: {{models}}.",
         "offersNothing": "Ne ponuja nobenega modela za govor.",
-        "unreachable": "Strežnik ne odgovarja. DanyWhere poskuša naprej; do takrat prepisuje ta računalnik.",
-        "unknownKey": "Strežnik tega ključa za dostop ne pozna.",
+        "meanwhileLocal": "Do takrat prepisuje ta računalnik.",
+        "meanwhileHistory": "Do takrat vaši nareki čakajo v Zgodovini.",
         "tooManySessions": "Ta ključ za dostop ima na strežniku odprtih preveč povezav.",
         "otherVersion": "Strežnik uporablja drugo različico kot ta DanyWhere.",
         "invalidAddress": "To ni naslov. Naslov je videti kot ws://server:8443 ali wss://server.",
         "notAServer": "Na tem naslovu nekaj odgovarja, vendar to ni strežnik DanyWhere.",
-        "busy": "Strežnik je trenutno zaseden. DanyWhere poskuša naprej; do takrat prepisuje ta računalnik.",
         "kind": {
           "label": "Vrsta strežnika",
           "danywhere": "Strežnik DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "Prijava je bila preklicana.",
               "timedOut": "Prijava je čakala 30 minut in je potekla.",
               "denied": "Dostop ni bil dovoljen.",
-              "notUnlocked": "Strežnik tega računa še ne spusti noter. Enkrat se prijavite v konzolo strežnika in počakajte, da račun odklenejo; nato DanyWhere nadaljuje brez nove prijave.",
-              "expired": "Prijava je potekla. Prijavite se znova.",
+              "notUnlocked": "Strežnik tega računa ne spusti noter: prijavite se z računom, ki je bil povabljen, ali prosite za povabilo tistega, ki vas je povabil.",
+              "expired": "Vaša prijava v strežnik je potekla: prijavite se znova.",
               "unreachable": "Strežnik ali njegova prijava ni dosegljiva. Preverite povezavo in poskusite znova.",
               "busy": "Strežnik je trenutno zaseden.",
-              "misconfigured": "Prijava na strežniku ni pravilno nastavljena. Povejte tistemu, ki upravlja strežnik.",
+              "misconfigured": "Prijava v strežnik ni pravilno nastavljena: povejte tistemu, ki upravlja strežnik.",
               "failed": "Prijava ni uspela. Poskusite znova."
             }
           },
           "dictateWith": "Narekujte z",
-          "inUse": "(v uporabi)",
-          "notSignedIn": "Niste prijavljeni. Prijavite se zgoraj ali prilepite ključ za dostop.",
-          "signInRefused": "Strežnik vaše prijave ne sprejme."
+          "inUse": "(v uporabi)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Naknadna obdelava...",
       "transcriptionFailed": "Prepisovanje ni uspelo. Znova lahko prepišete z ikono za ponovni poskus.",
       "notTranscribed": "Ni prepisano. Prepišete ga lahko z ikono za ponovni poskus.",
-      "missingSignedOut": "Ni prepisano: odjavljeni ste s strežnika. Odprite nastavitve strežnika in se prijavite, nato ga znova prepišite z ikono za ponovni poskus.",
-      "missingNotUnlocked": "Ni prepisano: strežnik vašega računa še ni odklenil. Ko ga bo, ga znova prepišite z ikono za ponovni poskus.",
-      "missingNotConnected": "Ni prepisano: s strežnikom ni povezave. Ko bo, ga znova prepišite z ikono za ponovni poskus.",
+      "missingBecause": "Ni prepisano. {{reason}} Nato ga znova prepišite z ikono za ponovni poskus.",
       "transcribeFile": "Prepiši datoteko",
       "mediaFiles": "Zvok in video",
       "fileUnsupported": "Zvoka iz datoteke {{name}} ni bilo mogoče prebrati.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Spremembe ni bilo mogoče shraniti"
       }
+    },
+    "collectedContext": {
+      "title": "Koščki",
+      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Pošilja se z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
+      "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
+      "emptyWithoutKeys": "Še ni koščkov. Dodaj izbrano besedilo nima bližnjice; nastavite jo v Splošno › Druge bližnjice.",
+      "setAside": "Vaših koščkov ni bilo mogoče prebrati, njihova datoteka je bila odložena na stran. »Odstrani vse« jo izbriše.",
+      "blocked": "Datoteke s koščki ni mogoče odpreti, zato zdaj ni mogoče dodati nobenega koščka. »Odstrani vse« jo izbriše.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} koščkov",
+      "pieces_one": "{{n}} košček",
+      "pieces_two": "{{n}} koščka",
+      "pieces_few": "{{n}} koščki",
+      "pieces_many": "{{n}} koščkov",
+      "pieces_other": "{{n}} koščkov",
+      "characters_zero": "{{n}} znakov",
+      "characters_one": "{{n}} znak",
+      "characters_two": "{{n}} znaka",
+      "characters_few": "{{n}} znaki",
+      "characters_many": "{{n}} znakov",
+      "characters_other": "{{n}} znakov",
+      "removeAll": "Odstrani vse",
+      "removeAllQuestion_zero": "Odstranim vseh {{n}} koščkov?",
+      "removeAllQuestion_one": "Odstranim {{n}} košček?",
+      "removeAllQuestion_two": "Odstranim oba {{n}} koščka?",
+      "removeAllQuestion_few": "Odstranim vse {{n}} koščke?",
+      "removeAllQuestion_many": "Odstranim vseh {{n}} koščkov?",
+      "removeAllQuestion_other": "Odstranim vseh {{n}} koščkov?",
+      "removeFileQuestion": "Izbrišem datoteko, ki je ni bilo mogoče prebrati?",
+      "fileGoesToo": "Izbriše se tudi datoteka, ki je ni bilo mogoče prebrati.",
+      "cancel": "Prekliči",
+      "removePiece": "Odstrani košček iz {{app}}, {{time}}",
+      "unknownApp": "Neznana aplikacija",
+      "wholeText": "Celotno besedilo iz {{app}}",
+      "removeFailed": "Koščki niso odstranjeni"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere ni mogel shraniti posnetka tega nareka, zato njegov vnos v zgodovini nima posnetka in ga ni mogoče predvajati ali znova prepisati. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Strežnik ni prepisal",
     "serverDidNotTranscribe": "Strežnik ni odgovoril ali tega ni zmogel, zato je prepisal ta računalnik.",
+    "serverDidNotTranscribeHere": "Namesto njega je narek prepisal ta računalnik.",
     "serverDidNotTranscribeOpen": "Odpri nastavitve strežnika",
     "serverNeededForDictationTitle": "Za narek je potreben strežnik",
     "serverNeededForDictation": "Ta računalnik nima lastnega modela za govor, zato tega nareka zdaj ni mogoče prepisati. Posnetek ostane v Zgodovini: znova ga prepišite tam, ko bo strežnik deloval, ali prenesite model za govor v razdelku Modeli.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere ne izvaja več modela {{models}}, ki ste ga izbrali: nekaterih družin modelov in datotek Whisper v starem formatu .bin ne podpira več. Preverite izbiro v razdelku Modeli.",
     "serverNeededReason": {
       "noServer": "Nastavljen ni noben strežnik.",
-      "notSignedIn": "V strežnik niste prijavljeni.",
-      "notUnlocked": "Strežnik vašega računa še ni odklenil.",
-      "signInExpired": "Vaša prijava v strežnik je potekla.",
-      "keyRefused": "Strežnik ne sprejme vašega ključa za dostop.",
-      "unreachable": "Strežnik ni dosegljiv.",
-      "busy": "Strežnik je zaseden.",
-      "notOffered": "Strežnik ne ponuja tega modela za govor.",
-      "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike.",
+      "notSignedIn": "Niste prijavljeni v strežnik: prijavite se znova.",
+      "notUnlocked": "Strežnik tega računa ne spusti noter: prijavite se z računom, ki je bil povabljen, ali prosite za povabilo tistega, ki vas je povabil.",
+      "signInExpired": "Vaša prijava v strežnik je potekla: prijavite se znova.",
+      "signInMisconfigured": "Prijava v strežnik ni pravilno nastavljena: povejte tistemu, ki upravlja strežnik.",
+      "keyRefused": "Strežnik ne sprejme dostopnega ključa: preverite ga na strani Strežnik.",
+      "unreachable": "Strežnik ni dosegljiv: preverite povezavo; v hotelskem ali podjetniškem omrežju se najprej v brskalniku prijavite v omrežje.",
+      "busy": "Strežnik je zaseden: poskusite znova čez trenutek.",
+      "notOffered": "Strežnik ne ponuja tega modela za govor: izberite drugega v razdelku Modeli.",
+      "noModelForLanguages": "Strežnik še nima modela za govor za vaše jezike: izberite model za govor v razdelku Modeli.",
       "unknown": "Strežnik tega nareka trenutno ne more sprejeti."
     },
     "serverNeededTitles": {
       "notSignedIn": "Odjavljeni s strežnika",
       "signInExpired": "Prijava v strežnik je potekla",
-      "notUnlocked": "Račun ni odklenjen",
-      "unreachable": "Strežnik ni dosegljiv"
+      "notUnlocked": "Strežnik vas ni spustil noter",
+      "signInMisconfigured": "Prijava v strežnik nastavljena narobe",
+      "keyRefused": "Strežnik ne sprejme ključa",
+      "unreachable": "Strežnik ni dosegljiv",
+      "busy": "Strežnik je zaseden",
+      "noModelForLanguages": "Ni modela za vaše jezike"
     },
     "postProcessFailure": {
       "noProvider": "Za naknadno obdelavo ni izbran noben ponudnik.",
@@ -2600,7 +2671,41 @@
     "textReady": "Besedilo je prepisano",
     "selectionGoesAlong": "Označeno besedilo ({{length}}) gre zraven kot kontekst",
     "selectionStays": "Označeno besedilo ({{length}}) ne gre zraven",
+    "serverPartlySent": "Del tega nareka je šel na strežnik {{server}}; ta računalnik ga prepisuje",
+    "danywhereServerPartlySent": "Del tega nareka je šel na strežnik DanyWhere; ta računalnik ga prepisuje",
+    "partAlreadySent": "Del je že šel na strežnik",
+    "piecesGoAlong_zero": "{{count}} koščkov ({{size}}) gre zraven",
+    "piecesGoAlong_one": "{{count}} košček ({{size}}) gre zraven",
+    "piecesGoAlong_two": "{{count}} koščka ({{size}}) gresta zraven",
+    "piecesGoAlong_few": "{{count}} koščki ({{size}}) gredo zraven",
+    "piecesGoAlong_many": "{{count}} koščkov ({{size}}) gre zraven",
+    "piecesGoAlong_other": "{{count}} koščkov ({{size}}) gre zraven",
+    "piecesStay_zero": "{{count}} koščkov ({{size}}) ne gre zraven",
+    "piecesStay_one": "{{count}} košček ({{size}}) ne gre zraven",
+    "piecesStay_two": "{{count}} koščka ({{size}}) ne gresta zraven",
+    "piecesStay_few": "{{count}} koščki ({{size}}) ne gredo zraven",
+    "piecesStay_many": "{{count}} koščkov ({{size}}) ne gre zraven",
+    "piecesStay_other": "{{count}} koščkov ({{size}}) ne gre zraven",
     "loadingLocalModel": "Nalaganje lokalnega modela...",
+    "collected": {
+      "addedFrom": "Dodano iz {{app}}: {{chars}} · {{pieces}}",
+      "added": "Dodano: {{chars}} · {{pieces}}",
+      "removedFrom": "Odstranjeno iz {{app}}: {{chars}} · ostane {{pieces}}",
+      "removed": "Odstranjeno: {{chars}} · ostane {{pieces}}",
+      "removedLastFrom": "Odstranjeno iz {{app}}: {{chars}} · ni več",
+      "removedLast": "Odstranjeno: {{chars}} · ni več",
+      "removedAll": "Odstranjeno {{pieces}} · ni več",
+      "empty": "Še ni koščkov",
+      "notAdded": "Nič dodano: ni mogoče shraniti",
+      "notRemoved": "Nič odstranjeno: ni mogoče shraniti",
+      "nothingSelected": "Nič dodano: najprej izberite besedilo",
+      "notGivenAway": "Nič dodano: aplikacija ne deli izbora",
+      "excludedApp": "Nič dodano: aplikacija je izključena",
+      "secretField": "Nič dodano: fokus je v polju za geslo",
+      "ownApp": "Nič dodano: ne iz samega DanyWhere",
+      "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
+      "unavailable": "Dodajanje izbranega besedila tu še ni na voljo"
+    },
     "keyLock": {
       "insert": "Vstavi",
       "ends": "Blokirano: {{keys}}. Končajte z: {{start}}.",

@@ -11,7 +11,7 @@ Con el posprocesamiento, un modelo de lenguaje ordena un dictado: puntuación, m
 
 ## Qué dictados se posprocesan
 
-De fábrica, un dictado solo se posprocesa cuando lo pides: pulsas en él un atajo de instrucción, o lo terminas con un atajo de mantener o de fin que tiene marcado **Posprocesar**, algo que de fábrica no tiene ninguno. Todos los demás llegan tal como los oyó el modelo de voz, aunque el posprocesamiento esté configurado. La configuración conecta un proveedor, pasa **Post procesamiento** de **Nunca** a **A petición** si estaba en **Nunca**, y marca el prompt **Improve Transcriptions** si no había ningún prompt activo. **Siempre** no lo elige nunca.
+De fábrica, un dictado solo se posprocesa cuando lo pides: pulsas en él un atajo de instrucción, o lo terminas con un atajo de mantener o de fin que tiene marcado **Posprocesar**, algo que de fábrica no tiene ninguno. Todos los demás llegan tal como los oyó el modelo de voz, aunque el posprocesamiento esté configurado. La configuración conecta un proveedor, pasa **Post procesamiento** de **Nunca** a **A petición** si estaba en **Nunca**, y marca el prompt **Improve Transcriptions** si no había ningún prompt activo. **Siempre** no lo elige nunca. Qué le dicen los prompts al modelo, y cómo escribir los tuyos, lo muestra [Prompts](../prompts/).
 
 Para que se ordene cada dictado, haz clic en **Siempre** en **Cuándo**, arriba de **Configuración básica › Post proceso**, o solo en un perfil, como el de tu correo ([Configuración básica y perfiles](../defaults-and-profiles/)).
 
@@ -95,7 +95,7 @@ Si ningún modelo cabe en la memoria de este equipo, **A ningún sitio** lleva a
 
 ## Cuando un camino termina
 
-Si el posprocesamiento falla, igualmente recibes tus palabras. DanyWhere inserta la transcripción tal cual, y el aviso **Sin post proceso** dice por qué, con el siguiente paso como botón donde lo hay. Si nunca se configuró nada, se llama **Post proceso no configurado**. Un dictado que reelabora un texto seleccionado no inserta nada, y el aviso **Texto seleccionado sin reelaborar** dice por qué.
+Si el posprocesamiento falla, igualmente recibes tus palabras. La transcripción va tal cual adonde van tus dictados: se pega donde está el cursor o, según tu configuración, va al portapapeles o solo al historial, donde **Pegar la última transcripción** la inserta. El aviso **Sin post proceso** dice por qué, con el siguiente paso como botón donde lo hay. Si nunca se configuró nada, se llama **Post proceso no configurado**. Un dictado que reelabora un texto seleccionado no inserta nada, y el aviso **Texto seleccionado sin reelaborar** dice por qué.
 
 | Qué pasó | El botón |
 | --- | --- |
@@ -120,6 +120,22 @@ El texto que tienes seleccionado al empezar una grabación va como contexto cuan
 - **Qué no se lee:** las apps de **Apps excluidas**, en **Excepciones y títulos de ventana**, dentro de **Configuración básica › Post proceso › Contexto de dictados anteriores**, los campos de contraseña y el propio DanyWhere. Con **Accesibilidad**, una app que no da su selección por ese medio, como VS Code, no envía ninguna; sin ella, DanyWhere lee la selección de campos en los que puedes escribir (con la fuente de entrada DanyWhere añadida) y de iTerm2. En Windows y Linux, DanyWhere todavía no la lee.
 
 El historial guarda la selección con la entrada ([Historial](../history/)). La selección va adonde va el dictado: por la vía gratuita, a un modelo gratuito que puede guardarla.
+
+## Piezas
+
+A veces lo que un dictado necesita saber está en varios sitios: un párrafo de una especificación, una línea de un chat, un pasaje de un correo. Añádelos primero y dicta después. Una pieza es un texto que añades desde cualquier app y que va con tus dictados hasta que la quites. Selecciona un texto en cualquier app y pulsa el atajo **Añadir texto seleccionado**: pasa a ser una pieza más. Todo dictado posprocesado cuyo atajo tenga marcado **Enviar piezas**, como lo tiene de fábrica cada atajo de fin, de mantener y de instrucción, envía todas las piezas, hasta que las quites.
+
+| Atajo | En un Mac | En Windows y Linux |
+|---|---|---|
+| **Añadir texto seleccionado** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Mayús+C</kbd> |
+| **Quitar la última pieza** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Mayús+Retroceso</kbd> |
+| **Quitar todas las piezas** | ninguna de fábrica | ninguna de fábrica |
+
+Los encontrarás en **Configuración básica › General › Otros atajos**, donde puedes cambiarlos. Funcionan en cualquier momento, también durante un dictado, y nunca empiezan ni terminan uno; un dictado envía las piezas que hay cuando termina su grabación. Tras cada pulsación, el overlay dice brevemente qué ha pasado: la app de la que venía la pieza, su longitud y cuántas piezas hay, o por qué no se añadió nada, por ejemplo con un campo de contraseña o una app de **Apps excluidas**. El texto en sí no se muestra nunca. Mientras haya piezas, la bandeja muestra su número junto a su icono en un Mac y en los escritorios de Linux que lo muestran, y en su información emergente en Windows; su menú tiene una línea con las piezas y caracteres, y **Quitar la última pieza** y **Quitar todas las piezas**. **Configuración básica › Post proceso › Piezas** lista cada pieza completa, y puedes quitar una o todas.
+
+Por ejemplo: estás respondiendo una pregunta sobre un contrato. Selecciona la cláusula en el PDF y pulsa <kbd>⌃⇧C</kbd>, selecciona la pregunta del cliente en Mail y pulsa <kbd>⌃⇧C</kbd> otra vez: el overlay dice **Añadida desde Mail: 312 caracteres · 2 piezas**. Haz clic en la respuesta, dicta «Sí, el plazo de preaviso es de tres meses, véase la cláusula cuatro», y el modelo escribe la respuesta conociendo ambos textos. Después quita las piezas, para que el siguiente dictado no las envíe.
+
+Añadir lee la selección igual que se lee el texto seleccionado como contexto, así que por ahora funciona solo en un Mac; en Windows y Linux el overlay dice que todavía no está disponible. Las piezas van adonde va el dictado, y un dictado que no se posprocesa no envía ninguna. Antes, **Copiar la última transcripción** tenía <kbd>⌃⇧C</kbd>: ahora se llama **Terminar sin insertar** y no tiene combinación de fábrica; una que hayas puesto tú se mantiene.
 
 ## Siguiente
 

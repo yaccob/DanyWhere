@@ -60,8 +60,14 @@ impl Fake {
                     };
                     kept.lock().unwrap().push(request.clone());
                     let (status, body) = handler(&request);
+                    // A page, as something in between sends it.
+                    let kind = if body.starts_with('<') {
+                        "text/html; charset=utf-8"
+                    } else {
+                        "application/json"
+                    };
                     let response = format!(
-                        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                         body.len()
                     );
                     let _ = stream.write_all(response.as_bytes()).await;

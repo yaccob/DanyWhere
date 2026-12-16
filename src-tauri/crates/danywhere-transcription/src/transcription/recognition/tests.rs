@@ -38,6 +38,9 @@ mod sharplight_away;
 // DanyWhere: a computer that runs no speech models
 // (`danywhere_core::speech_here`).
 mod server_only;
+// DanyWhere: each way DanyWhere's service can't take a dictation, and what
+// the person reads then.
+mod service_states;
 mod word_lists;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.
@@ -47,6 +50,9 @@ mod final_text;
 mod idle_unload;
 // DanyWhere: an unload nobody asked for while a recording's preview runs.
 mod unasked_unload;
+// DanyWhere: the overlay's sign is one dictation's: a server back in the
+// middle, and runs of other dictations or of History.
+mod dictation_sign;
 // DanyWhere: a failed transcription whose recording a server got
 // (`danywhere_core::sent_recording`).
 mod sent_recording;
@@ -229,8 +235,10 @@ impl Setup {
         self.data.path().join("models").join(filename(prefix))
     }
 
-    /// Transcribes `seconds` of audio with the stored settings.
+    /// Transcribes `seconds` of audio with the stored settings, as a run of
+    /// the dictation under way.
     fn dictate(&self, seconds: usize) -> anyhow::Result<String> {
+        let _runs = self.manager.runs_for(self.manager.dictation_under_way());
         self.manager
             .transcribe(vec![0.0; seconds * SECOND], &self.settings)
     }
@@ -428,6 +436,8 @@ struct WithServer {
     /// so.
     link: FakeLink,
     notices: Arc<RecordingNotices>,
+    /// The tray and the overlay as the manager asks them.
+    surface: Arc<danywhere_core::surface::testing::RecordingSurface>,
 }
 
 impl WithServer {
@@ -454,12 +464,19 @@ impl WithServer {
 }
 
 /// The notice that the server didn't transcribe, as the manager raises
-/// it: beside the overlay, which shows the dictation it is about.
+/// it: beside the overlay, which shows the dictation it is about, with the
+/// reason the link knows; the fake link here knows none
+/// (`ServerRecognition::reason`).
 fn said_so() -> NoticeCall {
-    NoticeCall::RaiseWithoutOverlay(Notice::new(
-        NoticeCode::ServerDidNotTranscribe,
-        NoticeSource::Model,
-    ))
+    said_so_for(danywhere_core::server_dictation::ServerNeeded::Unknown)
+}
+
+/// [`said_so`], with `reason`.
+fn said_so_for(reason: danywhere_core::server_dictation::ServerNeeded) -> NoticeCall {
+    NoticeCall::RaiseWithoutOverlay(
+        Notice::new(NoticeCode::ServerDidNotTranscribe, NoticeSource::Model)
+            .with_detail(reason.id().to_string()),
+    )
 }
 
 /// [`setup`] with a DanyWhere server's recognition; no server is set
@@ -498,6 +515,7 @@ fn with_server_missing(settings: AppSettings, missing: &[&str]) -> WithServer {
         engine,
         link,
         notices: fakes.notices,
+        surface: fakes.surface,
     }
 }
 

@@ -33,28 +33,21 @@ export const KEY_ROW_COLUMNS =
   "grid grid-cols-[minmax(0,1fr)_6.5rem_7.25rem] items-center gap-x-3";
 
 /** A mark in a row's last column: a check and one or two words, such as
- * "Post-process" or "Context"; `title` says what it means. One that
- * doesn't count under the level's mode (`counts` false) is greyed. A long
- * word is cut; the title of the whole mark still explains it. */
+ * "Context"; `title` says what it means. It shows only where what it marks
+ * counts. A long word is cut; the title of the whole mark still explains
+ * it. */
 export const RowMark: React.FC<{
   /** What it marks, for tests and styles. */
   name: string;
   label: string;
   title: string;
-  counts?: boolean;
-}> = ({ name, label, title, counts = true }) => (
+}> = ({ name, label, title }) => (
   <span
     data-mark={name}
-    data-counts={counts}
-    className={`flex min-w-0 items-center gap-1 ${counts ? "" : "text-ink-3"}`}
+    className="flex min-w-0 items-center gap-1"
     title={title}
   >
-    <Check
-      className={`size-3.5 shrink-0 ${
-        counts ? "text-logo-primary" : "text-ink-3"
-      }`}
-      aria-hidden="true"
-    />
+    <Check className="size-3.5 shrink-0 text-logo-primary" aria-hidden="true" />
     <span className="truncate">{label}</span>
   </span>
 );

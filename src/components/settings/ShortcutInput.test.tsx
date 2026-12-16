@@ -66,7 +66,7 @@ describe("a shortcut's field in a scope", () => {
     await recordCtrlE();
 
     expect(raisedNotices()).toEqual([
-      "Copy Last Transcript already uses this shortcut",
+      "End Without Inserting already uses this shortcut",
     ]);
   });
 

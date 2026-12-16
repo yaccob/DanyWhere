@@ -2,7 +2,7 @@ use super::stub::{Answer, Stub};
 use super::*;
 use crate::server_client::ServerStatus;
 use danywhere_core::recognition::{LoadRequest, RunEngine, RunError, RunRequest};
-use danywhere_core::speech_server::ServerLink;
+use danywhere_core::speech_server::{ServerDown, ServerLink};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -194,15 +194,24 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
     });
     assert_eq!(client.offer(), None);
 
-    // The front answers for a server behind it that is gone or restarts.
-    for status in [502, 503, 504] {
+    // A server that can't take more now: 503, busy as well.
+    let full = Stub::start();
+    full.answer("/v1/models", vec![Answer::json(503, "{}"); 4]);
+    client.set_target(SharplightTarget::from_settings(&full.base(), KEY));
+    until("503: busy", || {
+        client.settings_state().status == ServerStatus::Busy
+    });
+
+    // The front answers for a server behind it that is gone.
+    for status in [502, 504] {
         let front = Stub::start();
         front.answer(
             "/v1/models",
             vec![Answer::json(status, r#"{"error":"upstream"}"#)],
         );
         client.set_target(SharplightTarget::from_settings(&front.base(), KEY));
-        until(&format!("{status}: unreachable"), || {
+        // An ask of the front before, which is gone, may still run.
+        until_within(&format!("{status}: unreachable"), REFUSED_WITHIN, || {
             client.settings_state().status == ServerStatus::Unreachable
         });
     }
@@ -210,7 +219,7 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
     // Once the server answers, it is there again.
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
-    until("there again", || connected(&client));
+    until_within("there again", REFUSED_WITHIN, || connected(&client));
 }
 
 #[test]
@@ -1050,18 +1059,45 @@ fn a_piece_goes_out_with_a_token_of_the_sign_in() {
     assert_eq!(sent.len(), 1);
     assert!(sent[0].starts_with("Bearer slt_"), "{sent:?}");
 
+    // A sign-in the server doesn't let in sends nothing. Before the lost
+    // piece below: that one has the link ask, and once the link knows the
+    // server unreachable every run after it ends at once, as unreachable.
+    source.fail_with(Some(BearerFault::NotUnlocked));
+    assert!(matches!(
+        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
+        Err(RunError::Failed(_))
+    ));
     // A sign-in whose server isn't reached sends nothing, and says so.
     source.fail_with(Some(BearerFault::Unreachable));
     match runs.run(&[0.0; 160], &RunRequest::default(), LIMIT) {
         Err(RunError::Unreachable { sent, .. }) => assert!(!sent),
         other => panic!("{other:?}"),
     }
-    source.fail_with(Some(BearerFault::NotUnlocked));
-    assert!(matches!(
-        runs.run(&[0.0; 160], &RunRequest::default(), LIMIT),
-        Err(RunError::Failed(_))
-    ));
     assert_eq!(stub.seen_at("/v1/audio/transcriptions").len(), 1);
+}
+
+/// A sign-in that has ended gives no token, and the piece asks for it
+/// before anything goes out: the run says that its audio didn't go, as the
+/// overlay's sign and History take it (`danywhere_core::server_sign`).
+#[test]
+fn a_piece_of_a_sign_in_that_has_ended_sends_nothing_and_says_so() {
+    let stub = Stub::start();
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"Hallo","language":"de"}"#)],
+    );
+    let source = FakeSignIn::new("google:sub-1");
+    let client = signed_in_at(&stub, &source);
+    until("connected", || connected(&client));
+    let runs = client.runs();
+    runs.load(&file_of("parakeet-ultra"), LIMIT).unwrap();
+    source.fail_with(Some(BearerFault::Expired));
+    match runs.run(&[0.0; 160], &RunRequest::default(), LIMIT) {
+        Err(RunError::Unreachable { sent, .. }) => assert!(!sent),
+        other => panic!("{other:?}"),
+    }
+    assert!(stub.seen_at("/v1/audio/transcriptions").is_empty());
 }
 
 #[test]
@@ -1438,7 +1474,7 @@ fn set_to(client: SharplightClient, stub: &Stub) -> SharplightClient {
 #[test]
 fn a_link_that_reaches_no_server_asks_less_and_less_often() {
     let stub = Stub::start();
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let client = set_to(
         SharplightClient::start_with(Rhythm::APP.faster(1000)),
         &stub,
@@ -1546,4 +1582,90 @@ fn whoever_stops_waiting_for_a_task_on_the_link_ends_it() {
     std::thread::sleep(Duration::from_millis(50));
     drop(waiting);
     until("the task has ended", || ended.load(Ordering::SeqCst));
+}
+
+/// A piece nothing else runs that something refused waits for the link's
+/// ask, so the dictation's end names why: Escape ends that wait at once,
+/// also where the ask hangs.
+#[test]
+fn escape_ends_the_wait_for_the_links_ask_after_a_refused_piece() {
+    let stub = Stub::start();
+    let (_client, runs) = runs_at(&stub, vec![Answer::html(200)]);
+    // From now on the model list hangs: the link's ask takes its limit.
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(200, MODELS).after(Duration::from_secs(600))],
+    );
+    let request = RunRequest {
+        only_there: true,
+        ..Default::default()
+    };
+    let running = runs.clone();
+    let started = Instant::now();
+    let run = std::thread::spawn(move || running.run(&[0.0; 16_000], &request, LIMIT));
+    until("the piece went out", || {
+        !stub.seen_at("/v1/audio/transcriptions").is_empty()
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    runs.cancel();
+    let cancelled = Instant::now();
+    assert_eq!(run.join().unwrap(), Err(RunError::Cancelled));
+    assert!(
+        cancelled.elapsed() < Duration::from_millis(500),
+        "Escape waited {:?} (the run took {:?})",
+        cancelled.elapsed(),
+        started.elapsed()
+    );
+}
+
+/// What a piece was refused for is that dictation's: it never shows as
+/// the link being down, and it ends once an ask reaches the server where
+/// the link had it down, so nothing says "not reached" of a server that
+/// writes again.
+#[test]
+fn a_kept_piece_reason_ends_once_the_server_is_reached_again() {
+    let stub = Stub::start();
+    let (client, runs) = runs_at(&stub, vec![Answer::html(200)]);
+    let _ = runs.run(&[0.0; 16_000], &RunRequest::default(), LIMIT);
+    until("the piece's reason is kept", || {
+        client.refused_piece() == Some(ServerDown::Unreachable)
+    });
+    assert_eq!(client.last_down(), None);
+    assert_eq!(client.down(), None);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
+    until("down", || !connected(&client));
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    until("back", || connected(&client));
+    assert_eq!(client.refused_piece(), None);
+}
+
+/// What a piece was refused for is its own dictation's: the next
+/// dictation's start ends it, and so does a piece the server wrote while it
+/// was spoken.
+#[test]
+fn a_kept_piece_reason_ends_with_the_next_start_and_with_a_piece_written_while_spoken() {
+    const BUSY: &str = r#"{"error":{"code":"rate_limit_exceeded"}}"#;
+    let stub = Stub::start();
+    let (client, runs) = runs_at(&stub, vec![Answer::json(429, BUSY)]);
+    let _ = runs.run(&[0.0; 16_000], &RunRequest::default(), LIMIT);
+    until("the piece's reason is kept", || {
+        client.refused_piece() == Some(ServerDown::Busy)
+    });
+
+    client.before_use();
+    assert_eq!(client.refused_piece(), None, "the next dictation's start");
+
+    let _ = runs.run(&[0.0; 16_000], &RunRequest::default(), LIMIT);
+    until("the piece's reason is kept again", || {
+        client.refused_piece() == Some(ServerDown::Busy)
+    });
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"geschrieben"}"#)],
+    );
+    let mut ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+    ahead.feed(&[0.0; 16_000]);
+    let text = ahead.finish(&RunRequest::default(), LIMIT).unwrap();
+    assert_eq!(text.text, "geschrieben");
+    assert_eq!(client.refused_piece(), None, "a piece written while spoken");
 }

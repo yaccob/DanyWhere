@@ -19,14 +19,28 @@
     "serverTranscribes": "Server {{server}} transcribes",
     "dictationOnDanywhereServer": "Dictation via DanyWhere's server",
     "dictationLocal": "Local dictation (model {{model}})",
-    "serverNotConnectedLocal": "⚠ Server not connected: local dictation (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
-    "serverNotConnectedNoFiles": "⚠ Server not connected: dictations wait in History",
-    "signedOutNoFiles": "⚠ Signed out of the server: dictations wait in History",
-    "notUnlockedNoFiles": "⚠ Not unlocked on the server yet: dictations wait in History",
+    "localServerDown": "⚠ {{reason}}: local dictation (model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: dictations wait in History",
+    "reasonNoServer": "No server set up",
+    "reasonNotSignedIn": "Signed out of the server",
+    "reasonSignInExpired": "Server sign-in expired",
+    "reasonSignInMisconfigured": "Server sign-in not set up correctly",
+    "reasonNotUnlocked": "Not let in by the server",
+    "reasonKeyRefused": "Server doesn't accept the key",
+    "reasonUnreachable": "Server can't be reached",
+    "reasonBusy": "Server busy",
+    "reasonNotOffered": "Server doesn't offer the model",
+    "reasonNoModelForLanguages": "No model for your languages",
+    "reasonUnknown": "Server can't take dictations now",
     "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
-    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate."
+    "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate.",
+    "collectedContextTally": "Pieces: {{pieces}} · {{chars}} characters",
+    "collectedContextEmpty": "No pieces yet",
+    "collectedContextTooltip": "Pieces: {{pieces}}",
+    "removeNewestPiece": "Remove Last Piece",
+    "removeAllPieces": "Remove All Pieces"
   },
   "sidebar": {
     "general": "General",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Start and End Shortcuts",
       "defaultsAndProfiles": "Defaults and Profiles",
       "postProcessingSetup": "Setting Up Post-Processing",
-      "danywhereServer": "A DanyWhere Server"
+      "danywhereServer": "A DanyWhere Server",
+      "history": "History",
+      "speechModels": "Speech Models and Word Lists",
+      "wordLists": "Word Lists",
+      "prompts": "Prompts"
     },
     "unavailable": "This build of DanyWhere has no manual."
   },
@@ -537,8 +555,8 @@
             "description": "Pastes the most recent transcript where the cursor is now, e.g. when it did not arrive because no text field had focus. Without Accessibility a macOS service inserts it and ends a running dictation first; apps that are already open pick up a changed shortcut after a restart."
           },
           "copy_last_transcript": {
-            "name": "Copy Last Transcript",
-            "description": "Puts the most recent transcript on the clipboard, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready."
+            "name": "End Without Inserting",
+            "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready. No shortcut out of the box."
           },
           "cycle_word_list": {
             "name": "Switch Word List",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Choose Profile by Application",
             "description": "Turns choosing the profile by application on or off. Works while applications are assigned to a profile."
+          },
+          "add_collected_context": {
+            "name": "Add Selected Text",
+            "description": "Adds the text selected in the app in front as a piece. Works at any time, also during a dictation, which takes the pieces there are when its recording ends."
+          },
+          "remove_newest_collected_context": {
+            "name": "Remove Last Piece",
+            "description": "Removes the piece added last."
+          },
+          "remove_all_collected_context": {
+            "name": "Remove All Pieces",
+            "description": "Removes every piece. No shortcut out of the box."
           }
         },
         "errors": {
           "set": "Failed to set shortcut: {{error}}"
-        }
+        },
+        "noKeys": "None"
       },
       "language": {
         "title": "Language",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Send Context",
       "contextShort": "Context",
+      "sendCollectedContext": "Send Pieces",
+      "sendCollectedContextHint": "Your pieces go along. It counts only when the dictation is post-processed.",
+      "contextAfterInstruction": "Both count only after an instruction shortcut, which asks for post-processing.",
+      "contextOnlyWithPostProcessing": "Context goes along only when the dictation is post-processed. Tick Post-process to send it.",
       "sendContextHint": "Earlier dictations from the same window or the same app and the text selected at the start go along as context. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutAccessibility": "Earlier dictations from the same window or the same app go along as context. Without Accessibility, DanyWhere reads selected text from fields you can type into (with the DanyWhere input source added) and from iTerm2. It counts only when the dictation is post-processed.",
       "sendContextHintWithoutSelection": "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
@@ -987,13 +1022,12 @@
         "offersPreview": "It shows the words while you dictate.",
         "offersText": "It transcribes with: {{models}}.",
         "offersNothing": "It offers no speech model.",
-        "unreachable": "The server doesn't answer. DanyWhere keeps trying; until then this computer transcribes.",
-        "unknownKey": "The server doesn't know this access key.",
+        "meanwhileLocal": "Until then this computer transcribes.",
+        "meanwhileHistory": "Until then your dictations wait in History.",
         "tooManySessions": "This access key has too many connections open on the server.",
         "otherVersion": "The server speaks another version than this DanyWhere.",
         "invalidAddress": "This is no address. It looks like ws://server:8443 or wss://server.",
         "notAServer": "Something answers at this address, but it is no DanyWhere server.",
-        "busy": "The server is busy right now. DanyWhere keeps trying; until then this computer transcribes.",
         "kind": {
           "label": "Server Type",
           "danywhere": "DanyWhere Server",
@@ -1033,18 +1067,16 @@
               "cancelled": "The sign-in was cancelled.",
               "timedOut": "The sign-in waited 30 minutes and has expired.",
               "denied": "Access wasn't allowed.",
-              "notUnlocked": "The server doesn't let this account in yet. Sign in once at the server's console and wait until it is unlocked; then DanyWhere goes on without signing in again.",
-              "expired": "The sign-in has expired. Sign in again.",
+              "notUnlocked": "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
+              "expired": "Your sign-in to the server has expired: sign in again.",
               "unreachable": "Couldn't reach the server or its sign-in. Check the connection and try again.",
               "busy": "The server is busy right now.",
-              "misconfigured": "The server's sign-in isn't set up right. Tell whoever runs the server.",
+              "misconfigured": "The server's sign-in isn't set up correctly: tell whoever runs the server.",
               "failed": "The sign-in didn't work. Try again."
             }
           },
           "dictateWith": "Dictate With",
-          "inUse": "(in use)",
-          "notSignedIn": "You aren't signed in. Sign in above, or paste an access key.",
-          "signInRefused": "The server doesn't accept your sign-in."
+          "inUse": "(in use)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Post-processing...",
       "transcriptionFailed": "Transcription failed. You can re-transcribe using the retry icon.",
       "notTranscribed": "Not transcribed. You can transcribe it using the retry icon.",
-      "missingSignedOut": "Not transcribed: you're signed out of the server. Open the server settings and sign in, then transcribe it again with the retry icon.",
-      "missingNotUnlocked": "Not transcribed: the server hasn't unlocked your account yet. Once it has, transcribe it again with the retry icon.",
-      "missingNotConnected": "Not transcribed: there is no connection to the server. Once there is, transcribe it again with the retry icon.",
+      "missingBecause": "Not transcribed. {{reason}} Afterwards, transcribe it again with the retry icon.",
       "transcribeFile": "Transcribe File",
       "mediaFiles": "Audio and video",
       "fileUnsupported": "Couldn't read audio from {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Couldn't save the change"
       }
+    },
+    "collectedContext": {
+      "title": "Pieces",
+      "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
+      "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
+      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.",
+      "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
+      "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} pieces",
+      "pieces_one": "{{n}} piece",
+      "pieces_two": "{{n}} pieces",
+      "pieces_few": "{{n}} pieces",
+      "pieces_many": "{{n}} pieces",
+      "pieces_other": "{{n}} pieces",
+      "characters_zero": "{{n}} characters",
+      "characters_one": "{{n}} character",
+      "characters_two": "{{n}} characters",
+      "characters_few": "{{n}} characters",
+      "characters_many": "{{n}} characters",
+      "characters_other": "{{n}} characters",
+      "removeAll": "Remove All",
+      "removeAllQuestion_zero": "Remove all {{n}} pieces?",
+      "removeAllQuestion_one": "Remove the {{n}} piece?",
+      "removeAllQuestion_two": "Remove all {{n}} pieces?",
+      "removeAllQuestion_few": "Remove all {{n}} pieces?",
+      "removeAllQuestion_many": "Remove all {{n}} pieces?",
+      "removeAllQuestion_other": "Remove all {{n}} pieces?",
+      "removeFileQuestion": "Delete the file that couldn't be read?",
+      "fileGoesToo": "The file that couldn't be read goes too.",
+      "cancel": "Cancel",
+      "removePiece": "Remove the piece from {{app}}, {{time}}",
+      "unknownApp": "Unknown application",
+      "wholeText": "The whole text from {{app}}",
+      "removeFailed": "Pieces Not Removed"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere couldn't save this dictation's recording, so its History entry has none and can't be played or transcribed again. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server Didn't Transcribe",
     "serverDidNotTranscribe": "The server didn't answer or couldn't do it, so this computer transcribed instead.",
+    "serverDidNotTranscribeHere": "This computer transcribed the dictation instead.",
     "serverDidNotTranscribeOpen": "Open Server Settings",
     "serverNeededForDictationTitle": "Server Needed for Dictation",
     "serverNeededForDictation": "This computer has no speech model of its own, so this dictation can't be transcribed now. The recording is kept in History: transcribe it again there once the server works, or download a speech model under Models.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere no longer runs {{models}}, which you had chosen: it no longer supports some model families or Whisper files in the old .bin format. Check your choice under Models.",
     "serverNeededReason": {
       "noServer": "No server is set up.",
-      "notSignedIn": "You aren't signed in to the server.",
-      "notUnlocked": "The server hasn't unlocked your account yet.",
-      "signInExpired": "Your sign-in to the server has expired.",
-      "keyRefused": "The server doesn't accept your access key.",
-      "unreachable": "The server can't be reached.",
-      "busy": "The server is busy.",
-      "notOffered": "The server doesn't offer this speech model.",
-      "noModelForLanguages": "The server has no speech model for your languages yet.",
+      "notSignedIn": "You aren't signed in to the server: sign in again.",
+      "notUnlocked": "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
+      "signInExpired": "Your sign-in to the server has expired: sign in again.",
+      "signInMisconfigured": "The server's sign-in isn't set up correctly: tell whoever runs the server.",
+      "keyRefused": "The server doesn't accept the access key: check it on the page Server.",
+      "unreachable": "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
+      "busy": "The server is busy: try again in a moment.",
+      "notOffered": "The server doesn't offer this speech model: choose another one under Models.",
+      "noModelForLanguages": "The server has no speech model for your languages yet: choose a speech model under Models.",
       "unknown": "The server can't take this dictation right now."
     },
     "serverNeededTitles": {
       "notSignedIn": "Signed Out of the Server",
       "signInExpired": "Server Sign-In Expired",
-      "notUnlocked": "Not Unlocked on the Server",
-      "unreachable": "Server Unreachable"
+      "notUnlocked": "Not Let In by the Server",
+      "signInMisconfigured": "Server Sign-In Not Set Up Correctly",
+      "keyRefused": "Server Doesn't Accept the Key",
+      "unreachable": "Server Can't Be Reached",
+      "busy": "Server Busy",
+      "noModelForLanguages": "No Model for Your Languages"
     },
     "postProcessFailure": {
       "noProvider": "No provider is selected for post-processing.",
@@ -2600,7 +2671,41 @@
     "textReady": "Text transcribed",
     "selectionGoesAlong": "Selected text ({{length}}) goes along as context",
     "selectionStays": "Selected text ({{length}}) doesn't go along",
+    "serverPartlySent": "Part of this dictation went to server {{server}}; this computer transcribes it",
+    "danywhereServerPartlySent": "Part of this dictation went to DanyWhere's server; this computer transcribes it",
+    "partAlreadySent": "Part of it went to the server already",
+    "piecesGoAlong_zero": "{{count}} pieces ({{size}}) go along",
+    "piecesGoAlong_one": "{{count}} piece ({{size}}) goes along",
+    "piecesGoAlong_two": "{{count}} pieces ({{size}}) go along",
+    "piecesGoAlong_few": "{{count}} pieces ({{size}}) go along",
+    "piecesGoAlong_many": "{{count}} pieces ({{size}}) go along",
+    "piecesGoAlong_other": "{{count}} pieces ({{size}}) go along",
+    "piecesStay_zero": "{{count}} pieces ({{size}}) don't go along",
+    "piecesStay_one": "{{count}} piece ({{size}}) doesn't go along",
+    "piecesStay_two": "{{count}} pieces ({{size}}) don't go along",
+    "piecesStay_few": "{{count}} pieces ({{size}}) don't go along",
+    "piecesStay_many": "{{count}} pieces ({{size}}) don't go along",
+    "piecesStay_other": "{{count}} pieces ({{size}}) don't go along",
     "loadingLocalModel": "Loading local model...",
+    "collected": {
+      "addedFrom": "Added from {{app}}: {{chars}} · {{pieces}}",
+      "added": "Added: {{chars}} · {{pieces}}",
+      "removedFrom": "Removed from {{app}}: {{chars}} · {{pieces}} left",
+      "removed": "Removed: {{chars}} · {{pieces}} left",
+      "removedLastFrom": "Removed from {{app}}: {{chars}} · none left",
+      "removedLast": "Removed: {{chars}} · none left",
+      "removedAll": "Removed {{pieces}} · none left",
+      "empty": "No pieces yet",
+      "notAdded": "Nothing added: the pieces can't be saved",
+      "notRemoved": "Nothing removed: the pieces can't be saved",
+      "nothingSelected": "Nothing added: select text first",
+      "notGivenAway": "Nothing added: the app doesn't share its selection",
+      "excludedApp": "Nothing added: the app is excluded from context",
+      "secretField": "Nothing added: a password field has the focus",
+      "ownApp": "Nothing added: not from DanyWhere itself",
+      "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
+      "unavailable": "Adding selected text isn't available here yet"
+    },
     "keyLock": {
       "insert": "Insert",
       "ends": "Blocked: {{keys}}. End with {{start}}.",

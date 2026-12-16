@@ -20,6 +20,8 @@ mod coordinator_effects;
 mod dictation_place;
 #[cfg(test)]
 mod dictation_tests;
+#[cfg(test)]
+mod first_dictation_tests;
 mod headless;
 mod http_route;
 mod last_dictation;
@@ -158,7 +160,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // where the person never chose (`server_post_process_choice`).
         server_post_process_choice::follow(app_handle, &sharplight);
     }
-    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
+    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight, {
+        let app = app_handle.clone();
+        Arc::new(move || chosen_server::credential_now(&app))
+    }));
     let (preview, preview_preparation) = app_managers::live_preview(
         &speech_helper,
         &model_manager,
@@ -282,6 +287,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "The collected context isn't opened, as the app's data folder is unknown: {error}"
         ),
     }
+    // DanyWhere: the thread the shortcuts of the collected context run on,
+    // one press after the other (`app_ports::context_keys`); without a
+    // collection a press says that nothing was added or removed.
+    app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
     // DanyWhere: the person's copies, one after the other, each once no
     // paste is under way (`clipboard_copy`).
@@ -291,6 +300,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
+    // DanyWhere: the overlay's sign of a server, the dictation it is for
+    // and what the overlay was last told (`dictation_place::tell_sign`).
+    app_handle.manage(dictation_place::SignShown::default());
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -426,6 +438,17 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
+            }
+            // DanyWhere: the collected context's lines
+            // (`danywhere_core::context_keys::tray`).
+            "collected_context" => {
+                app_ports::main_window::show_main_window(app);
+            }
+            "remove_newest_collected" => {
+                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveNewest);
+            }
+            "remove_all_collected" => {
+                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveAll);
             }
             "unload_model" => {
                 let transcription_manager = app.state::<Arc<TranscriptionManager>>();
@@ -810,6 +833,9 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::get_language_status,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
+            commands::collected_context::get_collected_context,
+            commands::collected_context::remove_collected_piece,
+            commands::collected_context::remove_all_collected_context,
             commands::history::toggle_history_entry_saved,
             commands::history::delete_history_entry,
             commands::history::reprocess_history_entry,
@@ -864,9 +890,14 @@ pub fn run(cli_args: CliArgs) {
             app_events::LocalModelActivityChanged,
             app_events::ShowSettingsPage,
             app_events::DictationPlaceChanged,
+            app_events::ServerSignChanged,
+            app_events::OverlayGivenBack,
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::CollectedContextChanged,
+            app_events::CollectedContextNotice,
+            app_events::DictationPiecesChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

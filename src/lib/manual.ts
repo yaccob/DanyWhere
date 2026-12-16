@@ -27,6 +27,20 @@ export const MANUAL_PAGES = {
   /** What a DanyWhere server is, what goes to it and how to set one up:
    * the "?" next to the title of the page Server. */
   danywhereServer: "how-it-works/danywhere-server/",
+  /** What History keeps and what one can do with an entry: the "?" next
+   * to the title of the page History. */
+  history: "how-it-works/history/",
+  /** The speech models: the "?" next to the title of the page Models. The
+   * chapter covers the word lists too, after the models. */
+  speechModels: "how-it-works/speech-models-and-word-lists/",
+  /** The word lists' part of the same chapter: the "?" next to the group
+   * Word Lists on the page Advanced. A heading's own anchor differs between
+   * the languages, so the part carries an id of its own, the same in all
+   * four (`manual.test.ts` checks it). */
+  wordLists: "how-it-works/speech-models-and-word-lists/#wordlists",
+  /** The library of prompts: the "?" next to the group Prompts on the page
+   * Post Process. */
+  prompts: "how-it-works/prompts/",
   /** What to do when macOS Secure Input blocks shortcuts: the Secure Input
    * bar's and the shortcut recorder's "How to fix". */
   secureInput: "troubleshooting/secure-input/",

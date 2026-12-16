@@ -31,23 +31,30 @@ pub const SERVER_ONLY: &str = "/server_only";
 
 /// Why the server in use can't take a dictation whose model has no files
 /// on this computer. Its [`id`](Self::id) is the notice's detail, which the
-/// frontend says in words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// frontend says in words. The tray's and the footer's line name the same
+/// reason (`dictation_place`), serialized as that id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
 pub enum ServerNeeded {
     /// The settings use no server.
     NoServer,
     /// A Sharplight server, and nobody is signed in to it, and no key is
     /// pasted.
     NotSignedIn,
-    /// Signed in, and the server hasn't unlocked the person yet.
+    /// Signed in, and the server doesn't let the person in: not yet, or no
+    /// longer.
     NotUnlocked,
     /// The sign-in has ended.
     SignInExpired,
-    /// The server refuses the key or the sign-in the app asks with: a
-    /// DanyWhere server's access key, a pasted key, a sign-in the server's
-    /// set-up can't take.
+    /// The server's sign-in is set up in a way that can't work (its
+    /// exchange answers 404 or `invalid_client`, say): nothing the person
+    /// does mends it; whoever runs the server does.
+    SignInMisconfigured,
+    /// The server refuses the key the app asks with: a DanyWhere server's
+    /// access key, or a pasted key.
     KeyRefused,
-    /// The server isn't reached.
+    /// The server isn't reached, or something in between answers in its
+    /// place.
     Unreachable,
     /// The server is busy.
     Busy,
@@ -64,11 +71,12 @@ pub enum ServerNeeded {
 
 impl ServerNeeded {
     /// Every reason.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::NoServer,
         Self::NotSignedIn,
         Self::NotUnlocked,
         Self::SignInExpired,
+        Self::SignInMisconfigured,
         Self::KeyRefused,
         Self::Unreachable,
         Self::Busy,
@@ -84,6 +92,7 @@ impl ServerNeeded {
             Self::NotSignedIn => "not_signed_in",
             Self::NotUnlocked => "not_unlocked",
             Self::SignInExpired => "sign_in_expired",
+            Self::SignInMisconfigured => "sign_in_misconfigured",
             Self::KeyRefused => "key_refused",
             Self::Unreachable => "unreachable",
             Self::Busy => "busy",
@@ -91,6 +100,15 @@ impl ServerNeeded {
             Self::NoModelForLanguages => "no_model_for_languages",
             Self::Unknown => "unknown",
         }
+    }
+
+    /// The reason whose [`id`](Self::id) is `id`; an id this build doesn't
+    /// know (a later build's) is [`Self::Unknown`].
+    pub fn from_id(id: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|reason| reason.id() == id)
+            .unwrap_or(Self::Unknown)
     }
 
     /// The notice's detail: the reason's id, and on a computer that runs no
@@ -124,6 +142,9 @@ pub enum ServerCredential {
     NotUnlocked,
     /// A sign-in that has ended.
     Expired,
+    /// A sign-in whose last request found the server's sign-in set up in a
+    /// way that can't work.
+    Misconfigured,
 }
 
 /// Why the server can't take the model now, before the sign-in is weighed.
@@ -188,9 +209,14 @@ pub fn why(blocked: Blocked, credential: ServerCredential) -> ServerNeeded {
             ServerCredential::Nothing => ServerNeeded::NotSignedIn,
             ServerCredential::NotUnlocked => ServerNeeded::NotUnlocked,
             ServerCredential::Expired => ServerNeeded::SignInExpired,
-            ServerCredential::AccessKey
-            | ServerCredential::PastedKey
-            | ServerCredential::SignedIn => ServerNeeded::KeyRefused,
+            ServerCredential::AccessKey | ServerCredential::PastedKey => ServerNeeded::KeyRefused,
+            // The sign-in gave a token and the server refused it: the server
+            // doesn't let this account in, yet or any more. It is no key of
+            // the person's to check.
+            ServerCredential::SignedIn => ServerNeeded::NotUnlocked,
+            // The server's sign-in can't work as it is set up: whoever runs
+            // it mends it, as the page Server says.
+            ServerCredential::Misconfigured => ServerNeeded::SignInMisconfigured,
         },
     }
 }
@@ -205,8 +231,31 @@ pub fn without_files(
     if model_id.is_empty() {
         return without_model(link, credential).map(Err);
     }
-    takes_without_files(link, model_id)
-        .map(|takes| takes.map_err(|blocked| why(blocked, credential)))
+    // A reason kept from an earlier dictation's refused piece doesn't
+    // count: the server may well take this one ([`why_not_written`]).
+    Some(takes_without_files(link, model_id)?.map_err(|blocked| why(blocked, credential)))
+}
+
+/// Why the server behind `link` wrote nothing for a dictation with the
+/// model the app knows as `model_id`, whose files aren't on this computer,
+/// said at the dictation's end: why it can't take the model now
+/// ([`without_files`]), else why it refused the dictation's last piece
+/// ([`ServerLink::refused_piece`]), else `Unknown` (it took the piece and
+/// failed it). Only the dictation the piece belongs to reads that reason;
+/// the next one's start asks [`without_files`].
+pub fn why_not_written(
+    link: Option<&dyn ServerLink>,
+    credential: ServerCredential,
+    model_id: &str,
+) -> ServerNeeded {
+    match without_files(link, credential, model_id) {
+        Some(Err(reason)) => reason,
+        _ => link
+            .and_then(|link| link.refused_piece())
+            .map_or(ServerNeeded::Unknown, |down| {
+                why(Blocked::Down(down), credential)
+            }),
+    }
 }
 
 /// Why the server behind `link` writes nothing for a dictation with no
@@ -389,7 +438,9 @@ mod tests {
         assert_eq!(why(refused, Nothing), ServerNeeded::NotSignedIn);
         assert_eq!(why(refused, NotUnlocked), ServerNeeded::NotUnlocked);
         assert_eq!(why(refused, Expired), ServerNeeded::SignInExpired);
-        for credential in [AccessKey, PastedKey, SignedIn] {
+        // A token the server refuses: not let in (any more), not a key.
+        assert_eq!(why(refused, SignedIn), ServerNeeded::NotUnlocked);
+        for credential in [AccessKey, PastedKey] {
             assert_eq!(
                 why(refused, credential),
                 ServerNeeded::KeyRefused,
@@ -424,6 +475,88 @@ mod tests {
         }
     }
 
+    /// At a dictation's start only what the server takes counts: a reason
+    /// kept from an earlier dictation's refused piece doesn't refuse the
+    /// next one, which may well go through.
+    #[test]
+    fn a_refused_piece_does_not_refuse_the_next_dictation_at_its_start() {
+        use ServerCredential::*;
+        let link = FakeLink::default();
+        link.connected(vec![offered(ULTRA, false, true)]);
+        for refused in [
+            ServerDown::Busy,
+            ServerDown::Unreachable,
+            ServerDown::Unauthorized,
+        ] {
+            link.piece_refused(Some(refused));
+            for credential in [PastedKey, SignedIn, Expired] {
+                assert_eq!(
+                    without_files(Some(&link), credential, app_id(ULTRA)),
+                    Some(Ok(())),
+                    "{refused:?}, {credential:?}"
+                );
+            }
+        }
+    }
+
+    /// At the end of the dictation the piece belongs to, the reason the
+    /// server refused it is what the person reads.
+    #[test]
+    fn the_end_of_a_dictation_names_why_the_server_refused_its_piece() {
+        use ServerCredential::*;
+        let link = FakeLink::default();
+        link.connected(vec![offered(ULTRA, false, true)]);
+        assert_eq!(
+            why_not_written(Some(&link), PastedKey, app_id(ULTRA)),
+            ServerNeeded::Unknown
+        );
+        for (refused, credential, reason) in [
+            (ServerDown::Busy, PastedKey, ServerNeeded::Busy),
+            (ServerDown::Unreachable, SignedIn, ServerNeeded::Unreachable),
+            (
+                ServerDown::Unauthorized,
+                SignedIn,
+                ServerNeeded::NotUnlocked,
+            ),
+            (
+                ServerDown::Unauthorized,
+                Expired,
+                ServerNeeded::SignInExpired,
+            ),
+        ] {
+            link.piece_refused(Some(refused));
+            assert_eq!(
+                why_not_written(Some(&link), credential, app_id(ULTRA)),
+                reason,
+                "{refused:?}"
+            );
+        }
+        // A model the server doesn't offer stays what it is.
+        assert_eq!(
+            why_not_written(Some(&link), PastedKey, app_id(PREVIEW)),
+            ServerNeeded::NotOffered
+        );
+        // The server down: why, as at the start.
+        link.down_for(ServerDown::Busy);
+        assert_eq!(
+            why_not_written(Some(&link), PastedKey, app_id(ULTRA)),
+            ServerNeeded::Busy
+        );
+    }
+
+    /// A sign-in the server's side set up in a way that can't work is no
+    /// person "not let in": the page Server's sentence, everywhere.
+    #[test]
+    fn a_sign_in_set_up_wrongly_is_said_as_such() {
+        assert_eq!(
+            why(
+                Blocked::Down(ServerDown::Unauthorized),
+                ServerCredential::Misconfigured
+            ),
+            ServerNeeded::SignInMisconfigured
+        );
+    }
+
     #[test]
     fn without_files_says_why_with_the_sign_in() {
         let link = FakeLink::default();
@@ -449,6 +582,7 @@ mod tests {
                 "not_signed_in",
                 "not_unlocked",
                 "sign_in_expired",
+                "sign_in_misconfigured",
                 "key_refused",
                 "unreachable",
                 "busy",

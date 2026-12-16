@@ -1,8 +1,13 @@
 //! A Sharplight server for the tests: a local HTTP server on a thread of its
 //! own that keeps every request and answers each with what the test
-//! scripted for its path, the last answer again once the script is used up.
+//! scripted for its path, the last answer again once the script is used up,
+//! or with what a test's function makes of the request ([`Stub::handle`]),
+//! for a service that remembers (a sign-in's code, a token's time).
 //! An answer of [`Answer::live`] takes a WebSocket's handshake and sends its
 //! events as the audio comes in ([`LiveSeen`]).
+//!
+//! The app's tests use it too (feature `test-support`): the way from the
+//! sign-in to the first dictation (`first_dictation_tests` in the app).
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -29,6 +34,19 @@ impl Answer {
             status,
             headers: vec![("Content-Type".into(), "application/json".into())],
             body: body.as_bytes().to_vec(),
+            delay: Duration::ZERO,
+            live: None,
+        }
+    }
+
+    /// An HTML page, as something in between the app and the server sends
+    /// it: a hotel's or a company's sign-in page.
+    pub fn html(status: u16) -> Self {
+        Self {
+            status,
+            headers: vec![("Content-Type".into(), "text/html; charset=utf-8".into())],
+            body: b"<!DOCTYPE html><html><body>Please sign in to the network</body></html>"
+                .to_vec(),
             delay: Duration::ZERO,
             live: None,
         }
@@ -61,6 +79,9 @@ impl Answer {
         self
     }
 }
+
+/// What answers every request to a path, made from the request.
+pub type Handler = Arc<dyn Fn(&Request) -> Answer + Send + Sync>;
 
 /// A request the stub got.
 #[derive(Debug, Clone)]
@@ -112,6 +133,8 @@ pub struct LiveSeen {
 #[derive(Default)]
 struct Script {
     answers: HashMap<String, Vec<Answer>>,
+    /// The paths a function answers, before any scripted answer.
+    handlers: HashMap<String, Handler>,
     seen: Vec<Request>,
     live: Vec<LiveSeen>,
     /// The bytes that came in of bodies sent in chunks, whole or not.
@@ -133,11 +156,26 @@ impl Stub {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port for the stub");
         let address = listener.local_addr().expect("the stub's address");
         let script = Arc::new(Mutex::new(Script::default()));
-        let shared = script.clone();
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let shared = shared.clone();
-                std::thread::spawn(move || serve(stream, &shared));
+        // The listener goes once no clone of the stub is left, so that a
+        // test binary with many stubs keeps within macOS's 256 open files.
+        listener
+            .set_nonblocking(true)
+            .expect("a listener that doesn't block");
+        let shared = Arc::downgrade(&script);
+        std::thread::spawn(move || loop {
+            let Some(script) = shared.upgrade() else {
+                return;
+            };
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    // macOS hands an accepted socket the listener's mode.
+                    let _ = stream.set_nonblocking(false);
+                    std::thread::spawn(move || serve(stream, &script));
+                }
+                Err(_) => {
+                    drop(script);
+                    std::thread::sleep(Duration::from_millis(5));
+                }
             }
         });
         Self { address, script }
@@ -151,6 +189,12 @@ impl Stub {
     /// The requests to `path` answer `answers`, one after the other.
     pub fn answer(&self, path: &str, answers: Vec<Answer>) {
         self.lock().answers.insert(path.to_string(), answers);
+    }
+
+    /// Every request to `path` is answered by `handler`, called with it,
+    /// whatever [`answer`](Self::answer) scripted for that path.
+    pub fn handle(&self, path: &str, handler: Handler) {
+        self.lock().handlers.insert(path.to_string(), handler);
     }
 
     /// Every request so far.
@@ -203,21 +247,27 @@ fn serve(mut stream: TcpStream, script: &Mutex<Script>) {
         .get("upgrade")
         .is_some_and(|value| value.eq_ignore_ascii_case("websocket"));
     let socket_key = request.headers.get("sec-websocket-key").cloned();
-    let answer = {
+    let (answer, handler) = {
         let mut script = script.lock().unwrap_or_else(PoisonError::into_inner);
-        script.seen.push(request);
-        match script.answers.get_mut(&path) {
+        script.seen.push(request.clone());
+        let handler = script.handlers.get(&path).cloned();
+        let answer = match script.answers.get_mut(&path) {
             Some(answers) if answers.len() > 1 => Some(answers.remove(0)),
             Some(answers) => answers.first().cloned(),
             None => None,
-        }
-    }
-    .unwrap_or_else(|| {
-        Answer::json(
-            404,
-            r#"{"error":{"message":"no route","code":"not_found"}}"#,
-        )
-    });
+        };
+        (answer, handler)
+    };
+    // Outside the lock: a handler may take its time.
+    let answer = handler
+        .map(|handler| handler(&request))
+        .or(answer)
+        .unwrap_or_else(|| {
+            Answer::json(
+                404,
+                r#"{"error":{"message":"no route","code":"not_found"}}"#,
+            )
+        });
     std::thread::sleep(answer.delay);
     if let (true, Some(events), Some(key)) = (upgrade, answer.live.clone(), socket_key) {
         live(stream, &key, events, script);

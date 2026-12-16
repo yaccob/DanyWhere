@@ -19,14 +19,28 @@
     "serverTranscribes": "Server {{server}} přepisuje",
     "dictationOnDanywhereServer": "Diktování přes server DanyWhere",
     "dictationLocal": "Místní diktování (model {{model}})",
-    "serverNotConnectedLocal": "⚠ Server není připojen: místní diktování (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server nenabízí model {{model}}: diktáty čekají v Historii",
-    "serverNotConnectedNoFiles": "⚠ Server není připojen: diktáty čekají v Historii",
-    "signedOutNoFiles": "⚠ Odhlášeno ze serveru: diktáty čekají v Historii",
-    "notUnlockedNoFiles": "⚠ Server zatím neodemkl váš účet: diktáty čekají v Historii",
+    "localServerDown": "⚠ {{reason}}: místní diktování (model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: diktáty čekají v Historii",
+    "reasonNoServer": "Není nastaven server",
+    "reasonNotSignedIn": "Odhlášeno ze serveru",
+    "reasonSignInExpired": "Přihlášení k serveru vypršelo",
+    "reasonSignInMisconfigured": "Přihlášení k serveru špatně nastaveno",
+    "reasonNotUnlocked": "Server vás nepustil dovnitř",
+    "reasonKeyRefused": "Server nepřijímá klíč",
+    "reasonUnreachable": "Server není dostupný",
+    "reasonBusy": "Server je vytížený",
+    "reasonNotOffered": "Server model nenabízí",
+    "reasonNoModelForLanguages": "Žádný model pro vaše jazyky",
+    "reasonUnknown": "Server teď nepřijímá diktáty",
     "noServerNoFiles": "⚠ Model {{model}} není v tomto počítači: diktáty čekají v Historii",
     "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil.",
-    "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat."
+    "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat.",
+    "collectedContextTally": "Kousky: {{pieces}} · znaky: {{chars}}",
+    "collectedContextEmpty": "Zatím žádné kousky",
+    "collectedContextTooltip": "Kousky: {{pieces}}",
+    "removeNewestPiece": "Odebrat poslední kousek",
+    "removeAllPieces": "Odebrat všechny kousky"
   },
   "sidebar": {
     "general": "Obecné",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Spouštěcí a ukončovací zkratky",
       "defaultsAndProfiles": "Základní nastavení a profily",
       "postProcessingSetup": "Nastavení následného zpracování",
-      "danywhereServer": "Server DanyWhere"
+      "danywhereServer": "Server DanyWhere",
+      "history": "Historie",
+      "speechModels": "Řečové modely a seznamy slov",
+      "wordLists": "Seznamy slov",
+      "prompts": "Prompty"
     },
     "unavailable": "Toto sestavení DanyWhere neobsahuje příručku."
   },
@@ -537,8 +555,8 @@
             "description": "Vloží poslední přepis tam, kde je právě kurzor, např. když nedorazil, protože žádné textové pole nemělo fokus. Bez usnadnění ho vloží služba macOS, která nejprve ukončí probíhající diktování; již otevřené aplikace převezmou změněnou zkratku až po restartu."
           },
           "copy_last_transcript": {
-            "name": "Zkopírovat poslední přepis",
-            "description": "Zkopíruje poslední přepis do schránky, např. pro aplikace, do kterých ho nelze vložit. Během diktování diktování ukončí a zkopíruje text do schránky, jakmile bude hotový."
+            "name": "Ukončit bez vložení",
+            "description": "Místo vložení dá poslední přepis do schránky, např. pro aplikace, kam ho vložit nejde. Během diktování diktování ukončí a text dá do schránky, jakmile je hotový. Ve výchozím stavu bez zkratky."
           },
           "cycle_word_list": {
             "name": "Přepnout seznam slov",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Vybírat profil podle aplikace",
             "description": "Zapne nebo vypne výběr profilu podle aplikace. Funguje, dokud jsou nějakému profilu přiřazeny aplikace."
+          },
+          "add_collected_context": {
+            "name": "Přidat vybraný text",
+            "description": "Přidá text vybraný v aplikaci v popředí jako kousek. Funguje kdykoli, i během diktování, které vezme kousky, jež tam jsou, když skončí jeho nahrávání."
+          },
+          "remove_newest_collected_context": {
+            "name": "Odebrat poslední kousek",
+            "description": "Odebere naposledy přidaný kousek."
+          },
+          "remove_all_collected_context": {
+            "name": "Odebrat všechny kousky",
+            "description": "Odebere všechny kousky. Ve výchozím stavu bez zkratky."
           }
         },
         "errors": {
           "set": "Nepodařilo se nastavit zkratku: {{error}}"
-        }
+        },
+        "noKeys": "Žádná"
       },
       "language": {
         "title": "Jazyk",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Posílat kontext",
       "contextShort": "Kontext",
+      "sendCollectedContext": "Posílat kousky",
+      "sendCollectedContextHint": "Vaše kousky se pošlou s ním. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
+      "contextAfterInstruction": "Obojí se uplatní jen po zkratce pro pokyn, která o dodatečné zpracování žádá.",
+      "contextOnlyWithPostProcessing": "Kontext se posílá, jen když se diktát dodatečně zpracuje. Zaškrtněte Dodatečně zpracovat, aby se poslal.",
       "sendContextHint": "Předchozí diktáty ze stejného okna nebo stejné aplikace a text označený při spuštění se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "sendContextHintWithoutAccessibility": "Předchozí diktáty ze stejného okna nebo stejné aplikace se pošlou jako kontext. Bez zpřístupnění čte DanyWhere označený text z polí, do kterých můžete psát (s přidaným vstupním zdrojem DanyWhere), a z iTerm2. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
       "sendContextHintWithoutSelection": "Předchozí diktáty ze stejného okna nebo stejné aplikace se pošlou jako kontext. Uplatní se to jen tehdy, když se diktát následně zpracuje.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Zobrazuje slova už během diktování.",
         "offersText": "Přepisuje pomocí: {{models}}.",
         "offersNothing": "Nenabízí žádný model řeči.",
-        "unreachable": "Server neodpovídá. DanyWhere to zkouší dál; do té doby přepisuje tento počítač.",
-        "unknownKey": "Server tento přístupový klíč nezná.",
+        "meanwhileLocal": "Do té doby přepisuje tento počítač.",
+        "meanwhileHistory": "Do té doby vaše diktáty čekají v Historii.",
         "tooManySessions": "S tímto přístupovým klíčem je na serveru otevřeno příliš mnoho připojení.",
         "otherVersion": "Server používá jinou verzi než tento DanyWhere.",
         "invalidAddress": "Toto není adresa. Adresa vypadá jako ws://server:8443 nebo wss://server.",
         "notAServer": "Na této adrese něco odpovídá, ale není to server DanyWhere.",
-        "busy": "Server je teď vytížený. DanyWhere to zkouší dál; do té doby přepisuje tento počítač.",
         "kind": {
           "label": "Typ serveru",
           "danywhere": "Server DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "Přihlášení bylo zrušeno.",
               "timedOut": "Přihlášení čekalo 30 minut a vypršelo.",
               "denied": "Přístup nebyl povolen.",
-              "notUnlocked": "Server tento účet zatím nepouští. Jednou se přihlaste v konzoli serveru a počkejte, až bude účet odemčen; pak DanyWhere pokračuje bez nového přihlášení.",
-              "expired": "Přihlášení vypršelo. Přihlaste se znovu.",
+              "notUnlocked": "Server váš účet nepustí dovnitř: přihlaste se účtem, který byl pozván, nebo požádejte o pozvánku toho, kdo vás pozval.",
+              "expired": "Vaše přihlášení k serveru vypršelo: přihlaste se znovu.",
               "unreachable": "Server ani jeho přihlášení nejsou dostupné. Zkontrolujte připojení a zkuste to znovu.",
               "busy": "Server je teď vytížený.",
-              "misconfigured": "Přihlášení na serveru není správně nastavené. Řekněte to tomu, kdo server provozuje.",
+              "misconfigured": "Přihlášení k serveru není správně nastavené: řekněte to tomu, kdo server provozuje.",
               "failed": "Přihlášení se nezdařilo. Zkuste to znovu."
             }
           },
           "dictateWith": "Diktovat pomocí",
-          "inUse": "(používá se)",
-          "notSignedIn": "Nejste přihlášeni. Přihlaste se výše nebo vložte přístupový klíč.",
-          "signInRefused": "Server vaše přihlášení nepřijímá."
+          "inUse": "(používá se)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Probíhá následné zpracování...",
       "transcriptionFailed": "Přepis selhal. Můžete zkusit přepis znovu pomocí ikony opakování.",
       "notTranscribed": "Nepřepsáno. Můžete to přepsat pomocí ikony opakování.",
-      "missingSignedOut": "Nepřepsáno: jste odhlášeni ze serveru. Otevřete nastavení serveru a přihlaste se, pak to znovu přepište pomocí ikony opakování.",
-      "missingNotUnlocked": "Nepřepsáno: server zatím neodemkl váš účet. Až se tak stane, přepište to znovu pomocí ikony opakování.",
-      "missingNotConnected": "Nepřepsáno: k serveru není připojení. Až bude, přepište to znovu pomocí ikony opakování.",
+      "missingBecause": "Nepřepsáno. {{reason}} Potom to znovu přepište pomocí ikony opakování.",
       "transcribeFile": "Přepsat soubor",
       "mediaFiles": "Zvuk a video",
       "fileUnsupported": "Ze souboru {{name}} se nepodařilo načíst zvuk.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Změnu se nepodařilo uložit"
       }
+    },
+    "collectedContext": {
+      "title": "Kousky",
+      "description": "Kousek je text, který přidáte z libovolné aplikace. Posílá se s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat kousky“, poskytovateli, kterého profil používá. Kousky nevyprší a zůstanou i po restartu.",
+      "emptyWithKeys": "Zatím žádné kousky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako kousek.",
+      "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Obecné › Další zkratky.",
+      "setAside": "Vaše kousky nešlo přečíst a jejich soubor byl odložen stranou. „Odebrat vše“ ho smaže.",
+      "blocked": "Soubor s kousky nejde otevřít, takže teď nelze přidat žádný kousek. „Odebrat vše“ ho smaže.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} kousků",
+      "pieces_one": "{{n}} kousek",
+      "pieces_two": "{{n}} kousků",
+      "pieces_few": "{{n}} kousky",
+      "pieces_many": "{{n}} kousku",
+      "pieces_other": "{{n}} kousků",
+      "characters_zero": "{{n}} znaků",
+      "characters_one": "{{n}} znak",
+      "characters_two": "{{n}} znaků",
+      "characters_few": "{{n}} znaky",
+      "characters_many": "{{n}} znaku",
+      "characters_other": "{{n}} znaků",
+      "removeAll": "Odebrat vše",
+      "removeAllQuestion_zero": "Odebrat všech {{n}} kousků?",
+      "removeAllQuestion_one": "Odebrat {{n}} kousek?",
+      "removeAllQuestion_two": "Odebrat všech {{n}} kousků?",
+      "removeAllQuestion_few": "Odebrat všechny {{n}} kousky?",
+      "removeAllQuestion_many": "Odebrat všech {{n}} kousku?",
+      "removeAllQuestion_other": "Odebrat všech {{n}} kousků?",
+      "removeFileQuestion": "Smazat soubor, který nešlo přečíst?",
+      "fileGoesToo": "Smaže se i soubor, který nešlo přečíst.",
+      "cancel": "Zrušit",
+      "removePiece": "Odebrat kousek z {{app}}, {{time}}",
+      "unknownApp": "Neznámá aplikace",
+      "wholeText": "Celý text z {{app}}",
+      "removeFailed": "Kousky nebyly odebrány"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere nemohl uložit nahrávku tohoto diktátu, proto jeho záznam v historii žádnou nemá a nelze ho přehrát ani znovu přepsat. Podrobnosti: {{reason}}",
     "serverDidNotTranscribeTitle": "Server nahrávku nepřepsal",
     "serverDidNotTranscribe": "Server neodpověděl nebo to nezvládl, proto nahrávku přepsal tento počítač.",
+    "serverDidNotTranscribeHere": "Diktát místo něj přepsal tento počítač.",
     "serverDidNotTranscribeOpen": "Otevřít nastavení serveru",
     "serverNeededForDictationTitle": "K diktování je potřeba server",
     "serverNeededForDictation": "Tento počítač nemá vlastní model řeči, a proto teď tento diktát nelze přepsat. Nahrávka zůstává v Historii: přepište ji tam znovu, až bude server fungovat, nebo si stáhněte model řeči v části Modely.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere už nespouští {{models}}, který jste zvolili: některé rodiny modelů a soubory Whisper ve starém formátu .bin už nepodporuje. Zkontrolujte svou volbu v části Modely.",
     "serverNeededReason": {
       "noServer": "Není nastaven žádný server.",
-      "notSignedIn": "Nejste přihlášeni k serveru.",
-      "notUnlocked": "Server váš účet zatím neodemkl.",
-      "signInExpired": "Vaše přihlášení k serveru vypršelo.",
-      "keyRefused": "Server nepřijímá váš přístupový klíč.",
-      "unreachable": "Server není dostupný.",
-      "busy": "Server je vytížený.",
-      "notOffered": "Server tento model řeči nenabízí.",
-      "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky.",
+      "notSignedIn": "Nejste přihlášeni k serveru: přihlaste se znovu.",
+      "notUnlocked": "Server váš účet nepustí dovnitř: přihlaste se účtem, který byl pozván, nebo požádejte o pozvánku toho, kdo vás pozval.",
+      "signInExpired": "Vaše přihlášení k serveru vypršelo: přihlaste se znovu.",
+      "signInMisconfigured": "Přihlášení k serveru není správně nastavené: řekněte to tomu, kdo server provozuje.",
+      "keyRefused": "Server nepřijímá přístupový klíč: zkontrolujte ho na stránce Server.",
+      "unreachable": "Server není dostupný: zkontrolujte připojení; v hotelové nebo firemní síti se nejdřív v prohlížeči přihlaste k síti.",
+      "busy": "Server je vytížený: zkuste to za chvíli znovu.",
+      "notOffered": "Server tento model řeči nenabízí: vyberte jiný v části Modely.",
+      "noModelForLanguages": "Server zatím nemá model řeči pro vaše jazyky: vyberte model řeči v části Modely.",
       "unknown": "Server teď tento diktát nemůže přijmout."
     },
     "serverNeededTitles": {
       "notSignedIn": "Odhlášeno ze serveru",
       "signInExpired": "Přihlášení k serveru vypršelo",
-      "notUnlocked": "Účet není odemčen",
-      "unreachable": "Server je nedostupný"
+      "notUnlocked": "Server vás nepustil dovnitř",
+      "signInMisconfigured": "Přihlášení k serveru špatně nastaveno",
+      "keyRefused": "Server nepřijímá klíč",
+      "unreachable": "Server není dostupný",
+      "busy": "Server je vytížený",
+      "noModelForLanguages": "Žádný model pro vaše jazyky"
     },
     "postProcessFailure": {
       "noProvider": "Pro následné zpracování není vybrán žádný poskytovatel.",
@@ -2600,7 +2671,38 @@
     "textReady": "Text přepsán",
     "selectionGoesAlong": "Označený text ({{length}}) se pošle jako kontext",
     "selectionStays": "Označený text ({{length}}) se nepošle",
+    "piecesGoAlong_zero": "{{count}} kousků ({{size}}) se pošle",
+    "piecesGoAlong_one": "{{count}} kousek ({{size}}) se pošle",
+    "piecesGoAlong_two": "{{count}} kousků ({{size}}) se pošle",
+    "piecesGoAlong_few": "{{count}} kousky ({{size}}) se pošlou",
+    "piecesGoAlong_many": "{{count}} kousku ({{size}}) se pošle",
+    "piecesGoAlong_other": "{{count}} kousků ({{size}}) se pošle",
+    "piecesStay_zero": "{{count}} kousků ({{size}}) se nepošle",
+    "piecesStay_one": "{{count}} kousek ({{size}}) se nepošle",
+    "piecesStay_two": "{{count}} kousků ({{size}}) se nepošle",
+    "piecesStay_few": "{{count}} kousky ({{size}}) se nepošlou",
+    "piecesStay_many": "{{count}} kousku ({{size}}) se nepošle",
+    "piecesStay_other": "{{count}} kousků ({{size}}) se nepošle",
     "loadingLocalModel": "Načítání místního modelu...",
+    "collected": {
+      "addedFrom": "Přidáno z {{app}}: {{chars}} · {{pieces}}",
+      "added": "Přidáno: {{chars}} · {{pieces}}",
+      "removedFrom": "Odebráno z {{app}}: {{chars}} · zbývá {{pieces}}",
+      "removed": "Odebráno: {{chars}} · zbývá {{pieces}}",
+      "removedLastFrom": "Odebráno z {{app}}: {{chars}} · už žádné",
+      "removedLast": "Odebráno: {{chars}} · už žádné",
+      "removedAll": "Odebráno {{pieces}} · už žádné",
+      "empty": "Zatím žádné kousky",
+      "notAdded": "Nic nepřidáno: kousky nelze uložit",
+      "notRemoved": "Nic neodebráno: kousky nelze uložit",
+      "nothingSelected": "Nic nepřidáno: nejdřív vyberte text",
+      "notGivenAway": "Nic nepřidáno: aplikace nesdílí výběr",
+      "excludedApp": "Nic nepřidáno: aplikace je z kontextu vyloučena",
+      "secretField": "Nic nepřidáno: aktivní je pole pro heslo",
+      "ownApp": "Nic nepřidáno: ne z DanyWhere samotného",
+      "noAccessibility": "Nic nepřidáno: povolte DanyWhere v Usnadnění",
+      "unavailable": "Přidání vybraného textu zde zatím není k dispozici"
+    },
     "keyLock": {
       "insert": "Vložit",
       "ends": "Blokováno: {{keys}}. Ukončete pomocí {{start}}.",
@@ -2613,7 +2715,10 @@
       "itermMenu": "V nabídce iTerm2 vypněte „Secure Keyboard Entry“.",
       "passwordManager": "Odemkněte {{name}} nebo zavřete jeho okno.",
       "lockScreen": "Zamkněte obrazovku (⌃⌘Q) a odemkněte ji heslem."
-    }
+    },
+    "serverPartlySent": "Část tohoto diktátu šla na server {{server}}; tento počítač ho přepisuje",
+    "danywhereServerPartlySent": "Část tohoto diktátu šla na server DanyWhere; tento počítač ho přepisuje",
+    "partAlreadySent": "Část už šla na server"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

@@ -40,7 +40,7 @@
 //!   a run, hands the model to this computer, which loads it and runs the
 //!   same audio; a server whose link finds it unreachable for a dictation
 //!   meanwhile hands it back at once, and this computer loads it while the
-//!   person still speaks (`server_not_reached`; a look's ask doesn't); a
+//!   person still speaks (`server_away`; a look's ask doesn't); a
 //!   notice says so, because the text came from another place than the one
 //!   set up. Once the server has a session again, or a Sharplight server's
 //!   link reaches it again (`server_reached_again`), a model this computer
@@ -64,10 +64,12 @@ use danywhere_core::helper_rescue::run_limit;
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{Engine, LoadRequest, RunAhead};
+use danywhere_core::server_sign::Holder;
 use helper::{request_of, MAX_RUN_SAMPLES};
 use log::warn;
 use rescue::Ended;
-use server::{KeptHere, ServerHeld, ServerRun};
+pub use server::DictationRuns;
+use server::{KeptHere, ServerHeld, ServerRun, UnderWay};
 
 use super::TranscriptionManager;
 
@@ -89,6 +91,8 @@ const LOAD_LIMIT: Duration = Duration::from_secs(180);
 /// what it was loaded from.
 #[derive(Clone)]
 struct Held {
+    /// The model's id, as the app knows it.
+    model_id: String,
     info: LoadedInfo,
     spec: LoadSpec,
     /// What the helper was told to load it with.
@@ -123,6 +127,21 @@ pub(super) struct SharplightSide {
     /// helper alone when a load came since it was asked for: that load
     /// brought a model of its own.
     loads: AtomicU64,
+    /// The dictation under way: its session, what of its audio went to a
+    /// server and whether a load due at the next use is its own
+    /// (`danywhere_core::server_sign`).
+    under_way: Mutex<UnderWay>,
+    /// For each thread whose runs are a dictation's now, its session
+    /// (`TranscriptionManager::runs_of_dictation`); a thread without an
+    /// entry runs for nobody's sign (History's, a file's).
+    dictation_runs: Mutex<HashMap<ThreadId, Option<u64>>>,
+    /// How long a model this computer took back from a server that refused
+    /// its piece, or was busy, stays here before it goes back
+    /// ([`server::BACK_AFTER_REFUSAL`]; tests shorten it).
+    back_after_refusal: Mutex<Option<Duration>>,
+    /// A thread waits for the end of that pause to give the model back
+    /// (`TranscriptionManager::give_back_to_server`).
+    back_waits: AtomicBool,
     /// DanyWhere: for each thread that transcribes a dictation's recording
     /// now ([`TranscriptionManager::transcribe_recording`]), what a server
     /// had to do with each of its runs whose audio reached it, so that one
@@ -207,6 +226,40 @@ impl TranscriptionManager {
         lock(&self.sharplight.held)
             .as_ref()
             .map(|_| Engine::Sharplight)
+    }
+
+    /// Who holds which model now, for the next use: `Holder::Loading` while
+    /// a load is under way or due at the model's next use, as after the
+    /// server was reached again, since that load decides where the model
+    /// goes. The overlay's sign asks
+    /// [`dictation_holder`](Self::dictation_holder), which is the dictation
+    /// under way's. A snapshot; waits for nothing but a flag's lock.
+    pub fn holder(&self) -> Holder {
+        self.holder_or_loading(self.reload_model_on_next_use.load(Ordering::Acquire))
+    }
+
+    /// Who holds which model now; `Holder::Loading` while a load is under
+    /// way, or where `due`.
+    fn holder_or_loading(&self, due: bool) -> Holder {
+        let loading = *self
+            .is_loading
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if loading || due {
+            return Holder::Loading;
+        }
+        if let Some(held) = lock(&self.sharplight.server).as_ref() {
+            return Holder::Server {
+                model_id: held.model_id.clone(),
+                name: held.name.clone(),
+                runs_here: held.runs_here,
+            };
+        }
+        lock(&self.sharplight.held)
+            .as_ref()
+            .map_or(Holder::Nobody, |held| Holder::Here {
+                model_id: held.model_id.clone(),
+            })
     }
 
     /// How long the pieces of a long recording are for the model held now:

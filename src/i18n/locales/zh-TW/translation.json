@@ -19,14 +19,28 @@
     "serverTranscribes": "由伺服器 {{server}} 轉錄",
     "dictationOnDanywhereServer": "透過 DanyWhere 伺服器聽寫",
     "dictationLocal": "本機聽寫（模型 {{model}}）",
-    "serverNotConnectedLocal": "⚠ 伺服器未連線：本機聽寫（模型 {{model}}）",
     "serverDoesNotOfferNoFiles": "⚠ 伺服器不提供 {{model}}：聽寫在歷史紀錄中等待",
-    "serverNotConnectedNoFiles": "⚠ 伺服器未連線：聽寫在歷史紀錄中等待",
-    "signedOutNoFiles": "⚠ 已登出伺服器：聽寫在歷史紀錄中等待",
-    "notUnlockedNoFiles": "⚠ 伺服器尚未允許此帳號：聽寫在歷史紀錄中等待",
+    "localServerDown": "⚠ {{reason}}：本機聽寫（模型 {{model}}）",
+    "waitsInHistory": "⚠ {{reason}}：聽寫在歷史紀錄中等待",
+    "reasonNoServer": "未設定伺服器",
+    "reasonNotSignedIn": "已登出伺服器",
+    "reasonSignInExpired": "伺服器登入已過期",
+    "reasonSignInMisconfigured": "伺服器登入設定不正確",
+    "reasonNotUnlocked": "伺服器未允許進入",
+    "reasonKeyRefused": "伺服器不接受金鑰",
+    "reasonUnreachable": "無法連線到伺服器",
+    "reasonBusy": "伺服器忙碌中",
+    "reasonNotOffered": "伺服器不提供該模型",
+    "reasonNoModelForLanguages": "沒有適用於所選語言的模型",
+    "reasonUnknown": "伺服器暫時無法接受聽寫",
     "noServerNoFiles": "⚠ 這台電腦上沒有 {{model}}：聽寫在歷史紀錄中等待",
     "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。",
-    "serverWillTellYou": "一旦可以口述，DanyWhere 會在這裡通知。"
+    "serverWillTellYou": "一旦可以口述，DanyWhere 會在這裡通知。",
+    "collectedContextTally": "片段：{{pieces}} · {{chars}} 個字元",
+    "collectedContextEmpty": "還沒有片段",
+    "collectedContextTooltip": "片段：{{pieces}}",
+    "removeNewestPiece": "移除最後一個片段",
+    "removeAllPieces": "移除所有片段"
   },
   "sidebar": {
     "general": "一般",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "開始與結束快捷鍵",
       "defaultsAndProfiles": "基本設定與設定檔",
       "postProcessingSetup": "設定後處理",
-      "danywhereServer": "DanyWhere 伺服器"
+      "danywhereServer": "DanyWhere 伺服器",
+      "history": "歷史紀錄",
+      "speechModels": "語音模型與詞彙清單",
+      "wordLists": "詞彙清單",
+      "prompts": "提示詞"
     },
     "unavailable": "此 DanyWhere 版本不含使用手冊。"
   },
@@ -537,8 +555,8 @@
             "description": "將最近的轉錄貼到目前游標位置，例如因沒有文字欄位取得焦點而未送達時。沒有輔助使用權限時，由 macOS 服務插入，並先結束進行中的聽寫；已經開啟的 App 需要重新啟動後才會使用變更後的快捷鍵。"
           },
           "copy_last_transcript": {
-            "name": "複製最近的轉錄",
-            "description": "將最近的轉錄複製到剪貼簿，例如用於無法插入的 App。聽寫過程中按下會結束聽寫，並在文字準備好後立即放入剪貼簿。"
+            "name": "結束但不插入",
+            "description": "把最近的轉錄放到剪貼簿，而不是插入，例如用於無法插入的應用程式。聽寫期間會結束聽寫，並在文字就緒後放到剪貼簿。預設沒有快捷鍵。"
           },
           "cycle_word_list": {
             "name": "切換詞彙清單",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "依應用程式選擇設定檔",
             "description": "開啟或關閉依應用程式選擇設定檔。只要有應用程式指派給某個設定檔就會生效。"
+          },
+          "add_collected_context": {
+            "name": "加入所選文字",
+            "description": "把最前面應用程式中所選的文字加入為一個片段。隨時可用，聽寫期間也可以；聽寫會在錄音結束時取走已有的片段。"
+          },
+          "remove_newest_collected_context": {
+            "name": "移除最後一個片段",
+            "description": "移除最後加入的片段。"
+          },
+          "remove_all_collected_context": {
+            "name": "移除所有片段",
+            "description": "移除所有片段。預設沒有快捷鍵。"
           }
         },
         "errors": {
           "set": "無法設定快捷鍵: {{error}}"
-        }
+        },
+        "noKeys": "無"
       },
       "language": {
         "title": "語言",
@@ -688,6 +719,10 @@
       },
       "sendContext": "傳送上下文",
       "contextShort": "上下文",
+      "sendCollectedContext": "一併傳送片段",
+      "sendCollectedContextHint": "你的片段會一併傳送。僅在聽寫進行後處理時才有作用。",
+      "contextAfterInstruction": "兩者僅在按下指令快捷鍵之後才有作用，指令快捷鍵會要求後處理。",
+      "contextOnlyWithPostProcessing": "僅在聽寫進行後處理時才會傳送上下文。勾選「後處理」即可傳送。",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫和開始時選取的文字會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
       "sendContextHintWithoutAccessibility": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。沒有輔助使用權限時，DanyWhere 會從你可以輸入的文字欄位（需已加入輸入方式「DanyWhere」）和 iTerm2 讀取選取的文字。僅在聽寫進行後處理時才有作用。",
       "sendContextHintWithoutSelection": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
@@ -987,13 +1022,12 @@
         "offersPreview": "它會在您聽寫時顯示文字。",
         "offersText": "它用以下模型轉錄：{{models}}。",
         "offersNothing": "它沒有提供任何語音模型。",
-        "unreachable": "伺服器沒有回應。DanyWhere 會繼續嘗試；在此之前由這台電腦轉錄。",
-        "unknownKey": "伺服器不認得這個存取金鑰。",
+        "meanwhileLocal": "在此之前由這台電腦轉錄。",
+        "meanwhileHistory": "在此之前，聽寫在歷史紀錄中等待。",
         "tooManySessions": "這個存取金鑰在伺服器上開啟的連線太多。",
         "otherVersion": "伺服器使用的版本與這個 DanyWhere 不同。",
         "invalidAddress": "這不是位址。位址的格式類似 ws://server:8443 或 wss://server。",
         "notAServer": "這個位址有程式回應，但它不是 DanyWhere 伺服器。",
-        "busy": "伺服器目前忙碌中。DanyWhere 會繼續嘗試；在此之前由這台電腦轉錄。",
         "kind": {
           "label": "伺服器類型",
           "danywhere": "DanyWhere 伺服器",
@@ -1033,18 +1067,16 @@
               "cancelled": "登入已取消。",
               "timedOut": "登入已等候 30 分鐘，已經逾時。",
               "denied": "未獲准存取。",
-              "notUnlocked": "伺服器尚未允許此帳號進入。請在伺服器的主控台登入一次，並等待帳號獲准；之後 DanyWhere 會繼續運作，無需重新登入。",
-              "expired": "登入已過期。請重新登入。",
+              "notUnlocked": "伺服器不允許此帳號進入：請使用受邀的帳號登入，或向邀請您的人索取邀請。",
+              "expired": "您在伺服器上的登入已過期：請重新登入。",
               "unreachable": "無法連線到伺服器或其登入服務。請檢查網路連線後再試一次。",
               "busy": "伺服器目前忙碌中。",
-              "misconfigured": "伺服器上的登入設定不正確。請告知架設該伺服器的人。",
+              "misconfigured": "伺服器的登入設定不正確：請告知架設該伺服器的人。",
               "failed": "登入沒有成功。請再試一次。"
             }
           },
           "dictateWith": "口述使用",
-          "inUse": "（使用中）",
-          "notSignedIn": "尚未登入。請在上方登入，或貼上存取金鑰。",
-          "signInRefused": "伺服器不接受此登入。"
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "後處理中...",
       "transcriptionFailed": "轉錄失敗。您可以使用重試圖示重新轉錄。",
       "notTranscribed": "尚未轉錄。您可以使用重試圖示進行轉錄。",
-      "missingSignedOut": "尚未轉錄：您未登入伺服器。請開啟伺服器設定並登入，然後使用重試圖示重新轉錄。",
-      "missingNotUnlocked": "尚未轉錄：伺服器尚未允許此帳號。獲准後，請使用重試圖示重新轉錄。",
-      "missingNotConnected": "尚未轉錄：未連線到伺服器。連線後，請使用重試圖示重新轉錄。",
+      "missingBecause": "尚未轉錄。{{reason}}之後，請使用重試圖示重新轉錄。",
       "transcribeFile": "轉錄檔案",
       "mediaFiles": "音訊和影片",
       "fileUnsupported": "無法讀取 {{name}} 中的音訊。",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "無法儲存變更"
       }
+    },
+    "collectedContext": {
+      "title": "片段",
+      "description": "片段是你從任意應用程式加入的一段文字。在你移除之前，它會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。片段不會過期，重新啟動後仍會保留。",
+      "emptyWithKeys": "還沒有片段。在任意應用程式中選取文字，按 {{keys}} 即可將其加入為片段。",
+      "emptyWithoutKeys": "還沒有片段。「加入所選文字」沒有快捷鍵；請在 一般 › 其他快捷鍵 中設定。",
+      "setAside": "無法讀取你的片段，其檔案已被移到一旁。「全部移除」會刪除它。",
+      "blocked": "無法開啟片段的檔案，因此目前無法加入片段。「全部移除」會刪除它。",
+      "tally": "{{pieces}}，{{characters}}",
+      "pieces_zero": "{{n}} 個片段",
+      "pieces_one": "{{n}} 個片段",
+      "pieces_two": "{{n}} 個片段",
+      "pieces_few": "{{n}} 個片段",
+      "pieces_many": "{{n}} 個片段",
+      "pieces_other": "{{n}} 個片段",
+      "characters_zero": "{{n}} 個字元",
+      "characters_one": "{{n}} 個字元",
+      "characters_two": "{{n}} 個字元",
+      "characters_few": "{{n}} 個字元",
+      "characters_many": "{{n}} 個字元",
+      "characters_other": "{{n}} 個字元",
+      "removeAll": "全部移除",
+      "removeAllQuestion_zero": "要移除全部 {{n}} 個片段嗎？",
+      "removeAllQuestion_one": "要移除全部 {{n}} 個片段嗎？",
+      "removeAllQuestion_two": "要移除全部 {{n}} 個片段嗎？",
+      "removeAllQuestion_few": "要移除全部 {{n}} 個片段嗎？",
+      "removeAllQuestion_many": "要移除全部 {{n}} 個片段嗎？",
+      "removeAllQuestion_other": "要移除全部 {{n}} 個片段嗎？",
+      "removeFileQuestion": "要刪除無法讀取的檔案嗎？",
+      "fileGoesToo": "無法讀取的檔案也會一併刪除。",
+      "cancel": "取消",
+      "removePiece": "移除來自 {{app}} 的片段，{{time}}",
+      "unknownApp": "未知的 App",
+      "wholeText": "來自 {{app}} 的完整文字",
+      "removeFailed": "未能移除片段"
     }
   },
   "footer": {
@@ -2463,9 +2528,10 @@
     "recordingNotSaved": "DanyWhere 無法儲存這次聽寫的錄音，因此它在歷史紀錄中的項目沒有錄音，無法播放或重新轉錄。詳細資訊：{{reason}}",
     "serverDidNotTranscribeTitle": "伺服器未轉錄",
     "serverDidNotTranscribe": "伺服器沒有回應或無法處理，因此改由這台電腦轉錄。",
+    "serverDidNotTranscribeHere": "這台電腦已代為轉錄這段聽寫。",
     "serverDidNotTranscribeOpen": "開啟伺服器設定",
     "serverNeededForDictationTitle": "聽寫需要伺服器",
-    "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在 歷史紀錄 中：伺服器恢復運作後可在那裡重新轉錄，或在 模型 中下載語音模型。",
+    "serverNeededForDictation": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。錄音保存在歷史紀錄中：伺服器恢復運作後可在那裡重新轉錄，或在模型中下載語音模型。",
     "serverNeededForDictationServerOnly": "DanyWhere 的語音模型無法在這台電腦上執行，因此這次聽寫現在無法轉錄。錄音保存在歷史紀錄中：伺服器恢復運作後，可在那裡重新轉錄。",
     "serverNeededForDictationSignIn": "這台電腦沒有自己的語音模型，因此這次聽寫現在無法轉錄。請開啟伺服器設定並登入；錄音會保留在歷史紀錄中，之後可在那裡重新轉錄。",
     "serverNeededSignIn": "登入",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere 不再執行你選擇的 {{models}}：部分模型系列和舊 .bin 格式的 Whisper 檔案已不再受支援。請在「模型」中檢查你的選擇。",
     "serverNeededReason": {
       "noServer": "尚未設定伺服器。",
-      "notSignedIn": "尚未登入伺服器。",
-      "notUnlocked": "伺服器尚未允許此帳號。",
-      "signInExpired": "伺服器登入已過期。",
-      "keyRefused": "伺服器不接受此存取金鑰。",
-      "unreachable": "無法連線到伺服器。",
-      "busy": "伺服器忙碌中。",
-      "notOffered": "伺服器不提供此語音模型。",
-      "noModelForLanguages": "伺服器還沒有適用於所選語言的語音模型。",
+      "notSignedIn": "您尚未登入伺服器：請重新登入。",
+      "notUnlocked": "伺服器不允許此帳號進入：請使用受邀的帳號登入，或向邀請您的人索取邀請。",
+      "signInExpired": "您在伺服器上的登入已過期：請重新登入。",
+      "signInMisconfigured": "伺服器的登入設定不正確：請告知架設該伺服器的人。",
+      "keyRefused": "伺服器不接受存取金鑰：請在「伺服器」頁面檢查。",
+      "unreachable": "無法連線到伺服器：請檢查網路連線；在飯店或公司網路中，請先在瀏覽器中登入該網路。",
+      "busy": "伺服器忙碌中：請稍後再試。",
+      "notOffered": "伺服器不提供此語音模型。請在「模型」中選擇其他模型。",
+      "noModelForLanguages": "伺服器還沒有適用於所選語言的語音模型。請在「模型」中選擇一個語音模型。",
       "unknown": "伺服器目前無法接受這次聽寫。"
     },
     "serverNeededTitles": {
       "notSignedIn": "已登出伺服器",
       "signInExpired": "伺服器登入已過期",
-      "notUnlocked": "帳號尚未獲准",
-      "unreachable": "無法連線伺服器"
+      "notUnlocked": "伺服器未允許進入",
+      "signInMisconfigured": "伺服器登入設定不正確",
+      "keyRefused": "伺服器不接受金鑰",
+      "unreachable": "無法連線到伺服器",
+      "busy": "伺服器忙碌中",
+      "noModelForLanguages": "沒有適用於所選語言的模型"
     },
     "postProcessFailure": {
       "noProvider": "未選擇後處理供應商。",
@@ -2600,7 +2671,41 @@
     "textReady": "文字已轉錄",
     "selectionGoesAlong": "選取的文字（{{length}}）會作為上下文傳送",
     "selectionStays": "選取的文字（{{length}}）不會傳送",
+    "serverPartlySent": "此次聽寫的一部分已傳送到伺服器 {{server}}；由本機進行轉寫",
+    "danywhereServerPartlySent": "此次聽寫的一部分已傳送到 DanyWhere 的伺服器；由本機進行轉寫",
+    "partAlreadySent": "部分內容已傳送到伺服器",
+    "piecesGoAlong_zero": "{{count}} 個片段（{{size}}）會一併傳送",
+    "piecesGoAlong_one": "{{count}} 個片段（{{size}}）會一併傳送",
+    "piecesGoAlong_two": "{{count}} 個片段（{{size}}）會一併傳送",
+    "piecesGoAlong_few": "{{count}} 個片段（{{size}}）會一併傳送",
+    "piecesGoAlong_many": "{{count}} 個片段（{{size}}）會一併傳送",
+    "piecesGoAlong_other": "{{count}} 個片段（{{size}}）會一併傳送",
+    "piecesStay_zero": "{{count}} 個片段（{{size}}）不會傳送",
+    "piecesStay_one": "{{count}} 個片段（{{size}}）不會傳送",
+    "piecesStay_two": "{{count}} 個片段（{{size}}）不會傳送",
+    "piecesStay_few": "{{count}} 個片段（{{size}}）不會傳送",
+    "piecesStay_many": "{{count}} 個片段（{{size}}）不會傳送",
+    "piecesStay_other": "{{count}} 個片段（{{size}}）不會傳送",
     "loadingLocalModel": "正在載入本機模型...",
+    "collected": {
+      "addedFrom": "已從 {{app}} 加入：{{chars}} · {{pieces}}",
+      "added": "已加入：{{chars}} · {{pieces}}",
+      "removedFrom": "已從 {{app}} 移除：{{chars}} · 剩餘 {{pieces}}",
+      "removed": "已移除：{{chars}} · 剩餘 {{pieces}}",
+      "removedLastFrom": "已從 {{app}} 移除：{{chars}} · 片段已清空",
+      "removedLast": "已移除：{{chars}} · 片段已清空",
+      "removedAll": "已移除 {{pieces}} · 片段已清空",
+      "empty": "還沒有片段",
+      "notAdded": "未加入：無法儲存片段",
+      "notRemoved": "未移除：無法儲存片段",
+      "nothingSelected": "未加入：請先選取文字",
+      "notGivenAway": "未加入：該應用程式不分享所選內容",
+      "excludedApp": "未加入：該應用程式已排除在上下文之外",
+      "secretField": "未加入：焦點在密碼欄位",
+      "ownApp": "未加入：不能來自 DanyWhere 本身",
+      "noAccessibility": "未加入：請在輔助使用中允許 DanyWhere",
+      "unavailable": "此處暫不支援加入所選文字"
+    },
     "keyLock": {
       "insert": "插入",
       "ends": "已被阻擋：{{keys}}。請用 {{start}} 結束。",

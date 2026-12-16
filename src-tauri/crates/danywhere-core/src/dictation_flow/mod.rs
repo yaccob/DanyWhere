@@ -114,6 +114,12 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
     // with (`end_keys`, resolved in the snapshot).
     log::info!("The recording ends with end shortcut {}", snapshot.end.id);
     ports.sends_context(snapshot.with_context);
+    // DanyWhere: its pill keeps the collected pieces it took from here on.
+    ports.collected_context(
+        snapshot.session,
+        snapshot.pieces_go(),
+        Some(snapshot.collected_tally),
+    );
     // DanyWhere: the window this dictation ends in, for context from
     // earlier dictations there (`dictation_context`). In the background.
     ports.begin_window_capture(&snapshot.settings);
@@ -638,17 +644,20 @@ async fn finish_transcribed<P: DictationPorts>(
         note.word_check = crate::word_list_check::request_kept(
             &snapshot.settings,
             &names.candidates,
-            false,
+            crate::failed_request::Reached::Maybe,
             chrono::Utc::now().timestamp(),
         );
         if note.word_check.is_some() {
             ports.keep_note(&file_name, &note);
         }
-        let answered = std::sync::atomic::AtomicBool::new(false);
+        let reached = std::sync::Mutex::new(crate::failed_request::Reached::Maybe);
         let asked = ports.check_word_list(&snapshot.settings, &transcription, &names.candidates);
         let checked = async {
             let checked = asked.await;
-            answered.store(checked.is_ok(), std::sync::atomic::Ordering::Release);
+            *reached
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                crate::word_list_check::reached_by(&checked);
             checked
         };
         let settled =
@@ -659,7 +668,9 @@ async fn finish_transcribed<P: DictationPorts>(
         word_check_sent = crate::word_list_check::request_kept(
             &snapshot.settings,
             &names.candidates,
-            answered.load(std::sync::atomic::Ordering::Acquire),
+            reached
+                .into_inner()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
             chrono::Utc::now().timestamp(),
         );
         note.word_check = word_check_sent.clone();
@@ -1115,6 +1126,15 @@ fn fail_transcription<P: DictationPorts>(
     // retry. DanyWhere: saved before the notice, which says whether a text
     // was kept.
     let text_kept = !failure.text.trim().is_empty();
+    // DanyWhere: its model has no files here and the server didn't take
+    // it: why, as the link and the sign-in say it now (`server_dictation`),
+    // asked once, for the notice and for the entry, which says it after the
+    // notice is gone. Not asked where a text is kept: that entry has its
+    // text, and its notice is another.
+    let server_needed = (!text_kept)
+        .then(|| err.downcast_ref::<crate::server_dictation::ServerNeededForModel>())
+        .flatten()
+        .map(|needed| ports.why_server_needed(&needed.model));
     // DanyWhere: without its recording only when it keeps a text: an empty
     // entry without one couldn't be transcribed again (review of
     // 2026-12-05, finding 24).
@@ -1132,18 +1152,23 @@ fn fail_transcription<P: DictationPorts>(
             // DanyWhere (V6): its profile and its end, and, where
             // post-processing was asked for, that it never began: nobody
             // got a request (`failed_request`).
-            Some(crate::dictation_record::DictationRecord::of_dictation(
-                &snapshot.settings.profiles,
-                &snapshot.profile_id,
-                &snapshot.end,
-                None,
-                snapshot
-                    .post_process
-                    .then(|| {
-                        crate::failed_request::FailedRequest::new(chrono::Utc::now().timestamp())
-                    })
-                    .as_ref(),
-            )),
+            Some(crate::dictation_record::DictationRecord {
+                server_needed,
+                ..crate::dictation_record::DictationRecord::of_dictation(
+                    &snapshot.settings.profiles,
+                    &snapshot.profile_id,
+                    &snapshot.end,
+                    None,
+                    snapshot
+                        .post_process
+                        .then(|| {
+                            crate::failed_request::FailedRequest::new(
+                                chrono::Utc::now().timestamp(),
+                            )
+                        })
+                        .as_ref(),
+                )
+            }),
         ) {
             Ok(entry) => {
                 if let Err(reason) = &failure.wav_saved {
@@ -1166,10 +1191,9 @@ fn fail_transcription<P: DictationPorts>(
         )
     } else if let Some(needed) = err.downcast_ref::<crate::server_dictation::ServerNeededForModel>()
     {
-        // DanyWhere: its model has no files here and the server didn't
-        // take it: why, as the link and the sign-in say it now
-        // (`server_dictation`); the recording waits in History.
-        let reason = ports.why_server_needed(&needed.model);
+        // DanyWhere: the recording waits in History, which keeps the same
+        // reason; asked here only for a kept text that couldn't be saved.
+        let reason = server_needed.unwrap_or_else(|| ports.why_server_needed(&needed.model));
         (
             NoticeCode::ServerNeededForDictation,
             reason.detail(ports.runs_speech_here()),

@@ -19,14 +19,28 @@
     "serverTranscribes": "Il server {{server}} trascrive",
     "dictationOnDanywhereServer": "Dettatura tramite il server di DanyWhere",
     "dictationLocal": "Dettatura locale (modello {{model}})",
-    "serverNotConnectedLocal": "⚠ Server non collegato: dettatura locale (modello {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Il server non offre {{model}}: le dettature attendono nella Cronologia",
-    "serverNotConnectedNoFiles": "⚠ Server non collegato: le dettature attendono nella Cronologia",
-    "signedOutNoFiles": "⚠ Sessione del server chiusa: le dettature attendono nella Cronologia",
-    "notUnlockedNoFiles": "⚠ Il server non ha ancora sbloccato l'account: le dettature attendono nella Cronologia",
+    "localServerDown": "⚠ {{reason}}: dettatura locale (modello {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: le dettature attendono nella Cronologia",
+    "reasonNoServer": "Nessun server configurato",
+    "reasonNotSignedIn": "Sessione del server chiusa",
+    "reasonSignInExpired": "Accesso al server scaduto",
+    "reasonSignInMisconfigured": "Accesso al server mal configurato",
+    "reasonNotUnlocked": "Il server non ti fa entrare",
+    "reasonKeyRefused": "Il server rifiuta la chiave",
+    "reasonUnreachable": "Server non raggiungibile",
+    "reasonBusy": "Server occupato",
+    "reasonNotOffered": "Il server non offre il modello",
+    "reasonNoModelForLanguages": "Nessun modello per le tue lingue",
+    "reasonUnknown": "Il server non accetta dettature ora",
     "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
-    "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare."
+    "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare.",
+    "collectedContextTally": "Pezzi: {{pieces}} · {{chars}} caratteri",
+    "collectedContextEmpty": "Ancora nessun pezzo",
+    "collectedContextTooltip": "Pezzi: {{pieces}}",
+    "removeNewestPiece": "Rimuovi l'ultimo pezzo",
+    "removeAllPieces": "Rimuovi tutti i pezzi"
   },
   "sidebar": {
     "general": "Generale",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Scorciatoie di avvio e di fine",
       "defaultsAndProfiles": "Impostazioni di base e profili",
       "postProcessingSetup": "Configurare la post-elaborazione",
-      "danywhereServer": "Un server DanyWhere"
+      "danywhereServer": "Un server DanyWhere",
+      "history": "Cronologia",
+      "speechModels": "Modelli vocali ed elenchi di parole",
+      "wordLists": "Elenchi di parole",
+      "prompts": "Prompt"
     },
     "unavailable": "Questa build di DanyWhere non include il manuale."
   },
@@ -537,8 +555,8 @@
             "description": "Incolla l'ultima trascrizione dove si trova ora il cursore, ad esempio se non è arrivata perché nessun campo di testo aveva il focus. Senza Accessibilità la inserisce un servizio di macOS, che prima termina la dettatura in corso; le app già aperte applicano una scorciatoia modificata dopo un riavvio."
           },
           "copy_last_transcript": {
-            "name": "Copia l'ultima trascrizione",
-            "description": "Copia l'ultima trascrizione negli appunti, ad esempio per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti non appena è pronto."
+            "name": "Termina senza inserire",
+            "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto. Nessuna scorciatoia di default."
           },
           "cycle_word_list": {
             "name": "Cambia elenco di parole",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Scegli il profilo in base all'applicazione",
             "description": "Attiva o disattiva la scelta del profilo in base all'applicazione. Funziona finché ci sono applicazioni assegnate a un profilo."
+          },
+          "add_collected_context": {
+            "name": "Aggiungi testo selezionato",
+            "description": "Aggiunge come pezzo il testo selezionato nell'app in primo piano. Funziona sempre, anche durante una dettatura, che prende i pezzi presenti quando finisce la sua registrazione."
+          },
+          "remove_newest_collected_context": {
+            "name": "Rimuovi l'ultimo pezzo",
+            "description": "Rimuove l'ultimo pezzo aggiunto."
+          },
+          "remove_all_collected_context": {
+            "name": "Rimuovi tutti i pezzi",
+            "description": "Rimuove tutti i pezzi. Nessuna scorciatoia di default."
           }
         },
         "errors": {
           "set": "Errore nella configurazione della scorciatoia: {{error}}"
-        }
+        },
+        "noKeys": "Nessuna"
       },
       "language": {
         "title": "Lingua",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
+      "sendCollectedContext": "Invia i pezzi",
+      "sendCollectedContextHint": "I tuoi pezzi vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata.",
+      "contextAfterInstruction": "Entrambe contano solo dopo una scorciatoia di istruzione, che chiede la post-elaborazione.",
+      "contextOnlyWithPostProcessing": "Il contesto viene inviato solo quando la dettatura viene post-elaborata. Spunta Post-elabora per inviarlo.",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app e il testo selezionato all'avvio vengono inviati come contesto. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutAccessibility": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Senza Accessibilità, DanyWhere legge il testo selezionato dai campi in cui puoi scrivere (con la sorgente di input DanyWhere aggiunta) e da iTerm2. Conta solo quando la dettatura viene post-elaborata.",
       "sendContextHintWithoutSelection": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Mostra le parole mentre detti.",
         "offersText": "Trascrive con: {{models}}.",
         "offersNothing": "Non offre alcun modello vocale.",
-        "unreachable": "Il server non risponde. DanyWhere continua a provare; fino ad allora trascrive questo computer.",
-        "unknownKey": "Il server non conosce questa chiave di accesso.",
+        "meanwhileLocal": "Fino ad allora trascrive questo computer.",
+        "meanwhileHistory": "Fino ad allora le tue dettature attendono nella Cronologia.",
         "tooManySessions": "Questa chiave di accesso ha troppe connessioni aperte sul server.",
         "otherVersion": "Il server parla una versione diversa da quella di questo DanyWhere.",
         "invalidAddress": "Questo non è un indirizzo. Ha la forma ws://server:8443 oppure wss://server.",
         "notAServer": "A questo indirizzo risponde qualcosa, ma non è un server DanyWhere.",
-        "busy": "Il server è occupato in questo momento. DanyWhere continua a provare; fino ad allora trascrive questo computer.",
         "kind": {
           "label": "Tipo di server",
           "danywhere": "Server DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "L'accesso è stato annullato.",
               "timedOut": "L'accesso ha atteso 30 minuti ed è scaduto.",
               "denied": "L'accesso non è stato consentito.",
-              "notUnlocked": "Il server non fa ancora entrare questo account. Accedi una volta alla console del server e aspetta che venga sbloccato; poi DanyWhere prosegue senza un nuovo accesso.",
-              "expired": "L'accesso è scaduto. Accedi di nuovo.",
+              "notUnlocked": "Il server non fa entrare questo account: accedi con l'account che è stato invitato o chiedi un invito a chi ti ha invitato.",
+              "expired": "Il tuo accesso al server è scaduto: accedi di nuovo.",
               "unreachable": "Impossibile raggiungere il server o il suo accesso. Controlla la connessione e riprova.",
               "busy": "Il server è occupato in questo momento.",
-              "misconfigured": "L'accesso al server non è configurato correttamente. Avvisa chi gestisce il server.",
+              "misconfigured": "L'accesso al server non è configurato correttamente: avvisa chi gestisce il server.",
               "failed": "L'accesso non è riuscito. Riprova."
             }
           },
           "dictateWith": "Detta con",
-          "inUse": "(in uso)",
-          "notSignedIn": "Non hai effettuato l'accesso. Accedi qui sopra o incolla una chiave di accesso.",
-          "signInRefused": "Il server non accetta il tuo accesso."
+          "inUse": "(in uso)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Post-elaborazione in corso...",
       "transcriptionFailed": "Trascrizione fallita. Puoi ri-trascrivere usando l'icona di ripetizione.",
       "notTranscribed": "Non trascritto. Puoi trascriverlo usando l'icona di ripetizione.",
-      "missingSignedOut": "Non trascritto: non hai effettuato l'accesso al server. Apri le impostazioni del server e accedi, poi trascrivilo di nuovo con l'icona di ripetizione.",
-      "missingNotUnlocked": "Non trascritto: il server non ha ancora sbloccato il tuo account. Quando lo avrà fatto, trascrivilo di nuovo con l'icona di ripetizione.",
-      "missingNotConnected": "Non trascritto: non c'è connessione al server. Quando ci sarà, trascrivilo di nuovo con l'icona di ripetizione.",
+      "missingBecause": "Non trascritto. {{reason}} Poi trascrivilo di nuovo con l'icona di ripetizione.",
       "transcribeFile": "Trascrivi file",
       "mediaFiles": "Audio e video",
       "fileUnsupported": "Impossibile leggere l'audio da {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Impossibile salvare la modifica"
       }
+    },
+    "collectedContext": {
+      "title": "Pezzi",
+      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. I pezzi non scadono e restano dopo un riavvio.",
+      "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
+      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Generale › Altre scorciatoie.",
+      "setAside": "Non è stato possibile leggere i tuoi pezzi e il loro file è stato messo da parte. «Rimuovi tutto» lo elimina.",
+      "blocked": "Il file dei pezzi non si può aprire, quindi ora non si può aggiungere nessun pezzo. «Rimuovi tutto» lo elimina.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} pezzi",
+      "pieces_one": "{{n}} pezzo",
+      "pieces_two": "{{n}} pezzi",
+      "pieces_few": "{{n}} pezzi",
+      "pieces_many": "{{n}} di pezzi",
+      "pieces_other": "{{n}} pezzi",
+      "characters_zero": "{{n}} caratteri",
+      "characters_one": "{{n}} carattere",
+      "characters_two": "{{n}} caratteri",
+      "characters_few": "{{n}} caratteri",
+      "characters_many": "{{n}} di caratteri",
+      "characters_other": "{{n}} caratteri",
+      "removeAll": "Rimuovi tutto",
+      "removeAllQuestion_zero": "Rimuovere tutti i {{n}} pezzi?",
+      "removeAllQuestion_one": "Rimuovere {{n}} pezzo?",
+      "removeAllQuestion_two": "Rimuovere tutti i {{n}} pezzi?",
+      "removeAllQuestion_few": "Rimuovere tutti i {{n}} pezzi?",
+      "removeAllQuestion_many": "Rimuovere tutti i {{n}} di pezzi?",
+      "removeAllQuestion_other": "Rimuovere tutti i {{n}} pezzi?",
+      "removeFileQuestion": "Eliminare il file che non è stato possibile leggere?",
+      "fileGoesToo": "Viene eliminato anche il file che non è stato possibile leggere.",
+      "cancel": "Annulla",
+      "removePiece": "Rimuovi il pezzo da {{app}}, {{time}}",
+      "unknownApp": "App sconosciuta",
+      "wholeText": "Il testo completo da {{app}}",
+      "removeFailed": "Pezzi non rimossi"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere non è riuscito a salvare la registrazione di questa dettatura, quindi la sua voce nella cronologia non ne ha una e non si può riprodurre né trascrivere di nuovo. Dettagli: {{reason}}",
     "serverDidNotTranscribeTitle": "Il server non ha trascritto",
     "serverDidNotTranscribe": "Il server non ha risposto o non ci è riuscito, quindi ha trascritto questo computer.",
+    "serverDidNotTranscribeHere": "Al suo posto, questo computer ha trascritto la dettatura.",
     "serverDidNotTranscribeOpen": "Apri le impostazioni del server",
     "serverNeededForDictationTitle": "Serve un server per dettare",
     "serverNeededForDictation": "Questo computer non ha un modello vocale proprio, quindi questa dettatura non può essere trascritta ora. La registrazione resta nella Cronologia: trascrivila di nuovo lì quando il server funziona, o scarica un modello vocale in Modelli.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere non esegue più {{models}}, che avevi scelto: alcune famiglie di modelli e i file Whisper nel vecchio formato .bin non sono più supportati. Controlla la tua scelta in Modelli.",
     "serverNeededReason": {
       "noServer": "Nessun server è configurato.",
-      "notSignedIn": "Non hai effettuato l'accesso al server.",
-      "notUnlocked": "Il server non ha ancora sbloccato il tuo account.",
-      "signInExpired": "Il tuo accesso al server è scaduto.",
-      "keyRefused": "Il server non accetta la tua chiave di accesso.",
-      "unreachable": "Il server non è raggiungibile.",
-      "busy": "Il server è occupato.",
-      "notOffered": "Il server non offre questo modello vocale.",
-      "noModelForLanguages": "Il server non ha ancora un modello vocale per le tue lingue.",
+      "notSignedIn": "Non hai effettuato l'accesso al server: accedi di nuovo.",
+      "notUnlocked": "Il server non fa entrare questo account: accedi con l'account che è stato invitato o chiedi un invito a chi ti ha invitato.",
+      "signInExpired": "Il tuo accesso al server è scaduto: accedi di nuovo.",
+      "signInMisconfigured": "L'accesso al server non è configurato correttamente: avvisa chi gestisce il server.",
+      "keyRefused": "Il server non accetta la chiave di accesso: controllala nella pagina Server.",
+      "unreachable": "Il server non è raggiungibile: controlla la connessione; nella rete di un hotel o di un'azienda, accedi prima alla rete dal browser.",
+      "busy": "Il server è occupato: riprova tra un momento.",
+      "notOffered": "Il server non offre questo modello vocale: scegline un altro in Modelli.",
+      "noModelForLanguages": "Il server non ha ancora un modello vocale per le tue lingue: scegli un modello vocale in Modelli.",
       "unknown": "Il server non può accettare questa dettatura in questo momento."
     },
     "serverNeededTitles": {
       "notSignedIn": "Sessione del server chiusa",
       "signInExpired": "Accesso al server scaduto",
-      "notUnlocked": "Account non sbloccato",
-      "unreachable": "Server non raggiungibile"
+      "notUnlocked": "Il server non ti fa entrare",
+      "signInMisconfigured": "Accesso al server mal configurato",
+      "keyRefused": "Il server rifiuta la chiave",
+      "unreachable": "Server non raggiungibile",
+      "busy": "Server occupato",
+      "noModelForLanguages": "Nessun modello per le tue lingue"
     },
     "postProcessFailure": {
       "noProvider": "Nessun provider è selezionato per la post-elaborazione.",
@@ -2600,7 +2671,41 @@
     "textReady": "Testo trascritto",
     "selectionGoesAlong": "Il testo selezionato ({{length}}) viene inviato come contesto",
     "selectionStays": "Il testo selezionato ({{length}}) non viene inviato",
+    "serverPartlySent": "Parte di questa dettatura è andata al server {{server}}; questo computer la trascrive",
+    "danywhereServerPartlySent": "Parte di questa dettatura è andata al server di DanyWhere; questo computer la trascrive",
+    "partAlreadySent": "Una parte è già andata al server",
+    "piecesGoAlong_zero": "{{count}} pezzi ({{size}}) vengono inviati",
+    "piecesGoAlong_one": "{{count}} pezzo ({{size}}) viene inviato",
+    "piecesGoAlong_two": "{{count}} pezzi ({{size}}) vengono inviati",
+    "piecesGoAlong_few": "{{count}} pezzi ({{size}}) vengono inviati",
+    "piecesGoAlong_many": "{{count}} di pezzi ({{size}}) vengono inviati",
+    "piecesGoAlong_other": "{{count}} pezzi ({{size}}) vengono inviati",
+    "piecesStay_zero": "{{count}} pezzi ({{size}}) non vengono inviati",
+    "piecesStay_one": "{{count}} pezzo ({{size}}) non viene inviato",
+    "piecesStay_two": "{{count}} pezzi ({{size}}) non vengono inviati",
+    "piecesStay_few": "{{count}} pezzi ({{size}}) non vengono inviati",
+    "piecesStay_many": "{{count}} di pezzi ({{size}}) non vengono inviati",
+    "piecesStay_other": "{{count}} pezzi ({{size}}) non vengono inviati",
     "loadingLocalModel": "Caricamento del modello locale...",
+    "collected": {
+      "addedFrom": "Aggiunto da {{app}}: {{chars}} · {{pieces}}",
+      "added": "Aggiunto: {{chars}} · {{pieces}}",
+      "removedFrom": "Rimosso da {{app}}: {{chars}} · ne restano {{pieces}}",
+      "removed": "Rimosso: {{chars}} · ne restano {{pieces}}",
+      "removedLastFrom": "Rimosso da {{app}}: {{chars}} · non ne restano",
+      "removedLast": "Rimosso: {{chars}} · non ne restano",
+      "removedAll": "Rimossi {{pieces}} · non ne restano",
+      "empty": "Ancora nessun pezzo",
+      "notAdded": "Nulla aggiunto: pezzi non salvabili",
+      "notRemoved": "Nulla rimosso: pezzi non salvabili",
+      "nothingSelected": "Nulla aggiunto: seleziona prima del testo",
+      "notGivenAway": "Nulla aggiunto: l'app non condivide la selezione",
+      "excludedApp": "Nulla aggiunto: app esclusa dal contesto",
+      "secretField": "Nulla aggiunto: il focus è su un campo password",
+      "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
+      "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
+      "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile"
+    },
     "keyLock": {
       "insert": "Inserisci",
       "ends": "Bloccati: {{keys}}. Termina con {{start}}.",

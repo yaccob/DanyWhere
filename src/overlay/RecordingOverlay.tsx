@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
+  CollectedNotice,
   KeyLockHint,
   Notice,
+  ServerSign,
   StreamPhase,
   StreamPhaseEvent,
   StreamTextEvent,
@@ -13,6 +15,7 @@ import type {
 } from "@/bindings";
 import { ContextGlyphIcon } from "@/components/icons/ContextGlyphIcon";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
+import { PaperclipGlyphIcon } from "@/components/icons/PaperclipGlyphIcon";
 import { ProfileGlyphIcon } from "@/components/icons/ProfileGlyphIcon";
 import { SelectionGlyphIcon } from "@/components/icons/SelectionGlyphIcon";
 import i18n, { syncLanguageFromSettings } from "@/i18n";
@@ -20,6 +23,9 @@ import { noticeDisplay, noticeTitle as titleOfNotice } from "@/lib/notices";
 import {
   contextGlyph,
   instructionPill,
+  piecesCount,
+  piecesGlyph,
+  piecesLength,
   profileGlyph,
   profileNoticeLayout,
   recordingPill,
@@ -29,8 +35,10 @@ import {
   workingPill,
 } from "@/lib/overlayProfile";
 import type {
+  DictationPieces,
   DictationSegment,
   DictationSelection,
+  GivenWay,
   OverlayProfile,
   PillLayout,
   ProfileGlyph,
@@ -38,8 +46,10 @@ import type {
 import type { ModelStateEvent } from "@/lib/types/events";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 import { LabelPill } from "./LabelPill";
+import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
+import { ServerSignGlyph } from "./ServerSign";
 
 type OverlayState =
   | "recording"
@@ -52,7 +62,8 @@ type OverlayState =
   | "ready"
   | "not_ready"
   | "word_list"
-  | "profile";
+  | "profile"
+  | "collected";
 
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
@@ -118,6 +129,9 @@ const RecordingOverlay: React.FC = () => {
   const [phase, setPhase] = useState<StreamPhase>("listening");
   const [workKind, setWorkKind] = useState<StreamWorkKind>("transcribing");
   const [elapsed, setElapsed] = useState(0);
+  // DanyWhere: when the recording's first samples came, so its time is the
+  // recording's also after a notice covered the panel and gave it back.
+  const readyAtRef = useRef<number | null>(null);
   // Bumped on each new streaming session so the Live card remounts fresh (replays
   // the pop-in, and never animates in from the previous panel's open size).
   const [session, setSession] = useState(0);
@@ -131,6 +145,8 @@ const RecordingOverlay: React.FC = () => {
   // The additional word list the switch shortcut just turned on; null: only
   // the global list.
   const [wordListName, setWordListName] = useState<string | null>(null);
+  // DanyWhere: what a shortcut of the collected context did.
+  const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: the profile a switch (sidebar, tray, or the shortcut of
   // choosing the profile by application) names, with that switch's state.
   const [noticeProfile, setNoticeProfile] = useState<OverlayProfile | null>(
@@ -160,10 +176,23 @@ const RecordingOverlay: React.FC = () => {
   const [waitingKeys, setWaitingKeys] = useState(0);
   const [waitingCountWidth, setWaitingCountWidth] = useState(0);
   const waitingProbeRef = useRef<HTMLSpanElement>(null);
+  // DanyWhere: the collected context (`collected_pill.rs`): how many pieces
+  // and their length, live while the recording runs and what the dictation
+  // took after it, as the backend says; null: none, nothing to show.
+  const [dictationPieces, setDictationPieces] =
+    useState<DictationPieces | null>(null);
+  const [piecesCountWidth, setPiecesCountWidth] = useState(0);
+  const [piecesLengthWidth, setPiecesLengthWidth] = useState(0);
+  const piecesCountProbeRef = useRef<HTMLSpanElement>(null);
+  const piecesLengthProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: what the recording says under its row while another app holds
   // the keys (`danywhere_core::key_lock`). The backend sends only changes and
   // takes it away when the recording ends, so a new one doesn't reset it.
   const [keyLock, setKeyLock] = useState<KeyLockHint | null>(null);
+  // DanyWhere: the dictation's audio goes to a server
+  // (`danywhere_core::server_sign`), from its start on and on every change;
+  // null: this computer transcribes, no sign.
+  const [serverSign, setServerSign] = useState<ServerSign | null>(null);
   const [instructionLabelWidth, setInstructionLabelWidth] = useState(0);
   const instructionProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: measured widths of the profile's name and the working label,
@@ -198,6 +227,10 @@ const RecordingOverlay: React.FC = () => {
         (event) => setWordListName(event.payload.name),
       );
 
+      const unlistenCollected = await events.collectedContextNotice.listen(
+        (event) => setCollected(event.payload.notice),
+      );
+
       const unlistenProfile = await listen<OverlayProfile>(
         "overlay-profile",
         (event) => setNoticeProfile(event.payload),
@@ -228,8 +261,16 @@ const RecordingOverlay: React.FC = () => {
         (event) => setWaitingKeys(event.payload.keys),
       );
 
+      const unlistenPieces = await events.dictationPiecesChanged.listen(
+        (event) => setDictationPieces(event.payload.shown),
+      );
+
       const unlistenKeyLock = await events.keyLockHintChanged.listen((event) =>
         setKeyLock(event.payload.hint),
+      );
+
+      const unlistenServerSign = await events.serverSignChanged.listen(
+        (event) => setServerSign(event.payload.sign),
       );
 
       const unlistenInsertKeys = await listen<{ keys: string | null }>(
@@ -278,6 +319,17 @@ const RecordingOverlay: React.FC = () => {
         setIsVisible(true);
       });
 
+      // DanyWhere: a notice that covered the running recording is over
+      // (`danywhere_core::dictation_state::notice_return`): its pill or Live
+      // panel comes back as the recording left it, with its time, words and
+      // signs; nothing is reset as for a new recording.
+      const unlistenReturn = await events.overlayGivenBack.listen((event) => {
+        clearTimeout(fadeTimerRef.current);
+        setNotice(null);
+        setState(event.payload.live ? "streaming" : "recording");
+        setIsVisible(true);
+      });
+
       const unlistenHide = await listen("hide-overlay", () => {
         setIsVisible(false);
         setCaptureReady(false);
@@ -292,6 +344,7 @@ const RecordingOverlay: React.FC = () => {
       });
 
       const unlistenReady = await listen("recording-ready", () => {
+        readyAtRef.current = Date.now();
         setElapsed(0);
         setCaptureReady(true);
       });
@@ -363,15 +416,19 @@ const RecordingOverlay: React.FC = () => {
       return () => {
         unlistenNotice();
         unlistenWordList();
+        unlistenCollected();
         unlistenProfile();
         unlistenDictationProfile();
         unlistenDictationContext();
         unlistenDictationSelection();
         unlistenInstruction();
         unlistenWaitingKeys();
+        unlistenPieces();
         unlistenKeyLock();
+        unlistenServerSign();
         unlistenInsertKeys();
         unlistenShow();
+        unlistenReturn();
         unlistenHide();
         unlistenReady();
         unlistenLevel();
@@ -389,8 +446,17 @@ const RecordingOverlay: React.FC = () => {
 
   // Elapsed capture timer starts only once microphone samples are flowing.
   useEffect(() => {
+    // DanyWhere: measured from the first samples, not counted while it
+    // shows, so a notice in between doesn't hold the time up.
     if (state !== "streaming" || !isVisible || !captureReady) return;
-    const id = setInterval(() => setElapsed((e) => e + 1), 1000);
+    const tick = () => {
+      const readyAt = readyAtRef.current;
+      if (readyAt !== null) {
+        setElapsed(Math.max(0, Math.floor((Date.now() - readyAt) / 1000)));
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [state, isVisible, captureReady]);
 
@@ -465,11 +531,21 @@ const RecordingOverlay: React.FC = () => {
       )
     : "";
   const waitingText = waitingKeysCount(waitingKeys, i18n.language);
+  // The collected context's paperclip, its number and its length.
+  const dictationPiecesGlyph = piecesGlyph(dictationPieces);
+  const piecesCountText = dictationPieces
+    ? piecesCount(dictationPieces.pieces, i18n.language)
+    : "";
+  const piecesLengthText = dictationPieces
+    ? piecesLength(dictationPieces.chars, i18n.language)
+    : "";
   const segmentShown =
     dictationProfile !== null ||
     dictationContextGlyph !== null ||
     dictationSelectionGlyph !== null ||
-    waitingText !== "";
+    dictationPiecesGlyph !== null ||
+    waitingText !== "" ||
+    serverSign !== null;
 
   // Like the notice: a pill that shows a profile gets a measured width.
   useLayoutEffect(() => {
@@ -485,12 +561,24 @@ const RecordingOverlay: React.FC = () => {
     const waiting = waitingProbeRef.current;
     if (waiting)
       setWaitingCountWidth(Math.ceil(waiting.getBoundingClientRect().width));
+    const piecesNumber = piecesCountProbeRef.current;
+    if (piecesNumber)
+      setPiecesCountWidth(
+        Math.ceil(piecesNumber.getBoundingClientRect().width),
+      );
+    const piecesChars = piecesLengthProbeRef.current;
+    if (piecesChars)
+      setPiecesLengthWidth(
+        Math.ceil(piecesChars.getBoundingClientRect().width),
+      );
   }, [
     probedName,
     segmentShown,
     workLabel,
     selectionText,
     waitingText,
+    piecesCountText,
+    piecesLengthText,
     isVisible,
     state,
   ]);
@@ -578,71 +666,140 @@ const RecordingOverlay: React.FC = () => {
     context: dictationContextGlyph !== null,
     selection: dictationSelectionGlyph !== null ? selectionCountWidth : null,
     waiting: waitingText !== "" ? waitingCountWidth : null,
+    pieces:
+      dictationPiecesGlyph !== null
+        ? { count: piecesCountWidth, length: piecesLengthWidth }
+        : null,
+    server: serverSign !== null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
   // the bubble while it sends context, then the selected text's glyph and
-  // length, after the waveform or the working label; the layout's `nameMax`
-  // cuts a long name, and its `count` says whether the length fits.
-  const profileSegment = ({ nameMax, count }: PillLayout) =>
-    segmentShown && (
-      <span className="sprofile">
-        <span className="ssep" />
-        {dictationProfile && glyphElement(dictationGlyph)}
-        {dictationProfile && (
-          <span className="sprofile-name" style={{ maxWidth: nameMax }}>
-            {dictationProfile.name}
-          </span>
-        )}
-        {dictationContextGlyph && (
-          <ContextGlyphIcon glyph={dictationContextGlyph} className="sctx" />
-        )}
-        {dictationSelectionGlyph && (
-          <span
-            className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
-            role="img"
-            aria-label={t(
-              dictationSelectionGlyph === "selection"
-                ? "overlay.selectionGoesAlong"
-                : "overlay.selectionStays",
-              { length: selectionText },
-            )}
-          >
-            <SelectionGlyphIcon
-              glyph={dictationSelectionGlyph}
-              className="ssel-glyph"
-            />
-            {count && (
-              <span className="ssel-count" aria-hidden="true">
-                {selectionText}
+  // length, then the collected context's paperclip with the number of
+  // pieces and their length, then the keys that wait, then the cloud while
+  // its audio goes to a server, after the waveform or the working label; the
+  // layout's `nameMax` cuts a long name, its `count` says whether the
+  // selection's length fits, its `length` whether the pieces' does, its
+  // `server` whether the cloud does and its `gaveWay` which signs gave way
+  // to the cloud.
+  const profileSegment = ({
+    nameMax,
+    count,
+    length,
+    server,
+    gaveWay,
+  }: PillLayout) => {
+    const kept = (sign: GivenWay) => !gaveWay?.includes(sign);
+    const profileKept = dictationProfile !== null && kept("profile");
+    return (
+      segmentShown && (
+        <span className="sprofile">
+          <span className="ssep" />
+          {profileKept && glyphElement(dictationGlyph)}
+          {profileKept && (
+            <span className="sprofile-name" style={{ maxWidth: nameMax }}>
+              {dictationProfile.name}
+            </span>
+          )}
+          {dictationContextGlyph && kept("context") && (
+            <ContextGlyphIcon glyph={dictationContextGlyph} className="sctx" />
+          )}
+          {dictationSelectionGlyph && kept("selection") && (
+            <span
+              className={`ssel ${dictationSelectionGlyph === "selection-off" ? "off" : ""}`}
+              role="img"
+              aria-label={t(
+                dictationSelectionGlyph === "selection"
+                  ? "overlay.selectionGoesAlong"
+                  : "overlay.selectionStays",
+                { length: selectionText },
+              )}
+            >
+              <SelectionGlyphIcon
+                glyph={dictationSelectionGlyph}
+                className="ssel-glyph"
+              />
+              {count && (
+                <span className="ssel-count" aria-hidden="true">
+                  {selectionText}
+                </span>
+              )}
+            </span>
+          )}
+          {dictationPiecesGlyph && dictationPieces && kept("pieces") && (
+            <span
+              className={`sclip ${dictationPiecesGlyph === "pieces-off" ? "off" : ""}`}
+              role="img"
+              aria-label={t(
+                dictationPiecesGlyph === "pieces"
+                  ? "overlay.piecesGoAlong"
+                  : "overlay.piecesStay",
+                {
+                  count: dictationPieces.pieces,
+                  // The length with its unit, in the plural its number takes.
+                  size: t("settings.collectedContext.characters", {
+                    count: dictationPieces.chars,
+                    n: piecesLengthText,
+                  }),
+                },
+              )}
+            >
+              <PaperclipGlyphIcon
+                glyph={dictationPiecesGlyph}
+                className="sclip-glyph"
+              />
+              <span className="sclip-count" aria-hidden="true">
+                {piecesCountText}
               </span>
-            )}
-          </span>
-        )}
-        {waitingText && (
-          <span className="skeys">
-            <svg className="skeys-glyph" viewBox="0 0 16 16" aria-hidden="true">
-              <rect
-                x="1.5"
-                y="4"
-                width="13"
-                height="8.5"
-                rx="1.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.3"
-              />
-              <path
-                d="M4 6.6h1M7.5 6.6h1M11 6.6h1M4 8.4h1M7.5 8.4h1M11 8.4h1M5.5 10.3h5"
-                stroke="currentColor"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="skeys-count">{waitingText}</span>
-          </span>
-        )}
-      </span>
+              {length && (
+                <span className="sclip-length" aria-hidden="true">
+                  {`· ${piecesLengthText}`}
+                </span>
+              )}
+            </span>
+          )}
+          {waitingText && kept("waiting") && (
+            <span className="skeys">
+              <svg
+                className="skeys-glyph"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <rect
+                  x="1.5"
+                  y="4"
+                  width="13"
+                  height="8.5"
+                  rx="1.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                />
+                <path
+                  d="M4 6.6h1M7.5 6.6h1M11 6.6h1M4 8.4h1M7.5 8.4h1M11 8.4h1M5.5 10.3h5"
+                  stroke="currentColor"
+                  strokeWidth="1.1"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="skeys-count">{waitingText}</span>
+            </span>
+          )}
+          {serverSign && server && <ServerSignGlyph sign={serverSign} t={t} />}
+        </span>
+      )
     );
+  };
+  // DanyWhere: a pill's label is cut only where the pill wouldn't fit its
+  // window otherwise, since the paperclip and its number give way to
+  // nothing but the cloud
+  // (`overlayProfile.ts`, `labelMax`); else it keeps its own width.
+  const labelCut = (
+    { labelMax }: PillLayout,
+    labelWidth: number,
+  ): React.CSSProperties | undefined =>
+    labelMax !== undefined && labelMax < labelWidth
+      ? { maxWidth: labelMax }
+      : undefined;
   // DanyWhere: the instruction's label, measured for the pill's width in
   // the label's bold weight.
   const instructionProbe = instruction && (
@@ -678,6 +835,24 @@ const RecordingOverlay: React.FC = () => {
         >
           {waitingText}
         </span>
+      )}
+      {dictationPiecesGlyph && (
+        <>
+          <span
+            ref={piecesCountProbeRef}
+            className="sprobe sclip-probe"
+            aria-hidden="true"
+          >
+            {piecesCountText}
+          </span>
+          <span
+            ref={piecesLengthProbeRef}
+            className="sprobe sclip-probe"
+            aria-hidden="true"
+          >
+            {`· ${piecesLengthText}`}
+          </span>
+        </>
       )}
     </>
   );
@@ -734,7 +909,12 @@ const RecordingOverlay: React.FC = () => {
             strokeLinejoin="round"
           />
         </svg>
-        <span className="sinstr-label">{instructionLabel}</span>
+        <span
+          className="sinstr-label"
+          style={labelCut(layout, instructionLabelWidth)}
+        >
+          {instructionLabel}
+        </span>
         {waveform}
         {profileSegment(layout)}
         <svg
@@ -776,7 +956,12 @@ const RecordingOverlay: React.FC = () => {
       </div>
       {segmentShown ? (
         <div className="scenter">
-          <span className="swork-label">{label}</span>
+          <span
+            className="swork-label"
+            style={labelCut(layout, workLabelWidth)}
+          >
+            {label}
+          </span>
           {profileSegment(layout)}
         </div>
       ) : (
@@ -954,6 +1139,23 @@ const RecordingOverlay: React.FC = () => {
             wordListName
               ? t("overlay.wordList", { name: wordListName })
               : t("overlay.wordListGlobalOnly")
+          }
+        />
+      </div>
+    );
+  }
+
+  // ---- DanyWhere: a shortcut of the collected context: what it added or
+  // removed, or why nothing was taken.
+  if (state === "collected") {
+    return (
+      <div
+        dir={direction}
+        className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      >
+        <LabelPill
+          label={
+            collected ? collectedNoticeText(collected, t, i18n.language) : ""
           }
         />
       </div>

@@ -359,7 +359,8 @@ pub fn get_server_models(app: AppHandle) -> Vec<danywhere_core::speech_server::S
 #[tauri::command]
 #[specta::specta]
 pub fn get_server_state(app: AppHandle) -> ServerState {
-    match chosen_link(&app, &crate::settings_store::get_settings(&app)) {
+    let settings = crate::settings_store::get_settings(&app);
+    match chosen_link(&app, &settings) {
         Some(link) => {
             // DanyWhere: a Sharplight server's link asks when the
             // page Server or the onboarding opens or its window gets the
@@ -372,7 +373,7 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
                     && window.is_focused().unwrap_or(false)
             });
             link.looked_at(in_front);
-            link.settings_state()
+            link.settings_state(crate::chosen_server::credential(&app, &settings))
         }
         // A run without a window has no link.
         None => ServerState::of(&LinkState::Off),

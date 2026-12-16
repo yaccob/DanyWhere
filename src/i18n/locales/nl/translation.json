@@ -19,14 +19,28 @@
     "serverTranscribes": "Server {{server}} transcribeert",
     "dictationOnDanywhereServer": "Dicteren via de server van DanyWhere",
     "dictationLocal": "Lokaal dicteren (model {{model}})",
-    "serverNotConnectedLocal": "⚠ Server niet verbonden: lokaal dicteren (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Server biedt {{model}} niet aan: dictaten wachten in Geschiedenis",
-    "serverNotConnectedNoFiles": "⚠ Server niet verbonden: dictaten wachten in Geschiedenis",
-    "signedOutNoFiles": "⚠ Afgemeld bij de server: dictaten wachten in Geschiedenis",
-    "notUnlockedNoFiles": "⚠ De server heeft je account nog niet vrijgegeven: dictaten wachten in Geschiedenis",
+    "localServerDown": "⚠ {{reason}}: lokaal dicteren (model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: dictaten wachten in Geschiedenis",
+    "reasonNoServer": "Geen server ingesteld",
+    "reasonNotSignedIn": "Afgemeld bij de server",
+    "reasonSignInExpired": "Aanmelding bij server verlopen",
+    "reasonSignInMisconfigured": "Serveraanmelding verkeerd ingesteld",
+    "reasonNotUnlocked": "Niet toegelaten door de server",
+    "reasonKeyRefused": "Server weigert de sleutel",
+    "reasonUnreachable": "Server niet bereikbaar",
+    "reasonBusy": "Server bezet",
+    "reasonNotOffered": "Server biedt het model niet aan",
+    "reasonNoModelForLanguages": "Geen model voor jouw talen",
+    "reasonUnknown": "Server neemt nu geen dictaten aan",
     "noServerNoFiles": "⚠ {{model}} staat niet op deze computer: dictaten wachten in Geschiedenis",
     "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
-    "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren."
+    "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren.",
+    "collectedContextTally": "Stukjes: {{pieces}} · {{chars}} tekens",
+    "collectedContextEmpty": "Nog geen stukjes",
+    "collectedContextTooltip": "Stukjes: {{pieces}}",
+    "removeNewestPiece": "Laatste stukje verwijderen",
+    "removeAllPieces": "Alle stukjes verwijderen"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Start- en eindsneltoetsen",
       "defaultsAndProfiles": "Basisinstellingen en profielen",
       "postProcessingSetup": "Naverwerking instellen",
-      "danywhereServer": "Een DanyWhere-server"
+      "danywhereServer": "Een DanyWhere-server",
+      "history": "Geschiedenis",
+      "speechModels": "Spraakmodellen en woordenlijsten",
+      "wordLists": "Woordenlijsten",
+      "prompts": "Prompts"
     },
     "unavailable": "Deze build van DanyWhere bevat geen handleiding."
   },
@@ -537,8 +555,8 @@
             "description": "Plakt de laatste transcriptie waar de cursor nu staat, bijvoorbeeld als die niet aankwam omdat geen tekstveld focus had. Zonder Toegankelijkheid voegt een macOS-dienst die in en beëindigt eerst een lopend dictaat; apps die al open zijn, nemen een gewijzigde sneltoets pas na een herstart over."
           },
           "copy_last_transcript": {
-            "name": "Laatste transcriptie kopiëren",
-            "description": "Kopieert de laatste transcriptie naar het klembord, bijvoorbeeld voor apps waarin die niet kan worden ingevoegd. Tijdens een dictaat beëindigt de sneltoets het dictaat en zet de tekst op het klembord zodra die klaar is."
+            "name": "Beëindigen zonder invoegen",
+            "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is. Standaard geen sneltoets."
           },
           "cycle_word_list": {
             "name": "Woordenlijst wisselen",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Profiel kiezen per app",
             "description": "Zet het kiezen van het profiel per app aan of uit. Werkt zolang er apps aan een profiel zijn toegewezen."
+          },
+          "add_collected_context": {
+            "name": "Geselecteerde tekst toevoegen",
+            "description": "Voegt de geselecteerde tekst in de app op de voorgrond toe als stukje. Werkt altijd, ook tijdens een dictering, die de stukjes meeneemt die er zijn als de opname eindigt."
+          },
+          "remove_newest_collected_context": {
+            "name": "Laatste stukje verwijderen",
+            "description": "Verwijdert het laatst toegevoegde stukje."
+          },
+          "remove_all_collected_context": {
+            "name": "Alle stukjes verwijderen",
+            "description": "Verwijdert alle stukjes. Standaard geen sneltoets."
           }
         },
         "errors": {
           "set": "Instellen van sneltoets mislukt: {{error}}"
-        }
+        },
+        "noKeys": "Geen"
       },
       "language": {
         "title": "Taal",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Context meesturen",
       "contextShort": "Context",
+      "sendCollectedContext": "Stukjes meesturen",
+      "sendCollectedContextHint": "Je stukjes gaan mee. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "contextAfterInstruction": "Beide tellen alleen na een instructiesneltoets, die om naverwerking vraagt.",
+      "contextOnlyWithPostProcessing": "Context gaat alleen mee als het dictaat wordt nabewerkt. Vink Naverwerken aan om hem mee te sturen.",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app en de tekst die bij de start geselecteerd is, worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutAccessibility": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Zonder Toegankelijkheid leest DanyWhere geselecteerde tekst uit velden waarin je kunt typen (met de invoerbron DanyWhere toegevoegd) en uit iTerm2. Dat telt alleen als het dictaat wordt nabewerkt.",
       "sendContextHintWithoutSelection": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Hij toont de woorden terwijl je dicteert.",
         "offersText": "Hij transcribeert met: {{models}}.",
         "offersNothing": "Hij biedt geen spraakmodel aan.",
-        "unreachable": "De server antwoordt niet. DanyWhere blijft het proberen; tot die tijd transcribeert deze computer.",
-        "unknownKey": "De server kent deze toegangssleutel niet.",
+        "meanwhileLocal": "Tot die tijd transcribeert deze computer.",
+        "meanwhileHistory": "Tot die tijd wachten je dictaten in Geschiedenis.",
         "tooManySessions": "Deze toegangssleutel heeft te veel verbindingen open op de server.",
         "otherVersion": "De server spreekt een andere versie dan deze DanyWhere.",
         "invalidAddress": "Dit is geen adres. Het ziet eruit als ws://server:8443 of wss://server.",
         "notAServer": "Op dit adres antwoordt iets, maar het is geen DanyWhere-server.",
-        "busy": "De server is op dit moment bezet. DanyWhere blijft het proberen; tot die tijd transcribeert deze computer.",
         "kind": {
           "label": "Soort server",
           "danywhere": "DanyWhere-server",
@@ -1033,18 +1067,16 @@
               "cancelled": "Het aanmelden is geannuleerd.",
               "timedOut": "Het aanmelden heeft 30 minuten gewacht en is verlopen.",
               "denied": "De toegang is niet toegestaan.",
-              "notUnlocked": "De server laat dit account nog niet toe. Meld je één keer aan bij de console van de server en wacht tot het account is vrijgegeven; daarna gaat DanyWhere verder zonder opnieuw aan te melden.",
-              "expired": "De aanmelding is verlopen. Meld je opnieuw aan.",
+              "notUnlocked": "De server laat dit account niet toe: meld je aan met het account dat is uitgenodigd, of vraag degene die je heeft uitgenodigd om een uitnodiging.",
+              "expired": "Je aanmelding bij de server is verlopen: meld je opnieuw aan.",
               "unreachable": "De server of de aanmelding ervan was niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
               "busy": "De server is op dit moment bezet.",
-              "misconfigured": "De aanmelding op de server is niet goed ingesteld. Laat het weten aan wie de server beheert.",
+              "misconfigured": "De aanmelding bij de server is niet goed ingesteld: laat het weten aan wie de server beheert.",
               "failed": "Het aanmelden is niet gelukt. Probeer het opnieuw."
             }
           },
           "dictateWith": "Dicteren met",
-          "inUse": "(in gebruik)",
-          "notSignedIn": "Je bent niet aangemeld. Meld je hierboven aan of plak een toegangssleutel.",
-          "signInRefused": "De server accepteert je aanmelding niet."
+          "inUse": "(in gebruik)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Naverwerken...",
       "transcriptionFailed": "Transcriptie mislukt. Je kunt het opnieuw proberen via het herlaad-pictogram.",
       "notTranscribed": "Niet getranscribeerd. Je kunt het transcriberen via het herlaad-pictogram.",
-      "missingSignedOut": "Niet getranscribeerd: je bent afgemeld bij de server. Open de serverinstellingen en meld je aan, en transcribeer het daarna opnieuw via het herlaad-pictogram.",
-      "missingNotUnlocked": "Niet getranscribeerd: de server heeft je account nog niet vrijgegeven. Zodra dat gebeurd is, transcribeer je het opnieuw via het herlaad-pictogram.",
-      "missingNotConnected": "Niet getranscribeerd: er is geen verbinding met de server. Zodra die er is, transcribeer je het opnieuw via het herlaad-pictogram.",
+      "missingBecause": "Niet getranscribeerd. {{reason}} Transcribeer het daarna opnieuw via het herlaad-pictogram.",
       "transcribeFile": "Bestand transcriberen",
       "mediaFiles": "Audio en video",
       "fileUnsupported": "Kon geen audio lezen uit {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Wijziging kon niet worden opgeslagen"
       }
+    },
+    "collectedContext": {
+      "title": "Stukjes",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Het gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Stukjes verlopen nooit en blijven na een herstart bewaard.",
+      "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
+      "emptyWithoutKeys": "Nog geen stukjes. Geselecteerde tekst toevoegen heeft geen sneltoets; stel er een in onder Algemeen › Overige sneltoetsen.",
+      "setAside": "Je stukjes konden niet worden gelezen en hun bestand is apart gezet. ‘Alles verwijderen’ wist het.",
+      "blocked": "Het bestand van de stukjes kan niet worden geopend, dus er kan nu geen stukje worden toegevoegd. ‘Alles verwijderen’ wist het.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} stukjes",
+      "pieces_one": "{{n}} stukje",
+      "pieces_two": "{{n}} stukjes",
+      "pieces_few": "{{n}} stukjes",
+      "pieces_many": "{{n}} stukjes",
+      "pieces_other": "{{n}} stukjes",
+      "characters_zero": "{{n}} tekens",
+      "characters_one": "{{n}} teken",
+      "characters_two": "{{n}} tekens",
+      "characters_few": "{{n}} tekens",
+      "characters_many": "{{n}} tekens",
+      "characters_other": "{{n}} tekens",
+      "removeAll": "Alles verwijderen",
+      "removeAllQuestion_zero": "Alle {{n}} stukjes verwijderen?",
+      "removeAllQuestion_one": "{{n}} stukje verwijderen?",
+      "removeAllQuestion_two": "Alle {{n}} stukjes verwijderen?",
+      "removeAllQuestion_few": "Alle {{n}} stukjes verwijderen?",
+      "removeAllQuestion_many": "Alle {{n}} stukjes verwijderen?",
+      "removeAllQuestion_other": "Alle {{n}} stukjes verwijderen?",
+      "removeFileQuestion": "Het bestand wissen dat niet kon worden gelezen?",
+      "fileGoesToo": "Het bestand dat niet kon worden gelezen, wordt ook gewist.",
+      "cancel": "Annuleren",
+      "removePiece": "Stukje uit {{app}} verwijderen, {{time}}",
+      "unknownApp": "Onbekende app",
+      "wholeText": "De hele tekst uit {{app}}",
+      "removeFailed": "Stukjes niet verwijderd"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere kon de opname van dit dictaat niet bewaren, dus het item in de geschiedenis heeft er geen en kan niet worden afgespeeld of opnieuw getranscribeerd. Details: {{reason}}",
     "serverDidNotTranscribeTitle": "Server transcribeerde niet",
     "serverDidNotTranscribe": "De server antwoordde niet of kon het niet, dus heeft deze computer getranscribeerd.",
+    "serverDidNotTranscribeHere": "Deze computer heeft het dictaat in plaats daarvan getranscribeerd.",
     "serverDidNotTranscribeOpen": "Serverinstellingen openen",
     "serverNeededForDictationTitle": "Server nodig om te dicteren",
     "serverNeededForDictation": "Deze computer heeft geen eigen spraakmodel, dus dit dictaat kan nu niet worden getranscribeerd. De opname blijft bewaard in Geschiedenis: transcribeer hem daar opnieuw zodra de server werkt, of download een spraakmodel via Modellen.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere voert {{models}}, dat je had gekozen, niet meer uit: sommige modelfamilies en Whisper-bestanden in het oude .bin-formaat worden niet meer ondersteund. Controleer je keuze onder Modellen.",
     "serverNeededReason": {
       "noServer": "Er is geen server ingesteld.",
-      "notSignedIn": "Je bent niet aangemeld bij de server.",
-      "notUnlocked": "De server heeft je account nog niet vrijgegeven.",
-      "signInExpired": "Je aanmelding bij de server is verlopen.",
-      "keyRefused": "De server accepteert je toegangssleutel niet.",
-      "unreachable": "De server is niet bereikbaar.",
-      "busy": "De server is bezet.",
-      "notOffered": "De server biedt dit spraakmodel niet aan.",
-      "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen.",
+      "notSignedIn": "Je bent niet aangemeld bij de server: meld je opnieuw aan.",
+      "notUnlocked": "De server laat dit account niet toe: meld je aan met het account dat is uitgenodigd, of vraag degene die je heeft uitgenodigd om een uitnodiging.",
+      "signInExpired": "Je aanmelding bij de server is verlopen: meld je opnieuw aan.",
+      "signInMisconfigured": "De aanmelding bij de server is niet goed ingesteld: laat het weten aan wie de server beheert.",
+      "keyRefused": "De server accepteert de toegangssleutel niet: controleer hem op de pagina Server.",
+      "unreachable": "De server is niet bereikbaar: controleer de verbinding; meld je op het netwerk van een hotel of bedrijf eerst in de browser aan bij het netwerk.",
+      "busy": "De server is bezet: probeer het zo meteen opnieuw.",
+      "notOffered": "De server biedt dit spraakmodel niet aan: kies een ander onder Modellen.",
+      "noModelForLanguages": "De server heeft nog geen spraakmodel voor jouw talen: kies een spraakmodel onder Modellen.",
       "unknown": "De server kan dit dictaat nu niet aannemen."
     },
     "serverNeededTitles": {
       "notSignedIn": "Afgemeld bij de server",
       "signInExpired": "Aanmelding bij server verlopen",
-      "notUnlocked": "Account niet vrijgegeven",
-      "unreachable": "Server onbereikbaar"
+      "notUnlocked": "Niet toegelaten door de server",
+      "signInMisconfigured": "Serveraanmelding verkeerd ingesteld",
+      "keyRefused": "Server weigert de sleutel",
+      "unreachable": "Server niet bereikbaar",
+      "busy": "Server bezet",
+      "noModelForLanguages": "Geen model voor jouw talen"
     },
     "postProcessFailure": {
       "noProvider": "Er is geen provider gekozen voor de naverwerking.",
@@ -2600,7 +2671,41 @@
     "textReady": "Tekst getranscribeerd",
     "selectionGoesAlong": "Geselecteerde tekst ({{length}}) gaat mee als context",
     "selectionStays": "Geselecteerde tekst ({{length}}) gaat niet mee",
+    "serverPartlySent": "Een deel van dit dictaat ging naar server {{server}}; deze computer transcribeert het",
+    "danywhereServerPartlySent": "Een deel van dit dictaat ging naar de server van DanyWhere; deze computer transcribeert het",
+    "partAlreadySent": "Een deel ging al naar de server",
+    "piecesGoAlong_zero": "{{count}} stukjes ({{size}}) gaan mee",
+    "piecesGoAlong_one": "{{count}} stukje ({{size}}) gaat mee",
+    "piecesGoAlong_two": "{{count}} stukjes ({{size}}) gaan mee",
+    "piecesGoAlong_few": "{{count}} stukjes ({{size}}) gaan mee",
+    "piecesGoAlong_many": "{{count}} stukjes ({{size}}) gaan mee",
+    "piecesGoAlong_other": "{{count}} stukjes ({{size}}) gaan mee",
+    "piecesStay_zero": "{{count}} stukjes ({{size}}) gaan niet mee",
+    "piecesStay_one": "{{count}} stukje ({{size}}) gaat niet mee",
+    "piecesStay_two": "{{count}} stukjes ({{size}}) gaan niet mee",
+    "piecesStay_few": "{{count}} stukjes ({{size}}) gaan niet mee",
+    "piecesStay_many": "{{count}} stukjes ({{size}}) gaan niet mee",
+    "piecesStay_other": "{{count}} stukjes ({{size}}) gaan niet mee",
     "loadingLocalModel": "Lokaal model laden...",
+    "collected": {
+      "addedFrom": "Toegevoegd uit {{app}}: {{chars}} · {{pieces}}",
+      "added": "Toegevoegd: {{chars}} · {{pieces}}",
+      "removedFrom": "Verwijderd uit {{app}}: {{chars}} · {{pieces}} over",
+      "removed": "Verwijderd: {{chars}} · {{pieces}} over",
+      "removedLastFrom": "Verwijderd uit {{app}}: {{chars}} · geen meer",
+      "removedLast": "Verwijderd: {{chars}} · geen meer",
+      "removedAll": "{{pieces}} verwijderd · geen meer",
+      "empty": "Nog geen stukjes",
+      "notAdded": "Niets toegevoegd: stukjes niet op te slaan",
+      "notRemoved": "Niets verwijderd: stukjes niet op te slaan",
+      "nothingSelected": "Niets toegevoegd: selecteer eerst tekst",
+      "notGivenAway": "Niets toegevoegd: app deelt selectie niet",
+      "excludedApp": "Niets toegevoegd: app is uitgesloten van context",
+      "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
+      "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
+      "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
+      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet"
+    },
     "keyLock": {
       "insert": "Invoegen",
       "ends": "Geblokkeerd: {{keys}}. Stop met {{start}}.",

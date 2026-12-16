@@ -37,6 +37,7 @@ import {
 } from "@/test/postProcessSetupFixtures";
 import type { SettingsSpec } from "@/test/fixtures";
 import { expectSame } from "@/test/same";
+import { OpenManualProvider } from "@/hooks/useOpenManual";
 
 const WORK = "profile_1795300000001";
 
@@ -53,8 +54,8 @@ const renderWith = async (
     acceptWrites: true,
   });
 
-describe("the page in five sections", () => {
-  test("When, With What, Prompts, Context, Limits", async () => {
+describe("the page in six sections", () => {
+  test("When, With What, Prompts, Context, Collected Context, Limits", async () => {
     answerStatus(notReady());
     await renderWith();
     expect(
@@ -66,6 +67,7 @@ describe("the page in five sections", () => {
       "With What",
       "Prompts",
       "Context from Earlier Dictations",
+      "Pieces",
       "Limits",
     ]);
     expect(rawTextIn()).toEqual([]);
@@ -821,5 +823,82 @@ describe("a stored API key the window knows only as a mark", () => {
     await type(keyField(), "");
     await leave(keyField());
     expect(keyWrites()).toEqual([["groq", ""]]);
+  });
+});
+
+// DanyWhere: the "?" next to the title Prompts opens the manual's chapter on
+// prompts, on the manual's page of the settings window
+// (`OpenManualProvider`), beside the group's info button, on the page of the
+// Defaults and on a profile's page alike.
+describe("the manual's chapter from Prompts", () => {
+  const NAME = "Open the manual: Prompts";
+  const CHAPTER = "how-it-works/prompts/";
+
+  const renderInSettingsWindow = async (scope: Scope = DEFAULTS_SCOPE) => {
+    const opened: (string | undefined)[] = [];
+    answerStatus(notReady());
+    await renderPage(
+      <OpenManualProvider value={(page) => opened.push(page)}>
+        <PostProcessingSettings />
+      </OpenManualProvider>,
+      {
+        settings: setupSettings(
+          null,
+          { profiles: [{ id: WORK, name: "Work" }] },
+          { finished: true },
+        ),
+        scope,
+        acceptWrites: true,
+      },
+    );
+    return opened;
+  };
+
+  /** The group's title, Prompts, as a heading. */
+  const promptsTitle = () => screen.getByRole("heading", { name: "Prompts" });
+
+  test("a button next to the title opens the chapter, beside the info button", async () => {
+    const opened = await renderInSettingsWindow();
+
+    const help = screen.getByRole("button", { name: NAME });
+    expect(promptsTitle().parentElement?.contains(help)).toBe(true);
+    expect(help.getAttribute("title")).toBe(NAME);
+    // The info button about the group stays.
+    expect(
+      screen.getAllByRole("button", { name: /^More information:? Prompts$/u }),
+    ).toHaveLength(1);
+
+    await press(help);
+
+    expect(opened).toEqual([CHAPTER]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on a profile's page too", async () => {
+    const opened = await renderInSettingsWindow({ kind: "profile", id: WORK });
+
+    await press(screen.getByRole("button", { name: NAME }));
+
+    expect(opened).toEqual([CHAPTER]);
+  });
+
+  test("names the chapter in German", async () => {
+    await switchTestLanguage("de");
+    const opened = await renderInSettingsWindow();
+
+    await press(
+      screen.getByRole("button", { name: "Handbuch öffnen: Prompts" }),
+    );
+
+    expect(opened).toEqual([CHAPTER]);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("outside the settings window there is no button that does nothing", async () => {
+    answerStatus(notReady());
+    await renderWith();
+
+    expect(promptsTitle()).toBeTruthy();
+    expect(screen.queryByRole("button", { name: NAME }) === null).toBe(true);
   });
 });

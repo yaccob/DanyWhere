@@ -10,6 +10,7 @@ import {
 } from "./postProcessFailure";
 import { providerPages } from "./postProcessSetup/guides";
 import {
+  serverDidNotTranscribeExplanation,
   serverNeededAction,
   serverNeededExplanation,
   serverNeededTitle,
@@ -19,7 +20,6 @@ import {
   speechFailureExplanation,
   speechFailureTitle,
 } from "./speechFailure";
-import { SERVER_PAGE } from "./navigation";
 import {
   RIGHT_PACKAGE_DOWNLOAD,
   rightPackageOf,
@@ -169,14 +169,14 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   // couldn't run the recording, and this computer transcribed instead
   // (src-tauri/crates/danywhere-core/src/speech_server.rs). Its button
   // opens the page Server, where the reason and the settings are.
+  // The detail is the id of the reason, as for the notice below; its
+  // explanation names it in the same sentence, then that this computer
+  // transcribed, and signed out its button says "Sign In".
   ServerDidNotTranscribe: {
     title: "errors.serverDidNotTranscribeTitle",
-    explanation: (t) => t("errors.serverDidNotTranscribe"),
-    action: () => ({
-      kind: "open_page",
-      label: "errors.serverDidNotTranscribeOpen",
-      location: SERVER_PAGE,
-    }),
+    explanation: (t, detail) => serverDidNotTranscribeExplanation(t, detail),
+    detailInExplanation: true,
+    action: serverNeededAction,
   },
   // DanyWhere: this computer has no files of the dictation's speech model
   // and the server set in the settings can't take the dictation, so it

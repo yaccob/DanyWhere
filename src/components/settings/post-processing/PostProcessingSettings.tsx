@@ -24,6 +24,7 @@ import { ShortcutInput } from "../ShortcutInput";
 import { useSettings } from "../../../hooks/useSettings";
 // DanyWhere: context from earlier dictations in the same window.
 import { DictationContextSettings } from "../dictation-context/DictationContextSettings";
+import { CollectedContextSettings } from "../collected-context/CollectedContextSettings";
 // DanyWhere: one prompt library for all profiles.
 import { PromptLibrary } from "./PromptLibrary";
 // DanyWhere (strand E2): each profile value with its chain and the profiles
@@ -506,9 +507,16 @@ export const PostProcessingSettings: React.FC = () => {
         <SettingsGroup
           title={t("settings.postProcessing.prompts.library.title")}
           titleAction={
-            <InfoTooltip
-              text={t("settings.postProcessing.prompts.library.description")}
-            />
+            <>
+              <InfoTooltip
+                text={t("settings.postProcessing.prompts.library.description")}
+              />
+              {/* DanyWhere: the manual's chapter on prompts. */}
+              <ManualHelpButton
+                page={MANUAL_PAGES.prompts}
+                chapter={t("manual.chapters.prompts")}
+              />
+            </>
           }
         >
           <ScopedSetting
@@ -528,6 +536,9 @@ export const PostProcessingSettings: React.FC = () => {
         >
           <DictationContextSettings />
         </SettingsGroup>
+
+        {/* DanyWhere: the collected context, the app's and no profile's. */}
+        <CollectedContextSettings />
 
         <Limits />
       </div>

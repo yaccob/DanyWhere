@@ -19,14 +19,28 @@
     "serverTranscribes": "Servern {{server}} transkriberar",
     "dictationOnDanywhereServer": "Diktering via DanyWheres server",
     "dictationLocal": "Lokal diktering (modell {{model}})",
-    "serverNotConnectedLocal": "⚠ Servern är inte ansluten: lokal diktering (modell {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Servern erbjuder inte {{model}}: dikteringar väntar i Historik",
-    "serverNotConnectedNoFiles": "⚠ Servern är inte ansluten: dikteringar väntar i Historik",
-    "signedOutNoFiles": "⚠ Utloggad från servern: dikteringar väntar i Historik",
-    "notUnlockedNoFiles": "⚠ Servern har inte låst upp kontot än: dikteringar väntar i Historik",
+    "localServerDown": "⚠ {{reason}}: lokal diktering (modell {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: dikteringar väntar i Historik",
+    "reasonNoServer": "Ingen server konfigurerad",
+    "reasonNotSignedIn": "Utloggad från servern",
+    "reasonSignInExpired": "Inloggningen på servern har gått ut",
+    "reasonSignInMisconfigured": "Serverinloggning felaktigt inställd",
+    "reasonNotUnlocked": "Servern släppte inte in dig",
+    "reasonKeyRefused": "Servern godtar inte nyckeln",
+    "reasonUnreachable": "Servern går inte att nå",
+    "reasonBusy": "Servern är upptagen",
+    "reasonNotOffered": "Servern erbjuder inte modellen",
+    "reasonNoModelForLanguages": "Ingen modell för dina språk",
+    "reasonUnknown": "Servern tar inte emot dikteringar nu",
     "noServerNoFiles": "⚠ {{model}} finns inte på den här datorn: dikteringar väntar i Historik",
     "serverLetYouIn": "Nu kan du diktera. DanyWheres server har släppt in dig.",
-    "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera."
+    "serverWillTellYou": "DanyWhere säger till här så snart du kan diktera.",
+    "collectedContextTally": "Bitar: {{pieces}} · {{chars}} tecken",
+    "collectedContextEmpty": "Inga bitar än",
+    "collectedContextTooltip": "Bitar: {{pieces}}",
+    "removeNewestPiece": "Ta bort senaste biten",
+    "removeAllPieces": "Ta bort alla bitar"
   },
   "sidebar": {
     "general": "Allmänt",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Start- och avslutningskortkommandon",
       "defaultsAndProfiles": "Grundinställningar och profiler",
       "postProcessingSetup": "Ställa in efterbearbetning",
-      "danywhereServer": "En DanyWhere-server"
+      "danywhereServer": "En DanyWhere-server",
+      "history": "Historik",
+      "speechModels": "Talmodeller och ordlistor",
+      "wordLists": "Ordlistor",
+      "prompts": "Prompter"
     },
     "unavailable": "Den här versionen av DanyWhere har ingen handbok."
   },
@@ -537,8 +555,8 @@
             "description": "Klistrar in den senaste transkriptionen där markören står nu, t.ex. om den inte kom fram eftersom inget textfält hade fokus. Utan hjälpmedel infogar en macOS-tjänst den och avslutar först en pågående diktering; appar som redan är öppna tar till sig ett ändrat kortkommando först efter en omstart."
           },
           "copy_last_transcript": {
-            "name": "Kopiera senaste transkriptionen",
-            "description": "Kopierar den senaste transkriptionen till urklipp, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten i urklipp så snart den är klar."
+            "name": "Avsluta utan att infoga",
+            "description": "Lägger den senaste transkriptionen på urklipp i stället för att infoga den, t.ex. för appar där den inte kan infogas. Under en diktering avslutar den dikteringen och lägger texten på urklipp när den är klar. Inget kortkommando som standard."
           },
           "cycle_word_list": {
             "name": "Byt ordlista",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Välj profil efter app",
             "description": "Slår på eller av valet av profil efter app. Fungerar så länge appar är tilldelade en profil."
+          },
+          "add_collected_context": {
+            "name": "Lägg till markerad text",
+            "description": "Lägger till texten som är markerad i appen längst fram som en bit. Fungerar när som helst, även under en diktering, som tar de bitar som finns när dess inspelning slutar."
+          },
+          "remove_newest_collected_context": {
+            "name": "Ta bort senaste biten",
+            "description": "Tar bort den senast tillagda biten."
+          },
+          "remove_all_collected_context": {
+            "name": "Ta bort alla bitar",
+            "description": "Tar bort alla bitar. Inget kortkommando som standard."
           }
         },
         "errors": {
           "set": "Misslyckades med att ställa in kortkommando: {{error}}"
-        }
+        },
+        "noKeys": "Inget"
       },
       "language": {
         "title": "Språk",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
+      "sendCollectedContext": "Skicka bitar",
+      "sendCollectedContextHint": "Dina bitar skickas med. Det gäller bara när dikteringen efterbearbetas.",
+      "contextAfterInstruction": "Båda gäller bara efter ett instruktionskortkommando, som ber om efterbearbetning.",
+      "contextOnlyWithPostProcessing": "Kontext skickas bara med när dikteringen efterbearbetas. Markera Efterbearbeta för att skicka den.",
       "sendContextHint": "Tidigare dikteringar från samma fönster eller samma app och texten som är markerad vid start skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutAccessibility": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Utan Hjälpmedel läser DanyWhere markerad text från fält du kan skriva i (med inmatningskällan DanyWhere tillagd) och från iTerm2. Det gäller bara när dikteringen efterbearbetas.",
       "sendContextHintWithoutSelection": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Den visar orden medan du dikterar.",
         "offersText": "Den transkriberar med: {{models}}.",
         "offersNothing": "Den erbjuder ingen talmodell.",
-        "unreachable": "Servern svarar inte. DanyWhere fortsätter att försöka; tills dess transkriberar den här datorn.",
-        "unknownKey": "Servern känner inte till den här åtkomstnyckeln.",
+        "meanwhileLocal": "Tills dess transkriberar den här datorn.",
+        "meanwhileHistory": "Tills dess väntar dina dikteringar i Historik.",
         "tooManySessions": "Den här åtkomstnyckeln har för många öppna anslutningar på servern.",
         "otherVersion": "Servern talar en annan version än den här DanyWhere.",
         "invalidAddress": "Det här är ingen adress. Den ser ut som ws://server:8443 eller wss://server.",
         "notAServer": "Något svarar på den här adressen, men det är ingen DanyWhere-server.",
-        "busy": "Servern är upptagen just nu. DanyWhere fortsätter att försöka; tills dess transkriberar den här datorn.",
         "kind": {
           "label": "Servertyp",
           "danywhere": "DanyWhere-server",
@@ -1033,18 +1067,16 @@
               "cancelled": "Inloggningen avbröts.",
               "timedOut": "Inloggningen väntade i 30 minuter och har gått ut.",
               "denied": "Åtkomst tilläts inte.",
-              "notUnlocked": "Servern släpper inte in det här kontot än. Logga in en gång i serverns konsol och vänta tills kontot har låsts upp; sedan fortsätter DanyWhere utan ny inloggning.",
-              "expired": "Inloggningen har gått ut. Logga in igen.",
+              "notUnlocked": "Servern släpper inte in det här kontot: logga in med kontot som bjöds in, eller be den som bjöd in dig om en inbjudan.",
+              "expired": "Din inloggning på servern har gått ut: logga in igen.",
               "unreachable": "Det gick inte att nå servern eller dess inloggning. Kontrollera anslutningen och försök igen.",
               "busy": "Servern är upptagen just nu.",
-              "misconfigured": "Inloggningen på servern är inte rätt inställd. Säg till den som driver servern.",
+              "misconfigured": "Inloggningen på servern är inte rätt inställd: säg till den som driver servern.",
               "failed": "Inloggningen fungerade inte. Försök igen."
             }
           },
           "dictateWith": "Diktera med",
-          "inUse": "(används)",
-          "notSignedIn": "Du är inte inloggad. Logga in ovan eller klistra in en åtkomstnyckel.",
-          "signInRefused": "Servern godtar inte din inloggning."
+          "inUse": "(används)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Efterbearbetar...",
       "transcriptionFailed": "Transkribering misslyckades. Du kan transkribera igen med hjälp av ikonen för nytt försök.",
       "notTranscribed": "Inte transkriberad. Du kan transkribera den med hjälp av ikonen för nytt försök.",
-      "missingSignedOut": "Inte transkriberad: du är utloggad från servern. Öppna serverinställningarna och logga in, och transkribera den sedan igen med ikonen för nytt försök.",
-      "missingNotUnlocked": "Inte transkriberad: servern har inte låst upp ditt konto än. När den har gjort det, transkribera den igen med ikonen för nytt försök.",
-      "missingNotConnected": "Inte transkriberad: det finns ingen anslutning till servern. När det finns, transkribera den igen med ikonen för nytt försök.",
+      "missingBecause": "Inte transkriberad. {{reason}} Transkribera den sedan igen med ikonen för nytt försök.",
       "transcribeFile": "Transkribera fil",
       "mediaFiles": "Ljud och video",
       "fileUnsupported": "Kunde inte läsa ljud från {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Ändringen kunde inte sparas"
       }
+    },
+    "collectedContext": {
+      "title": "Bitar",
+      "description": "En bit är en text som du lägger till från valfri app. Den skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. Bitar går aldrig ut och finns kvar efter en omstart.",
+      "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
+      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Allmänt › Övriga kortkommandon.",
+      "setAside": "Dina bitar kunde inte läsas och deras fil lades åt sidan. ”Ta bort alla” raderar den.",
+      "blocked": "Filen med bitarna kan inte öppnas, så ingen bit kan läggas till nu. ”Ta bort alla” raderar den.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} bitar",
+      "pieces_one": "{{n}} bit",
+      "pieces_two": "{{n}} bitar",
+      "pieces_few": "{{n}} bitar",
+      "pieces_many": "{{n}} bitar",
+      "pieces_other": "{{n}} bitar",
+      "characters_zero": "{{n}} tecken",
+      "characters_one": "{{n}} tecken",
+      "characters_two": "{{n}} tecken",
+      "characters_few": "{{n}} tecken",
+      "characters_many": "{{n}} tecken",
+      "characters_other": "{{n}} tecken",
+      "removeAll": "Ta bort alla",
+      "removeAllQuestion_zero": "Ta bort alla {{n}} bitar?",
+      "removeAllQuestion_one": "Ta bort {{n}} bit?",
+      "removeAllQuestion_two": "Ta bort alla {{n}} bitar?",
+      "removeAllQuestion_few": "Ta bort alla {{n}} bitar?",
+      "removeAllQuestion_many": "Ta bort alla {{n}} bitar?",
+      "removeAllQuestion_other": "Ta bort alla {{n}} bitar?",
+      "removeFileQuestion": "Radera filen som inte kunde läsas?",
+      "fileGoesToo": "Filen som inte kunde läsas raderas också.",
+      "cancel": "Avbryt",
+      "removePiece": "Ta bort biten från {{app}}, {{time}}",
+      "unknownApp": "Okänd app",
+      "wholeText": "Hela texten från {{app}}",
+      "removeFailed": "Bitar inte borttagna"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere kunde inte spara inspelningen av den här dikteringen, så dess post i historiken saknar inspelning och kan inte spelas upp eller transkriberas igen. Detaljer: {{reason}}",
     "serverDidNotTranscribeTitle": "Servern transkriberade inte",
     "serverDidNotTranscribe": "Servern svarade inte eller kunde inte, så den här datorn transkriberade i stället.",
+    "serverDidNotTranscribeHere": "Den här datorn transkriberade dikteringen i stället.",
     "serverDidNotTranscribeOpen": "Öppna serverinställningar",
     "serverNeededForDictationTitle": "Server krävs för diktering",
     "serverNeededForDictation": "Den här datorn har ingen egen talmodell, så den här dikteringen kan inte transkriberas nu. Inspelningen sparas i Historik: transkribera den igen där när servern fungerar, eller ladda ned en talmodell under Modeller.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere kör inte längre {{models}}, som du hade valt: vissa modellfamiljer och Whisper-filer i det gamla .bin-formatet stöds inte längre. Kontrollera ditt val under Modeller.",
     "serverNeededReason": {
       "noServer": "Ingen server är konfigurerad.",
-      "notSignedIn": "Du är inte inloggad på servern.",
-      "notUnlocked": "Servern har inte låst upp ditt konto än.",
-      "signInExpired": "Din inloggning på servern har gått ut.",
-      "keyRefused": "Servern godtar inte din åtkomstnyckel.",
-      "unreachable": "Servern går inte att nå.",
-      "busy": "Servern är upptagen.",
-      "notOffered": "Servern erbjuder inte den här talmodellen.",
-      "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk.",
+      "notSignedIn": "Du är inte inloggad på servern: logga in igen.",
+      "notUnlocked": "Servern släpper inte in det här kontot: logga in med kontot som bjöds in, eller be den som bjöd in dig om en inbjudan.",
+      "signInExpired": "Din inloggning på servern har gått ut: logga in igen.",
+      "signInMisconfigured": "Inloggningen på servern är inte rätt inställd: säg till den som driver servern.",
+      "keyRefused": "Servern godtar inte åtkomstnyckeln: kontrollera den på sidan Server.",
+      "unreachable": "Servern går inte att nå: kontrollera anslutningen; på ett hotells eller ett företags nätverk loggar du först in på nätverket i webbläsaren.",
+      "busy": "Servern är upptagen: försök igen om en stund.",
+      "notOffered": "Servern erbjuder inte den här talmodellen: välj en annan under Modeller.",
+      "noModelForLanguages": "Servern har ännu ingen talmodell för dina språk: välj en talmodell under Modeller.",
       "unknown": "Servern kan inte ta emot den här dikteringen just nu."
     },
     "serverNeededTitles": {
       "notSignedIn": "Utloggad från servern",
       "signInExpired": "Inloggningen på servern har gått ut",
-      "notUnlocked": "Kontot inte upplåst",
-      "unreachable": "Servern kan inte nås"
+      "notUnlocked": "Servern släppte inte in dig",
+      "signInMisconfigured": "Serverinloggning felaktigt inställd",
+      "keyRefused": "Servern godtar inte nyckeln",
+      "unreachable": "Servern går inte att nå",
+      "busy": "Servern är upptagen",
+      "noModelForLanguages": "Ingen modell för dina språk"
     },
     "postProcessFailure": {
       "noProvider": "Ingen leverantör är vald för efterbearbetningen.",
@@ -2600,7 +2671,41 @@
     "textReady": "Text transkriberad",
     "selectionGoesAlong": "Markerad text ({{length}}) skickas med som kontext",
     "selectionStays": "Markerad text ({{length}}) skickas inte med",
+    "serverPartlySent": "En del av den här dikteringen gick till servern {{server}}; den här datorn transkriberar den",
+    "danywhereServerPartlySent": "En del av den här dikteringen gick till DanyWheres server; den här datorn transkriberar den",
+    "partAlreadySent": "En del gick redan till servern",
+    "piecesGoAlong_zero": "{{count}} bitar ({{size}}) skickas med",
+    "piecesGoAlong_one": "{{count}} bit ({{size}}) skickas med",
+    "piecesGoAlong_two": "{{count}} bitar ({{size}}) skickas med",
+    "piecesGoAlong_few": "{{count}} bitar ({{size}}) skickas med",
+    "piecesGoAlong_many": "{{count}} bitar ({{size}}) skickas med",
+    "piecesGoAlong_other": "{{count}} bitar ({{size}}) skickas med",
+    "piecesStay_zero": "{{count}} bitar ({{size}}) skickas inte med",
+    "piecesStay_one": "{{count}} bit ({{size}}) skickas inte med",
+    "piecesStay_two": "{{count}} bitar ({{size}}) skickas inte med",
+    "piecesStay_few": "{{count}} bitar ({{size}}) skickas inte med",
+    "piecesStay_many": "{{count}} bitar ({{size}}) skickas inte med",
+    "piecesStay_other": "{{count}} bitar ({{size}}) skickas inte med",
     "loadingLocalModel": "Laddar lokal modell...",
+    "collected": {
+      "addedFrom": "Tillagd från {{app}}: {{chars}} · {{pieces}}",
+      "added": "Tillagd: {{chars}} · {{pieces}}",
+      "removedFrom": "Borttagen från {{app}}: {{chars}} · {{pieces}} kvar",
+      "removed": "Borttagen: {{chars}} · {{pieces}} kvar",
+      "removedLastFrom": "Borttagen från {{app}}: {{chars}} · inga bitar kvar",
+      "removedLast": "Borttagen: {{chars}} · inga bitar kvar",
+      "removedAll": "Borttaget {{pieces}} · inga bitar kvar",
+      "empty": "Inga bitar än",
+      "notAdded": "Inget tillagt: bitarna kan inte sparas",
+      "notRemoved": "Inget borttaget: bitarna kan inte sparas",
+      "nothingSelected": "Inget tillagt: markera text först",
+      "notGivenAway": "Inget tillagt: appen delar inte sin markering",
+      "excludedApp": "Inget tillagt: appen är undantagen",
+      "secretField": "Inget tillagt: ett lösenordsfält har fokus",
+      "ownApp": "Inget tillagt: inte från DanyWhere själv",
+      "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
+      "unavailable": "Att lägga till markerad text finns inte här än"
+    },
     "keyLock": {
       "insert": "Infoga",
       "ends": "Blockerade: {{keys}}. Avsluta med {{start}}.",

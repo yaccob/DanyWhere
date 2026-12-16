@@ -67,6 +67,7 @@ fn press(ports: &FakePorts, slot: &'static InstructionSlot, streaming: bool) -> 
             settings: danywhere_core::settings::AppSettings::default(),
             use_streaming_overlay: streaming,
             sends_context: false,
+            sends_collected: false,
         },
     )
 }

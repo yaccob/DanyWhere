@@ -224,8 +224,13 @@ impl TranscriptionManager {
         let (rx, cancelled) = self.router.open();
         self.stream_active.store(false, Ordering::Release);
 
+        // DanyWhere: the stream is the dictation's that starts it; what its
+        // preview and its runs send counts for that dictation's sign alone.
+        let dictation = self.dictation_under_way();
         let manager = self.clone();
-        thread::spawn(move || manager.run_stream_worker(rx, cancelled, worker_id, settings));
+        thread::spawn(move || {
+            manager.run_stream_worker(rx, cancelled, worker_id, settings, dictation)
+        });
     }
 
     fn run_stream_worker(
@@ -234,12 +239,14 @@ impl TranscriptionManager {
         cancelled: Arc<AtomicBool>,
         worker_id: u64,
         settings: AppSettings,
+        dictation: Option<u64>,
     ) {
         let _worker = StreamWorkerGuard {
             worker_id,
             active_stream_worker: Arc::clone(&self.active_stream_worker),
             stream_active: Arc::clone(&self.stream_active),
         };
+        let _runs = self.runs_for(dictation);
 
         // DanyWhere: the preview's model begins before the dictation's
         // model's load is waited for, and hears the recording straight from
@@ -250,6 +257,12 @@ impl TranscriptionManager {
             .as_ref()
             .is_some_and(|preview| preview.through_server());
         let previewing = preview.is_some_and(|preview| self.router.set_preview(preview));
+        // DanyWhere: the recording goes to the server for its words, as
+        // History counts it (`previewed_by_server`); said once the preview
+        // hears the recording, so that the tray's look keeps no frame from it.
+        if in_server {
+            self.audio_went_out(dictation, true, None);
+        }
 
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).

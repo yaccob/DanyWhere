@@ -440,6 +440,19 @@ impl Jobs {
     }
 }
 
+/// DanyWhere: the model of a transcription that failed because a server
+/// was needed for it and didn't write it, whether or not the error says
+/// that the server got the recording (`sent_recording::RecordingSent`).
+fn server_needed_in(
+    error: &anyhow::Error,
+) -> Option<&danywhere_core::server_dictation::ServerNeededForModel> {
+    error.downcast_ref().or_else(|| {
+        error
+            .downcast_ref::<danywhere_core::sent_recording::RecordingSent>()
+            .and_then(|sent| sent.error.downcast_ref())
+    })
+}
+
 /// DanyWhere: the post-processing a job runs, with History as context. The
 /// app's runs `actions::process_transcription_output_with` with its
 /// providers (`app_managers`); a test answers by itself (layer rework, step
@@ -917,10 +930,35 @@ impl TranscriptionJobManager {
                 }
             }
         };
+        // DanyWhere: an entry left without text names why the server
+        // didn't write it; a try that fails names its own reason, the
+        // reason of this try, not the one before
+        // (`DictationRecord::server_needed`).
+        let keep_reason = |e: Option<&anyhow::Error>| {
+            if !danywhere_core::history_versions::entry_text(&entry)
+                .trim()
+                .is_empty()
+            {
+                return;
+            }
+            let reason = e
+                .and_then(server_needed_in)
+                .map(|needed| tm.why_not_written(&needed.model));
+            let kept = entry.dictation.as_ref().and_then(|r| r.server_needed);
+            if reason != kept {
+                if let Err(e) = hm.keep_server_needed(entry.id, reason) {
+                    warn!(
+                        "Couldn't keep why the server didn't write entry {}: {e}",
+                        entry.id
+                    );
+                }
+            }
+        };
         let heard = match heard {
             Ok(heard) => heard,
             Err(e) => {
                 keep_recording();
+                keep_reason(Some(&e));
                 return Err(e);
             }
         };
@@ -946,6 +984,7 @@ impl TranscriptionJobManager {
         let instruction = instruction_for(&entry, instruction, &work);
         if nothing_to_work_on(&text, instruction.as_deref()) {
             keep_recording();
+            keep_reason(None);
             return Err(anyhow!("Recording contains no speech"));
         }
         if cancelled.load(Ordering::Acquire) {

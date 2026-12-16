@@ -110,20 +110,36 @@ pub struct Session {
     let_in: Mutex<LetInWatch>,
     /// Told when a person the server refused is let in.
     when_let_in: Mutex<Option<LetInTold>>,
+    /// What tells the time of each request.
+    clock: super::Clock,
 }
 
 /// What is told when a person the server refused is let in.
 type LetInTold = Arc<dyn Fn() + Send + Sync>;
 
 impl Session {
+    /// [`with_clock`](Self::with_clock) on the system's clock, for the
+    /// tests of the session alone.
+    #[cfg(test)]
     pub fn new(store: Arc<dyn SignInStore>) -> Session {
+        Session::with_clock(store, super::system_clock())
+    }
+
+    /// The sign-in as requests use it, telling the time by `clock`.
+    pub fn with_clock(store: Arc<dyn SignInStore>, clock: super::Clock) -> Session {
         Session {
             store,
             held: futures_util::lock::Mutex::new(Held::default()),
             problem: Mutex::new(None),
             let_in: Mutex::new(LetInWatch::default()),
             when_let_in: Mutex::new(None),
+            clock,
         }
+    }
+
+    /// Now, by the session's clock (Unix seconds).
+    pub fn now(&self) -> i64 {
+        (self.clock)()
     }
 
     /// Calls `told` whenever a person the server refused before gets a
@@ -415,7 +431,7 @@ impl BearerSource for SignedIn {
 
     /// From the sign-in file's dates alone, without a request.
     fn ended(&self) -> bool {
-        self.session.ended_at(super::unix_now())
+        self.session.ended_at(self.session.now())
     }
 
     fn bearer(&self) -> BearerFuture<'_> {
@@ -424,7 +440,7 @@ impl BearerSource for SignedIn {
                 log::error!("The sign-in to the server has no HTTP client: {error}");
                 BearerFault::Unreachable
             })?;
-            self.session.bearer_at(&http, super::unix_now()).await
+            self.session.bearer_at(&http, self.session.now()).await
         })
     }
 }
@@ -678,15 +694,23 @@ pub(crate) mod tests {
         let now = 1_800_000_000;
         let mut world = world(now).await;
         let (session, store) = world.session();
-        *world.refresh_answer.lock().unwrap() = ("503 Service Unavailable".to_string(), json!({}));
+        *world.refresh_answer.lock().unwrap() = ("502 Bad Gateway".to_string(), json!({}));
         let http = reqwest::Client::new();
         assert_eq!(
             session.bearer_at(&http, now).await,
             Err(BearerFault::Unreachable)
         );
         assert!(store.load().is_some());
-        *world.refresh_answer.lock().unwrap() = ("429 Too Many Requests".to_string(), json!({}));
-        assert_eq!(session.bearer_at(&http, now).await, Err(BearerFault::Busy));
+        // Busy, as the server's model list and a piece read 429 and 503.
+        for status in ["429 Too Many Requests", "503 Service Unavailable"] {
+            *world.refresh_answer.lock().unwrap() = (status.to_string(), json!({}));
+            assert_eq!(
+                session.bearer_at(&http, now).await,
+                Err(BearerFault::Busy),
+                "{status}"
+            );
+            assert!(store.load().is_some());
+        }
         *world.refresh_answer.lock().unwrap() = (
             "401 Unauthorized".to_string(),
             json!({"error": "invalid_client"}),

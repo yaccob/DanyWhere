@@ -13,6 +13,13 @@
     "auto_submit_key": "enter",
     "autostart_enabled": false,
     "bindings": {
+      "add_collected_context": {
+        "current_binding": "alt+shift+c",
+        "default_binding": "alt+shift+c",
+        "description": "Adds the selected text to the collected context.",
+        "id": "add_collected_context",
+        "name": "Add Selected Text"
+      },
       "cancel": {
         "current_binding": "escape",
         "default_binding": "escape",
@@ -21,11 +28,11 @@
         "name": "Cancel"
       },
       "copy_last_transcript": {
-        "current_binding": "alt+shift+c",
-        "default_binding": "alt+shift+c",
+        "current_binding": "",
+        "default_binding": "",
         "description": "Puts the most recent transcript on the clipboard.",
         "id": "copy_last_transcript",
-        "name": "Copy Last Transcript"
+        "name": "End Without Inserting"
       },
       "cycle_word_list": {
         "current_binding": "alt+shift+l",
@@ -40,6 +47,20 @@
         "description": "Pastes the most recent transcript again.",
         "id": "paste_last_transcript",
         "name": "Paste Last Transcript"
+      },
+      "remove_all_collected_context": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Removes every piece of the collected context.",
+        "id": "remove_all_collected_context",
+        "name": "Remove All Pieces"
+      },
+      "remove_newest_collected_context": {
+        "current_binding": "alt+shift+backspace",
+        "default_binding": "alt+shift+backspace",
+        "description": "Removes the newest piece of the collected context.",
+        "id": "remove_newest_collected_context",
+        "name": "Remove Newest Piece"
       },
       "toggle_profile_auto": {
         "current_binding": "alt+shift+a",
@@ -65,6 +86,13 @@
       "audio_feedback": true,
       "audio_feedback_volume": 1.0,
       "bindings": {
+        "add_collected_context": {
+          "current_binding": "alt+shift+c",
+          "default_binding": "alt+shift+c",
+          "description": "Adds the selected text to the collected context.",
+          "id": "add_collected_context",
+          "name": "Add Selected Text"
+        },
         "cancel": {
           "current_binding": "escape",
           "default_binding": "escape",
@@ -73,11 +101,11 @@
           "name": "Cancel"
         },
         "copy_last_transcript": {
-          "current_binding": "alt+shift+c",
-          "default_binding": "alt+shift+c",
+          "current_binding": "",
+          "default_binding": "",
           "description": "Puts the most recent transcript on the clipboard.",
           "id": "copy_last_transcript",
-          "name": "Copy Last Transcript"
+          "name": "End Without Inserting"
         },
         "cycle_word_list": {
           "current_binding": "alt+shift+l",
@@ -92,6 +120,20 @@
           "description": "Pastes the most recent transcript again.",
           "id": "paste_last_transcript",
           "name": "Paste Last Transcript"
+        },
+        "remove_all_collected_context": {
+          "current_binding": "",
+          "default_binding": "",
+          "description": "Removes every piece of the collected context.",
+          "id": "remove_all_collected_context",
+          "name": "Remove All Pieces"
+        },
+        "remove_newest_collected_context": {
+          "current_binding": "alt+shift+backspace",
+          "default_binding": "alt+shift+backspace",
+          "description": "Removes the newest piece of the collected context.",
+          "id": "remove_newest_collected_context",
+          "name": "Remove Newest Piece"
         },
         "toggle_profile_auto": {
           "current_binding": "alt+shift+a",

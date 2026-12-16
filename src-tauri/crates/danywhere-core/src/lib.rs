@@ -25,7 +25,11 @@ pub mod cancellation;
 pub mod catalog;
 pub mod chinese_script;
 pub mod collected_context;
+pub mod collected_pill;
 pub mod context_collection;
+// DanyWhere: the shortcuts of the collected context, their notices and the
+// tray's number.
+pub mod context_keys;
 pub mod decode_policy;
 pub mod delivery;
 pub mod dictation_context;
@@ -155,6 +159,8 @@ pub mod server_model_choice;
 pub mod server_offer;
 pub mod server_post_process_choice;
 pub mod server_protocol;
+// DanyWhere: the overlay's sign that a dictation's audio goes to a server.
+pub mod server_sign;
 pub mod setting_choices;
 pub mod setting_classes;
 pub mod settings;

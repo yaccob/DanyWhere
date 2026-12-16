@@ -59,7 +59,12 @@ impl TranscriptionManager {
     /// Accelerator changes should not disturb the current transcription. Mark
     /// the cached engine stale; the next model-use path reloads it with the
     /// latest settings.
+    ///
+    /// DanyWhere: the dictation under way doesn't load again for it, unless
+    /// it loads at its end; its overlay's sign keeps what it holds
+    /// (`dictation_holder`).
     pub fn reload_model_on_next_use(&self) {
+        self.load_due_for_the_next();
         self.reload_model_on_next_use.store(true, Ordering::Release);
     }
 

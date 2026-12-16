@@ -1,0 +1,826 @@
+use super::press::{press, CollectedNotice, ContextKeyHost, ContextKeys, NotTaken};
+use super::tray::{tray_count, TrayCount};
+use super::*;
+
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Tally};
+use crate::events::testing::RecordingSink;
+use crate::events::{CoreEvent, EventSink};
+use crate::profiles::{Profile, DEFAULT_PROFILE_ID};
+use crate::selection_request::{NoSelection, SelectionAnswer};
+use crate::settings::testing::MemoryFile;
+use crate::settings::{get_default_settings_for, KeyboardImplementation, SystemFacts};
+
+/// Words that stand in every text and window title of these tests, and
+/// that no notice, event or tray text may hold.
+const MARKERS: [&str; 2] = ["wombatmarker", "titlemarker"];
+
+const PROFILE: &str = "profile_1795300000001";
+
+// --- The factory combinations -------------------------------------------
+
+fn facts_on(platform: KeyPlatform) -> SystemFacts {
+    SystemFacts {
+        platform: Some(platform),
+        ..SystemFacts::default()
+    }
+}
+
+const PLATFORMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+
+#[test]
+fn a_new_installation_has_the_three_shortcuts_and_copy_last_has_none() {
+    for (platform, add, newest) in [
+        (KeyPlatform::Macos, "ctrl+shift+c", "ctrl+shift+backspace"),
+        (KeyPlatform::Windows, "alt+shift+c", "alt+shift+backspace"),
+        (KeyPlatform::Linux, "alt+shift+c", "alt+shift+backspace"),
+    ] {
+        let s = get_default_settings_for(&facts_on(platform));
+        let at = format!("{platform:?}");
+        for (id, keys) in [
+            (ADD_BINDING, add),
+            (REMOVE_NEWEST_BINDING, newest),
+            (REMOVE_ALL_BINDING, ""),
+            (COPY_LAST_BINDING, ""),
+        ] {
+            assert_eq!(s.bindings[id].current_binding, keys, "{at} {id}");
+            assert_eq!(s.bindings[id].default_binding, keys, "{at} {id}");
+        }
+    }
+}
+
+#[test]
+fn the_factory_combinations_collide_with_nothing_on_any_system() {
+    for platform in PLATFORMS {
+        let mut s = get_default_settings_for(&facts_on(platform));
+        crate::profiles::ensure_profiles(&mut s);
+        let values = crate::profiles::default_values(&s);
+        for id in [ADD_BINDING, REMOVE_NEWEST_BINDING] {
+            let keys = values.bindings[id].current_binding.clone();
+            assert!(
+                free_in(&keys, &values, &[id]),
+                "{platform:?}: {id} {keys} collides"
+            );
+            for implementation in [
+                KeyboardImplementation::HandyKeys,
+                KeyboardImplementation::Tauri,
+            ] {
+                assert_eq!(
+                    implementation.check_shortcut(&keys),
+                    Ok(()),
+                    "{platform:?} {implementation:?}: {keys}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn each_binding_names_its_key() {
+    for key in [
+        ContextKey::Add,
+        ContextKey::RemoveNewest,
+        ContextKey::RemoveAll,
+    ] {
+        assert_eq!(ContextKey::of(key.binding()), Some(key));
+    }
+    assert_eq!(ContextKey::of(COPY_LAST_BINDING), None);
+    assert_eq!(ContextKey::of("cycle_word_list"), None);
+}
+
+// --- Settings from before ------------------------------------------------
+
+/// This build's factory combinations.
+fn add_keys() -> String {
+    factory_add_keys(KeyPlatform::current())
+}
+
+fn newest_keys() -> String {
+    factory_remove_newest_keys(KeyPlatform::current())
+}
+
+/// `values` as a store from before the shortcuts had them: no binding of
+/// the collected context, "Copy Last Transcript" on its factory
+/// combination.
+fn rewind(values: &mut ProfileValues) {
+    for id in [ADD_BINDING, REMOVE_NEWEST_BINDING, REMOVE_ALL_BINDING] {
+        values.bindings.remove(id);
+    }
+    let copy = values
+        .bindings
+        .get_mut(COPY_LAST_BINDING)
+        .expect("copy last");
+    copy.default_binding = add_keys();
+    copy.current_binding = add_keys();
+    copy.name = "Copy Last Transcript".to_string();
+}
+
+/// A store from before: the defaults in use and one profile that follows
+/// them, both changed by `defaults` and `profile` first (each a layer's
+/// values; what the profile changes is its own).
+fn old_store(
+    defaults: impl FnOnce(&mut ProfileValues),
+    profile: impl FnOnce(&mut ProfileValues),
+) -> serde_json::Value {
+    let mut s = crate::settings::get_default_settings();
+    crate::profiles::ensure_profiles(&mut s);
+    let mut values = crate::profiles::default_values(&s);
+    rewind(&mut values);
+    defaults(&mut values);
+    let mut own = values.clone();
+    profile(&mut own);
+    let mut work = Profile::new(PROFILE, "Arbeit", own);
+    for field in ["bindings", "end_keys"] {
+        crate::profile_layers::own_where_different(&mut work, &values, field);
+    }
+    s.active_profile_id = DEFAULT_PROFILE_ID.to_string();
+    values.apply_to(&mut s);
+    s.default_values = Some(values);
+    s.profiles = vec![work];
+    let json = serde_json::to_value(&s).expect("serializes");
+    assert!(json["bindings"].get(ADD_BINDING).is_none());
+    json
+}
+
+/// The keys of binding `id` in the flat values, the defaults and the
+/// profile, after a start with `stored`.
+fn keys_after(stored: &serde_json::Value, id: &str) -> [String; 3] {
+    keys_in(
+        &crate::settings::load(&MemoryFile::holding(stored.clone())),
+        id,
+    )
+}
+
+fn keys_in(s: &AppSettings, id: &str) -> [String; 3] {
+    let defaults = s.default_values.as_ref().expect("defaults");
+    let profile = s
+        .profiles
+        .iter()
+        .find(|p| p.id == PROFILE)
+        .expect("profile");
+    [&s.bindings, &defaults.bindings, &profile.values.bindings].map(|bindings| {
+        bindings
+            .get(id)
+            .map(|b| b.current_binding.clone())
+            .unwrap_or_else(|| "missing".to_string())
+    })
+}
+
+fn all(keys: &str) -> [String; 3] {
+    [keys.to_string(), keys.to_string(), keys.to_string()]
+}
+
+#[test]
+fn the_factory_combination_moves_to_add_once_in_every_layer() {
+    let stored = old_store(|_| {}, |_| {});
+    let s = crate::settings::load(&MemoryFile::holding(stored));
+    assert_eq!(keys_in(&s, COPY_LAST_BINDING), all(""));
+    assert_eq!(keys_in(&s, ADD_BINDING), all(&add_keys()));
+    assert_eq!(keys_in(&s, REMOVE_NEWEST_BINDING), all(&newest_keys()));
+    assert_eq!(keys_in(&s, REMOVE_ALL_BINDING), all(""));
+    // "Copy Last Transcript"'s factory button gives it no combination.
+    assert_eq!(s.bindings[COPY_LAST_BINDING].default_binding, "");
+    // The profile still follows the defaults in its shortcuts.
+    let profile = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
+    assert!(
+        profile
+            .own_entries
+            .get("bindings")
+            .is_none_or(|own| own.is_empty()),
+        "{:?}",
+        profile.own_entries.get("bindings")
+    );
+}
+
+#[test]
+fn a_second_start_changes_nothing() {
+    let file = MemoryFile::holding(old_store(|_| {}, |_| {}));
+    let first = crate::settings::load(&file);
+    let writes = file.writes();
+    let second = crate::settings::load(&file);
+    assert_eq!(file.writes(), writes, "nothing written again");
+    assert_eq!(
+        serde_json::to_value(&first).unwrap(),
+        serde_json::to_value(&second).unwrap()
+    );
+    // Also when the person gave the new shortcut away meanwhile.
+    let mut changed = file.stored().unwrap();
+    changed["bindings"][ADD_BINDING]["current_binding"] = "f13".into();
+    changed["default_values"]["bindings"][ADD_BINDING]["current_binding"] = "f13".into();
+    changed["bindings"][COPY_LAST_BINDING]["current_binding"] = add_keys().into();
+    changed["default_values"]["bindings"][COPY_LAST_BINDING]["current_binding"] = add_keys().into();
+    let s = crate::settings::load(&MemoryFile::holding(changed));
+    assert_eq!(s.bindings[COPY_LAST_BINDING].current_binding, add_keys());
+    assert_eq!(s.bindings[ADD_BINDING].current_binding, "f13");
+}
+
+#[test]
+fn a_changed_combination_of_copy_last_stays_and_add_gets_the_factory_one() {
+    let stored = old_store(
+        |values| {
+            values
+                .bindings
+                .get_mut(COPY_LAST_BINDING)
+                .unwrap()
+                .current_binding = "f13".into()
+        },
+        |_| {},
+    );
+    assert_eq!(keys_after(&stored, COPY_LAST_BINDING), all("f13"));
+    assert_eq!(keys_after(&stored, ADD_BINDING), all(&add_keys()));
+}
+
+#[test]
+fn a_removed_combination_of_copy_last_stays_removed() {
+    let stored = old_store(
+        |values| {
+            values
+                .bindings
+                .get_mut(COPY_LAST_BINDING)
+                .unwrap()
+                .current_binding = String::new()
+        },
+        |_| {},
+    );
+    assert_eq!(keys_after(&stored, COPY_LAST_BINDING), all(""));
+    assert_eq!(keys_after(&stored, ADD_BINDING), all(&add_keys()));
+}
+
+#[test]
+fn a_profile_with_its_own_combination_keeps_it() {
+    let stored = old_store(
+        |_| {},
+        |values| {
+            values
+                .bindings
+                .get_mut(COPY_LAST_BINDING)
+                .unwrap()
+                .current_binding = "alt+f12".into()
+        },
+    );
+    let [flat, defaults, profile] = keys_after(&stored, COPY_LAST_BINDING);
+    assert_eq!((flat.as_str(), defaults.as_str()), ("", ""));
+    assert_eq!(profile, "alt+f12");
+    assert_eq!(keys_after(&stored, ADD_BINDING), all(&add_keys()));
+}
+
+/// An end shortcut with the factory combination of "Copy Last Transcript",
+/// which the person gave another one.
+fn end_on_add_keys(values: &mut ProfileValues) {
+    values
+        .bindings
+        .get_mut(COPY_LAST_BINDING)
+        .unwrap()
+        .current_binding = "f13".into();
+    let mut end = values.end_keys[0].clone();
+    end.id = "end_1795307930035".to_string();
+    end.name = "Kopieren".to_string();
+    end.shortcut = add_keys();
+    values.end_keys.push(end);
+}
+
+#[test]
+fn an_end_shortcut_on_the_combination_keeps_it_and_add_gets_none() {
+    // In the defaults (and so in the profile that follows them).
+    let stored = old_store(end_on_add_keys, |_| {});
+    assert_eq!(keys_after(&stored, ADD_BINDING), all(""));
+    assert_eq!(keys_after(&stored, COPY_LAST_BINDING), all("f13"));
+    let s = crate::settings::load(&MemoryFile::holding(stored.clone()));
+    assert!(s.end_keys.iter().any(|end| end.shortcut == add_keys()));
+    // In the profile alone: the profile holds "no combination" as its own.
+    let stored = old_store(|_| {}, end_on_add_keys);
+    let s = crate::settings::load(&MemoryFile::holding(stored));
+    assert_eq!(
+        keys_in(&s, ADD_BINDING),
+        [add_keys(), add_keys(), String::new()]
+    );
+    let profile = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
+    assert!(profile.own_entries["bindings"].own.contains(ADD_BINDING));
+}
+
+#[test]
+fn an_imported_profile_from_before_gets_the_same_step() {
+    let mut values = crate::profiles::default_values(&{
+        let mut s = crate::settings::get_default_settings();
+        crate::profiles::ensure_profiles(&mut s);
+        s
+    });
+    rewind(&mut values);
+    prepare_import(&mut values, KeyPlatform::current());
+    assert_eq!(values.bindings[COPY_LAST_BINDING].current_binding, "");
+    assert_eq!(values.bindings[ADD_BINDING].current_binding, add_keys());
+    assert_eq!(values.bindings[REMOVE_ALL_BINDING].current_binding, "");
+}
+
+// --- Presses -------------------------------------------------------------
+
+/// The collection's file in memory; writing fails while `fails` is set.
+#[derive(Clone, Default)]
+struct MemFile {
+    bytes: Arc<Mutex<Option<Vec<u8>>>>,
+    fails: Arc<AtomicBool>,
+}
+
+impl CollectionFile for MemFile {
+    fn read(&self) -> Result<Option<Vec<u8>>, String> {
+        Ok(self.bytes.lock().unwrap().clone())
+    }
+    fn write(&self, bytes: &[u8]) -> Result<(), String> {
+        if self.fails.load(Ordering::SeqCst) {
+            return Err("the disk is full".to_string());
+        }
+        *self.bytes.lock().unwrap() = Some(bytes.to_vec());
+        Ok(())
+    }
+    fn remove(&self) -> Result<(), String> {
+        if self.fails.load(Ordering::SeqCst) {
+            return Err("the folder is read-only".to_string());
+        }
+        *self.bytes.lock().unwrap() = None;
+        Ok(())
+    }
+    fn set_aside(&self) -> Result<String, String> {
+        Err("not in these tests".to_string())
+    }
+    fn remove_set_aside(&self) -> Result<usize, String> {
+        Ok(0)
+    }
+    fn count_set_aside(&self) -> Result<usize, String> {
+        Ok(0)
+    }
+}
+
+/// A made-up app: a collection in memory, a reader that answers what the
+/// test scripted (in order, then "nothing selected"), a clock, the events,
+/// and the notices shown.
+struct FakeHost {
+    file: MemFile,
+    collection: Option<Arc<ContextCollection>>,
+    answers: Mutex<Vec<SelectionAnswer>>,
+    read_time: Duration,
+    clock: AtomicI64,
+    sink: RecordingSink,
+    busy: AtomicBool,
+    shown: Mutex<Vec<(CollectedNotice, Duration)>>,
+}
+
+impl FakeHost {
+    fn new() -> Self {
+        let file = MemFile::default();
+        let (collection, _) = ContextCollection::load(Box::new(file.clone()));
+        Self {
+            file,
+            collection: Some(Arc::new(collection)),
+            answers: Mutex::new(Vec::new()),
+            read_time: Duration::ZERO,
+            clock: AtomicI64::new(1_797_000_000_000),
+            sink: RecordingSink::default(),
+            busy: AtomicBool::new(false),
+            shown: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn answering(self, answers: Vec<SelectionAnswer>) -> Self {
+        *self.answers.lock().unwrap() = answers;
+        self
+    }
+
+    fn texts(&self) -> Vec<String> {
+        self.collection
+            .as_ref()
+            .map(|c| c.pieces().into_iter().map(|p| p.text).collect())
+            .unwrap_or_default()
+    }
+
+    fn tally(&self) -> Tally {
+        self.collection
+            .as_ref()
+            .map(|c| c.tally())
+            .unwrap_or_default()
+    }
+
+    fn shown(&self) -> Vec<CollectedNotice> {
+        std::mem::take(&mut *self.shown.lock().unwrap())
+            .into_iter()
+            .map(|(notice, time)| {
+                assert_eq!(time, press::NOTICE_TIME);
+                notice
+            })
+            .collect()
+    }
+
+    /// What the window and the menu bar heard: the tallies sent.
+    fn told(&self) -> Vec<(u32, u32)> {
+        self.sink
+            .take()
+            .into_iter()
+            .map(|event| match event {
+                CoreEvent::CollectedContextChanged(tally) => (tally.pieces, tally.chars),
+                other => panic!("unexpected event {other:?}"),
+            })
+            .collect()
+    }
+}
+
+impl ContextKeyHost for FakeHost {
+    fn collection(&self) -> Option<Arc<ContextCollection>> {
+        self.collection.clone()
+    }
+    fn read_selection(&self) -> SelectionAnswer {
+        std::thread::sleep(self.read_time);
+        let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
+        if answers.is_empty() {
+            SelectionAnswer::None(NoSelection::NothingSelected)
+        } else {
+            answers.remove(0)
+        }
+    }
+    fn now_ms(&self) -> i64 {
+        self.clock.fetch_add(1000, Ordering::SeqCst)
+    }
+    fn events(&self) -> &dyn EventSink {
+        &self.sink
+    }
+    fn overlay_busy(&self) -> bool {
+        self.busy.load(Ordering::SeqCst)
+    }
+    fn show_collected_notice(&self, notice: &CollectedNotice, duration: Duration) {
+        self.shown.lock().unwrap().push((notice.clone(), duration));
+    }
+}
+
+fn selected(text: &str, app: Option<&str>) -> SelectionAnswer {
+    SelectionAnswer::Text(NewPiece {
+        text: text.to_string(),
+        app_name: app.map(str::to_string),
+        app_id: app.map(|_| "org.example.app".to_string()),
+        window_title: Some(format!("{} – draft", MARKERS[1])),
+    })
+}
+
+fn english() -> crate::tray_i18n::TrayStrings {
+    crate::tray_i18n::get_tray_translations(Some("en".to_string()))
+}
+
+/// The tray's number beside the icon on macOS.
+fn tray_title(host: &FakeHost) -> Option<String> {
+    tray_count(host.tally(), KeyPlatform::Macos, &english()).title
+}
+
+#[test]
+fn add_three_remove_one_remove_all() {
+    let host = FakeHost::new().answering(vec![
+        selected(&format!("Erste Notiz {}", MARKERS[0]), Some("Notes")),
+        selected("Zweite", None),
+        selected("Dritte Notiz", Some("Mail")),
+    ]);
+    let added = |app: Option<&str>, chars, pieces| CollectedNotice::Added {
+        app: app.map(str::to_string),
+        chars,
+        pieces,
+    };
+    // A press, its notice, the texts after it, the tally and the tray's title.
+    type Step<'a> = (
+        ContextKey,
+        CollectedNotice,
+        Vec<&'a str>,
+        (u32, u32),
+        Option<&'a str>,
+    );
+    let steps: Vec<Step> = vec![
+        (
+            ContextKey::Add,
+            added(Some("Notes"), 24, 1),
+            vec!["Erste Notiz wombatmarker"],
+            (1, 24),
+            Some("1"),
+        ),
+        (
+            ContextKey::Add,
+            added(None, 6, 2),
+            vec!["Erste Notiz wombatmarker", "Zweite"],
+            (2, 30),
+            Some("2"),
+        ),
+        (
+            ContextKey::Add,
+            added(Some("Mail"), 12, 3),
+            vec!["Erste Notiz wombatmarker", "Zweite", "Dritte Notiz"],
+            (3, 42),
+            Some("3"),
+        ),
+        (
+            ContextKey::RemoveNewest,
+            CollectedNotice::Removed {
+                app: Some("Mail".to_string()),
+                chars: 12,
+                pieces: 2,
+            },
+            vec!["Erste Notiz wombatmarker", "Zweite"],
+            (2, 30),
+            Some("2"),
+        ),
+        (
+            ContextKey::RemoveAll,
+            CollectedNotice::RemovedAll { pieces: 2 },
+            vec![],
+            (0, 0),
+            None,
+        ),
+    ];
+    for (key, notice, texts, told, title) in steps {
+        assert_eq!(press(key, &host), notice, "{key:?}");
+        assert_eq!(host.shown(), vec![notice.clone()], "{key:?}");
+        assert_eq!(host.texts(), texts, "{key:?}");
+        assert_eq!(host.told(), vec![told], "{key:?}");
+        assert_eq!(tray_title(&host).as_deref(), title, "{key:?}");
+    }
+    assert_eq!(
+        host.file.bytes.lock().unwrap().clone(),
+        None,
+        "the file went with the last piece"
+    );
+}
+
+#[test]
+fn removing_the_last_piece_says_it_is_empty_and_an_empty_collection_says_so() {
+    let host = FakeHost::new().answering(vec![selected("Nur eine", Some("Notes"))]);
+    press(ContextKey::Add, &host);
+    host.shown();
+    host.told();
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Notes".to_string()),
+            chars: 8,
+            pieces: 0
+        }
+    );
+    host.told();
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Empty
+    );
+    assert_eq!(press(ContextKey::RemoveAll, &host), CollectedNotice::Empty);
+    assert_eq!(
+        host.told(),
+        Vec::<(u32, u32)>::new(),
+        "nothing changed, nothing told"
+    );
+}
+
+#[test]
+fn every_reason_for_no_text_has_its_notice_and_changes_nothing() {
+    use NoSelection::*;
+    let reasons = [
+        (NothingSelected, NotTaken::NothingSelected),
+        (NotGivenAway, NotTaken::NotGivenAway),
+        (ExcludedApp, NotTaken::ExcludedApp),
+        (SecretField, NotTaken::SecretField),
+        (OwnApp, NotTaken::OwnApp),
+        (NoAccessibility, NotTaken::NoAccessibility),
+        (Unavailable, NotTaken::Unavailable),
+    ];
+    let host = FakeHost::new().answering(vec![selected("Schon da", Some("Notes"))]);
+    press(ContextKey::Add, &host);
+    host.shown();
+    host.told();
+    for (reason, said) in reasons {
+        *host.answers.lock().unwrap() = vec![SelectionAnswer::None(reason)];
+        let notice = CollectedNotice::NotTaken { reason: said };
+        assert_eq!(press(ContextKey::Add, &host), notice, "{reason:?}");
+        assert_eq!(host.shown(), vec![notice], "{reason:?}");
+        assert_eq!(host.texts(), ["Schon da"], "{reason:?}");
+        assert_eq!(host.told(), Vec::<(u32, u32)>::new(), "{reason:?}");
+    }
+    // A selection of white space only is nothing selected.
+    *host.answers.lock().unwrap() = vec![selected(" \n\t ", Some("Notes"))];
+    assert_eq!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::NotTaken {
+            reason: NotTaken::NothingSelected
+        }
+    );
+    assert_eq!(host.texts(), ["Schon da"]);
+}
+
+#[test]
+fn a_collection_that_cannot_be_written_says_nothing_was_added_or_removed() {
+    let host = FakeHost::new().answering(vec![selected("Bleibt", Some("Notes"))]);
+    press(ContextKey::Add, &host);
+    host.shown();
+    host.told();
+    host.file.fails.store(true, Ordering::SeqCst);
+    *host.answers.lock().unwrap() = vec![selected("Kommt nicht", Some("Notes"))];
+    assert_eq!(press(ContextKey::Add, &host), CollectedNotice::NotAdded);
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::NotRemoved
+    );
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::NotRemoved
+    );
+    assert_eq!(
+        host.shown(),
+        [
+            CollectedNotice::NotAdded,
+            CollectedNotice::NotRemoved,
+            CollectedNotice::NotRemoved
+        ]
+    );
+    assert_eq!(host.texts(), ["Bleibt"]);
+    assert_eq!(host.told(), Vec::<(u32, u32)>::new());
+    // A run without a collection says the same, and reads nothing.
+    let mut host = FakeHost::new().answering(vec![selected("Ungelesen", None)]);
+    host.collection = None;
+    assert_eq!(press(ContextKey::Add, &host), CollectedNotice::NotAdded);
+    assert_eq!(host.answers.lock().unwrap().len(), 1, "not read");
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::NotRemoved
+    );
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::NotRemoved
+    );
+}
+
+#[test]
+fn a_press_during_a_dictation_changes_the_collection_and_leaves_the_overlay_alone() {
+    let host = FakeHost::new().answering(vec![selected("Während", Some("Notes"))]);
+    host.busy.store(true, Ordering::SeqCst);
+    assert_eq!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::Added {
+            app: Some("Notes".to_string()),
+            chars: 7,
+            pieces: 1
+        }
+    );
+    assert_eq!(host.shown(), Vec::new());
+    assert_eq!(host.texts(), ["Während"]);
+    assert_eq!(host.told(), vec![(1, 7)]);
+}
+
+#[test]
+fn ten_presses_as_fast_as_possible_give_ten_pieces_in_order() {
+    let host = Arc::new({
+        let mut host = FakeHost::new().answering(
+            (1..=10)
+                .map(|n| selected(&format!("Stück {n}"), Some("Notes")))
+                .collect(),
+        );
+        host.read_time = Duration::from_millis(15);
+        host
+    });
+    let keys = ContextKeys::start(host.clone());
+    for _ in 0..10 {
+        keys.press(ContextKey::Add);
+    }
+    assert!(keys.flush(Duration::from_secs(10)), "the presses ran");
+    let expected: Vec<String> = (1..=10).map(|n| format!("Stück {n}")).collect();
+    assert_eq!(host.texts(), expected);
+    let pieces: Vec<u32> = host
+        .shown()
+        .into_iter()
+        .map(|notice| match notice {
+            CollectedNotice::Added { pieces, .. } => pieces,
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(pieces, (1..=10).collect::<Vec<_>>());
+    // Each piece was taken at its own time, in order.
+    let times: Vec<i64> = host
+        .collection
+        .as_ref()
+        .unwrap()
+        .pieces()
+        .iter()
+        .map(|p| p.taken_at_ms)
+        .collect();
+    assert!(times.windows(2).all(|pair| pair[0] < pair[1]), "{times:?}");
+}
+
+#[test]
+fn a_press_on_the_thread_never_waits_for_the_reading() {
+    let host = Arc::new({
+        let mut host = FakeHost::new().answering(vec![selected("Langsam", None)]);
+        host.read_time = Duration::from_millis(400);
+        host
+    });
+    let keys = ContextKeys::start(host.clone());
+    let started = std::time::Instant::now();
+    keys.press(ContextKey::Add);
+    assert!(
+        started.elapsed() < Duration::from_millis(100),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(keys.flush(Duration::from_secs(10)));
+    assert_eq!(host.texts(), ["Langsam"]);
+}
+
+#[test]
+fn no_notice_or_event_holds_a_text_or_a_window_title() {
+    let host = FakeHost::new().answering(vec![selected(
+        &format!("Geheim {}", MARKERS[0]),
+        Some("Notes"),
+    )]);
+    let mut said = Vec::new();
+    for key in [
+        ContextKey::Add,
+        ContextKey::RemoveNewest,
+        ContextKey::RemoveAll,
+    ] {
+        said.push(serde_json::to_string(&press(key, &host)).unwrap());
+    }
+    said.extend(host.shown().iter().map(|n| format!("{n:?}")));
+    said.extend(host.sink.take().iter().map(|e| format!("{e:?}")));
+    for text in said {
+        for marker in MARKERS {
+            assert!(!text.contains(marker), "{text}");
+        }
+    }
+}
+
+// --- The tray -------------------------------------------------------------
+
+fn tally(pieces: usize, chars: usize) -> Tally {
+    Tally { pieces, chars }
+}
+
+#[test]
+fn the_tray_shows_the_number_beside_the_icon_or_in_the_tooltip_and_nothing_at_zero() {
+    let strings = english();
+    for platform in PLATFORMS {
+        assert_eq!(
+            tray_count(tally(0, 0), platform, &strings),
+            TrayCount {
+                title: None,
+                tooltip: None,
+                line: "No pieces yet".to_string(),
+                can_remove: false,
+            },
+            "{platform:?}"
+        );
+    }
+    for (pieces, chars) in [(1, 7), (12, 1_234), (100, 250_000)] {
+        let line = format!("Pieces: {pieces} · {chars} characters");
+        assert_eq!(
+            tray_count(tally(pieces, chars), KeyPlatform::Macos, &strings),
+            TrayCount {
+                title: Some(pieces.to_string()),
+                tooltip: None,
+                line: line.clone(),
+                can_remove: true
+            }
+        );
+        assert_eq!(
+            tray_count(tally(pieces, chars), KeyPlatform::Linux, &strings),
+            TrayCount {
+                title: Some(pieces.to_string()),
+                tooltip: None,
+                line: line.clone(),
+                can_remove: true
+            }
+        );
+        assert_eq!(
+            tray_count(tally(pieces, chars), KeyPlatform::Windows, &strings),
+            TrayCount {
+                title: None,
+                tooltip: Some(format!("Pieces: {pieces}")),
+                line,
+                can_remove: true,
+            }
+        );
+    }
+}
+
+#[test]
+fn after_a_restart_the_tray_has_the_number_at_once() {
+    let file = MemFile::default();
+    let (collection, _) = ContextCollection::load(Box::new(file.clone()));
+    for n in 0..12 {
+        collection
+            .add(
+                NewPiece {
+                    text: format!("Stück {n}"),
+                    ..NewPiece::default()
+                },
+                1_797_000_000_000 + n,
+            )
+            .unwrap();
+    }
+    drop(collection);
+    let (again, _) = ContextCollection::load(Box::new(file));
+    assert_eq!(
+        tray_count(again.tally(), KeyPlatform::Macos, &english())
+            .title
+            .as_deref(),
+        Some("12")
+    );
+}

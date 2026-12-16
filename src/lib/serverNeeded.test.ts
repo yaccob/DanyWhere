@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import i18next from "i18next";
 import type { Translate } from "./displayNames";
 import {
+  reasonLabel,
   serverNeededAction,
   serverNeededExplanation,
   serverNeededTitle,
@@ -74,18 +75,41 @@ const generalFor = (id: string) =>
 /** Each reason id the backend sends, with its English sentence. */
 const REASONS: [string, string][] = [
   ["no_server", "No server is set up."],
-  ["not_signed_in", "You aren't signed in to the server."],
-  ["not_unlocked", "The server hasn't unlocked your account yet."],
-  ["sign_in_expired", "Your sign-in to the server has expired."],
-  ["key_refused", "The server doesn't accept your access key."],
-  ["unreachable", "The server can't be reached."],
-  ["busy", "The server is busy."],
-  ["not_offered", "The server doesn't offer this speech model."],
+  // DanyWhere: each sentence says what happened, then what to do.
+  ["not_signed_in", "You aren't signed in to the server: sign in again."],
+  // DanyWhere: whoever is invited and chose another account has an
+  // invitation: the likelier help first. Nothing promises that DanyWhere
+  // asks again by itself, which it doesn't where the server refuses a
+  // token.
+  [
+    "not_unlocked",
+    "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
+  ],
+  ["sign_in_expired", "Your sign-in to the server has expired: sign in again."],
+  // DanyWhere: the server's sign-in can't work as it is set up; the page
+  // Server says the same.
+  [
+    "sign_in_misconfigured",
+    "The server's sign-in isn't set up correctly: tell whoever runs the server.",
+  ],
+  [
+    "key_refused",
+    "The server doesn't accept the access key: check it on the page Server.",
+  ],
+  [
+    "unreachable",
+    "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
+  ],
+  ["busy", "The server is busy: try again in a moment."],
+  [
+    "not_offered",
+    "The server doesn't offer this speech model: choose another one under Models.",
+  ],
   // DanyWhere: no model chosen on the server's way, and none of the
   // server's writes the person's languages (`server_model_choice`).
   [
     "no_model_for_languages",
-    "The server has no speech model for your languages yet.",
+    "The server has no speech model for your languages yet: choose a speech model under Models.",
   ],
   ["unknown", "The server can't take this dictation right now."],
 ];
@@ -141,11 +165,11 @@ check("no detail reads as unknown", () => {
 check("in German", () => {
   assert.equal(
     serverNeededExplanation(tFor("de"), "unreachable"),
-    "Der Server ist nicht erreichbar. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
+    "Der Server ist nicht erreichbar: Prüfe die Verbindung; melde dich in einem Hotel- oder Firmennetz zuerst im Browser im Netzwerk an. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Die Aufnahme bleibt im Verlauf: Transkribiere sie dort erneut, sobald der Server funktioniert, oder lade unter Modelle ein Sprachmodell herunter.",
   );
   assert.equal(
     serverNeededExplanation(tFor("de"), "not_signed_in"),
-    "Du bist beim Server nicht angemeldet. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
+    "Du bist beim Server nicht angemeldet: Melde dich neu an. Dieser Computer hat kein eigenes Sprachmodell, darum kann dieses Diktat jetzt nicht transkribiert werden. Öffne die Server-Einstellungen und melde dich an; die Aufnahme bleibt im Verlauf, dort kannst du sie danach neu transkribieren.",
   );
 });
 
@@ -189,13 +213,25 @@ check("every locale names each reason in its own words, never a key", () => {
 
 // DanyWhere: the overlay shows a notice's title alone, so the reasons the
 // person can tell apart and act on have a title of their own: signed out,
-// the sign-in ended, not unlocked yet, the server not reached.
+// the sign-in ended, not let in, a key refused, the server not reached or
+// busy, no model for the languages. Each is the tray's and the footer's
+// label for it (`reasonLabel`) in Title Case.
 const TITLES: [string, string][] = [
   ["not_signed_in", "Signed Out of the Server"],
   ["sign_in_expired", "Server Sign-In Expired"],
-  ["not_unlocked", "Not Unlocked on the Server"],
-  ["unreachable", "Server Unreachable"],
+  ["not_unlocked", "Not Let In by the Server"],
+  ["sign_in_misconfigured", "Server Sign-In Not Set Up Correctly"],
+  ["key_refused", "Server Doesn't Accept the Key"],
+  ["unreachable", "Server Can't Be Reached"],
+  ["busy", "Server Busy"],
+  ["no_model_for_languages", "No Model for Your Languages"],
 ];
+
+check("each title says the tray's and the footer's words for it", () => {
+  for (const [id, title] of TITLES) {
+    assert.equal(reasonLabel(en, id).toLowerCase(), title.toLowerCase(), id);
+  }
+});
 
 check("a reason the person can act on has a title of its own", () => {
   for (const [id, title] of TITLES) {
@@ -206,15 +242,7 @@ check("a reason the person can act on has a title of its own", () => {
 });
 
 check("any other reason keeps the notice's own title", () => {
-  for (const id of [
-    "no_server",
-    "key_refused",
-    "busy",
-    "not_offered",
-    "no_model_for_languages",
-    "unknown",
-    "server_on_fire",
-  ]) {
+  for (const id of ["no_server", "not_offered", "unknown", "server_on_fire"]) {
     assert.equal(serverNeededTitle(id), null, id);
   }
   assert.equal(serverNeededTitle(null), null);
@@ -230,6 +258,27 @@ check("signed out, the notice's button says Sign In", () => {
   for (const id of ["not_unlocked", "unreachable", "unknown", ""]) {
     assert.equal(en(serverNeededAction(id).label), "Open Server Settings", id);
   }
+});
+
+// DanyWhere: the tray's and the footer's line put a reason's few words in
+// front of the rest (`tray.localServerDown`, `tray.waitsInHistory`);
+// Japanese joins them with "ため", which needs "の" after a noun.
+check("Japanese reasons read in front of ため", () => {
+  const t = tFor("ja");
+  const wrong: string[] = [];
+  for (const [id] of REASONS) {
+    for (const key of ["tray.localServerDown", "tray.waitsInHistory"]) {
+      const line = t(key, { reason: reasonLabel(t, id), model: "M" });
+      if (
+        /切れため|ないため$|不明ため/.test(line) ||
+        line.includes("切れため")
+      ) {
+        wrong.push(`${id}: ${line}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(!reasonLabel(t, "sign_in_expired").endsWith("期限切れ"));
 });
 
 check("each title in every locale, in its own words", () => {

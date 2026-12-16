@@ -11,6 +11,7 @@
 //! go to the frontend through `events::EventSink`.
 
 use crate::app_profiles::OverlayProfile;
+use crate::collected_pill::DictationPieces;
 use crate::notices::Notice;
 use crate::overlay_look::DictationSelection;
 use crate::settings::AppSettings;
@@ -35,7 +36,9 @@ pub trait Surface: Send + Sync {
 
     // --- The overlay ---
 
-    /// Whether the overlay shows a recording or transcribing session.
+    /// Whether the overlay shows a recording or transcribing session, also
+    /// behind a notice that will give the overlay back to it
+    /// (`dictation_state::notice_return`): a short message keeps away.
     fn overlay_session_showing(&self) -> bool;
     fn show_transcribing_overlay(&self);
     fn show_processing_overlay(&self);
@@ -69,6 +72,10 @@ pub trait Surface: Send + Sync {
     /// How many keys typed during the dictation in progress wait for its
     /// text ("Forward typed keys", `typed_keys::Forwarding`); 0 shows none.
     fn set_waiting_keys(&self, keys: u32);
+    /// The collected context's pieces in the pill of the dictation in
+    /// progress, and whether they go along (`collected_pill`); `None`
+    /// shows none.
+    fn set_dictation_pieces(&self, pieces: Option<DictationPieces>);
     /// Places the overlay as the settings say.
     fn update_overlay_position(&self);
     /// Whether the overlay is switched on at all.
@@ -81,6 +88,7 @@ pub trait Surface: Send + Sync {
 pub mod testing {
     use super::Surface;
     use crate::app_profiles::OverlayProfile;
+    use crate::collected_pill::DictationPieces;
     use crate::notices::Notice;
     use crate::overlay_look::DictationSelection;
     use crate::settings::AppSettings;
@@ -110,6 +118,7 @@ pub mod testing {
         DictationContext(bool),
         DictationSelection(Option<DictationSelection>),
         WaitingKeys(u32),
+        DictationPieces(Option<DictationPieces>),
         UpdateOverlayPosition,
         OverlayEnabled(bool),
         Levels(Vec<f32>),
@@ -220,6 +229,9 @@ pub mod testing {
         }
         fn set_waiting_keys(&self, keys: u32) {
             self.push(SurfaceCall::WaitingKeys(keys));
+        }
+        fn set_dictation_pieces(&self, pieces: Option<DictationPieces>) {
+            self.push(SurfaceCall::DictationPieces(pieces));
         }
         fn update_overlay_position(&self) {
             self.push(SurfaceCall::UpdateOverlayPosition);

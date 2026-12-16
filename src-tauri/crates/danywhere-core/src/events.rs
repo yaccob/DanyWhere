@@ -92,6 +92,10 @@ pub enum CoreEvent {
     /// (`show-settings-page`): what a click on the tray's line about the
     /// DanyWhere server asks for.
     ShowSettingsPage(SettingsPage),
+    /// The collected context changed (`collected-context-changed`): how
+    /// many pieces it holds now, with how many characters, and never a
+    /// text (`context_collection::listing`).
+    CollectedContextChanged(crate::context_collection::listing::ContextTally),
 }
 
 /// A page of the settings window that something outside the window asks it

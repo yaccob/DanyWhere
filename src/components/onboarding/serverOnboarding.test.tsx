@@ -180,6 +180,7 @@ const link = (
   post_process_models: [],
   post_process_forwards: [],
   speech_models: status === "connected" ? speech_models : null,
+  reason: null,
 });
 
 interface Setup {

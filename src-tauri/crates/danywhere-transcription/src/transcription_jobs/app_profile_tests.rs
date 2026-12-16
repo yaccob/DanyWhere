@@ -65,7 +65,12 @@ impl danywhere_core::word_list_check::CheckNames for Recorder {
         _text: &'a str,
         _candidates: &'a [danywhere_core::transcript_text::WordListMatch],
     ) -> danywhere_core::word_list_check::CheckAnswer<'a> {
-        Box::pin(async { Err("no word list check in these tests".to_string()) })
+        Box::pin(async {
+            Err(danywhere_core::word_list_check::CheckFailed::new(
+                "no word list check in these tests",
+                danywhere_core::failed_request::Reached::No,
+            ))
+        })
     }
 }
 

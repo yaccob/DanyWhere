@@ -158,13 +158,14 @@ pub trait PostProcess {
 pub trait CheckWordList {
     /// Which of `candidates` the post-processing provider of `settings`
     /// confirms as meant in the sentence `text` (`word_list_check::check`);
-    /// an error when it can't be asked or its answer can't be read.
+    /// an error when it can't be asked or its answer can't be read, with
+    /// how far its request got.
     fn check_word_list(
         &self,
         settings: &AppSettings,
         text: &str,
         candidates: &[WordListMatch],
-    ) -> impl Future<Output = Result<Vec<WordListMatch>, String>> + Send;
+    ) -> impl Future<Output = Result<Vec<WordListMatch>, crate::word_list_check::CheckFailed>> + Send;
 }
 
 /// History: the dictation is saved there, and its earlier entries go along
@@ -419,6 +420,16 @@ pub trait Report {
     /// Whether the dictation sends context, for the log and the pills
     /// (`send_context::decide_at_stop`).
     fn sends_context(&self, sends: bool);
+    /// DanyWhere: whether the collected pieces go along with the dictation
+    /// of recording session `session`, for its pill's paperclip, and what
+    /// it took once its recording ended (`taken`; `None` at the cut for a
+    /// spoken instruction, where it records on): `collected_pill`.
+    fn collected_context(
+        &self,
+        session: u64,
+        goes: bool,
+        taken: Option<crate::context_collection::Tally>,
+    );
     /// The one sound that ends a dictation, if any
     /// (`app_delivery::play_sound_after_dictation`).
     fn sound_after_dictation(&self, end: DictationEnd);

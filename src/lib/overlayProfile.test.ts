@@ -3,12 +3,17 @@
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import {
+  GIVE_WAY_TO_CLOUD,
+  LABEL_KEPT,
   OVERLAY_WINDOW,
   PILL,
   SELECTION_LIMIT,
   contextGlyph,
   instructionPill,
   labelPill,
+  piecesCount,
+  piecesGlyph,
+  piecesLength,
   profileGlyph,
   profileNoticeLayout,
   recordingLayout,
@@ -582,6 +587,868 @@ const cases: Array<[string, () => void]> = [
       assert.match(cssRule(".skeys"), /margin-inline-end: 6px;/);
       assert.match(cssRule(".skeys-glyph"), /width: 14px;/);
       assert.match(cssRule(".skeys-count"), /margin-inline-start: 3px;/);
+    },
+  ],
+  // DanyWhere: the collected context (`collected_pill.rs`): a paperclip
+  // with how many pieces and their length, after the selection's glyph.
+  [
+    "the paperclip shows only with pieces, crossed out while they stay behind",
+    () => {
+      assert.strictEqual(piecesGlyph(null), null);
+      assert.strictEqual(
+        piecesGlyph({ pieces: 2, chars: 1200, goes: true }),
+        "pieces",
+      );
+      assert.strictEqual(
+        piecesGlyph({ pieces: 2, chars: 1200, goes: false }),
+        "pieces-off",
+      );
+      // No pieces: nothing, whatever the rest says.
+      assert.strictEqual(
+        piecesGlyph({ pieces: 0, chars: 0, goes: true }),
+        null,
+      );
+    },
+  ],
+  [
+    "the number of pieces and their length read in the language's short form",
+    () => {
+      const counts = (lang: string) =>
+        [0, 1, 12, 100].map((n) => piecesCount(n, lang));
+      const lengths = (lang: string) =>
+        [5, 8_000, 1_200_000].map((n) => piecesLength(n, lang));
+      assert.deepStrictEqual(counts("en"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("en"), ["5", "8K", "1.2M"]);
+      assert.deepStrictEqual(counts("de"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("de"), ["5", "8000", "1,2\u00a0Mio."]);
+      assert.deepStrictEqual(counts("ar"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("ar"), [
+        "5",
+        "8\u00a0آلاف",
+        "1.2\u00a0مليون",
+      ]);
+      assert.deepStrictEqual(counts("ja"), ["", "1", "12", "100"]);
+      assert.deepStrictEqual(lengths("ja"), ["5", "8000", "120万"]);
+      // As the selection's length does.
+      assert.strictEqual(
+        piecesLength(1234, "en"),
+        selectionCount(1234, false, "en"),
+      );
+      assert.strictEqual(piecesLength(1234, "no-such-language-tag-!"), "1.2K");
+      assert.strictEqual(piecesCount(12, "no-such-language-tag-!"), "12");
+    },
+  ],
+  [
+    "without pieces every pill is main's, to the pixel, also where it sticks out",
+    () => {
+      // Widths, name caps and selection counts of the pill before the
+      // paperclip, taken from that version of this file: shape, name, live,
+      // then the recording pill, the working pill with labels of 88 and
+      // 200, and the instruction pill with a label of 70.
+      const shapes = {
+        bubble: { named: true, glyph: true, context: true },
+        selection: { named: true, glyph: false, context: false, selection: 30 },
+        waiting: { named: false, glyph: false, context: true, waiting: 14 },
+        plain: { named: false, glyph: false, context: false },
+        all: {
+          named: true,
+          glyph: true,
+          context: true,
+          selection: 40,
+          waiting: 22,
+        },
+        instrWide: { named: true, glyph: true, context: true, waiting: 14 },
+      };
+      const before: [
+        keyof typeof shapes,
+        number,
+        boolean,
+        ...[number, number, boolean][],
+      ][] = [
+        [
+          "bubble",
+          0,
+          false,
+          [185, 90, false],
+          [221, 97, false],
+          [333, 0, false],
+          [304, 14, false],
+        ],
+        [
+          "bubble",
+          0,
+          true,
+          [237, 90, false],
+          [221, 171, false],
+          [333, 59, false],
+          [356, 42, false],
+        ],
+        [
+          "bubble",
+          80,
+          false,
+          [265, 90, false],
+          [301, 97, false],
+          [333, 0, false],
+          [318, 14, false],
+        ],
+        [
+          "bubble",
+          80,
+          true,
+          [317, 90, false],
+          [301, 171, false],
+          [392, 59, false],
+          [398, 42, false],
+        ],
+        [
+          "bubble",
+          600,
+          false,
+          [275, 90, false],
+          [318, 97, false],
+          [333, 0, false],
+          [318, 14, false],
+        ],
+        [
+          "bubble",
+          600,
+          true,
+          [327, 90, false],
+          [392, 171, false],
+          [392, 59, false],
+          [398, 42, false],
+        ],
+        [
+          "selection",
+          0,
+          false,
+          [199, 90, true],
+          [235, 83, true],
+          [314, 4, false],
+          [318, 0, true],
+        ],
+        [
+          "selection",
+          0,
+          true,
+          [251, 90, true],
+          [235, 157, true],
+          [347, 45, true],
+          [370, 28, true],
+        ],
+        [
+          "selection",
+          80,
+          false,
+          [279, 90, true],
+          [315, 83, true],
+          [318, 4, false],
+          [318, 33, false],
+        ],
+        [
+          "selection",
+          80,
+          true,
+          [331, 90, true],
+          [315, 157, true],
+          [392, 45, true],
+          [398, 61, false],
+        ],
+        [
+          "selection",
+          600,
+          false,
+          [289, 90, true],
+          [318, 83, true],
+          [318, 4, false],
+          [318, 33, false],
+        ],
+        [
+          "selection",
+          600,
+          true,
+          [341, 90, true],
+          [392, 157, true],
+          [392, 45, true],
+          [398, 61, false],
+        ],
+        [
+          "waiting",
+          0,
+          false,
+          [197, 90, false],
+          [233, 85, false],
+          [345, 0, false],
+          [316, 2, false],
+        ],
+        [
+          "waiting",
+          0,
+          true,
+          [249, 90, false],
+          [233, 159, false],
+          [345, 47, false],
+          [368, 30, false],
+        ],
+        [
+          "waiting",
+          80,
+          false,
+          [197, 90, false],
+          [233, 85, false],
+          [345, 0, false],
+          [316, 2, false],
+        ],
+        [
+          "waiting",
+          80,
+          true,
+          [249, 90, false],
+          [233, 159, false],
+          [345, 47, false],
+          [368, 30, false],
+        ],
+        [
+          "waiting",
+          600,
+          false,
+          [197, 90, false],
+          [233, 85, false],
+          [345, 0, false],
+          [316, 2, false],
+        ],
+        [
+          "waiting",
+          600,
+          true,
+          [249, 90, false],
+          [233, 159, false],
+          [345, 47, false],
+          [368, 30, false],
+        ],
+        [
+          "plain",
+          0,
+          false,
+          [172, 90, false],
+          [216, 142, false],
+          [288, 30, false],
+          [251, 67, false],
+        ],
+        [
+          "plain",
+          0,
+          true,
+          [192, 90, false],
+          [216, 216, false],
+          [288, 104, false],
+          [303, 90, false],
+        ],
+        [
+          "plain",
+          80,
+          false,
+          [172, 90, false],
+          [216, 142, false],
+          [288, 30, false],
+          [251, 67, false],
+        ],
+        [
+          "plain",
+          80,
+          true,
+          [192, 90, false],
+          [216, 216, false],
+          [288, 104, false],
+          [303, 90, false],
+        ],
+        [
+          "plain",
+          600,
+          false,
+          [172, 90, false],
+          [216, 142, false],
+          [288, 30, false],
+          [251, 67, false],
+        ],
+        [
+          "plain",
+          600,
+          true,
+          [192, 90, false],
+          [216, 216, false],
+          [288, 104, false],
+          [303, 90, false],
+        ],
+        [
+          "all",
+          0,
+          false,
+          [293, 25, true],
+          [286, 32, false],
+          [398, 0, false],
+          [369, 0, false],
+        ],
+        [
+          "all",
+          0,
+          true,
+          [345, 53, true],
+          [329, 63, true],
+          [398, 0, false],
+          [421, 0, false],
+        ],
+        [
+          "all",
+          80,
+          false,
+          [318, 68, false],
+          [318, 32, false],
+          [398, 0, false],
+          [369, 0, false],
+        ],
+        [
+          "all",
+          80,
+          true,
+          [398, 53, true],
+          [392, 63, true],
+          [398, 0, false],
+          [421, 0, false],
+        ],
+        [
+          "all",
+          600,
+          false,
+          [318, 68, false],
+          [318, 32, false],
+          [398, 0, false],
+          [369, 0, false],
+        ],
+        [
+          "all",
+          600,
+          true,
+          [398, 53, true],
+          [392, 63, true],
+          [398, 0, false],
+          [421, 0, false],
+        ],
+        [
+          "instrWide",
+          0,
+          false,
+          [222, 90, false],
+          [258, 60, false],
+          [370, 0, false],
+          [341, 0, false],
+        ],
+        [
+          "instrWide",
+          0,
+          true,
+          [274, 90, false],
+          [258, 134, false],
+          [370, 22, false],
+          [393, 5, false],
+        ],
+        [
+          "instrWide",
+          80,
+          false,
+          [302, 90, false],
+          [318, 60, false],
+          [370, 0, false],
+          [341, 0, false],
+        ],
+        [
+          "instrWide",
+          80,
+          true,
+          [354, 90, false],
+          [338, 134, false],
+          [392, 22, false],
+          [398, 5, false],
+        ],
+        [
+          "instrWide",
+          600,
+          false,
+          [312, 90, false],
+          [318, 60, false],
+          [370, 0, false],
+          [341, 0, false],
+        ],
+        [
+          "instrWide",
+          600,
+          true,
+          [364, 90, false],
+          [392, 134, false],
+          [392, 22, false],
+          [398, 5, false],
+        ],
+      ];
+      const seen = (l: { width: number; nameMax: number; count: boolean }) => [
+        l.width,
+        l.nameMax,
+        l.count,
+      ];
+      assert.strictEqual(before.length, 36);
+      for (const [key, name, live, rec, work88, work200, instr] of before) {
+        for (const pieces of [null, undefined]) {
+          const s = { ...shapes[key], pieces };
+          const at = `${key} ${name} ${live}`;
+          assert.deepStrictEqual(seen(recordingPill(name, s, live)), rec, at);
+          const w88 = workingPill(88, name, s, live);
+          assert.deepStrictEqual(seen(w88), work88, at);
+          const w200 = workingPill(200, name, s, live);
+          assert.deepStrictEqual(seen(w200), work200, at);
+          const i70 = instructionPill(70, name, s, live);
+          assert.deepStrictEqual(seen(i70), instr, at);
+          // No label is cut without the paperclip.
+          for (const l of [w88, w200, i70]) {
+            assert.strictEqual(l.labelMax, undefined, at);
+            assert.strictEqual(l.length, false, at);
+          }
+        }
+      }
+      // The instruction pill with a profile, the bubble and waiting keys
+      // sticks out of its window today, and still does without pieces.
+      assert.strictEqual(instructionPill(70, 80, shapes.instrWide).width, 341);
+      // The resting pill alone: today's widths.
+      const alone = { named: false, glyph: false, context: false };
+      assert.strictEqual(recordingPill(0, alone).width, PILL.rest);
+      assert.strictEqual(workingPill(LABEL, 0, alone).width, PILL.work);
+    },
+  ],
+  [
+    "the paperclip widens the pill by its sign, its number and its length",
+    () => {
+      const bubble = { named: false, glyph: false, context: true };
+      const plain = { named: false, glyph: false, context: false };
+      // "2" is about 7px, " · 1.2K" about 34px in 12px text.
+      const pieces = { count: 7, length: 34 };
+      // 20 row padding, 44 sides, 68 waveform, 8 separator, 20 bubble:
+      // 160; the paperclip's 20, 3 and the number, 4 and the length.
+      assert.strictEqual(
+        recordingPill(0, { ...bubble, pieces }).width,
+        160 + 20 + 3 + 7 + 4 + 34,
+      );
+      // Alone after the separator.
+      assert.strictEqual(
+        recordingPill(0, { ...plain, pieces }).width,
+        132 + 8 + 20 + 3 + 7 + 4 + 34,
+      );
+      assert.strictEqual(recordingPill(0, { ...plain, pieces }).length, true);
+      // 20, 44, 16 and the label, 8 separator, 20 bubble: 196.
+      assert.strictEqual(
+        workingPill(LABEL, 0, { ...bubble, pieces }).width,
+        196 + 20 + 3 + 7 + 4 + 34,
+      );
+      // The instruction pill gets a segment for the paperclip alone.
+      assert.strictEqual(
+        instructionPill(60, 0, { ...plain, pieces }).width -
+          instructionPill(60, 0, plain).width,
+        8 + 20 + 3 + 7 + 4 + 34,
+      );
+      // The Live pill grows by it too.
+      assert.strictEqual(
+        recordingPill(0, { ...bubble, pieces }, true).width -
+          recordingPill(0, bubble, true).width,
+        20 + 3 + 7 + 4 + 34,
+      );
+    },
+  ],
+  [
+    "too narrow: the length gives way first, then the selection's count, then the name, then the label",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+      };
+      // 20, 44, 68 waveform, 33 glyph and name's room, 20 bubble, 20
+      // selection, 20 paperclip and 3 and 7: 235; the selection's count
+      // 33 more, the length 38.
+      const roomy = recordingPill(10, all);
+      assert.strictEqual(roomy.count, true);
+      assert.strictEqual(roomy.length, true);
+      assert.strictEqual(roomy.nameMax, 12);
+      assert.strictEqual(roomy.width, 235 + 33 + 38 + 10);
+      // A longer name: the length goes first; the count stays while it
+      // leaves the name 40px.
+      const longName = recordingPill(300, all);
+      assert.strictEqual(longName.length, false);
+      assert.strictEqual(longName.count, true);
+      assert.strictEqual(longName.nameMax, 50);
+      assert.strictEqual(longName.width, OVERLAY_WINDOW.session - 2);
+      // The working pill: 20, 44, 16 and 88 of label leave room for
+      // neither; the name is cut, the paperclip and its number stay.
+      const working = workingPill(LABEL, 300, all);
+      assert.strictEqual(working.count, false);
+      assert.strictEqual(working.length, false);
+      assert.strictEqual(working.nameMax, 318 - (168 + 103));
+      assert.strictEqual(working.labelMax, LABEL);
+      // A label of 140: nothing left for the name, and the label is cut by
+      // the 5px the pill would stick out.
+      const tight = workingPill(140, 300, all);
+      assert.strictEqual(tight.nameMax, 0);
+      assert.strictEqual(tight.labelMax, 135);
+      assert.strictEqual(tight.width, OVERLAY_WINDOW.session - 2);
+      // The instruction pill with a profile: its label gives way the same.
+      const instruction = instructionPill(60, 300, all);
+      assert.strictEqual(instruction.nameMax, 0);
+      assert.ok(instruction.labelMax! < 60);
+      assert.strictEqual(instruction.width, OVERLAY_WINDOW.session - 2);
+      // No label is cut where the pill fits, nor without the paperclip.
+      assert.strictEqual(
+        instructionPill(60, 0, {
+          named: false,
+          glyph: false,
+          context: false,
+          pieces: all.pieces,
+        }).labelMax,
+        60,
+      );
+      assert.strictEqual(
+        workingPill(140, 300, { ...all, pieces: null }).labelMax,
+        undefined,
+      );
+      // Everything at once in the instruction pill: the label keeps its
+      // first letter and the ellipsis, and the pill sticks out of its
+      // window by what is left, as one without the paperclip does.
+      const crowded = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        waiting: 14,
+        pieces: { count: 7, length: 34 },
+      };
+      const full = instructionPill(70, 80, crowded);
+      assert.strictEqual(full.nameMax, 0);
+      assert.strictEqual(full.count, false);
+      assert.strictEqual(full.length, false);
+      assert.strictEqual(full.labelMax, LABEL_KEPT);
+      assert.ok(full.width > OVERLAY_WINDOW.session - 2);
+      // The same pill without pieces is no narrower for its label.
+      assert.strictEqual(
+        instructionPill(70, 80, { ...crowded, pieces: null }).labelMax,
+        undefined,
+      );
+    },
+  ],
+  [
+    "the number of pieces never gives way while there are pieces",
+    () => {
+      // What a pill shows besides the name: its width less the name's.
+      const chrome = (l: { width: number; nameMax: number }, name: number) =>
+        l.width - Math.min(name, l.nameMax);
+      for (let name = 0; name <= 600; name += 25) {
+        for (const count of [7, 14, 22]) {
+          for (const length of [7, 34, 60]) {
+            for (const [named, context] of [
+              [true, true],
+              [false, false],
+            ]) {
+              const s = {
+                named,
+                glyph: named,
+                context,
+                pieces: { count, length },
+              };
+              // The base, the separator (with the profile's glyph and the
+              // name's gap), the bubble, and the paperclip with its number.
+              const kept = (base: number) =>
+                base + (named ? 33 : 8) + (context ? 20 : 0) + 20 + 3 + count;
+              const what = `${name} ${count} ${length} ${named}`;
+              const shown = named ? name : 0;
+              assert.ok(
+                chrome(recordingPill(shown, s), shown) >= kept(132),
+                what,
+              );
+              assert.ok(
+                chrome(recordingPill(shown, s, true), shown) >= kept(PILL.live),
+                what,
+              );
+              assert.ok(
+                chrome(workingPill(LABEL, shown, s), shown) >= kept(168),
+                what,
+              );
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "no pill with the paperclip gets wider than its window, unless its label is cut to the least it keeps",
+    () => {
+      const within = (
+        l: { width: number; labelMax?: number },
+        window: number,
+      ) => fits(l.width, window) || l.labelMax === LABEL_KEPT;
+      for (let name = 0; name <= 600; name += 25) {
+        for (const [count, length] of [
+          [7, 7],
+          [14, 34],
+          [22, 60],
+        ]) {
+          for (const [named, glyph, context] of [
+            [true, true, true],
+            [true, false, false],
+            [false, false, true],
+            [false, false, false],
+          ]) {
+            for (const label of [LABEL, 140]) {
+              const s = {
+                named,
+                glyph,
+                context,
+                selection: 30,
+                pieces: { count, length },
+              };
+              const session = OVERLAY_WINDOW.session;
+              assert.ok(fits(recordingPill(name, s).width, session));
+              assert.ok(within(workingPill(label, name, s), session));
+              assert.ok(within(instructionPill(60, name, s), session));
+              const live = OVERLAY_WINDOW.live;
+              assert.ok(fits(recordingPill(name, s, true).width, live));
+              assert.ok(within(instructionPill(60, name, s, true), live));
+              assert.ok(within(workingPill(label, name, s, true), 394));
+            }
+          }
+        }
+      }
+    },
+  ],
+  // DanyWhere: the cloud of a server (`server_sign.rs`), last in the
+  // segment: 20px that never make a pill wider than it was without them.
+  [
+    "the cloud widens a pill by its 20px where there is room",
+    () => {
+      const s = { named: true, glyph: true, context: true };
+      const cloud = { ...s, server: true };
+      for (const name of [0, 40]) {
+        const rest = recordingPill(name, s);
+        const shown = recordingPill(name, cloud);
+        assert.strictEqual(shown.server, true);
+        assert.strictEqual(shown.width, Math.max(PILL.rest, rest.width + 20));
+        assert.strictEqual(shown.nameMax, rest.nameMax);
+        const working = workingPill(LABEL, name, cloud);
+        assert.strictEqual(working.server, true);
+        assert.strictEqual(
+          working.width,
+          workingPill(LABEL, name, s).width + 20,
+        );
+        const live = recordingPill(name, cloud, true);
+        assert.strictEqual(live.width, recordingPill(name, s, true).width + 20);
+      }
+      // No cloud asked for: the layout is the one from before.
+      assert.deepStrictEqual(
+        recordingPill(80, { ...s, server: false }),
+        recordingPill(80, s),
+      );
+      assert.strictEqual(recordingPill(80, s).server, undefined);
+    },
+  ],
+  [
+    "a long name gives way to the cloud before the cloud gives way",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        server: true,
+      };
+      const content = OVERLAY_WINDOW.session - 2;
+      const l = recordingPill(600, s);
+      assert.strictEqual(l.server, true);
+      assert.ok(fits(l.width, OVERLAY_WINDOW.session));
+      const without = recordingPill(600, { ...s, server: false });
+      // The name is cut by the cloud's 20px; it still keeps enough for the
+      // selection's count, which stays as without the cloud.
+      assert.strictEqual(l.nameMax, without.nameMax - 20);
+      assert.strictEqual(l.count, without.count);
+      assert.strictEqual(l.width, content);
+    },
+  ],
+  [
+    "the order in which things give way: length, count, name, label, the other signs, then the cloud",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+        waiting: 14,
+        server: true,
+      };
+      // The working pill: name and label are cut, the cloud stays.
+      const working = workingPill(140, 300, all);
+      assert.strictEqual(working.server, true);
+      assert.strictEqual(working.length, false);
+      assert.strictEqual(working.count, false);
+      assert.strictEqual(working.nameMax, 0);
+      assert.ok(working.labelMax! < 140);
+      assert.ok(working.labelMax! >= LABEL_KEPT);
+      assert.strictEqual(working.gaveWay, undefined);
+      assert.ok(fits(working.width, OVERLAY_WINDOW.session));
+      // The instruction's pill with everything: past the label's last
+      // letter the keys that wait give way, then the selection, and the
+      // cloud stays.
+      const instruction = instructionPill(70, 80, all);
+      assert.strictEqual(instruction.server, true);
+      assert.ok(fits(instruction.width, OVERLAY_WINDOW.session));
+      assert.deepStrictEqual(instruction.gaveWay, ["waiting", "selection"]);
+      // Wider still: each sign in its turn, the paperclip last of them.
+      const crowded = { ...all, pieces: { count: 60, length: 34 } };
+      const gone = instructionPill(140, 80, crowded).gaveWay!;
+      assert.deepStrictEqual(
+        gone,
+        GIVE_WAY_TO_CLOUD.slice(0, gone.length),
+        "in the order named",
+      );
+      assert.deepStrictEqual(GIVE_WAY_TO_CLOUD, [
+        "waiting",
+        "selection",
+        "context",
+        "profile",
+        "pieces",
+      ]);
+    },
+  ],
+  [
+    "without the live text, an instruction with a profile, its glyph, context, selection and the paperclip keeps the cloud",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        pieces: { count: 7, length: 34 },
+      };
+      const instruction = instructionPill(70, 90, { ...s, server: true });
+      assert.ok(
+        !fits(instructionPill(70, 90, s).width + 20, OVERLAY_WINDOW.session),
+        "the cloud has no room of its own here",
+      );
+      assert.strictEqual(instruction.server, true);
+      assert.ok(fits(instruction.width, OVERLAY_WINDOW.session));
+      assert.deepStrictEqual(instruction.gaveWay, ["selection"]);
+    },
+  ],
+  [
+    "with the cloud and room for everything, nothing gives way",
+    () => {
+      const s = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        waiting: 14,
+        server: true,
+      };
+      assert.strictEqual(recordingPill(40, s).gaveWay, undefined);
+      assert.strictEqual(recordingPill(40, s, true).gaveWay, undefined);
+    },
+  ],
+  [
+    "with the cloud, every pill is never wider than without it, and fits where that one fits",
+    () => {
+      const session = OVERLAY_WINDOW.session;
+      const live = OVERLAY_WINDOW.live;
+      for (let name = 0; name <= 600; name += 25) {
+        for (const [named, glyph, context] of [
+          [true, true, true],
+          [true, false, false],
+          [false, false, true],
+          [false, false, false],
+        ]) {
+          for (const pieces of [null, { count: 22, length: 60 }]) {
+            for (const waiting of [null, 14]) {
+              for (const selection of [null, 30]) {
+                for (const label of [LABEL, 140]) {
+                  const s = {
+                    named,
+                    glyph,
+                    context,
+                    selection,
+                    pieces,
+                    waiting,
+                  };
+                  const c = { ...s, server: true };
+                  const pairs: [
+                    { width: number },
+                    { width: number },
+                    number,
+                  ][] = [
+                    [recordingPill(name, c), recordingPill(name, s), session],
+                    [
+                      workingPill(label, name, c),
+                      workingPill(label, name, s),
+                      session,
+                    ],
+                    [
+                      instructionPill(60, name, c),
+                      instructionPill(60, name, s),
+                      session,
+                    ],
+                    [
+                      recordingPill(name, c, true),
+                      recordingPill(name, s, true),
+                      live,
+                    ],
+                    [
+                      instructionPill(60, name, c, true),
+                      instructionPill(60, name, s, true),
+                      live,
+                    ],
+                    [
+                      workingPill(label, name, c, true),
+                      workingPill(label, name, s, true),
+                      394,
+                    ],
+                  ];
+                  for (const [withCloud, without, window] of pairs) {
+                    const at = `name ${name}, ${JSON.stringify(c)}, label ${label}`;
+                    assert.ok(
+                      fits(withCloud.width, window) ||
+                        withCloud.width <= without.width,
+                      at,
+                    );
+                    if (fits(without.width, window))
+                      assert.ok(fits(withCloud.width, window), at);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+  ],
+  [
+    "the cloud's sizes are RecordingOverlay.css's",
+    () => {
+      assert.match(cssRule(".ssrv"), /margin-inline-end: 6px;/);
+      assert.match(cssRule(".ssrv-glyph"), /width: 14px;/);
+      assert.match(cssRule(".ssrv-glyph"), /height: 14px;/);
+    },
+  ],
+  [
+    "the paperclip's sizes are RecordingOverlay.css's",
+    () => {
+      assert.match(cssRule(".sclip"), /margin-inline-end: 6px;/);
+      assert.match(cssRule(".sclip-glyph"), /width: 14px;/);
+      assert.match(cssRule(".sclip-count"), /margin-inline-start: 3px;/);
+      assert.match(cssRule(".sclip-length"), /margin-inline-start: 4px;/);
     },
   ],
 ];

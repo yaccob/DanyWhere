@@ -461,4 +461,37 @@ mod tests {
             assert_eq!(preview.ended(), 1);
         }
     }
+
+    // DanyWhere: the overlay's sign says from the recording's start that
+    // its audio goes to the server for its words
+    // (`danywhere_core::server_sign`).
+    #[test]
+    fn a_recording_previewed_in_a_server_says_that_its_audio_went_out() {
+        let data = tempfile::tempdir().unwrap();
+        for in_a_server in [true, false] {
+            let preview = RecordingPreview::default();
+            if in_a_server {
+                preview.run_in_a_server();
+            }
+            let (manager, _fakes) =
+                manager_with_preview(data.path(), Some(Arc::new(preview.clone())));
+            manager.dictation_begins();
+            assert_eq!(manager.audio_sent(), None);
+
+            manager.start_stream(settings());
+            let router = manager.stream_router();
+            assert!(
+                wait_until(|| {
+                    router.feed(&FRAME);
+                    preview.samples() > 0
+                }),
+                "the preview hears the recording"
+            );
+            assert_eq!(manager.audio_sent().is_some(), in_a_server);
+            manager.cancel_stream();
+            // The next dictation begins with nothing sent.
+            manager.dictation_begins();
+            assert_eq!(manager.audio_sent(), None);
+        }
+    }
 }

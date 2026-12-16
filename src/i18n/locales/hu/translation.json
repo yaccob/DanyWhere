@@ -19,14 +19,28 @@
     "serverTranscribes": "A(z) {{server}} szerver ír át",
     "dictationOnDanywhereServer": "Diktálás a DanyWhere szerverén",
     "dictationLocal": "Helyi diktálás ({{model}} modell)",
-    "serverNotConnectedLocal": "⚠ A szerver nincs csatlakoztatva: helyi diktálás ({{model}} modell)",
     "serverDoesNotOfferNoFiles": "⚠ A szerver nem kínálja a(z) {{model}} modellt: a diktálások az Előzményekben várnak",
-    "serverNotConnectedNoFiles": "⚠ A szerver nincs csatlakoztatva: a diktálások az Előzményekben várnak",
-    "signedOutNoFiles": "⚠ Kijelentkezett a szerverről: a diktálások az Előzményekben várnak",
-    "notUnlockedNoFiles": "⚠ A szerver még nem oldotta fel a fiókját: a diktálások az Előzményekben várnak",
+    "localServerDown": "⚠ {{reason}}: helyi diktálás ({{model}} modell)",
+    "waitsInHistory": "⚠ {{reason}}: a diktálások az Előzményekben várnak",
+    "reasonNoServer": "Nincs beállítva szerver",
+    "reasonNotSignedIn": "Kijelentkezve a szerverről",
+    "reasonSignInExpired": "A szerverbejelentkezés lejárt",
+    "reasonSignInMisconfigured": "A szerverbejelentkezés nincs jól beállítva",
+    "reasonNotUnlocked": "A szerver nem engedte be",
+    "reasonKeyRefused": "A szerver nem fogadja a kulcsot",
+    "reasonUnreachable": "A szerver nem érhető el",
+    "reasonBusy": "A szerver foglalt",
+    "reasonNotOffered": "A szerver nem kínálja a modellt",
+    "reasonNoModelForLanguages": "Nincs modell a nyelveihez",
+    "reasonUnknown": "A szerver most nem fogad diktálást",
     "noServerNoFiles": "⚠ A(z) {{model}} nincs ezen a számítógépen: a diktálások az Előzményekben várnak",
     "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
-    "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat."
+    "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat.",
+    "collectedContextTally": "Darabok: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Még nincs egy darab sem",
+    "collectedContextTooltip": "Darabok: {{pieces}}",
+    "removeNewestPiece": "Az utolsó darab eltávolítása",
+    "removeAllPieces": "Az összes darab eltávolítása"
   },
   "sidebar": {
     "general": "Általános",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Indító- és záróbillentyűk",
       "defaultsAndProfiles": "Alapbeállítások és profilok",
       "postProcessingSetup": "Az utófeldolgozás beállítása",
-      "danywhereServer": "DanyWhere szerver"
+      "danywhereServer": "DanyWhere szerver",
+      "history": "Előzmények",
+      "speechModels": "Beszédmodellek és szólisták",
+      "wordLists": "Szólisták",
+      "prompts": "Promptok"
     },
     "unavailable": "A DanyWhere ezen kiadása nem tartalmaz kézikönyvet."
   },
@@ -537,8 +555,8 @@
             "description": "Beilleszti a legutóbbi átiratot oda, ahol most a kurzor áll, például ha nem érkezett meg, mert nem volt aktív szövegmező. A Kisegítő lehetőségek engedély nélkül egy macOS-szolgáltatás szúrja be, és előtte befejezi a folyamatban lévő diktálást; a már megnyitott appok csak újraindítás után veszik át a módosított billentyűparancsot."
           },
           "copy_last_transcript": {
-            "name": "Utolsó átirat másolása",
-            "description": "A vágólapra teszi a legutóbbi átiratot, például olyan appokhoz, amelyekbe nem lehet beszúrni. Diktálás közben befejezi a diktálást, és a szöveget a vágólapra teszi, amint elkészül."
+            "name": "Befejezés beillesztés nélkül",
+            "description": "A legutóbbi átiratot a vágólapra teszi beillesztés helyett, pl. olyan alkalmazásokhoz, ahová nem illeszthető be. Diktálás közben befejezi a diktálást, és a szöveget a vágólapra teszi, amint kész. Alapból nincs billentyűparancs."
           },
           "cycle_word_list": {
             "name": "Szólista váltása",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Profilválasztás alkalmazás szerint",
             "description": "Be- vagy kikapcsolja a profil alkalmazás szerinti kiválasztását. Akkor működik, ha appok vannak profilhoz rendelve."
+          },
+          "add_collected_context": {
+            "name": "Kijelölt szöveg hozzáadása",
+            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget darabként hozzáadja. Bármikor működik, diktálás közben is, amely a felvétele végén meglévő darabokat veszi át."
+          },
+          "remove_newest_collected_context": {
+            "name": "Az utolsó darab eltávolítása",
+            "description": "Eltávolítja a legutóbb hozzáadott darabot."
+          },
+          "remove_all_collected_context": {
+            "name": "Az összes darab eltávolítása",
+            "description": "Eltávolítja az összes darabot. Alapból nincs billentyűparancs."
           }
         },
         "errors": {
           "set": "Nem sikerült beállítani a billentyűparancsot: {{error}}"
-        }
+        },
+        "noKeys": "Nincs"
       },
       "language": {
         "title": "Nyelv",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Kontextus küldése",
       "contextShort": "Kontextus",
+      "sendCollectedContext": "Darabok küldése",
+      "sendCollectedContextHint": "A darabjaid is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "contextAfterInstruction": "Mindkettő csak egy utasításbillentyű után számít, amely utófeldolgozást kér.",
+      "contextOnlyWithPostProcessing": "A kontextus csak akkor megy vele, ha a diktálás utófeldolgozáson megy át. Jelöld be az Utófeldolgozást, hogy elküldje.",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások és az indításkor kijelölt szöveg kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
       "sendContextHintWithoutAccessibility": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Kisegítő lehetőségek nélkül a DanyWhere azokból a mezőkből olvassa ki a kijelölt szöveget, amelyekbe írni tud (ha a DanyWhere beviteli forrás hozzá van adva), valamint az iTerm2-ből. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
       "sendContextHintWithoutSelection": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Diktálás közben megjeleníti a szavakat.",
         "offersText": "Ezekkel ír át: {{models}}.",
         "offersNothing": "Nem kínál beszédmodellt.",
-        "unreachable": "A szerver nem válaszol. A DanyWhere tovább próbálkozik; addig ez a számítógép ír át.",
-        "unknownKey": "A szerver nem ismeri ezt a hozzáférési kulcsot.",
+        "meanwhileLocal": "Addig ez a számítógép ír át.",
+        "meanwhileHistory": "Addig a diktálásai az Előzményekben várnak.",
         "tooManySessions": "Ezzel a hozzáférési kulccsal túl sok kapcsolat van nyitva a szerveren.",
         "otherVersion": "A szerver más verziót használ, mint ez a DanyWhere.",
         "invalidAddress": "Ez nem cím. Egy cím így néz ki: ws://server:8443 vagy wss://server.",
         "notAServer": "Ezen a címen válaszol valami, de az nem DanyWhere szerver.",
-        "busy": "A szerver most foglalt. A DanyWhere tovább próbálkozik; addig ez a számítógép ír át.",
         "kind": {
           "label": "Szerver típusa",
           "danywhere": "DanyWhere szerver",
@@ -1033,18 +1067,16 @@
               "cancelled": "A bejelentkezés megszakadt.",
               "timedOut": "A bejelentkezés 30 percig várt, és lejárt.",
               "denied": "A hozzáférést nem engedélyezték.",
-              "notUnlocked": "A szerver még nem engedi be ezt a fiókot. Jelentkezzen be egyszer a szerver konzoljába, és várjon, amíg a fiókot feloldják; utána a DanyWhere új bejelentkezés nélkül folytatja.",
-              "expired": "A bejelentkezés lejárt. Jelentkezzen be újra.",
+              "notUnlocked": "A szerver nem engedi be ezt a fiókot: jelentkezzen be a meghívott fiókkal, vagy kérjen meghívót attól, aki meghívta.",
+              "expired": "A szerverbejelentkezése lejárt: jelentkezzen be újra.",
               "unreachable": "A szerver vagy a bejelentkezése nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.",
               "busy": "A szerver most foglalt.",
-              "misconfigured": "A bejelentkezés nincs megfelelően beállítva a szerveren. Szóljon annak, aki a szervert üzemelteti.",
+              "misconfigured": "A szerverbejelentkezés nincs megfelelően beállítva: szóljon annak, aki a szervert üzemelteti.",
               "failed": "A bejelentkezés nem sikerült. Próbálja újra."
             }
           },
           "dictateWith": "Diktálás ezzel",
-          "inUse": "(használatban)",
-          "notSignedIn": "Nincs bejelentkezve. Jelentkezzen be fent, vagy illesszen be egy hozzáférési kulcsot.",
-          "signInRefused": "A szerver nem fogadja el a bejelentkezését."
+          "inUse": "(használatban)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Utófeldolgozás...",
       "transcriptionFailed": "Az átírás nem sikerült. Az újrapróbálás ikonnal újra átírhatja.",
       "notTranscribed": "Nincs átírva. Az újrapróbálás ikonnal átírhatja.",
-      "missingSignedOut": "Nincs átírva: kijelentkezett a szerverről. Nyissa meg a szerverbeállításokat, és jelentkezzen be, majd írja át újra az újrapróbálás ikonnal.",
-      "missingNotUnlocked": "Nincs átírva: a szerver még nem oldotta fel a fiókját. Ha megtörtént, írja át újra az újrapróbálás ikonnal.",
-      "missingNotConnected": "Nincs átírva: nincs kapcsolat a szerverrel. Ha lesz, írja át újra az újrapróbálás ikonnal.",
+      "missingBecause": "Nincs átírva. {{reason}} Utána írja át újra az újrapróbálás ikonnal.",
       "transcribeFile": "Fájl átírása",
       "mediaFiles": "Hang és videó",
       "fileUnsupported": "Nem sikerült hangot olvasni ebből a fájlból: {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Nem sikerült menteni a módosítást"
       }
+    },
+    "collectedContext": {
+      "title": "Darabok",
+      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A darabok nem járnak le, és újraindítás után is megmaradnak.",
+      "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
+      "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet az Általános › Egyéb billentyűparancsok alatt.",
+      "setAside": "A darabjaidat nem sikerült beolvasni, a fájljukat félretettük. Az „Összes eltávolítása” törli.",
+      "blocked": "A darabok fájlja nem nyitható meg, ezért most nem lehet darabot hozzáadni. Az „Összes eltávolítása” törli.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} darab",
+      "pieces_one": "{{n}} darab",
+      "pieces_two": "{{n}} darab",
+      "pieces_few": "{{n}} darab",
+      "pieces_many": "{{n}} darab",
+      "pieces_other": "{{n}} darab",
+      "characters_zero": "{{n}} karakter",
+      "characters_one": "{{n}} karakter",
+      "characters_two": "{{n}} karakter",
+      "characters_few": "{{n}} karakter",
+      "characters_many": "{{n}} karakter",
+      "characters_other": "{{n}} karakter",
+      "removeAll": "Összes eltávolítása",
+      "removeAllQuestion_zero": "Eltávolítod mind a(z) {{n}} darabot?",
+      "removeAllQuestion_one": "Eltávolítod a(z) {{n}} darabot?",
+      "removeAllQuestion_two": "Eltávolítod mind a(z) {{n}} darabot?",
+      "removeAllQuestion_few": "Eltávolítod mind a(z) {{n}} darabot?",
+      "removeAllQuestion_many": "Eltávolítod mind a(z) {{n}} darabot?",
+      "removeAllQuestion_other": "Eltávolítod mind a(z) {{n}} darabot?",
+      "removeFileQuestion": "Törlöd a fájlt, amelyet nem sikerült beolvasni?",
+      "fileGoesToo": "A fájl, amelyet nem sikerült beolvasni, szintén törlődik.",
+      "cancel": "Mégsem",
+      "removePiece": "A(z) {{app}} darabjának eltávolítása, {{time}}",
+      "unknownApp": "Ismeretlen alkalmazás",
+      "wholeText": "A teljes szöveg innen: {{app}}",
+      "removeFailed": "A darabok nem lettek eltávolítva"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "A DanyWhere nem tudta menteni ennek a diktálásnak a felvételét, ezért az előzményekben lévő bejegyzéséhez nem tartozik felvétel, és nem játszható le, sem nem írható át újra. Részletek: {{reason}}",
     "serverDidNotTranscribeTitle": "A szerver nem írt át",
     "serverDidNotTranscribe": "A szerver nem válaszolt, vagy nem tudta elvégezni, ezért helyette ez a számítógép írt át.",
+    "serverDidNotTranscribeHere": "Helyette ez a számítógép írta át a diktálást.",
     "serverDidNotTranscribeOpen": "Szerverbeállítások megnyitása",
     "serverNeededForDictationTitle": "A diktáláshoz szerver kell",
     "serverNeededForDictation": "Ennek a számítógépnek nincs saját beszédmodellje, ezért ez a diktálás most nem írható át. A felvétel megmarad az Előzményekben: írja át ott újra, amint a szerver működik, vagy töltsön le egy beszédmodellt a Modellek oldalon.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "A DanyWhere már nem futtatja ezt a modellt, amelyet választottál: {{models}}. Egyes modellcsaládokat és a régi .bin formátumú Whisper-fájlokat már nem támogatja. Ellenőrizd a választásodat a Modellek alatt.",
     "serverNeededReason": {
       "noServer": "Nincs beállítva szerver.",
-      "notSignedIn": "Nincs bejelentkezve a szerverre.",
-      "notUnlocked": "A szerver még nem oldotta fel a fiókját.",
-      "signInExpired": "A szerverre való bejelentkezése lejárt.",
-      "keyRefused": "A szerver nem fogadja el a hozzáférési kulcsát.",
-      "unreachable": "A szerver nem érhető el.",
-      "busy": "A szerver foglalt.",
-      "notOffered": "A szerver nem kínálja ezt a beszédmodellt.",
-      "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez.",
+      "notSignedIn": "Nincs bejelentkezve a szerverre: jelentkezzen be újra.",
+      "notUnlocked": "A szerver nem engedi be ezt a fiókot: jelentkezzen be a meghívott fiókkal, vagy kérjen meghívót attól, aki meghívta.",
+      "signInExpired": "A szerverbejelentkezése lejárt: jelentkezzen be újra.",
+      "signInMisconfigured": "A szerverbejelentkezés nincs megfelelően beállítva: szóljon annak, aki a szervert üzemelteti.",
+      "keyRefused": "A szerver nem fogadja el a hozzáférési kulcsot: ellenőrizze a Szerver oldalon.",
+      "unreachable": "A szerver nem érhető el: ellenőrizze a kapcsolatot; szállodai vagy céges hálózaton először jelentkezzen be a hálózatra a böngészőben.",
+      "busy": "A szerver foglalt: próbálja újra egy pillanat múlva.",
+      "notOffered": "A szerver nem kínálja ezt a beszédmodellt: válasszon másikat a Modellek alatt.",
+      "noModelForLanguages": "A szervernek még nincs beszédmodellje az Ön nyelveihez: válasszon beszédmodellt a Modellek alatt.",
       "unknown": "A szerver most nem tudja fogadni ezt a diktálást."
     },
     "serverNeededTitles": {
       "notSignedIn": "Kijelentkezve a szerverről",
       "signInExpired": "A szerverbejelentkezés lejárt",
-      "notUnlocked": "A fiók nincs feloldva",
-      "unreachable": "A szerver nem érhető el"
+      "notUnlocked": "A szerver nem engedte be",
+      "signInMisconfigured": "Szerverbejelentkezés rosszul beállítva",
+      "keyRefused": "A szerver nem fogadja a kulcsot",
+      "unreachable": "A szerver nem érhető el",
+      "busy": "A szerver foglalt",
+      "noModelForLanguages": "Nincs modell a nyelveihez"
     },
     "postProcessFailure": {
       "noProvider": "Nincs kiválasztva szolgáltató az utófeldolgozáshoz.",
@@ -2600,7 +2671,41 @@
     "textReady": "Szöveg átírva",
     "selectionGoesAlong": "A kijelölt szöveg ({{length}}) kontextusként vele megy",
     "selectionStays": "A kijelölt szöveg ({{length}}) nem megy vele",
+    "serverPartlySent": "A diktálás egy része a(z) {{server}} szerverre került; ez a számítógép írja át",
+    "danywhereServerPartlySent": "A diktálás egy része a DanyWhere szerverére került; ez a számítógép írja át",
+    "partAlreadySent": "Egy része már a szerverre került",
+    "piecesGoAlong_zero": "{{count}} darab ({{size}}) vele megy",
+    "piecesGoAlong_one": "{{count}} darab ({{size}}) vele megy",
+    "piecesGoAlong_two": "{{count}} darab ({{size}}) vele megy",
+    "piecesGoAlong_few": "{{count}} darab ({{size}}) vele megy",
+    "piecesGoAlong_many": "{{count}} darab ({{size}}) vele megy",
+    "piecesGoAlong_other": "{{count}} darab ({{size}}) vele megy",
+    "piecesStay_zero": "{{count}} darab ({{size}}) nem megy vele",
+    "piecesStay_one": "{{count}} darab ({{size}}) nem megy vele",
+    "piecesStay_two": "{{count}} darab ({{size}}) nem megy vele",
+    "piecesStay_few": "{{count}} darab ({{size}}) nem megy vele",
+    "piecesStay_many": "{{count}} darab ({{size}}) nem megy vele",
+    "piecesStay_other": "{{count}} darab ({{size}}) nem megy vele",
     "loadingLocalModel": "Helyi modell betöltése...",
+    "collected": {
+      "addedFrom": "Hozzáadva innen: {{app}}: {{chars}} · {{pieces}}",
+      "added": "Hozzáadva: {{chars}} · {{pieces}}",
+      "removedFrom": "Eltávolítva innen: {{app}}: {{chars}} · maradt {{pieces}}",
+      "removed": "Eltávolítva: {{chars}} · maradt {{pieces}}",
+      "removedLastFrom": "Eltávolítva innen: {{app}}: {{chars}} · több nincs",
+      "removedLast": "Eltávolítva: {{chars}} · több nincs",
+      "removedAll": "Eltávolítva {{pieces}} · több nincs",
+      "empty": "Még nincs egy darab sem",
+      "notAdded": "Nem lett hozzáadva semmi: a darabok nem menthetők",
+      "notRemoved": "Nem lett eltávolítva semmi: a darabok nem menthetők",
+      "nothingSelected": "Nem lett hozzáadva semmi: előbb jelölj ki szöveget",
+      "notGivenAway": "Nem lett hozzáadva semmi: az app nem adja át a kijelölést",
+      "excludedApp": "Nem lett hozzáadva semmi: az app ki van zárva",
+      "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
+      "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
+      "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
+      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el"
+    },
     "keyLock": {
       "insert": "Beszúrás",
       "ends": "Blokkolva: {{keys}}. Befejezés: {{start}}.",

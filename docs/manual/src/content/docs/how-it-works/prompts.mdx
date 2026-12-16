@@ -1,0 +1,91 @@
+---
+title: Prompts
+description: What a prompt tells the language model, how to switch prompts on for a profile and put them in order, and how to write one of your own.
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+A prompt tells the language model what to do with your dictation: tidy it up, turn it into an email, keep it short. Every post-processed dictation goes out with the prompts that are active in its profile. This chapter shows where the prompts are, how to switch them on and put them in order, how to write your own, and what to look at when a result isn't what you wanted.
+
+## What a prompt does
+
+A prompt is a short text with instructions, such as “Fix spelling and punctuation”. It only says what should happen to the text. DanyWhere adds the rest by itself: before your instructions a fixed opening that tells the model it gets a dictation and should answer with the result only, after them the dictation. You see the opening, in your language, as **Sent Before Your Instructions** when you edit a prompt; the model gets it in English.
+
+Prompts work only when a dictation is post-processed. Which dictations those are, and how to connect a language model, [Setting up post-processing](../post-processing/) shows.
+
+## The library
+
+You find the prompts under **Defaults › Post Process › Prompts**. They form one library that every profile shares: change a prompt's text, and it changes in every profile that uses it. A new installation brings one, **Improve Transcriptions**. It fixes spelling and punctuation, writes numbers as digits, turns spoken punctuation such as “comma” into the sign, and leaves out filler words such as “um”. It keeps your words and their order, and it cleans up a question rather than answering it.
+
+Each row shows a prompt's name, its length and a pencil to edit it. A prompt's name is unique in the library, so a second **Email** is refused. **Delete Prompt** in the editor deletes it from the library and from every profile; if a profile has it active, DanyWhere names the profiles and asks first. The last prompt can't be deleted.
+
+## Switch a prompt on for a profile
+
+Tick **Active** next to a prompt. Which prompts are active, and their order, belong to the profile: the same group **Prompts** on a profile's page **Post Process** shows that profile's choice. Your work profile can run **Email**, your chat profile only **Improve Transcriptions** ([Defaults and profiles](../defaults-and-profiles/)).
+
+Out of the box, no prompt is active. Setting up post-processing ticks **Improve Transcriptions** when none was active. If a profile has no prompt active, the list says so, and a dictation without a spoken instruction isn't post-processed: the notice **Without Post-Processing** says **No prompt is active.** A spoken instruction works without any prompt ([The spoken instruction](../spoken-instruction/)).
+
+## Several prompts and their order
+
+Several active prompts go to the model together, in one request, each under its name, in the order of the list. The model applies them one after the other, and where two contradict, the later one wins. So put the general prompt first and the special one after it: **Improve Transcriptions**, then **Email**.
+
+To change the order, drag a prompt by its handle, or focus the handle and press <kbd>↑</kbd> or <kbd>↓</kbd>. An active prompt shows its place as a number in front of it; you can also type another place there and press <kbd>↩</kbd> (<kbd>Enter</kbd> on Windows and Linux). A single active prompt goes as its text alone, without its name.
+
+## A prompt that runs alone
+
+Prompts from older versions of DanyWhere put `${output}` where the dictation was to go. Such a prompt still works the old way: it goes without the opening, and while it is active it runs alone, so the profile's other active prompts are left out. When others are active too, its row shows **Runs alone**, and at start the notice **Prompts Need Updating** names it. Remove `${output}`, any `<transcript>` tags and the sentences that explain them, and the prompt works with the others again.
+
+## Write your own
+
+Say you want a dictation into your email turned into a short email, with a greeting and a closing line.
+
+<Steps>
+
+1. Click **Create New Prompt** under the list.
+
+2. Type a name into **Prompt Label**, such as **Email**.
+
+3. Write into **Prompt Instructions** what should happen to the text, for example:
+
+   ```
+   Turn the text into a short email: a greeting line, short paragraphs, and "Best regards" at the end. Add nothing I didn't say.
+   ```
+
+4. Click **Create Prompt**. The new prompt goes to the end of the list, active in no profile.
+
+5. Open the profile you use for email, tick **Active** next to **Email**, and keep it after **Improve Transcriptions**.
+
+</Steps>
+
+Then dictate into your email app: “hi anna um the meeting moves to thursday at ten see you then”. Post-processed, it should come back as a short email to Anna, with a greeting, the time as a number and “Best regards” at the end; how well the model follows your words depends on the model. Write a prompt as instructions to the model, not as an example of the result. Don't repeat what the opening already says: you don't need to ask for the result only or to keep the language.
+
+## What goes to the model, and what doesn't
+
+A post-processed dictation sends, in one request:
+
+- the opening, in English,
+- the prompts active in the dictation's profile,
+- the words from your word lists, as known terms ([Speech models and word lists](../speech-models-and-word-lists/)),
+- with **Send Context**, earlier dictations and the text you had selected, and with **Send Pieces**, your pieces ([Setting up post-processing](../post-processing/)),
+- your spoken instruction, if you gave one,
+- the dictation's text.
+
+The recording never goes to the language model, and neither do the prompts that aren't active in that profile. A model on this computer or one of DanyWhere's own models on a server may get **Improve Transcriptions** in the language you dictated in, where DanyWhere measured that the model does better with it; that happens only as long as you haven't changed the prompt.
+
+## When the result isn't what you wanted
+
+Open the dictation in the [History](../history/). Under the post-processed version, a line names the prompts in their order and the profile, such as **Post-processed with “Improve Transcriptions → Email”** with **Profile “Work”**. Then check:
+
+- **The right profile.** With **Choose Profile by Application** on, as it is out of the box, a dictation into an app with a profile of its own uses that profile's prompts, not those of the profile in use.
+- **The ticks.** Is the prompt **Active** in that profile?
+- **The order.** Where two prompts contradict, the later one wins.
+- **Runs alone.** While a prompt with that label is active, the others are left out.
+- **What was sent.** **Show what was sent** opens the request; **Your instructions** shows the prompts exactly as they went out.
+
+To try a prompt by itself, open the menu with the arrow next to the History's wand and choose the prompt under **Post-process with**: that runs it alone on the version you see, and the result goes on top. **Try it** under **With What** runs the active prompts of your defaults on a sample text.
+
+## Next
+
+Prompts know names best when your word lists hold them. [Speech models and word lists](../speech-models-and-word-lists/) shows how to add them.

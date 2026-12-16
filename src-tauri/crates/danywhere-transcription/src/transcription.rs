@@ -43,6 +43,7 @@ pub use job::ChunkControl;
 // DanyWhere: a file through the live path without a window (`--stream-file`).
 pub use live::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 pub use loading::LoadingGuard;
+pub use recognition::DictationRuns;
 pub use stream::StreamRouter;
 
 pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> String {
@@ -177,7 +178,7 @@ impl TranscriptionManager {
             let away = manager.clone();
             server
                 .link()
-                .when_unreachable(Arc::new(move || away.server_not_reached()));
+                .when_away(Arc::new(move || away.server_away()));
             let back = manager.clone();
             server
                 .link()

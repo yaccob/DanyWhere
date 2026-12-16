@@ -19,14 +19,28 @@
     "serverTranscribes": "サーバー {{server}} が文字起こしを行います",
     "dictationOnDanywhereServer": "DanyWhere のサーバー経由で音声入力",
     "dictationLocal": "ローカルで音声入力（モデル {{model}}）",
-    "serverNotConnectedLocal": "⚠ サーバー未接続のため、ローカルで音声入力（モデル {{model}}）",
     "serverDoesNotOfferNoFiles": "⚠ サーバーが {{model}} を提供していないため、音声入力は履歴で待機します",
-    "serverNotConnectedNoFiles": "⚠ サーバー未接続のため、音声入力は履歴で待機します",
-    "signedOutNoFiles": "⚠ サーバーからログアウトしているため、音声入力は履歴で待機します",
-    "notUnlockedNoFiles": "⚠ サーバーがアカウントをまだ有効にしていないため、音声入力は履歴で待機します",
+    "localServerDown": "⚠ {{reason}}ため、ローカルで音声入力（モデル {{model}}）",
+    "waitsInHistory": "⚠ {{reason}}ため、音声入力は履歴で待機します",
+    "reasonNoServer": "サーバーが設定されていない",
+    "reasonNotSignedIn": "サーバーからログアウトしている",
+    "reasonSignInExpired": "サーバーのログインの期限が切れている",
+    "reasonSignInMisconfigured": "サーバーのログインが正しく設定されていない",
+    "reasonNotUnlocked": "サーバーに入れてもらえない",
+    "reasonKeyRefused": "サーバーがキーを受け付けない",
+    "reasonUnreachable": "サーバーに接続できない",
+    "reasonBusy": "サーバーが混雑している",
+    "reasonNotOffered": "サーバーがモデルを提供していない",
+    "reasonNoModelForLanguages": "選択した言語のモデルがない",
+    "reasonUnknown": "サーバーが今は音声入力を受け付けられない",
     "noServerNoFiles": "⚠ {{model}} がこのコンピューターにないため、音声入力は履歴で待機します",
     "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。",
-    "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。"
+    "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。",
+    "collectedContextTally": "ピース: {{pieces}} · {{chars}} 文字",
+    "collectedContextEmpty": "ピースはまだありません",
+    "collectedContextTooltip": "ピース: {{pieces}}",
+    "removeNewestPiece": "最後のピースを削除",
+    "removeAllPieces": "すべてのピースを削除"
   },
   "sidebar": {
     "general": "一般",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "開始・終了ショートカット",
       "defaultsAndProfiles": "基本設定とプロファイル",
       "postProcessingSetup": "後処理の設定",
-      "danywhereServer": "DanyWhere サーバー"
+      "danywhereServer": "DanyWhere サーバー",
+      "history": "履歴",
+      "speechModels": "音声モデルと単語リスト",
+      "wordLists": "単語リスト",
+      "prompts": "プロンプト"
     },
     "unavailable": "このビルドの DanyWhere にはマニュアルが含まれていません。"
   },
@@ -537,8 +555,8 @@
             "description": "最後の文字起こしを現在のカーソル位置に貼り付けます。テキストフィールドにフォーカスがなく届かなかった場合などに使います。アクセシビリティがない場合は macOS のサービスが挿入し、進行中の音声入力があれば先に終了します。すでに開いているアプリでは、変更したショートカットは再起動後に反映されます。"
           },
           "copy_last_transcript": {
-            "name": "最後の文字起こしをコピー",
-            "description": "最後の文字起こしをクリップボードにコピーします。挿入できないアプリなどで使います。音声入力中に押すと音声入力を終了し、準備ができ次第テキストをクリップボードに入れます。"
+            "name": "挿入せずに終了",
+            "description": "最後の文字起こしを挿入せずにクリップボードに入れます。挿入できないアプリなどで使えます。音声入力中は音声入力を終了し、テキストの準備ができ次第クリップボードに入れます。初期設定ではショートカットなし。"
           },
           "cycle_word_list": {
             "name": "単語リストを切り替え",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "アプリごとにプロファイルを選択",
             "description": "アプリごとのプロファイル選択をオン/オフにします。プロファイルにアプリが割り当てられている間だけ働きます。"
+          },
+          "add_collected_context": {
+            "name": "選択したテキストを追加",
+            "description": "最前面のアプリで選択したテキストをピースとして追加します。いつでも使え、音声入力中でも使えます。音声入力は録音の終了時にあるピースを取り込みます。"
+          },
+          "remove_newest_collected_context": {
+            "name": "最後のピースを削除",
+            "description": "最後に追加したピースを削除します。"
+          },
+          "remove_all_collected_context": {
+            "name": "すべてのピースを削除",
+            "description": "すべてのピースを削除します。初期設定ではショートカットなし。"
           }
         },
         "errors": {
           "set": "ショートカットを設定できませんでした: {{error}}"
-        }
+        },
+        "noKeys": "なし"
       },
       "language": {
         "title": "言語",
@@ -688,6 +719,10 @@
       },
       "sendContext": "コンテキストを送信",
       "contextShort": "コンテキスト",
+      "sendCollectedContext": "ピースを送信",
+      "sendCollectedContextHint": "ピースも一緒に送られます。音声入力が後処理されるときだけ有効です。",
+      "contextAfterInstruction": "どちらも、後処理を求める指示ショートカットの後でだけ有効です。",
+      "contextOnlyWithPostProcessing": "コンテキストは音声入力が後処理されるときだけ送られます。送るには「後処理」をオンにしてください。",
       "sendContextHint": "同じウィンドウまたは同じアプリの以前の音声入力と、開始時に選択していたテキストがコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
       "sendContextHintWithoutAccessibility": "同じウィンドウまたは同じアプリの以前の音声入力がコンテキストとして送られます。アクセシビリティがない場合、DanyWhere は入力できるフィールド（入力ソース「DanyWhere」を追加した場合）と iTerm2 から選択したテキストを読み取ります。音声入力が後処理されるときだけ有効です。",
       "sendContextHintWithoutSelection": "同じウィンドウまたは同じアプリの以前の音声入力がコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
@@ -987,13 +1022,12 @@
         "offersPreview": "音声入力中の言葉を表示します。",
         "offersText": "次のモデルで文字起こしを行います: {{models}}。",
         "offersNothing": "音声モデルを提供していません。",
-        "unreachable": "サーバーが応答しません。DanyWhere は接続を試み続けます。それまではこのコンピューターが文字起こしを行います。",
-        "unknownKey": "サーバーはこのアクセスキーを認識していません。",
+        "meanwhileLocal": "それまではこのコンピューターが文字起こしを行います。",
+        "meanwhileHistory": "それまでは音声入力が履歴で待機します。",
         "tooManySessions": "このアクセスキーでサーバーに開かれている接続が多すぎます。",
         "otherVersion": "サーバーのバージョンがこの DanyWhere と異なります。",
         "invalidAddress": "これはアドレスではありません。アドレスは ws://server:8443 や wss://server のような形式です。",
         "notAServer": "このアドレスで何かが応答していますが、DanyWhere サーバーではありません。",
-        "busy": "サーバーは現在混み合っています。DanyWhere は接続を試み続けます。それまではこのコンピューターが文字起こしを行います。",
         "kind": {
           "label": "サーバーの種類",
           "danywhere": "DanyWhere サーバー",
@@ -1033,8 +1067,8 @@
               "cancelled": "ログインはキャンセルされました。",
               "timedOut": "ログインの待ち時間が 30 分を過ぎたため、期限切れになりました。",
               "denied": "アクセスが許可されませんでした。",
-              "notUnlocked": "このアカウントはまだサーバーで許可されていません。サーバーのコンソールに一度ログインし、アカウントが有効になるまでお待ちください。その後は、再ログインなしで DanyWhere が続行します。",
-              "expired": "ログインの有効期限が切れました。もう一度ログインしてください。",
+              "notUnlocked": "サーバーはこのアカウントを受け入れていません。招待されたアカウントでログインするか、招待してくれた人に招待を依頼してください。",
+              "expired": "サーバーのログインの期限が切れました。もう一度ログインしてください。",
               "unreachable": "サーバーまたはそのログインに接続できませんでした。接続を確認して、もう一度お試しください。",
               "busy": "サーバーは現在混み合っています。",
               "misconfigured": "サーバーのログインが正しく設定されていません。サーバーを運用している人に伝えてください。",
@@ -1042,9 +1076,7 @@
             }
           },
           "dictateWith": "音声入力に使うモデル",
-          "inUse": "（使用中）",
-          "notSignedIn": "ログインしていません。上でログインするか、アクセスキーを貼り付けてください。",
-          "signInRefused": "サーバーはこのログインを受け付けていません。"
+          "inUse": "（使用中）"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "後処理中…",
       "transcriptionFailed": "文字起こしに失敗しました。リトライアイコンを使用して再文字起こしできます。",
       "notTranscribed": "文字起こしされていません。リトライアイコンを使用して文字起こしできます。",
-      "missingSignedOut": "文字起こしされていません: サーバーからログアウトしています。サーバー設定を開いてログインし、リトライアイコンで再度文字起こししてください。",
-      "missingNotUnlocked": "文字起こしされていません: サーバーがまだこのアカウントを有効にしていません。有効になったら、リトライアイコンで再度文字起こししてください。",
-      "missingNotConnected": "文字起こしされていません: サーバーに接続されていません。接続されたら、リトライアイコンで再度文字起こししてください。",
+      "missingBecause": "文字起こしされていません。{{reason}}その後、リトライアイコンで再度文字起こししてください。",
       "transcribeFile": "ファイルを文字起こし",
       "mediaFiles": "音声と動画",
       "fileUnsupported": "{{name}} から音声を読み込めませんでした。",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "変更を保存できませんでした"
       }
+    },
+    "collectedContext": {
+      "title": "ピース",
+      "description": "ピースとは、任意のアプリから追加したテキストです。削除するまで音声入力と一緒に送られます。ショートカットで「ピースを送信」がオンになっている後処理される音声入力ごとに、プロファイルが使うプロバイダーへ送られます。ピースに期限はなく、再起動後も残ります。",
+      "emptyWithKeys": "ピースはまだありません。任意のアプリでテキストを選択し、{{keys}} を押すとピースとして追加されます。",
+      "emptyWithoutKeys": "ピースはまだありません。「選択したテキストを追加」にはショートカットがありません。「一般」›「その他のショートカット」で設定してください。",
+      "setAside": "ピースを読み込めなかったため、そのファイルを別に移しました。「すべて削除」で削除されます。",
+      "blocked": "ピースのファイルを開けないため、今はピースを追加できません。「すべて削除」で削除されます。",
+      "tally": "{{pieces}}、{{characters}}",
+      "pieces_zero": "ピース {{n}} 個",
+      "pieces_one": "ピース {{n}} 個",
+      "pieces_two": "ピース {{n}} 個",
+      "pieces_few": "ピース {{n}} 個",
+      "pieces_many": "ピース {{n}} 個",
+      "pieces_other": "ピース {{n}} 個",
+      "characters_zero": "{{n}} 文字",
+      "characters_one": "{{n}} 文字",
+      "characters_two": "{{n}} 文字",
+      "characters_few": "{{n}} 文字",
+      "characters_many": "{{n}} 文字",
+      "characters_other": "{{n}} 文字",
+      "removeAll": "すべて削除",
+      "removeAllQuestion_zero": "ピース {{n}} 個をすべて削除しますか？",
+      "removeAllQuestion_one": "ピース {{n}} 個をすべて削除しますか？",
+      "removeAllQuestion_two": "ピース {{n}} 個をすべて削除しますか？",
+      "removeAllQuestion_few": "ピース {{n}} 個をすべて削除しますか？",
+      "removeAllQuestion_many": "ピース {{n}} 個をすべて削除しますか？",
+      "removeAllQuestion_other": "ピース {{n}} 個をすべて削除しますか？",
+      "removeFileQuestion": "読み込めなかったファイルを削除しますか？",
+      "fileGoesToo": "読み込めなかったファイルも削除されます。",
+      "cancel": "キャンセル",
+      "removePiece": "{{app}} のピースを削除（{{time}}）",
+      "unknownApp": "不明なアプリ",
+      "wholeText": "{{app}} のテキスト全体",
+      "removeFailed": "ピースを削除できませんでした"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere はこの音声入力の録音を保存できませんでした。そのため履歴の項目には録音がなく、再生も文字起こしのやり直しもできません。詳細: {{reason}}",
     "serverDidNotTranscribeTitle": "サーバーが文字起こししませんでした",
     "serverDidNotTranscribe": "サーバーが応答しなかったか処理できなかったため、代わりにこのコンピュータが文字起こしを行いました。",
+    "serverDidNotTranscribeHere": "代わりにこのコンピュータが音声入力を文字起こししました。",
     "serverDidNotTranscribeOpen": "サーバー設定を開く",
     "serverNeededForDictationTitle": "音声入力にはサーバーが必要です",
     "serverNeededForDictation": "このコンピュータには独自の音声モデルがないため、この音声入力は今は文字起こしできません。録音は履歴に保存されています。サーバーが動作するようになったら履歴で再文字起こしするか、モデルで音声モデルをダウンロードしてください。",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
     "serverNeededReason": {
       "noServer": "サーバーが設定されていません。",
-      "notSignedIn": "サーバーにログインしていません。",
-      "notUnlocked": "サーバーがまだこのアカウントを有効にしていません。",
-      "signInExpired": "サーバーへのログインの有効期限が切れました。",
-      "keyRefused": "サーバーがこのアクセスキーを受け付けません。",
-      "unreachable": "サーバーに接続できません。",
-      "busy": "サーバーが混み合っています。",
-      "notOffered": "サーバーはこの音声モデルを提供していません。",
-      "noModelForLanguages": "サーバーには、選択した言語の音声モデルがまだありません。",
+      "notSignedIn": "サーバーにログインしていません。もう一度ログインしてください。",
+      "notUnlocked": "サーバーはこのアカウントを受け入れていません。招待されたアカウントでログインするか、招待してくれた人に招待を依頼してください。",
+      "signInExpired": "サーバーのログインの期限が切れました。もう一度ログインしてください。",
+      "signInMisconfigured": "サーバーのログインが正しく設定されていません。サーバーを運用している人に伝えてください。",
+      "keyRefused": "サーバーがアクセスキーを受け付けません。サーバーページで確認してください。",
+      "unreachable": "サーバーに接続できません。接続を確認してください。ホテルや会社のネットワークでは、先にブラウザーでネットワークにログインしてください。",
+      "busy": "サーバーが混み合っています。しばらくしてからもう一度お試しください。",
+      "notOffered": "サーバーはこの音声モデルを提供していません。［モデル］で別のモデルを選んでください。",
+      "noModelForLanguages": "サーバーには、選択した言語の音声モデルがまだありません。［モデル］で音声モデルを選んでください。",
       "unknown": "サーバーは今この音声入力を受け付けられません。"
     },
     "serverNeededTitles": {
       "notSignedIn": "サーバーからログアウト中",
       "signInExpired": "サーバーのログイン期限切れ",
-      "notUnlocked": "アカウントが未有効",
-      "unreachable": "サーバーに接続できません"
+      "notUnlocked": "サーバーに入れません",
+      "signInMisconfigured": "サーバーのログイン設定に誤り",
+      "keyRefused": "サーバーがキーを拒否",
+      "unreachable": "サーバーに接続できません",
+      "busy": "サーバーが混雑中",
+      "noModelForLanguages": "言語のモデルがありません"
     },
     "postProcessFailure": {
       "noProvider": "後処理のプロバイダーが選択されていません。",
@@ -2600,7 +2671,41 @@
     "textReady": "文字起こし完了",
     "selectionGoesAlong": "選択したテキスト（{{length}}）をコンテキストとして送信します",
     "selectionStays": "選択したテキスト（{{length}}）は送信しません",
+    "serverPartlySent": "この音声入力の一部はサーバー {{server}} に送られました。文字起こしはこのコンピューターが行います",
+    "danywhereServerPartlySent": "この音声入力の一部は DanyWhere のサーバーに送られました。文字起こしはこのコンピューターが行います",
+    "partAlreadySent": "一部はすでにサーバーに送られました",
+    "piecesGoAlong_zero": "ピース {{count}} 個（{{size}}）を送信します",
+    "piecesGoAlong_one": "ピース {{count}} 個（{{size}}）を送信します",
+    "piecesGoAlong_two": "ピース {{count}} 個（{{size}}）を送信します",
+    "piecesGoAlong_few": "ピース {{count}} 個（{{size}}）を送信します",
+    "piecesGoAlong_many": "ピース {{count}} 個（{{size}}）を送信します",
+    "piecesGoAlong_other": "ピース {{count}} 個（{{size}}）を送信します",
+    "piecesStay_zero": "ピース {{count}} 個（{{size}}）は送信しません",
+    "piecesStay_one": "ピース {{count}} 個（{{size}}）は送信しません",
+    "piecesStay_two": "ピース {{count}} 個（{{size}}）は送信しません",
+    "piecesStay_few": "ピース {{count}} 個（{{size}}）は送信しません",
+    "piecesStay_many": "ピース {{count}} 個（{{size}}）は送信しません",
+    "piecesStay_other": "ピース {{count}} 個（{{size}}）は送信しません",
     "loadingLocalModel": "ローカルモデルを読み込み中…",
+    "collected": {
+      "addedFrom": "{{app}} から追加: {{chars}} · {{pieces}}",
+      "added": "追加: {{chars}} · {{pieces}}",
+      "removedFrom": "{{app}} から削除: {{chars}} · 残り {{pieces}}",
+      "removed": "削除: {{chars}} · 残り {{pieces}}",
+      "removedLastFrom": "{{app}} から削除: {{chars}} · 残りなし",
+      "removedLast": "削除: {{chars}} · 残りなし",
+      "removedAll": "{{pieces}} を削除 · 残りなし",
+      "empty": "ピースはまだありません",
+      "notAdded": "追加なし: ピースを保存できません",
+      "notRemoved": "削除なし: ピースを保存できません",
+      "nothingSelected": "追加なし: 先にテキストを選択",
+      "notGivenAway": "追加なし: アプリが選択を共有しません",
+      "excludedApp": "追加なし: アプリはコンテキスト対象外",
+      "secretField": "追加なし: パスワード欄にフォーカス中",
+      "ownApp": "追加なし: DanyWhere 自身からは不可",
+      "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
+      "unavailable": "選択テキストの追加はここではまだ使えません"
+    },
     "keyLock": {
       "insert": "挿入",
       "ends": "ブロック中: {{keys}}。{{start}} で終了できます。",

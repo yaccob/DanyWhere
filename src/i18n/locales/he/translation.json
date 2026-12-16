@@ -19,14 +19,28 @@
     "serverTranscribes": "השרת {{server}} מתמלל",
     "dictationOnDanywhereServer": "הכתבה דרך השרת של DanyWhere",
     "dictationLocal": "הכתבה מקומית (מודל {{model}})",
-    "serverNotConnectedLocal": "⚠ השרת לא מחובר: הכתבה מקומית (מודל {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ השרת לא מציע את {{model}}: ההכתבות ממתינות בהיסטוריה",
-    "serverNotConnectedNoFiles": "⚠ השרת לא מחובר: ההכתבות ממתינות בהיסטוריה",
-    "signedOutNoFiles": "⚠ התנתקתם מהשרת: ההכתבות ממתינות בהיסטוריה",
-    "notUnlockedNoFiles": "⚠ השרת עדיין לא אישר את החשבון שלכם: ההכתבות ממתינות בהיסטוריה",
+    "localServerDown": "⚠ {{reason}}: הכתבה מקומית (מודל {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: ההכתבות ממתינות בהיסטוריה",
+    "reasonNoServer": "לא הוגדר שרת",
+    "reasonNotSignedIn": "התנתקתם מהשרת",
+    "reasonSignInExpired": "ההתחברות לשרת פגה",
+    "reasonSignInMisconfigured": "ההתחברות לשרת לא הוגדרה נכון",
+    "reasonNotUnlocked": "השרת לא הכניס אתכם",
+    "reasonKeyRefused": "השרת לא מקבל את המפתח",
+    "reasonUnreachable": "אי אפשר להגיע לשרת",
+    "reasonBusy": "השרת עמוס",
+    "reasonNotOffered": "השרת לא מציע את המודל",
+    "reasonNoModelForLanguages": "אין מודל לשפות שלכם",
+    "reasonUnknown": "השרת לא מקבל הכתבות כרגע",
     "noServerNoFiles": "⚠ {{model}} לא נמצא במחשב הזה: ההכתבות ממתינות בהיסטוריה",
     "serverLetYouIn": "אפשר להכתיב עכשיו. השרת של DanyWhere הכניס אותך.",
-    "serverWillTellYou": "DanyWhere יודיע לך כאן ברגע שאפשר יהיה להכתיב."
+    "serverWillTellYou": "DanyWhere יודיע לך כאן ברגע שאפשר יהיה להכתיב.",
+    "collectedContextTally": "פיסות: {{pieces}} · תווים: {{chars}}",
+    "collectedContextEmpty": "עדיין אין פיסות",
+    "collectedContextTooltip": "פיסות: {{pieces}}",
+    "removeNewestPiece": "הסרת הפיסה האחרונה",
+    "removeAllPieces": "הסרת כל הפיסות"
   },
   "sidebar": {
     "general": "כללי",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "קיצורי התחלה וסיום",
       "defaultsAndProfiles": "הגדרות בסיס ופרופילים",
       "postProcessingSetup": "הגדרת העיבוד המשלים",
-      "danywhereServer": "שרת DanyWhere"
+      "danywhereServer": "שרת DanyWhere",
+      "history": "היסטוריה",
+      "speechModels": "מודלי דיבור ורשימות מילים",
+      "wordLists": "רשימות מילים",
+      "prompts": "פרומפטים"
     },
     "unavailable": "גרסה זו של DanyWhere אינה כוללת את המדריך."
   },
@@ -537,8 +555,8 @@
             "description": "מדביק את התמלול האחרון במקום שבו נמצא הסמן כעת, למשל אם הוא לא הגיע כי אף שדה טקסט לא היה בפוקוס. ללא נגישות שירות של macOS מוסיף אותו ומסיים קודם הכתבה פעילה; יישומים שכבר פתוחים מקבלים קיצור שהשתנה רק אחרי הפעלה מחדש."
           },
           "copy_last_transcript": {
-            "name": "העתק את התמלול האחרון",
-            "description": "מעתיק את התמלול האחרון ללוח, למשל עבור אפליקציות שבהן אי אפשר להוסיף אותו. במהלך הכתבה הוא מסיים את ההכתבה ומעתיק את הטקסט ללוח ברגע שהוא מוכן."
+            "name": "סיום בלי הוספה",
+            "description": "מעתיק את התמלול האחרון ללוח במקום להוסיף אותו, למשל ליישומים שאי אפשר להוסיף אליהם. בזמן הכתבה היא מסתיימת והטקסט מועתק ללוח כשהוא מוכן. אין קיצור מקשים כברירת מחדל."
           },
           "cycle_word_list": {
             "name": "החלפת רשימת מילים",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "בחירת פרופיל לפי יישום",
             "description": "מפעיל או מכבה את בחירת הפרופיל לפי יישום. פועל כל עוד יש יישומים המשויכים לפרופיל."
+          },
+          "add_collected_context": {
+            "name": "הוספת הטקסט המסומן",
+            "description": "מוסיף כפיסה את הטקסט המסומן ביישום שבחזית. פועל בכל עת, גם בזמן הכתבה, שלוקחת את הפיסות הקיימות כשההקלטה שלה מסתיימת."
+          },
+          "remove_newest_collected_context": {
+            "name": "הסרת הפיסה האחרונה",
+            "description": "מסיר את הפיסה שנוספה אחרונה."
+          },
+          "remove_all_collected_context": {
+            "name": "הסרת כל הפיסות",
+            "description": "מסיר את כל הפיסות. אין קיצור מקשים כברירת מחדל."
           }
         },
         "errors": {
           "set": "הגדרת קיצור הדרך נכשלה: {{error}}"
-        }
+        },
+        "noKeys": "ללא"
       },
       "language": {
         "title": "שפה",
@@ -688,6 +719,10 @@
       },
       "sendContext": "שליחת הקשר",
       "contextShort": "הקשר",
+      "sendCollectedContext": "שליחת הפיסות",
+      "sendCollectedContextHint": "הפיסות שלך נשלחות יחד. זה חל רק כשההכתבה עוברת עיבוד משלים.",
+      "contextAfterInstruction": "שתיהן חלות רק אחרי קיצור הוראה, שמבקש עיבוד משלים.",
+      "contextOnlyWithPostProcessing": "ההקשר נשלח רק כשההכתבה עוברת עיבוד משלים. סמנו „עיבוד משלים” כדי לשלוח אותו.",
       "sendContextHint": "הכתבות קודמות מאותו חלון או מאותה אפליקציה והטקסט שסומן בהתחלה נשלחים כהקשר. זה חל רק כשההכתבה עוברת עיבוד משלים.",
       "sendContextHintWithoutAccessibility": "הכתבות קודמות מאותו חלון או מאותה אפליקציה נשלחות כהקשר. ללא נגישות, DanyWhere קורא טקסט מסומן משדות שאפשר להקליד בהם (כשמקור הקלט DanyWhere נוסף) ומ-iTerm2. זה חל רק כשההכתבה עוברת עיבוד משלים.",
       "sendContextHintWithoutSelection": "הכתבות קודמות מאותו חלון או מאותה אפליקציה נשלחות כהקשר. זה חל רק כשההכתבה עוברת עיבוד משלים.",
@@ -987,13 +1022,12 @@
         "offersPreview": "הוא מציג את המילים בזמן ההכתבה.",
         "offersText": "הוא מתמלל באמצעות: {{models}}.",
         "offersNothing": "הוא לא מציע אף מודל דיבור.",
-        "unreachable": "השרת לא עונה. DanyWhere ממשיך לנסות; עד אז המחשב הזה מתמלל.",
-        "unknownKey": "השרת לא מכיר את מפתח הגישה הזה.",
+        "meanwhileLocal": "עד אז המחשב הזה מתמלל.",
+        "meanwhileHistory": "עד אז ההכתבות שלכם ממתינות בהיסטוריה.",
         "tooManySessions": "למפתח הגישה הזה יש יותר מדי חיבורים פתוחים בשרת.",
         "otherVersion": "השרת מדבר בגרסה אחרת מזו של ה-DanyWhere הזה.",
         "invalidAddress": "זו אינה כתובת. כתובת נראית כך: ws://server:8443 או wss://server.",
         "notAServer": "משהו עונה בכתובת הזו, אבל זה לא שרת DanyWhere.",
-        "busy": "השרת עמוס כרגע. DanyWhere ממשיך לנסות; עד אז המחשב הזה מתמלל.",
         "kind": {
           "label": "סוג השרת",
           "danywhere": "שרת DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "ההתחברות בוטלה.",
               "timedOut": "ההתחברות המתינה 30 דקות ופג תוקפה.",
               "denied": "הגישה לא אושרה.",
-              "notUnlocked": "השרת עדיין לא מאפשר לחשבון הזה להיכנס. יש להתחבר פעם אחת למסוף הניהול של השרת ולחכות עד שהחשבון ייפתח; אחר כך DanyWhere ממשיך בלי התחברות חדשה.",
-              "expired": "תוקף ההתחברות פג. יש להתחבר שוב.",
+              "notUnlocked": "השרת לא מכניס את החשבון הזה: התחברו עם החשבון שהוזמן, או בקשו הזמנה ממי שהזמין אתכם.",
+              "expired": "ההתחברות שלכם לשרת פגה: התחברו שוב.",
               "unreachable": "לא ניתן היה להגיע לשרת או לשירות ההתחברות שלו. כדאי לבדוק את החיבור ולנסות שוב.",
               "busy": "השרת עמוס כרגע.",
-              "misconfigured": "ההתחברות בשרת לא הוגדרה כראוי. כדאי לספר למי שמפעיל את השרת.",
+              "misconfigured": "ההתחברות לשרת לא הוגדרה כראוי: ספרו למי שמפעיל את השרת.",
               "failed": "ההתחברות לא הצליחה. כדאי לנסות שוב."
             }
           },
           "dictateWith": "הכתבה באמצעות",
-          "inUse": "(בשימוש)",
-          "notSignedIn": "לא התחברתם. התחברו למעלה או הדביקו מפתח גישה.",
-          "signInRefused": "השרת לא מקבל את ההתחברות שלכם."
+          "inUse": "(בשימוש)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "מבצע עיבוד משלים...",
       "transcriptionFailed": "התמלול נכשל. אפשר לתמלל מחדש באמצעות אייקון הניסיון החוזר.",
       "notTranscribed": "לא תומלל. אפשר לתמלל באמצעות אייקון הניסיון החוזר.",
-      "missingSignedOut": "לא תומלל: התנתקתם מהשרת. פתחו את הגדרות השרת והתחברו, ואז תמללו מחדש באמצעות אייקון הניסיון החוזר.",
-      "missingNotUnlocked": "לא תומלל: השרת עדיין לא אישר את החשבון שלכם. אחרי שיאשר, תמללו מחדש באמצעות אייקון הניסיון החוזר.",
-      "missingNotConnected": "לא תומלל: אין חיבור לשרת. כשיהיה, תמללו מחדש באמצעות אייקון הניסיון החוזר.",
+      "missingBecause": "לא תומלל. {{reason}} לאחר מכן תמללו מחדש באמצעות אייקון הניסיון החוזר.",
       "transcribeFile": "תמלול קובץ",
       "mediaFiles": "שמע ווידאו",
       "fileUnsupported": "לא ניתן לקרוא שמע מ-{{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "לא ניתן לשמור את השינוי"
       }
+    },
+    "collectedContext": {
+      "title": "פיסות",
+      "description": "פיסה היא טקסט שאתה מוסיף מכל יישום. היא נשלחת עם ההכתבות שלך עד שתסיר אותה: עם כל הכתבה שעוברת עיבוד משלים ושבקיצור שלה מסומן ״שליחת הפיסות״, לספק שהפרופיל משתמש בו. פיסות לא פגות ונשמרות גם אחרי הפעלה מחדש.",
+      "emptyWithKeys": "עדיין אין פיסות. סמן טקסט בכל יישום ולחץ על {{keys}} כדי להוסיף אותו כפיסה.",
+      "emptyWithoutKeys": "עדיין אין פיסות. להוספת הטקסט המסומן אין קיצור מקשים; הגדר אחד תחת כללי › קיצורי מקשים נוספים.",
+      "setAside": "לא ניתן היה לקרוא את הפיסות שלך והקובץ שלהן הועבר הצידה. ״הסרת הכול״ מוחקת אותו.",
+      "blocked": "לא ניתן לפתוח את קובץ הפיסות, ולכן אי אפשר להוסיף פיסה כעת. ״הסרת הכול״ מוחקת אותו.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} פיסות",
+      "pieces_one": "{{n}} פיסה",
+      "pieces_two": "{{n}} פיסות",
+      "pieces_few": "{{n}} פיסות",
+      "pieces_many": "{{n}} פיסות",
+      "pieces_other": "{{n}} פיסות",
+      "characters_zero": "{{n}} תווים",
+      "characters_one": "{{n}} תו",
+      "characters_two": "{{n}} תווים",
+      "characters_few": "{{n}} תווים",
+      "characters_many": "{{n}} תווים",
+      "characters_other": "{{n}} תווים",
+      "removeAll": "הסרת הכול",
+      "removeAllQuestion_zero": "להסיר את כל {{n}} הפיסות?",
+      "removeAllQuestion_one": "להסיר {{n}} פיסה?",
+      "removeAllQuestion_two": "להסיר את כל {{n}} הפיסות?",
+      "removeAllQuestion_few": "להסיר את כל {{n}} הפיסות?",
+      "removeAllQuestion_many": "להסיר את כל {{n}} הפיסות?",
+      "removeAllQuestion_other": "להסיר את כל {{n}} הפיסות?",
+      "removeFileQuestion": "למחוק את הקובץ שלא ניתן היה לקרוא?",
+      "fileGoesToo": "גם הקובץ שלא ניתן היה לקרוא יימחק.",
+      "cancel": "ביטול",
+      "removePiece": "הסרת הפיסה מ־{{app}}, {{time}}",
+      "unknownApp": "אפליקציה לא ידועה",
+      "wholeText": "הטקסט המלא מ־{{app}}",
+      "removeFailed": "הפיסות לא הוסרו"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere לא הצליח לשמור את ההקלטה של ההכתבה הזו, ולכן לרשומה שלה בהיסטוריה אין הקלטה ואי אפשר להשמיע אותה או לתמלל אותה מחדש. פרטים: {{reason}}",
     "serverDidNotTranscribeTitle": "השרת לא תמלל",
     "serverDidNotTranscribe": "השרת לא ענה או לא הצליח בכך, ולכן המחשב הזה תמלל במקומו.",
+    "serverDidNotTranscribeHere": "המחשב הזה תמלל את ההכתבה במקומו.",
     "serverDidNotTranscribeOpen": "פתח את הגדרות השרת",
     "serverNeededForDictationTitle": "נדרש שרת להכתבה",
     "serverNeededForDictation": "למחשב הזה אין מודל דיבור משלו, ולכן אי אפשר לתמלל את ההכתבה הזו כרגע. ההקלטה נשמרת בהיסטוריה: תמללו אותה שם מחדש כשהשרת יעבוד, או הורידו מודל דיבור במודלים.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere כבר לא מריץ את {{models}} שבחרת: הוא כבר לא תומך בחלק ממשפחות המודלים ובקובצי Whisper בפורמט ‎.bin הישן. בדוק את הבחירה שלך במודלים.",
     "serverNeededReason": {
       "noServer": "לא הוגדר שרת.",
-      "notSignedIn": "לא התחברתם לשרת.",
-      "notUnlocked": "השרת עדיין לא אישר את החשבון שלכם.",
-      "signInExpired": "תוקף ההתחברות שלכם לשרת פג.",
-      "keyRefused": "השרת לא מקבל את מפתח הגישה שלכם.",
-      "unreachable": "אין גישה לשרת.",
-      "busy": "השרת עמוס.",
-      "notOffered": "השרת לא מציע את מודל הדיבור הזה.",
-      "noModelForLanguages": "לשרת עדיין אין מודל דיבור לשפות שלך.",
+      "notSignedIn": "לא התחברתם לשרת: התחברו שוב.",
+      "notUnlocked": "השרת לא מכניס את החשבון הזה: התחברו עם החשבון שהוזמן, או בקשו הזמנה ממי שהזמין אתכם.",
+      "signInExpired": "ההתחברות שלכם לשרת פגה: התחברו שוב.",
+      "signInMisconfigured": "ההתחברות לשרת לא הוגדרה כראוי: ספרו למי שמפעיל את השרת.",
+      "keyRefused": "השרת לא מקבל את מפתח הגישה: בדקו אותו בדף שרת.",
+      "unreachable": "אי אפשר להגיע לשרת: בדקו את החיבור; ברשת של מלון או של חברה, התחברו קודם לרשת בדפדפן.",
+      "busy": "השרת עמוס: נסו שוב בעוד רגע.",
+      "notOffered": "השרת לא מציע את מודל הדיבור הזה: בחרו מודל אחר תחת מודלים.",
+      "noModelForLanguages": "לשרת עדיין אין מודל דיבור לשפות שלכם: בחרו מודל דיבור תחת מודלים.",
       "unknown": "השרת לא יכול לקבל את ההכתבה הזו כרגע."
     },
     "serverNeededTitles": {
       "notSignedIn": "התנתקתם מהשרת",
       "signInExpired": "ההתחברות לשרת פגה",
-      "notUnlocked": "החשבון לא אושר בשרת",
-      "unreachable": "השרת לא זמין"
+      "notUnlocked": "השרת לא הכניס אתכם",
+      "signInMisconfigured": "ההתחברות לשרת לא הוגדרה נכון",
+      "keyRefused": "השרת לא מקבל את המפתח",
+      "unreachable": "אי אפשר להגיע לשרת",
+      "busy": "השרת עמוס",
+      "noModelForLanguages": "אין מודל לשפות שלכם"
     },
     "postProcessFailure": {
       "noProvider": "לא נבחר ספק לעיבוד המשלים.",
@@ -2600,7 +2671,41 @@
     "textReady": "הטקסט תומלל",
     "selectionGoesAlong": "הטקסט המסומן ({{length}}) נשלח כהקשר",
     "selectionStays": "הטקסט המסומן ({{length}}) לא נשלח",
+    "serverPartlySent": "חלק מההכתבה הזו נשלח לשרת {{server}}; המחשב הזה מתמלל אותה",
+    "danywhereServerPartlySent": "חלק מההכתבה הזו נשלח לשרת של DanyWhere; המחשב הזה מתמלל אותה",
+    "partAlreadySent": "חלק ממנה כבר נשלח לשרת",
+    "piecesGoAlong_zero": "{{count}} פיסות ({{size}}) נשלחות",
+    "piecesGoAlong_one": "{{count}} פיסה ({{size}}) נשלחת",
+    "piecesGoAlong_two": "{{count}} פיסות ({{size}}) נשלחות",
+    "piecesGoAlong_few": "{{count}} פיסות ({{size}}) נשלחות",
+    "piecesGoAlong_many": "{{count}} פיסות ({{size}}) נשלחות",
+    "piecesGoAlong_other": "{{count}} פיסות ({{size}}) נשלחות",
+    "piecesStay_zero": "{{count}} פיסות ({{size}}) לא נשלחות",
+    "piecesStay_one": "{{count}} פיסה ({{size}}) לא נשלחת",
+    "piecesStay_two": "{{count}} פיסות ({{size}}) לא נשלחות",
+    "piecesStay_few": "{{count}} פיסות ({{size}}) לא נשלחות",
+    "piecesStay_many": "{{count}} פיסות ({{size}}) לא נשלחות",
+    "piecesStay_other": "{{count}} פיסות ({{size}}) לא נשלחות",
     "loadingLocalModel": "טוען מודל מקומי...",
+    "collected": {
+      "addedFrom": "נוסף מ-{{app}}: {{chars}} · {{pieces}}",
+      "added": "נוסף: {{chars}} · {{pieces}}",
+      "removedFrom": "הוסר מ-{{app}}: {{chars}} · נותרו {{pieces}}",
+      "removed": "הוסר: {{chars}} · נותרו {{pieces}}",
+      "removedLastFrom": "הוסר מ-{{app}}: {{chars}} · אין עוד",
+      "removedLast": "הוסר: {{chars}} · אין עוד",
+      "removedAll": "הוסרו {{pieces}} · אין עוד",
+      "empty": "עדיין אין פיסות",
+      "notAdded": "לא נוסף דבר: לא ניתן לשמור את הפיסות",
+      "notRemoved": "לא הוסר דבר: לא ניתן לשמור את הפיסות",
+      "nothingSelected": "לא נוסף דבר: סמן טקסט קודם",
+      "notGivenAway": "לא נוסף דבר: היישום לא משתף את הבחירה",
+      "excludedApp": "לא נוסף דבר: היישום הוחרג מההקשר",
+      "secretField": "לא נוסף דבר: המיקוד בשדה סיסמה",
+      "ownApp": "לא נוסף דבר: לא מ-DanyWhere עצמו",
+      "noAccessibility": "לא נוסף דבר: אפשר ל-DanyWhere תחת נגישות",
+      "unavailable": "הוספת טקסט מסומן עדיין לא זמינה כאן"
+    },
     "keyLock": {
       "insert": "הוספה",
       "ends": "חסום: {{keys}}. סיימו עם {{start}}.",

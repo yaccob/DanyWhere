@@ -1,0 +1,149 @@
+{
+  "about": "The way from the sign-in to the first dictation, as one table that the Rust test (src-tauri/src/first_dictation_tests/) and the window's test (src/components/onboarding/firstDictation.test.tsx) both read: `person` is who signs in, `service` what the test service answers, `window` what the app's commands answered at each point of the way, which the Rust test checks against the app's own code and the window's test hands its screens. `{server}` stands for the name the link gives the test service: its host, without the port.",
+  "person": {
+    "languages": ["de"],
+    "provider": "github",
+    "subject": "github-4711",
+    "email": "jo@example.com"
+  },
+  "service": {
+    "providers": [
+      {
+        "id": "github",
+        "name": "GitHub",
+        "client_id": "danywhere-app",
+        "authorize_params": { "connector_id": "github" }
+      }
+    ],
+    "console": "https://account.example.net",
+    "token_lifetime_s": 900,
+    "id_token_lifetime_s": 3600,
+    "models": {
+      "object": "list",
+      "data": [
+        {
+          "id": "parakeet-ultra",
+          "object": "model",
+          "sharplight": { "kind": "task" }
+        },
+        { "id": "nemotron-3.5-asr-streaming-0.6b", "object": "model" },
+        {
+          "id": "gemma-4-26b-a4b",
+          "object": "model",
+          "sharplight": { "kind": "chat" }
+        }
+      ]
+    },
+    "speech_models": {
+      "format": 1,
+      "models": {
+        "parakeet-ultra": { "catalog_id": "parakeet-ultra", "whole": true },
+        "nemotron-3.5-asr-streaming-0.6b": {
+          "catalog_id": "nemotron-3.5-asr-streaming-0.6b",
+          "live": true
+        }
+      },
+      "default": {
+        "whole": ["parakeet-ultra"],
+        "live": ["nemotron-3.5-asr-streaming-0.6b"]
+      }
+    },
+    "live_words": "Hallo zusammen",
+    "transcript": "hallo zusammen das ist mein erstes diktat",
+    "post_processed": "Hallo zusammen, das ist mein erstes Diktat."
+  },
+  "window": {
+    "signed_out": {
+      "providers": [{ "id": "github", "name": "GitHub" }],
+      "account": null,
+      "in_progress": null,
+      "key_stored": false,
+      "problem": null,
+      "console": "https://account.example.net"
+    },
+    "signing_in": {
+      "providers": [{ "id": "github", "name": "GitHub" }],
+      "account": null,
+      "in_progress": "github",
+      "key_stored": false,
+      "problem": null,
+      "console": "https://account.example.net"
+    },
+    "not_let_in": {
+      "providers": [{ "id": "github", "name": "GitHub" }],
+      "account": { "provider": "github", "email": "jo@example.com" },
+      "in_progress": null,
+      "key_stored": false,
+      "problem": "not_unlocked",
+      "console": "https://account.example.net"
+    },
+    "let_in": {
+      "providers": [{ "id": "github", "name": "GitHub" }],
+      "account": { "provider": "github", "email": "jo@example.com" },
+      "in_progress": null,
+      "key_stored": false,
+      "problem": null,
+      "console": "https://account.example.net"
+    },
+    "before_sign_in": {
+      "status": "unknown_key",
+      "server": null,
+      "version": null,
+      "live_models": [],
+      "text_models": [],
+      "post_process_models": [],
+      "post_process_forwards": [],
+      "speech_models": null,
+      "reason": "not_signed_in"
+    },
+    "waiting": {
+      "status": "unknown_key",
+      "server": null,
+      "version": null,
+      "live_models": [],
+      "text_models": [],
+      "post_process_models": [],
+      "post_process_forwards": [],
+      "speech_models": null,
+      "reason": "not_unlocked"
+    },
+    "connected": {
+      "status": "connected",
+      "server": "{server}",
+      "version": "",
+      "live_models": ["nemotron-3.5-asr-streaming-0.6b"],
+      "text_models": ["parakeet-ultra"],
+      "post_process_models": ["gemma-4-26b-a4b"],
+      "post_process_forwards": [],
+      "speech_models": {
+        "models": [
+          {
+            "name": "nemotron-3.5-asr-streaming-0.6b",
+            "catalog_id": "nemotron-3.5-asr-streaming-0.6b",
+            "whole": false,
+            "live": true,
+            "takes_prompt": false,
+            "translates": false
+          },
+          {
+            "name": "parakeet-ultra",
+            "catalog_id": "parakeet-ultra",
+            "whole": true,
+            "live": false,
+            "takes_prompt": false,
+            "translates": false
+          }
+        ],
+        "default": {
+          "whole": ["parakeet-ultra"],
+          "live": ["nemotron-3.5-asr-streaming-0.6b"]
+        },
+        "languages": {},
+        "from_server": true
+      },
+      "reason": null
+    },
+    "speech_model": "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf",
+    "post_process_model": "gemma-4-26b-a4b"
+  }
+}

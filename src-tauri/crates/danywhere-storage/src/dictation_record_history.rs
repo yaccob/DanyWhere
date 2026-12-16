@@ -3,7 +3,7 @@
 //! `qa/2026-12-06_0515_verlauf-angaben-einheitlich.md`), its columns and
 //! their reading and writing.
 //!
-//! Five nullable TEXT columns added outside the migrations
+//! Nullable TEXT columns added outside the migrations
 //! (`history::ADDED_COLUMNS`), so released builds still open the database
 //! and never see them: `dictation_profile` (JSON: id, name),
 //! `dictation_end` (JSON: id, name, shortcut), `post_process_failure` (the
@@ -11,8 +11,12 @@
 //! text, "Append" text, time) and `failed_requests` (JSON: a list of the
 //! post-processings' requests that gave no text, whom each was for and
 //! whether it reached them, `danywhere_core::failed_request`; no text, key
-//! or address). The profile, the end, the failure and the dictation's
-//! failed request are written with the entry; the delivery once the text
+//! or address), and `server_needed` (why the server didn't write the text
+//! of a dictation whose model has no files here: the reason's id,
+//! `danywhere_core::server_dictation::ServerNeeded::id`, never words; a
+//! kind this build doesn't know reads as unknown; cleared once the entry
+//! is transcribed). The profile, the end, the failure, the reason and the
+//! dictation's failed request are written with the entry; the delivery once the text
 //! went ([`record_entry_delivered`]); a failed request of History's once
 //! it ended ([`add_failed_request`]). An entry whose failure was kept
 //! before `failed_requests` was reads as what the failure's reason tells
@@ -24,6 +28,7 @@ use rusqlite::{params, Connection};
 use crate::history::HistoryManager;
 use danywhere_core::dictation_record::{DictationRecord, RecordedDelivery};
 use danywhere_core::failed_request::FailedRequest;
+use danywhere_core::server_dictation::ServerNeeded;
 
 /// The column with the profile the dictation ended with.
 pub const PROFILE_COLUMN: &str = "dictation_profile";
@@ -35,6 +40,9 @@ pub const FAILURE_COLUMN: &str = "post_process_failure";
 pub const DELIVERED_COLUMN: &str = "delivered";
 /// The column with its post-processings' requests that gave no text.
 pub const FAILED_REQUESTS_COLUMN: &str = "failed_requests";
+/// The column with why the server didn't write its text: the reason's id
+/// (`ServerNeeded::id`), until the entry is transcribed.
+pub const SERVER_NEEDED_COLUMN: &str = "server_needed";
 
 /// An entry's record from its row (`HistoryManager::map_history_entry`);
 /// `None` when nothing is recorded. A part this build can't read is left
@@ -74,6 +82,10 @@ pub fn record_from_row(
         post_process_failure,
         delivered: part(row, DELIVERED_COLUMN)?,
         failed_requests,
+        server_needed: row
+            .get::<_, Option<String>>(SERVER_NEEDED_COLUMN)?
+            .as_deref()
+            .map(ServerNeeded::from_id),
     };
     Ok((!record.is_empty()).then_some(record))
 }
@@ -151,8 +163,9 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
              {END_COLUMN} = COALESCE(?2, {END_COLUMN}), \
              {FAILURE_COLUMN} = COALESCE(?3, {FAILURE_COLUMN}), \
              {DELIVERED_COLUMN} = COALESCE(?4, {DELIVERED_COLUMN}), \
-             {FAILED_REQUESTS_COLUMN} = COALESCE(?5, {FAILED_REQUESTS_COLUMN}) \
-             WHERE id = ?6"
+             {FAILED_REQUESTS_COLUMN} = COALESCE(?5, {FAILED_REQUESTS_COLUMN}), \
+             {SERVER_NEEDED_COLUMN} = COALESCE(?6, {SERVER_NEEDED_COLUMN}) \
+             WHERE id = ?7"
         ),
         params![
             profile,
@@ -160,8 +173,29 @@ pub fn record_entry_made(conn: &Connection, id: i64, record: &DictationRecord) -
             record.post_process_failure,
             delivered,
             failed_requests,
+            record.server_needed.map(|reason| reason.id()),
             id
         ],
+    )?;
+    Ok(())
+}
+
+/// Forgets why the server didn't write entry `id`'s text, once it has
+/// one; part of the caller's transaction where it has one.
+pub fn forget_server_needed(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute(
+        &format!("UPDATE transcription_history SET {SERVER_NEEDED_COLUMN} = NULL WHERE id = ?1"),
+        params![id],
+    )?;
+    Ok(())
+}
+
+/// Keeps why the server didn't write entry `id`'s text as `reason` says,
+/// in the place of what was kept before; `None` forgets it.
+pub fn keep_server_needed(conn: &Connection, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
+    conn.execute(
+        &format!("UPDATE transcription_history SET {SERVER_NEEDED_COLUMN} = ?1 WHERE id = ?2"),
+        params![reason.map(|reason| reason.id()), id],
     )?;
     Ok(())
 }
@@ -184,6 +218,15 @@ impl HistoryManager {
     pub fn add_failed_request(&self, id: i64, request: &FailedRequest) -> Result<()> {
         let conn = self.get_connection()?;
         add_failed_request(&conn, id, request)?;
+        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        self.emit_entry(&entry);
+        Ok(())
+    }
+
+    /// See [`keep_server_needed`]; tells the frontend about the entry.
+    pub fn keep_server_needed(&self, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
+        let conn = self.get_connection()?;
+        keep_server_needed(&conn, id, reason)?;
         let entry = HistoryManager::entry_with_conn(&conn, id)?;
         self.emit_entry(&entry);
         Ok(())
@@ -216,6 +259,7 @@ mod tests {
     use danywhere_core::dictation_record::{DeliveryWay, RecordedEnd};
     use danywhere_core::failed_request::{ProviderReached, Reached, ServerReached};
     use danywhere_core::history_versions::StepProfile;
+    use danywhere_core::server_dictation::ServerNeeded;
     use danywhere_core::settings::PasteMethod;
 
     fn database() -> Connection {
@@ -258,6 +302,7 @@ mod tests {
                 }),
                 ..FailedRequest::new(1_795_300_030)
             }],
+            server_needed: None,
         }
     }
 
@@ -823,5 +868,147 @@ mod tests {
             .unwrap();
         assert_eq!(count, 1);
         assert_eq!(failure, made().post_process_failure);
+    }
+
+    // ---- why the server didn't write it -------------------------------------
+
+    /// An entry a dictation without the model's files left, without text,
+    /// as the dictation's end saves it: its record says why the server
+    /// didn't write it.
+    fn not_written(conn: &Connection, reason: ServerNeeded) -> i64 {
+        let id = insert(conn, "");
+        record_entry_made(
+            conn,
+            id,
+            &DictationRecord {
+                server_needed: Some(reason),
+                ..made()
+            },
+        )
+        .expect("record");
+        id
+    }
+
+    fn reason_of(conn: &Connection, id: i64) -> Option<ServerNeeded> {
+        HistoryManager::entry_with_conn(conn, id)
+            .expect("entry")
+            .dictation
+            .and_then(|record| record.server_needed)
+    }
+
+    fn stored_reason(conn: &Connection, id: i64) -> Option<String> {
+        conn.query_row(
+            "SELECT server_needed FROM transcription_history WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn each_reason_is_kept_with_its_entry_by_its_id() {
+        let conn = database();
+        for reason in ServerNeeded::ALL {
+            let id = not_written(&conn, reason);
+            assert_eq!(reason_of(&conn, id), Some(reason), "{reason:?}");
+            // Its id, as the notice's detail names it, and no words.
+            assert_eq!(
+                stored_reason(&conn, id).as_deref(),
+                Some(reason.id()),
+                "{reason:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_reason_this_build_does_not_know_reads_as_not_known() {
+        let conn = database();
+        let id = not_written(&conn, ServerNeeded::Busy);
+        conn.execute(
+            "UPDATE transcription_history SET server_needed = 'quota_used_up' WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+        assert_eq!(reason_of(&conn, id), Some(ServerNeeded::Unknown));
+    }
+
+    #[test]
+    fn an_entry_from_before_has_no_reason_and_0_10_1_still_reads_one_with_it() {
+        let conn = database();
+        let before = as_0_10_wrote_it(&conn, r#"{"reason":"timeout","seconds":30}"#);
+        conn.execute(
+            "UPDATE transcription_history SET transcription_text = '' WHERE id = ?1",
+            [before],
+        )
+        .unwrap();
+        assert_eq!(reason_of(&conn, before), None);
+        not_written(&conn, ServerNeeded::NotSignedIn);
+        let count: i64 = conn
+            .query_row(
+                &format!(
+                    "SELECT COUNT(*) FROM (SELECT {COLUMNS_OF_0_10_1} FROM transcription_history)"
+                ),
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 2);
+    }
+
+    #[test]
+    fn a_record_without_a_reason_leaves_the_reason_as_it_is() {
+        let conn = database();
+        let id = not_written(&conn, ServerNeeded::Unreachable);
+        record_entry_delivered(&conn, id, &pasted()).expect("delivered");
+        record_entry_made(&conn, id, &DictationRecord::default()).expect("record");
+        assert_eq!(reason_of(&conn, id), Some(ServerNeeded::Unreachable));
+    }
+
+    #[test]
+    fn transcribed_again_the_entry_loses_its_reason() {
+        let conn = database();
+        let id = not_written(&conn, ServerNeeded::NotUnlocked);
+        let new = danywhere_core::history_versions::NewTranscription {
+            text: "Übergib das Nachsehen bitte".to_string(),
+            ..Default::default()
+        };
+        crate::history_stack::add_transcription_with_conn(&conn, id, new, 1_795_300_100)
+            .expect("transcribe again");
+        assert_eq!(reason_of(&conn, id), None);
+        assert_eq!(stored_reason(&conn, id), None);
+        // The rest of the record stays.
+        let record = HistoryManager::entry_with_conn(&conn, id)
+            .expect("entry")
+            .dictation
+            .expect("record");
+        assert_eq!(record.end, made().end);
+    }
+
+    #[test]
+    fn redone_with_a_text_the_entry_loses_its_reason_and_without_one_keeps_it() {
+        let conn = database();
+        let id = not_written(&conn, ServerNeeded::Busy);
+        HistoryManager::update_transcription_with_conn(
+            &conn,
+            id,
+            "  ".to_string(),
+            None,
+            None,
+            Default::default(),
+            false,
+        )
+        .expect("redo");
+        assert_eq!(reason_of(&conn, id), Some(ServerNeeded::Busy));
+        HistoryManager::update_transcription_with_conn(
+            &conn,
+            id,
+            "Übergib das Nachsehen bitte".to_string(),
+            None,
+            None,
+            Default::default(),
+            false,
+        )
+        .expect("redo");
+        assert_eq!(reason_of(&conn, id), None);
     }
 }

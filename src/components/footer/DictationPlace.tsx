@@ -5,6 +5,7 @@ import type { DictationPlace as Place } from "@/bindings";
 import { useDictationPlace } from "@/hooks/useDictationPlace";
 import { openLocation } from "@/stores/navigationRequestStore";
 import { SERVER_PAGE } from "@/lib/navigation";
+import { reasonLabel } from "@/lib/serverNeeded";
 
 /** The line for `place`: the tray's own texts, so both say the same. */
 const placeText = (place: Place, t: TFunction): string => {
@@ -15,16 +16,17 @@ const placeText = (place: Place, t: TFunction): string => {
       return t("tray.serverTranscribes", { server: place.name });
     case "local":
       return t("tray.dictationLocal", { model: place.model });
-    case "local_server_not_connected":
-      return t("tray.serverNotConnectedLocal", { model: place.model });
+    case "local_server_down":
+      return t("tray.localServerDown", {
+        reason: reasonLabel(t, place.reason),
+        model: place.model,
+      });
     case "server_does_not_offer_no_files":
       return t("tray.serverDoesNotOfferNoFiles", { model: place.model });
-    case "server_not_connected_no_files":
-      return t("tray.serverNotConnectedNoFiles");
-    case "signed_out_no_files":
-      return t("tray.signedOutNoFiles");
-    case "not_unlocked_no_files":
-      return t("tray.notUnlockedNoFiles");
+    case "waits_in_history":
+      return t("tray.waitsInHistory", {
+        reason: reasonLabel(t, place.reason),
+      });
     case "no_server_no_files":
       return t("tray.noServerNoFiles", { model: place.model });
   }

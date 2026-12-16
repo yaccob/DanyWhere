@@ -19,14 +19,28 @@
     "serverTranscribes": "{{server}} Sunucusu Transkripsiyon Yapıyor",
     "dictationOnDanywhereServer": "DanyWhere Sunucusu Üzerinden Dikte",
     "dictationLocal": "Yerel Dikte (Model {{model}})",
-    "serverNotConnectedLocal": "⚠ Sunucu Bağlı Değil: Yerel Dikte (Model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Sunucu {{model}} Modelini Sunmuyor: Dikteler Geçmiş'te Bekliyor",
-    "serverNotConnectedNoFiles": "⚠ Sunucu Bağlı Değil: Dikteler Geçmiş'te Bekliyor",
-    "signedOutNoFiles": "⚠ Sunucudan Çıkış Yapıldı: Dikteler Geçmiş'te Bekliyor",
-    "notUnlockedNoFiles": "⚠ Sunucu Hesabın Kilidini Açmadı: Dikteler Geçmiş'te Bekliyor",
+    "localServerDown": "⚠ {{reason}}: Yerel Dikte (Model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: Dikteler Geçmiş'te Bekliyor",
+    "reasonNoServer": "Sunucu Ayarlanmamış",
+    "reasonNotSignedIn": "Sunucudan Çıkış Yapıldı",
+    "reasonSignInExpired": "Sunucu Oturumu Sona Erdi",
+    "reasonSignInMisconfigured": "Sunucu Oturum Açma Ayarı Hatalı",
+    "reasonNotUnlocked": "Sunucu İçeri Almadı",
+    "reasonKeyRefused": "Sunucu Anahtarı Kabul Etmiyor",
+    "reasonUnreachable": "Sunucuya Ulaşılamıyor",
+    "reasonBusy": "Sunucu Meşgul",
+    "reasonNotOffered": "Sunucu Modeli Sunmuyor",
+    "reasonNoModelForLanguages": "Dilleriniz İçin Model Yok",
+    "reasonUnknown": "Sunucu Şu An Dikte Alamıyor",
     "noServerNoFiles": "⚠ {{model}} Bu Bilgisayarda Yok: Dikteler Geçmiş'te Bekliyor",
     "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
-    "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek."
+    "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek.",
+    "collectedContextTally": "Parçalar: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Henüz parça yok",
+    "collectedContextTooltip": "Parçalar: {{pieces}}",
+    "removeNewestPiece": "Son Parçayı Kaldır",
+    "removeAllPieces": "Tüm Parçaları Kaldır"
   },
   "sidebar": {
     "general": "Genel",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Başlatma ve Bitirme Kısayolları",
       "defaultsAndProfiles": "Temel Ayarlar ve Profiller",
       "postProcessingSetup": "Son İşlemi Ayarlama",
-      "danywhereServer": "DanyWhere Sunucusu"
+      "danywhereServer": "DanyWhere Sunucusu",
+      "history": "Geçmiş",
+      "speechModels": "Konuşma Modelleri ve Kelime Listeleri",
+      "wordLists": "Kelime Listeleri",
+      "prompts": "Promptlar"
     },
     "unavailable": "DanyWhere'in bu sürümünde kılavuz bulunmuyor."
   },
@@ -537,8 +555,8 @@
             "description": "Son transkripti imlecin şu anda bulunduğu yere yapıştırır; örneğin hiçbir metin alanı odakta olmadığı için ulaşmadıysa. Erişilebilirlik olmadan bir macOS hizmeti ekler ve önce süren dikteyi bitirir; zaten açık olan uygulamalar değiştirilen kısayolu ancak yeniden başlatıldıktan sonra uygular."
           },
           "copy_last_transcript": {
-            "name": "Son transkripti kopyala",
-            "description": "Son transkripti panoya kopyalar; örneğin eklenemediği uygulamalar için. Dikte sırasında dikteyi bitirir ve metin hazır olur olmaz panoya koyar."
+            "name": "Eklemeden Bitir",
+            "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar. Varsayılan olarak kısayol yok."
           },
           "cycle_word_list": {
             "name": "Kelime Listesini Değiştir",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Profili uygulamaya göre seç",
             "description": "Profilin uygulamaya göre seçilmesini açar veya kapatır. Bir profile uygulama atanmış olduğu sürece çalışır."
+          },
+          "add_collected_context": {
+            "name": "Seçili Metni Ekle",
+            "description": "Öndeki uygulamada seçili metni bir parça olarak ekler. Her zaman çalışır, dikte sırasında da; dikte, kaydı bittiğinde var olan parçaları alır."
+          },
+          "remove_newest_collected_context": {
+            "name": "Son Parçayı Kaldır",
+            "description": "Son eklenen parçayı kaldırır."
+          },
+          "remove_all_collected_context": {
+            "name": "Tüm Parçaları Kaldır",
+            "description": "Tüm parçaları kaldırır. Varsayılan olarak kısayol yok."
           }
         },
         "errors": {
           "set": "Kısayol ayarlanamadı: {{error}}"
-        }
+        },
+        "noKeys": "Yok"
       },
       "language": {
         "title": "Dil",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
+      "sendCollectedContext": "Parçaları Gönder",
+      "sendCollectedContextHint": "Parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
+      "contextAfterInstruction": "İkisi de yalnızca son işlem isteyen bir talimat kısayolundan sonra geçerlidir.",
+      "contextOnlyWithPostProcessing": "Bağlam yalnızca dikte son işlemden geçtiğinde gönderilir. Göndermek için Son işle'yi işaretleyin.",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler ve başlangıçta seçili olan metin bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutAccessibility": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Erişilebilirlik olmadan DanyWhere seçili metni yazabildiğiniz alanlardan (DanyWhere giriş kaynağı eklendiyse) ve iTerm2'den okur. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
       "sendContextHintWithoutSelection": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Siz dikte ederken sözleri gösterir.",
         "offersText": "Şu modellerle transkripsiyon yapar: {{models}}.",
         "offersNothing": "Hiçbir konuşma modeli sunmuyor.",
-        "unreachable": "Sunucu yanıt vermiyor. DanyWhere denemeyi sürdürür; o zamana kadar transkripsiyonu bu bilgisayar yapar.",
-        "unknownKey": "Sunucu bu erişim anahtarını tanımıyor.",
+        "meanwhileLocal": "O zamana kadar bu bilgisayar transkribe eder.",
+        "meanwhileHistory": "O zamana kadar dikteleriniz Geçmiş'te bekler.",
         "tooManySessions": "Bu erişim anahtarının sunucuda çok fazla açık bağlantısı var.",
         "otherVersion": "Sunucu, bu DanyWhere ile aynı sürümü kullanmıyor.",
         "invalidAddress": "Bu bir adres değil. Adres ws://server:8443 veya wss://server biçimindedir.",
         "notAServer": "Bu adreste bir şey yanıt veriyor, ancak bu bir DanyWhere sunucusu değil.",
-        "busy": "Sunucu şu anda meşgul. DanyWhere denemeyi sürdürür; o zamana kadar transkripsiyonu bu bilgisayar yapar.",
         "kind": {
           "label": "Sunucu türü",
           "danywhere": "DanyWhere Sunucusu",
@@ -1033,18 +1067,16 @@
               "cancelled": "Oturum açma iptal edildi.",
               "timedOut": "Oturum açma 30 dakika bekledi ve süresi doldu.",
               "denied": "Erişime izin verilmedi.",
-              "notUnlocked": "Sunucu bu hesabı henüz içeri almıyor. Sunucunun konsolunda bir kez oturum açın ve hesabın etkinleştirilmesini bekleyin; ardından DanyWhere yeniden oturum açmadan devam eder.",
-              "expired": "Oturumun süresi doldu. Yeniden oturum açın.",
+              "notUnlocked": "Sunucu bu hesabı içeri almıyor: davet edilen hesapla oturum açın veya sizi davet eden kişiden davet isteyin.",
+              "expired": "Sunucudaki oturumunuz sona erdi: yeniden oturum açın.",
               "unreachable": "Sunucuya veya oturum açma hizmetine ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.",
               "busy": "Sunucu şu anda meşgul.",
-              "misconfigured": "Sunucudaki oturum açma doğru ayarlanmamış. Sunucuyu işleten kişiye haber verin.",
+              "misconfigured": "Sunucudaki oturum açma doğru ayarlanmamış: sunucuyu işleten kişiye haber verin.",
               "failed": "Oturum açma başarısız oldu. Tekrar deneyin."
             }
           },
           "dictateWith": "Dikte modeli",
-          "inUse": "(kullanımda)",
-          "notSignedIn": "Oturum açmadınız. Yukarıdan oturum açın veya bir erişim anahtarı yapıştırın.",
-          "signInRefused": "Sunucu oturum açma bilgilerinizi kabul etmiyor."
+          "inUse": "(kullanımda)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Son işlem uygulanıyor...",
       "transcriptionFailed": "Transkripsiyon başarısız oldu. Yeniden deneme simgesini kullanarak tekrar transkribe edebilirsiniz.",
       "notTranscribed": "Transkribe edilmedi. Yeniden deneme simgesini kullanarak transkribe edebilirsiniz.",
-      "missingSignedOut": "Transkribe edilmedi: sunucuda oturumunuz kapalı. Sunucu ayarlarını açıp oturum açın, ardından yeniden deneme simgesiyle tekrar transkribe edin.",
-      "missingNotUnlocked": "Transkribe edilmedi: sunucu hesabınızın kilidini henüz açmadı. Açtığında, yeniden deneme simgesiyle tekrar transkribe edin.",
-      "missingNotConnected": "Transkribe edilmedi: sunucuyla bağlantı yok. Bağlantı olduğunda, yeniden deneme simgesiyle tekrar transkribe edin.",
+      "missingBecause": "Transkribe edilmedi. {{reason}} Ardından yeniden deneme simgesiyle tekrar transkribe edin.",
       "transcribeFile": "Dosyayı Yazıya Dök",
       "mediaFiles": "Ses ve video",
       "fileUnsupported": "{{name}} dosyasından ses okunamadı.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Değişiklik kaydedilemedi"
       }
+    },
+    "collectedContext": {
+      "title": "Parçalar",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
+      "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
+      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Genel › Diğer Kısayollar altında bir kısayol belirleyin.",
+      "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
+      "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} parça",
+      "pieces_one": "{{n}} parça",
+      "pieces_two": "{{n}} parça",
+      "pieces_few": "{{n}} parça",
+      "pieces_many": "{{n}} parça",
+      "pieces_other": "{{n}} parça",
+      "characters_zero": "{{n}} karakter",
+      "characters_one": "{{n}} karakter",
+      "characters_two": "{{n}} karakter",
+      "characters_few": "{{n}} karakter",
+      "characters_many": "{{n}} karakter",
+      "characters_other": "{{n}} karakter",
+      "removeAll": "Tümünü Kaldır",
+      "removeAllQuestion_zero": "{{n}} parçanın tümü kaldırılsın mı?",
+      "removeAllQuestion_one": "{{n}} parça kaldırılsın mı?",
+      "removeAllQuestion_two": "{{n}} parçanın tümü kaldırılsın mı?",
+      "removeAllQuestion_few": "{{n}} parçanın tümü kaldırılsın mı?",
+      "removeAllQuestion_many": "{{n}} parçanın tümü kaldırılsın mı?",
+      "removeAllQuestion_other": "{{n}} parçanın tümü kaldırılsın mı?",
+      "removeFileQuestion": "Okunamayan dosya silinsin mi?",
+      "fileGoesToo": "Okunamayan dosya da silinir.",
+      "cancel": "İptal",
+      "removePiece": "{{app}} parçasını kaldır, {{time}}",
+      "unknownApp": "Bilinmeyen uygulama",
+      "wholeText": "{{app}} metninin tamamı",
+      "removeFailed": "Parçalar Kaldırılamadı"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere bu diktenin ses kaydını saklayamadı, bu yüzden geçmişteki girdisinin kaydı yok; çalınamaz ve yeniden transkribe edilemez. Ayrıntılar: {{reason}}",
     "serverDidNotTranscribeTitle": "Sunucu transkripsiyon yapmadı",
     "serverDidNotTranscribe": "Sunucu yanıt vermedi veya bunu yapamadı, bu yüzden transkripsiyonu bu bilgisayar yaptı.",
+    "serverDidNotTranscribeHere": "Dikteyi bunun yerine bu bilgisayar yazıya döktü.",
     "serverDidNotTranscribeOpen": "Sunucu Ayarlarını Aç",
     "serverNeededForDictationTitle": "Dikte için sunucu gerekli",
     "serverNeededForDictation": "Bu bilgisayarın kendi konuşma modeli yok, bu yüzden bu dikte şu anda transkribe edilemiyor. Kayıt Geçmiş'te saklanıyor: sunucu çalıştığında orada yeniden transkribe edin veya Modeller bölümünden bir konuşma modeli indirin.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere, seçtiğiniz {{models}} modelini artık çalıştırmıyor: bazı model aileleri ve eski .bin biçimindeki Whisper dosyaları artık desteklenmiyor. Seçiminizi Modeller bölümünde kontrol edin.",
     "serverNeededReason": {
       "noServer": "Hiçbir sunucu ayarlanmamış.",
-      "notSignedIn": "Sunucuda oturum açmadınız.",
-      "notUnlocked": "Sunucu hesabınızın kilidini henüz açmadı.",
-      "signInExpired": "Sunucudaki oturumunuzun süresi doldu.",
-      "keyRefused": "Sunucu erişim anahtarınızı kabul etmiyor.",
-      "unreachable": "Sunucuya ulaşılamıyor.",
-      "busy": "Sunucu meşgul.",
-      "notOffered": "Sunucu bu konuşma modelini sunmuyor.",
-      "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok.",
+      "notSignedIn": "Sunucuda oturum açmadınız: yeniden oturum açın.",
+      "notUnlocked": "Sunucu bu hesabı içeri almıyor: davet edilen hesapla oturum açın veya sizi davet eden kişiden davet isteyin.",
+      "signInExpired": "Sunucudaki oturumunuz sona erdi: yeniden oturum açın.",
+      "signInMisconfigured": "Sunucudaki oturum açma doğru ayarlanmamış: sunucuyu işleten kişiye haber verin.",
+      "keyRefused": "Sunucu erişim anahtarını kabul etmiyor: Sunucu sayfasında kontrol edin.",
+      "unreachable": "Sunucuya ulaşılamıyor: bağlantıyı kontrol edin; otel veya şirket ağında önce tarayıcıda ağa giriş yapın.",
+      "busy": "Sunucu meşgul: birazdan yeniden deneyin.",
+      "notOffered": "Sunucu bu konuşma modelini sunmuyor: Modeller bölümünden başka bir model seçin.",
+      "noModelForLanguages": "Sunucuda henüz dilleriniz için bir konuşma modeli yok: Modeller bölümünden bir konuşma modeli seçin.",
       "unknown": "Sunucu bu dikteyi şu anda alamıyor."
     },
     "serverNeededTitles": {
       "notSignedIn": "Sunucudan Çıkış Yapıldı",
       "signInExpired": "Sunucu Oturumu Sona Erdi",
-      "notUnlocked": "Hesap Kilidi Açılmadı",
-      "unreachable": "Sunucuya Ulaşılamıyor"
+      "notUnlocked": "Sunucu İçeri Almadı",
+      "signInMisconfigured": "Sunucu Oturum Açma Ayarı Hatalı",
+      "keyRefused": "Sunucu Anahtarı Kabul Etmiyor",
+      "unreachable": "Sunucuya Ulaşılamıyor",
+      "busy": "Sunucu Meşgul",
+      "noModelForLanguages": "Dilleriniz İçin Model Yok"
     },
     "postProcessFailure": {
       "noProvider": "Son işlem için bir sağlayıcı seçilmedi.",
@@ -2600,7 +2671,41 @@
     "textReady": "Metin yazıya döküldü",
     "selectionGoesAlong": "Seçili metin ({{length}}) bağlam olarak gönderilir",
     "selectionStays": "Seçili metin ({{length}}) gönderilmez",
+    "serverPartlySent": "Bu diktenin bir kısmı {{server}} sunucusuna gitti; bu bilgisayar metne dönüştürüyor",
+    "danywhereServerPartlySent": "Bu diktenin bir kısmı DanyWhere sunucusuna gitti; bu bilgisayar metne dönüştürüyor",
+    "partAlreadySent": "Bir kısmı sunucuya zaten gitti",
+    "piecesGoAlong_zero": "{{count}} parça ({{size}}) gönderilir",
+    "piecesGoAlong_one": "{{count}} parça ({{size}}) gönderilir",
+    "piecesGoAlong_two": "{{count}} parça ({{size}}) gönderilir",
+    "piecesGoAlong_few": "{{count}} parça ({{size}}) gönderilir",
+    "piecesGoAlong_many": "{{count}} parça ({{size}}) gönderilir",
+    "piecesGoAlong_other": "{{count}} parça ({{size}}) gönderilir",
+    "piecesStay_zero": "{{count}} parça ({{size}}) gönderilmez",
+    "piecesStay_one": "{{count}} parça ({{size}}) gönderilmez",
+    "piecesStay_two": "{{count}} parça ({{size}}) gönderilmez",
+    "piecesStay_few": "{{count}} parça ({{size}}) gönderilmez",
+    "piecesStay_many": "{{count}} parça ({{size}}) gönderilmez",
+    "piecesStay_other": "{{count}} parça ({{size}}) gönderilmez",
     "loadingLocalModel": "Yerel model yükleniyor...",
+    "collected": {
+      "addedFrom": "{{app}} uygulamasından eklendi: {{chars}} · {{pieces}}",
+      "added": "Eklendi: {{chars}} · {{pieces}}",
+      "removedFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · kalan {{pieces}}",
+      "removed": "Kaldırıldı: {{chars}} · kalan {{pieces}}",
+      "removedLastFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · hiç kalmadı",
+      "removedLast": "Kaldırıldı: {{chars}} · hiç kalmadı",
+      "removedAll": "{{pieces}} kaldırıldı · hiç kalmadı",
+      "empty": "Henüz parça yok",
+      "notAdded": "Eklenmedi: parçalar kaydedilemiyor",
+      "notRemoved": "Kaldırılmadı: parçalar kaydedilemiyor",
+      "nothingSelected": "Eklenmedi: önce metin seçin",
+      "notGivenAway": "Eklenmedi: uygulama seçimini paylaşmıyor",
+      "excludedApp": "Eklenmedi: uygulama bağlamdan hariç",
+      "secretField": "Eklenmedi: parola alanı odakta",
+      "ownApp": "Eklenmedi: DanyWhere'in kendisinden değil",
+      "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
+      "unavailable": "Seçili metni ekleme burada henüz yok"
+    },
     "keyLock": {
       "insert": "Ekle",
       "ends": "Engellendi: {{keys}}. {{start}} ile bitirin.",

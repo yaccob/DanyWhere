@@ -1528,6 +1528,46 @@ mod tests {
     }
 
     #[test]
+    fn a_duplicate_keeps_whether_each_shortcut_sends_the_collected_context() {
+        let mut s = two_profiles();
+        let index = s.profiles.iter().position(|p| p.id == "work").unwrap();
+        let values = &mut s.profiles[index].values;
+        for (list, sends) in [
+            (&mut values.end_keys, false),
+            (&mut values.hold_keys, true),
+            (&mut values.instruction_keys, false),
+        ] {
+            if list.is_empty() {
+                list.push(crate::end_keys::EndKey::default());
+            }
+            for key in list.iter_mut() {
+                key.send_collected_context = sends;
+            }
+        }
+        let copy = duplicate(&mut s, "work", "Copy", 7).expect("a copy");
+        let sent = |keys: &[crate::end_keys::EndKey]| {
+            keys.iter()
+                .map(|key| key.send_collected_context)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(sent(&copy.values.end_keys), sent(&work(&s).values.end_keys));
+        assert_eq!(
+            sent(&copy.values.hold_keys),
+            sent(&work(&s).values.hold_keys)
+        );
+        assert_eq!(
+            sent(&copy.values.instruction_keys),
+            sent(&work(&s).values.instruction_keys)
+        );
+        assert!(sent(&copy.values.end_keys).iter().all(|sends| !sends));
+        assert!(sent(&copy.values.hold_keys).iter().all(|sends| *sends));
+        assert!(!copy.values.instruction_keys.is_empty());
+        assert!(sent(&copy.values.instruction_keys)
+            .iter()
+            .all(|sends| !sends));
+    }
+
+    #[test]
     fn a_new_profile_from_the_defaults_in_use_has_their_latest_values() {
         let mut s = two_profiles();
         s.selected_language = "it".to_string();

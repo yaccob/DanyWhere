@@ -228,6 +228,10 @@ impl Previewed {
     /// still delivering it.
     fn recording_ends(&self) -> String {
         self.surface.set_phase(TrayIconState::Transcribing);
+        let _runs = self
+            .test
+            .manager
+            .runs_for(self.test.manager.dictation_under_way());
         self.test
             .manager
             .transcribe_recording(vec![0.0; 3 * SECOND], &self.test.settings)

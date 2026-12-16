@@ -1,0 +1,299 @@
+{
+  "about": "Whether context can go along with a dictation that ends with an end, hold or instruction shortcut of a level (dictation_snapshot in the core, contextReach in src/lib/endKeys.ts on the settings page); both tests read this table. mode: the level's post_process_mode; post_processes: the shortcut's box \"Post-process\"; instruction_shortcut: the level has no instruction shortcut, only ones without a key combination, or one with a key combination. expected: yes, after_instruction (only after an instruction shortcut) or never.",
+  "cases": [
+    {
+      "mode": "never",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "none",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "without_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "none",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "without_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "none",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "without_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "none",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "without_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "instruction",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "never",
+      "kind": "instruction",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "none",
+      "expected": "never"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "without_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "after_instruction"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "none",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "without_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "none",
+      "expected": "never"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "without_keys",
+      "expected": "never"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "after_instruction"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "none",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "without_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "instruction",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "with_instruction_key",
+      "kind": "instruction",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "none",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "without_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "end",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "none",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "without_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "end",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "none",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "without_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "hold",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "none",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "without_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "hold",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "instruction",
+      "post_processes": false,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    },
+    {
+      "mode": "always",
+      "kind": "instruction",
+      "post_processes": true,
+      "instruction_shortcut": "with_keys",
+      "expected": "yes"
+    }
+  ]
+}

@@ -19,14 +19,28 @@
     "serverTranscribes": "O servidor {{server}} transcreve",
     "dictationOnDanywhereServer": "Ditado pelo servidor do DanyWhere",
     "dictationLocal": "Ditado local (modelo {{model}})",
-    "serverNotConnectedLocal": "⚠ Servidor não conectado: ditado local (modelo {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ O servidor não oferece {{model}}: os ditados aguardam no Histórico",
-    "serverNotConnectedNoFiles": "⚠ Servidor não conectado: os ditados aguardam no Histórico",
-    "signedOutNoFiles": "⚠ Sessão do servidor encerrada: os ditados aguardam no Histórico",
-    "notUnlockedNoFiles": "⚠ O servidor ainda não liberou sua conta: os ditados aguardam no Histórico",
+    "localServerDown": "⚠ {{reason}}: ditado local (modelo {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: os ditados aguardam no Histórico",
+    "reasonNoServer": "Nenhum servidor configurado",
+    "reasonNotSignedIn": "Sessão do servidor encerrada",
+    "reasonSignInExpired": "Login no servidor expirado",
+    "reasonSignInMisconfigured": "Login no servidor mal configurado",
+    "reasonNotUnlocked": "Servidor não deixou você entrar",
+    "reasonKeyRefused": "Servidor recusa a chave",
+    "reasonUnreachable": "Servidor inacessível",
+    "reasonBusy": "Servidor ocupado",
+    "reasonNotOffered": "Servidor não oferece o modelo",
+    "reasonNoModelForLanguages": "Sem modelo para seus idiomas",
+    "reasonUnknown": "Servidor não aceita ditados agora",
     "noServerNoFiles": "⚠ {{model}} não está neste computador: os ditados aguardam no Histórico",
     "serverLetYouIn": "Agora você pode ditar. O servidor do DanyWhere liberou você.",
-    "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar."
+    "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar.",
+    "collectedContextTally": "Peças: {{pieces}} · {{chars}} caracteres",
+    "collectedContextEmpty": "Ainda não há peças",
+    "collectedContextTooltip": "Peças: {{pieces}}",
+    "removeNewestPiece": "Remover a Última Peça",
+    "removeAllPieces": "Remover Todas as Peças"
   },
   "sidebar": {
     "general": "Geral",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Atalhos de início e de fim",
       "defaultsAndProfiles": "Configurações básicas e perfis",
       "postProcessingSetup": "Configurar o pós-processamento",
-      "danywhereServer": "Um servidor DanyWhere"
+      "danywhereServer": "Um servidor DanyWhere",
+      "history": "Histórico",
+      "speechModels": "Modelos de voz e listas de palavras",
+      "wordLists": "Listas de Palavras",
+      "prompts": "Prompts"
     },
     "unavailable": "Esta versão do DanyWhere não inclui o manual."
   },
@@ -537,8 +555,8 @@
             "description": "Cola a última transcrição onde o cursor está agora, por exemplo se não chegou porque nenhum campo de texto estava em foco. Sem Acessibilidade, um serviço do macOS a insere e termina primeiro o ditado em andamento; os apps que já estão abertos só aplicam um atalho alterado depois de reiniciados."
           },
           "copy_last_transcript": {
-            "name": "Copiar a última transcrição",
-            "description": "Copia a última transcrição para a área de transferência, por exemplo para apps em que não pode ser inserida. Durante um ditado, termina-o e coloca o texto na área de transferência assim que estiver pronto."
+            "name": "Terminar sem Inserir",
+            "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto. Sem atalho por padrão."
           },
           "cycle_word_list": {
             "name": "Trocar Lista de Palavras",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Escolher perfil por aplicativo",
             "description": "Ativa ou desativa a escolha do perfil por aplicativo. Funciona enquanto houver aplicativos atribuídos a um perfil."
+          },
+          "add_collected_context": {
+            "name": "Adicionar Texto Selecionado",
+            "description": "Adiciona como peça o texto selecionado no app em primeiro plano. Funciona a qualquer momento, também durante um ditado, que leva as peças existentes quando sua gravação termina."
+          },
+          "remove_newest_collected_context": {
+            "name": "Remover a Última Peça",
+            "description": "Remove a última peça adicionada."
+          },
+          "remove_all_collected_context": {
+            "name": "Remover Todas as Peças",
+            "description": "Remove todas as peças. Sem atalho por padrão."
           }
         },
         "errors": {
           "set": "Falha ao definir atalho: {{error}}"
-        }
+        },
+        "noKeys": "Nenhum"
       },
       "language": {
         "title": "Idioma",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
+      "sendCollectedContext": "Enviar peças",
+      "sendCollectedContextHint": "Suas peças vão junto. Só conta quando o ditado é pós-processado.",
+      "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
+      "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app e o texto selecionado no início são enviados como contexto. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutAccessibility": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Sem Acessibilidade, o DanyWhere lê o texto selecionado em campos onde você pode digitar (com o layout de teclado DanyWhere adicionado) e no iTerm2. Só conta quando o ditado é pós-processado.",
       "sendContextHintWithoutSelection": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Ele mostra as palavras enquanto você dita.",
         "offersText": "Ele transcreve com: {{models}}.",
         "offersNothing": "Ele não oferece nenhum modelo de fala.",
-        "unreachable": "O servidor não responde. O DanyWhere continua tentando; até lá, este computador transcreve.",
-        "unknownKey": "O servidor não conhece esta chave de acesso.",
+        "meanwhileLocal": "Até lá, este computador transcreve.",
+        "meanwhileHistory": "Até lá, seus ditados aguardam no Histórico.",
         "tooManySessions": "Esta chave de acesso tem conexões demais abertas no servidor.",
         "otherVersion": "O servidor fala uma versão diferente da deste DanyWhere.",
         "invalidAddress": "Isto não é um endereço. Ele tem a forma ws://server:8443 ou wss://server.",
         "notAServer": "Algo responde neste endereço, mas não é um servidor DanyWhere.",
-        "busy": "O servidor está ocupado no momento. O DanyWhere continua tentando; até lá, este computador transcreve.",
         "kind": {
           "label": "Tipo de servidor",
           "danywhere": "Servidor DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "A entrada foi cancelada.",
               "timedOut": "O login esperou 30 minutos e expirou.",
               "denied": "O acesso não foi permitido.",
-              "notUnlocked": "O servidor ainda não deixa esta conta entrar. Entre uma vez no console do servidor e aguarde até que ela seja liberada; depois o DanyWhere continua sem entrar de novo.",
-              "expired": "A entrada expirou. Entre de novo.",
+              "notUnlocked": "O servidor não deixa esta conta entrar: entre com a conta que foi convidada ou peça um convite a quem convidou você.",
+              "expired": "Seu login no servidor expirou: entre de novo.",
               "unreachable": "Não foi possível alcançar o servidor nem a entrada dele. Verifique a conexão e tente de novo.",
               "busy": "O servidor está ocupado no momento.",
-              "misconfigured": "A entrada no servidor não está configurada corretamente. Avise quem mantém o servidor.",
+              "misconfigured": "O login no servidor não está configurado corretamente: avise quem mantém o servidor.",
               "failed": "Não foi possível entrar. Tente de novo."
             }
           },
           "dictateWith": "Ditar com",
-          "inUse": "(em uso)",
-          "notSignedIn": "Você não entrou. Entre acima ou cole uma chave de acesso.",
-          "signInRefused": "O servidor não aceita seu login."
+          "inUse": "(em uso)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Pós-processando...",
       "transcriptionFailed": "A transcrição falhou. Você pode re-transcrever usando o ícone de tentar novamente.",
       "notTranscribed": "Não transcrito. Você pode transcrevê-lo usando o ícone de tentar novamente.",
-      "missingSignedOut": "Não transcrito: você não entrou no servidor. Abra as configurações do servidor e entre, depois transcreva de novo usando o ícone de tentar novamente.",
-      "missingNotUnlocked": "Não transcrito: o servidor ainda não liberou sua conta. Quando liberar, transcreva de novo usando o ícone de tentar novamente.",
-      "missingNotConnected": "Não transcrito: não há conexão com o servidor. Quando houver, transcreva de novo usando o ícone de tentar novamente.",
+      "missingBecause": "Não transcrito. {{reason}} Depois, transcreva de novo usando o ícone de tentar novamente.",
       "transcribeFile": "Transcrever arquivo",
       "mediaFiles": "Áudio e vídeo",
       "fileUnsupported": "Não foi possível ler o áudio de {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Não foi possível salvar a alteração"
       }
+    },
+    "collectedContext": {
+      "title": "Peças",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Ela vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. As peças nunca expiram e permanecem após reiniciar.",
+      "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
+      "emptyWithoutKeys": "Ainda não há peças. Adicionar Texto Selecionado não tem atalho; defina um em Geral › Outros Atalhos.",
+      "setAside": "Não foi possível ler suas peças, e o arquivo delas foi posto de lado. “Remover tudo” o exclui.",
+      "blocked": "Não é possível abrir o arquivo das peças, então nenhuma peça pode ser adicionada agora. “Remover tudo” o exclui.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} peças",
+      "pieces_one": "{{n}} peça",
+      "pieces_two": "{{n}} peças",
+      "pieces_few": "{{n}} peças",
+      "pieces_many": "{{n}} de peças",
+      "pieces_other": "{{n}} peças",
+      "characters_zero": "{{n}} caracteres",
+      "characters_one": "{{n}} caractere",
+      "characters_two": "{{n}} caracteres",
+      "characters_few": "{{n}} caracteres",
+      "characters_many": "{{n}} de caracteres",
+      "characters_other": "{{n}} caracteres",
+      "removeAll": "Remover tudo",
+      "removeAllQuestion_zero": "Remover todas as {{n}} peças?",
+      "removeAllQuestion_one": "Remover {{n}} peça?",
+      "removeAllQuestion_two": "Remover todas as {{n}} peças?",
+      "removeAllQuestion_few": "Remover todas as {{n}} peças?",
+      "removeAllQuestion_many": "Remover todas as {{n}} de peças?",
+      "removeAllQuestion_other": "Remover todas as {{n}} peças?",
+      "removeFileQuestion": "Excluir o arquivo que não pôde ser lido?",
+      "fileGoesToo": "O arquivo que não pôde ser lido também é excluído.",
+      "cancel": "Cancelar",
+      "removePiece": "Remover a peça de {{app}}, {{time}}",
+      "unknownApp": "Aplicativo desconhecido",
+      "wholeText": "O texto inteiro de {{app}}",
+      "removeFailed": "Peças não removidas"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "O DanyWhere não conseguiu salvar a gravação deste ditado, então a entrada dele no histórico não tem gravação e não pode ser reproduzida nem transcrita de novo. Detalhes: {{reason}}",
     "serverDidNotTranscribeTitle": "O servidor não transcreveu",
     "serverDidNotTranscribe": "O servidor não respondeu ou não conseguiu, então este computador transcreveu.",
+    "serverDidNotTranscribeHere": "Em vez disso, este computador transcreveu o ditado.",
     "serverDidNotTranscribeOpen": "Abrir configurações do servidor",
     "serverNeededForDictationTitle": "Servidor necessário para ditar",
     "serverNeededForDictation": "Este computador não tem um modelo de fala próprio, então este ditado não pode ser transcrito agora. A gravação fica salva no Histórico: transcreva-a de novo lá quando o servidor funcionar, ou baixe um modelo de fala em Modelos.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "O DanyWhere não executa mais {{models}}, que você tinha escolhido: algumas famílias de modelos e os arquivos do Whisper no antigo formato .bin não são mais compatíveis. Confira sua escolha em Modelos.",
     "serverNeededReason": {
       "noServer": "Nenhum servidor está configurado.",
-      "notSignedIn": "Você não entrou no servidor.",
-      "notUnlocked": "O servidor ainda não liberou sua conta.",
-      "signInExpired": "Sua entrada no servidor expirou.",
-      "keyRefused": "O servidor não aceita sua chave de acesso.",
-      "unreachable": "Não é possível alcançar o servidor.",
-      "busy": "O servidor está ocupado.",
-      "notOffered": "O servidor não oferece este modelo de fala.",
-      "noModelForLanguages": "O servidor ainda não tem um modelo de fala para os seus idiomas.",
+      "notSignedIn": "Você não entrou no servidor: entre de novo.",
+      "notUnlocked": "O servidor não deixa esta conta entrar: entre com a conta que foi convidada ou peça um convite a quem convidou você.",
+      "signInExpired": "Seu login no servidor expirou: entre de novo.",
+      "signInMisconfigured": "O login no servidor não está configurado corretamente: avise quem mantém o servidor.",
+      "keyRefused": "O servidor não aceita a chave de acesso: confira-a na página Servidor.",
+      "unreachable": "Não foi possível alcançar o servidor: confira a conexão; na rede de um hotel ou de uma empresa, entre primeiro na rede pelo navegador.",
+      "busy": "O servidor está ocupado: tente de novo daqui a pouco.",
+      "notOffered": "O servidor não oferece este modelo de fala: escolha outro em Modelos.",
+      "noModelForLanguages": "O servidor ainda não tem um modelo de fala para os seus idiomas: escolha um modelo de fala em Modelos.",
       "unknown": "O servidor não pode aceitar este ditado agora."
     },
     "serverNeededTitles": {
       "notSignedIn": "Sessão do servidor encerrada",
       "signInExpired": "Login no servidor expirado",
-      "notUnlocked": "Conta não liberada",
-      "unreachable": "Servidor inacessível"
+      "notUnlocked": "Servidor não deixou você entrar",
+      "signInMisconfigured": "Login no servidor mal configurado",
+      "keyRefused": "Servidor recusa a chave",
+      "unreachable": "Servidor inacessível",
+      "busy": "Servidor ocupado",
+      "noModelForLanguages": "Sem modelo para seus idiomas"
     },
     "postProcessFailure": {
       "noProvider": "Nenhum provedor está selecionado para o pós-processamento.",
@@ -2600,7 +2671,41 @@
     "textReady": "Texto transcrito",
     "selectionGoesAlong": "O texto selecionado ({{length}}) vai junto como contexto",
     "selectionStays": "O texto selecionado ({{length}}) não vai junto",
+    "serverPartlySent": "Parte deste ditado foi para o servidor {{server}}; este computador o transcreve",
+    "danywhereServerPartlySent": "Parte deste ditado foi para o servidor do DanyWhere; este computador o transcreve",
+    "partAlreadySent": "Parte já foi para o servidor",
+    "piecesGoAlong_zero": "{{count}} peças ({{size}}) vão junto",
+    "piecesGoAlong_one": "{{count}} peça ({{size}}) vai junto",
+    "piecesGoAlong_two": "{{count}} peças ({{size}}) vão junto",
+    "piecesGoAlong_few": "{{count}} peças ({{size}}) vão junto",
+    "piecesGoAlong_many": "{{count}} de peças ({{size}}) vão junto",
+    "piecesGoAlong_other": "{{count}} peças ({{size}}) vão junto",
+    "piecesStay_zero": "{{count}} peças ({{size}}) não vão junto",
+    "piecesStay_one": "{{count}} peça ({{size}}) não vai junto",
+    "piecesStay_two": "{{count}} peças ({{size}}) não vão junto",
+    "piecesStay_few": "{{count}} peças ({{size}}) não vão junto",
+    "piecesStay_many": "{{count}} de peças ({{size}}) não vão junto",
+    "piecesStay_other": "{{count}} peças ({{size}}) não vão junto",
     "loadingLocalModel": "Carregando modelo local...",
+    "collected": {
+      "addedFrom": "Adicionada de {{app}}: {{chars}} · {{pieces}}",
+      "added": "Adicionada: {{chars}} · {{pieces}}",
+      "removedFrom": "Removida de {{app}}: {{chars}} · restam {{pieces}}",
+      "removed": "Removida: {{chars}} · restam {{pieces}}",
+      "removedLastFrom": "Removida de {{app}}: {{chars}} · nenhuma restante",
+      "removedLast": "Removida: {{chars}} · nenhuma restante",
+      "removedAll": "Removidas {{pieces}} · nenhuma restante",
+      "empty": "Ainda não há peças",
+      "notAdded": "Nada adicionado: não foi possível salvar",
+      "notRemoved": "Nada removido: não foi possível salvar",
+      "nothingSelected": "Nada adicionado: selecione texto antes",
+      "notGivenAway": "Nada adicionado: o app não compartilha a seleção",
+      "excludedApp": "Nada adicionado: app excluído do contexto",
+      "secretField": "Nada adicionado: campo de senha com foco",
+      "ownApp": "Nada adicionado: não do próprio DanyWhere",
+      "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
+      "unavailable": "Adicionar texto selecionado ainda não está disponível aqui"
+    },
     "keyLock": {
       "insert": "Inserir",
       "ends": "Bloqueados: {{keys}}. Termine com {{start}}.",

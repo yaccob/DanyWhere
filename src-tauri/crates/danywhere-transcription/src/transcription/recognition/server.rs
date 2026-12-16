@@ -3,7 +3,8 @@
 //! of the server's part in a text. The rules are told in `recognition`.
 
 use std::path::Path;
-use std::time::Duration;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 
 use log::{info, warn};
 
@@ -16,6 +17,7 @@ use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices::{Notice, NoticeCode, NoticeSource};
 use danywhere_core::recognition::{Engine, LoadRequest, Loaded, RunAhead, RunError, RunRequest};
+use danywhere_core::server_sign::{AudioSent, Holder};
 use danywhere_core::speech_server::{ServerDown, ServerRecognition};
 
 /// A model a DanyWhere server holds: what it reads as meanwhile, and what
@@ -67,9 +69,28 @@ impl ServerRun {
 #[derive(Clone)]
 pub(super) struct KeptHere {
     pub(super) part: ServerPart,
+    /// The server was away (not reached, or busy): the model goes back to
+    /// it once its link reaches it again
+    /// ([`TranscriptionManager::server_reached_again`]). Not where the
+    /// server failed a run it took, or doesn't know the model.
+    pub(super) back_when_reached: bool,
     /// The server's name where it was known then (a server that failed a
     /// run may have no session to tell it any more).
     pub(super) name: Option<String>,
+    /// The server refused the model's piece, or was busy, and why: the
+    /// model stays here until this moment even where the link reaches the
+    /// server before ([`BACK_AFTER_REFUSAL`]); `None` where nothing holds
+    /// it back.
+    pub(super) held_back: Option<(ServerDown, Instant)>,
+}
+
+impl KeptHere {
+    /// Why the model is held back here now, while it is.
+    fn held_back_now(&self) -> Option<ServerDown> {
+        self.held_back
+            .filter(|(_, until)| *until > Instant::now())
+            .map(|(why, _)| why)
+    }
 }
 
 impl TranscriptionManager {
@@ -96,7 +117,9 @@ impl TranscriptionManager {
         let Some(catalog_id) = danywhere_core::catalog::catalog_id(model_id) else {
             return Err(Some(KeptHere {
                 part: ServerPart::NotAsked,
+                back_when_reached: false,
                 name: None,
+                held_back: None,
             }));
         };
         let request = LoadRequest {
@@ -230,9 +253,10 @@ impl TranscriptionManager {
     /// link has no session to open): a model this computer holds only
     /// because the server wasn't reached goes back to the server at its next
     /// use: one taken back while a dictation's start found the server away
-    /// ([`server_not_reached`](Self::server_not_reached)), one a run handed
-    /// back that didn't reach the server, and one loaded here while the
-    /// server wasn't reached. A model the server failed a run of stays.
+    /// ([`server_away`](Self::server_away)), one a run handed
+    /// back that didn't reach the server or found it busy, and one loaded
+    /// here while the server wasn't reached. A model the server failed a
+    /// run of stays.
     /// Returns at once; the look runs on a thread of its own, in the
     /// manager's turn, after a load or a run that holds it.
     pub fn server_reached_again(&self) {
@@ -251,14 +275,35 @@ impl TranscriptionManager {
         let Some(server) = self.host.server.as_ref() else {
             return;
         };
+        // A server that refused the model a moment ago gets it back once
+        // the pause after that is over, and only if the link still reaches
+        // it then: under load, a model that went back after every
+        // dictation would have each one wait and send its audio twice.
+        loop {
+            let until = lock(&self.sharplight.kept_here)
+                .as_ref()
+                .and_then(|kept| kept.held_back)
+                .map(|(_, until)| until);
+            match until {
+                Some(until) if until > Instant::now() => {
+                    // One waits for all the news that comes meanwhile.
+                    if self.sharplight.back_waits.swap(true, Ordering::SeqCst) {
+                        return;
+                    }
+                    std::thread::sleep(until.saturating_duration_since(Instant::now()));
+                    self.sharplight.back_waits.store(false, Ordering::SeqCst);
+                }
+                _ => break,
+            }
+        }
         let _turn = lock(&self.sharplight.turn);
         if self.holding_engine() != Some(Engine::Sharplight) {
             return;
         }
-        let kept = lock(&self.sharplight.kept_here)
+        let back = lock(&self.sharplight.kept_here)
             .as_ref()
-            .map(|kept| kept.part);
-        if !matches!(kept, None | Some(ServerPart::Unreachable)) {
+            .is_none_or(|kept| kept.back_when_reached && kept.held_back_now().is_none());
+        if !back || server.link().last_down().is_some() {
             return;
         }
         let current = self.get_current_model();
@@ -268,15 +313,17 @@ impl TranscriptionManager {
         if server.takes(catalog_id) {
             info!("The server is reached again: it takes the model at its next use");
             self.reload_model_on_next_use();
+            self.holder_changed();
         }
     }
 
-    /// The server's link found it unreachable: a model the server holds
-    /// that runs here comes back to this computer at once and is loaded
-    /// while the person still speaks, so the dictation's end doesn't wait
-    /// for the server. Returns at once; the load runs on a thread of its
+    /// The server's link found it unreachable or busy: a model the server
+    /// holds that runs here comes back to this computer at once and is
+    /// loaded while the person still speaks, so the dictation's end doesn't
+    /// wait for the server; it goes back once the link reaches the server
+    /// again ([`server_reached_again`](Self::server_reached_again)). Returns at once; the load runs on a thread of its
     /// own.
-    pub fn server_not_reached(&self) {
+    pub fn server_away(&self) {
         let holds = lock(&self.sharplight.server)
             .as_ref()
             .is_some_and(|held| held.runs_here);
@@ -292,7 +339,7 @@ impl TranscriptionManager {
         }
     }
 
-    /// [`server_not_reached`](Self::server_not_reached) in the manager's
+    /// [`server_away`](Self::server_away) in the manager's
     /// turn: after a run that waits for the server, which ends at the same
     /// news and brings the model back itself.
     fn take_back_from_server(&self) {
@@ -301,7 +348,8 @@ impl TranscriptionManager {
         };
         let _turn = lock(&self.sharplight.turn);
         // The server came back meanwhile, or another kind is chosen.
-        if server.link().last_down() != Some(ServerDown::Unreachable) {
+        let away = server.link().last_down();
+        if !matches!(away, Some(ServerDown::Unreachable | ServerDown::Busy)) {
             return;
         }
         let held = {
@@ -315,14 +363,18 @@ impl TranscriptionManager {
             return;
         };
         warn!(
-            "The server isn't reached; this computer takes the model '{}' back and loads it now",
+            "The server isn't reached or is busy; this computer takes the model '{}' back and \
+             loads it now",
             held.model_id
         );
         // Until the model is loaded again, this computer writes the texts
         // because the server wasn't reached.
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
             part: ServerPart::Unreachable,
+            back_when_reached: true,
             name: held.name.clone(),
+            held_back: (away == Some(ServerDown::Busy))
+                .then(|| (ServerDown::Busy, Instant::now() + self.back_after_refusal())),
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
@@ -332,15 +384,180 @@ impl TranscriptionManager {
                 held.model_id
             );
         }
+        self.holder_changed();
     }
 
-    /// Says that the server didn't transcribe and this computer did. Not on
-    /// the overlay: the dictation it is about goes on there.
+    /// Why this computer holds the dictation's model for now although the
+    /// server would take it: the server refused it a moment ago (it was
+    /// busy, say), and the model goes back once [`BACK_AFTER_REFUSAL`] has
+    /// passed and the link reaches the server; `None` otherwise. The tray's
+    /// and the footer's line say so (`danywhere_core::dictation_place::of_kept`).
+    pub fn kept_back(&self) -> Option<ServerDown> {
+        if self.holding_engine() != Some(Engine::Sharplight) {
+            return None;
+        }
+        lock(&self.sharplight.kept_here)
+            .as_ref()
+            .and_then(KeptHere::held_back_now)
+    }
+
+    /// How long a model taken back from a server that refused it stays here.
+    fn back_after_refusal(&self) -> Duration {
+        lock(&self.sharplight.back_after_refusal).unwrap_or(BACK_AFTER_REFUSAL)
+    }
+
+    /// Tests: a model taken back from a server that refused it stays here
+    /// for `pause`.
+    #[cfg(test)]
+    pub(in crate::transcription) fn pause_after_refusal(&self, pause: Duration) {
+        *lock(&self.sharplight.back_after_refusal) = Some(pause);
+    }
+
+    /// A dictation starts: nothing of its audio has gone to a server yet,
+    /// and a load due at the model's next use is its own, since its start
+    /// loads the model. The app calls it before the dictation's load and
+    /// its live preview begin; [`dictation_named`](Self::dictation_named)
+    /// follows once its recording session began.
+    pub fn dictation_begins(&self) {
+        *lock(&self.sharplight.under_way) = UnderWay::default();
+    }
+
+    /// The dictation under way is the recording session `session`
+    /// (`danywhere_core::dictation_state::RecordingSessions`): from now on
+    /// only its own runs and its live preview say that its audio went out
+    /// ([`runs_of_dictation`](Self::runs_of_dictation)). The app calls it
+    /// once the session began, before the live preview starts.
+    pub fn dictation_named(&self, session: u64) {
+        let mut under_way = lock(&self.sharplight.under_way);
+        under_way.session = Some(session);
+        under_way.sent = None;
+    }
+
+    /// The runs this thread asks for until the guard is dropped are the
+    /// dictation `session`'s (its end's, its text section's, its spoken
+    /// instruction's, its redo's for the profile of the application in
+    /// front): what of their audio reaches a server counts for that
+    /// dictation's sign, and only while it is the one under way. A run on a
+    /// thread that names no dictation (History's "Transcribe Again", a
+    /// file) counts for none.
+    pub fn runs_of_dictation(&self, session: u64) -> DictationRuns<'_> {
+        self.runs_for(Some(session))
+    }
+
+    /// [`runs_of_dictation`](Self::runs_of_dictation) for the newest
+    /// dictation, whose sign the overlay still shows after its end: the redo
+    /// of the last dictation for the application it is inserted into, which
+    /// the overlay shows too.
+    pub fn runs_of_newest_dictation(&self) -> DictationRuns<'_> {
+        self.runs_for(self.dictation_under_way())
+    }
+
+    /// [`runs_of_dictation`](Self::runs_of_dictation) for `owner`, the
+    /// dictation's session; `None` for a dictation begun and not named yet.
+    pub(in crate::transcription) fn runs_for(&self, owner: Option<u64>) -> DictationRuns<'_> {
+        let thread = std::thread::current().id();
+        let before = lock(&self.sharplight.dictation_runs).insert(thread, owner);
+        DictationRuns {
+            manager: self,
+            before,
+        }
+    }
+
+    /// The dictation under way, as its runs and its live preview name it:
+    /// its session, or `None` while it isn't named yet.
+    pub(in crate::transcription) fn dictation_under_way(&self) -> Option<u64> {
+        lock(&self.sharplight.under_way).session
+    }
+
+    /// A load is due at the model's next use from now on
+    /// ([`reload_model_on_next_use`](Self::reload_model_on_next_use)): the
+    /// dictation under way, whose start loaded the model already, keeps
+    /// what it holds unless it loads again at its end; the next one loads.
+    pub(in crate::transcription) fn load_due_for_the_next(&self) {
+        lock(&self.sharplight.under_way).due_is_next = true;
+    }
+
+    /// Who holds the model as the sign of the dictation under way asks it
+    /// (`danywhere_core::server_sign`): [`holder`](Self::holder), but a
+    /// load due at the model's next use counts only where it was due
+    /// before the dictation began, since a later one is the next
+    /// dictation's (the server was reached again while this one was
+    /// computed here, say). A load under way counts in any case: the
+    /// dictation's own, at its end, may take the model to the server
+    /// after all.
+    pub fn dictation_holder(&self) -> Holder {
+        let due = self.reload_model_on_next_use.load(Ordering::Acquire)
+            && !lock(&self.sharplight.under_way).due_is_next;
+        self.holder_or_loading(due)
+    }
+
+    /// Whether audio of the dictation under way went to a server, and to
+    /// which: the overlay says so until the dictation ends, also once this
+    /// computer took it over (`danywhere_core::server_sign`). Only its own
+    /// runs and live preview count.
+    pub fn audio_sent(&self) -> Option<AudioSent> {
+        lock(&self.sharplight.under_way).sent.clone()
+    }
+
+    /// Audio of the dictation under way went to the server, or goes there
+    /// from now on (its preview): the first time, the overlay's sign looks
+    /// again where `look`. A run's end doesn't: one with a text leaves the
+    /// server's cloud as it is, and one without looks again once this
+    /// computer holds the model, so nothing is added to the way of a text.
+    /// `held_by`: the name of the server that held the model, which a run
+    /// knows after the connection went, when the link names none.
+    /// `owner`: the dictation whose audio it is (its session, `None` for
+    /// one not named yet); nothing is noted unless it is the one under way.
+    pub(in crate::transcription) fn audio_went_out(
+        &self,
+        owner: Option<u64>,
+        look: bool,
+        held_by: Option<String>,
+    ) {
+        let name = self
+            .host
+            .server
+            .as_ref()
+            .and_then(|server| server.name())
+            .or(held_by);
+        {
+            let mut under_way = lock(&self.sharplight.under_way);
+            if under_way.session != owner || under_way.sent.is_some() {
+                return;
+            }
+            under_way.sent = Some(AudioSent { name });
+        }
+        if look {
+            self.holder_changed();
+        }
+    }
+
+    /// The model went from the server to this computer: the tray's line and
+    /// the overlay's sign (`danywhere_core::server_sign`) look again. No
+    /// load event says so, as this load is none the frontend waits for.
+    fn holder_changed(&self) {
+        self.host.surface.refresh_tray();
+    }
+
+    /// Says that the server didn't transcribe and this computer did, and
+    /// why: the reason a dictation without the model's files names
+    /// (`ServerRecognition::reason`), as its id in the notice's detail. Once
+    /// the link's ask that the failure started has answered, so that the
+    /// reason is the one the tray's and the footer's line name; nothing
+    /// waits for it. Not on the overlay: the dictation it is about goes on
+    /// there.
     fn raise_server_did_not_transcribe(&self) {
-        self.host.notices.raise_without_overlay(Notice::new(
-            NoticeCode::ServerDidNotTranscribe,
-            NoticeSource::Model,
-        ));
+        let Some(server) = self.host.server.clone() else {
+            return;
+        };
+        let notices = self.host.notices.clone();
+        let link = server.clone();
+        link.link().once_settled(Box::new(move || {
+            notices.raise_without_overlay(
+                Notice::new(NoticeCode::ServerDidNotTranscribe, NoticeSource::Model)
+                    .with_detail(server.reason().id().to_string()),
+            );
+        }));
     }
 
     /// A run of a transcription that began at `mark`, while a server holds
@@ -374,7 +591,20 @@ impl TranscriptionManager {
         let limit = server_run_limit(pcm.len());
         // What the server had to do with a run that gave no text: it had the
         // run and failed it, or it wasn't reached, with or without the audio.
-        let (reason, part, sent) = match self.ask_server(server, ahead, pcm, &request, limit) {
+        let asked = self.ask_server(server, ahead, pcm, &request, limit);
+        if matches!(
+            asked,
+            Ok(_)
+                | Err(RunError::Failed(_) | RunError::TimedOut(_))
+                | Err(RunError::Unreachable { sent: true, .. })
+        ) {
+            // Only a dictation's run counts for its sign; History's
+            // doesn't.
+            if let Some(owner) = self.dictation_of_this_thread() {
+                self.audio_went_out(owner, false, held.name.clone());
+            }
+        }
+        let (reason, part, sent) = match asked {
             Ok(text) => {
                 // DanyWhere: the server had the audio, whatever follows.
                 self.audio_reached_server(StepServer::ran(held.name.clone()));
@@ -428,19 +658,43 @@ impl TranscriptionManager {
         *lock(&self.sharplight.server) = None;
         // Until the model is loaded again, this computer writes the texts
         // for the reason this run gave: the server failed it, or wasn't
-        // reached.
+        // reached. A server that wasn't reached, refused the piece (busy,
+        // a page in between, a token refused) or was found away meanwhile
+        // (the start's ask that found it busy while the piece was on its
+        // way) gets the model back once its link reaches it again; one that
+        // took the piece and failed it doesn't. A refusal, or a busy
+        // server, holds the model here for a while first.
+        let link = server.link();
+        let refused = link.refused_piece();
+        let down = link.last_down();
+        let back_when_reached =
+            part == ServerPart::Unreachable || refused.is_some() || down.is_some();
+        let held_back = refused
+            .or(down.filter(|down| *down == ServerDown::Busy))
+            .map(|why| (why, Instant::now() + self.back_after_refusal()));
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
             part,
+            back_when_reached,
             name: held.name.clone(),
+            held_back,
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
-        if let Err(error) = self.load_in_helper(&held.model_id, &held.model, &held.spec) {
+        let loaded = self.load_in_helper(&held.model_id, &held.model, &held.spec);
+        self.holder_changed();
+        if let Err(error) = loaded {
             return ServerRun::done(Err(error));
         }
         ServerRun::BackHere { sent }
     }
 }
+
+/// How long a model this computer took back from a server that refused a
+/// piece of it, or was found busy, stays here before it goes back: under
+/// load, a model that went back after every dictation would have each one
+/// wait for the busy server, send its audio twice and load the model here
+/// again.
+pub(super) const BACK_AFTER_REFUSAL: Duration = Duration::from_secs(60);
 
 /// How long a server's run on `samples` of 16 kHz audio may take: a server
 /// computes on a GPU, and several people may wait for it.
@@ -461,4 +715,52 @@ fn server_info(catalog_id: &str, file: &Path, model: &ModelInfo, loaded: &Loaded
     // DanyWhere: a server's streams show words only; its text is a run's.
     info.capabilities.supports_streaming = false;
     info
+}
+
+/// The dictation under way, as the overlay's sign asks about it
+/// (`danywhere_core::server_sign`): one at a time, the newest started.
+#[derive(Default)]
+pub(super) struct UnderWay {
+    /// Its recording session; `None` from its start until it is named
+    /// ([`TranscriptionManager::dictation_named`]).
+    pub(super) session: Option<u64>,
+    /// Audio of it went to a server: its preview ran there, or a run of its
+    /// own reached it. `None` until then.
+    pub(super) sent: Option<AudioSent>,
+    /// A load due at the model's next use was marked after it began: the
+    /// next dictation's, not its own.
+    pub(super) due_is_next: bool,
+}
+
+/// The runs of this thread are a dictation's while this lives
+/// ([`TranscriptionManager::runs_of_dictation`]).
+pub struct DictationRuns<'a> {
+    manager: &'a TranscriptionManager,
+    /// What the thread's runs were before, put back at the end.
+    before: Option<Option<u64>>,
+}
+
+impl Drop for DictationRuns<'_> {
+    fn drop(&mut self) {
+        let thread = std::thread::current().id();
+        let mut runs = lock(&self.manager.sharplight.dictation_runs);
+        match self.before.take() {
+            Some(owner) => {
+                runs.insert(thread, owner);
+            }
+            None => {
+                runs.remove(&thread);
+            }
+        }
+    }
+}
+
+impl TranscriptionManager {
+    /// The dictation this thread's runs are; `None` where they are no
+    /// dictation's ([`TranscriptionManager::runs_of_dictation`]).
+    fn dictation_of_this_thread(&self) -> Option<Option<u64>> {
+        lock(&self.sharplight.dictation_runs)
+            .get(&std::thread::current().id())
+            .copied()
+    }
 }

@@ -249,8 +249,11 @@ pub fn change_binding_to(
     id: String,
     binding: String,
 ) -> Result<BindingResponse, String> {
-    // Reject empty bindings — every shortcut should have a value
-    if binding.trim().is_empty() {
+    // DanyWhere: an empty binding is "no combination", which a shortcut
+    // whose factory has none comes back to with its factory button ("Remove
+    // All Pieces", "End Without Inserting"); every other shortcut needs one.
+    let binding = binding.trim().to_string();
+    if binding.is_empty() && !may_have_none(&id) {
         return Err("Binding cannot be empty".to_string());
     }
 
@@ -315,11 +318,15 @@ pub fn change_binding_to(
         }
     }
 
-    // Validate the new shortcut for the current keyboard implementation
-    if let Err(e) = validate_shortcut_for_implementation(&binding, settings.keyboard_implementation)
-    {
-        warn!("change_binding validation error: {}", e);
-        return Err(e);
+    // Validate the new shortcut for the current keyboard implementation;
+    // no combination needs none.
+    if !binding.is_empty() {
+        if let Err(e) =
+            validate_shortcut_for_implementation(&binding, settings.keyboard_implementation)
+        {
+            warn!("change_binding validation error: {}", e);
+            return Err(e);
+        }
     }
 
     // Create an updated binding
@@ -355,11 +362,13 @@ pub fn change_binding_to(
             error: Some(error_msg),
         });
     }
-    if !backend::registers_binding(
-        &id,
-        &settings,
-        danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
-    ) {
+    if !updated_binding.current_binding.is_empty()
+        && !backend::registers_binding(
+            &id,
+            &settings,
+            danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
+        )
+    {
         info!(
             "{id}: {} goes to the app in front, not to DanyWhere.",
             updated_binding.current_binding
@@ -382,6 +391,15 @@ pub fn change_binding_to(
         binding: Some(updated_binding),
         error: None,
     })
+}
+
+/// DanyWhere: whether the shortcut `id` may be without a combination: one
+/// whose factory setting has none.
+fn may_have_none(id: &str) -> bool {
+    settings::get_default_settings()
+        .bindings
+        .get(id)
+        .is_some_and(|binding| binding.default_binding.is_empty())
 }
 
 /// Switches to the keyboard implementation named `implementation`, with the
@@ -616,7 +634,12 @@ mod tests {
     fn no_two_default_shortcuts_are_the_same() {
         let settings = danywhere_core::settings::get_default_settings();
         let mut seen = std::collections::HashMap::new();
-        for binding in settings.bindings.values() {
+        // Those without a combination share none.
+        for binding in settings
+            .bindings
+            .values()
+            .filter(|binding| !binding.default_binding.is_empty())
+        {
             if let Some(other) = seen.insert(binding.default_binding.clone(), binding.id.clone()) {
                 panic!(
                     "'{}' and '{}' share the default {}",

@@ -19,14 +19,28 @@
     "serverTranscribes": "Máy chủ {{server}} chuyển đổi giọng nói",
     "dictationOnDanywhereServer": "Đọc chính tả qua máy chủ của DanyWhere",
     "dictationLocal": "Đọc chính tả cục bộ (mô hình {{model}})",
-    "serverNotConnectedLocal": "⚠ Máy chủ chưa kết nối: đọc chính tả cục bộ (mô hình {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Máy chủ không cung cấp mô hình {{model}}: bản đọc chính tả chờ trong Lịch sử",
-    "serverNotConnectedNoFiles": "⚠ Máy chủ chưa kết nối: bản đọc chính tả chờ trong Lịch sử",
-    "signedOutNoFiles": "⚠ Đã đăng xuất khỏi máy chủ: bản đọc chính tả chờ trong Lịch sử",
-    "notUnlockedNoFiles": "⚠ Máy chủ chưa mở khóa tài khoản: bản đọc chính tả chờ trong Lịch sử",
+    "localServerDown": "⚠ {{reason}}: đọc chính tả cục bộ (mô hình {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: bản đọc chính tả chờ trong Lịch sử",
+    "reasonNoServer": "Chưa thiết lập máy chủ",
+    "reasonNotSignedIn": "Đã đăng xuất khỏi máy chủ",
+    "reasonSignInExpired": "Phiên đăng nhập máy chủ hết hạn",
+    "reasonSignInMisconfigured": "Đăng nhập máy chủ thiết lập sai",
+    "reasonNotUnlocked": "Máy chủ chưa cho vào",
+    "reasonKeyRefused": "Máy chủ từ chối khóa",
+    "reasonUnreachable": "Không kết nối được máy chủ",
+    "reasonBusy": "Máy chủ đang bận",
+    "reasonNotOffered": "Máy chủ không cung cấp mô hình",
+    "reasonNoModelForLanguages": "Không có mô hình cho ngôn ngữ của bạn",
+    "reasonUnknown": "Máy chủ không nhận đọc chính tả lúc này",
     "noServerNoFiles": "⚠ Mô hình {{model}} không có trên máy tính này: bản đọc chính tả chờ trong Lịch sử",
     "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào.",
-    "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả."
+    "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả.",
+    "collectedContextTally": "Các mẩu: {{pieces}} · {{chars}} ký tự",
+    "collectedContextEmpty": "Chưa có mẩu nào",
+    "collectedContextTooltip": "Các mẩu: {{pieces}}",
+    "removeNewestPiece": "Xóa mẩu mới nhất",
+    "removeAllPieces": "Xóa tất cả các mẩu"
   },
   "sidebar": {
     "general": "Chung",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Phím tắt bắt đầu và kết thúc",
       "defaultsAndProfiles": "Cài đặt cơ bản và hồ sơ",
       "postProcessingSetup": "Thiết lập xử lý sau",
-      "danywhereServer": "Máy chủ DanyWhere"
+      "danywhereServer": "Máy chủ DanyWhere",
+      "history": "Lịch sử",
+      "speechModels": "Mô hình giọng nói và danh sách từ",
+      "wordLists": "Danh sách từ",
+      "prompts": "Câu lệnh"
     },
     "unavailable": "Bản dựng DanyWhere này không có hướng dẫn sử dụng."
   },
@@ -537,8 +555,8 @@
             "description": "Dán bản chép gần nhất vào vị trí con trỏ hiện tại, ví dụ khi nó không đến nơi vì không có ô văn bản nào được chọn. Khi không có Trợ năng, một dịch vụ của macOS sẽ chèn nó và kết thúc trước bản đọc chính tả đang chạy; các ứng dụng đang mở chỉ áp dụng phím tắt đã đổi sau khi khởi động lại."
           },
           "copy_last_transcript": {
-            "name": "Sao chép bản chép gần nhất",
-            "description": "Sao chép bản chép gần nhất vào bảng nhớ tạm, ví dụ cho các ứng dụng không thể chèn vào. Trong khi đọc chính tả, phím tắt này kết thúc bản đọc và đưa văn bản vào bảng nhớ tạm ngay khi sẵn sàng."
+            "name": "Kết thúc không chèn",
+            "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng. Mặc định không có phím tắt."
           },
           "cycle_word_list": {
             "name": "Đổi danh sách từ",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Chọn hồ sơ theo ứng dụng",
             "description": "Bật hoặc tắt việc chọn hồ sơ theo ứng dụng. Có tác dụng khi có ứng dụng được gán cho một hồ sơ."
+          },
+          "add_collected_context": {
+            "name": "Thêm văn bản đã chọn",
+            "description": "Thêm văn bản đang chọn trong ứng dụng ở phía trước thành một mẩu. Dùng được bất cứ lúc nào, kể cả khi đang đọc chính tả, phiên này lấy các mẩu hiện có khi ghi âm kết thúc."
+          },
+          "remove_newest_collected_context": {
+            "name": "Xóa mẩu mới nhất",
+            "description": "Xóa mẩu được thêm gần nhất."
+          },
+          "remove_all_collected_context": {
+            "name": "Xóa tất cả các mẩu",
+            "description": "Xóa mọi mẩu. Mặc định không có phím tắt."
           }
         },
         "errors": {
           "set": "Không thể đặt phím tắt: {{error}}"
-        }
+        },
+        "noKeys": "Không có"
       },
       "language": {
         "title": "Ngôn ngữ",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Gửi ngữ cảnh",
       "contextShort": "Ngữ cảnh",
+      "sendCollectedContext": "Gửi kèm các mẩu",
+      "sendCollectedContextHint": "Các mẩu của bạn được gửi kèm. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
+      "contextAfterInstruction": "Cả hai chỉ có tác dụng sau một phím tắt hướng dẫn, vốn yêu cầu xử lý sau.",
+      "contextOnlyWithPostProcessing": "Ngữ cảnh chỉ được gửi kèm khi bản đọc chính tả được xử lý sau. Chọn Xử lý sau để gửi.",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng và văn bản được chọn lúc bắt đầu được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutAccessibility": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng được gửi làm ngữ cảnh. Khi không có Trợ năng, DanyWhere đọc văn bản đã chọn trong các ô mà bạn có thể gõ vào (khi đã thêm nguồn đầu vào DanyWhere) và trong iTerm2. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
       "sendContextHintWithoutSelection": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Máy chủ hiển thị lời bạn nói trong khi bạn đọc.",
         "offersText": "Máy chủ chuyển đổi giọng nói bằng: {{models}}.",
         "offersNothing": "Máy chủ không cung cấp mô hình giọng nói nào.",
-        "unreachable": "Máy chủ không trả lời. DanyWhere vẫn tiếp tục thử; cho đến lúc đó máy tính này chuyển đổi giọng nói.",
-        "unknownKey": "Máy chủ không nhận ra khóa truy cập này.",
+        "meanwhileLocal": "Cho đến lúc đó máy tính này chuyển đổi giọng nói.",
+        "meanwhileHistory": "Cho đến lúc đó các bản đọc chính tả của bạn chờ trong Lịch sử.",
         "tooManySessions": "Khóa truy cập này đang có quá nhiều kết nối mở trên máy chủ.",
         "otherVersion": "Máy chủ dùng một phiên bản khác với DanyWhere này.",
         "invalidAddress": "Đây không phải là địa chỉ. Địa chỉ có dạng ws://server:8443 hoặc wss://server.",
         "notAServer": "Có thứ gì đó trả lời ở địa chỉ này, nhưng đó không phải là máy chủ DanyWhere.",
-        "busy": "Máy chủ đang bận. DanyWhere vẫn tiếp tục thử; cho đến lúc đó máy tính này chuyển đổi giọng nói.",
         "kind": {
           "label": "Loại máy chủ",
           "danywhere": "Máy chủ DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "Đã hủy đăng nhập.",
               "timedOut": "Phiên đăng nhập đã chờ 30 phút và đã hết hạn.",
               "denied": "Quyền truy cập không được cho phép.",
-              "notUnlocked": "Máy chủ chưa cho tài khoản này vào. Hãy đăng nhập một lần vào bảng điều khiển của máy chủ và chờ đến khi tài khoản được mở khóa; sau đó DanyWhere tiếp tục mà không cần đăng nhập lại.",
-              "expired": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
+              "notUnlocked": "Máy chủ không cho tài khoản này vào: hãy đăng nhập bằng tài khoản đã được mời, hoặc nhờ người đã mời bạn gửi lời mời.",
+              "expired": "Phiên đăng nhập máy chủ của bạn đã hết hạn: hãy đăng nhập lại.",
               "unreachable": "Không thể kết nối tới máy chủ hoặc dịch vụ đăng nhập của nó. Hãy kiểm tra kết nối và thử lại.",
               "busy": "Máy chủ đang bận.",
-              "misconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng. Hãy báo cho người vận hành máy chủ.",
+              "misconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng: hãy báo cho người vận hành máy chủ.",
               "failed": "Đăng nhập không thành công. Hãy thử lại."
             }
           },
           "dictateWith": "Đọc chính tả bằng",
-          "inUse": "(đang dùng)",
-          "notSignedIn": "Bạn chưa đăng nhập. Hãy đăng nhập ở trên hoặc dán khóa truy cập.",
-          "signInRefused": "Máy chủ không chấp nhận đăng nhập của bạn."
+          "inUse": "(đang dùng)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Đang xử lý sau...",
       "transcriptionFailed": "Phiên âm thất bại. Bạn có thể phiên âm lại bằng biểu tượng thử lại.",
       "notTranscribed": "Chưa phiên âm. Bạn có thể phiên âm bằng biểu tượng thử lại.",
-      "missingSignedOut": "Chưa phiên âm: bạn đã đăng xuất khỏi máy chủ. Hãy mở cài đặt máy chủ và đăng nhập, rồi phiên âm lại bằng biểu tượng thử lại.",
-      "missingNotUnlocked": "Chưa phiên âm: máy chủ chưa mở khóa tài khoản của bạn. Khi đã mở khóa, hãy phiên âm lại bằng biểu tượng thử lại.",
-      "missingNotConnected": "Chưa phiên âm: không có kết nối đến máy chủ. Khi có kết nối, hãy phiên âm lại bằng biểu tượng thử lại.",
+      "missingBecause": "Chưa phiên âm. {{reason}} Sau đó, hãy phiên âm lại bằng biểu tượng thử lại.",
       "transcribeFile": "Chép lời tệp",
       "mediaFiles": "Âm thanh và video",
       "fileUnsupported": "Không thể đọc âm thanh từ {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Không thể lưu thay đổi"
       }
+    },
+    "collectedContext": {
+      "title": "Các mẩu",
+      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Nó được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
+      "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
+      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Chung › Phím tắt khác.",
+      "setAside": "Không đọc được các mẩu của bạn và tệp của chúng đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
+      "blocked": "Không mở được tệp của các mẩu, nên hiện không thể thêm mẩu nào. “Xóa tất cả” sẽ xóa tệp đó.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} mẩu",
+      "pieces_one": "{{n}} mẩu",
+      "pieces_two": "{{n}} mẩu",
+      "pieces_few": "{{n}} mẩu",
+      "pieces_many": "{{n}} mẩu",
+      "pieces_other": "{{n}} mẩu",
+      "characters_zero": "{{n}} ký tự",
+      "characters_one": "{{n}} ký tự",
+      "characters_two": "{{n}} ký tự",
+      "characters_few": "{{n}} ký tự",
+      "characters_many": "{{n}} ký tự",
+      "characters_other": "{{n}} ký tự",
+      "removeAll": "Xóa tất cả",
+      "removeAllQuestion_zero": "Xóa cả {{n}} mẩu?",
+      "removeAllQuestion_one": "Xóa cả {{n}} mẩu?",
+      "removeAllQuestion_two": "Xóa cả {{n}} mẩu?",
+      "removeAllQuestion_few": "Xóa cả {{n}} mẩu?",
+      "removeAllQuestion_many": "Xóa cả {{n}} mẩu?",
+      "removeAllQuestion_other": "Xóa cả {{n}} mẩu?",
+      "removeFileQuestion": "Xóa tệp không đọc được?",
+      "fileGoesToo": "Tệp không đọc được cũng bị xóa.",
+      "cancel": "Hủy",
+      "removePiece": "Xóa mẩu từ {{app}}, {{time}}",
+      "unknownApp": "Ứng dụng không xác định",
+      "wholeText": "Toàn bộ văn bản từ {{app}}",
+      "removeFailed": "Chưa xóa được các mẩu"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere không lưu được bản ghi âm của lần đọc chính tả này, nên mục của nó trong lịch sử không có bản ghi âm và không thể phát hay phiên âm lại. Chi tiết: {{reason}}",
     "serverDidNotTranscribeTitle": "Máy chủ không phiên âm",
     "serverDidNotTranscribe": "Máy chủ không trả lời hoặc không làm được, nên máy tính này đã phiên âm thay.",
+    "serverDidNotTranscribeHere": "Thay vào đó, máy tính này đã phiên âm bản đọc chính tả.",
     "serverDidNotTranscribeOpen": "Mở cài đặt máy chủ",
     "serverNeededForDictationTitle": "Cần máy chủ để đọc chính tả",
     "serverNeededForDictation": "Máy tính này không có mô hình giọng nói riêng, nên lần đọc chính tả này hiện không thể phiên âm. Bản ghi âm được giữ trong Lịch sử: hãy phiên âm lại ở đó khi máy chủ hoạt động, hoặc tải xuống một mô hình giọng nói trong Mô hình.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere không còn chạy {{models}} mà bạn đã chọn: một số họ mô hình và tệp Whisper ở định dạng .bin cũ không còn được hỗ trợ. Hãy kiểm tra lựa chọn của bạn trong Mô hình.",
     "serverNeededReason": {
       "noServer": "Chưa thiết lập máy chủ nào.",
-      "notSignedIn": "Bạn chưa đăng nhập vào máy chủ.",
-      "notUnlocked": "Máy chủ chưa mở khóa tài khoản của bạn.",
-      "signInExpired": "Phiên đăng nhập vào máy chủ của bạn đã hết hạn.",
-      "keyRefused": "Máy chủ không chấp nhận khóa truy cập của bạn.",
-      "unreachable": "Không thể kết nối tới máy chủ.",
-      "busy": "Máy chủ đang bận.",
-      "notOffered": "Máy chủ không cung cấp mô hình giọng nói này.",
-      "noModelForLanguages": "Máy chủ chưa có mô hình giọng nói cho các ngôn ngữ của bạn.",
+      "notSignedIn": "Bạn chưa đăng nhập vào máy chủ: hãy đăng nhập lại.",
+      "notUnlocked": "Máy chủ không cho tài khoản này vào: hãy đăng nhập bằng tài khoản đã được mời, hoặc nhờ người đã mời bạn gửi lời mời.",
+      "signInExpired": "Phiên đăng nhập máy chủ của bạn đã hết hạn: hãy đăng nhập lại.",
+      "signInMisconfigured": "Đăng nhập trên máy chủ chưa được thiết lập đúng: hãy báo cho người vận hành máy chủ.",
+      "keyRefused": "Máy chủ không chấp nhận khóa truy cập: hãy kiểm tra ở trang Máy chủ.",
+      "unreachable": "Không thể kết nối tới máy chủ: hãy kiểm tra kết nối; trên mạng khách sạn hoặc công ty, hãy đăng nhập mạng trong trình duyệt trước.",
+      "busy": "Máy chủ đang bận: hãy thử lại sau giây lát.",
+      "notOffered": "Máy chủ không cung cấp mô hình giọng nói này: hãy chọn mô hình khác trong Mô hình.",
+      "noModelForLanguages": "Máy chủ chưa có mô hình giọng nói cho các ngôn ngữ của bạn: hãy chọn một mô hình giọng nói trong Mô hình.",
       "unknown": "Máy chủ hiện không thể nhận lần đọc chính tả này."
     },
     "serverNeededTitles": {
       "notSignedIn": "Đã đăng xuất khỏi máy chủ",
       "signInExpired": "Phiên đăng nhập máy chủ hết hạn",
-      "notUnlocked": "Tài khoản chưa mở khóa",
-      "unreachable": "Không kết nối được máy chủ"
+      "notUnlocked": "Máy chủ chưa cho vào",
+      "signInMisconfigured": "Đăng nhập máy chủ thiết lập sai",
+      "keyRefused": "Máy chủ từ chối khóa",
+      "unreachable": "Không kết nối được máy chủ",
+      "busy": "Máy chủ đang bận",
+      "noModelForLanguages": "Không có mô hình cho ngôn ngữ"
     },
     "postProcessFailure": {
       "noProvider": "Chưa chọn nhà cung cấp cho xử lý sau.",
@@ -2600,7 +2671,41 @@
     "textReady": "Đã chuyển thành văn bản",
     "selectionGoesAlong": "Văn bản đã chọn ({{length}}) được gửi làm ngữ cảnh",
     "selectionStays": "Văn bản đã chọn ({{length}}) không được gửi",
+    "serverPartlySent": "Một phần bản đọc chính tả này đã gửi đến máy chủ {{server}}; máy tính này chép lại nó",
+    "danywhereServerPartlySent": "Một phần bản đọc chính tả này đã gửi đến máy chủ của DanyWhere; máy tính này chép lại nó",
+    "partAlreadySent": "Một phần đã được gửi đến máy chủ",
+    "piecesGoAlong_zero": "{{count}} mẩu ({{size}}) được gửi kèm",
+    "piecesGoAlong_one": "{{count}} mẩu ({{size}}) được gửi kèm",
+    "piecesGoAlong_two": "{{count}} mẩu ({{size}}) được gửi kèm",
+    "piecesGoAlong_few": "{{count}} mẩu ({{size}}) được gửi kèm",
+    "piecesGoAlong_many": "{{count}} mẩu ({{size}}) được gửi kèm",
+    "piecesGoAlong_other": "{{count}} mẩu ({{size}}) được gửi kèm",
+    "piecesStay_zero": "{{count}} mẩu ({{size}}) không được gửi kèm",
+    "piecesStay_one": "{{count}} mẩu ({{size}}) không được gửi kèm",
+    "piecesStay_two": "{{count}} mẩu ({{size}}) không được gửi kèm",
+    "piecesStay_few": "{{count}} mẩu ({{size}}) không được gửi kèm",
+    "piecesStay_many": "{{count}} mẩu ({{size}}) không được gửi kèm",
+    "piecesStay_other": "{{count}} mẩu ({{size}}) không được gửi kèm",
     "loadingLocalModel": "Đang tải mô hình cục bộ...",
+    "collected": {
+      "addedFrom": "Đã thêm từ {{app}}: {{chars}} · {{pieces}}",
+      "added": "Đã thêm: {{chars}} · {{pieces}}",
+      "removedFrom": "Đã xóa khỏi {{app}}: {{chars}} · còn {{pieces}}",
+      "removed": "Đã xóa: {{chars}} · còn {{pieces}}",
+      "removedLastFrom": "Đã xóa khỏi {{app}}: {{chars}} · đã hết",
+      "removedLast": "Đã xóa: {{chars}} · đã hết",
+      "removedAll": "Đã xóa {{pieces}} · đã hết",
+      "empty": "Chưa có mẩu nào",
+      "notAdded": "Chưa thêm gì: không lưu được các mẩu",
+      "notRemoved": "Chưa xóa gì: không lưu được các mẩu",
+      "nothingSelected": "Chưa thêm gì: hãy chọn văn bản trước",
+      "notGivenAway": "Chưa thêm gì: ứng dụng không chia sẻ vùng chọn",
+      "excludedApp": "Chưa thêm gì: ứng dụng bị loại khỏi ngữ cảnh",
+      "secretField": "Chưa thêm gì: đang ở ô mật khẩu",
+      "ownApp": "Chưa thêm gì: không phải từ chính DanyWhere",
+      "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
+      "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây"
+    },
     "keyLock": {
       "insert": "Chèn",
       "ends": "Bị chặn: {{keys}}. Kết thúc bằng {{start}}.",

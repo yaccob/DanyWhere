@@ -46,7 +46,7 @@ fn the_platform_defaults_follow_the_facts_on_every_system() {
         assert_eq!(settings.paste_delay_after_ms, delay_after, "{at}");
         for (binding, key) in [
             ("paste_last_transcript", "v"),
-            ("copy_last_transcript", "c"),
+            (crate::context_keys::ADD_BINDING, "c"),
             ("cycle_word_list", "l"),
             (crate::app_profiles::TOGGLE_BINDING, "a"),
         ] {
@@ -189,9 +189,10 @@ fn the_start_shortcuts_are_no_bindings_any_more() {
 }
 
 #[test]
-fn copy_last_transcript_has_a_shortcut_next_to_paste_last() {
-    // User, 2026-11-14: ⌃⇧V pastes and ⌃⇧C copies, with Accessibility
-    // or without; Alt+Shift elsewhere, like paste last.
+fn add_selected_text_has_the_shortcut_copy_last_had_and_copy_last_none() {
+    // User, 2026-11-14: ⌃⇧V pastes and ⌃⇧C copies; since the collected
+    // context ⌃⇧C adds the selection to it, and "Copy Last Transcript"
+    // ("End Without Inserting") has no combination out of the box.
     for (platform, expected) in [
         (KeyPlatform::Macos, "ctrl+shift+c"),
         (KeyPlatform::Windows, "alt+shift+c"),
@@ -199,13 +200,15 @@ fn copy_last_transcript_has_a_shortcut_next_to_paste_last() {
     ] {
         let defaults = get_default_settings_for(&facts_on(platform));
         let copy = defaults.bindings.get("copy_last_transcript");
-        assert_eq!(copy.map(|b| b.default_binding.as_str()), Some(expected));
-        assert_eq!(copy.map(|b| b.current_binding.as_str()), Some(expected));
-        assert_eq!(copy.map(|b| b.name.as_str()), Some("Copy Last Transcript"));
+        assert_eq!(copy.map(|b| b.default_binding.as_str()), Some(""));
+        assert_eq!(copy.map(|b| b.current_binding.as_str()), Some(""));
+        assert_eq!(copy.map(|b| b.name.as_str()), Some("End Without Inserting"));
+        let add = &defaults.bindings[crate::context_keys::ADD_BINDING];
+        assert_eq!(add.current_binding, expected);
         let others = defaults
             .bindings
             .values()
-            .filter(|b| b.id != "copy_last_transcript" && b.default_binding == expected)
+            .filter(|b| b.id != add.id && b.default_binding == expected)
             .count();
         assert_eq!(others, 0, "{expected} is taken");
     }
@@ -1278,7 +1281,8 @@ fn current_store_with_accelerator(accelerator: &str, card: Option<&str>) -> serd
         "end_keys": settings.end_keys,
         "start_keys": settings.start_keys,
         "hold_keys": settings.hold_keys,
-        "post_process_mode": settings.post_process_mode
+        "post_process_mode": settings.post_process_mode,
+        "bindings": settings.bindings
     });
     if let Some(card) = card {
         raw["transcribe_gpu_device"] = serde_json::json!(card);

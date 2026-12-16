@@ -19,14 +19,28 @@
     "serverTranscribes": "El servidor {{server}} transcriu",
     "dictationOnDanywhereServer": "Dictat a través del servidor del DanyWhere",
     "dictationLocal": "Dictat local (model {{model}})",
-    "serverNotConnectedLocal": "⚠ Servidor no connectat: dictat local (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
-    "serverNotConnectedNoFiles": "⚠ Servidor no connectat: els dictats esperen a l'Historial",
-    "signedOutNoFiles": "⚠ Sessió tancada al servidor: els dictats esperen a l'Historial",
-    "notUnlockedNoFiles": "⚠ El servidor encara no ha desbloquejat el compte: els dictats esperen a l'Historial",
+    "localServerDown": "⚠ {{reason}}: dictat local (model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: els dictats esperen a l'Historial",
+    "reasonNoServer": "Cap servidor configurat",
+    "reasonNotSignedIn": "Sessió tancada al servidor",
+    "reasonSignInExpired": "Sessió del servidor caducada",
+    "reasonSignInMisconfigured": "Sessió del servidor mal configurada",
+    "reasonNotUnlocked": "El servidor no et deixa entrar",
+    "reasonKeyRefused": "El servidor no accepta la clau",
+    "reasonUnreachable": "No s'arriba al servidor",
+    "reasonBusy": "Servidor ocupat",
+    "reasonNotOffered": "El servidor no ofereix el model",
+    "reasonNoModelForLanguages": "Cap model per a les teves llengües",
+    "reasonUnknown": "El servidor no accepta dictats ara",
     "noServerNoFiles": "⚠ {{model}} no és en aquest ordinador: els dictats esperen a l'Historial",
     "serverLetYouIn": "Ja podeu dictar. El servidor del DanyWhere us ha donat accés.",
-    "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar."
+    "serverWillTellYou": "El DanyWhere us avisarà aquí tan aviat com pugueu dictar.",
+    "collectedContextTally": "Peces: {{pieces}} · {{chars}} caràcters",
+    "collectedContextEmpty": "Encara no hi ha cap peça",
+    "collectedContextTooltip": "Peces: {{pieces}}",
+    "removeNewestPiece": "Elimina l'última peça",
+    "removeAllPieces": "Elimina totes les peces"
   },
   "sidebar": {
     "general": "General",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Dreceres d'inici i de final",
       "defaultsAndProfiles": "Configuració bàsica i perfils",
       "postProcessingSetup": "Configurar el postprocessament",
-      "danywhereServer": "Un servidor DanyWhere"
+      "danywhereServer": "Un servidor DanyWhere",
+      "history": "Historial",
+      "speechModels": "Models de veu i llistes de paraules",
+      "wordLists": "Llistes de paraules",
+      "prompts": "Indicacions"
     },
     "unavailable": "Aquesta compilació de DanyWhere no inclou el manual."
   },
@@ -537,8 +555,8 @@
             "description": "Enganxa l'última transcripció on hi ha el cursor ara, per exemple si no ha arribat perquè cap camp de text tenia el focus. Sense accessibilitat la insereix un servei de macOS, que primer acaba el dictat en curs; les aplicacions que ja estan obertes apliquen una drecera canviada després de reiniciar-les."
           },
           "copy_last_transcript": {
-            "name": "Copia l'última transcripció",
-            "description": "Copia l'última transcripció al porta-retalls, per exemple per a les apps on no es pot inserir. Durant un dictat, l'acaba i posa el text al porta-retalls tan aviat com estigui llest."
+            "name": "Acaba sense inserir",
+            "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt. Sense drecera de sèrie."
           },
           "cycle_word_list": {
             "name": "Canvia la llista de paraules",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Tria el perfil segons l'aplicació",
             "description": "Activa o desactiva la tria del perfil segons l'aplicació. Funciona mentre hi hagi aplicacions assignades a un perfil."
+          },
+          "add_collected_context": {
+            "name": "Afegeix el text seleccionat",
+            "description": "Afegeix com a peça el text seleccionat a l'aplicació en primer pla. Funciona en qualsevol moment, també durant un dictat, que pren les peces que hi ha quan s'acaba el seu enregistrament."
+          },
+          "remove_newest_collected_context": {
+            "name": "Elimina l'última peça",
+            "description": "Elimina l'última peça afegida."
+          },
+          "remove_all_collected_context": {
+            "name": "Elimina totes les peces",
+            "description": "Elimina totes les peces. Sense drecera de sèrie."
           }
         },
         "errors": {
           "set": "No s'ha pogut definir la drecera: {{error}}"
-        }
+        },
+        "noKeys": "Cap"
       },
       "language": {
         "title": "Llengua",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Envia el context",
       "contextShort": "Context",
+      "sendCollectedContext": "Envia les peces",
+      "sendCollectedContextHint": "Les vostres peces s'envien també. Només compta quan el dictat es posprocessa.",
+      "contextAfterInstruction": "Tots dos només compten després d'una drecera d'instrucció, que demana el posprocessament.",
+      "contextOnlyWithPostProcessing": "El context només s'envia quan el dictat es posprocessa. Marca Posprocessa per enviar-lo.",
       "sendContextHint": "Els dictats anteriors de la mateixa finestra o de la mateixa app i el text seleccionat en començar s'envien com a context. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutAccessibility": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Sense Accessibilitat, el DanyWhere llegeix el text seleccionat de camps on podeu escriure (amb la font d'entrada DanyWhere afegida) i de l'iTerm2. Només compta quan el dictat es posprocessa.",
       "sendContextHintWithoutSelection": "Els dictats anteriors de la mateixa finestra o de la mateixa app s'envien com a context. Només compta quan el dictat es posprocessa.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Mostra les paraules mentre dicteu.",
         "offersText": "Transcriu amb: {{models}}.",
         "offersNothing": "No ofereix cap model de veu.",
-        "unreachable": "El servidor no respon. El DanyWhere ho continua intentant; fins llavors transcriu aquest ordinador.",
-        "unknownKey": "El servidor no coneix aquesta clau d'accés.",
+        "meanwhileLocal": "Fins llavors transcriu aquest ordinador.",
+        "meanwhileHistory": "Fins llavors els teus dictats esperen a l'Historial.",
         "tooManySessions": "Aquesta clau d'accés té massa connexions obertes al servidor.",
         "otherVersion": "El servidor parla una versió diferent de la d'aquest DanyWhere.",
         "invalidAddress": "Això no és una adreça. Té l'aspecte de ws://server:8443 o wss://server.",
         "notAServer": "En aquesta adreça hi respon alguna cosa, però no és cap servidor DanyWhere.",
-        "busy": "El servidor està ocupat ara mateix. El DanyWhere ho continua intentant; fins llavors transcriu aquest ordinador.",
         "kind": {
           "label": "Tipus de servidor",
           "danywhere": "Servidor DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "S'ha cancel·lat l'inici de sessió.",
               "timedOut": "L'inici de sessió ha esperat 30 minuts i ha caducat.",
               "denied": "No s'ha permès l'accés.",
-              "notUnlocked": "El servidor encara no deixa entrar aquest compte. Inicieu la sessió un cop a la consola del servidor i espereu que el desbloquegin; després el DanyWhere continua sense tornar a iniciar la sessió.",
-              "expired": "La sessió ha caducat. Torneu a iniciar la sessió.",
+              "notUnlocked": "El servidor no deixa entrar aquest compte: inicia la sessió amb el compte que va ser convidat o demana una invitació a qui t'ha convidat.",
+              "expired": "La teva sessió al servidor ha caducat: torna a iniciar-la.",
               "unreachable": "No s'ha pogut accedir al servidor ni al seu inici de sessió. Comproveu la connexió i torneu-ho a provar.",
               "busy": "El servidor està ocupat ara mateix.",
-              "misconfigured": "L'inici de sessió del servidor no està ben configurat. Digueu-ho a qui gestioni el servidor.",
+              "misconfigured": "L'inici de sessió del servidor no està ben configurat: digues-ho a qui gestioni el servidor.",
               "failed": "L'inici de sessió no ha funcionat. Torneu-ho a provar."
             }
           },
           "dictateWith": "Dictar amb",
-          "inUse": "(en ús)",
-          "notSignedIn": "No has iniciat la sessió. Inicia-la més amunt o enganxa una clau d'accés.",
-          "signInRefused": "El servidor no accepta el teu inici de sessió."
+          "inUse": "(en ús)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "S'està postprocessant...",
       "transcriptionFailed": "La transcripció ha fallat. Podeu tornar a transcriure amb la icona de reintent.",
       "notTranscribed": "No s'ha transcrit. Podeu transcriure-ho amb la icona de reintent.",
-      "missingSignedOut": "No s'ha transcrit: no has iniciat la sessió al servidor. Obre la configuració del servidor i inicia la sessió, després torna-ho a transcriure amb la icona de reintent.",
-      "missingNotUnlocked": "No s'ha transcrit: el servidor encara no ha desbloquejat el teu compte. Quan ho hagi fet, torna-ho a transcriure amb la icona de reintent.",
-      "missingNotConnected": "No s'ha transcrit: no hi ha connexió amb el servidor. Quan n'hi hagi, torna-ho a transcriure amb la icona de reintent.",
+      "missingBecause": "No s'ha transcrit. {{reason}} Després, torna-ho a transcriure amb la icona de reintent.",
       "transcribeFile": "Transcriu un fitxer",
       "mediaFiles": "Àudio i vídeo",
       "fileUnsupported": "No s'ha pogut llegir l'àudio de {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "No s'ha pogut desar el canvi"
       }
+    },
+    "collectedContext": {
+      "title": "Peces",
+      "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
+      "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
+      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a General › Altres dreceres.",
+      "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
+      "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} peces",
+      "pieces_one": "{{n}} peça",
+      "pieces_two": "{{n}} peces",
+      "pieces_few": "{{n}} peces",
+      "pieces_many": "{{n}} de peces",
+      "pieces_other": "{{n}} peces",
+      "characters_zero": "{{n}} caràcters",
+      "characters_one": "{{n}} caràcter",
+      "characters_two": "{{n}} caràcters",
+      "characters_few": "{{n}} caràcters",
+      "characters_many": "{{n}} caràcters",
+      "characters_other": "{{n}} caràcters",
+      "removeAll": "Elimina-ho tot",
+      "removeAllQuestion_zero": "Voleu eliminar les {{n}} peces?",
+      "removeAllQuestion_one": "Voleu eliminar {{n}} peça?",
+      "removeAllQuestion_two": "Voleu eliminar les {{n}} peces?",
+      "removeAllQuestion_few": "Voleu eliminar les {{n}} peces?",
+      "removeAllQuestion_many": "Voleu eliminar les {{n}} de peces?",
+      "removeAllQuestion_other": "Voleu eliminar les {{n}} peces?",
+      "removeFileQuestion": "Voleu suprimir el fitxer que no s'ha pogut llegir?",
+      "fileGoesToo": "També se suprimeix el fitxer que no s'ha pogut llegir.",
+      "cancel": "Cancel·la",
+      "removePiece": "Elimina la peça de {{app}}, {{time}}",
+      "unknownApp": "Aplicació desconeguda",
+      "wholeText": "El text sencer de {{app}}",
+      "removeFailed": "Peces no eliminades"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere no ha pogut desar l'enregistrament d'aquest dictat, així que la seva entrada a l'historial no en té i no es pot reproduir ni tornar a transcriure. Detalls: {{reason}}",
     "serverDidNotTranscribeTitle": "El servidor no ha transcrit",
     "serverDidNotTranscribe": "El servidor no ha respost o no ha pogut fer-ho, així que ha transcrit aquest ordinador.",
+    "serverDidNotTranscribeHere": "En lloc seu, aquest ordinador ha transcrit el dictat.",
     "serverDidNotTranscribeOpen": "Obre la configuració del servidor",
     "serverNeededForDictationTitle": "Cal un servidor per dictar",
     "serverNeededForDictation": "Aquest ordinador no té cap model de veu propi, així que ara no es pot transcriure aquest dictat. L'enregistrament es conserva a l'Historial: torna'l a transcriure allà quan el servidor funcioni, o baixa un model de veu a Models.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere ja no executa {{models}}, que havies triat: ja no admet algunes famílies de models ni els fitxers de Whisper en l'antic format .bin. Revisa la teva tria a Models.",
     "serverNeededReason": {
       "noServer": "No hi ha cap servidor configurat.",
-      "notSignedIn": "No has iniciat la sessió al servidor.",
-      "notUnlocked": "El servidor encara no ha desbloquejat el teu compte.",
-      "signInExpired": "La teva sessió al servidor ha caducat.",
-      "keyRefused": "El servidor no accepta la teva clau d'accés.",
-      "unreachable": "No es pot connectar amb el servidor.",
-      "busy": "El servidor està ocupat.",
-      "notOffered": "El servidor no ofereix aquest model de veu.",
-      "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües.",
+      "notSignedIn": "No has iniciat la sessió al servidor: torna a iniciar-la.",
+      "notUnlocked": "El servidor no deixa entrar aquest compte: inicia la sessió amb el compte que va ser convidat o demana una invitació a qui t'ha convidat.",
+      "signInExpired": "La teva sessió al servidor ha caducat: torna a iniciar-la.",
+      "signInMisconfigured": "L'inici de sessió del servidor no està ben configurat: digues-ho a qui gestioni el servidor.",
+      "keyRefused": "El servidor no accepta la clau d'accés: comprova-la a la pàgina Servidor.",
+      "unreachable": "No es pot arribar al servidor: comprova la connexió; en una xarxa d'hotel o d'empresa, primer inicia la sessió a la xarxa des del navegador.",
+      "busy": "El servidor està ocupat: torna-ho a provar d'aquí a un moment.",
+      "notOffered": "El servidor no ofereix aquest model de veu: tria'n un altre a Models.",
+      "noModelForLanguages": "El servidor encara no té cap model de veu per a les teves llengües: tria un model de veu a Models.",
       "unknown": "El servidor no pot acceptar aquest dictat ara mateix."
     },
     "serverNeededTitles": {
       "notSignedIn": "Sessió tancada al servidor",
       "signInExpired": "Sessió del servidor caducada",
-      "notUnlocked": "Compte no desbloquejat",
-      "unreachable": "Servidor inaccessible"
+      "notUnlocked": "El servidor no et deixa entrar",
+      "signInMisconfigured": "Sessió del servidor mal configurada",
+      "keyRefused": "El servidor no accepta la clau",
+      "unreachable": "No s'arriba al servidor",
+      "busy": "Servidor ocupat",
+      "noModelForLanguages": "Cap model per a les llengües"
     },
     "postProcessFailure": {
       "noProvider": "No hi ha cap proveïdor seleccionat per al postprocessament.",
@@ -2600,7 +2671,41 @@
     "textReady": "Text transcrit",
     "selectionGoesAlong": "El text seleccionat ({{length}}) s'envia com a context",
     "selectionStays": "El text seleccionat ({{length}}) no s'envia",
+    "serverPartlySent": "Part d'aquest dictat ha anat al servidor {{server}}; aquest ordinador el transcriu",
+    "danywhereServerPartlySent": "Part d'aquest dictat ha anat al servidor de DanyWhere; aquest ordinador el transcriu",
+    "partAlreadySent": "Una part ja ha anat al servidor",
+    "piecesGoAlong_zero": "{{count}} peces ({{size}}) s'envien",
+    "piecesGoAlong_one": "{{count}} peça ({{size}}) s'envia",
+    "piecesGoAlong_two": "{{count}} peces ({{size}}) s'envien",
+    "piecesGoAlong_few": "{{count}} peces ({{size}}) s'envien",
+    "piecesGoAlong_many": "{{count}} de peces ({{size}}) s'envien",
+    "piecesGoAlong_other": "{{count}} peces ({{size}}) s'envien",
+    "piecesStay_zero": "{{count}} peces ({{size}}) no s'envien",
+    "piecesStay_one": "{{count}} peça ({{size}}) no s'envia",
+    "piecesStay_two": "{{count}} peces ({{size}}) no s'envien",
+    "piecesStay_few": "{{count}} peces ({{size}}) no s'envien",
+    "piecesStay_many": "{{count}} de peces ({{size}}) no s'envien",
+    "piecesStay_other": "{{count}} peces ({{size}}) no s'envien",
     "loadingLocalModel": "S'està carregant el model local...",
+    "collected": {
+      "addedFrom": "Afegida des de {{app}}: {{chars}} · {{pieces}}",
+      "added": "Afegida: {{chars}} · {{pieces}}",
+      "removedFrom": "Eliminada de {{app}}: {{chars}} · en queden {{pieces}}",
+      "removed": "Eliminada: {{chars}} · en queden {{pieces}}",
+      "removedLastFrom": "Eliminada de {{app}}: {{chars}} · cap més",
+      "removedLast": "Eliminada: {{chars}} · cap més",
+      "removedAll": "Eliminades {{pieces}} · cap més",
+      "empty": "Encara no hi ha cap peça",
+      "notAdded": "No s'ha afegit res: no es pot desar",
+      "notRemoved": "No s'ha eliminat res: no es pot desar",
+      "nothingSelected": "No s'ha afegit res: seleccioneu text primer",
+      "notGivenAway": "No s'ha afegit res: l'aplicació no comparteix la selecció",
+      "excludedApp": "No s'ha afegit res: aplicació exclosa del context",
+      "secretField": "No s'ha afegit res: el focus és en un camp de contrasenya",
+      "ownApp": "No s'ha afegit res: no de DanyWhere mateix",
+      "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
+      "unavailable": "Afegir text seleccionat encara no és disponible aquí"
+    },
     "keyLock": {
       "insert": "Insereix",
       "ends": "Blocades: {{keys}}. Acaba amb {{start}}.",

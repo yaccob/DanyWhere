@@ -19,14 +19,28 @@
     "serverTranscribes": "Serwer {{server}} transkrybuje",
     "dictationOnDanywhereServer": "Dyktowanie przez serwer DanyWhere",
     "dictationLocal": "Dyktowanie lokalne (model {{model}})",
-    "serverNotConnectedLocal": "⚠ Brak połączenia z serwerem: dyktowanie lokalne (model {{model}})",
     "serverDoesNotOfferNoFiles": "⚠ Serwer nie oferuje modelu {{model}}: dyktowania czekają w Historii",
-    "serverNotConnectedNoFiles": "⚠ Brak połączenia z serwerem: dyktowania czekają w Historii",
-    "signedOutNoFiles": "⚠ Wylogowano z serwera: dyktowania czekają w Historii",
-    "notUnlockedNoFiles": "⚠ Serwer jeszcze nie odblokował konta: dyktowania czekają w Historii",
+    "localServerDown": "⚠ {{reason}}: dyktowanie lokalne (model {{model}})",
+    "waitsInHistory": "⚠ {{reason}}: dyktowania czekają w Historii",
+    "reasonNoServer": "Nie skonfigurowano serwera",
+    "reasonNotSignedIn": "Wylogowano z serwera",
+    "reasonSignInExpired": "Logowanie na serwerze wygasło",
+    "reasonSignInMisconfigured": "Logowanie do serwera źle ustawione",
+    "reasonNotUnlocked": "Serwer nie wpuścił cię",
+    "reasonKeyRefused": "Serwer odrzucił klucz",
+    "reasonUnreachable": "Serwer nieosiągalny",
+    "reasonBusy": "Serwer zajęty",
+    "reasonNotOffered": "Serwer nie oferuje modelu",
+    "reasonNoModelForLanguages": "Brak modelu dla twoich języków",
+    "reasonUnknown": "Serwer nie przyjmuje dyktowań",
     "noServerNoFiles": "⚠ Modelu {{model}} nie ma na tym komputerze: dyktowania czekają w Historii",
     "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
-    "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe."
+    "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe.",
+    "collectedContextTally": "Kawałki: {{pieces}} · znaki: {{chars}}",
+    "collectedContextEmpty": "Nie ma jeszcze kawałków",
+    "collectedContextTooltip": "Kawałki: {{pieces}}",
+    "removeNewestPiece": "Usuń ostatni kawałek",
+    "removeAllPieces": "Usuń wszystkie kawałki"
   },
   "sidebar": {
     "general": "Ogólne",
@@ -54,7 +68,11 @@
       "startAndEndShortcuts": "Skróty rozpoczynające i kończące",
       "defaultsAndProfiles": "Ustawienia podstawowe i profile",
       "postProcessingSetup": "Konfiguracja postprocesu",
-      "danywhereServer": "Serwer DanyWhere"
+      "danywhereServer": "Serwer DanyWhere",
+      "history": "Historia",
+      "speechModels": "Modele mowy i listy słów",
+      "wordLists": "Listy słów",
+      "prompts": "Prompty"
     },
     "unavailable": "Ta wersja DanyWhere nie zawiera instrukcji."
   },
@@ -537,8 +555,8 @@
             "description": "Wkleja ostatnią transkrypcję tam, gdzie jest teraz kursor, np. gdy nie dotarła, bo żadne pole tekstowe nie miało fokusu. Bez dostępności wstawia ją usługa macOS, która najpierw kończy trwające dyktowanie; aplikacje, które są już otwarte, uwzględnią zmieniony skrót dopiero po ponownym uruchomieniu."
           },
           "copy_last_transcript": {
-            "name": "Kopiuj ostatnią transkrypcję",
-            "description": "Kopiuje ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i umieszcza tekst w schowku, gdy tylko będzie gotowy."
+            "name": "Zakończ bez wstawiania",
+            "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy. Domyślnie bez skrótu."
           },
           "cycle_word_list": {
             "name": "Przełącz listę słów",
@@ -547,11 +565,24 @@
           "toggle_profile_auto": {
             "name": "Wybieraj profil według aplikacji",
             "description": "Włącza lub wyłącza wybór profilu według aplikacji. Działa, dopóki do jakiegoś profilu są przypisane aplikacje."
+          },
+          "add_collected_context": {
+            "name": "Dodaj zaznaczony tekst",
+            "description": "Dodaje jako kawałek tekst zaznaczony w aplikacji na pierwszym planie. Działa zawsze, także podczas dyktowania, które bierze kawałki obecne w chwili końca jego nagrania."
+          },
+          "remove_newest_collected_context": {
+            "name": "Usuń ostatni kawałek",
+            "description": "Usuwa ostatnio dodany kawałek."
+          },
+          "remove_all_collected_context": {
+            "name": "Usuń wszystkie kawałki",
+            "description": "Usuwa wszystkie kawałki. Domyślnie bez skrótu."
           }
         },
         "errors": {
           "set": "Nie udało się ustawić skrótu: {{error}}"
-        }
+        },
+        "noKeys": "Brak"
       },
       "language": {
         "title": "Język",
@@ -688,6 +719,10 @@
       },
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
+      "sendCollectedContext": "Wysyłaj kawałki",
+      "sendCollectedContextHint": "Twoje kawałki są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
+      "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji i tekst zaznaczony na starcie są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "sendContextHintWithoutAccessibility": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Bez dostępności DanyWhere czyta zaznaczony tekst z pól, w których możesz pisać (po dodaniu źródła wprowadzania DanyWhere), oraz z iTerm2. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
       "sendContextHintWithoutSelection": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
@@ -987,13 +1022,12 @@
         "offersPreview": "Pokazuje słowa już podczas dyktowania.",
         "offersText": "Transkrybuje za pomocą: {{models}}.",
         "offersNothing": "Nie oferuje żadnego modelu mowy.",
-        "unreachable": "Serwer nie odpowiada. DanyWhere próbuje dalej; do tego czasu transkrybuje ten komputer.",
-        "unknownKey": "Serwer nie zna tego klucza dostępu.",
+        "meanwhileLocal": "Do tego czasu transkrybuje ten komputer.",
+        "meanwhileHistory": "Do tego czasu twoje dyktowania czekają w Historii.",
         "tooManySessions": "Ten klucz dostępu ma na serwerze zbyt wiele otwartych połączeń.",
         "otherVersion": "Serwer używa innej wersji niż ten DanyWhere.",
         "invalidAddress": "To nie jest adres. Adres wygląda tak: ws://server:8443 lub wss://server.",
         "notAServer": "Pod tym adresem coś odpowiada, ale nie jest to serwer DanyWhere.",
-        "busy": "Serwer jest teraz zajęty. DanyWhere próbuje dalej; do tego czasu transkrybuje ten komputer.",
         "kind": {
           "label": "Rodzaj serwera",
           "danywhere": "Serwer DanyWhere",
@@ -1033,18 +1067,16 @@
               "cancelled": "Logowanie zostało anulowane.",
               "timedOut": "Logowanie czekało 30 minut i wygasło.",
               "denied": "Nie zezwolono na dostęp.",
-              "notUnlocked": "Serwer jeszcze nie wpuszcza tego konta. Zaloguj się raz w konsoli serwera i poczekaj, aż konto zostanie odblokowane; potem DanyWhere działa dalej bez ponownego logowania.",
-              "expired": "Logowanie wygasło. Zaloguj się ponownie.",
+              "notUnlocked": "Serwer nie wpuszcza tego konta: zaloguj się na konto, które zostało zaproszone, albo poproś o zaproszenie osobę, która cię zaprosiła.",
+              "expired": "Logowanie na serwerze wygasło: zaloguj się ponownie.",
               "unreachable": "Nie udało się połączyć z serwerem ani z jego logowaniem. Sprawdź połączenie i spróbuj ponownie.",
               "busy": "Serwer jest teraz zajęty.",
-              "misconfigured": "Logowanie na serwerze nie jest poprawnie skonfigurowane. Powiedz o tym temu, kto prowadzi serwer.",
+              "misconfigured": "Logowanie na serwerze nie jest poprawnie skonfigurowane: powiedz o tym osobie, która prowadzi serwer.",
               "failed": "Logowanie się nie udało. Spróbuj ponownie."
             }
           },
           "dictateWith": "Dyktuj za pomocą",
-          "inUse": "(w użyciu)",
-          "notSignedIn": "Nie jesteś zalogowany. Zaloguj się powyżej albo wklej klucz dostępu.",
-          "signInRefused": "Serwer nie przyjmuje twojego logowania."
+          "inUse": "(w użyciu)"
         }
       },
       "serverPostProcessing": {
@@ -1762,9 +1794,7 @@
       "postProcessing": "Trwa postproces...",
       "transcriptionFailed": "Transkrypcja nie powiodła się. Możesz transkrybować ponownie za pomocą ikony ponowienia.",
       "notTranscribed": "Nie przetranskrybowano. Możesz to przetranskrybować za pomocą ikony ponowienia.",
-      "missingSignedOut": "Nie przetranskrybowano: jesteś wylogowany z serwera. Otwórz ustawienia serwera i zaloguj się, a potem przetranskrybuj to ponownie za pomocą ikony ponowienia.",
-      "missingNotUnlocked": "Nie przetranskrybowano: serwer jeszcze nie odblokował twojego konta. Gdy to zrobi, przetranskrybuj to ponownie za pomocą ikony ponowienia.",
-      "missingNotConnected": "Nie przetranskrybowano: brak połączenia z serwerem. Gdy się pojawi, przetranskrybuj to ponownie za pomocą ikony ponowienia.",
+      "missingBecause": "Nie przetranskrybowano. {{reason}} Potem przetranskrybuj to ponownie za pomocą ikony ponowienia.",
       "transcribeFile": "Transkrybuj plik",
       "mediaFiles": "Audio i wideo",
       "fileUnsupported": "Nie udało się odczytać dźwięku z {{name}}.",
@@ -2355,6 +2385,41 @@
       "errors": {
         "save": "Nie udało się zapisać zmiany"
       }
+    },
+    "collectedContext": {
+      "title": "Kawałki",
+      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
+      "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
+      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ogólne › Inne skróty.",
+      "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
+      "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
+      "tally": "{{pieces}}, {{characters}}",
+      "pieces_zero": "{{n}} kawałka",
+      "pieces_one": "{{n}} kawałek",
+      "pieces_two": "{{n}} kawałka",
+      "pieces_few": "{{n}} kawałki",
+      "pieces_many": "{{n}} kawałków",
+      "pieces_other": "{{n}} kawałka",
+      "characters_zero": "{{n}} znaku",
+      "characters_one": "{{n}} znak",
+      "characters_two": "{{n}} znaku",
+      "characters_few": "{{n}} znaki",
+      "characters_many": "{{n}} znaków",
+      "characters_other": "{{n}} znaku",
+      "removeAll": "Usuń wszystko",
+      "removeAllQuestion_zero": "Usunąć wszystkie {{n}} kawałka?",
+      "removeAllQuestion_one": "Usunąć {{n}} kawałek?",
+      "removeAllQuestion_two": "Usunąć wszystkie {{n}} kawałka?",
+      "removeAllQuestion_few": "Usunąć wszystkie {{n}} kawałki?",
+      "removeAllQuestion_many": "Usunąć wszystkie {{n}} kawałków?",
+      "removeAllQuestion_other": "Usunąć wszystkie {{n}} kawałka?",
+      "removeFileQuestion": "Skasować plik, którego nie udało się odczytać?",
+      "fileGoesToo": "Plik, którego nie udało się odczytać, też zostanie skasowany.",
+      "cancel": "Anuluj",
+      "removePiece": "Usuń kawałek z {{app}}, {{time}}",
+      "unknownApp": "Nieznana aplikacja",
+      "wholeText": "Cały tekst z {{app}}",
+      "removeFailed": "Nie usunięto kawałków"
     }
   },
   "footer": {
@@ -2463,6 +2528,7 @@
     "recordingNotSaved": "DanyWhere nie mógł zapisać nagrania tego dyktowania, więc jego wpis w historii go nie ma i nie da się go odtworzyć ani ponownie transkrybować. Szczegóły: {{reason}}",
     "serverDidNotTranscribeTitle": "Serwer nie wykonał transkrypcji",
     "serverDidNotTranscribe": "Serwer nie odpowiedział albo nie dał rady, więc transkrypcję wykonał ten komputer.",
+    "serverDidNotTranscribeHere": "Zamiast niego dyktowanie przepisał ten komputer.",
     "serverDidNotTranscribeOpen": "Otwórz ustawienia serwera",
     "serverNeededForDictationTitle": "Do dyktowania potrzebny serwer",
     "serverNeededForDictation": "Ten komputer nie ma własnego modelu mowy, więc tego dyktowania nie można teraz przetranskrybować. Nagranie zostaje w Historii: przetranskrybuj je tam ponownie, gdy serwer zacznie działać, albo pobierz model mowy w sekcji Modele.",
@@ -2473,21 +2539,26 @@
     "modelNoLongerSupported": "DanyWhere nie uruchamia już modelu {{models}}, który został wybrany: niektóre rodziny modeli i pliki Whisper w starym formacie .bin nie są już obsługiwane. Sprawdź wybór w sekcji Modele.",
     "serverNeededReason": {
       "noServer": "Nie skonfigurowano żadnego serwera.",
-      "notSignedIn": "Nie jesteś zalogowany na serwerze.",
-      "notUnlocked": "Serwer jeszcze nie odblokował twojego konta.",
-      "signInExpired": "Twoje logowanie na serwerze wygasło.",
-      "keyRefused": "Serwer nie przyjmuje twojego klucza dostępu.",
-      "unreachable": "Nie można połączyć się z serwerem.",
-      "busy": "Serwer jest zajęty.",
-      "notOffered": "Serwer nie oferuje tego modelu mowy.",
-      "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków.",
+      "notSignedIn": "Nie jesteś zalogowany na serwerze: zaloguj się ponownie.",
+      "notUnlocked": "Serwer nie wpuszcza tego konta: zaloguj się na konto, które zostało zaproszone, albo poproś o zaproszenie osobę, która cię zaprosiła.",
+      "signInExpired": "Logowanie na serwerze wygasło: zaloguj się ponownie.",
+      "signInMisconfigured": "Logowanie na serwerze nie jest poprawnie skonfigurowane: powiedz o tym osobie, która prowadzi serwer.",
+      "keyRefused": "Serwer nie przyjmuje klucza dostępu: sprawdź go na stronie Serwer.",
+      "unreachable": "Serwer jest nieosiągalny: sprawdź połączenie; w sieci hotelu lub firmy najpierw zaloguj się do sieci w przeglądarce.",
+      "busy": "Serwer jest zajęty: spróbuj za chwilę.",
+      "notOffered": "Serwer nie oferuje tego modelu mowy: wybierz inny w sekcji Modele.",
+      "noModelForLanguages": "Serwer nie ma jeszcze modelu mowy dla Twoich języków: wybierz model mowy w sekcji Modele.",
       "unknown": "Serwer nie może teraz przyjąć tego dyktowania."
     },
     "serverNeededTitles": {
       "notSignedIn": "Wylogowano z serwera",
       "signInExpired": "Logowanie na serwerze wygasło",
-      "notUnlocked": "Konto nieodblokowane",
-      "unreachable": "Serwer niedostępny"
+      "notUnlocked": "Serwer nie wpuścił cię",
+      "signInMisconfigured": "Logowanie do serwera źle ustawione",
+      "keyRefused": "Serwer odrzucił klucz",
+      "unreachable": "Serwer nieosiągalny",
+      "busy": "Serwer zajęty",
+      "noModelForLanguages": "Brak modelu dla twoich języków"
     },
     "postProcessFailure": {
       "noProvider": "Nie wybrano dostawcy dla postprocesu.",
@@ -2600,7 +2671,41 @@
     "textReady": "Transkrypcja gotowa",
     "selectionGoesAlong": "Zaznaczony tekst ({{length}}) jest wysyłany jako kontekst",
     "selectionStays": "Zaznaczony tekst ({{length}}) nie jest wysyłany",
+    "serverPartlySent": "Część tego dyktowania trafiła na serwer {{server}}; ten komputer ją transkrybuje",
+    "danywhereServerPartlySent": "Część tego dyktowania trafiła na serwer DanyWhere; ten komputer ją transkrybuje",
+    "partAlreadySent": "Część trafiła już na serwer",
+    "piecesGoAlong_zero": "{{count}} kawałka ({{size}}) jest wysyłane",
+    "piecesGoAlong_one": "{{count}} kawałek ({{size}}) jest wysyłany",
+    "piecesGoAlong_two": "{{count}} kawałka ({{size}}) jest wysyłane",
+    "piecesGoAlong_few": "{{count}} kawałki ({{size}}) są wysyłane",
+    "piecesGoAlong_many": "{{count}} kawałków ({{size}}) jest wysyłanych",
+    "piecesGoAlong_other": "{{count}} kawałka ({{size}}) jest wysyłane",
+    "piecesStay_zero": "{{count}} kawałka ({{size}}) nie jest wysyłane",
+    "piecesStay_one": "{{count}} kawałek ({{size}}) nie jest wysyłany",
+    "piecesStay_two": "{{count}} kawałka ({{size}}) nie jest wysyłane",
+    "piecesStay_few": "{{count}} kawałki ({{size}}) nie są wysyłane",
+    "piecesStay_many": "{{count}} kawałków ({{size}}) nie jest wysyłanych",
+    "piecesStay_other": "{{count}} kawałka ({{size}}) nie jest wysyłane",
     "loadingLocalModel": "Wczytywanie modelu lokalnego...",
+    "collected": {
+      "addedFrom": "Dodano z {{app}}: {{chars}} · {{pieces}}",
+      "added": "Dodano: {{chars}} · {{pieces}}",
+      "removedFrom": "Usunięto z {{app}}: {{chars}} · zostało {{pieces}}",
+      "removed": "Usunięto: {{chars}} · zostało {{pieces}}",
+      "removedLastFrom": "Usunięto z {{app}}: {{chars}} · nic nie zostało",
+      "removedLast": "Usunięto: {{chars}} · nic nie zostało",
+      "removedAll": "Usunięto {{pieces}} · nic nie zostało",
+      "empty": "Nie ma jeszcze kawałków",
+      "notAdded": "Nic nie dodano: nie można zapisać",
+      "notRemoved": "Nic nie usunięto: nie można zapisać",
+      "nothingSelected": "Nic nie dodano: najpierw zaznacz tekst",
+      "notGivenAway": "Nic nie dodano: aplikacja nie udostępnia zaznaczenia",
+      "excludedApp": "Nic nie dodano: aplikacja wyłączona z kontekstu",
+      "secretField": "Nic nie dodano: fokus jest w polu hasła",
+      "ownApp": "Nic nie dodano: nie z samego DanyWhere",
+      "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
+      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne"
+    },
     "keyLock": {
       "insert": "Wstaw",
       "ends": "Zablokowane: {{keys}}. Zakończ przez {{start}}.",

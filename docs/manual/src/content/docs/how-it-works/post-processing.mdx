@@ -11,7 +11,7 @@ Post-processing lets a language model tidy up a dictation: punctuation, filler w
 
 ## Which dictations are post-processed
 
-Out of the box, a dictation is post-processed only when you ask for it: you press an instruction shortcut in it, or end it with a hold or end shortcut that has **Post-process** ticked, which none has out of the box. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **On Request** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**.
+Out of the box, a dictation is post-processed only when you ask for it: you press an instruction shortcut in it, or end it with a hold or end shortcut that has **Post-process** ticked, which none has out of the box. Every other one arrives as the speech model heard it, even once post-processing is set up. The setup connects a provider, turns **Post Processing** from **Never** to **On Request** if it was at **Never**, and ticks the prompt **Improve Transcriptions** if no prompt was active. It never chooses **Always**. What the prompts tell the model, and how to write your own, [Prompts](../prompts/) shows.
 
 To have every dictation tidied up, click **Always** under **When**, at the top of **Defaults › Post Process**, or only in a profile, such as the one for your email ([Defaults and profiles](../defaults-and-profiles/)).
 
@@ -95,7 +95,7 @@ Where no model fits this computer's memory, **Nowhere** leads to **Not possible 
 
 ## When a way ends
 
-When post-processing fails, you still get your words. DanyWhere inserts the transcription as it is, and the notice **Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**. A dictation that reworks a selected text inserts nothing instead, and the notice **Selected Text Not Reworked** says why.
+When post-processing fails, you still get your words. The transcription goes unchanged wherever your dictations go: pasted where the cursor is, or, as your settings have it, onto the clipboard or only into the History, where **Paste Last Transcript** inserts it. The notice **Without Post-Processing** says why, with the next step as a button where there is one. Before anything was ever set up, it's called **Post-Processing Not Set Up**. A dictation that reworks a selected text inserts nothing instead, and the notice **Selected Text Not Reworked** says why.
 
 | What happened | The button |
 | --- | --- |
@@ -120,6 +120,22 @@ Text you've selected when you start a recording goes along as context when the d
 - **What isn't read:** apps listed in **Excluded Apps**, under **Exceptions and Window Titles** in **Defaults › Post Process › Context from Earlier Dictations**, password fields and DanyWhere itself. With **Accessibility**, an app that doesn't share its selection through it, such as VS Code, sends none; without it, DanyWhere reads the selection from fields you can type into (with the DanyWhere input source added) and from iTerm2. Windows and Linux don't read it yet.
 
 The History keeps the selection with the entry ([History](../history/)). The selection goes where the dictation goes: on the free way to a free model that may keep it.
+
+## Pieces
+
+Sometimes what a dictation needs to know lies in several places: a paragraph of a specification, a line of a chat, a passage of an email. Add them first, then dictate. A piece is a text you add from any app, which goes along with your dictations until you remove it. Select a text in any app and press the shortcut **Add Selected Text**: it becomes one more piece. Every post-processed dictation whose shortcut has **Send Pieces** ticked, as every end, hold and instruction shortcut has out of the box, sends all pieces along, until you remove them.
+
+| Shortcut | On a Mac | On Windows and Linux |
+|---|---|---|
+| **Add Selected Text** | <kbd>⌃⇧C</kbd> | <kbd>Alt+Shift+C</kbd> |
+| **Remove Last Piece** | <kbd>⌃⇧⌫</kbd> | <kbd>Alt+Shift+Backspace</kbd> |
+| **Remove All Pieces** | none out of the box | none out of the box |
+
+You'll find them under **Defaults › General › Other Shortcuts**, where you can change them. They work at any time, during a dictation too, and never start or end one; a dictation sends the pieces there are when its recording ends. After each press, the overlay says briefly what happened: the app the piece came from, its length and how many pieces there are, or why nothing was added, such as a password field or an app listed in **Excluded Apps**. The text itself is never shown. While there are pieces, the tray shows their number beside its icon on a Mac and on Linux desktops that show it, and in its tooltip on Windows; its menu has a line with the pieces and characters and **Remove Last Piece** and **Remove All Pieces**. **Defaults › Post Process › Pieces** lists every piece in full, and you can remove one or all.
+
+For example: you're answering a question about a contract. Select the clause in the PDF and press <kbd>⌃⇧C</kbd>, select the customer's question in Mail and press <kbd>⌃⇧C</kbd> again: the overlay says **Added from Mail: 312 characters · 2 pieces**. Click into the reply, dictate “Yes, the notice period is three months, see clause four”, and the model writes the answer knowing both texts. Then remove the pieces, so the next dictation doesn't send them.
+
+Adding reads the selection the way the selected text as context is read, so it works on a Mac only for now; on Windows and Linux the overlay says it isn't available yet. The pieces go where the dictation goes, and a dictation that isn't post-processed sends none. Earlier **Copy Last Transcript** had <kbd>⌃⇧C</kbd>: it's now called **End Without Inserting** and has no combination out of the box; one you set yourself stays.
 
 ## Next
 

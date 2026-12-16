@@ -165,8 +165,8 @@ fn without_a_kept_offer_the_link_asks_until_the_first_answer_and_then_falls_sile
     stub.answer(
         "/v1/models",
         vec![
-            Answer::json(503, "{}"),
-            Answer::json(503, "{}"),
+            Answer::json(502, "{}"),
+            Answer::json(502, "{}"),
             Answer::json(200, MODELS),
         ],
     );
@@ -443,7 +443,7 @@ fn looking_asks_once_per_look_and_retries_only_while_the_server_is_down() {
     assert_eq!(models_asked(&stub), before + 2);
 
     // The server is gone: while the page shows it, the link retries.
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     std::thread::sleep(Duration::from_millis(300));
     let down_from = models_asked(&stub);
     look_for(&client, every, Duration::from_millis(3000));
@@ -486,7 +486,7 @@ fn a_failure_older_than_fresh_for_use_is_set_aside_by_a_dictations_start() {
     // The server fails the start's ask, slowly.
     stub.answer(
         "/v1/models",
-        vec![Answer::json(503, "{}").after(Duration::from_millis(200))],
+        vec![Answer::json(502, "{}").after(Duration::from_millis(200))],
     );
     client.before_use();
     until("down", || down_why(&client).is_some());
@@ -677,7 +677,7 @@ fn after_a_dictation_found_the_server_away_the_link_asks_until_it_is_back() {
     let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
 
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     client.before_use();
     until("down", || {
         down_why(&client) == Some(ServerDown::Unreachable)
@@ -753,7 +753,7 @@ fn a_failed_look_and_a_refused_key_get_no_ten_minutes() {
     let client = link(after_use_rhythm(), &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
 
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let before = models_asked(&stub);
     client.look(true);
     until("down", || down_why(&client).is_some());
@@ -778,7 +778,7 @@ fn a_failed_look_and_a_refused_key_get_no_ten_minutes() {
 // --- who hears that the server is away, or back ------------------------------
 
 /// Counts how often `client` told that it found the server unreachable
-/// (`when_unreachable`), and that it reached it again (`when_reached_again`).
+/// (`when_away`), and that it reached it again (`when_reached_again`).
 fn told_of(
     client: &SharplightClient,
 ) -> (
@@ -788,7 +788,7 @@ fn told_of(
     let away = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let back = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counter = Arc::clone(&away);
-    client.when_unreachable(Arc::new(move || {
+    client.when_away(Arc::new(move || {
         counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }));
     let counter = Arc::clone(&back);
@@ -816,7 +816,7 @@ fn only_the_ask_for_a_dictation_tells_that_the_server_is_unreachable() {
     until("kept", || connected(&client));
     let (away, _) = told_of(&client);
 
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let before = models_asked(&stub);
     client.look(true);
     until("the look found it down", || {
@@ -864,7 +864,7 @@ fn a_dictation_that_starts_while_a_looks_ask_is_under_way_hears_what_it_finds() 
 
     // Every ask takes half a second to fail.
     let slow = Duration::from_millis(500);
-    stub.answer("/v1/models", vec![Answer::json(503, "{}").after(slow)]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}").after(slow)]);
     client.look(true);
     // The look's ask is under way.
     std::thread::sleep(Duration::from_millis(100));
@@ -894,7 +894,7 @@ fn the_link_tells_when_it_reaches_the_server_again() {
     until("kept", || connected(&client));
     let (_, back) = told_of(&client);
 
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     client.before_use();
     until("down", || {
         down_why(&client) == Some(ServerDown::Unreachable)
@@ -1114,7 +1114,7 @@ fn a_failure_is_forgotten_ten_minutes_after_the_dictation_it_met() {
     let offer = client.offer();
     let (away, back) = told_of(&client);
 
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     let used = Instant::now();
     client.before_use();
     until("down", || {
@@ -1158,7 +1158,7 @@ fn a_failure_is_not_forgotten_while_somebody_looks() {
     let client = link(rhythm, &file, keyed(&stub, KEY));
     until("kept", || connected(&client));
 
-    stub.answer("/v1/models", vec![Answer::json(503, "{}")]);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
     client.before_use();
     until("down", || down_why(&client).is_some());
     let started = Instant::now();
