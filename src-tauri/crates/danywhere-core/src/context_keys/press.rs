@@ -172,7 +172,7 @@ fn change(
                 Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
                     app: piece.app_name,
                     chars: count(piece.chars),
-                    pieces: count(left.pieces),
+                    pieces: count(left.context.pieces),
                 },
                 Ok(Added::Blank { .. }) => CollectedNotice::NotTaken {
                     reason: NotTaken::NothingSelected,
@@ -188,7 +188,7 @@ fn change(
                 Some(piece) => CollectedNotice::Removed {
                     app: piece.app_name,
                     chars: count(piece.chars),
-                    pieces: count(left.pieces),
+                    pieces: count(left.context.pieces),
                 },
                 None => CollectedNotice::Empty,
             },

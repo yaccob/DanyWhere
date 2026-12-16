@@ -1,12 +1,13 @@
 //! DanyWhere: the collected context as the settings show it, and the
 //! changes the settings and the shortcuts (`context_keys`) make to it.
 //!
-//! The page asks for the list ([`listing`]): every piece, the newest first,
-//! with its whole text, which goes to the window only then. Every change
+//! The page asks for the list ([`listing`]): every context piece, the last
+//! first, with its whole text, which goes to the window only then; text
+//! pieces ([`Role::Text`]) and their numbers don't show here yet. Every change
 //! made through this module ([`add`], [`remove_newest`], [`remove_piece`],
 //! [`remove_all`]) tells the window through the port [`EventSink`] that the
 //! collection changed ([`CoreEvent::CollectedContextChanged`]), with the
-//! number of pieces and characters only, and a call that changes nothing
+//! number of context pieces and characters only, and a call that changes nothing
 //! tells nothing; the app's menu bar redraws its number on that event too.
 //! Neither the event nor an error holds a text or a window title.
 
@@ -14,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{
-    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, NewPiece, Removed, Tally,
-    Unreadable,
+    chars_of, Added, CollectedPiece, CollectionError, ContextCollection, NewPiece, Removed, Role,
+    Tally, Unreadable,
 };
 use crate::events::{CoreEvent, EventSink};
 
@@ -95,7 +96,12 @@ pub fn listing(collection: Option<&ContextCollection>) -> CollectedContext {
             ..CollectedContext::default()
         };
     };
-    let pieces = collection.pieces();
+    // The page shows the context alone until it shows both roles.
+    let pieces: Vec<CollectedPiece> = collection
+        .pieces()
+        .into_iter()
+        .filter(|piece| piece.role == Role::Context)
+        .collect();
     CollectedContext {
         pieces: pieces.iter().rev().map(listed).collect(),
         tally: tally_of(&pieces),
@@ -113,7 +119,7 @@ pub fn add(
 ) -> Result<Added, CollectionError> {
     let added = collection.add(new, taken_at_ms)?;
     if let Added::Piece { left, .. } = &added {
-        tell(events, *left);
+        tell(events, left.context);
     }
     Ok(added)
 }
@@ -126,7 +132,7 @@ pub fn remove_newest(
 ) -> Result<Removed, CollectionError> {
     let removed = collection.remove_newest()?;
     if let Removed::Pieces { left, .. } = &removed {
-        tell(events, *left);
+        tell(events, left.context);
     }
     Ok(removed)
 }
@@ -139,7 +145,7 @@ pub fn remove_piece(
     events: &dyn EventSink,
 ) -> Result<CollectedContext, CollectionError> {
     if let Removed::Pieces { left, .. } = collection.remove(id)? {
-        tell(events, left);
+        tell(events, left.context);
     }
     Ok(listing(Some(collection)))
 }

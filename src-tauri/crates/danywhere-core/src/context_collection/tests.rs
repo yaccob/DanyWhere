@@ -192,6 +192,14 @@ fn add_three(collection: &ContextCollection) -> Vec<Result<Added, CollectionErro
     ]
 }
 
+/// What is left when every piece is context.
+fn in_context(context: Tally) -> Tallies {
+    Tallies {
+        text: Tally::default(),
+        context,
+    }
+}
+
 fn ids_of(outcomes: &[Result<Added, CollectionError>]) -> Vec<String> {
     outcomes
         .iter()
@@ -227,11 +235,12 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                     id: ids[index].clone(),
                     app_name: Some(app.to_string()),
                     chars: lengths[index],
+                    role: Role::Context,
                 },
-                left: Tally {
+                left: in_context(Tally {
                     pieces: index + 1,
                     chars,
-                },
+                }),
             })
         );
     }
@@ -252,11 +261,12 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                 id: ids[2].clone(),
                 app_name: Some("Notes".to_string()),
                 chars: 12,
+                role: Role::Context,
             }],
-            left: Tally {
+            left: in_context(Tally {
                 pieces: 2,
                 chars: 76
-            },
+            }),
         })
     );
     assert_eq!(stored(&collection), json!(all[..2]));
@@ -269,11 +279,12 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                 id: ids[0].clone(),
                 app_name: Some("Mail".to_string()),
                 chars: 41,
+                role: Role::Context,
             }],
-            left: Tally {
+            left: in_context(Tally {
                 pieces: 1,
                 chars: 35
-            },
+            }),
         })
     );
     assert_eq!(stored(&collection), json!([all[1]]));
@@ -294,14 +305,16 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all() {
                     id: ids[1].clone(),
                     app_name: Some("Chat".to_string()),
                     chars: 35,
+                    role: Role::Context,
                 },
                 PieceSummary {
                     id: newest,
                     app_name: Some("Notes".to_string()),
                     chars: 24,
+                    role: Role::Context,
                 },
             ],
-            left: Tally::default(),
+            left: Tallies::default(),
         })
     );
     assert_eq!(stored(&collection), json!([]));
@@ -321,10 +334,10 @@ fn a_text_of_white_space_only_is_not_added_and_nothing_is_written() {
         assert_eq!(
             collection.add(piece(blank, "Mail", "Inbox"), AT + 1),
             Ok(Added::Blank {
-                left: Tally {
+                left: in_context(Tally {
                     pieces: 1,
                     chars: 12
-                }
+                })
             }),
             "{blank:?}"
         );
@@ -377,13 +390,13 @@ fn removing_from_nothing_or_an_id_that_is_gone_changes_nothing_and_says_so() {
     assert_eq!(
         collection.remove_newest(),
         Ok(Removed::Nothing {
-            left: Tally::default()
+            left: Tallies::default()
         })
     );
     assert_eq!(
         collection.remove_all(),
         Ok(Removed::Nothing {
-            left: Tally::default()
+            left: Tallies::default()
         })
     );
     let id = added(collection.add(piece("quokkamarker", "Mail", "Inbox"), AT)).id;
@@ -398,10 +411,10 @@ fn removing_from_nothing_or_an_id_that_is_gone_changes_nothing_and_says_so() {
         assert_eq!(
             collection.remove(gone),
             Ok(Removed::Nothing {
-                left: Tally {
+                left: in_context(Tally {
                     pieces: 1,
                     chars: 13
-                }
+                })
             })
         );
     }
@@ -836,16 +849,19 @@ fn clearing_removes_every_piece_with_the_file() {
                     id: ids[0].clone(),
                     app_name: Some("Mail".to_string()),
                     chars: 41,
+                    role: Role::Context,
                 },
                 PieceSummary {
                     id: ids[1].clone(),
                     app_name: Some("Chat".to_string()),
                     chars: 35,
+                    role: Role::Context,
                 },
                 PieceSummary {
                     id: ids[2].clone(),
                     app_name: Some("Notes".to_string()),
                     chars: 12,
+                    role: Role::Context,
                 },
             ],
             files: 0,

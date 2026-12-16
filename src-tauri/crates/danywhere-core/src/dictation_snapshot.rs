@@ -933,6 +933,90 @@ mod tests {
         assert_eq!(never.reads(), 0);
     }
 
+    /// The collection's file in memory, for a real collection.
+    #[derive(Default)]
+    struct MemoryFile(std::sync::Mutex<Option<Vec<u8>>>);
+
+    impl crate::context_collection::CollectionFile for MemoryFile {
+        fn read(&self) -> Result<Option<Vec<u8>>, String> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+        fn write(&self, bytes: &[u8]) -> Result<(), String> {
+            *self.0.lock().unwrap() = Some(bytes.to_vec());
+            Ok(())
+        }
+        fn remove(&self) -> Result<(), String> {
+            *self.0.lock().unwrap() = None;
+            Ok(())
+        }
+        fn set_aside(&self) -> Result<String, String> {
+            Err("not in this test".to_string())
+        }
+        fn remove_set_aside(&self) -> Result<usize, String> {
+            Ok(0)
+        }
+        fn count_set_aside(&self) -> Result<usize, String> {
+            Ok(0)
+        }
+    }
+
+    /// A real collection holding `pieces` in their roles.
+    fn collection_of(
+        pieces: &[(&ContextPiece, crate::context_collection::Role)],
+    ) -> crate::context_collection::ContextCollection {
+        let (collection, _) =
+            crate::context_collection::ContextCollection::load(Box::<MemoryFile>::default());
+        for (index, (piece, role)) in pieces.iter().enumerate() {
+            collection
+                .add_as(
+                    crate::context_collection::NewPiece {
+                        text: piece.text.clone(),
+                        app_name: piece.app.clone(),
+                        ..Default::default()
+                    },
+                    *role,
+                    1_797_000_000_000 + index as i64,
+                )
+                .unwrap();
+        }
+        collection
+    }
+
+    #[test]
+    fn only_context_pieces_go_along_and_text_pieces_leave_the_request_as_it_was() {
+        use crate::context_collection::Role;
+        let [first, second] = two_pieces().try_into().unwrap();
+        let text = ContextPiece {
+            text: "Ein Absatz zum Einfügen".to_string(),
+            app: Some("Notizen".to_string()),
+        };
+        let end = || EndChoice::Key("send".to_string()).with_instruction_key();
+        // Context and text pieces mixed: the context alone goes along,
+        // and the pill counts it alone.
+        let mixed = collection_of(&[
+            (&first, Role::Context),
+            (&text, Role::Text),
+            (&second, Role::Context),
+        ]);
+        let context_only = collection_of(&[(&first, Role::Context), (&second, Role::Context)]);
+        let with_text = ended_in_mail(true, true, end(), &mixed);
+        let without = ended_in_mail(true, true, end(), &context_only);
+        assert_eq!(with_text.pieces_to_send(), two_pieces());
+        assert_eq!(with_text.pieces_to_send(), without.pieces_to_send());
+        assert_eq!(with_text.collected_tally, without.collected_tally);
+        // Text pieces alone: what goes out is what goes out without a
+        // collection, for every provider, since every request takes its
+        // pieces from here.
+        let text_only = collection_of(&[(&text, Role::Text)]);
+        let only_text = ended_in_mail(true, true, end(), &text_only);
+        let none = ended_in_mail(true, true, end(), &crate::context_collection::NoCollection);
+        assert!(only_text.pieces_to_send().is_empty());
+        assert_eq!(only_text.pieces_to_send(), none.pieces_to_send());
+        assert_eq!(only_text.collected, none.collected);
+        assert_eq!(only_text.collected_tally, none.collected_tally);
+        assert_eq!(only_text.pieces_go(), none.pieces_go());
+    }
+
     #[test]
     fn a_spoken_instruction_takes_the_pieces_of_the_end_of_its_recording() {
         // Not asking at the end of the text, then an instruction spoken: it
