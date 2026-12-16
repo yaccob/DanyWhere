@@ -734,9 +734,8 @@ pub enum Malformed {
     /// Two entries are the same where their parts differ: one part's text
     /// stands twice, and the other's is lost.
     SameEntries { first: usize, second: usize },
-    /// An answer without a schema has fewer paragraphs than its parts make.
-    TooFewParagraphs { got: usize, parts: usize },
-    /// An answer without a schema holds no trace of a selected part.
+    /// An answer without a schema has fewer paragraphs than parts and holds
+    /// no trace of a selected part, the one at `at`.
     PartLeftOut { at: usize },
 }
 
@@ -823,8 +822,8 @@ const FILLERS: [&str; 24] = [
 ];
 
 /// Whether `part` may come back as an empty entry: a part without words,
-/// or a spoken one without a word that counts, only fillers
-/// ([`FILLERS`]) and words of one or two letters. A selected part never.
+/// or a spoken one of fillers only ([`FILLERS`]); a short word ("Ja.",
+/// "10", "不要") counts. A selected part never.
 fn says_nothing(part: &Part<'_>) -> bool {
     if part.text.trim().is_empty() {
         return true;
@@ -834,10 +833,7 @@ fn says_nothing(part: &Part<'_>) -> bool {
             .text
             .split(|c: char| !c.is_alphanumeric())
             .filter(|word| !word.is_empty())
-            .all(|word| {
-                let word = word.to_lowercase();
-                word.chars().count() <= 2 || FILLERS.contains(&word.as_str())
-            })
+            .all(|word| FILLERS.contains(&word.to_lowercase().as_str()))
 }
 
 /// `text` without the invisible characters some models insert: zero-width
@@ -872,51 +868,66 @@ pub fn restore_tags(text: &str, parts: &[Part<'_>]) -> String {
 }
 
 /// The text of an answer without a schema (`Answering::Text`) to a request
-/// with `parts` and a spoken instruction or not (`commanded`), as it came,
-/// where nothing shows that a part was lost: a list after all goes through
-/// [`read_answer`]; without an instruction, the answer has at least as many
-/// paragraphs as the parts make (`context_collection::join_parts`, a
-/// spoken part without a word that counts left out), and each selected
-/// part left a trace, one of its words of four letters or more. One part,
-/// or an instruction, takes the answer as it is.
+/// with `parts` and a spoken instruction or not (`commanded`), with the
+/// tags of the parts as they went out ([`restore_tags`]): a list after all
+/// goes through [`read_answer`]; one part, or an instruction, takes the
+/// answer as it is. Else it fails only where both signs of a lost part
+/// come together: fewer paragraphs than parts (a spoken part of fillers
+/// left out, the paragraphs inside a part not counted) and no trace of a
+/// selected part, none of its words of four letters or more. A translation
+/// leaves no trace and one paragraph may be what a prompt asks for, so
+/// neither alone says anything. An answer with a paragraph per part is
+/// joined as the parts were (`context_collection::join_as`), since the
+/// request asks for an empty line between the parts, also within a
+/// sentence.
 pub fn read_text_answer(
     content: &str,
     parts: &[Part<'_>],
     commanded: bool,
 ) -> Result<String, Malformed> {
     if parts.len() <= 1 {
-        return Ok(content.to_string());
+        return Ok(restore_tags(content, parts));
     }
-    let bare = crate::reply_check::strip_think_block(content);
+    let bare = strip_think(content);
     if is_a_list(without_fence(bare)) {
         return read_answer(content, parts, commanded);
     }
     if commanded {
-        return Ok(content.to_string());
+        return Ok(restore_tags(content, parts));
     }
-    let counted: Vec<crate::context_collection::TextPart> = parts
-        .iter()
-        .filter(|part| !says_nothing(part))
-        .map(text_part)
-        .collect();
-    let wanted = paragraphs(&crate::context_collection::join_parts(&counted));
-    let got = paragraphs(bare);
-    if got < wanted {
-        return Err(Malformed::TooFewParagraphs { got, parts: wanted });
-    }
-    let answer_words: std::collections::HashSet<String> = words(bare).collect();
-    for (at, part) in parts.iter().enumerate() {
-        if !matches!(part.kind, PartKind::Selected { .. }) {
-            continue;
-        }
-        let mut long = words(part.text)
-            .filter(|word| word.chars().count() >= 4)
-            .peekable();
-        if long.peek().is_some() && !long.any(|word| answer_words.contains(&word)) {
-            return Err(Malformed::PartLeftOut { at });
+    let counted: Vec<&Part<'_>> = parts.iter().filter(|part| !says_nothing(part)).collect();
+    let got = paragraph_texts(bare);
+    for like in [parts.iter().collect::<Vec<_>>(), counted.clone()] {
+        if like.len() > 1 && got.len() == like.len() {
+            let like: Vec<crate::context_collection::TextPart> =
+                like.into_iter().map(text_part).collect();
+            let texts: Vec<&str> = got.iter().map(String::as_str).collect();
+            return Ok(restore_tags(
+                &crate::context_collection::join_as(&texts, &like),
+                parts,
+            ));
         }
     }
-    Ok(content.to_string())
+    if got.len() < counted.len() {
+        let answer_words: std::collections::HashSet<String> = words(bare).collect();
+        for (at, part) in parts.iter().enumerate() {
+            if !matches!(part.kind, PartKind::Selected { .. }) {
+                continue;
+            }
+            let mut long = words(part.text)
+                .filter(|word| word.chars().count() >= 4)
+                .peekable();
+            if long.peek().is_some() && !long.any(|word| answer_words.contains(&word)) {
+                return Err(Malformed::PartLeftOut { at });
+            }
+        }
+    }
+    Ok(restore_tags(content, parts))
+}
+
+/// `content` without a model's think block.
+fn strip_think(content: &str) -> &str {
+    crate::reply_check::strip_think_block(content)
 }
 
 /// Whether `text` is a JSON object with the list `parts` and nothing else.
@@ -934,19 +945,24 @@ fn words(text: &str) -> impl Iterator<Item = String> + '_ {
         .map(str::to_lowercase)
 }
 
-/// How many paragraphs `text` has: runs of lines with text, apart from
-/// each other by a line without.
-fn paragraphs(text: &str) -> usize {
-    let mut count = 0;
+/// The paragraphs of `text`: runs of lines with text, apart from each
+/// other by a line without, each with its lines as they were.
+fn paragraph_texts(text: &str) -> Vec<String> {
+    let mut found: Vec<Vec<&str>> = Vec::new();
     let mut inside = false;
     for line in text.lines() {
         let blank = line.trim().is_empty();
-        if !blank && !inside {
-            count += 1;
+        if !blank {
+            if !inside {
+                found.push(Vec::new());
+            }
+            if let Some(paragraph) = found.last_mut() {
+                paragraph.push(line);
+            }
         }
         inside = !blank;
     }
-    count
+    found.into_iter().map(|lines| lines.join("\n")).collect()
 }
 
 /// Whether a provider answers in the list of entries
@@ -959,13 +975,15 @@ pub fn answers_in_entries(provider_id: &str) -> bool {
 /// The first two of `entries`, one per part of `parts`, that are the same
 /// where their parts are not: parts whose words are the same, whatever
 /// their case and punctuation ("Ja." and "ja"), may well come back the
-/// same.
+/// same, and two empty ones (two fillers) say nothing twice.
 fn same_entries(entries: &[&str], parts: &[Part<'_>]) -> Option<(usize, usize)> {
     let words: Vec<String> = parts.iter().map(|part| words_of(part.text)).collect();
     (0..entries.len()).find_map(|first| {
         (first + 1..entries.len())
             .find(|&second| {
-                entries[first].trim() == entries[second].trim() && words[first] != words[second]
+                !entries[first].trim().is_empty()
+                    && entries[first].trim() == entries[second].trim()
+                    && words[first] != words[second]
             })
             .map(|second| (first, second))
     })

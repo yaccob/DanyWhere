@@ -93,7 +93,7 @@ fn a_spoken_part_without_a_word_that_counts_may_come_back_empty() {
         ),
         Ok("Ich schicke dir den Vertrag.\n\nLaufzeit bis März".to_string())
     );
-    for said in ["um, uh", "hmm", "äh, ähm", "ok"] {
+    for said in ["um, uh", "hmm", "äh, ähm", "Ähm."] {
         let parts = [spoken(said), selected("Laufzeit bis März")];
         assert_eq!(
             read_answer(r#"{"parts":["","Laufzeit bis März"]}"#, &parts, false),
@@ -171,32 +171,38 @@ fn without_a_schema_every_part_still_has_to_be_there() {
         read_text_answer(whole, &parts, false),
         Ok(whole.to_string())
     );
-    // The passage left out.
+    // The passage left out: fewer paragraphs than parts and no trace of
+    // it, both.
     assert_eq!(
         read_text_answer(
             "Frau Burger hat geschrieben.\n\nBei mir geht das.",
             &parts,
             false
         ),
-        Err(Malformed::TooFewParagraphs { got: 2, parts: 3 })
+        Err(Malformed::PartLeftOut { at: 1 })
     );
-    // Run together.
     assert_eq!(
         read_text_answer(
-            "Frau Burger hat geschrieben. Können wir das Treffen auf Donnerstag verschieben? Bei mir geht das.",
+            "Frau Burger hat geschrieben. Siehe unten.\n\nBei mir geht das.",
             &parts,
             false
         ),
-        Err(Malformed::TooFewParagraphs { got: 1, parts: 3 })
+        Err(Malformed::PartLeftOut { at: 1 })
     );
-    // The passage replaced by something else.
+    // Run together, every part in it: one sign alone fails nothing.
+    let run_together = "Frau Burger hat geschrieben. Können wir das Treffen auf Donnerstag verschieben? Bei mir geht das.";
+    assert_eq!(
+        read_text_answer(run_together, &parts, false),
+        Ok(run_together.to_string())
+    );
+    // A paragraph for each part, whatever it says: the other sign alone.
     assert_eq!(
         read_text_answer(
             "Frau Burger hat geschrieben.\n\n„Siehe unten.“\n\nBei mir geht das.",
             &parts,
             false
         ),
-        Err(Malformed::PartLeftOut { at: 1 })
+        Ok("Frau Burger hat geschrieben.\n\n„Siehe unten.“\n\nBei mir geht das.".to_string())
     );
     // A list as text after all: the same check as with a schema.
     assert_eq!(
@@ -244,4 +250,89 @@ fn apple_intelligence_is_asked_for_one_text() {
     assert!(!answers_in_entries(
         crate::settings::APPLE_INTELLIGENCE_PROVIDER_ID
     ));
+}
+
+#[test]
+fn without_a_schema_a_right_answer_is_never_taken_for_a_lost_part() {
+    let parts = three_apart();
+    // A prompt that translates: no word in common with the question.
+    let translated =
+        "Ms Burger wrote.\n\nCan we move the meeting to Thursday?\n\nThat works for me.";
+    assert_eq!(
+        read_text_answer(translated, &parts, false),
+        Ok(translated.to_string())
+    );
+    // A prompt that makes one paragraph of everything.
+    let short = "Frau Burger fragt, ob wir das Treffen auf Donnerstag verschieben können; bei mir geht das.";
+    assert_eq!(
+        read_text_answer(short, &parts, false),
+        Ok(short.to_string())
+    );
+    // A piece of three paragraphs made one list with what was spoken: the
+    // paragraphs inside a part don't count, the parts do.
+    let shopping = [
+        spoken("schreib auf:"),
+        selected("Milch\n\nBrot\n\nButter"),
+        spoken("und eier."),
+    ];
+    let list = "Schreib auf:\n- Milch\n- Brot\n- Butter\n- Eier";
+    assert_eq!(
+        read_text_answer(list, &shopping, false),
+        Ok(list.to_string())
+    );
+}
+
+#[test]
+fn without_a_schema_a_paragraph_per_part_is_joined_as_the_parts_were() {
+    // The request asks for an empty line between the parts; one sentence
+    // comes back as one.
+    assert_eq!(
+        read_text_answer(
+            "Ich schicke dir\n\nden Vertrag\n\nmorgen.",
+            &one_sentence(),
+            false
+        ),
+        Ok("Ich schicke dir den Vertrag morgen.".to_string())
+    );
+}
+
+#[test]
+fn without_a_schema_markup_in_a_part_comes_back_as_it_went_out() {
+    let parts = [
+        spoken("schau dir das an."),
+        selected("<section id=\"x\">Laufzeit</section>"),
+    ];
+    assert_eq!(
+        read_text_answer(
+            "Schau dir das an:\n\n< section id=\"x\">Laufzeit< /section>",
+            &parts,
+            false
+        ),
+        Ok("Schau dir das an:\n\n<section id=\"x\">Laufzeit</section>".to_string())
+    );
+    assert_eq!(
+        read_text_answer("Sieh: < section id=\"x\">Laufzeit< /section>", &parts, true),
+        Ok("Sieh: <section id=\"x\">Laufzeit</section>".to_string())
+    );
+}
+
+#[test]
+fn two_different_fillers_may_both_come_back_empty() {
+    let parts = [spoken("ähm"), selected("Laufzeit bis März"), spoken("äh")];
+    assert_eq!(
+        read_answer(r#"{"parts":["","Laufzeit bis März",""]}"#, &parts, false),
+        Ok("Laufzeit bis März".to_string())
+    );
+}
+
+#[test]
+fn a_short_word_with_content_is_no_filler() {
+    for said in ["Ja.", "10", "不要", "ok"] {
+        let parts = [spoken(said), selected("Laufzeit bis März")];
+        assert_eq!(
+            read_answer(r#"{"parts":["","Laufzeit bis März"]}"#, &parts, false),
+            Err(Malformed::EmptyEntry { at: 0 }),
+            "{said}"
+        );
+    }
 }
