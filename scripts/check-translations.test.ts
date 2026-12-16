@@ -287,6 +287,19 @@ check("retired names: the old German name and its words", () => {
     ["a", "b", "c"],
   );
 });
+check('retired names: a German key combination is no "Kürzel"', () => {
+  assert.deepEqual(
+    retiredKeys(
+      {
+        a: "„Senden“ verwendet dieses Kürzel schon",
+        b: "Ausgelassene Kürzel",
+        c: "„Senden“ verwendet diese Tastenkombination schon",
+      },
+      "de",
+    ),
+    ["a", "b"],
+  );
+});
 check("retired names: another language's words are its own", () => {
   assert.deepEqual(retiredKeys({ a: "Collected Context" }, "fr"), []);
 });

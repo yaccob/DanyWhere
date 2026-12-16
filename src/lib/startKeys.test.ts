@@ -251,12 +251,12 @@ const REFUSALS: Array<[string, string, string]> = [
   [
     "conflict:start_key:start",
     "Start shortcut ⌃ Space already uses this shortcut",
-    "„Starttaste ⌃ Leertaste“ verwendet dieses Kürzel schon",
+    "„Starttaste ⌃ Leertaste“ verwendet diese Tastenkombination schon",
   ],
   [
     "conflict:hold_key:hold_post",
     "Hold shortcut ⌃⇧ Space held already uses this shortcut",
-    "„Haltetaste ⌃⇧ Leertaste gehalten“ verwendet dieses Kürzel schon",
+    "„Haltetaste ⌃⇧ Leertaste gehalten“ verwendet diese Tastenkombination schon",
   ],
   [
     "instruction-key-needs-shortcut:instruction_tab",
@@ -271,17 +271,17 @@ const REFUSALS: Array<[string, string, string]> = [
   [
     "conflict:instruction_key:instruction_tab",
     "Instruction shortcut ⇥ already uses this shortcut",
-    "„Anweisungstaste ⇥“ verwendet dieses Kürzel schon",
+    "„Anweisungstaste ⇥“ verwendet diese Tastenkombination schon",
   ],
   [
     "conflict:end_key:plain",
     "End shortcut Direkt · Leerzeichen already uses this shortcut",
-    "„Endtaste Direkt · Leerzeichen“ verwendet dieses Kürzel schon",
+    "„Endtaste Direkt · Leerzeichen“ verwendet diese Tastenkombination schon",
   ],
   [
     "conflict:paste_last_transcript",
     "Paste Last Transcript already uses this shortcut",
-    "„Letzte Transkription einfügen“ verwendet dieses Kürzel schon",
+    "„Letzte Transkription einfügen“ verwendet diese Tastenkombination schon",
   ],
   // The end shortcuts' own codes stay.
   [
@@ -346,7 +346,7 @@ check(
     );
     assert.equal(
       shortcutRefusalText("conflict:start_key:start_1795300000009", tDe, none),
-      "„Starttaste“ verwendet dieses Kürzel schon",
+      "„Starttaste“ verwendet diese Tastenkombination schon",
     );
   },
 );

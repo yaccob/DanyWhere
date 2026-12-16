@@ -170,10 +170,12 @@ export function findPlaceholderProblems(
  * Names the app gave up, per language, that no text may bring back: what
  * once was "Collected Context" ("Kontextablage") is "Pieces" ("Bausteine")
  * since 2026-12-16. The keys keep their old names; only the texts count.
+ * German calls a key combination "Tastenkombination" everywhere, never
+ * "Kürzel".
  */
 export const RETIRED_NAMES: Record<string, RegExp[]> = {
   en: [/\bcollected context/i],
-  de: [/kontextablage/i, /\bAblage\b/, /gesammelte[nrs]? Kontext/i],
+  de: [/kontextablage/i, /\bAblage\b/, /gesammelte[nrs]? Kontext/i, /Kürzel/],
 };
 
 export type RetiredName = { key: string; text: string };
