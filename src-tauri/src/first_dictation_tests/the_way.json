@@ -1,5 +1,5 @@
 {
-  "about": "The way from the sign-in to the first dictation, as one table that the Rust test (src-tauri/src/first_dictation_tests/) and the window's test (src/components/onboarding/firstDictation.test.tsx) both read: `person` is who signs in, `service` what the test service answers, `window` what the app's commands answered at each point of the way, which the Rust test checks against the app's own code and the window's test hands its screens. `{server}` stands for the test service's host and port.",
+  "about": "The way from the sign-in to the first dictation, as one table that the Rust test (src-tauri/src/first_dictation_tests/) and the window's test (src/components/onboarding/firstDictation.test.tsx) both read: `person` is who signs in, `service` what the test service answers, `window` what the app's commands answered at each point of the way, which the Rust test checks against the app's own code and the window's test hands its screens. `{server}` stands for the name the link gives the test service: its host, without the port.",
   "person": {
     "languages": ["de"],
     "provider": "github",

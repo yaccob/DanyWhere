@@ -34,8 +34,9 @@ const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
 const CHECK_MICROPHONE = "plugin:macos-permissions|check_microphone_permission";
 
-/** The test service's host, where the table says `{server}`. */
-const HOST = "127.0.0.1:18600";
+/** The name the link gives the test service, where the table says
+ * `{server}`. */
+const HOST = "127.0.0.1";
 
 const window_ = theWay.window;
 const signInState = (name: keyof typeof window_): ServerSignInState =>
