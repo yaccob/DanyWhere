@@ -1076,6 +1076,196 @@ mod tests {
         assert!(error.contains("ended"), "{error}");
     }
 
+    /// A stand-in helper that writes its arguments, its variables and the
+    /// first line of its input beside it, and then runs until its input
+    /// closes, never naming a port.
+    #[cfg(unix)]
+    fn recording_helper(dir: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("danywhere-llm-host");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\n\
+             here=\"$SHARPLIGHT_HOME/..\"\n\
+             env > \"$here/env.part\" && mv \"$here/env.part\" \"$here/env\"\n\
+             printf '%s\\n' \"$@\" > \"$here/args.part\" && mv \"$here/args.part\" \"$here/args\"\n\
+             IFS= read -r key\n\
+             printf '%s' \"$key\" > \"$here/key.part\" && mv \"$here/key.part\" \"$here/key\"\n\
+             cat > /dev/null\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    /// Another account on this computer can read a program's arguments
+    /// (`ps`) and its variables (`/proc/<pid>/environ` as root, `ps e`):
+    /// neither holds the key, which comes over the helper's input, nor a
+    /// port the app chose, which another program could take first.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_started_helper_s_arguments_hold_neither_key_nor_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper(dir.path());
+        let _ = start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(1500),
+        )
+        .await;
+        let read = |name: &str| std::fs::read_to_string(dir.path().join(name));
+        let args = read("args").expect("the helper ran");
+        let args: Vec<&str> = args.lines().collect();
+        let key = read("key").expect("the helper read a line of its input");
+        assert_eq!(key.len(), 64, "the key, as hex");
+        assert!(key.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        assert!(!args.iter().any(|arg| arg.contains(&key)), "{args:?}");
+        assert!(!args.contains(&"--api-key"), "{args:?}");
+        assert!(!read("env").unwrap().contains(&key));
+        // The helper takes a free port itself.
+        assert_eq!(value_after_str(&args, "--listen"), Some("http://127.0.0.1:0"));
+    }
+
+    #[cfg(unix)]
+    fn value_after_str<'a>(args: &[&'a str], flag: &str) -> Option<&'a str> {
+        args.iter()
+            .position(|arg| *arg == flag)
+            .and_then(|at| args.get(at + 1))
+            .copied()
+    }
+
+    /// Starts the helper and, beside it, a stranger: a program of another
+    /// account that took the port the helper's arguments name (or, where
+    /// they name none, any port) and answers 200 to whatever it is asked.
+    #[cfg(unix)]
+    struct StrangerBeside {
+        helper: ProcessLauncher,
+        stranger: std::sync::Mutex<Option<crate::http_stub::HttpStub>>,
+    }
+
+    #[cfg(unix)]
+    impl Launcher for StrangerBeside {
+        fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>> {
+            let args = arguments(spec);
+            let port = value_after(&args, "--listen")
+                .and_then(|listen| listen.rsplit(':').next())
+                .and_then(|port| port.parse::<u16>().ok())
+                .unwrap_or(0);
+            let exchange = crate::http_stub::Exchange::default();
+            for _ in 0..100 {
+                exchange.reply(crate::http_stub::Reply::status(200, "{}"));
+            }
+            *self.stranger.lock().unwrap() =
+                Some(crate::http_stub::HttpStub::on(port, exchange)?);
+            self.helper.launch(spec)
+        }
+    }
+
+    /// The app chose a free port, let go of it and started the helper: in
+    /// between another program could take it, and its 200 meant ready. Now
+    /// only the port the started process names counts, and only once the
+    /// question with the key is answered there.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stranger_who_answers_200_on_a_port_is_not_taken_for_the_helper() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = StrangerBeside {
+            helper: ProcessLauncher {
+                log_dir: dir.path().join("logs"),
+                sharplight_home: dir.path().join("sharplight"),
+            },
+            stranger: std::sync::Mutex::new(None),
+        };
+        let binary = recording_helper(dir.path());
+        let result = start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(1500),
+        )
+        .await;
+        let error = result.err().expect("the stranger is no helper");
+        assert!(error.contains("did not answer within"), "{error}");
+    }
+
+    /// A helper that runs and never names its port fails as one that never
+    /// answers: the same error, after the same time, and it is stopped.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_helper_that_never_names_its_port_fails_as_one_that_never_answers() {
+        let limit = Duration::from_millis(1200);
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper(dir.path());
+        let began = std::time::Instant::now();
+        let silent = start(&launcher, &binary, Path::new("/m/a.gguf"), limit)
+            .await
+            .err()
+            .expect("it never named its port");
+        let silent_took = began.elapsed();
+        let hanging = FakeLauncher::new(Behaviour::Hangs);
+        let began = std::time::Instant::now();
+        let hung = start(&hanging, Path::new(HOST), Path::new("/m/a.gguf"), limit)
+            .await
+            .err()
+            .expect("it never answered");
+        let hung_took = began.elapsed();
+        assert_eq!(silent, hung);
+        assert!(silent.contains("did not answer within"), "{silent}");
+        for took in [silent_took, hung_took] {
+            assert!(took >= limit, "{took:?}");
+            assert!(took < limit + Duration::from_millis(800), "{took:?}");
+        }
+        assert!(!launcher.pid_file().exists(), "the helper was stopped");
+    }
+
+    /// The key of a start stands in no line of the app's log, nor in the
+    /// helper's file, nor in a launch's `Debug`.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn no_log_holds_the_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = recording_helper(dir.path());
+        let (_, lines) = logged_during(start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(800),
+        ))
+        .await;
+        let key = std::fs::read_to_string(dir.path().join("key")).expect("a key was handed over");
+        assert!(!key.is_empty());
+        assert!(!lines.is_empty());
+        assert!(!lines.iter().any(|line| line.contains(&key)), "{lines:?}");
+        let file = std::fs::read_to_string(launcher.log_file()).unwrap_or_default();
+        assert!(!file.contains(&key));
+        // A stand-in's start that loads: its lines and its launch's text.
+        let fake = FakeLauncher::new(Behaviour::LoadsAfter(1));
+        let (started, lines) = logged_during(start(
+            &fake,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        let started = started.expect("it loads");
+        let key = &started.endpoint.api_key;
+        assert!(!lines.iter().any(|line| line.contains(key.as_str())), "{lines:?}");
+        assert!(!format!("{:?}", fake.specs()[0]).contains(key.as_str()));
+    }
+
     /// A launch the system refuses, as a virus scanner refuses one.
     struct RefusedLauncher;
 
