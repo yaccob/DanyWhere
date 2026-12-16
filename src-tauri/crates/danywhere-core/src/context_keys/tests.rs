@@ -1760,6 +1760,7 @@ fn a_store_from_before_gets_clear_text_and_clear_context_once_without_keys() {
 }
 
 mod systems;
+mod text_keys;
 
 #[test]
 fn from_0_10_1_a_profiles_whole_app_shortcut_on_the_text_keys_keeps_them_from_add_to_text() {
