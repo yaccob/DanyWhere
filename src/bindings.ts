@@ -2179,6 +2179,19 @@ async countHistoryEntriesInApp(appId: string) : Promise<Result<number, string>> 
 }
 },
 /**
+ * How many of History's entries match `query`, all of them: the number
+ * History's search shows. Asked beside the first page, never before it.
+ * Errors as for [`search_history_entries`].
+ */
+async countHistorySearchMatches(query: HistorySearchQuery) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_search_matches", { query }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {
@@ -3019,7 +3032,7 @@ export type CollectedContextChanged = { pieces: number; chars: number }
 /**
  * DanyWhere: what a shortcut of the collected context did
  * (`danywhere_core::context_keys`), for the overlay's notice
- * (`src/overlay/CollectedNotice.tsx`): an application and lengths, never
+ * (`src/overlay/collectedNotice.ts`): an application and lengths, never
  * a text or a window's title.
  */
 export type CollectedContextNotice = { notice: CollectedNotice }
@@ -3617,7 +3630,8 @@ export type HistoryBoxKind =
  * Every other entry.
  */
 "other"
-export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; /**
+export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
+/**
  * DanyWhere: whether the dictation, or the file's transcription,
  * itself asked for post-processing, kept once History's wand, a
  * transcription again or the redo changed `post_process_requested`
@@ -5137,9 +5151,6 @@ export type ReprocessMode =
  */
 "post_process"
 /**
- * A retired ONNX model found on disk.
- */
-/**
  * What a request kept in the entry's record carried, and what for
  * ([`FailedRequest::kind`]).
  */
@@ -5162,6 +5173,10 @@ export type RequestKind =
  */
 "word_check"
 /**
+ * A retired ONNX model found on disk.
+ */
+export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
+/**
  * The package this computer should run, where it runs another one.
  */
 export type RightPackage = 
@@ -5170,10 +5185,11 @@ export type RightPackage =
  */
 "mac_apple_silicon" | 
 /**
- * DanyWhere for Windows on ARM64, running here as the x64 one.
+ * DanyWhere for Windows on ARM64, running here as the x64 one. Named
+ * here, since the generated bindings would split the digits off
+ * (`windows_arm_64`), which nothing sends.
  */
 "windows_arm64"
-export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
 /**
  * One window, as History's "same window" filter names it.
  */
@@ -5359,6 +5375,66 @@ export type ServerModelPlace =
  */
 "not_asked"
 /**
+ * Why the server in use can't take a dictation whose model has no files
+ * on this computer. Its [`id`](Self::id) is the notice's detail, which the
+ * frontend says in words. The tray's and the footer's line name the same
+ * reason (`dictation_place`), serialized as that id.
+ */
+export type ServerNeeded = 
+/**
+ * The settings use no server.
+ */
+"no_server" | 
+/**
+ * A Sharplight server, and nobody is signed in to it, and no key is
+ * pasted.
+ */
+"not_signed_in" | 
+/**
+ * Signed in, and the server doesn't let the person in: not yet, or no
+ * longer.
+ */
+"not_unlocked" | 
+/**
+ * The sign-in has ended.
+ */
+"sign_in_expired" | 
+/**
+ * The server's sign-in is set up in a way that can't work (its
+ * exchange answers 404 or `invalid_client`, say): nothing the person
+ * does mends it; whoever runs the server does.
+ */
+"sign_in_misconfigured" | 
+/**
+ * The server refuses the key the app asks with: a DanyWhere server's
+ * access key, or a pasted key.
+ */
+"key_refused" | 
+/**
+ * The server isn't reached, or something in between answers in its
+ * place.
+ */
+"unreachable" | 
+/**
+ * The server is busy.
+ */
+"busy" | 
+/**
+ * A session is open, and the server doesn't offer the model for whole
+ * recordings.
+ */
+"not_offered" | 
+/**
+ * No model is chosen, and the server in use writes none of the
+ * person's languages with a model it lists now
+ * (`server_model_choice`).
+ */
+"no_model_for_languages" | 
+/**
+ * Anything else, or nothing the app knows.
+ */
+"unknown"
+/**
  * The offer as the start screen shows it.
  */
 export type ServerOffer = { 
@@ -5396,9 +5472,8 @@ export type ServerPart =
  */
 "not_offered" | 
 /**
- * This computer did, and the server wasn't asked: the step is this
- * computer's by what it runs with (a model file of the user's, a
- * compute device named for it).
+ * This computer did, unasked: by what it runs with (a model file of
+ * the user's, a compute device named for it).
  */
 "not_asked"
 /**
@@ -5600,70 +5675,13 @@ post_process_forwards: string[];
 speech_models: SpeechModelMap | null; 
 /**
  * Why no dictation goes to the server now, as a dictation's notice and
- * the tray's line name it (`server_dictation::why`); `None` while the
- * link is connected, connecting or off.
+ * the tray's line name it (`server_dictation::why`), which the app
+ * fills in with what it asks the server with; `None` while the link
+ * is connecting or off, and while it is connected (why the server
+ * refused a dictation's piece is that dictation's alone,
+ * `ServerLink::refused_piece`).
  */
 reason: ServerNeeded | null }
-/**
- * Why the server in use can't take a dictation whose model has no files
- * on this computer. Its [`id`](Self::id) is the notice's detail, which the
- * frontend says in words. The tray's and the footer's line name the same
- * reason (`dictation_place`), serialized as that id.
- */
-export type ServerNeeded = 
-/**
- * The settings use no server.
- */
-"no_server" | 
-/**
- * A Sharplight server, and nobody is signed in to it, and no key is
- * pasted.
- */
-"not_signed_in" | 
-/**
- * Signed in, and the server doesn't let the person in: not yet, or no
- * longer.
- */
-"not_unlocked" | 
-/**
- * The sign-in has ended.
- */
-"sign_in_expired" | 
-/**
- * The server's sign-in is set up in a way that can't work (its
- * exchange answers 404 or `invalid_client`, say): nothing the person
- * does mends it; whoever runs the server does.
- */
-"sign_in_misconfigured" | 
-/**
- * The server refuses the key the app asks with: a DanyWhere server's
- * access key, or a pasted key.
- */
-"key_refused" | 
-/**
- * The server isn't reached, or something in between answers in its
- * place.
- */
-"unreachable" | 
-/**
- * The server is busy.
- */
-"busy" | 
-/**
- * A session is open, and the server doesn't offer the model for whole
- * recordings.
- */
-"not_offered" | 
-/**
- * No model is chosen, and the server in use writes none of the
- * person's languages with a model it lists now
- * (`server_model_choice`).
- */
-"no_model_for_languages" | 
-/**
- * Anything else, or nothing the app knows.
- */
-"unknown"
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */
@@ -5971,14 +5989,12 @@ export type StepPrompt = { name: string;
  */
 text: string }
 /**
- * DanyWhere: what a DanyWhere server had to do with a step
- * ([`VersionStep::server`]).
+ * DanyWhere: a DanyWhere server's part in a step ([`VersionStep::server`]).
  */
 export type StepServer = { 
 /**
  * The server's name as its operator set it, as the app knew it then;
- * `None` when no session had told it yet. Left out of the column when
- * `None`.
+ * `None` when no session had told it yet (and left out of the column).
  */
 name?: string | null; 
 /**
@@ -5988,8 +6004,7 @@ part: ServerPart;
 /**
  * Whether what the step was made from reached the server (a
  * recording's audio, a request): always when it computed the step, and
- * also when it got it and this computer computed the step all the
- * same. Left out of the column when false.
+ * when it got it and this computer computed it all the same.
  */
 sent?: boolean; 
 /**
@@ -5997,15 +6012,12 @@ sent?: boolean;
  * to hand on to the profile's provider that reached the server, whether
  * the server handed it on or didn't get it done. Never for a model of
  * the server's own, and never for a recording. Left out of the column
- * when false, so a step stored before this was kept reads as one
- * without a key.
+ * when false: a step stored before this was kept reads as keyless.
  */
 with_key?: boolean; 
 /**
- * Whether [`Self::sent`] isn't sure: a session took the job and the
- * connection was lost before any answer came, so the server may have
- * got it, or not. Left out of the column when false; an older build
- * reads such a step as sent.
+ * Whether [`Self::sent`] isn't sure: a session took the job and lost
+ * the connection before an answer. An older build reads it as sent.
  */
 unsure?: boolean }
 /**
@@ -6256,18 +6268,14 @@ request?: SentRequest | null;
  */
 server?: StepServer | null; 
 /**
- * DanyWhere: for an AI step, whether it was added after the entry was
- * made (History post-processed it again, or the redo for the
- * application in front did), so that it says nothing of the
- * dictation's own post-processing. False for one of the dictation's
- * own, and for every step stored before this was kept. Left out of
- * the column when false.
+ * DanyWhere: an AI step History or the redo added later, which says
+ * nothing of the dictation's own; false for steps kept before this.
  */
 added_later?: boolean; 
 /**
  * DanyWhere: the dictation's own AI step it took the place of (`replaced`).
  */
-replaced?: VersionStep | null }
+replaced?: VersionStep }
 /**
  * DanyWhere: how many keys typed during the dictation in progress wait for
  * its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);

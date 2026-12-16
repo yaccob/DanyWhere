@@ -131,6 +131,7 @@ pub struct VersionStep {
     pub added_later: bool,
     /// DanyWhere: the dictation's own AI step it took the place of (`replaced`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[specta(type = VersionStep)] // the exporter finds no end in an Option of itself
     pub replaced: Option<Box<VersionStep>>,
 }
 
