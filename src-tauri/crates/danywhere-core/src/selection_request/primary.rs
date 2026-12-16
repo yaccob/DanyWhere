@@ -135,8 +135,46 @@ pub trait PrimaryPort {
 /// The answer to a request, from what `port` finds; `excluded`: the
 /// applications excluded from context.
 pub fn answer(port: &dyn PrimaryPort, excluded: &[String]) -> SelectionAnswer {
-    let _ = (port, excluded);
-    SelectionAnswer::None(NoSelection::Unavailable)
+    use NoSelection::*;
+    let no = SelectionAnswer::None;
+    let (text, owner) = match port.read() {
+        PrimaryRead::Text { text, owner } => (text, owner),
+        PrimaryRead::Empty => return no(NothingSelected),
+        PrimaryRead::NoAnswer => return no(NotGivenAway),
+        PrimaryRead::NoDisplay => return no(Unavailable),
+        PrimaryRead::NotOffered => {
+            return match port.clipboard_since_last_piece() {
+                ClipboardSince::Others(text) if has_words(&text) => {
+                    SelectionAnswer::Text(NewPiece {
+                        text,
+                        app_name: None,
+                        app_id: None,
+                        window_title: None,
+                    })
+                }
+                _ => no(NoPrimarySelection),
+            };
+        }
+    };
+    if !has_words(&text) || port.own_text(&text) {
+        return no(NothingSelected);
+    }
+    if owner.own_process {
+        return no(OwnApp);
+    }
+    let id = owner.app_id.as_deref().unwrap_or_default();
+    let name = owner.app_name.as_deref().unwrap_or_default();
+    if (!id.is_empty() || !name.is_empty())
+        && dictation_context::is_excluded_app(id, name, excluded)
+    {
+        return no(ExcludedApp);
+    }
+    SelectionAnswer::Text(NewPiece {
+        text,
+        app_name: owner.app_name,
+        app_id: owner.app_id,
+        window_title: owner.window_title,
+    })
 }
 
 /// Whether `text` holds anything but white space.

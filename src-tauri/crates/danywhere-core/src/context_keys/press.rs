@@ -179,6 +179,11 @@ fn change(
                     }
                 }
             };
+            if host.keeps_old_selections() && collection.newest_is(&piece.text) {
+                return CollectedNotice::NotTaken {
+                    reason: NotTaken::AlreadyAdded,
+                };
+            }
             match listing::add(collection, piece, host.now_ms(), host.events()) {
                 Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
                     app: piece.app_name,
