@@ -37,13 +37,32 @@ impl KeyWay {
 
 impl Reach {
     /// The reach of a key that goes out by the first of `ways` that takes
-    /// it, while `implementation` holds the shortcuts on `platform`.
+    /// it, while `implementation` holds the shortcuts on `platform`: as
+    /// [`Reach::of`], except that handy-keys on Linux, which reads every
+    /// keyboard's device and so never hears Enigo, wtype or xdotool, hears
+    /// a key that comes through a uinput device (dotool, ydotool). Which
+    /// way takes the key is known only once the ways before it failed, so
+    /// a list with such a way counts as [`Reach::Taken`]: the shortcuts on
+    /// the key step aside for it, which costs nothing where a way the
+    /// listener doesn't hear takes it after all.
+    ///
+    /// Tauri's plugin takes the key on every way it hears (X11's grab: the
+    /// X server's keys, XTest's and uinput's alike) and steps aside anyway;
+    /// on macOS and Windows only Enigo goes.
     pub fn of_ways(
         implementation: KeyboardImplementation,
         platform: KeyPlatform,
         ways: &[KeyWay],
     ) -> Self {
-        let _ = ways;
-        Reach::of(implementation, platform)
+        let reads_devices =
+            implementation == KeyboardImplementation::HandyKeys && platform == KeyPlatform::Linux;
+        match Reach::of(implementation, platform) {
+            Reach::Unheard
+                if reads_devices && ways.iter().any(|way| way.through_input_device()) =>
+            {
+                Reach::Taken
+            }
+            reach => reach,
+        }
     }
 }

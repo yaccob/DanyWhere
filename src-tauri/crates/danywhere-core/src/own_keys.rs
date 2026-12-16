@@ -20,9 +20,13 @@
 //!   hot keys, which take a key whatever its mark
 //!   ([`Reach::with_carbon_hot_keys`]);
 //! - handy-keys on Linux ([`Reach::Unheard`]): it reads the keyboards'
-//!   devices, and a key Enigo sends goes to the display server, never
-//!   through them; no shortcut hears it. The same without built-in
-//!   shortcuts;
+//!   devices, and a key Enigo, wtype or xdotool sends goes to the display
+//!   server, never through them; no shortcut hears it. The same without
+//!   built-in shortcuts. On Linux a key leaves by the paste keys' ways
+//!   ([`KeyWay`], the first that takes it), and dotool and ydotool send
+//!   through a uinput device, which handy-keys reads like any keyboard:
+//!   where one of them is among the ways, the key takes the way of
+//!   [`Reach::Taken`] ([`Reach::of_ways`]);
 //! - Tauri's global-shortcut plugin ([`Reach::Taken`]): the system hands
 //!   every press of a registered combination to DanyWhere
 //!   (`RegisterHotKey`, Carbon's hot keys, X11's grab), and no mark changes

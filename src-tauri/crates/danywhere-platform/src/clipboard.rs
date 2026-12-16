@@ -258,9 +258,10 @@ fn paste_via_clipboard(
     )
 }
 
-/// Sends the paste key combination: on Linux through the first way of
-/// `linux_tools::key_ways` that takes it, the tools first and Enigo last;
-/// elsewhere with Enigo.
+/// Sends the paste key combination: on Linux through the first of the
+/// host's ways that takes it (`PlatformHost::key_ways`,
+/// `linux_tools::key_ways`), the tools first and Enigo last; elsewhere
+/// with Enigo.
 fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String> {
     let enigo = |paste_method: PasteMethod| {
         with_enigo(host, move |enigo| match paste_method {
@@ -277,7 +278,7 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
     {
         use danywhere_core::own_keys::KeyWay;
         let chord = linux_tools::Chord::paste(paste_method);
-        linux_tools::send_through(&linux_tools::key_ways_now(), |way| match way {
+        linux_tools::send_through(&host.key_ways(), |way| match way {
             KeyWay::Enigo => enigo(*paste_method),
             tool => linux_tools::send_chord_via(tool, chord.clone()?, true),
         })

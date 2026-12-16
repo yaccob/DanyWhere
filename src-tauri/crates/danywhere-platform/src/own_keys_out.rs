@@ -1,5 +1,6 @@
 //! DanyWhere: the keys DanyWhere sends itself after a dictation's text, as
-//! they leave through Enigo: the core's [`KeySender`]
+//! they leave through Enigo, and on Linux through the paste keys' tools
+//! first: the core's [`KeySender`]
 //! (`danywhere_core::own_keys`, which decides how each key goes out).
 //!
 //! - The mark: handy-keys lets an event pass unjudged that carries the
@@ -65,7 +66,7 @@ pub fn send(host: &Host, keys: &[AppendKey], place: Place) -> Result<(), Unsent>
     let mut sender = WorkerKeys {
         host,
         mark: None,
-        ways: own_key_ways(),
+        ways: host.key_ways(),
     };
     let mut aside = host.step_aside();
     let sent = own.send(keys, place, &mut sender, aside.as_mut(), Pace::WORKER);
@@ -121,7 +122,7 @@ pub fn not_sent(host: &dyn PlatformHost, keys: &[AppendKey], why: Why) {
 
 /// The ways DanyWhere's own keys may leave by now, in their order: on
 /// Linux the paste keys' ([`ways_on`]), elsewhere Enigo.
-fn own_key_ways() -> Vec<KeyWay> {
+pub(crate) fn own_key_ways() -> Vec<KeyWay> {
     #[cfg(target_os = "linux")]
     {
         ways_on(
@@ -142,8 +143,7 @@ fn ways_on(
     desktop: crate::clipboard::linux_tools::Desktop,
     installed: impl Fn(&str) -> bool,
 ) -> Vec<KeyWay> {
-    let _ = (desktop, installed);
-    vec![KeyWay::Enigo]
+    crate::clipboard::linux_tools::key_ways(desktop, installed)
 }
 
 /// Presses `key` through the first of `ways` that takes it: a tool through
@@ -153,11 +153,15 @@ fn ways_on(
 fn press_through(
     ways: &[KeyWay],
     key: AppendKey,
-    tool: impl FnMut(KeyWay, crate::clipboard::linux_tools::Chord) -> Result<(), String>,
+    mut tool: impl FnMut(KeyWay, crate::clipboard::linux_tools::Chord) -> Result<(), String>,
     mut enigo: impl FnMut(AppendKey) -> Result<(), String>,
 ) -> Result<(), String> {
-    let _ = (ways, tool);
-    enigo(key)
+    let chord = crate::clipboard::linux_tools::Chord::of(key);
+    crate::clipboard::linux_tools::send_through(ways, |way| match way {
+        KeyWay::Enigo => enigo(key),
+        tool_way => tool(tool_way, chord),
+    })
+    .map(|_| ())
 }
 
 /// The keys from a worker thread: each press on the main thread.
@@ -165,7 +169,7 @@ struct WorkerKeys<'a> {
     host: &'a Host,
     /// Whether an Enigo with the mark can be made, once asked.
     mark: Option<bool>,
-    /// The ways a key may leave by ([`own_key_ways`]).
+    /// The ways a key may leave by (`PlatformHost::key_ways`).
     ways: Vec<KeyWay>,
 }
 

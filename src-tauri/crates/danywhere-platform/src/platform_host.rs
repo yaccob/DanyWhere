@@ -110,6 +110,14 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// no shortcut takes it for the person's if it still comes back.
     fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys>;
 
+    /// The ways a key press leaves the app now, in the order they are tried:
+    /// the paste keys' and the keys after a text alike
+    /// (`own_keys_out::own_key_ways`: on Linux the tools the desktop has
+    /// and Enigo last, elsewhere Enigo).
+    fn key_ways(&self) -> Vec<danywhere_core::own_keys::KeyWay> {
+        crate::own_keys_out::own_key_ways()
+    }
+
     /// How the keys DanyWhere sends by the first of `ways` that takes them
     /// reach the application now: by the stored shortcut backend on this
     /// system and those ways (`Reach::of_ways`), and taken while macOS's
@@ -451,6 +459,12 @@ pub mod testing {
 
         fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>) {
             self.shown.lock().unwrap().push((session, shown));
+        }
+
+        /// Enigo only, which the fake host doesn't have: no test runs a
+        /// key tool of the machine it runs on.
+        fn key_ways(&self) -> Vec<danywhere_core::own_keys::KeyWay> {
+            vec![danywhere_core::own_keys::KeyWay::Enigo]
         }
 
         fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {

@@ -60,11 +60,6 @@ pub(crate) fn key_ways(desktop: Desktop, installed: impl Fn(&str) -> bool) -> Ve
     ways
 }
 
-/// [`key_ways`] for this session and the tools installed now.
-pub(crate) fn key_ways_now() -> Vec<KeyWay> {
-    key_ways(Desktop::now(), is_installed)
-}
-
 /// Sends a key press through the first of `ways` that takes it (`send`):
 /// a way that fails (ydotool without its daemon, wtype on a compositor
 /// without the virtual-keyboard protocol, Enigo without an X display)
@@ -80,14 +75,23 @@ pub(crate) fn send_through(
             Ok(()) => return Ok(way),
             Err(error) => {
                 log::warn!("{:?} could not send the key press: {}", way, error);
-                errors.push(format!("{way:?}: {error}"));
+                errors.push((way, error));
             }
         }
     }
-    Err(if errors.is_empty() {
-        "no way to send a key press".to_string()
-    } else {
-        format!("no way sent the key press ({})", errors.join("; "))
+    // One way alone (Enigo, where no tool is installed) says its own
+    // error, as before there were others.
+    Err(match errors.as_slice() {
+        [] => "no way to send a key press".to_string(),
+        [(_, error)] => error.clone(),
+        _ => format!(
+            "no way sent the key press ({})",
+            errors
+                .iter()
+                .map(|(way, error)| format!("{way:?}: {error}"))
+                .collect::<Vec<_>>()
+                .join("; ")
+        ),
     })
 }
 
@@ -467,7 +471,7 @@ pub(super) fn is_dotool_available() -> bool {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum YdotoolKeySyntax {
+pub(crate) enum YdotoolKeySyntax {
     Symbolic,
     RawKeycodes,
 }
