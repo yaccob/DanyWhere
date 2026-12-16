@@ -594,6 +594,7 @@
     "general": {
       "title": "일반",
       "startShortcuts": "시작 단축키",
+      "appShortcuts": "앱 전체 단축키",
       "shortcut": {
         "title": "DanyWhere 단축키",
         "description": "음성-텍스트 녹음을 시작하는 키보드 단축키를 설정하세요",
@@ -616,6 +617,10 @@
             "name": "삽입 없이 종료",
             "description": "마지막 받아쓰기를 삽입하지 않고 클립보드에 넣습니다. 삽입할 수 없는 앱 등에 쓸 수 있습니다. 받아쓰기 중에는 받아쓰기를 끝내고 텍스트가 준비되면 클립보드에 넣습니다."
           },
+          "cycle_profile": {
+            "name": "프로필 전환",
+            "description": "설정 순서에 따라 다음 프로필로 전환합니다. 트레이 메뉴에서 선택하는 것과 같습니다. 마지막 다음에는 다시 기본값입니다. 모든 프로필에서 같습니다."
+          },
           "toggle_profile_auto": {
             "name": "앱에 따라 프로필 선택",
             "description": "앱에 따른 프로필 선택을 켜거나 끕니다. 프로필에 앱이 지정되어 있는 동안 작동합니다."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "모든 조각 제거",
             "description": "모든 조각을 제거합니다. 기본값은 단축키 없음."
-          },
-          "cycle_profile": {
-            "name": "프로필 전환",
-            "description": "설정 순서에 따라 다음 프로필로 전환합니다. 트레이 메뉴에서 선택하는 것과 같습니다. 마지막 다음에는 다시 기본값입니다. 모든 프로필에서 같습니다."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "녹음 시작",
           "doNothing": "아무것도 하지 않음"
         }
-      },
-      "appShortcuts": "앱 전체 단축키"
+      }
     },
     "startKeys": {
       "description": "탭하면 녹음을 시작합니다. 종료 단축키로 끝낼 때까지 녹음이 계속됩니다.",
@@ -2752,6 +2752,7 @@
     "ready": "준비됨 – {{keys}}로 삽입",
     "readyNoShortcut": "준비됨 – 서비스 메뉴에서 삽입",
     "notReady": "아직 준비되지 않음",
+    "onlyOneProfile": "프로필이 하나뿐입니다",
     "cancel": "취소",
     "instruction": "지시",
     "instructionLine": "지시: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
       "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다",
       "reading": "선택 영역을 읽는 중 …",
-      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다"
+      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다",
+      "noPrimarySelection": "읽은 내용 없음: 이 데스크톱에서는 DanyWhere가 선택 영역을 읽을 수 없습니다",
+      "alreadyAdded": "다시 추가하지 않음: 이 텍스트는 이미 가장 최근 조각입니다"
     },
     "keyLock": {
       "insert": "삽입",
@@ -2828,8 +2831,7 @@
       "alongHere": "이 컴퓨터 밖으로 나가는 것은 없습니다.",
       "serviceName": "DanyWhere 서버({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "프로필이 하나뿐입니다"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

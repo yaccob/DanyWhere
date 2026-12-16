@@ -594,6 +594,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Start Shortcuts",
+      "appShortcuts": "Shortcuts for the Whole App",
       "shortcut": {
         "title": "DanyWhere Shortcuts",
         "description": "Configure keyboard shortcuts to trigger speech-to-text recording",
@@ -616,6 +617,10 @@
             "name": "End Without Inserting",
             "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready."
           },
+          "cycle_profile": {
+            "name": "Switch Profile",
+            "description": "Switches to the next profile in the order of the settings, as choosing it in the tray menu does; after the last one come the defaults again. The same in every profile."
+          },
           "toggle_profile_auto": {
             "name": "Choose Profile by Application",
             "description": "Turns choosing the profile by application on or off. Works while applications are assigned to a profile."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Remove All Pieces",
             "description": "Removes every piece. No shortcut out of the box."
-          },
-          "cycle_profile": {
-            "name": "Switch Profile",
-            "description": "Switches to the next profile in the order of the settings, as choosing it in the tray menu does; after the last one come the defaults again. The same in every profile."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Start a recording",
           "doNothing": "Do nothing"
         }
-      },
-      "appShortcuts": "Shortcuts for the Whole App"
+      }
     },
     "startKeys": {
       "description": "Tap to start a recording. It runs until an end shortcut ends it.",
@@ -2752,6 +2752,7 @@
     "ready": "Ready – {{keys}} to insert",
     "readyNoShortcut": "Ready – insert it from the Services menu",
     "notReady": "Not ready yet",
+    "onlyOneProfile": "Only one profile",
     "cancel": "Cancel",
     "instruction": "Instruction",
     "instructionLine": "Instruction: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
       "unavailable": "Adding selected text isn't available here yet",
       "reading": "Reading the selection …",
-      "appChanged": "Nothing added: another app came to the front"
+      "appChanged": "Nothing added: another app came to the front",
+      "noPrimarySelection": "Nothing read: this desktop doesn't let DanyWhere read the selection",
+      "alreadyAdded": "Not added again: this text is already the newest piece"
     },
     "keyLock": {
       "insert": "Insert",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nothing of it leaves this computer.",
       "serviceName": "DanyWhere's server ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Only one profile"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

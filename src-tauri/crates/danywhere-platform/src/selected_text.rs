@@ -15,7 +15,9 @@
 //! (`reader`, `macos`, `linux`), History's columns are in danywhere-storage's
 //! `selection_history`.
 
-// Only macOS reads on request; elsewhere its logic runs in tests alone.
+// Only macOS reads on request through Accessibility (Linux takes the
+// primary selection, `crate::primary_selection`); elsewhere its logic runs
+// in tests alone.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod on_request;
 mod reader;
@@ -383,8 +385,10 @@ pub fn cut_came(session: u64) {
 /// applications it asked (`selection_request::patience`) and notes a
 /// browser's flag it switched on in a file ([`on_request::SwitchedOn`]),
 /// so that [`RequestedSelection::put_back`] switches it off at the app's end
-/// and at the next start after a crash. Only macOS reads; Windows and Linux
-/// answer "unavailable".
+/// and at the next start after a crash. macOS reads through Accessibility;
+/// Windows and Linux answer "unavailable". Linux would take the primary
+/// selection ([`crate::primary_selection::on_request`]) once
+/// `selection_request::reads_on_request` says so.
 pub struct RequestedSelection {
     state: std::sync::Arc<on_request::RequestState>,
 }
@@ -463,11 +467,29 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
                 waiting,
             )
         }
-        #[cfg(not(target_os = "macos"))]
+        // Linux: the primary selection, which needs no permission and
+        // whose read never waits long enough to say so; not asked while
+        // the core says that Linux reads nothing.
+        #[cfg(target_os = "linux")]
+        {
+            use danywhere_core::selection_request::{reads_on_request, NoSelectionReading};
+            let _ = (accessibility_granted, &self.state);
+            if reads_on_request(danywhere_core::append_text::KeyPlatform::Linux) {
+                crate::primary_selection::on_request(excluded)
+            } else {
+                NoSelectionReading.read_now(&[], false, waiting)
+            }
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         {
             let _ = (excluded, accessibility_granted, &self.state);
             danywhere_core::selection_request::NoSelectionReading.read_now(&[], false, waiting)
         }
+    }
+
+    /// Linux's primary selection stays after a click elsewhere.
+    fn keeps_old_selections(&self) -> bool {
+        cfg!(target_os = "linux")
     }
 }
 

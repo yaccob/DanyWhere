@@ -594,6 +594,7 @@
     "general": {
       "title": "Generelt",
       "startShortcuts": "Startgenveje",
+      "appShortcuts": "Genveje for hele appen",
       "shortcut": {
         "title": "DanyWhere-genveje",
         "description": "Konfigurer tastaturgenveje til at udløse tale-til-tekst-optagelse",
@@ -616,6 +617,10 @@
             "name": "Afslut uden at indsætte",
             "description": "Lægger den seneste transskription på udklipsholderen i stedet for at indsætte den, f.eks. til apps, hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten på udklipsholderen, når den er klar."
           },
+          "cycle_profile": {
+            "name": "Skift profil",
+            "description": "Skifter til den næste profil i indstillingernes rækkefølge, ligesom valget i menuen i statuslinjen; efter den sidste kommer standardværdierne igen. Den samme i alle profiler."
+          },
           "toggle_profile_auto": {
             "name": "Vælg profil efter program",
             "description": "Slår valg af profil efter program til eller fra. Virker, så længe programmer er tildelt en profil."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Fjern alle brikker",
             "description": "Fjerner alle brikker. Ingen genvej som standard."
-          },
-          "cycle_profile": {
-            "name": "Skift profil",
-            "description": "Skifter til den næste profil i indstillingernes rækkefølge, ligesom valget i menuen i statuslinjen; efter den sidste kommer standardværdierne igen. Den samme i alle profiler."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Start en optagelse",
           "doNothing": "Gør ingenting"
         }
-      },
-      "appShortcuts": "Genveje for hele appen"
+      }
     },
     "startKeys": {
       "description": "Tryk kort for at starte en optagelse. Den kører, indtil en afslutningsgenvej afslutter den.",
@@ -2752,6 +2752,7 @@
     "ready": "Klar – {{keys}} for at indsætte",
     "readyNoShortcut": "Klar – indsæt fra menuen Tjenester",
     "notReady": "Ikke klar endnu",
+    "onlyOneProfile": "Kun én profil",
     "cancel": "Annuller",
     "instruction": "Instruktion",
     "instructionLine": "Instruktion: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
       "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu",
       "reading": "Læser markeringen …",
-      "appChanged": "Intet tilføjet: en anden app kom frem"
+      "appChanged": "Intet tilføjet: en anden app kom frem",
+      "noPrimarySelection": "Intet læst: dette skrivebord lader ikke DanyWhere læse markeringen",
+      "alreadyAdded": "Ikke tilføjet igen: denne tekst er allerede det nyeste stykke"
     },
     "keyLock": {
       "insert": "Indsæt",
@@ -2828,8 +2831,7 @@
       "alongHere": "Intet af det forlader denne computer.",
       "serviceName": "DanyWheres server ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Kun én profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

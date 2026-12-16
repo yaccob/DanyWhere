@@ -29,6 +29,7 @@ use crate::append_text::KeyPlatform;
 use crate::context_collection::NewPiece;
 
 pub mod patience;
+pub mod primary;
 
 /// Why a request got no text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +53,11 @@ pub enum NoSelection {
     /// Another application came to the front while the first was still
     /// being read: nothing of either is taken.
     AppChanged,
+    /// The desktop keeps no selection a program can read, and the
+    /// clipboard can't be told to be another program's (a Wayland
+    /// compositor without the primary selection or data-control,
+    /// [`primary`]).
+    NoPrimarySelection,
 }
 
 /// What a request for the selection came to.
@@ -77,6 +83,15 @@ pub trait SelectionOnRequest: Send + Sync {
         accessibility_granted: bool,
         waiting: &dyn Fn(),
     ) -> SelectionAnswer;
+
+    /// Whether a text this reader gives may have been selected long ago
+    /// and still be there (Linux's primary selection, [`primary`]): then
+    /// the same text as the newest piece isn't added again
+    /// (`context_keys::press`). Readers that ask the application in front
+    /// for what it shows selected now say no.
+    fn keeps_old_selections(&self) -> bool {
+        false
+    }
 }
 
 /// The longest a request takes before it says
@@ -90,7 +105,9 @@ pub const ANSWER_LIMIT_MS: u64 = 6500;
 /// platform's [`SelectionOnRequest`] answers every request with
 /// [`NoSelection::Unavailable`] (`danywhere-platform`'s `selected_text`,
 /// whose test holds the two together). macOS reads through Accessibility;
-/// Windows and Linux read nothing yet.
+/// Windows reads nothing yet. Linux could take the primary selection
+/// ([`primary`]), but isn't asked yet: a password manager puts a copied
+/// password there too, and nothing tells it apart so far.
 pub const fn reads_on_request(platform: KeyPlatform) -> bool {
     matches!(platform, KeyPlatform::Macos)
 }

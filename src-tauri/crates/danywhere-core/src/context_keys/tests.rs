@@ -389,6 +389,8 @@ struct FakeHost {
     sink: RecordingSink,
     busy: AtomicBool,
     shown: Mutex<Vec<(CollectedNotice, Duration)>>,
+    /// The reader's texts may be old ones (Linux's primary selection).
+    old_selections: bool,
 }
 
 impl FakeHost {
@@ -408,7 +410,13 @@ impl FakeHost {
             sink: RecordingSink::default(),
             busy: AtomicBool::new(false),
             shown: Mutex::new(Vec::new()),
+            old_selections: false,
         }
+    }
+
+    fn keeping_old_selections(mut self) -> Self {
+        self.old_selections = true;
+        self
     }
 
     fn answering(self, answers: Vec<SelectionAnswer>) -> Self {
@@ -481,6 +489,9 @@ impl ContextKeyHost for FakeHost {
         } else {
             answers.remove(0)
         }
+    }
+    fn keeps_old_selections(&self) -> bool {
+        self.old_selections
     }
     fn now_ms(&self) -> i64 {
         self.clock.fetch_add(1000, Ordering::SeqCst)
@@ -940,6 +951,81 @@ fn after_a_restart_the_tray_has_the_number_at_once() {
             .title
             .as_deref(),
         Some("12")
+    );
+}
+
+// Linux's primary selection stays after a click elsewhere: the same text
+// as the newest piece isn't added again, and the notice says so; another
+// text, or the same one once the newest piece is another, is added.
+#[test]
+fn an_old_selection_is_not_added_twice_in_a_row() {
+    let same = || selected("gleicher Text", Some("kitty"));
+    let host = FakeHost::new().keeping_old_selections().answering(vec![
+        same(),
+        same(),
+        selected("anderer Text", Some("kitty")),
+        same(),
+    ]);
+    let notices: Vec<CollectedNotice> = (0..4).map(|_| press(ContextKey::Add, &host)).collect();
+    assert_eq!(
+        notices[1],
+        CollectedNotice::NotTaken {
+            reason: NotTaken::AlreadyAdded
+        }
+    );
+    assert!(matches!(
+        notices[0],
+        CollectedNotice::Added { pieces: 1, .. }
+    ));
+    assert!(matches!(
+        notices[2],
+        CollectedNotice::Added { pieces: 2, .. }
+    ));
+    assert!(matches!(
+        notices[3],
+        CollectedNotice::Added { pieces: 3, .. }
+    ));
+    assert_eq!(
+        host.texts(),
+        vec!["gleicher Text", "anderer Text", "gleicher Text"]
+    );
+}
+
+// Once the newest piece is removed, the same selection is added again.
+#[test]
+fn an_old_selection_comes_in_again_after_its_piece_was_removed() {
+    let host = FakeHost::new()
+        .keeping_old_selections()
+        .answering(vec![selected("Notiz", None), selected("Notiz", None)]);
+    press(ContextKey::Add, &host);
+    press(ContextKey::RemoveNewest, &host);
+    assert!(matches!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::Added { pieces: 1, .. }
+    ));
+}
+
+// A reader that asks the application in front (macOS) adds the same text
+// twice, as before.
+#[test]
+fn a_reader_of_the_application_in_front_adds_the_same_text_twice() {
+    let host = FakeHost::new().answering(vec![selected("Notiz", None), selected("Notiz", None)]);
+    press(ContextKey::Add, &host);
+    assert!(matches!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::Added { pieces: 2, .. }
+    ));
+}
+
+#[test]
+fn a_desktop_without_a_primary_selection_has_its_own_reason() {
+    let host =
+        FakeHost::new().answering(vec![SelectionAnswer::None(NoSelection::NoPrimarySelection)]);
+    assert_eq!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::NotTaken {
+            reason: NotTaken::NoPrimarySelection
+        }
     );
 }
 

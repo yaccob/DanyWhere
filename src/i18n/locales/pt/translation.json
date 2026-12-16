@@ -594,6 +594,7 @@
     "general": {
       "title": "Geral",
       "startShortcuts": "Atalhos de Início",
+      "appShortcuts": "Atalhos de todo o app",
       "shortcut": {
         "title": "Atalhos do DanyWhere",
         "description": "Configure atalhos de teclado para iniciar a gravação de voz para texto",
@@ -616,6 +617,10 @@
             "name": "Terminar sem Inserir",
             "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto."
           },
+          "cycle_profile": {
+            "name": "Trocar de perfil",
+            "description": "Troca para o próximo perfil na ordem das configurações, como escolhê-lo no menu da bandeja; depois do último voltam os padrões. Igual em todos os perfis."
+          },
           "toggle_profile_auto": {
             "name": "Escolher perfil por aplicativo",
             "description": "Ativa ou desativa a escolha do perfil por aplicativo. Funciona enquanto houver aplicativos atribuídos a um perfil."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Remover Todas as Peças",
             "description": "Remove todas as peças. Sem atalho por padrão."
-          },
-          "cycle_profile": {
-            "name": "Trocar de perfil",
-            "description": "Troca para o próximo perfil na ordem das configurações, como escolhê-lo no menu da bandeja; depois do último voltam os padrões. Igual em todos os perfis."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Iniciar uma gravação",
           "doNothing": "Não fazer nada"
         }
-      },
-      "appShortcuts": "Atalhos de todo o app"
+      }
     },
     "startKeys": {
       "description": "Toque para iniciar uma gravação. Continua até que um atalho de fim a termine.",
@@ -2752,6 +2752,7 @@
     "ready": "Pronto – {{keys}} para inserir",
     "readyNoShortcut": "Pronto – insira pelo menu Serviços",
     "notReady": "Ainda não está pronto",
+    "onlyOneProfile": "Apenas um perfil",
     "cancel": "Cancelar",
     "instruction": "Instrução",
     "instructionLine": "Instrução: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
       "unavailable": "Adicionar texto selecionado ainda não está disponível aqui",
       "reading": "Lendo a seleção …",
-      "appChanged": "Nada adicionado: outro app veio para a frente"
+      "appChanged": "Nada adicionado: outro app veio para a frente",
+      "noPrimarySelection": "Nada lido: este ambiente de trabalho não deixa o DanyWhere ler a seleção",
+      "alreadyAdded": "Não adicionado de novo: este texto já é o bloco mais recente"
     },
     "keyLock": {
       "insert": "Inserir",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nada disso sai deste computador.",
       "serviceName": "servidor do DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Apenas um perfil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

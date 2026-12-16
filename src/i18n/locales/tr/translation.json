@@ -594,6 +594,7 @@
     "general": {
       "title": "Genel",
       "startShortcuts": "Başlatma Kısayolları",
+      "appShortcuts": "Tüm uygulamanın kısayolları",
       "shortcut": {
         "title": "DanyWhere Kısayolları",
         "description": "Sesle yazma kaydını başlatmak için klavye kısayollarını yapılandırın",
@@ -616,6 +617,10 @@
             "name": "Eklemeden Bitir",
             "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar."
           },
+          "cycle_profile": {
+            "name": "Profil değiştir",
+            "description": "Ayarlardaki sıraya göre sonraki profile geçer, tepsi menüsünden seçmek gibi; sonuncudan sonra yeniden varsayılanlar gelir. Her profilde aynıdır."
+          },
           "toggle_profile_auto": {
             "name": "Profili uygulamaya göre seç",
             "description": "Profilin uygulamaya göre seçilmesini açar veya kapatır. Bir profile uygulama atanmış olduğu sürece çalışır."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Tüm Parçaları Kaldır",
             "description": "Tüm parçaları kaldırır. Varsayılan olarak kısayol yok."
-          },
-          "cycle_profile": {
-            "name": "Profil değiştir",
-            "description": "Ayarlardaki sıraya göre sonraki profile geçer, tepsi menüsünden seçmek gibi; sonuncudan sonra yeniden varsayılanlar gelir. Her profilde aynıdır."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Kaydı başlat",
           "doNothing": "Hiçbir şey yapma"
         }
-      },
-      "appShortcuts": "Tüm uygulamanın kısayolları"
+      }
     },
     "startKeys": {
       "description": "Kayıt başlatmak için dokunun. Kayıt, bir bitirme kısayolu onu bitirene kadar sürer.",
@@ -2752,6 +2752,7 @@
     "ready": "Hazır – eklemek için {{keys}}",
     "readyNoShortcut": "Hazır – Servisler menüsünden ekleyin",
     "notReady": "Henüz hazır değil",
+    "onlyOneProfile": "Yalnızca bir profil",
     "cancel": "İptal",
     "instruction": "Talimat",
     "instructionLine": "Talimat: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
       "unavailable": "Seçili metni ekleme burada henüz yok",
       "reading": "Seçim okunuyor …",
-      "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti"
+      "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti",
+      "noPrimarySelection": "Hiçbir şey okunamadı: bu masaüstü DanyWhere'in seçimi okumasına izin vermiyor",
+      "alreadyAdded": "Yeniden eklenmedi: bu metin zaten en yeni parça"
     },
     "keyLock": {
       "insert": "Ekle",
@@ -2828,8 +2831,7 @@
       "alongHere": "Hiçbiri bu bilgisayardan çıkmaz.",
       "serviceName": "DanyWhere sunucusu ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Yalnızca bir profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

@@ -527,6 +527,8 @@ describe("the collected context's notice", () => {
       "no_accessibility",
       "unavailable",
       "app_changed",
+      "no_primary_selection",
+      "already_added",
     ];
     const said = new Set<string>();
     for (const reason of reasons) {
@@ -550,6 +552,20 @@ describe("the collected context's notice", () => {
   test("says that it reads while a browser builds what it gives away", async () => {
     await collected({ kind: "reading" });
     expect(visibleText()).toBe("Reading the selection …");
+  });
+
+  test("says when the desktop keeps no selection to read (Linux)", async () => {
+    await collected({ kind: "not_taken", reason: "no_primary_selection" });
+    expect(visibleText()).toBe(
+      "Nothing read: this desktop doesn't let DanyWhere read the selection",
+    );
+  });
+
+  test("says when an old selection is the newest piece already", async () => {
+    await collected({ kind: "not_taken", reason: "already_added" });
+    expect(visibleText()).toBe(
+      "Not added again: this text is already the newest piece",
+    );
   });
 
   test("says when another app came to the front meanwhile", async () => {

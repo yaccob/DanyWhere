@@ -594,6 +594,7 @@
     "general": {
       "title": "一般",
       "startShortcuts": "開始ショートカット",
+      "appShortcuts": "アプリ全体のショートカット",
       "shortcut": {
         "title": "DanyWhere ショートカット",
         "description": "音声録音を開始するキーボードショートカットを設定",
@@ -616,6 +617,10 @@
             "name": "挿入せずに終了",
             "description": "最後の文字起こしを挿入せずにクリップボードに入れます。挿入できないアプリなどで使えます。音声入力中は音声入力を終了し、テキストの準備ができ次第クリップボードに入れます。"
           },
+          "cycle_profile": {
+            "name": "プロファイルを切り替え",
+            "description": "設定の順序で次のプロファイルに切り替えます。トレイメニューで選ぶのと同じです。最後の次はデフォルトに戻ります。どのプロファイルでも同じです。"
+          },
           "toggle_profile_auto": {
             "name": "アプリごとにプロファイルを選択",
             "description": "アプリごとのプロファイル選択をオン/オフにします。プロファイルにアプリが割り当てられている間だけ働きます。"
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "すべてのピースを削除",
             "description": "すべてのピースを削除します。初期設定ではショートカットなし。"
-          },
-          "cycle_profile": {
-            "name": "プロファイルを切り替え",
-            "description": "設定の順序で次のプロファイルに切り替えます。トレイメニューで選ぶのと同じです。最後の次はデフォルトに戻ります。どのプロファイルでも同じです。"
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "録音を開始",
           "doNothing": "何もしない"
         }
-      },
-      "appShortcuts": "アプリ全体のショートカット"
+      }
     },
     "startKeys": {
       "description": "タップすると録音を開始します。終了ショートカットで終了するまで録音が続きます。",
@@ -2752,6 +2752,7 @@
     "ready": "準備完了 – {{keys}} で挿入",
     "readyNoShortcut": "準備完了 – サービスメニューから挿入",
     "notReady": "まだ準備中です",
+    "onlyOneProfile": "プロファイルは1つだけです",
     "cancel": "キャンセル",
     "instruction": "指示",
     "instructionLine": "指示: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
       "unavailable": "選択テキストの追加はここではまだ使えません",
       "reading": "選択を読み取り中 …",
-      "appChanged": "追加なし: 別のアプリが前面に来ました"
+      "appChanged": "追加なし: 別のアプリが前面に来ました",
+      "noPrimarySelection": "読み取れませんでした: このデスクトップでは DanyWhere が選択範囲を読めません",
+      "alreadyAdded": "再追加しません: このテキストはすでに最新のピースです"
     },
     "keyLock": {
       "insert": "挿入",
@@ -2828,8 +2831,7 @@
       "alongHere": "このコンピューターの外には何も出ません。",
       "serviceName": "DanyWhere のサーバー（{{country}}）",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "プロファイルは1つだけです"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

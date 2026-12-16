@@ -594,6 +594,7 @@
     "general": {
       "title": "通用",
       "startShortcuts": "开始快捷键",
+      "appShortcuts": "整个应用的快捷键",
       "shortcut": {
         "title": "DanyWhere 快捷键",
         "description": "配置启动语音转文字录制的键盘快捷键",
@@ -616,6 +617,10 @@
             "name": "结束但不插入",
             "description": "把最近的转录放到剪贴板，而不是插入，例如用于无法插入的应用。听写期间会结束听写，并在文本就绪后放到剪贴板。"
           },
+          "cycle_profile": {
+            "name": "切换配置文件",
+            "description": "按设置中的顺序切换到下一个配置文件，与在托盘菜单中选择相同；最后一个之后回到默认值。在所有配置文件中相同。"
+          },
           "toggle_profile_auto": {
             "name": "按应用选择配置文件",
             "description": "开启或关闭按应用选择配置文件。只要有应用分配给某个配置文件就会生效。"
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "移除所有片段",
             "description": "移除所有片段。默认没有快捷键。"
-          },
-          "cycle_profile": {
-            "name": "切换配置文件",
-            "description": "按设置中的顺序切换到下一个配置文件，与在托盘菜单中选择相同；最后一个之后回到默认值。在所有配置文件中相同。"
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "开始录音",
           "doNothing": "不执行任何操作"
         }
-      },
-      "appShortcuts": "整个应用的快捷键"
+      }
     },
     "startKeys": {
       "description": "轻按开始录音。录音会一直持续，直到用结束快捷键结束。",
@@ -2752,6 +2752,7 @@
     "ready": "就绪 – 按 {{keys}} 插入",
     "readyNoShortcut": "就绪 – 从“服务”菜单插入",
     "notReady": "尚未就绪",
+    "onlyOneProfile": "只有一个配置文件",
     "cancel": "取消",
     "instruction": "指令",
     "instructionLine": "指令：{{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "未添加：请在辅助功能中允许 DanyWhere",
       "unavailable": "此处暂不支持添加所选文本",
       "reading": "正在读取所选内容 …",
-      "appChanged": "未添加：另一个应用切换到了前台"
+      "appChanged": "未添加：另一个应用切换到了前台",
+      "noPrimarySelection": "未读取到内容：此桌面不允许 DanyWhere 读取选中内容",
+      "alreadyAdded": "未重复添加：此文本已是最新的片段"
     },
     "keyLock": {
       "insert": "插入",
@@ -2828,8 +2831,7 @@
       "alongHere": "这些内容都不会离开本机。",
       "serviceName": "DanyWhere 的服务器（{{country}}）",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "只有一个配置文件"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

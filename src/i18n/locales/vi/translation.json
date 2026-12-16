@@ -594,6 +594,7 @@
     "general": {
       "title": "Chung",
       "startShortcuts": "Phím tắt bắt đầu",
+      "appShortcuts": "Phím tắt cho toàn bộ ứng dụng",
       "shortcut": {
         "title": "Phím tắt DanyWhere",
         "description": "Cấu hình phím tắt để kích hoạt ghi âm chuyển đổi giọng nói thành văn bản",
@@ -616,6 +617,10 @@
             "name": "Kết thúc không chèn",
             "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng."
           },
+          "cycle_profile": {
+            "name": "Chuyển hồ sơ",
+            "description": "Chuyển sang hồ sơ tiếp theo theo thứ tự trong cài đặt, như khi chọn trong menu khay; sau hồ sơ cuối là giá trị mặc định. Giống nhau trong mọi hồ sơ."
+          },
           "toggle_profile_auto": {
             "name": "Chọn hồ sơ theo ứng dụng",
             "description": "Bật hoặc tắt việc chọn hồ sơ theo ứng dụng. Có tác dụng khi có ứng dụng được gán cho một hồ sơ."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Xóa tất cả các mẩu",
             "description": "Xóa mọi mẩu. Mặc định không có phím tắt."
-          },
-          "cycle_profile": {
-            "name": "Chuyển hồ sơ",
-            "description": "Chuyển sang hồ sơ tiếp theo theo thứ tự trong cài đặt, như khi chọn trong menu khay; sau hồ sơ cuối là giá trị mặc định. Giống nhau trong mọi hồ sơ."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Bắt đầu ghi âm",
           "doNothing": "Không làm gì"
         }
-      },
-      "appShortcuts": "Phím tắt cho toàn bộ ứng dụng"
+      }
     },
     "startKeys": {
       "description": "Nhấn nhanh để bắt đầu ghi âm. Bản ghi chạy cho đến khi một phím tắt kết thúc dừng nó lại.",
@@ -2752,6 +2752,7 @@
     "ready": "Sẵn sàng – {{keys}} để chèn",
     "readyNoShortcut": "Sẵn sàng – chèn từ menu Dịch vụ",
     "notReady": "Chưa sẵn sàng",
+    "onlyOneProfile": "Chỉ có một hồ sơ",
     "cancel": "Hủy",
     "instruction": "Hướng dẫn",
     "instructionLine": "Hướng dẫn: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
       "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây",
       "reading": "Đang đọc vùng chọn …",
-      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước"
+      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước",
+      "noPrimarySelection": "Không đọc được gì: màn hình nền này không cho DanyWhere đọc vùng chọn",
+      "alreadyAdded": "Không thêm lại: văn bản này đã là mẩu mới nhất"
     },
     "keyLock": {
       "insert": "Chèn",
@@ -2828,8 +2831,7 @@
       "alongHere": "Không có gì rời khỏi máy tính này.",
       "serviceName": "máy chủ của DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Chỉ có một hồ sơ"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

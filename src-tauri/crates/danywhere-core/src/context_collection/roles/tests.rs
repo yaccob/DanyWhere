@@ -379,6 +379,17 @@ fn the_newest_of_all_goes_whichever_role_it_has_and_wherever_it_was_moved() {
 }
 
 #[test]
+fn the_newest_is_the_piece_taken_last_wherever_it_was_moved() {
+    let file = FakeFile::default();
+    let (collection, ids) = five(&file);
+    collection.move_up(&ids[4]).unwrap();
+    assert!(collection.newest_is("t3"));
+    assert!(!collection.newest_is("c2"));
+    collection.move_to(&ids[4], Role::Context).unwrap();
+    assert!(collection.newest_is("t3"));
+}
+
+#[test]
 fn removing_all_takes_both_roles() {
     let file = FakeFile::default();
     let (collection, _) = five(&file);

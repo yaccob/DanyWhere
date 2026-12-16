@@ -594,6 +594,7 @@
     "general": {
       "title": "Splošno",
       "startShortcuts": "Bližnjice za začetek",
+      "appShortcuts": "Bližnjice za vso aplikacijo",
       "shortcut": {
         "title": "Bližnjice aplikacije DanyWhere",
         "description": "Nastavite bližnjice na tipkovnici za snemanje in pretvorbo govora v besedilo",
@@ -616,6 +617,10 @@
             "name": "Končaj brez vstavljanja",
             "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno."
           },
+          "cycle_profile": {
+            "name": "Zamenjaj profil",
+            "description": "Preklopi na naslednji profil v vrstnem redu nastavitev, kot izbira v meniju v sistemski vrstici; za zadnjim spet pridejo privzete vrednosti. Enako v vsakem profilu."
+          },
           "toggle_profile_auto": {
             "name": "Izbira profila po aplikaciji",
             "description": "Vklopi ali izklopi izbiro profila po aplikaciji. Deluje, dokler so profilu dodeljene aplikacije."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Odstrani vse koščke",
             "description": "Odstrani vse koščke. Privzeto brez bližnjice."
-          },
-          "cycle_profile": {
-            "name": "Zamenjaj profil",
-            "description": "Preklopi na naslednji profil v vrstnem redu nastavitev, kot izbira v meniju v sistemski vrstici; za zadnjim spet pridejo privzete vrednosti. Enako v vsakem profilu."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Začni snemanje",
           "doNothing": "Ne naredi ničesar"
         }
-      },
-      "appShortcuts": "Bližnjice za vso aplikacijo"
+      }
     },
     "startKeys": {
       "description": "Kratek pritisk začne snemanje. Traja, dokler ga ne konča bližnjica za konec.",
@@ -2752,6 +2752,7 @@
     "ready": "Pripravljeno – {{keys}} za vstavitev",
     "readyNoShortcut": "Pripravljeno – v meniju Storitve",
     "notReady": "Še ni pripravljeno",
+    "onlyOneProfile": "Samo en profil",
     "cancel": "Prekliči",
     "instruction": "Navodilo",
     "instructionLine": "Navodilo: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
       "unavailable": "Dodajanje izbranega besedila tu še ni na voljo",
       "reading": "Branje izbora …",
-      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija"
+      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija",
+      "noPrimarySelection": "Nič prebrano: to namizje DanyWhere ne pusti brati izbire",
+      "alreadyAdded": "Ni ponovno dodano: to besedilo je že najnovejši del"
     },
     "keyLock": {
       "insert": "Vstavi",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nič od tega ne zapusti tega računalnika.",
       "serviceName": "strežnik DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Samo en profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

@@ -594,6 +594,7 @@
     "general": {
       "title": "Général",
       "startShortcuts": "Raccourcis de début",
+      "appShortcuts": "Raccourcis de toute l'application",
       "shortcut": {
         "title": "Raccourcis DanyWhere",
         "description": "Configurer les raccourcis clavier pour déclencher l'enregistrement de la reconnaissance vocale",
@@ -616,6 +617,10 @@
             "name": "Terminer sans insérer",
             "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt."
           },
+          "cycle_profile": {
+            "name": "Changer de profil",
+            "description": "Passe au profil suivant dans l'ordre des réglages, comme le choix dans le menu de la barre d'état ; après le dernier reviennent les valeurs par défaut. Identique dans chaque profil."
+          },
           "toggle_profile_auto": {
             "name": "Choisir le profil selon l'application",
             "description": "Active ou désactive le choix du profil selon l'application. Fonctionne tant que des applications sont attribuées à un profil."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Retirer tous les morceaux",
             "description": "Retire tous les morceaux. Pas de raccourci par défaut."
-          },
-          "cycle_profile": {
-            "name": "Changer de profil",
-            "description": "Passe au profil suivant dans l'ordre des réglages, comme le choix dans le menu de la barre d'état ; après le dernier reviennent les valeurs par défaut. Identique dans chaque profil."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Démarrer un enregistrement",
           "doNothing": "Ne rien faire"
         }
-      },
-      "appShortcuts": "Raccourcis de toute l'application"
+      }
     },
     "startKeys": {
       "description": "Un appui bref démarre un enregistrement. Il continue jusqu'à ce qu'un raccourci de fin le termine.",
@@ -2752,6 +2752,7 @@
     "ready": "Prêt – {{keys}} pour insérer",
     "readyNoShortcut": "Prêt – insérez-le depuis le menu Services",
     "notReady": "Pas encore prêt",
+    "onlyOneProfile": "Un seul profil",
     "cancel": "Annuler",
     "instruction": "Instruction",
     "instructionLine": "Instruction : {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
       "unavailable": "L'ajout du texte sélectionné n'est pas encore disponible ici",
       "reading": "Lecture de la sélection …",
-      "appChanged": "Rien d'ajouté : une autre appli est passée devant"
+      "appChanged": "Rien d'ajouté : une autre appli est passée devant",
+      "noPrimarySelection": "Rien lu : ce bureau ne laisse pas DanyWhere lire la sélection",
+      "alreadyAdded": "Pas ajouté une seconde fois : ce texte est déjà le morceau le plus récent"
     },
     "keyLock": {
       "insert": "Insérer",
@@ -2828,8 +2831,7 @@
       "alongHere": "Rien de tout cela ne quitte cet ordinateur.",
       "serviceName": "serveur de DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Un seul profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

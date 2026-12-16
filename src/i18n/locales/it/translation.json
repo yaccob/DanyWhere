@@ -594,6 +594,7 @@
     "general": {
       "title": "Generale",
       "startShortcuts": "Scorciatoie di avvio",
+      "appShortcuts": "Scorciatoie di tutta l'app",
       "shortcut": {
         "title": "Scorciatoie di DanyWhere",
         "description": "Configura le scorciatoie per attivare la trascrizione vocale",
@@ -616,6 +617,10 @@
             "name": "Termina senza inserire",
             "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto."
           },
+          "cycle_profile": {
+            "name": "Cambia profilo",
+            "description": "Passa al profilo successivo nell'ordine delle impostazioni, come la scelta nel menu della barra; dopo l'ultimo tornano i valori predefiniti. Uguale in ogni profilo."
+          },
           "toggle_profile_auto": {
             "name": "Scegli il profilo in base all'applicazione",
             "description": "Attiva o disattiva la scelta del profilo in base all'applicazione. Funziona finché ci sono applicazioni assegnate a un profilo."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Rimuovi tutti i pezzi",
             "description": "Rimuove tutti i pezzi. Nessuna scorciatoia di default."
-          },
-          "cycle_profile": {
-            "name": "Cambia profilo",
-            "description": "Passa al profilo successivo nell'ordine delle impostazioni, come la scelta nel menu della barra; dopo l'ultimo tornano i valori predefiniti. Uguale in ogni profilo."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Avvia una registrazione",
           "doNothing": "Non fare nulla"
         }
-      },
-      "appShortcuts": "Scorciatoie di tutta l'app"
+      }
     },
     "startKeys": {
       "description": "Tocca per avviare una registrazione. Continua finché una scorciatoia di fine non la termina.",
@@ -2752,6 +2752,7 @@
     "ready": "Pronto – {{keys}} per inserire",
     "readyNoShortcut": "Pronto – inseriscilo dal menu Servizi",
     "notReady": "Non ancora pronto",
+    "onlyOneProfile": "Un solo profilo",
     "cancel": "Annulla",
     "instruction": "Istruzione",
     "instructionLine": "Istruzione: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
       "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile",
       "reading": "Lettura della selezione …",
-      "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano"
+      "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano",
+      "noPrimarySelection": "Niente letto: questo desktop non permette a DanyWhere di leggere la selezione",
+      "alreadyAdded": "Non aggiunto di nuovo: questo testo è già il pezzo più recente"
     },
     "keyLock": {
       "insert": "Inserisci",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nulla di tutto ciò lascia questo computer.",
       "serviceName": "server di DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Un solo profilo"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

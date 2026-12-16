@@ -594,6 +594,7 @@
     "general": {
       "title": "Obecné",
       "startShortcuts": "Spouštěcí zkratky",
+      "appShortcuts": "Zkratky pro celou aplikaci",
       "shortcut": {
         "title": "Zkratky DanyWhere",
         "description": "Nastavte klávesové zkratky pro spuštění nahrávání řeči na text",
@@ -616,6 +617,10 @@
             "name": "Ukončit bez vložení",
             "description": "Místo vložení dá poslední přepis do schránky, např. pro aplikace, kam ho vložit nejde. Během diktování diktování ukončí a text dá do schránky, jakmile je hotový."
           },
+          "cycle_profile": {
+            "name": "Přepnout profil",
+            "description": "Přepne na další profil v pořadí nastavení, stejně jako volba v nabídce v oznamovací oblasti; po posledním přijdou znovu výchozí hodnoty. Ve všech profilech stejná."
+          },
           "toggle_profile_auto": {
             "name": "Vybírat profil podle aplikace",
             "description": "Zapne nebo vypne výběr profilu podle aplikace. Funguje, dokud jsou nějakému profilu přiřazeny aplikace."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Odebrat všechny kousky",
             "description": "Odebere všechny kousky. Ve výchozím stavu bez zkratky."
-          },
-          "cycle_profile": {
-            "name": "Přepnout profil",
-            "description": "Přepne na další profil v pořadí nastavení, stejně jako volba v nabídce v oznamovací oblasti; po posledním přijdou znovu výchozí hodnoty. Ve všech profilech stejná."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Spustit nahrávání",
           "doNothing": "Nedělat nic"
         }
-      },
-      "appShortcuts": "Zkratky pro celou aplikaci"
+      }
     },
     "startKeys": {
       "description": "Klepnutím spustíte nahrávání. Běží, dokud ho neukončí ukončovací zkratka.",
@@ -2752,6 +2752,7 @@
     "ready": "Připraveno – {{keys}} pro vložení",
     "readyNoShortcut": "Připraveno – vložte z nabídky Služby",
     "notReady": "Ještě není hotovo",
+    "onlyOneProfile": "Jen jeden profil",
     "cancel": "Zrušit",
     "instruction": "Pokyn",
     "instructionLine": "Pokyn: {{text}}",
@@ -2788,7 +2789,9 @@
       "noAccessibility": "Nic nepřidáno: povolte DanyWhere v Usnadnění",
       "unavailable": "Přidání vybraného textu zde zatím není k dispozici",
       "reading": "Čtení výběru …",
-      "appChanged": "Nic nepřidáno: do popředí se dostala jiná aplikace"
+      "appChanged": "Nic nepřidáno: do popředí se dostala jiná aplikace",
+      "noPrimarySelection": "Nic nepřečteno: toto prostředí nedovolí DanyWhere číst výběr",
+      "alreadyAdded": "Znovu nepřidáno: tento text už je nejnovější kousek"
     },
     "keyLock": {
       "insert": "Vložit",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nic z toho neopustí tento počítač.",
       "serviceName": "server DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Jen jeden profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

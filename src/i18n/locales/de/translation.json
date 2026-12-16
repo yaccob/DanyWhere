@@ -594,6 +594,7 @@
     "general": {
       "title": "Allgemein",
       "startShortcuts": "Starttasten",
+      "appShortcuts": "Tasten für die ganze App",
       "shortcut": {
         "title": "DanyWhere-Tastenkürzel",
         "description": "Tastenkürzel für die Sprachaufnahme konfigurieren",
@@ -616,6 +617,10 @@
             "name": "Beenden ohne Einfügen",
             "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist."
           },
+          "cycle_profile": {
+            "name": "Profil wechseln",
+            "description": "Wechselt zum nächsten Profil in der Reihenfolge der Einstellungen, wie die Wahl im Tray-Menü; nach dem letzten kommen wieder die Standardwerte. In jedem Profil gleich."
+          },
           "toggle_profile_auto": {
             "name": "Profil nach Anwendung wählen",
             "description": "Schaltet die Wahl des Profils nach Anwendung ein oder aus. Wirkt, solange einem Profil Anwendungen zugeordnet sind."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Alle Bausteine entfernen",
             "description": "Entfernt alle Bausteine. Ab Werk ohne Tastenkombination."
-          },
-          "cycle_profile": {
-            "name": "Profil wechseln",
-            "description": "Wechselt zum nächsten Profil in der Reihenfolge der Einstellungen, wie die Wahl im Tray-Menü; nach dem letzten kommen wieder die Standardwerte. In jedem Profil gleich."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Aufnahme starten",
           "doNothing": "Nichts tun"
         }
-      },
-      "appShortcuts": "Tasten für die ganze App"
+      }
     },
     "startKeys": {
       "description": "Antippen startet eine Aufnahme. Sie läuft, bis eine Endtaste sie beendet.",
@@ -2752,6 +2752,7 @@
     "ready": "Bereit – {{keys}} zum Einfügen",
     "readyNoShortcut": "Bereit – über das Dienste-Menü einfügen",
     "notReady": "Noch nicht fertig",
+    "onlyOneProfile": "Nur ein Profil",
     "cancel": "Abbrechen",
     "instruction": "Anweisung",
     "instructionLine": "Anweisung: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Kein Baustein: Bedienungshilfen erlauben",
       "unavailable": "Bausteine hinzufügen geht hier noch nicht",
       "reading": "Markierung wird gelesen …",
-      "appChanged": "Kein Baustein: eine andere App kam nach vorn"
+      "appChanged": "Kein Baustein: eine andere App kam nach vorn",
+      "noPrimarySelection": "Kein Baustein: Dieser Desktop lässt DanyWhere die Markierung nicht lesen",
+      "alreadyAdded": "Kein neuer Baustein: Dieser Text ist schon der neueste"
     },
     "keyLock": {
       "insert": "Einfügen",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nichts davon verlässt diesen Computer.",
       "serviceName": "Server von DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Nur ein Profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

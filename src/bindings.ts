@@ -4874,7 +4874,16 @@ export type NotPostProcessed =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | 
+/**
+ * The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
+ */
+"no_primary_selection" | 
+/**
+ * The text is the newest piece already, from a reader whose
+ * selections may be old (`SelectionOnRequest::keeps_old_selections`).
+ */
+"already_added"
 /**
  * A model on this computer with its note.
  */

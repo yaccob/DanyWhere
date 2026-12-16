@@ -594,6 +594,7 @@
     "general": {
       "title": "Ogólne",
       "startShortcuts": "Skróty rozpoczynające",
+      "appShortcuts": "Skróty całej aplikacji",
       "shortcut": {
         "title": "Skróty DanyWhere",
         "description": "Skonfiguruj skróty klawiaturowe do uruchamiania nagrywania mowy",
@@ -616,6 +617,10 @@
             "name": "Zakończ bez wstawiania",
             "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy."
           },
+          "cycle_profile": {
+            "name": "Zmień profil",
+            "description": "Przełącza na następny profil w kolejności ustawień, tak jak wybór w menu zasobnika; po ostatnim wracają wartości domyślne. Taki sam w każdym profilu."
+          },
           "toggle_profile_auto": {
             "name": "Wybieraj profil według aplikacji",
             "description": "Włącza lub wyłącza wybór profilu według aplikacji. Działa, dopóki do jakiegoś profilu są przypisane aplikacje."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Usuń wszystkie kawałki",
             "description": "Usuwa wszystkie kawałki. Domyślnie bez skrótu."
-          },
-          "cycle_profile": {
-            "name": "Zmień profil",
-            "description": "Przełącza na następny profil w kolejności ustawień, tak jak wybór w menu zasobnika; po ostatnim wracają wartości domyślne. Taki sam w każdym profilu."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Rozpocznij nagrywanie",
           "doNothing": "Nic nie rób"
         }
-      },
-      "appShortcuts": "Skróty całej aplikacji"
+      }
     },
     "startKeys": {
       "description": "Dotknij, aby rozpocząć nagranie. Trwa ono, dopóki nie zakończy go skrót kończący.",
@@ -2752,6 +2752,7 @@
     "ready": "Gotowe – {{keys}}, aby wstawić",
     "readyNoShortcut": "Gotowe – wstaw z menu Usługi",
     "notReady": "Jeszcze niegotowe",
+    "onlyOneProfile": "Tylko jeden profil",
     "cancel": "Anuluj",
     "instruction": "Instrukcja",
     "instructionLine": "Instrukcja: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
       "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne",
       "reading": "Odczytywanie zaznaczenia …",
-      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan"
+      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan",
+      "noPrimarySelection": "Nic nie odczytano: ten pulpit nie pozwala DanyWhere odczytać zaznaczenia",
+      "alreadyAdded": "Nie dodano ponownie: ten tekst jest już najnowszym fragmentem"
     },
     "keyLock": {
       "insert": "Wstaw",
@@ -2828,8 +2831,7 @@
       "alongHere": "Nic z tego nie opuszcza tego komputera.",
       "serviceName": "serwer DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Tylko jeden profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

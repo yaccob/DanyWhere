@@ -594,6 +594,7 @@
     "general": {
       "title": "Umum",
       "startShortcuts": "Pintasan Mulai",
+      "appShortcuts": "Pintasan untuk seluruh aplikasi",
       "shortcut": {
         "title": "Pintasan DanyWhere",
         "description": "Atur pintasan keyboard untuk memulai perekaman ucapan-ke-teks",
@@ -616,6 +617,10 @@
             "name": "Akhiri Tanpa Menyisipkan",
             "description": "Menaruh transkripsi terbaru di papan klip alih-alih menyisipkannya, mis. untuk aplikasi yang tidak bisa disisipi. Saat dikte berlangsung, dikte diakhiri dan teks ditaruh di papan klip begitu siap."
           },
+          "cycle_profile": {
+            "name": "Ganti profil",
+            "description": "Beralih ke profil berikutnya sesuai urutan pengaturan, sama seperti memilihnya di menu baki; setelah yang terakhir, kembali ke nilai bawaan. Sama di setiap profil."
+          },
           "toggle_profile_auto": {
             "name": "Pilih profil menurut aplikasi",
             "description": "Mengaktifkan atau menonaktifkan pemilihan profil menurut aplikasi. Berlaku selama ada aplikasi yang ditetapkan ke suatu profil."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Hapus Semua Potongan",
             "description": "Menghapus semua potongan. Tanpa pintasan secara bawaan."
-          },
-          "cycle_profile": {
-            "name": "Ganti profil",
-            "description": "Beralih ke profil berikutnya sesuai urutan pengaturan, sama seperti memilihnya di menu baki; setelah yang terakhir, kembali ke nilai bawaan. Sama di setiap profil."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Mulai merekam",
           "doNothing": "Tidak melakukan apa pun"
         }
-      },
-      "appShortcuts": "Pintasan untuk seluruh aplikasi"
+      }
     },
     "startKeys": {
       "description": "Ketuk untuk memulai rekaman. Rekaman berjalan sampai sebuah pintasan akhir mengakhirinya.",
@@ -2752,6 +2752,7 @@
     "ready": "Siap – {{keys}} untuk menyisipkan",
     "readyNoShortcut": "Siap – sisipkan dari menu Layanan",
     "notReady": "Belum siap",
+    "onlyOneProfile": "Hanya satu profil",
     "cancel": "Batal",
     "instruction": "Instruksi",
     "instructionLine": "Instruksi: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Tidak ada yang ditambahkan: izinkan DanyWhere di Aksesibilitas",
       "unavailable": "Menambah teks terpilih belum tersedia di sini",
       "reading": "Membaca pilihan …",
-      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan"
+      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan",
+      "noPrimarySelection": "Tidak ada yang terbaca: desktop ini tidak mengizinkan DanyWhere membaca pilihan",
+      "alreadyAdded": "Tidak ditambahkan lagi: teks ini sudah menjadi potongan terbaru"
     },
     "keyLock": {
       "insert": "Sisipkan",
@@ -2828,8 +2831,7 @@
       "alongHere": "Tidak ada yang keluar dari komputer ini.",
       "serviceName": "server DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Hanya satu profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

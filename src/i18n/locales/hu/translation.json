@@ -594,6 +594,7 @@
     "general": {
       "title": "Általános",
       "startShortcuts": "Indítóbillentyűk",
+      "appShortcuts": "Az egész alkalmazás billentyűparancsai",
       "shortcut": {
         "title": "A DanyWhere billentyűparancsai",
         "description": "Billentyűparancsok beállítása a beszédfelvétel indításához",
@@ -616,6 +617,10 @@
             "name": "Befejezés beillesztés nélkül",
             "description": "A legutóbbi átiratot a vágólapra teszi beillesztés helyett, pl. olyan alkalmazásokhoz, ahová nem illeszthető be. Diktálás közben befejezi a diktálást, és a szöveget a vágólapra teszi, amint kész."
           },
+          "cycle_profile": {
+            "name": "Profilváltás",
+            "description": "A beállítások sorrendjében következő profilra vált, ahogy a rendszertálca menüjében való választás; az utolsó után ismét az alapértékek jönnek. Minden profilban ugyanaz."
+          },
           "toggle_profile_auto": {
             "name": "Profilválasztás alkalmazás szerint",
             "description": "Be- vagy kikapcsolja a profil alkalmazás szerinti kiválasztását. Akkor működik, ha appok vannak profilhoz rendelve."
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "Az összes darab eltávolítása",
             "description": "Eltávolítja az összes darabot. Alapból nincs billentyűparancs."
-          },
-          "cycle_profile": {
-            "name": "Profilváltás",
-            "description": "A beállítások sorrendjében következő profilra vált, ahogy a rendszertálca menüjében való választás; az utolsó után ismét az alapértékek jönnek. Minden profilban ugyanaz."
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "Felvétel indítása",
           "doNothing": "Ne történjen semmi"
         }
-      },
-      "appShortcuts": "Az egész alkalmazás billentyűparancsai"
+      }
     },
     "startKeys": {
       "description": "Röviden megnyomva felvételt indít. A felvétel addig tart, amíg egy záróbillentyű be nem fejezi.",
@@ -2752,6 +2752,7 @@
     "ready": "Kész – beszúrás: {{keys}}",
     "readyNoShortcut": "Kész – a Szolgáltatások menüben",
     "notReady": "Még nincs kész",
+    "onlyOneProfile": "Csak egy profil",
     "cancel": "Mégsem",
     "instruction": "Utasítás",
     "instructionLine": "Utasítás: {{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
       "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el",
       "reading": "A kijelölés olvasása …",
-      "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe"
+      "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe",
+      "noPrimarySelection": "Semmi sem olvasható: ez az asztali környezet nem engedi, hogy a DanyWhere olvassa a kijelölést",
+      "alreadyAdded": "Nem lett újra hozzáadva: ez a szöveg már a legújabb darab"
     },
     "keyLock": {
       "insert": "Beszúrás",
@@ -2828,8 +2831,7 @@
       "alongHere": "Semmi sem hagyja el ezt a számítógépet.",
       "serviceName": "DanyWhere szervere ({{country}})",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "Csak egy profil"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",

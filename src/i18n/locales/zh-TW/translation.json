@@ -594,6 +594,7 @@
     "general": {
       "title": "一般",
       "startShortcuts": "開始快捷鍵",
+      "appShortcuts": "整個應用程式的快捷鍵",
       "shortcut": {
         "title": "DanyWhere 快捷鍵",
         "description": "設定啟動語音轉文字錄製的鍵盤快捷鍵",
@@ -616,6 +617,10 @@
             "name": "結束但不插入",
             "description": "把最近的轉錄放到剪貼簿，而不是插入，例如用於無法插入的應用程式。聽寫期間會結束聽寫，並在文字就緒後放到剪貼簿。"
           },
+          "cycle_profile": {
+            "name": "切換設定檔",
+            "description": "依設定中的順序切換到下一個設定檔，與在系統匣選單中選擇相同；最後一個之後回到預設值。在所有設定檔中相同。"
+          },
           "toggle_profile_auto": {
             "name": "依應用程式選擇設定檔",
             "description": "開啟或關閉依應用程式選擇設定檔。只要有應用程式指派給某個設定檔就會生效。"
@@ -631,10 +636,6 @@
           "remove_all_collected_context": {
             "name": "移除所有片段",
             "description": "移除所有片段。預設沒有快捷鍵。"
-          },
-          "cycle_profile": {
-            "name": "切換設定檔",
-            "description": "依設定中的順序切換到下一個設定檔，與在系統匣選單中選擇相同；最後一個之後回到預設值。在所有設定檔中相同。"
           }
         },
         "errors": {
@@ -681,8 +682,7 @@
           "startRecording": "開始錄音",
           "doNothing": "不執行任何動作"
         }
-      },
-      "appShortcuts": "整個應用程式的快捷鍵"
+      }
     },
     "startKeys": {
       "description": "輕按開始錄音。錄音會一直持續，直到用結束快捷鍵結束。",
@@ -2752,6 +2752,7 @@
     "ready": "就緒 – 按 {{keys}} 插入",
     "readyNoShortcut": "就緒 – 從「服務」選單插入",
     "notReady": "尚未就緒",
+    "onlyOneProfile": "只有一個設定檔",
     "cancel": "取消",
     "instruction": "指令",
     "instructionLine": "指令：{{text}}",
@@ -2791,7 +2792,9 @@
       "noAccessibility": "未加入：請在輔助使用中允許 DanyWhere",
       "unavailable": "此處暫不支援加入所選文字",
       "reading": "正在讀取所選內容 …",
-      "appChanged": "未新增：另一個 App 切換到了前景"
+      "appChanged": "未新增：另一個 App 切換到了前景",
+      "noPrimarySelection": "未讀取到內容：此桌面不允許 DanyWhere 讀取選取內容",
+      "alreadyAdded": "未重複加入：此文字已是最新的片段"
     },
     "keyLock": {
       "insert": "插入",
@@ -2828,8 +2831,7 @@
       "alongHere": "這些內容都不會離開本機。",
       "serviceName": "DanyWhere 的伺服器（{{country}}）",
       "serviceShort": "DanyWhere"
-    },
-    "onlyOneProfile": "只有一個設定檔"
+    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

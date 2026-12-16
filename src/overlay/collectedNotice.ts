@@ -14,6 +14,8 @@ const REASON_KEYS: Record<NotTaken, string> = {
   no_accessibility: "overlay.collected.noAccessibility",
   unavailable: "overlay.collected.unavailable",
   app_changed: "overlay.collected.appChanged",
+  no_primary_selection: "overlay.collected.noPrimarySelection",
+  already_added: "overlay.collected.alreadyAdded",
 };
 
 /** The notice's one line in `t`'s language; `language` writes the
