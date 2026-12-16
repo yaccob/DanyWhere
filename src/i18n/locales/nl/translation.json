@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Aan context toevoegen",
-            "description": "Voegt de geselecteerde tekst in de app op de voorgrond toe als stukje context: het taalmodel leest het naast wat je dicteert. Werkt altijd, ook tijdens een dictaat."
+            "description": "Voegt de geselecteerde tekst in de app op de voorgrond toe als stukje context: het taalmodel leest het naast wat je dicteert. Werkt altijd, ook tijdens een dictaat, dat de stukjes meeneemt die er zijn als de opname eindigt."
           },
           "add_collected_text": {
             "name": "Aan tekst toevoegen",
@@ -811,7 +811,7 @@
       "sendContext": "Context meesturen",
       "contextShort": "Context",
       "sendCollectedContext": "Stukjes meesturen",
-      "sendCollectedContextHint": "Je stukjes in de context gaan mee. Dat telt alleen als het dictaat wordt nabewerkt. Stukjes in de tekst gaan mee in elk dictaat, aangevinkt of niet.",
+      "sendCollectedContextHint": "Je stukjes in de context gaan mee. Dat telt alleen als het dictaat wordt nabewerkt. Stukjes in de tekst gaan mee in het volgende dictaat, aangevinkt of niet.",
       "contextAfterInstruction": "Beide tellen alleen na een instructiesneltoets, die om naverwerking vraagt.",
       "contextOnlyWithPostProcessing": "Context gaat alleen mee als het dictaat wordt nabewerkt. Vink Naverwerken aan om hem mee te sturen.",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -2520,7 +2520,7 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Stukjes verlopen nooit en blijven na een herstart bewaard.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
@@ -2841,7 +2841,7 @@
       "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
       "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
-      "unavailable": "Aan context toevoegen kan hier nog niet",
+      "unavailable": "Stukjes toevoegen kan hier nog niet",
       "reading": "Selectie wordt gelezen …",
       "appChanged": "Niets toegevoegd: een andere app kwam naar voren",
       "noPrimarySelection": "Niets gelezen: dit bureaublad laat DanyWhere de selectie niet lezen",

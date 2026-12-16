@@ -622,7 +622,7 @@ describe("the collected context's notice", () => {
       expect(text).not.toContain("overlay.");
     }
     await collected({ kind: "not_taken", reason: "unavailable" });
-    expect(visibleText()).toBe("Adding selected text isn't available here yet");
+    expect(visibleText()).toBe("Adding pieces isn't available here yet");
   });
 
   test("says that it reads while a browser builds what it gives away", async () => {

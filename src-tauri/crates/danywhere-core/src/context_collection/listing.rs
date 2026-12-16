@@ -178,7 +178,9 @@ pub fn add_as(
 
 /// Tells the collection how a dictation that reserved the text pieces
 /// `taken` ended, as [`ContextCollection::dictation_over`] does, and the
-/// window and the menu bar when pieces went. A file that couldn't be
+/// window and the menu bar when pieces went, or came free again: the pill
+/// of a dictation that records meanwhile counts the free ones
+/// ([`ContextCollection::free_tallies`]). A file that couldn't be
 /// written is logged, without a text: the pieces are gone from this run
 /// all the same.
 pub fn dictation_over(
@@ -196,7 +198,11 @@ pub fn dictation_over(
             );
             tell(events, left);
         }
-        Ok(Removed::Nothing { .. }) => {}
+        Ok(Removed::Nothing { left }) => {
+            if !taken.is_empty() {
+                tell(events, left);
+            }
+        }
         Err(error) => {
             log::warn!("Collected context: used-up text pieces not written: {error}");
             if collection.tallies().all() != before {

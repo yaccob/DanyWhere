@@ -197,6 +197,67 @@ check("an instruction alone sends no prompt", () => {
   ]);
 });
 
+// DanyWhere: an instruction alone, nothing dictated (`transcription_text`
+// empty), sends no dictation: the pieces of the text, or nothing but the
+// instruction. A step History added later sent the version it worked on.
+check("an instruction alone with nothing dictated sends no dictation", () => {
+  const alone = recorded({
+    prompt_name: null,
+    prompts: [],
+    spoken_instruction: true,
+    instruction: "translate it",
+    text_pieces: 1,
+  });
+  const alonesEntry = {
+    spoken_instruction: "translate it",
+    transcription_text: "",
+  };
+  assert.deepEqual(sentItems(alone, alonesEntry), [
+    { kind: "textPieces", count: 1 },
+    { kind: "spokenInstruction" },
+  ]);
+  // White space alone is nothing dictated either.
+  assert.deepEqual(
+    sentItems(
+      { ...alone, text_pieces: 0 },
+      { ...alonesEntry, transcription_text: " \n" },
+    ),
+    [{ kind: "spokenInstruction" }],
+  );
+  // Something dictated goes along.
+  assert.deepEqual(
+    sentItems(alone, { ...alonesEntry, transcription_text: "Hallo" }),
+    [
+      { kind: "dictation" },
+      { kind: "textPieces", count: 1 },
+      { kind: "spokenInstruction" },
+    ],
+  );
+  // The wand's step later sends the text it works on.
+  assert.deepEqual(
+    sentItems({ ...alone, text_pieces: 0, added_later: true }, alonesEntry),
+    [{ kind: "dictation" }, { kind: "spokenInstruction" }],
+  );
+  // And so does the line "Sent" of the entry.
+  const summary = sentSummary(
+    {
+      ...entry(1859, {
+        spoken_instruction: "translate it",
+        versions: [
+          { text: "", steps: [step("transcription")] },
+          { text: "Hello", steps: [alone] },
+        ],
+      }),
+      transcription_text: "",
+    },
+    [],
+  );
+  assert.deepEqual(summary.requests[0].items, [
+    { kind: "textPieces", count: 1 },
+    { kind: "spokenInstruction" },
+  ]);
+});
+
 check("a reworked selection went without a dictation", () => {
   const items = sentItems(
     recorded({

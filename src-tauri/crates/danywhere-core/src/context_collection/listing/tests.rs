@@ -1,7 +1,7 @@
 use super::*;
 
 use crate::context_collection::tests::{assert_no_marker, piece, FakeFile, AT, MARKERS};
-use crate::context_collection::{Opened, Removed};
+use crate::context_collection::{Opened, Outcome, Removed};
 use crate::events::testing::RecordingSink;
 
 /// The event for a collection with context pieces only.
@@ -442,4 +442,48 @@ fn with_two_context_pieces_and_one_text_piece_remove_all_removes_three_and_lists
     let after = remove_all(&collection, &sink).unwrap();
     assert!(after.text.is_empty() && after.context.is_empty());
     assert_eq!(sink.take(), vec![changed(0, 0)]);
+}
+
+/// A dictation whose post-processing failed gives its text pieces back
+/// while another one may already record: that one's pill counts the free
+/// pieces, so it has to hear of them. One that used them up tells the
+/// tallies left; one that took none tells nothing.
+#[test]
+fn text_pieces_given_back_tell_the_window_and_the_pill() {
+    let (collection, _) = FakeFile::default().load();
+    let sink = RecordingSink::default();
+    add_as(
+        &collection,
+        piece("a text piece", "Mail", "Inbox"),
+        Role::Text,
+        AT,
+        &sink,
+    )
+    .unwrap();
+    sink.take();
+    let outcomes = [
+        Outcome::Failed,
+        Outcome::Cancelled,
+        Outcome::PostProcessingWithoutResult,
+    ];
+    for outcome in outcomes {
+        let taken = collection.take_at_end(false).text;
+        assert_eq!(collection.free_tallies().text.pieces, 0, "{outcome:?}");
+        dictation_over(&collection, &taken, outcome, &sink);
+        assert_eq!(collection.free_tallies().text.pieces, 1, "{outcome:?}");
+        assert_eq!(
+            sink.take(),
+            vec![changed_both((1, 12), (0, 0))],
+            "{outcome:?}"
+        );
+    }
+    // A dictation that took nothing tells nothing.
+    let first = collection.take_at_end(false).text;
+    let none = collection.take_at_end(false).text;
+    assert!(none.is_empty());
+    dictation_over(&collection, &none, Outcome::Failed, &sink);
+    assert_eq!(sink.take(), Vec::new());
+    // Used up: the tallies left, once.
+    dictation_over(&collection, &first, Outcome::Inserted, &sink);
+    assert_eq!(sink.take(), vec![changed_both((0, 0), (0, 0))]);
 }

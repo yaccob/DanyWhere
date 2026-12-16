@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Adicionar ao Contexto",
-            "description": "Adiciona o texto selecionado no app em primeiro plano como peça de contexto: o modelo de linguagem o lê ao lado do que você dita. Funciona a qualquer momento, também durante um ditado."
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça de contexto: o modelo de linguagem o lê junto com o que você dita. Funciona a qualquer momento, também durante um ditado, que leva as peças existentes quando sua gravação termina."
           },
           "add_collected_text": {
             "name": "Adicionar ao Texto",
@@ -811,7 +811,7 @@
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar peças",
-      "sendCollectedContextHint": "Suas peças do contexto vão junto. Só conta quando o ditado é pós-processado. As peças do texto entram com cada ditado, marcado ou não.",
+      "sendCollectedContextHint": "Suas peças do contexto vão junto. Só conta quando o ditado é pós-processado. As peças do texto entram com o próximo ditado, marcado ou não.",
       "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
       "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -2520,7 +2520,7 @@
     },
     "collectedContext": {
       "title": "Peças",
-      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. As peças nunca expiram e permanecem após reiniciar.",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. Quando esse ditado é pós-processado, ela vai também ao provedor. As peças nunca expiram e permanecem após reiniciar.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
@@ -2841,7 +2841,7 @@
       "secretField": "Nada adicionado: campo de senha com foco",
       "ownApp": "Nada adicionado: não do próprio DanyWhere",
       "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
-      "unavailable": "Adicionar texto selecionado ainda não está disponível aqui",
+      "unavailable": "Adicionar peças ainda não está disponível aqui",
       "reading": "Lendo a seleção …",
       "appChanged": "Nada adicionado: outro app veio para a frente",
       "noPrimarySelection": "Nada lido: este ambiente de trabalho não deixa o DanyWhere ler a seleção",

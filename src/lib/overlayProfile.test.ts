@@ -1347,7 +1347,10 @@ const cases: Array<[string, () => void]> = [
                   // keeps: the signs give way in their order as for the
                   // cloud, and the page with its number stays.
                   assert.ok(fits(l.width, window), `${what}: ${l.width}`);
-                  assert.ok(!(l.gaveWay ?? []).includes("text"), what);
+                  // The page is laid out with its number, whatever gave
+                  // way: `textLength` is there only where the pill keeps
+                  // the text pieces' sign.
+                  assert.notStrictEqual(l.textLength, undefined, what);
                 }
               }
             }

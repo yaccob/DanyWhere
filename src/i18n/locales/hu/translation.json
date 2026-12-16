@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Hozzáadás a kontextushoz",
-            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget a kontextus részeként adja hozzá: a nyelvi modell a diktáltak mellett olvassa. Bármikor működik, diktálás közben is."
+            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget a kontextus darabjaként adja hozzá: a nyelvi modell a diktáltak mellett olvassa. Bármikor működik, diktálás közben is, amely a felvétele végén meglévő darabokat veszi át."
           },
           "add_collected_text": {
             "name": "Hozzáadás a szöveghez",
@@ -811,7 +811,7 @@
       "sendContext": "Kontextus küldése",
       "contextShort": "Kontextus",
       "sendCollectedContext": "Darabok küldése",
-      "sendCollectedContextHint": "A kontextus darabjai is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át. A szöveg darabjai minden diktálással bekerülnek, bejelölve vagy sem.",
+      "sendCollectedContextHint": "A kontextus darabjai is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át. A szöveg darabjai a következő diktálással kerülnek be, bejelölve vagy sem.",
       "contextAfterInstruction": "Mindkettő csak egy utasításbillentyű után számít, amely utófeldolgozást kér.",
       "contextOnlyWithPostProcessing": "A kontextus csak akkor megy vele, ha a diktálás utófeldolgozáson megy át. Jelöld be az Utófeldolgozást, hogy elküldje.",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
@@ -2520,9 +2520,9 @@
     },
     "collectedContext": {
       "title": "Darabok",
-      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A kontextus egy darabja a diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A szöveg egy darabja egyszer kerül be, a következő diktálással, bármelyik billentyűparancs fejezi is be, utófeldolgozással vagy anélkül. A darabok nem járnak le, és újraindítás után is megmaradnak.",
+      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A kontextus egy darabja a diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A szöveg egy darabja egyszer kerül be, a következő diktálással, bármelyik billentyűparancs fejezi is be, utófeldolgozással vagy anélkül. Ha ez a diktálás utófeldolgozáson megy át, a darab a szolgáltatóhoz is eljut. A darabok nem járnak le, és újraindítás után is megmaradnak.",
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
-      "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
+      "emptyWithoutKeys": "Még nincs egy darab sem. A Hozzáadás a kontextushoz műveletnek nincs billentyűparancsa; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "notOnThisSystem": "Darabok hozzáadása ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget.",
       "setAside": "A darabjaidat nem sikerült beolvasni, a fájljukat félretettük. Az „Összes eltávolítása” törli.",
       "blocked": "A darabok fájlja nem nyitható meg, ezért most nem lehet darabot hozzáadni. Az „Összes eltávolítása” törli.",
@@ -2841,7 +2841,7 @@
       "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
       "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
-      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el",
+      "unavailable": "Darabok hozzáadása itt még nem érhető el",
       "reading": "A kijelölés olvasása …",
       "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe",
       "noPrimarySelection": "Semmi sem olvasható: ez az asztali környezet nem engedi, hogy a DanyWhere olvassa a kijelölést",

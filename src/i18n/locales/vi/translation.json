@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Thêm vào ngữ cảnh",
-            "description": "Thêm văn bản đã chọn trong ứng dụng phía trước làm một mẩu ngữ cảnh: mô hình ngôn ngữ đọc nó bên cạnh những gì bạn đọc. Dùng được bất cứ lúc nào, cả khi đang đọc chính tả."
+            "description": "Thêm văn bản đã chọn trong ứng dụng phía trước làm một mẩu ngữ cảnh: mô hình ngôn ngữ đọc nó bên cạnh những gì bạn đọc. Dùng được bất cứ lúc nào, kể cả khi đang đọc chính tả; lần đọc chính tả lấy các mẩu hiện có khi ghi âm của nó kết thúc."
           },
           "add_collected_text": {
             "name": "Thêm vào văn bản",
@@ -811,7 +811,7 @@
       "sendContext": "Gửi ngữ cảnh",
       "contextShort": "Ngữ cảnh",
       "sendCollectedContext": "Gửi kèm các mẩu",
-      "sendCollectedContextHint": "Các mẩu ngữ cảnh của bạn được gửi kèm. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau. Các mẩu văn bản được chèn cùng mọi lần đọc, dù có đánh dấu hay không.",
+      "sendCollectedContextHint": "Các mẩu ngữ cảnh của bạn được gửi kèm. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau. Các mẩu văn bản được chèn cùng lần đọc tiếp theo, dù có đánh dấu hay không.",
       "contextAfterInstruction": "Cả hai chỉ có tác dụng sau một phím tắt hướng dẫn, vốn yêu cầu xử lý sau.",
       "contextOnlyWithPostProcessing": "Ngữ cảnh chỉ được gửi kèm khi bản đọc chính tả được xử lý sau. Chọn Xử lý sau để gửi.",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
@@ -2520,7 +2520,7 @@
     },
     "collectedContext": {
       "title": "Các mẩu",
-      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Một mẩu trong ngữ cảnh được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Một mẩu trong văn bản được chèn một lần, cùng lần đọc tiếp theo, dù phím tắt nào kết thúc nó và dù có được xử lý sau hay không. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
+      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Một mẩu trong ngữ cảnh được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Một mẩu trong văn bản được chèn một lần, cùng lần đọc tiếp theo, dù phím tắt nào kết thúc nó và dù có được xử lý sau hay không. Khi lần đọc đó được xử lý sau, mẩu cũng được gửi tới nhà cung cấp. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
       "emptyWithoutKeys": "Chưa có mẩu nào. Thêm vào ngữ cảnh chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
       "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
@@ -2841,7 +2841,7 @@
       "secretField": "Chưa thêm gì: đang ở ô mật khẩu",
       "ownApp": "Chưa thêm gì: không phải từ chính DanyWhere",
       "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
-      "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây",
+      "unavailable": "Chưa dùng được việc thêm mẩu ở đây",
       "reading": "Đang đọc vùng chọn …",
       "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước",
       "noPrimarySelection": "Không đọc được gì: màn hình nền này không cho DanyWhere đọc vùng chọn",

@@ -867,6 +867,29 @@ describe("the two collections", () => {
     expect(useCollectedPieceRequest.getState().piece === null).toBe(true);
   });
 
+  test("a profile's page leaves Look at It to the defaults' page", async () => {
+    // The window shows a profile's Post Process when the tray asks; it
+    // changes to the defaults' page, whose group takes the request.
+    const WORK = "profile_1795300000001";
+    hold(collection([LETTER, MAIL]));
+    const profilePage = await renderPage(<CollectedContextSettings />, {
+      settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }),
+      scope: { kind: "profile", id: WORK },
+    });
+    await act(async () => {
+      useCollectedPieceRequest.getState().request(MAIL.id);
+    });
+    await settle();
+    expect(useCollectedPieceRequest.getState().pending).toBe(true);
+    expect(useCollectedPieceRequest.getState().piece === MAIL.id).toBe(true);
+    expectSame(document.querySelector("[data-whole-text]"), null);
+    profilePage.unmount();
+    await renderGroup(collection([LETTER, MAIL]));
+    await settle();
+    expect(opener(MAIL.id).getAttribute("aria-expanded")).toBe("true");
+    expect(useCollectedPieceRequest.getState().pending).toBe(false);
+  });
+
   test("a move that fails says so and leaves the focus where it was", async () => {
     await renderGroup(collection([LETTER, MAIL]));
     // A browser takes the focus off a button that is disabled while the
@@ -890,15 +913,24 @@ describe("the two collections", () => {
 
   test("the tray's line of a collection brings the group into view, without a piece", async () => {
     await renderGroup(collection([LETTER, MAIL]));
-    let scrolled = 0;
-    group().scrollIntoView = () => {
-      scrolled += 1;
+    const scrolled: Element[] = [];
+    const scrollIntoView = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
     };
-    await act(async () => {
-      useCollectedPieceRequest.getState().request("");
-    });
-    await settle();
-    expect(scrolled).toBe(1);
+    try {
+      await act(async () => {
+        useCollectedPieceRequest.getState().request("");
+      });
+      await settle();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    }
+    // Once, with the group's heading "Pieces" at its top.
+    expect(scrolled.length).toBe(1);
+    const heading = screen.getByRole("heading", { name: TITLE });
+    expect(scrolled[0].contains(heading)).toBe(true);
+    expect(scrolled[0].contains(group())).toBe(true);
     expectSame(focused(), group());
     expect(useCollectedPieceRequest.getState().pending).toBe(false);
     // No row opened.

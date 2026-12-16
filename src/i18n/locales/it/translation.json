@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Aggiungi al contesto",
-            "description": "Aggiunge il testo selezionato nell'app in primo piano come pezzo di contesto: il modello linguistico lo legge accanto a ciò che detti. Funziona in qualsiasi momento, anche durante una dettatura."
+            "description": "Aggiunge il testo selezionato nell'app in primo piano come pezzo di contesto: il modello linguistico lo legge accanto a ciò che detti. Funziona in qualsiasi momento, anche durante una dettatura, che prende i pezzi presenti quando finisce la sua registrazione."
           },
           "add_collected_text": {
             "name": "Aggiungi al testo",
@@ -811,7 +811,7 @@
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
       "sendCollectedContext": "Invia i pezzi",
-      "sendCollectedContextHint": "I tuoi pezzi del contesto vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata. I pezzi del testo vengono inseriti con ogni dettatura, spuntato o no.",
+      "sendCollectedContextHint": "I tuoi pezzi del contesto vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata. I pezzi del testo vengono inseriti con la prossima dettatura, spuntato o no.",
       "contextAfterInstruction": "Entrambe contano solo dopo una scorciatoia di istruzione, che chiede la post-elaborazione.",
       "contextOnlyWithPostProcessing": "Il contesto viene inviato solo quando la dettatura viene post-elaborata. Spunta Post-elabora per inviarlo.",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -2520,7 +2520,7 @@
     },
     "collectedContext": {
       "title": "Pezzi",
-      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. I pezzi non scadono e restano dopo un riavvio.",
+      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. Se quella dettatura viene post-elaborata, va anche al fornitore. I pezzi non scadono e restano dopo un riavvio.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
       "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
@@ -2841,7 +2841,7 @@
       "secretField": "Nulla aggiunto: il focus è su un campo password",
       "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
-      "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile",
+      "unavailable": "Aggiungere pezzi qui non è ancora disponibile",
       "reading": "Lettura della selezione …",
       "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano",
       "noPrimarySelection": "Niente letto: questo desktop non permette a DanyWhere di leggere la selezione",

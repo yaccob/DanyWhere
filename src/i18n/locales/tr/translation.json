@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Bağlama Ekle",
-            "description": "Öndeki uygulamada seçili metni bağlam parçası olarak ekler: dil modeli onu dikte ettiklerinizin yanında okur. Her zaman, dikte sırasında da çalışır."
+            "description": "Öndeki uygulamada seçili metni bağlam parçası olarak ekler: dil modeli onu dikte ettiklerinizin yanında okur. Her zaman, dikte sırasında da çalışır; dikte, kaydı bittiğinde var olan parçaları alır."
           },
           "add_collected_text": {
             "name": "Metne Ekle",
@@ -811,7 +811,7 @@
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
       "sendCollectedContext": "Parçaları Gönder",
-      "sendCollectedContextHint": "Bağlamdaki parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir. Metindeki parçalar, işaretli olsun ya da olmasın, her dikteyle eklenir.",
+      "sendCollectedContextHint": "Bağlamdaki parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir. Metindeki parçalar, işaretli olsun ya da olmasın, bir sonraki dikteyle eklenir.",
       "contextAfterInstruction": "İkisi de yalnızca son işlem isteyen bir talimat kısayolundan sonra geçerlidir.",
       "contextOnlyWithPostProcessing": "Bağlam yalnızca dikte son işlemden geçtiğinde gönderilir. Göndermek için Son işle'yi işaretleyin.",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -2520,7 +2520,7 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
       "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
@@ -2841,7 +2841,7 @@
       "secretField": "Eklenmedi: parola alanı odakta",
       "ownApp": "Eklenmedi: DanyWhere'in kendisinden değil",
       "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
-      "unavailable": "Seçili metni ekleme burada henüz yok",
+      "unavailable": "Parça ekleme burada henüz yok",
       "reading": "Seçim okunuyor …",
       "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti",
       "noPrimarySelection": "Hiçbir şey okunamadı: bu masaüstü DanyWhere'in seçimi okumasına izin vermiyor",

@@ -17,6 +17,7 @@ import {
 import { Button } from "../../ui/Button";
 import { InfoTooltip } from "../../ui/InfoTooltip";
 import { SettingsGroup } from "../../ui/SettingsGroup";
+import { useSettingsScope } from "../profiles/scope/SettingsScope";
 import { notify } from "@/stores/noticeStore";
 import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
@@ -342,7 +343,8 @@ interface Drag {
  * the group is the same in every scope. Where no selection can be read on
  * request (`selection_request::reads_on_request`), the group says so once
  * at its top instead of naming a shortcut that does nothing. The tray's
- * "Look at It …" opens a piece here (`stores/collectedPieceRequest.ts`).
+ * "Look at It …" opens a piece in the defaults' group, with its heading in
+ * view (`stores/collectedPieceRequest.ts`).
  */
 export const CollectedContextSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -352,6 +354,11 @@ export const CollectedContextSettings: React.FC = () => {
   const readsSelection = useSelectionOnRequest() !== false;
   const requested = useCollectedPieceRequest((s) => s.piece);
   const asked = useCollectedPieceRequest((s) => s.pending);
+  // The tray asks for the defaults' page (`PIECES_PAGE`): a profile's page
+  // that shows meanwhile leaves the request to it, which the window then
+  // builds anew.
+  const scope = useSettingsScope();
+  const takesRequests = scope === null || scope.kind === "defaults";
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Which question is open: Remove All, or a collection's clearing. */
@@ -372,6 +379,8 @@ export const CollectedContextSettings: React.FC = () => {
     setDragState(next);
   }, []);
   const groupRef = useRef<HTMLDivElement>(null);
+  /** The group with its heading, which a jump brings into view. */
+  const wholeRef = useRef<HTMLDivElement>(null);
   const listRefs = useRef(new Map<Role, HTMLElement>());
 
   const lists: Record<Role, ListedPiece[]> = {
@@ -385,8 +394,9 @@ export const CollectedContextSettings: React.FC = () => {
   // The tray's lines: the group comes into view, and for "Look at It …"
   // the piece opens once it is listed.
   useEffect(() => {
-    if (!asked || shown === null) return;
+    if (!asked || shown === null || !takesRequests) return;
     useCollectedPieceRequest.getState().taken();
+    wholeRef.current?.scrollIntoView?.({ block: "start" });
     const listed =
       requested !== null &&
       [...shown.text, ...shown.context].some((piece) => piece.id === requested);
@@ -395,10 +405,8 @@ export const CollectedContextSettings: React.FC = () => {
       setFocusPiece({ id: requested, control: "button[aria-expanded]" });
       return;
     }
-    const group = groupRef.current;
-    group?.scrollIntoView?.({ block: "start" });
-    group?.focus();
-  }, [asked, requested, shown]);
+    groupRef.current?.focus({ preventScroll: true });
+  }, [asked, requested, shown, takesRequests]);
 
   // After a move, the focus stays on the moved piece's control that moved
   // it, once the piece shows in its new place.
@@ -691,79 +699,81 @@ export const CollectedContextSettings: React.FC = () => {
   };
 
   return (
-    <SettingsGroup
-      title={t("settings.collectedContext.title")}
-      titleAction={
-        <InfoTooltip text={t("settings.collectedContext.description")} />
-      }
-    >
-      <div
-        ref={groupRef}
-        data-collected-context=""
-        tabIndex={-1}
-        className="focus:outline-none"
+    <div ref={wholeRef}>
+      <SettingsGroup
+        title={t("settings.collectedContext.title")}
+        titleAction={
+          <InfoTooltip text={t("settings.collectedContext.description")} />
+        }
       >
-        <p role="status" className="sr-only">
-          {announcement}
-        </p>
-        {!readsSelection && (
-          <p className="m-0 px-4 py-3 text-sm text-ink-3">
-            {t("settings.collectedContext.notOnThisSystem")}
+        <div
+          ref={groupRef}
+          data-collected-context=""
+          tabIndex={-1}
+          className="focus:outline-none"
+        >
+          <p role="status" className="sr-only">
+            {announcement}
           </p>
-        )}
-        {shown && (
-          <>
-            {anything && (
-              <div className="flex flex-wrap items-center gap-2 px-4 py-2">
-                <p className="m-0 me-auto min-w-0 text-xs text-ink-3">
-                  {total > 1 && t("settings.collectedContext.dragHint")}
+          {!readsSelection && (
+            <p className="m-0 px-4 py-3 text-sm text-ink-3">
+              {t("settings.collectedContext.notOnThisSystem")}
+            </p>
+          )}
+          {shown && (
+            <>
+              {anything && (
+                <div className="flex flex-wrap items-center gap-2 px-4 py-2">
+                  <p className="m-0 me-auto min-w-0 text-xs text-ink-3">
+                    {total > 1 && t("settings.collectedContext.dragHint")}
+                  </p>
+                  {asking !== "all" && (
+                    <Button
+                      data-remove-all=""
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setAsking("all")}
+                    >
+                      {t("settings.collectedContext.removeAll")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {asking === "all" && (
+                <Question
+                  label={t("settings.collectedContext.removeAll")}
+                  question={`${t(questionKeyOf(total), {
+                    count: total,
+                    n: number(total),
+                  })}${
+                    total > 0 && unreadable !== null
+                      ? ` ${t("settings.collectedContext.fileGoesToo")}`
+                      : ""
+                  }`}
+                  action={t("settings.collectedContext.removeAll")}
+                  onCancel={() => {
+                    setAsking(null);
+                    setRefocus("[data-remove-all]");
+                  }}
+                  onConfirm={() => void removeEverything()}
+                />
+              )}
+              {unreadable !== null && (
+                <p className="m-0 px-4 pb-2 text-sm text-warning">
+                  {t(unreadableKeyOf(unreadable))}
                 </p>
-                {asking !== "all" && (
-                  <Button
-                    data-remove-all=""
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setAsking("all")}
-                  >
-                    {t("settings.collectedContext.removeAll")}
-                  </Button>
-                )}
-              </div>
-            )}
-            {asking === "all" && (
-              <Question
-                label={t("settings.collectedContext.removeAll")}
-                question={`${t(questionKeyOf(total), {
-                  count: total,
-                  n: number(total),
-                })}${
-                  total > 0 && unreadable !== null
-                    ? ` ${t("settings.collectedContext.fileGoesToo")}`
-                    : ""
-                }`}
-                action={t("settings.collectedContext.removeAll")}
-                onCancel={() => {
-                  setAsking(null);
-                  setRefocus("[data-remove-all]");
-                }}
-                onConfirm={() => void removeEverything()}
-              />
-            )}
-            {unreadable !== null && (
-              <p className="m-0 px-4 pb-2 text-sm text-warning">
-                {t(unreadableKeyOf(unreadable))}
-              </p>
-            )}
-            {readsSelection && total === 0 && unreadable === null && (
-              <p className="m-0 px-4 py-3 text-sm text-ink-3">
-                {emptySentence}
-              </p>
-            )}
-            {ROLES.map(list)}
-          </>
-        )}
-      </div>
-    </SettingsGroup>
+              )}
+              {readsSelection && total === 0 && unreadable === null && (
+                <p className="m-0 px-4 py-3 text-sm text-ink-3">
+                  {emptySentence}
+                </p>
+              )}
+              {ROLES.map(list)}
+            </>
+          )}
+        </div>
+      </SettingsGroup>
+    </div>
   );
 };

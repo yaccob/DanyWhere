@@ -643,7 +643,7 @@
           },
           "add_collected_context": {
             "name": "Lägg till i kontext",
-            "description": "Lägger till den markerade texten i appen längst fram som en bit kontext: språkmodellen läser den bredvid det du dikterar. Fungerar när som helst, även under en diktering."
+            "description": "Lägger till den markerade texten i appen längst fram som en bit kontext: språkmodellen läser den bredvid det du dikterar. Fungerar när som helst, även under en diktering, som tar de bitar som finns när dess inspelning slutar."
           },
           "add_collected_text": {
             "name": "Lägg till i text",
@@ -811,7 +811,7 @@
       "sendContext": "Skicka kontext",
       "contextShort": "Kontext",
       "sendCollectedContext": "Skicka bitar",
-      "sendCollectedContextHint": "Dina bitar i kontexten skickas med. Det gäller bara när dikteringen efterbearbetas. Bitar i texten infogas med varje diktering, markerat eller inte.",
+      "sendCollectedContextHint": "Dina bitar i kontexten skickas med. Det gäller bara när dikteringen efterbearbetas. Bitar i texten infogas med nästa diktering, markerat eller inte.",
       "contextAfterInstruction": "Båda gäller bara efter ett instruktionskortkommando, som ber om efterbearbetning.",
       "contextOnlyWithPostProcessing": "Kontext skickas bara med när dikteringen efterbearbetas. Markera Efterbearbeta för att skicka den.",
       "sendContextHint": "Tidigare dikteringar från samma fönster eller samma app skickas med som kontext. Det gäller bara när dikteringen efterbearbetas.",
@@ -2520,7 +2520,7 @@
     },
     "collectedContext": {
       "title": "Bitar",
-      "description": "En bit är en text som du lägger till från valfri app. En bit i kontexten skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. En bit i texten infogas en gång, med nästa diktering, vilket kortkommando som än avslutar den, efterbearbetad eller inte. Bitar går aldrig ut och finns kvar efter en omstart.",
+      "description": "En bit är en text som du lägger till från valfri app. En bit i kontexten skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. En bit i texten infogas en gång, med nästa diktering, vilket kortkommando som än avslutar den, efterbearbetad eller inte. När den dikteringen efterbearbetas går biten också till leverantören. Bitar går aldrig ut och finns kvar efter en omstart.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
       "emptyWithoutKeys": "Inga bitar än. Lägg till i kontext har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
       "notOnThisSystem": "Att lägga till bitar fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här.",
@@ -2841,7 +2841,7 @@
       "secretField": "Inget tillagt: ett lösenordsfält har fokus",
       "ownApp": "Inget tillagt: inte från DanyWhere själv",
       "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
-      "unavailable": "Att lägga till markerad text finns inte här än",
+      "unavailable": "Att lägga till bitar finns inte här än",
       "reading": "Läser markeringen …",
       "appChanged": "Inget tillagt: en annan app kom fram",
       "noPrimarySelection": "Inget läst: den här skrivbordsmiljön låter inte DanyWhere läsa markeringen",
