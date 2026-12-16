@@ -56,7 +56,7 @@ use crate::app_ports::AppSide;
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
 use specta_typescript::{BigIntExportBehavior, Typescript};
-use tauri_specta::{collect_commands, collect_events, Builder};
+use tauri_specta::{collect_commands, collect_events, Builder, Event};
 
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
@@ -65,7 +65,7 @@ use std::sync::Arc;
 use tauri::image::Image;
 
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Listener, Manager};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Builder as LogBuilder, Target, TargetKind};
 
@@ -433,7 +433,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 let settings = crate::settings_store::get_settings(app);
                 if update_checks::effectively_enabled(&settings) {
                     app_ports::main_window::show_main_window(app);
-                    let _ = app.emit("check-for-updates", ());
+                    let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
             }
             "copy_last_transcript" => {
@@ -548,17 +548,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Refresh tray menu when model state changes
     let app_handle_for_listener = app_handle.clone();
-    app_handle.listen("model-state-changed", move |_| {
+    app_events::ModelStateChanged::listen(app_handle, move |_| {
         tray::update_tray_menu(&app_handle_for_listener);
     });
     // A download or delete can change what the language submenu offers (the
     // language detector arriving makes Auto usable).
-    for event in ["model-download-complete", "model-deleted"] {
-        let app_handle_for_listener = app_handle.clone();
-        app_handle.listen(event, move |_| {
-            tray::update_tray_menu(&app_handle_for_listener);
-        });
-    }
+    let app_handle_for_listener = app_handle.clone();
+    app_events::ModelDownloadComplete::listen(app_handle, move |_| {
+        tray::update_tray_menu(&app_handle_for_listener);
+    });
+    let app_handle_for_listener = app_handle.clone();
+    app_events::ModelDeleted::listen(app_handle, move |_| {
+        tray::update_tray_menu(&app_handle_for_listener);
+    });
 
     // Apply the autostart preference (SMAppService login item on macOS 13+,
     // tauri-plugin-autostart elsewhere)
@@ -898,6 +900,33 @@ pub fn run(cli_args: CliArgs) {
             app_events::CollectedContextChanged,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
+            app_events::SettingsChanged,
+            app_events::ModelStateChanged,
+            app_events::ModelsUpdated,
+            app_events::ModelDeleted,
+            app_events::ModelDownloadProgress,
+            app_events::ModelVerificationStarted,
+            app_events::ModelVerificationCompleted,
+            app_events::ModelDownloadComplete,
+            app_events::ModelDownloadCancelled,
+            app_events::ModelDownloadFailed,
+            app_events::SecureInputChanged,
+            app_events::ThemeChanged,
+            app_events::UserThemeChanged,
+            app_events::CheckForUpdates,
+            shortcut::handy_keys::HandyKeysEvent,
+            app_events::overlay::ShowOverlay,
+            app_events::overlay::HideOverlay,
+            app_events::overlay::RecordingReady,
+            app_events::overlay::MicLevel,
+            app_events::overlay::OverlayNotice,
+            app_events::overlay::OverlayReady,
+            app_events::overlay::OverlayWordList,
+            app_events::overlay::ProfileSwitchShown,
+            app_events::overlay::OverlayDictationProfile,
+            app_events::overlay::OverlayDictationContext,
+            app_events::overlay::OverlayDictationInstruction,
+            app_events::overlay::OverlayDictationSelection,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

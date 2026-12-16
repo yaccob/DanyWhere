@@ -7,7 +7,6 @@
 // in memory. `plugin-os` reads the system from a global, set here: macOS
 // unless a test calls `setOsType`.
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import { emit } from "@tauri-apps/api/event";
 
 export type TestOsType = "macos" | "windows" | "linux";
 
@@ -54,10 +53,6 @@ export const setOsType = (next: TestOsType): void => {
   (window as unknown as Record<string, unknown>).__TAURI_OS_PLUGIN_INTERNALS__ =
     osInternals();
 };
-
-/** Sends a Tauri event (`@tauri-apps/api/event`) to the listeners. */
-export const emitTauriEvent = (event: string, payload?: unknown) =>
-  emit(event, payload);
 
 export const installTauriMocks = (): void => {
   mockIPC(

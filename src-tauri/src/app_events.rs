@@ -1,33 +1,39 @@
 //! DanyWhere: the app's side of the core's [`EventSink`]. Every
-//! [`CoreEvent`] goes onto Tauri's event bus under the name and with the
-//! payload the frontend listens for ([`wire`]); the app's own events (the
-//! overlay, the theme, updates, the shortcut recorder) are sent where they
-//! happen.
+//! [`CoreEvent`] goes onto Tauri's event bus as the typed event the
+//! frontend listens for ([`deliver`]); the app's own events (the overlay's
+//! in [`overlay`], the theme, updates, the shortcut recorder) are sent
+//! where they happen.
 //!
-//! The typed events (`tauri_specta::Event`, in `bindings.ts`) live here as
-//! wrappers: their derive needs Tauri, which the core doesn't know. Each
-//! keeps the name, fields and doc comments it had, so `bindings.ts` and the
-//! bus names stay as they were; no type of the core may share one of these
-//! names, or the TypeScript export refuses both.
+//! Every event between the backend and the windows is typed
+//! (`tauri_specta::Event`, in `bindings.ts`, listed in `collect_events!` in
+//! `lib.rs`); `bun run check:layers` fails on one sent or listened to by a
+//! name typed by hand (R8). The types live here as wrappers: their derive
+//! needs Tauri, which the core doesn't know. A type's name in kebab case is
+//! its name on the bus, so each keeps the name it had there; no type of the
+//! core may share one of these names, or the TypeScript export refuses both.
+
+pub mod overlay;
 
 use std::sync::Arc;
 
 use log::warn;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
 use specta::Type;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 use tauri_specta::Event;
 
 use crate::app_ports::AppSide;
 use crate::local_llm::LocalModelActivity;
 use danywhere_core::dictation_flow::TranscriptionOutcome;
 use danywhere_core::events::{
-    CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind, SettingsPage,
-    SignInFailure, SignInProvider, StreamPhase, StreamWorkKind, TranscriptionJobStatus,
+    CoreEvent, DownloadEvent, EventSink, HistoryChange, ModelState, ModelStateKind,
+    SecureInputStatus, SettingsPage, SignInFailure, SignInProvider, StreamPhase, StreamWorkKind,
+    TranscriptionJobStatus,
 };
 use danywhere_core::history_entry::HistoryEntry;
+use danywhere_core::model_spec::DownloadProgress;
 use danywhere_core::notices::Notice;
+use danywhere_core::settings::Theme;
 use danywhere_core::transcription_coordinator::RecordingPhase;
 
 /// [`EventSink::send`] on the `AppHandle` itself, for code that holds one
@@ -37,8 +43,23 @@ pub trait EventSinkExt {
     fn send(&self, event: CoreEvent);
 }
 
-/// The app's event bus as the core's sink: a failure is logged with the
-/// event's name, as most senders did before.
+/// Where a typed event goes: Tauri's bus in the app, a list in tests.
+pub trait Bus {
+    /// Sends `event` under its name ([`Event::NAME`]).
+    fn put<E: Event + Serialize + Clone>(&self, event: E);
+}
+
+/// Tauri's bus to every window: a failure is logged with the event's name,
+/// as most senders did before.
+impl Bus for AppHandle {
+    fn put<E: Event + Serialize + Clone>(&self, event: E) {
+        if let Err(e) = event.emit(self) {
+            warn!("Failed to send {}: {e}", E::NAME);
+        }
+    }
+}
+
+/// The app's event bus as the core's sink.
 impl EventSink for AppSide {
     fn send(&self, event: CoreEvent) {
         // DanyWhere: the menu bar shows the collected context's number and
@@ -47,10 +68,7 @@ impl EventSink for AppSide {
             CoreEvent::CollectedContextChanged(tally) => Some(*tally),
             _ => None,
         };
-        let (name, payload) = wire(event);
-        if let Err(e) = self.0.emit(name, payload) {
-            warn!("Failed to send {name}: {e}");
-        }
+        deliver(event, &self.0);
         if let Some(tally) = collected {
             crate::tray::sync_tray(&self.0);
             // The pill of a dictation that records counts along
@@ -73,70 +91,57 @@ pub fn sink(app: &AppHandle) -> Arc<dyn EventSink> {
     Arc::new(AppSide::of(app))
 }
 
-/// `event`'s name on the bus and its payload, as the frontend reads them.
-/// A typed event takes its name from its wrapper, so name and type stay
-/// together.
-pub fn wire(event: CoreEvent) -> (&'static str, Value) {
+/// Puts `event` on `bus` as the typed event the frontend listens for; each
+/// type's name is its name on the bus, so name and type stay together.
+pub fn deliver(event: CoreEvent, bus: &impl Bus) {
     match event {
-        CoreEvent::SettingsChanged { setting } => {
-            ("settings-changed", json!({ "setting": setting }))
-        }
-        CoreEvent::ModelState(state) => ("model-state-changed", payload(model_state(state))),
-        CoreEvent::ModelsUpdated => ("models-updated", Value::Null),
-        CoreEvent::ModelDeleted { model_id } => ("model-deleted", Value::String(model_id)),
-        CoreEvent::Download(event) => download(event),
-        CoreEvent::StreamPhase { phase, kind } => typed(StreamPhaseEvent { phase, kind }),
+        CoreEvent::SettingsChanged { setting } => bus.put(SettingsChanged {
+            setting: setting.to_string(),
+        }),
+        CoreEvent::ModelState(state) => bus.put(model_state(state)),
+        CoreEvent::ModelsUpdated => bus.put(ModelsUpdated),
+        CoreEvent::ModelDeleted { model_id } => bus.put(ModelDeleted(model_id)),
+        CoreEvent::Download(event) => download(event, bus),
+        CoreEvent::StreamPhase { phase, kind } => bus.put(StreamPhaseEvent { phase, kind }),
         CoreEvent::StreamText {
             committed,
             tentative,
             confirms_while_recording,
-        } => typed(StreamTextEvent {
+        } => bus.put(StreamTextEvent {
             committed,
             tentative,
             confirms_while_recording,
         }),
-        CoreEvent::FieldDictation { text } => typed(FieldDictation { text }),
-        CoreEvent::History(change) => typed(match change {
+        CoreEvent::FieldDictation { text } => bus.put(FieldDictation { text }),
+        CoreEvent::History(change) => bus.put(match change {
             HistoryChange::Added { entry } => HistoryUpdatePayload::Added { entry: *entry },
             HistoryChange::Updated { entry } => HistoryUpdatePayload::Updated { entry: *entry },
             HistoryChange::Deleted { id } => HistoryUpdatePayload::Deleted { id },
             HistoryChange::Toggled { id } => HistoryUpdatePayload::Toggled { id },
         }),
         CoreEvent::TranscriptionJob { entry_id, status } => {
-            typed(TranscriptionJob { entry_id, status })
+            bus.put(TranscriptionJob { entry_id, status })
         }
-        CoreEvent::NoticesChanged { notices, raised } => typed(NoticesChanged { notices, raised }),
-        CoreEvent::SecureInput(status) => ("secure-input-changed", payload(status)),
-        CoreEvent::SignInFinished(finished) => typed(PostProcessSignInFinished {
+        CoreEvent::NoticesChanged { notices, raised } => {
+            bus.put(NoticesChanged { notices, raised })
+        }
+        CoreEvent::SecureInput(status) => bus.put(SecureInputChanged(status)),
+        CoreEvent::SignInFinished(finished) => bus.put(PostProcessSignInFinished {
             provider: finished.provider,
             ok: finished.ok,
             error: finished.error,
             free_tier: finished.free_tier,
         }),
-        CoreEvent::ShowSettingsPage(page) => typed(ShowSettingsPage { page }),
-        CoreEvent::CollectedContextChanged(tally) => typed(CollectedContextChanged {
+        CoreEvent::ShowSettingsPage(page) => bus.put(ShowSettingsPage { page }),
+        CoreEvent::CollectedContextChanged(tally) => bus.put(CollectedContextChanged {
             pieces: tally.pieces,
             chars: tally.chars,
         }),
     }
 }
 
-/// A typed event under its wrapper's name.
-fn typed<E: Event + Serialize>(event: E) -> (&'static str, Value) {
-    (E::NAME, payload(event))
-}
-
-/// `value` as JSON. Every payload here is plain data, so this can't fail;
-/// if it did, the event would go out as `null` and say so in the log.
-fn payload(value: impl Serialize) -> Value {
-    serde_json::to_value(value).unwrap_or_else(|e| {
-        warn!("Cannot serialize an event's payload: {e}");
-        Value::Null
-    })
-}
-
-fn model_state(state: ModelState) -> ModelStateEvent {
-    ModelStateEvent {
+fn model_state(state: ModelState) -> ModelStateChanged {
+    ModelStateChanged {
         event_type: match state.kind {
             ModelStateKind::LoadingStarted => "loading_started",
             ModelStateKind::LoadingCompleted => "loading_completed",
@@ -151,37 +156,98 @@ fn model_state(state: ModelState) -> ModelStateEvent {
     }
 }
 
-fn download(event: DownloadEvent) -> (&'static str, Value) {
+fn download(event: DownloadEvent, bus: &impl Bus) {
     match event {
-        DownloadEvent::Progress(progress) => ("model-download-progress", payload(progress)),
+        DownloadEvent::Progress(progress) => bus.put(ModelDownloadProgress(progress)),
         DownloadEvent::VerificationStarted { model_id } => {
-            ("model-verification-started", Value::String(model_id))
+            bus.put(ModelVerificationStarted(model_id))
         }
         DownloadEvent::VerificationCompleted { model_id } => {
-            ("model-verification-completed", Value::String(model_id))
+            bus.put(ModelVerificationCompleted(model_id))
         }
-        DownloadEvent::Complete { model_id } => {
-            ("model-download-complete", Value::String(model_id))
+        DownloadEvent::Complete { model_id } => bus.put(ModelDownloadComplete(model_id)),
+        DownloadEvent::Cancelled { model_id } => bus.put(ModelDownloadCancelled(model_id)),
+        DownloadEvent::Failed { model_id, error } => {
+            bus.put(ModelDownloadFailed { model_id, error })
         }
-        DownloadEvent::Cancelled { model_id } => {
-            ("model-download-cancelled", Value::String(model_id))
-        }
-        DownloadEvent::Failed { model_id, error } => (
-            "model-download-failed",
-            json!({ "model_id": model_id, "error": error }),
-        ),
     }
 }
 
-/// `model-state-changed`'s payload; the frontend's type of it is written by
-/// hand (`lib/types/events.ts`).
-#[derive(Clone, Debug, Serialize)]
-struct ModelStateEvent {
+/// A setting changed; the windows read it again (`stores/settingsStore.ts`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct SettingsChanged {
+    /// The setting's name, such as `selected_microphone`.
+    pub setting: String,
+}
+
+/// The speech model's state changed: a load began, ended or failed, the
+/// model was unloaded or another one selected.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelStateChanged {
+    /// `loading_started`, `loading_completed`, `loading_failed`,
+    /// `unloaded` or `selection_changed`.
     pub event_type: String,
     pub model_id: Option<String>,
     pub model_name: Option<String>,
     pub error: Option<String>,
 }
+
+/// The list of speech models changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelsUpdated;
+
+/// The model with this id was deleted.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelDeleted(pub String);
+
+/// How far a model's download is.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelDownloadProgress(pub DownloadProgress);
+
+/// The downloaded files of the model with this id are being checked.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelVerificationStarted(pub String);
+
+/// The check of the model's downloaded files is over.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelVerificationCompleted(pub String);
+
+/// The model with this id is downloaded.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelDownloadComplete(pub String);
+
+/// The download of the model with this id was cancelled.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelDownloadCancelled(pub String);
+
+/// The download of a model failed, and why.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ModelDownloadFailed {
+    pub model_id: String,
+    pub error: String,
+}
+
+/// Whether another app holds the keys (macOS Secure Input), and what that
+/// means for the shortcuts (`SecureInputWarning.tsx`).
+#[derive(Clone, Debug, PartialEq, Serialize, Type, tauri_specta::Event)]
+pub struct SecureInputChanged(pub SecureInputStatus);
+
+/// The app's theme setting changed; the recording overlay applies it
+/// (`src/overlay/main.tsx`), since it can't see the settings window's
+/// document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct ThemeChanged(pub Theme);
+
+/// The theme file's CSS after it was saved or deleted (`theme_file`),
+/// `None` for the built-in styles alone; every window applies it
+/// (`src/lib/loadUserTheme.ts`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct UserThemeChanged(pub Option<String>);
+
+/// The tray's "Check for Updates": the main window checks now
+/// (`UpdateChecker.tsx`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct CheckForUpdates;
 
 /// A background transcription of one History entry.
 #[derive(Clone, Debug, Serialize, Deserialize, Type, tauri_specta::Event)]
@@ -371,9 +437,31 @@ pub struct LocalModelActivityChanged {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use danywhere_core::events::{SecureInputStatus, SignInFinished};
-    use danywhere_core::model_spec::DownloadProgress;
+    use danywhere_core::events::SignInFinished;
     use danywhere_core::notices::{NoticeCode, NoticeSource};
+    use serde_json::{json, Value};
+    use std::cell::RefCell;
+
+    /// A bus that keeps what was put on it: each event's name and payload
+    /// as the windows read them.
+    #[derive(Default)]
+    struct Recorded(RefCell<Vec<(&'static str, Value)>>);
+
+    impl Bus for Recorded {
+        fn put<E: Event + Serialize + Clone>(&self, event: E) {
+            let payload = serde_json::to_value(event).expect("a payload is plain data");
+            self.0.borrow_mut().push((E::NAME, payload));
+        }
+    }
+
+    /// `event`'s name on the bus and its payload: exactly one event each.
+    fn wire(event: CoreEvent) -> (&'static str, Value) {
+        let bus = Recorded::default();
+        deliver(event, &bus);
+        let mut sent = bus.0.into_inner();
+        assert_eq!(sent.len(), 1, "one event each");
+        sent.remove(0)
+    }
 
     fn entry(id: i64) -> HistoryEntry {
         HistoryEntry {
@@ -451,6 +539,32 @@ mod tests {
             TranscriptionCompleteEvent::NAME,
             "transcription-complete-event"
         );
+        assert_eq!(ThemeChanged::NAME, "theme-changed");
+        assert_eq!(UserThemeChanged::NAME, "user-theme-changed");
+        assert_eq!(CheckForUpdates::NAME, "check-for-updates");
+        assert_eq!(
+            crate::shortcut::handy_keys::HandyKeysEvent::NAME,
+            "handy-keys-event"
+        );
+    }
+
+    // A payload of one value is that value, as it was on the bus before;
+    // one without a value is null, as `()` was.
+    #[test]
+    fn the_theme_and_update_events_carry_what_they_did() {
+        assert_eq!(
+            serde_json::to_value(ThemeChanged(Theme::Dark)).unwrap(),
+            json!("dark")
+        );
+        assert_eq!(
+            serde_json::to_value(UserThemeChanged(None)).unwrap(),
+            json!(null)
+        );
+        assert_eq!(
+            serde_json::to_value(UserThemeChanged(Some("a {}".into()))).unwrap(),
+            json!("a {}")
+        );
+        assert_eq!(serde_json::to_value(CheckForUpdates).unwrap(), json!(null));
     }
 
     // The settings and the overlay read the model's state, which model it is

@@ -12,8 +12,7 @@ import type { AppSettings, ModelInfo, ModelNote, NotedModel } from "@/bindings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { useModelStore } from "@/stores/modelStore";
 import { act } from "@testing-library/react";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
-import { emitTauriEvent } from "@/test/tauri-mock";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { modelInfo, settingsWith } from "@/test/fixtures";
 import { press, renderPage, settle } from "@/test/render";
 import { rawTextIn } from "@/test/visible";
@@ -228,13 +227,13 @@ describe("a speech model on this computer with something to say of it", () => {
     mockCommand("getModelNotes", async () => notes);
     // What the app sends each time a model's standing changed.
     await act(async () => {
-      await emitTauriEvent("models-updated");
+      emitEvent("modelsUpdated", null);
     });
     await settle();
     expect(rowOf(PARAKEET).textContent).toContain(text);
     notes = [];
     await act(async () => {
-      await emitTauriEvent("models-updated");
+      emitEvent("modelsUpdated", null);
     });
     await settle();
     expect(rowOf(PARAKEET).textContent).not.toContain(text);

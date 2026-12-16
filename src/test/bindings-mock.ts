@@ -194,7 +194,7 @@ type Listener = (event: {
   id: number;
   payload: unknown;
 }) => void;
-type PayloadOf<K extends EventName> = Parameters<
+export type PayloadOf<K extends EventName> = Parameters<
   Parameters<Events[K]["listen"]>[0]
 >[0]["payload"];
 
