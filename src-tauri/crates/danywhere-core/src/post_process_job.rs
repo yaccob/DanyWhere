@@ -81,6 +81,23 @@ pub struct Job {
     /// its runner allows.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub time_limit_ms: u64,
+    /// The job checks the word lists' names in [`Job::text`] instead of
+    /// post-processing it (`word_list_check`): its model is asked which of
+    /// these candidates the sentence means, and the job's text is the
+    /// model's answer as it came. Such a job carries the transcript and the
+    /// candidates only: no instruction, prompt, context or terms. It
+    /// requires a server that knows it (`server_protocol::required_by`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_check: Option<NameCheck>,
+}
+
+/// What a job that checks the word lists' names asks about
+/// ([`Job::name_check`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameCheck {
+    /// The transcript's words that resemble a term, each with its term,
+    /// numbered from 1 in this order in the question.
+    pub candidates: Vec<JobMisheard>,
 }
 
 impl Job {
@@ -440,6 +457,8 @@ mod tests {
             // is on the wire what it was before a job could.
             openrouter_way: None,
             time_limit_ms: 60_000,
+            // A post-processing, not a check of the names.
+            name_check: None,
         }
     }
 

@@ -931,8 +931,14 @@ fn transcribe_again(
         keep_recording(server);
         anyhow::bail!("the recording contains no speech for this profile");
     }
-    let names = crate::word_list_check::Names::of(settings, &text, takes_vocabulary, post_process);
-    if names.checks {
+    let names = crate::word_list_check::Names::of(
+        settings,
+        &text,
+        takes_vocabulary,
+        post_process,
+        &crate::word_list_check::ServerSide::of(ports.server_offer(), server.as_ref()),
+    );
+    if names.checks() {
         // The check shows as post-processing does, as in a dictation.
         show(Working::PostProcessing);
     }

@@ -140,6 +140,7 @@ pub(crate) fn marked_job() -> Job {
             models: vec![MARKED_FALLBACK.to_string()],
         }),
         time_limit_ms: 30_000,
+        name_check: None,
     }
 }
 

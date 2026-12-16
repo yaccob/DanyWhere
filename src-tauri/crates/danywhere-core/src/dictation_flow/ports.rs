@@ -156,16 +156,22 @@ pub trait PostProcess {
 
 /// The word list check (`word_list_check`).
 pub trait CheckWordList {
-    /// Which of `candidates` the post-processing provider of `settings`
-    /// confirms as meant in the sentence `text` (`word_list_check::check`);
-    /// an error when it can't be asked or its answer can't be read, with
-    /// how far its request got.
+    /// Which of `candidates` `asker` (the post-processing provider of
+    /// `settings`, or the server in use) confirms as meant in the sentence
+    /// `text` (`word_list_check::check_by`); an error when it can't be
+    /// asked or its answer can't be read, with how far its request got.
     fn check_word_list(
         &self,
         settings: &AppSettings,
+        asker: &crate::word_list_check::Asker,
         text: &str,
         candidates: &[WordListMatch],
     ) -> impl Future<Output = Result<Vec<WordListMatch>, crate::word_list_check::CheckFailed>> + Send;
+
+    /// What the server in use post-processes with now, for whom the check
+    /// asks (`word_list_check::whom`); `None` without a server or a session
+    /// with it.
+    fn check_server_offer(&self) -> Option<crate::post_process_place::ServerOffer>;
 }
 
 /// History: the dictation is saved there, and its earlier entries go along

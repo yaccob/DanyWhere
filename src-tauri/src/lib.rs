@@ -752,6 +752,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
+            commands::transcription_settings::get_word_list_check_asks,
             commands::transcription_settings::change_chinese_script_setting,
             commands::app_settings::change_app_language_setting,
             commands::app_settings::change_update_checks_setting,
