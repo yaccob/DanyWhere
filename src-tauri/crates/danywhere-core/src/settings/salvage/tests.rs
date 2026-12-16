@@ -348,8 +348,9 @@ fn every_default_value_that_cant_be_read_costs_nothing_a_profile_or_the_flat_cop
 /// and the defaults never become `None` for it.
 #[test]
 fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
+    // The factory's with the shortcuts of before (`older_keys`).
     let factory_values = serde_json::to_value(profiles::ProfileValues::from_settings(
-        &get_default_settings_for(&facts()),
+        &super::factory_of_before(&facts()),
     ))
     .expect("values serialize");
     let mut base = person_store();
@@ -789,3 +790,4 @@ fn twenty_profiles_with_one_unreadable_value_each_are_salvaged_within_a_second()
 }
 
 mod in_use;
+mod older_keys;
