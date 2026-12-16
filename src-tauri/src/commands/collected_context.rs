@@ -19,7 +19,8 @@ fn collection(app: &AppHandle) -> Option<Arc<ContextCollection>> {
         .map(|state| state.inner().clone())
 }
 
-const NONE_IN_THIS_RUN: &str = "there is no collected context in this run";
+/// Shown by the settings after a notice's title, as the window names them.
+const NONE_IN_THIS_RUN: &str = "there are no pieces in this run";
 
 /// Every piece, the newest first, with the tally and why the file couldn't
 /// be used, if it couldn't.

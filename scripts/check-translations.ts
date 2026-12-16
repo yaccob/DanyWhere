@@ -166,11 +166,37 @@ export function findPlaceholderProblems(
   return problems;
 }
 
+/**
+ * Names the app gave up, per language, that no text may bring back: what
+ * once was "Collected Context" ("Kontextablage") is "Pieces" ("Bausteine")
+ * since 2026-12-16. The keys keep their old names; only the texts count.
+ */
+export const RETIRED_NAMES: Record<string, RegExp[]> = {
+  en: [/\bcollected context/i],
+  de: [/kontextablage/i, /\bAblage\b/, /gesammelte[nrs]? Kontext/i],
+};
+
+export type RetiredName = { key: string; text: string };
+
+/** Texts of `translation` in `lang` that use a name the app gave up. */
+export function findRetiredNames(
+  translation: TranslationData,
+  lang: string,
+): RetiredName[] {
+  const names = RETIRED_NAMES[lang] ?? [];
+  const found: RetiredName[] = [];
+  for (const [key, text] of leafTexts(translation)) {
+    if (names.some((name) => name.test(text))) found.push({ key, text });
+  }
+  return found;
+}
+
 interface ValidationResult {
   valid: boolean;
   missing: string[][];
   extra: string[][];
   placeholders: PlaceholderProblem[];
+  retired: RetiredName[];
 }
 
 function getLanguages(): string[] {
@@ -268,6 +294,22 @@ function validateTranslations(): void {
   let hasErrors = false;
   const results: Record<string, ValidationResult> = {};
 
+  // The reference may not bring back a retired name either.
+  const referenceRetired = findRetiredNames(referenceData, REFERENCE_LANG);
+  if (referenceRetired.length > 0) {
+    hasErrors = true;
+    console.log(
+      colorize(
+        `✗ ${REFERENCE_LANG.toUpperCase()}: ${referenceRetired.length} texts use a retired name:`,
+        "red",
+      ),
+    );
+    for (const { key, text } of referenceRetired) {
+      console.log(`    - ${key}: ${text}`);
+    }
+    console.log("");
+  }
+
   // Validate each language
   for (const lang of LANGUAGES) {
     const langData = loadTranslationFile(lang);
@@ -279,6 +321,7 @@ function validateTranslations(): void {
         missing: [],
         extra: [],
         placeholders: [],
+        retired: [],
       };
       continue;
     }
@@ -297,12 +340,19 @@ function validateTranslations(): void {
     // Find texts whose placeholders differ from the reference
     const placeholders = findPlaceholderProblems(referenceData, langData, lang);
 
+    // Find texts that bring back a name the app gave up
+    const retired = findRetiredNames(langData, lang);
+
     results[lang] = {
       valid:
-        missing.length === 0 && extra.length === 0 && placeholders.length === 0,
+        missing.length === 0 &&
+        extra.length === 0 &&
+        placeholders.length === 0 &&
+        retired.length === 0,
       missing,
       extra,
       placeholders,
+      retired,
     };
 
     if (!results[lang].valid) {
@@ -375,6 +425,18 @@ function validateTranslations(): void {
             extra.length > 0 ? `not in English ${extra.join(" ")}` : "",
           ].filter(Boolean);
           console.log(`    - ${key}: ${parts.join("; ")}`);
+        }
+      }
+
+      if (result.retired.length > 0) {
+        console.log(
+          colorize(
+            `  ${result.retired.length} texts use a retired name:`,
+            "yellow",
+          ),
+        );
+        for (const { key, text } of result.retired) {
+          console.log(`    - ${key}: ${text}`);
         }
       }
 

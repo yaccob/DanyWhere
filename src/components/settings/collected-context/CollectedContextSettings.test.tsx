@@ -17,17 +17,17 @@ import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { expectNotSame, expectSame, expectSameList } from "@/test/same";
 
-const TITLE = "Collected Context";
+const TITLE = "Pieces";
 /** The sentence of an empty collection, with Add Selected Text's
  * combination out of the box on macOS. */
 const EMPTY =
-  "Nothing is collected. Select text in any app and press ⌃⇧C to add it. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.";
+  "No pieces yet. Select text in any app and press ⌃⇧C to add it as a piece.";
 const EMPTY_WITHOUT_KEYS =
-  "Nothing is collected. Add Selected Text has no shortcut; set one under General › Other Shortcuts. Texts collected here go along with your post-processed dictations, to the provider the profile uses, until you remove them.";
+  "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.";
 const SET_ASIDE =
-  "The collected context couldn't be read and its file was set aside. Remove All deletes it.";
+  "Your pieces couldn't be read and their file was set aside. Remove All deletes it.";
 const BLOCKED =
-  "The collected context's file can't be opened, so nothing can be collected now. Remove All deletes it.";
+  "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.";
 const UNKNOWN_APP = "Unknown application";
 
 // 2026-12-15 09:30 and later, local time of the test.
@@ -137,7 +137,8 @@ describe("what the group shows", () => {
     expect(visibleText(group())).toContain(EMPTY);
     expectSameList(rows(), []);
     expectSame(removeAll(), null);
-    expect(visibleText(group())).not.toContain("piece");
+    // No tally: the sentence names pieces, but counts none.
+    expect(visibleText(group())).not.toMatch(/\d piece/);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -195,7 +196,7 @@ describe("what the group shows", () => {
     expect(visibleText(group())).toContain("1 piece, 12,345 characters");
     await switchTestLanguage("de");
     await settle();
-    expect(visibleText(group())).toContain("1 Text, 12.345 Zeichen");
+    expect(visibleText(group())).toContain("1 Baustein, 12.345 Zeichen");
   });
 
   test("a text of 200,000 characters renders within 300 ms, opened too", async () => {
@@ -401,12 +402,12 @@ describe("removing one piece", () => {
   test("a removal that fails keeps the row and says so", async () => {
     await renderGroup(collection([CHAT, MAIL]));
     mockCommand("removeCollectedPiece", async () =>
-      err("the collected context can't be written: disk full"),
+      err("the pieces can't be written: disk full"),
     );
     await press(removerOf(CHAT.id));
     expect(rowOf(CHAT.id)).toBeTruthy();
     expect(raisedNotices()).toEqual([
-      "Collected Context Not Removed | the collected context can't be written: disk full",
+      "Pieces Not Removed | the pieces can't be written: disk full",
     ]);
   });
 });
@@ -420,9 +421,7 @@ describe("Remove All", () => {
   test("asks first, saying how many pieces go, and Cancel keeps them", async () => {
     await renderGroup(collection([NOTES, CHAT, MAIL]));
     const question = await asks();
-    expect(visibleText(question)).toContain(
-      "Remove all 3 pieces of collected context?",
-    );
+    expect(visibleText(question)).toContain("Remove all 3 pieces?");
     // The question's first button has the focus.
     expectSame(
       focused(),
@@ -436,9 +435,7 @@ describe("Remove All", () => {
 
   test("one piece is named as one", async () => {
     await renderGroup(collection([MAIL]));
-    expect(visibleText(await asks())).toContain(
-      "Remove the 1 piece of collected context?",
-    );
+    expect(visibleText(await asks())).toContain("Remove the 1 piece?");
   });
 
   test("Escape keeps them too", async () => {
@@ -482,7 +479,7 @@ describe("Remove All", () => {
   test("with pieces and a file that can't be opened it names both", async () => {
     await renderGroup(collection([CHAT, MAIL], "blocked"));
     expect(visibleText(await asks())).toContain(
-      "Remove all 2 pieces of collected context? The file that couldn't be read goes too.",
+      "Remove all 2 pieces? The file that couldn't be read goes too.",
     );
   });
 });
@@ -497,7 +494,7 @@ describe("the sentence of an empty collection names the shortcut", () => {
   test("as the person set it", async () => {
     await renderGroup(collection([]), "alt+f12");
     expect(visibleText(group())).toContain(
-      "Select text in any app and press ⌥F12 to add it.",
+      "Select text in any app and press ⌥F12 to add it as a piece.",
     );
     expect(visibleText(group())).not.toContain("⌃⇧C");
   });
@@ -506,7 +503,7 @@ describe("the sentence of an empty collection names the shortcut", () => {
     setOsType("windows");
     await renderGroup(collection([]), "alt+shift+c");
     expect(visibleText(group())).toContain(
-      "Select text in any app and press Alt+Shift+C to add it.",
+      "Select text in any app and press Alt+Shift+C to add it as a piece.",
     );
   });
 
@@ -526,7 +523,7 @@ describe("the sentence of an empty collection names the shortcut", () => {
     await renderGroup(collection([]));
     const text = visibleText(group());
     expect(text).toContain("⌃⇧C");
-    expect(text).not.toContain("Nothing is collected");
+    expect(text).not.toContain("No pieces yet");
     expect(rawTextIn()).toEqual([]);
     await renderGroup(collection([]), "");
     expect(rawTextIn()).toEqual([]);
