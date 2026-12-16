@@ -290,6 +290,8 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
             // And it is no request to OpenRouter.
             openrouter_way: None,
             time_limit_ms: u64::try_from(expected_limit.as_millis()).unwrap(),
+            // A post-processing, not a check of the names.
+            name_check: None,
         }
     );
     assert!(job.known_terms.contains(&"BeThLi".to_string()));
