@@ -27,6 +27,9 @@ use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 use crate::surface::Surface;
 
+mod at_end;
+pub use at_end::settle_at_end;
+
 /// The shortcut that turns choosing the profile by application on and off.
 pub const TOGGLE_BINDING: &str = "toggle_profile_auto";
 
