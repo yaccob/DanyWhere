@@ -349,3 +349,32 @@ fn transcribed_again_the_recording_is_cut_where_its_dictation_cut_it() {
     assert_eq!(kept[0].pieces[0].recording_place, Some(32_000));
     assert_eq!(ports.text_parts(), [cut_parts()]);
 }
+
+#[test]
+fn transcribed_again_and_post_processed_the_step_counts_the_pieces_its_request_carried() {
+    // For History's line "Sent", as the wand's step does.
+    let settings = choosing_mail(|mail| {
+        mail.selected_model = "whisper".to_string();
+        formal(mail);
+    });
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let mut ports = ports_for(&settings, &e);
+    ports.heard = "neu gehört".to_string();
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    let counted: Vec<usize> = ports
+        .take()
+        .into_iter()
+        .filter_map(|call| match call {
+            RedoCall::UpdateTranscription {
+                post_processed: Some(_),
+                text_pieces,
+                ..
+            } => Some(text_pieces),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(counted, [1]);
+}

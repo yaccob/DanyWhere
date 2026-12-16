@@ -184,6 +184,36 @@ impl HistoryManager {
         entry_text_pieces(&conn, id)
     }
 
+    /// DanyWhere: entry `id`'s top version, where post-processing made it,
+    /// says that its request carried `count` text pieces
+    /// (`VersionStep::text_pieces`), for History's line "Sent": the
+    /// redo's transcription again stores its result through
+    /// `update_transcription`, which derives the stack from the columns
+    /// alone. A top without an AI step stays as it is. Tells the frontend.
+    pub fn count_text_pieces_on_top(&self, id: i64, count: usize) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let mut entry = Self::entry_with_conn(&conn, id)?;
+        let step = entry.versions.last_mut().and_then(|top| {
+            top.steps
+                .iter_mut()
+                .rev()
+                .find(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
+        });
+        let Some(step) = step else {
+            return Ok(entry);
+        };
+        step.text_pieces = u32::try_from(count).unwrap_or(u32::MAX);
+        conn.execute(
+            "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
+            params![
+                danywhere_core::history_versions::stored_json(&entry.versions)?,
+                id
+            ],
+        )?;
+        self.emit_entry(&entry);
+        Ok(entry)
+    }
+
     /// [`Self::entry_text_pieces`], or none when they can't be read; the
     /// log says why, without a text.
     pub fn entry_text_pieces_or_none(&self, id: i64) -> EntryTextPieces {

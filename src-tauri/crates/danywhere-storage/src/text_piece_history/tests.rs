@@ -245,3 +245,46 @@ fn storing_the_pieces_tells_the_window_and_every_change_s_event_carries_the_part
     history.emit_entry(&without);
     assert_eq!(told_parts(&sink.take(), id), Some(3));
 }
+
+#[test]
+fn a_transcription_again_post_processed_with_pieces_counts_them_on_its_step() {
+    // The redo for the application in front's profile stores its result
+    // through `update_transcription`, which derives the stack anew: its AI
+    // step then says how many pieces its request carried, for "Sent".
+    let dir = tempfile::tempdir().unwrap();
+    let history = open_history(dir.path());
+    let id = saved(&history, "handy-1797000040.opus");
+    history
+        .update_transcription(
+            id,
+            "neu gehört".to_string(),
+            Some("Neu.".to_string()),
+            None,
+            TranscribedWith::default(),
+            true,
+        )
+        .unwrap();
+    let entry = history.count_text_pieces_on_top(id, 2).unwrap();
+    let top = entry.versions.last().unwrap();
+    assert_eq!(top.text, "Neu.");
+    let ai: Vec<u32> = top
+        .steps
+        .iter()
+        .filter(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
+        .map(|step| step.text_pieces)
+        .collect();
+    assert_eq!(ai, [2]);
+    // Read again from the database, the same.
+    let again = HistoryManager::entry_with_conn(&history.get_connection().unwrap(), id).unwrap();
+    assert_eq!(again.versions, entry.versions);
+}
+
+#[test]
+fn counting_pieces_on_a_top_without_an_ai_step_changes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let history = open_history(dir.path());
+    let id = saved(&history, "handy-1797000040.opus");
+    let before = HistoryManager::entry_with_conn(&history.get_connection().unwrap(), id).unwrap();
+    let after = history.count_text_pieces_on_top(id, 2).unwrap();
+    assert_eq!(after.versions, before.versions);
+}

@@ -7,14 +7,13 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Manager};
 
-use danywhere_core::history_entry::HistoryEntry;
 use danywhere_storage::history::HistoryManager;
-use danywhere_storage::latest_dictation::latest_entry_and_text_in;
+use danywhere_storage::latest_dictation::{latest_dictation_in, LatestDictation};
 
-/// The most recent completed dictation and its text, or `None`
-/// ([`latest_entry_and_text_in`]).
-pub fn latest_entry_and_text(app: &AppHandle) -> Option<(HistoryEntry, String)> {
-    latest_entry_and_text_in(&app.state::<Arc<HistoryManager>>())
+/// The most recent completed dictation, its text and whether its text
+/// pieces stand in it, or `None` ([`latest_dictation_in`]).
+pub fn latest_dictation(app: &AppHandle) -> Option<LatestDictation> {
+    latest_dictation_in(&app.state::<Arc<HistoryManager>>())
 }
 
 /// DanyWhere: entry `entry_id`'s text went in again, or on the clipboard:

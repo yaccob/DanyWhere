@@ -568,6 +568,10 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     ) -> anyhow::Result<Transcription>;
     /// Replaces the entry's stack with a new transcription and its
     /// post-processing, if any (`HistoryManager::update_transcription`).
+    /// `text_pieces`: how many text pieces the request that made
+    /// `post_processed` carried with what was spoken, for its step's line
+    /// "Sent" (`VersionStep::text_pieces`).
+    #[allow(clippy::too_many_arguments)]
     fn update_transcription(
         &self,
         entry_id: i64,
@@ -576,6 +580,7 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
         prompt: Option<String>,
         made_with: TranscribedWith,
         post_process_requested: bool,
+        text_pieces: usize,
     ) -> anyhow::Result<()>;
 }
 
@@ -1189,6 +1194,12 @@ fn transcribe_again(
         way_back,
     );
     keep_failed_request(ports, entry.id, &processed);
+    // DanyWhere: the pieces its request carried, where it gave a text.
+    let pieces_carried = if processed.post_processed_text.is_some() {
+        text_pieces.pieces.len()
+    } else {
+        0
+    };
     ports.update_transcription(
         entry.id,
         transcription.text.clone(),
@@ -1200,6 +1211,7 @@ fn transcribe_again(
             server: transcription.server,
         },
         post_process,
+        pieces_carried,
     )?;
     // DanyWhere: its pieces where they stand in the new transcript.
     if !text_pieces.is_empty() {

@@ -81,8 +81,9 @@ impl Drop for PiecesHeld {
 /// else they stay. A cancel that came while the text went in changes
 /// nothing: `way` says where the text is. After a post-processing that
 /// failed they stay too, since only what was spoken went in
-/// (`pieces_kept`), and after "End Without Inserting" whose copy wasn't made
-/// (`copied`: something newer was copied, or the copy failed).
+/// (`pieces_kept`), and after "End Without Inserting" whose text went
+/// nowhere (`copied` false: no copy was made, as something newer was copied
+/// or the copy failed, and no waiting service call took it).
 pub(super) fn pieces_outcome(
     way: DeliveryWay,
     pieces_kept: bool,
@@ -144,7 +145,7 @@ pub(super) enum LeftOut {
 
 impl LeftOut {
     /// Why `snapshot`'s text pieces are left out, with `spoken` heard and an
-    /// instruction key pressed if `instruction`; `None`: they go in.
+    /// instruction heard after its key if `instruction`; `None`: they go in.
     pub(super) fn of(
         snapshot: &crate::dictation_snapshot::DictationSnapshot,
         spoken: &str,

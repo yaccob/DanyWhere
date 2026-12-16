@@ -820,7 +820,35 @@ fn last_entry() -> HistoryEntry {
 }
 
 fn paste_last_with(ports: &FakePasteLast) -> PasteLastOutcome {
-    paste_last(ports, &last_entry(), "Hallo".to_string())
+    paste_last_text(ports, true)
+}
+
+/// "Hallo" as the entry's text, its text pieces in it if `pieces_in`.
+fn paste_last_text(ports: &FakePasteLast, pieces_in: bool) -> PasteLastOutcome {
+    paste_last(
+        ports,
+        &last_entry(),
+        crate::history_versions::EntryText {
+            text: "Hallo".to_string(),
+            pieces_in,
+        },
+    )
+}
+
+#[test]
+fn paste_last_uses_up_no_piece_its_text_doesnt_hold() {
+    // The insertion failed and gave the pieces back, the person mended a
+    // word, or the post-processing failed: the entry's text is without
+    // them, so they stay collected, pasted or on the clipboard alike.
+    for method in [PasteMethod::CtrlV, PasteMethod::None] {
+        let ports = FakePasteLast::in_use(method);
+        paste_last_text(&ports, false);
+        assert!(ports.went_in.lock().unwrap().is_empty(), "{method:?}");
+    }
+    // Inserted as it is in the application in front's profile: the same.
+    let ports = FakePasteLast::in_use(PasteMethod::CtrlV).app_in_front(PasteMethod::CtrlV);
+    paste_last_text(&ports, false);
+    assert!(ports.went_in.lock().unwrap().is_empty());
 }
 
 #[test]

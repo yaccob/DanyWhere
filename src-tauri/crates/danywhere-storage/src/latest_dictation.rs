@@ -20,6 +20,21 @@ const LOOK_BACK: usize = 50;
 /// no text at all (an instruction alone that gave none) is passed over, and
 /// one with a text but nothing spoken (an instruction alone that did) isn't.
 pub fn latest_entry_and_text_in(history: &HistoryManager) -> Option<(HistoryEntry, String)> {
+    latest_dictation_in(history).map(|last| (last.entry, last.text))
+}
+
+/// DanyWhere: the most recent dictation as [`latest_entry_and_text_in`]
+/// finds it, with whether its text pieces stand in its text.
+pub struct LatestDictation {
+    pub entry: HistoryEntry,
+    pub text: String,
+    /// The entry's text pieces stand in `text`: once it went in or on the
+    /// clipboard they are used up (`history_versions::EntryText::pieces_in`).
+    pub pieces_in: bool,
+}
+
+/// See [`latest_entry_and_text_in`].
+pub fn latest_dictation_in(history: &HistoryManager) -> Option<LatestDictation> {
     let entries = match history.latest_dictations(LOOK_BACK) {
         Ok(entries) => entries,
         Err(err) => {
@@ -30,7 +45,11 @@ pub fn latest_entry_and_text_in(history: &HistoryManager) -> Option<(HistoryEntr
     let found = entries.into_iter().find_map(|entry| {
         let pieces = history.entry_text_pieces_or_none(entry.id);
         let text = danywhere_core::history_versions::entry_text_with_pieces(&entry, &pieces);
-        (!text.trim().is_empty()).then_some((entry, text))
+        (!text.text.trim().is_empty()).then_some(LatestDictation {
+            entry,
+            text: text.text,
+            pieces_in: text.pieces_in,
+        })
     });
     if found.is_none() {
         warn!("No transcript to deliver yet.");
