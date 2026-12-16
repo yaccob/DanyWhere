@@ -1,57 +1,190 @@
-//! DanyWhere: the collected context in the menu bar (the tray): how many
-//! pieces there are, beside the icon where the system shows text there
-//! (macOS, and Linux where the desktop shows an indicator's label), else in
-//! the tooltip (Windows); nothing at zero. The menu gets one line with the
-//! pieces and the characters, and "Remove Last Piece" and "Remove All
-//! Pieces", greyed out at zero. It counts the pieces of both collections,
-//! text and context (`Tallies::all`).
+//! DanyWhere: the collected pieces in the menu bar (the tray), both
+//! collections, text and context, under the names the overlay and the page
+//! "Pieces" give them.
+//!
+//! Beside the icon, where the system shows text there (macOS, and Linux
+//! where the desktop shows an indicator's label), the numbers of both as
+//! "text · context" ("2 · 3"), else in the tooltip (Windows); nothing while
+//! both are empty. The menu has a line for each collection with its pieces
+//! and characters, which opens the page, below it each of its pieces with
+//! its application and the beginning of its text ([`TrayPiece`]), whose
+//! submenu looks at it, moves it to the other collection, moves it up and
+//! removes it, and "Clear Text", "Clear Context" and "Remove Last Piece",
+//! greyed out where there is nothing to remove.
+//!
+//! A piece's beginning is the only text of a piece that leaves the
+//! collection here; it goes to the menu and never to the log.
 
 use crate::append_text::KeyPlatform;
-use crate::context_collection::Tally;
+use crate::context_collection::{CollectedPiece, Role, Tally};
 use crate::tray_i18n::TrayStrings;
 
-/// The collected context as the tray shows it.
+/// How many pieces of one collection the menu lists; the rest are on the
+/// page, which the line after them opens.
+pub const MENU_PIECES: usize = 10;
+
+/// How many characters of a piece's text its line shows, before "…".
+pub const BEGINNING_CHARS: usize = 32;
+
+/// One piece as the menu lists it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TrayPiece {
+    pub id: String,
+    /// Its application and the beginning of its text, on one line.
+    pub label: String,
+    /// It is the first of its collection: it can't move up.
+    pub first: bool,
+}
+
+/// Without the label, which holds the beginning of a text.
+impl std::fmt::Debug for TrayPiece {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TrayPiece")
+            .field("id", &self.id)
+            .field("label_chars", &self.label.chars().count())
+            .field("first", &self.first)
+            .finish()
+    }
+}
+
+/// One collection as the menu shows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TrayRole {
+    /// The line with its numbers, or that it is empty.
+    pub line: String,
+    /// Its first pieces, in its order ([`MENU_PIECES`] at most).
+    pub pieces: Vec<TrayPiece>,
+    /// The line for the pieces the menu leaves out; `None`: none left out.
+    pub more: Option<String>,
+    /// Whether it has pieces: "Clear Text" or "Clear Context" can be chosen.
+    pub can_clear: bool,
+}
+
+/// The collected pieces as the tray shows them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrayCount {
     /// The text beside the icon; `None`: none.
     pub title: Option<String>,
     /// What the tooltip adds on its own line; `None`: nothing.
     pub tooltip: Option<String>,
-    /// The menu's line.
-    pub line: String,
-    /// Whether "Remove Last Piece" and "Remove All Pieces" can be chosen.
+    pub text: TrayRole,
+    pub context: TrayRole,
+    /// Whether "Remove Last Piece" can be chosen.
     pub can_remove: bool,
 }
 
-/// The tray's count for `tally` on `platform`, in `strings`' language.
-pub fn tray_count(tally: Tally, platform: KeyPlatform, strings: &TrayStrings) -> TrayCount {
-    if tally.pieces == 0 {
-        return TrayCount {
-            title: None,
-            tooltip: None,
-            line: strings.collected_context_empty.clone(),
-            can_remove: false,
-        };
-    }
-    let pieces = tally.pieces.to_string();
-    let (title, tooltip) = match platform {
-        KeyPlatform::Macos | KeyPlatform::Linux => (Some(pieces.clone()), None),
-        KeyPlatform::Windows => (
+/// The tray's count for `pieces` (both collections, each in its order) on
+/// `platform`, in `strings`' language.
+pub fn tray_count(
+    pieces: &[CollectedPiece],
+    platform: KeyPlatform,
+    strings: &TrayStrings,
+) -> TrayCount {
+    let text = role(pieces, Role::Text, strings);
+    let context = role(pieces, Role::Context, strings);
+    let tally = |role: Role| tally_of(pieces, role).pieces.to_string();
+    let any = !pieces.is_empty();
+    let (title, tooltip) = match (any, platform) {
+        (false, _) => (None, None),
+        (true, KeyPlatform::Macos | KeyPlatform::Linux) => (
+            Some(format!("{} · {}", tally(Role::Text), tally(Role::Context))),
+            None,
+        ),
+        (true, KeyPlatform::Windows) => (
             None,
             Some(
                 strings
-                    .collected_context_tooltip
-                    .replace("{{pieces}}", &pieces),
+                    .collected_tooltip
+                    .replace("{{text}}", &tally(Role::Text))
+                    .replace("{{context}}", &tally(Role::Context)),
             ),
         ),
     };
     TrayCount {
         title,
         tooltip,
-        line: strings
-            .collected_context_tally
-            .replace("{{pieces}}", &pieces)
+        text,
+        context,
+        can_remove: any,
+    }
+}
+
+fn tally_of(pieces: &[CollectedPiece], role: Role) -> Tally {
+    let of_role = pieces.iter().filter(|piece| piece.role == role);
+    Tally {
+        pieces: of_role.clone().count(),
+        chars: of_role.map(|piece| piece.text.chars().count()).sum(),
+    }
+}
+
+fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRole {
+    let tally = tally_of(pieces, role);
+    let (filled, empty) = match role {
+        Role::Text => (&strings.collected_text_tally, &strings.collected_text_empty),
+        Role::Context => (
+            &strings.collected_context_tally,
+            &strings.collected_context_empty,
+        ),
+    };
+    if tally.pieces == 0 {
+        return TrayRole {
+            line: empty.clone(),
+            ..TrayRole::default()
+        };
+    }
+    let listed: Vec<TrayPiece> = pieces
+        .iter()
+        .filter(|piece| piece.role == role)
+        .take(MENU_PIECES)
+        .enumerate()
+        .map(|(index, piece)| TrayPiece {
+            id: piece.id.clone(),
+            label: label(piece, role, strings),
+            first: index == 0,
+        })
+        .collect();
+    let left_out = tally.pieces - listed.len();
+    TrayRole {
+        line: filled
+            .replace("{{pieces}}", &tally.pieces.to_string())
             .replace("{{chars}}", &tally.chars.to_string()),
-        can_remove: true,
+        pieces: listed,
+        more: (left_out > 0).then(|| {
+            strings
+                .collected_more
+                .replace("{{count}}", &left_out.to_string())
+        }),
+        can_clear: true,
+    }
+}
+
+/// A piece's line: its collection, its application and the beginning of its
+/// text, its white space (line breaks too) made single spaces. The
+/// collection comes first, so a screen reader that reads the line alone
+/// says where the piece is.
+pub fn label(piece: &CollectedPiece, role: Role, strings: &TrayStrings) -> String {
+    let app = piece
+        .app_name
+        .as_deref()
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or(&strings.piece_unknown_app);
+    let in_role = match role {
+        Role::Text => &strings.piece_in_text,
+        Role::Context => &strings.piece_in_context,
+    };
+    in_role.replace("{{piece}}", &format!("{app} · {}", beginning(&piece.text)))
+}
+
+/// The first [`BEGINNING_CHARS`] characters of `text` on one line, with
+/// "…" where it goes on.
+pub fn beginning(text: &str) -> String {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let line = words.join(" ");
+    let mut chars = line.chars();
+    let head: String = chars.by_ref().take(BEGINNING_CHARS).collect();
+    if chars.next().is_some() {
+        format!("{}…", head.trim_end())
+    } else {
+        head
     }
 }

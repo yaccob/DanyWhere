@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ 這台電腦上沒有 {{model}}：聽寫在歷史紀錄中等待",
     "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。",
     "serverWillTellYou": "一旦可以口述，DanyWhere 會在這裡通知。",
-    "collectedContextTally": "片段：{{pieces}} · {{chars}} 個字元",
-    "collectedContextEmpty": "還沒有片段",
-    "collectedContextTooltip": "片段：{{pieces}}",
+    "collectedContextTally": "上下文：{{pieces}} · {{chars}} 個字元",
+    "collectedContextEmpty": "上下文：沒有片段",
     "removeNewestPiece": "移除最後一個片段",
-    "removeAllPieces": "移除所有片段"
+    "collectedTextTally": "文字：{{pieces}} · {{chars}} 個字元",
+    "collectedTextEmpty": "文字：沒有片段",
+    "collectedTooltip": "文字：{{text}} · 上下文：{{context}}",
+    "collectedMore": "還有 {{count}} 個 …",
+    "pieceUnknownApp": "未知的應用程式",
+    "pieceLookAt": "檢視 …",
+    "pieceToContext": "移到上下文",
+    "pieceToText": "移到文字",
+    "pieceUp": "上移",
+    "pieceRemove": "移除",
+    "clearText": "清空文字",
+    "clearContext": "清空上下文",
+    "pieceInText": "文字：{{piece}}",
+    "pieceInContext": "上下文：{{piece}}"
   },
   "sidebar": {
     "general": "一般",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "移除所有片段",
-            "description": "移除所有片段。預設沒有快捷鍵。"
+            "description": "移除文字和上下文中的所有片段。只有在它有快捷鍵時才顯示；「清空文字」和「清空上下文」取代了它。"
+          },
+          "clear_collected_text": {
+            "name": "清空文字",
+            "description": "移除文字中的所有片段；上下文保留。預設沒有快捷鍵。"
+          },
+          "clear_collected_context": {
+            "name": "清空上下文",
+            "description": "移除上下文中的所有片段；文字保留。預設沒有快捷鍵。"
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "傳送上下文",
       "contextShort": "上下文",
       "sendCollectedContext": "一併傳送片段",
-      "sendCollectedContextHint": "你的片段會一併傳送。僅在聽寫進行後處理時才有作用。",
+      "sendCollectedContextHint": "你的上下文片段會一併傳送。僅在聽寫進行後處理時才有作用。文字片段隨每次聽寫插入，無論是否勾選。",
       "contextAfterInstruction": "兩者僅在按下指令快捷鍵之後才有作用，指令快捷鍵會要求後處理。",
       "contextOnlyWithPostProcessing": "僅在聽寫進行後處理時才會傳送上下文。勾選「後處理」即可傳送。",
       "sendContextHint": "同一視窗或同一 App 中先前的聽寫會作為上下文一併傳送。僅在聽寫進行後處理時才有作用。",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "片段",
-      "description": "片段是你從任意應用程式加入的一段文字。在你移除之前，它會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。片段不會過期，重新啟動後仍會保留。",
+      "description": "片段是你從任意應用程式加入的一段文字。上下文中的片段在你移除之前會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。文字中的片段隨下一次聽寫插入一次，無論用哪個快捷鍵結束，也無論是否進行後處理。片段不會過期，重新啟動後仍會保留。",
       "emptyWithKeys": "還沒有片段。在任意應用程式中選取文字，按 {{keys}} 即可將其加入為片段。",
       "emptyWithoutKeys": "還沒有片段。「加入上下文」沒有快捷鍵；請在 應用程式設定 › 一般 › 整個應用程式的快捷鍵 中設定。",
       "notOnThisSystem": "在此系統上暫不能加入片段：DanyWhere 無法在此讀取所選文字。",
@@ -2527,7 +2547,22 @@
       "removePiece": "移除來自 {{app}} 的片段，{{time}}",
       "unknownApp": "未知的 App",
       "wholeText": "來自 {{app}} 的完整文字",
-      "removeFailed": "未能移除片段"
+      "removeFailed": "未能移除片段",
+      "textTitle": "文字",
+      "textHint": "隨下一次聽寫插入一次，之後就沒有了。",
+      "contextTitle": "上下文",
+      "contextHint": "在你移除之前，語言模型會在你的聽寫旁一併閱讀它。",
+      "listEmpty": "沒有片段。",
+      "moveToText": "移到文字",
+      "moveToContext": "移到上下文",
+      "pieceLabel": "{{collection}}，第 {{index}} 個片段，共 {{count}} 個：",
+      "dragHint": "拖曳片段的把手可以改變它的位置或把它移到另一個清單；在把手上，上下方向鍵也能做到。",
+      "moved": "來自 {{app}} 的片段現在是{{collection}}中第 {{index}} 個，共 {{count}} 個。",
+      "clearText": "清空文字",
+      "clearContext": "清空上下文",
+      "clearQuestion": "要從{{collection}}移除 {{pieces}} 嗎？",
+      "moveFailed": "片段未移動",
+      "dragHandle": "移動來自 {{app}} 的片段：拖曳它，或使用上下方向鍵"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "加入文字：{{chars}} · {{pieces}}",
       "addedToContextFrom": "從 {{app}} 加入上下文：{{chars}} · {{pieces}}",
       "addedToContext": "加入上下文：{{chars}} · {{pieces}}",
-      "removedFrom": "已從 {{app}} 移除：{{chars}} · 剩餘 {{pieces}}",
-      "removed": "已移除：{{chars}} · 剩餘 {{pieces}}",
-      "removedLastFrom": "已從 {{app}} 移除：{{chars}} · 片段已清空",
-      "removedLast": "已移除：{{chars}} · 片段已清空",
-      "removedAll": "已移除 {{pieces}} · 片段已清空",
+      "removedAll": "已移除 {{pieces}} · 文字和上下文已空",
       "empty": "還沒有片段",
       "notAdded": "未加入：無法儲存片段",
       "notRemoved": "未移除：無法儲存片段",
@@ -2809,7 +2840,19 @@
       "reading": "正在讀取所選內容 …",
       "appChanged": "未新增：另一個 App 切換到了前景",
       "noPrimarySelection": "未讀取到內容：此桌面不允許 DanyWhere 讀取選取內容",
-      "alreadyAdded": "未重複加入：此文字已是最新的片段"
+      "alreadyAdded": "未重複加入：此文字已是最新的片段",
+      "removedFromTextApp": "已從文字移除（{{app}}）：{{chars}} · 剩下 {{pieces}}",
+      "removedFromText": "已從文字移除：{{chars}} · 剩下 {{pieces}}",
+      "removedLastFromTextApp": "已從文字移除（{{app}}）：{{chars}} · 文字已空",
+      "removedLastFromText": "已從文字移除：{{chars}} · 文字已空",
+      "removedFromContextApp": "已從上下文移除（{{app}}）：{{chars}} · 剩下 {{pieces}}",
+      "removedFromContext": "已從上下文移除：{{chars}} · 剩下 {{pieces}}",
+      "removedLastFromContextApp": "已從上下文移除（{{app}}）：{{chars}} · 上下文已空",
+      "removedLastFromContext": "已從上下文移除：{{chars}} · 上下文已空",
+      "clearedText": "已清空文字：移除 {{pieces}}",
+      "clearedContext": "已清空上下文：移除 {{pieces}}",
+      "textEmpty": "文字沒有片段",
+      "contextEmpty": "上下文沒有片段"
     },
     "keyLock": {
       "insert": "插入",
@@ -2846,7 +2889,9 @@
       "alongHere": "這些內容都不會離開本機。",
       "serviceName": "DanyWhere 的伺服器（{{country}}）",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "隨這次聽寫插入的文字：{{pieces}}，{{chars}}",
+    "contextPiecesSign": "上下文：{{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} לא נמצא במחשב הזה: ההכתבות ממתינות בהיסטוריה",
     "serverLetYouIn": "אפשר להכתיב עכשיו. השרת של DanyWhere הכניס אותך.",
     "serverWillTellYou": "DanyWhere יודיע לך כאן ברגע שאפשר יהיה להכתיב.",
-    "collectedContextTally": "פיסות: {{pieces}} · תווים: {{chars}}",
-    "collectedContextEmpty": "עדיין אין פיסות",
-    "collectedContextTooltip": "פיסות: {{pieces}}",
+    "collectedContextTally": "הקשר: {{pieces}} · {{chars}} תווים",
+    "collectedContextEmpty": "הקשר: אין פיסות",
     "removeNewestPiece": "הסרת הפיסה האחרונה",
-    "removeAllPieces": "הסרת כל הפיסות"
+    "collectedTextTally": "טקסט: {{pieces}} · {{chars}} תווים",
+    "collectedTextEmpty": "טקסט: אין פיסות",
+    "collectedTooltip": "טקסט: {{text}} · הקשר: {{context}}",
+    "collectedMore": "עוד {{count}} …",
+    "pieceUnknownApp": "יישום לא ידוע",
+    "pieceLookAt": "הצגה …",
+    "pieceToContext": "העברה להקשר",
+    "pieceToText": "העברה לטקסט",
+    "pieceUp": "הזזה למעלה",
+    "pieceRemove": "הסרה",
+    "clearText": "ריקון הטקסט",
+    "clearContext": "ריקון ההקשר",
+    "pieceInText": "טקסט: {{piece}}",
+    "pieceInContext": "הקשר: {{piece}}"
   },
   "sidebar": {
     "general": "כללי",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "הסרת כל הפיסות",
-            "description": "מסיר את כל הפיסות. אין קיצור מקשים כברירת מחדל."
+            "description": "מסיר את כל הפיסות מהטקסט ומההקשר. מוצג רק כל עוד יש לו קיצור; „ריקון הטקסט” ו„ריקון ההקשר” תפסו את מקומו."
+          },
+          "clear_collected_text": {
+            "name": "ריקון הטקסט",
+            "description": "מסיר את כל פיסות הטקסט; ההקשר נשאר. ללא קיצור כברירת מחדל."
+          },
+          "clear_collected_context": {
+            "name": "ריקון ההקשר",
+            "description": "מסיר את כל פיסות ההקשר; הטקסט נשאר. ללא קיצור כברירת מחדל."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "שליחת הקשר",
       "contextShort": "הקשר",
       "sendCollectedContext": "שליחת הפיסות",
-      "sendCollectedContextHint": "הפיסות שלך נשלחות יחד. זה חל רק כשההכתבה עוברת עיבוד משלים.",
+      "sendCollectedContextHint": "הפיסות שלך בהקשר נשלחות יחד. זה חל רק כשההכתבה עוברת עיבוד משלים. פיסות בטקסט נכנסות עם כל הכתבה, מסומן או לא.",
       "contextAfterInstruction": "שתיהן חלות רק אחרי קיצור הוראה, שמבקש עיבוד משלים.",
       "contextOnlyWithPostProcessing": "ההקשר נשלח רק כשההכתבה עוברת עיבוד משלים. סמנו „עיבוד משלים” כדי לשלוח אותו.",
       "sendContextHint": "הכתבות קודמות מאותו חלון או מאותה אפליקציה נשלחות כהקשר. זה חל רק כשההכתבה עוברת עיבוד משלים.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "פיסות",
-      "description": "פיסה היא טקסט שאתה מוסיף מכל יישום. היא נשלחת עם ההכתבות שלך עד שתסיר אותה: עם כל הכתבה שעוברת עיבוד משלים ושבקיצור שלה מסומן ״שליחת הפיסות״, לספק שהפרופיל משתמש בו. פיסות לא פגות ונשמרות גם אחרי הפעלה מחדש.",
+      "description": "פיסה היא טקסט שאתה מוסיף מכל יישום. פיסה בהקשר נשלחת עם ההכתבות שלך עד שתסיר אותה: עם כל הכתבה שעוברת עיבוד משלים ושבקיצור שלה מסומן ״שליחת הפיסות״, לספק שהפרופיל משתמש בו. פיסה בטקסט נכנסת פעם אחת, עם ההכתבה הבאה, בכל קיצור שמסיים אותה, עם עיבוד משלים או בלעדיו. פיסות לא פגות ונשמרות גם אחרי הפעלה מחדש.",
       "emptyWithKeys": "עדיין אין פיסות. סמן טקסט בכל יישום ולחץ על {{keys}} כדי להוסיף אותו כפיסה.",
       "emptyWithoutKeys": "עדיין אין פיסות. להוספה להקשר אין קיצור מקשים; הגדר אחד תחת הגדרות היישום › כללי › קיצורים לכל האפליקציה.",
       "notOnThisSystem": "הוספת פיסות עדיין לא עובדת במערכת הזו: DanyWhere לא יכול לקרוא כאן את הטקסט המסומן.",
@@ -2527,7 +2547,22 @@
       "removePiece": "הסרת הפיסה מ־{{app}}, {{time}}",
       "unknownApp": "אפליקציה לא ידועה",
       "wholeText": "הטקסט המלא מ־{{app}}",
-      "removeFailed": "הפיסות לא הוסרו"
+      "removeFailed": "הפיסות לא הוסרו",
+      "textTitle": "טקסט",
+      "textHint": "נכנס פעם אחת, עם ההכתבה הבאה, ואז נעלם.",
+      "contextTitle": "הקשר",
+      "contextHint": "מודל השפה קורא אותו לצד ההכתבות שלך, עד שתסיר אותו.",
+      "listEmpty": "אין פיסות.",
+      "moveToText": "העברה לטקסט",
+      "moveToContext": "העברה להקשר",
+      "pieceLabel": "{{collection}}, פיסה {{index}} מתוך {{count}}:",
+      "dragHint": "גרור פיסה בידית שלה כדי לשנות את מקומה או להעביר אותה לרשימה האחרת; על הידית, מקשי החצים למעלה ולמטה עושים את אותו הדבר.",
+      "moved": "הפיסה מ־{{app}} היא עכשיו פיסה {{index}} מתוך {{count}} ב־{{collection}}.",
+      "clearText": "ריקון הטקסט",
+      "clearContext": "ריקון ההקשר",
+      "clearQuestion": "להסיר {{pieces}} מ־{{collection}}?",
+      "moveFailed": "הפיסה לא הועברה",
+      "dragHandle": "הזזת הפיסה מ־{{app}}: גרור אותה, או השתמש במקשי החצים למעלה ולמטה"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "לטקסט: {{chars}} · {{pieces}}",
       "addedToContextFrom": "להקשר מ-{{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "להקשר: {{chars}} · {{pieces}}",
-      "removedFrom": "הוסר מ-{{app}}: {{chars}} · נותרו {{pieces}}",
-      "removed": "הוסר: {{chars}} · נותרו {{pieces}}",
-      "removedLastFrom": "הוסר מ-{{app}}: {{chars}} · אין עוד",
-      "removedLast": "הוסר: {{chars}} · אין עוד",
-      "removedAll": "הוסרו {{pieces}} · אין עוד",
+      "removedAll": "הוסרו {{pieces}} · הטקסט וההקשר ריקים",
       "empty": "עדיין אין פיסות",
       "notAdded": "לא נוסף דבר: לא ניתן לשמור את הפיסות",
       "notRemoved": "לא הוסר דבר: לא ניתן לשמור את הפיסות",
@@ -2809,7 +2840,19 @@
       "reading": "קורא את הבחירה …",
       "appChanged": "לא נוסף דבר: יישום אחר עבר לחזית",
       "noPrimarySelection": "לא נקרא דבר: שולחן העבודה הזה לא מאפשר ל-DanyWhere לקרוא את הבחירה",
-      "alreadyAdded": "לא נוסף שוב: הטקסט הזה כבר הקטע החדש ביותר"
+      "alreadyAdded": "לא נוסף שוב: הטקסט הזה כבר הקטע החדש ביותר",
+      "removedFromTextApp": "הוסרה מהטקסט ({{app}}): {{chars}} · נשארו {{pieces}}",
+      "removedFromText": "הוסרה מהטקסט: {{chars}} · נשארו {{pieces}}",
+      "removedLastFromTextApp": "הוסרה מהטקסט ({{app}}): {{chars}} · הטקסט ריק",
+      "removedLastFromText": "הוסרה מהטקסט: {{chars}} · הטקסט ריק",
+      "removedFromContextApp": "הוסרה מההקשר ({{app}}): {{chars}} · נשארו {{pieces}}",
+      "removedFromContext": "הוסרה מההקשר: {{chars}} · נשארו {{pieces}}",
+      "removedLastFromContextApp": "הוסרה מההקשר ({{app}}): {{chars}} · ההקשר ריק",
+      "removedLastFromContext": "הוסרה מההקשר: {{chars}} · ההקשר ריק",
+      "clearedText": "הטקסט רוקן: הוסרו {{pieces}}",
+      "clearedContext": "ההקשר רוקן: הוסרו {{pieces}}",
+      "textEmpty": "אין פיסות בטקסט",
+      "contextEmpty": "אין פיסות בהקשר"
     },
     "keyLock": {
       "insert": "הוספה",
@@ -2846,7 +2889,9 @@
       "alongHere": "שום דבר מזה לא יוצא מהמחשב הזה.",
       "serviceName": "שרת DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "טקסט עם ההכתבה הזו: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "הקשר: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",

@@ -5,7 +5,8 @@
 // values. The scene "profiles" adds two example profiles (`EXAMPLE_PROFILES`);
 // the scenes "setup-questions" and "setup-connected" show the post-processing
 // setup (`SETUP_SCENES`); the scene "server" has a DanyWhere server entered
-// that answers (`EXAMPLE_SERVER`).
+// that answers (`EXAMPLE_SERVER`); the scene "pieces" has made-up pieces
+// in both collections (`examplePieces`).
 import type {
   AppendChoice,
   AppendComposed,
@@ -13,8 +14,11 @@ import type {
   AppendPart,
   ApplicationInfo,
   AppSettings,
+  CollectedContext,
   EndKey,
+  ListedPiece,
   PostProcessSetupState,
+  Role,
   ServerState,
   SetupStatus,
   StartKey,
@@ -27,13 +31,15 @@ export type Theme = "light" | "dark";
 /** What the window holds (`app.html?scene=…`): a fresh installation; the
  * same with the two example profiles; the post-processing setup, its
  * questions answered the quick way or connected (`SETUP_SCENES`); or a
- * DanyWhere server entered and connected (`EXAMPLE_SERVER`). */
+ * DanyWhere server entered and connected (`EXAMPLE_SERVER`); or pieces
+ * collected in both collections (`examplePieces`). */
 export const SCENES = [
   "fresh",
   "profiles",
   "setup-questions",
   "setup-connected",
   "server",
+  "pieces",
 ] as const;
 export type Scene = (typeof SCENES)[number];
 
@@ -322,6 +328,87 @@ export const freshMacSettings = (
   });
 };
 
+// ---- the collected pieces (danywhere_core::context_collection) -------------
+
+/** One text piece and two context pieces, made up, in `language`: the
+ * chapter's example of a contract question. */
+const PIECE_TEXTS: Record<
+  string,
+  { reply: string; clause: string; question: string }
+> = {
+  en: {
+    reply: "Thank you for your question about the notice period.",
+    clause:
+      "§ 4 Notice period\nEither party may end the contract with three months' notice to the end of a quarter.",
+    question: "Could you confirm the notice period before Friday?",
+  },
+  de: {
+    reply: "Vielen Dank für Ihre Frage zur Kündigungsfrist.",
+    clause:
+      "§ 4 Kündigungsfrist\nJede Partei kann den Vertrag mit drei Monaten Frist zum Quartalsende kündigen.",
+    question: "Können Sie mir die Kündigungsfrist bis Freitag bestätigen?",
+  },
+  es: {
+    reply: "Gracias por su pregunta sobre el plazo de preaviso.",
+    clause:
+      "§ 4 Plazo de preaviso\nCualquiera de las partes puede rescindir el contrato con tres meses de preaviso al final de un trimestre.",
+    question: "¿Podría confirmarme el plazo de preaviso antes del viernes?",
+  },
+  fr: {
+    reply: "Merci pour votre question sur le délai de préavis.",
+    clause:
+      "§ 4 Délai de préavis\nChaque partie peut résilier le contrat avec un préavis de trois mois à la fin d'un trimestre.",
+    question: "Pourriez-vous me confirmer le délai de préavis avant vendredi ?",
+  },
+};
+
+/** The pieces the page "Pieces" lists in the scene "pieces". */
+const examplePieces = (language: string): CollectedContext => {
+  const texts = PIECE_TEXTS[language] ?? PIECE_TEXTS.en;
+  const at = (minutes: number) =>
+    new Date(2026, 11, 4, 9, 30 + minutes).getTime();
+  const piece = (
+    id: string,
+    text: string,
+    role: Role,
+    app: string,
+    title: string | null,
+    minutes: number,
+  ): ListedPiece => ({
+    id,
+    text,
+    app_name: app,
+    window_title: title,
+    taken_at_ms: at(minutes),
+    chars: [...text].length,
+    role,
+  });
+  const text = [
+    piece("a1b2c3d4e5f60718", texts.reply, "text", "Mail", null, 3),
+  ];
+  const context = [
+    piece(
+      "0f1e2d3c4b5a6978",
+      texts.clause,
+      "context",
+      "Preview",
+      "Contract.pdf",
+      0,
+    ),
+    piece("9a8b7c6d5e4f3021", texts.question, "context", "Mail", null, 1),
+  ];
+  const tally = (pieces: ListedPiece[]) => ({
+    pieces: pieces.length,
+    chars: pieces.reduce((sum, p) => sum + p.chars, 0),
+  });
+  return {
+    text,
+    context,
+    tallies: { text: tally(text), context: tally(context) },
+    unreadable: null,
+  };
+};
+
 // ---- the "Append" field (src-tauri/src/append_text.rs, macOS) ---------------
 
 const KEY_NAMES: Record<AppendKey, string> = {
@@ -439,6 +526,11 @@ export const answerAsFreshMac = (
   }
   if (scene === "server") {
     answerCommand("getServerState", async () => EXAMPLE_SERVER.state);
+  }
+  if (scene === "pieces") {
+    answerCommand("getCollectedContext", async () => examplePieces(language));
+    // A Mac reads the selection on request (`selection_request`).
+    answerCommand("getSelectionOnRequest", async () => true);
   }
   const setup = SETUP_SCENES[scene];
   if (setup) {

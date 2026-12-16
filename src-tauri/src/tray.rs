@@ -24,6 +24,7 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 mod after_change;
+pub mod collected_menu;
 mod place_line;
 
 pub use after_change::AfterChange;
@@ -90,8 +91,8 @@ struct MenuInputs {
     /// (`danywhere_core::words_go::line_recipients`); empty where it stays
     /// here.
     text_to: Vec<LineRecipient>,
-    /// DanyWhere: the collected context's number beside the icon or in the
-    /// tooltip, its menu line and whether it can be removed
+    /// DanyWhere: the collected pieces' numbers beside the icon or in the
+    /// tooltip, and the menu's lists of both collections
     /// (`danywhere_core::context_keys::tray`).
     collected: TrayCount,
 }
@@ -539,12 +540,12 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     } else {
         (line.place.clone(), line.text_to.clone())
     };
-    // DanyWhere: read at every look, so the number is right from the
+    // DanyWhere: read at every look, so the numbers are right from the
     // tray's first look after a start on.
     let collected = tray_count(
         // DanyWhere: the pieces of both collections, text and context.
-        app.try_state::<Arc<ContextCollection>>()
-            .map(|collection| collection.tallies().all())
+        &app.try_state::<Arc<ContextCollection>>()
+            .map(|collection| collection.pieces())
             .unwrap_or_default(),
         KeyPlatform::current(),
         &get_tray_translations(Some(settings.app_language.clone())),
@@ -1038,34 +1039,20 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     )?;
     let quit_i = MenuItem::with_id(app, "quit", &strings.quit, true, quit_accelerator)?;
     let separator = || PredefinedMenuItem::separator(app);
-    // DanyWhere: the collected context: its number of pieces and
-    // characters, which opens the settings, and its two removals, greyed
-    // out while it is empty.
-    let collected_line_i = MenuItem::with_id(
-        app,
-        "collected_context",
-        &inputs.collected.line,
-        true,
-        None::<&str>,
-    )?;
-    let remove_newest_i = MenuItem::with_id(
-        app,
-        "remove_newest_collected",
-        &strings.remove_newest_piece,
-        inputs.collected.can_remove,
-        None::<&str>,
-    )?;
-    let remove_all_i = MenuItem::with_id(
-        app,
-        "remove_all_collected",
-        &strings.remove_all_pieces,
-        inputs.collected.can_remove,
-        None::<&str>,
-    )?;
+    // DanyWhere: the collected pieces, both collections with their pieces
+    // and the removals (`collected_menu`), inserted at `collected_at` once
+    // the menu is built.
+    let collected = collected_menu::items(app, &strings, &inputs.collected)?;
+    let insert_collected = |menu: &Menu<tauri::Wry>, at: usize| -> tauri::Result<()> {
+        for (offset, item) in collected.iter().enumerate() {
+            menu.insert(item.as_item(), at + offset)?;
+        }
+        Ok(())
+    };
 
     let menu = if inputs.busy {
         let cancel_i = MenuItem::with_id(app, "cancel", &strings.cancel, true, None::<&str>)?;
-        Menu::with_items(
+        let menu = Menu::with_items(
             app,
             &[
                 &version_i,
@@ -1074,16 +1061,16 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &separator()?,
                 &copy_last_transcript_i,
                 &separator()?,
-                &collected_line_i,
-                &remove_newest_i,
-                &remove_all_i,
                 &separator()?,
                 &settings_i,
                 &check_updates_i,
                 &separator()?,
                 &quit_i,
             ],
-        )?
+        )?;
+        // Between the two separators after "Copy Last Transcript".
+        insert_collected(&menu, 6)?;
+        menu
     } else {
         // Build model submenu — label is the active model name
         let submenu_label = inputs
@@ -1117,9 +1104,6 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &separator()?,
                 &copy_last_transcript_i,
                 &separator()?,
-                &collected_line_i,
-                &remove_newest_i,
-                &remove_all_i,
                 &separator()?,
                 &model_submenu,
                 &unload_model_i,
@@ -1130,13 +1114,16 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &quit_i,
             ],
         )?;
+        // Between the two separators after "Copy Last Transcript".
+        insert_collected(&menu, 4)?;
         // Right below the model submenu: version, separator, copy,
-        // separator, the collected context's three lines, separator, model.
-        let mut position = 9;
+        // separator, the collected pieces' items, separator, model.
+        let model_at = 5 + collected.len();
+        let mut position = model_at + 1;
         // DanyWhere: the profile right above the model, since it decides the
         // model, the language and the word lists.
         if let Some(profiles) = &inputs.profiles {
-            menu.insert(&profile_submenu(app, &strings, profiles)?, 8)?;
+            menu.insert(&profile_submenu(app, &strings, profiles)?, model_at)?;
             position += 1;
         }
         if let Some(language) = &inputs.language {
@@ -1434,52 +1421,96 @@ mod tests {
         assert_ne!(on_server, local);
     }
 
-    // DanyWhere: the collected context's number and line are part of the
-    // menu's inputs, so the menu, its title and its tooltip follow each
-    // change; the texts read in every language, with their numbers in.
+    // DanyWhere: the collected pieces' numbers, lines and lists are part
+    // of the menu's inputs, so the menu, its title and its tooltip follow
+    // each change; the texts read in every language, with their numbers in.
     #[test]
-    fn the_menu_is_built_again_when_the_collected_context_changes() {
-        use danywhere_core::context_collection::Tally;
-        let count = |pieces, chars| {
+    fn the_menu_is_built_again_when_the_collected_pieces_change() {
+        use danywhere_core::context_collection::{CollectedPiece, Role};
+        let piece = |id: &str, text: &str, role: Role| -> CollectedPiece {
+            serde_json::from_value(serde_json::json!({
+                "id": id,
+                "text": text,
+                "app_name": "Mail",
+                "taken_at_ms": 1_797_000_000_000_i64,
+                "role": role,
+            }))
+            .expect("a piece")
+        };
+        let pieces = |text: usize, context: usize| -> Vec<CollectedPiece> {
+            (0..text)
+                .map(|n| piece(&format!("t{n}"), "abcdefg", Role::Text))
+                .chain((0..context).map(|n| piece(&format!("c{n}"), "xyz", Role::Context)))
+                .collect()
+        };
+        let count = |text, context| {
             let mut inputs = inputs(false);
             inputs.collected = tray_count(
-                Tally { pieces, chars },
+                &pieces(text, context),
                 KeyPlatform::Macos,
                 &get_tray_translations(Some("en".to_string())),
             );
             inputs
         };
-        assert_ne!(count(0, 0), count(1, 7));
-        assert_ne!(count(1, 7), count(1, 8));
-        assert_ne!(count(12, 400), count(100, 400));
-        assert_eq!(count(12, 400).collected.title.as_deref(), Some("12"));
+        assert_ne!(count(0, 0), count(1, 0));
+        assert_ne!(count(1, 0), count(0, 1));
+        assert_ne!(count(2, 3), count(3, 2));
+        assert_eq!(count(2, 3).collected.title.as_deref(), Some("2 · 3"));
         assert_eq!(count(0, 0).collected.title, None);
+        // A piece moved within its collection changes the menu too.
+        let mut moved = pieces(2, 0);
+        moved.swap(0, 1);
+        let mut inputs_moved = inputs(false);
+        inputs_moved.collected = tray_count(
+            &moved,
+            KeyPlatform::Macos,
+            &get_tray_translations(Some("en".to_string())),
+        );
+        assert_ne!(count(2, 0), inputs_moved);
         let mut locales: Vec<&str> = vec!["xx"];
         locales.extend(danywhere_core::tray_i18n::TRANSLATIONS.keys().copied());
         for locale in locales {
             let strings = get_tray_translations(Some(locale.to_string()));
             for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
-                for (pieces, chars) in [(0, 0), (1, 7), (12, 1234), (100, 250_000)] {
-                    let shown = tray_count(Tally { pieces, chars }, platform, &strings);
-                    let texts = [Some(shown.line.clone()), shown.tooltip.clone()];
+                for (text, context) in [(0, 0), (1, 0), (0, 12), (12, 3)] {
+                    let shown = tray_count(&pieces(text, context), platform, &strings);
+                    let texts = [
+                        Some(shown.text.line.clone()),
+                        Some(shown.context.line.clone()),
+                        shown.text.more.clone(),
+                        shown.context.more.clone(),
+                        shown.tooltip.clone(),
+                    ];
                     for text in texts.iter().flatten() {
                         assert!(!text.is_empty() && !text.contains("{{"), "{locale}: {text}");
                     }
-                    if pieces > 0 {
+                    if text > 0 {
                         assert!(
-                            shown.line.contains(&pieces.to_string()),
+                            shown.text.line.contains(&(text * 7).to_string()),
                             "{locale}: {}",
-                            shown.line
+                            shown.text.line
                         );
+                    }
+                    if context > 0 {
                         assert!(
-                            shown.line.contains(&chars.to_string()),
+                            shown.context.line.contains(&(context * 3).to_string()),
                             "{locale}: {}",
-                            shown.line
+                            shown.context.line
                         );
                     }
                 }
             }
-            for label in [&strings.remove_newest_piece, &strings.remove_all_pieces] {
+            for label in [
+                &strings.remove_newest_piece,
+                &strings.clear_text,
+                &strings.clear_context,
+                &strings.piece_look_at,
+                &strings.piece_to_text,
+                &strings.piece_to_context,
+                &strings.piece_up,
+                &strings.piece_remove,
+                &strings.piece_unknown_app,
+            ] {
                 assert!(!label.is_empty(), "{locale}");
             }
         }

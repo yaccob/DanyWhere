@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} ist nicht auf diesem Computer: Diktate warten im Verlauf",
     "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
     "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst.",
-    "collectedContextTally": "Bausteine: {{pieces}} · {{chars}} Zeichen",
-    "collectedContextEmpty": "Noch keine Bausteine",
-    "collectedContextTooltip": "Bausteine: {{pieces}}",
+    "collectedContextTally": "Kontext: {{pieces}} · {{chars}} Zeichen",
+    "collectedContextEmpty": "Kontext: keine Bausteine",
     "removeNewestPiece": "Letzten Baustein entfernen",
-    "removeAllPieces": "Alle Bausteine entfernen"
+    "collectedTextTally": "Text: {{pieces}} · {{chars}} Zeichen",
+    "collectedTextEmpty": "Text: keine Bausteine",
+    "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
+    "collectedMore": "{{count}} weitere …",
+    "pieceUnknownApp": "Unbekannte App",
+    "pieceLookAt": "Ansehen …",
+    "pieceToContext": "Zum Kontext verschieben",
+    "pieceToText": "Zum Text verschieben",
+    "pieceUp": "Nach oben",
+    "pieceRemove": "Entfernen",
+    "clearText": "Text leeren",
+    "clearContext": "Kontext leeren",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Kontext: {{piece}}"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Alle Bausteine entfernen",
-            "description": "Entfernt alle Bausteine. Ab Werk ohne Tastenkombination."
+            "description": "Entfernt alle Bausteine aus Text und Kontext. Steht nur da, solange es ein Tastenkürzel hat; „Text leeren“ und „Kontext leeren“ haben seinen Platz eingenommen."
+          },
+          "clear_collected_text": {
+            "name": "Text leeren",
+            "description": "Entfernt alle Bausteine des Texts; der Kontext bleibt. Ab Werk ohne Tastenkürzel."
+          },
+          "clear_collected_context": {
+            "name": "Kontext leeren",
+            "description": "Entfernt alle Bausteine des Kontexts; der Text bleibt. Ab Werk ohne Tastenkürzel."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Kontext senden",
       "contextShort": "Kontext",
       "sendCollectedContext": "Bausteine mitsenden",
-      "sendCollectedContextHint": "Deine Bausteine gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "sendCollectedContextHint": "Deine Bausteine im Kontext gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Bausteine im Text gehen mit jedem Diktat ein, angehakt oder nicht.",
       "contextAfterInstruction": "Beide wirken nur nach einer Anweisungstaste, die um Nachbearbeitung bittet.",
       "contextOnlyWithPostProcessing": "Kontext geht nur mit, wenn das Diktat nachbearbeitet wird. Hake Nachbearbeiten an, um ihn zu senden.",
       "sendContextHint": "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Bausteine",
-      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Er geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
+      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Ein Baustein im Kontext geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Ein Baustein im Text wird einmal mit dem nächsten Diktat eingefügt, mit welcher Taste es auch endet, nachbearbeitet oder nicht. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
       "emptyWithoutKeys": "Noch keine Bausteine. „Zum Kontext“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Baustein aus {{app}} entfernen, {{time}}",
       "unknownApp": "Unbekannte App",
       "wholeText": "Der ganze Text aus {{app}}",
-      "removeFailed": "Bausteine nicht entfernt"
+      "removeFailed": "Bausteine nicht entfernt",
+      "textTitle": "Text",
+      "textHint": "Wird einmal mit dem nächsten Diktat eingefügt und ist dann weg.",
+      "contextTitle": "Kontext",
+      "contextHint": "Das Sprachmodell liest ihn neben deinen Diktaten, bis du ihn entfernst.",
+      "listEmpty": "Keine Bausteine.",
+      "moveToText": "Zum Text verschieben",
+      "moveToContext": "Zum Kontext verschieben",
+      "pieceLabel": "{{collection}}, Baustein {{index}} von {{count}}:",
+      "dragHint": "Zieh einen Baustein an seinem Griff, um seinen Platz zu ändern oder ihn in die andere Liste zu verschieben; auf dem Griff tun die Pfeiltasten nach oben und unten dasselbe.",
+      "moved": "Der Baustein aus {{app}} ist jetzt Baustein {{index}} von {{count}} im {{collection}}.",
+      "clearText": "Text leeren",
+      "clearContext": "Kontext leeren",
+      "clearQuestion": "{{pieces}} aus {{collection}} entfernen?",
+      "moveFailed": "Baustein nicht verschoben",
+      "dragHandle": "Baustein aus {{app}} verschieben: ziehen, oder mit den Pfeiltasten nach oben und unten"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Zum Text: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Zum Kontext aus {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Zum Kontext: {{chars}} · {{pieces}}",
-      "removedFrom": "Entfernt aus {{app}}: {{chars}} · noch {{pieces}}",
-      "removed": "Entfernt: {{chars}} · noch {{pieces}}",
-      "removedLastFrom": "Entfernt aus {{app}}: {{chars}} · keine mehr",
-      "removedLast": "Entfernt: {{chars}} · keine Bausteine mehr",
-      "removedAll": "{{pieces}} entfernt · keine mehr",
+      "removedAll": "{{pieces}} entfernt · Text und Kontext sind leer",
       "empty": "Noch keine Bausteine",
       "notAdded": "Kein Baustein: Speichern geht nicht",
       "notRemoved": "Nichts entfernt: Speichern geht nicht",
@@ -2809,7 +2840,19 @@
       "reading": "Markierung wird gelesen …",
       "appChanged": "Kein Baustein: eine andere App kam nach vorn",
       "noPrimarySelection": "Kein Baustein: Dieser Desktop lässt DanyWhere die Markierung nicht lesen",
-      "alreadyAdded": "Kein neuer Baustein: Dieser Text ist schon der neueste"
+      "alreadyAdded": "Kein neuer Baustein: Dieser Text ist schon der neueste",
+      "removedFromTextApp": "Aus dem Text entfernt ({{app}}): {{chars}} · {{pieces}} übrig",
+      "removedFromText": "Aus dem Text entfernt: {{chars}} · {{pieces}} übrig",
+      "removedLastFromTextApp": "Aus dem Text entfernt ({{app}}): {{chars}} · der Text ist leer",
+      "removedLastFromText": "Aus dem Text entfernt: {{chars}} · der Text ist leer",
+      "removedFromContextApp": "Aus dem Kontext entfernt ({{app}}): {{chars}} · {{pieces}} übrig",
+      "removedFromContext": "Aus dem Kontext entfernt: {{chars}} · {{pieces}} übrig",
+      "removedLastFromContextApp": "Aus dem Kontext entfernt ({{app}}): {{chars}} · der Kontext ist leer",
+      "removedLastFromContext": "Aus dem Kontext entfernt: {{chars}} · der Kontext ist leer",
+      "clearedText": "Text geleert: {{pieces}} entfernt",
+      "clearedContext": "Kontext geleert: {{pieces}} entfernt",
+      "textEmpty": "Der Text hat keine Bausteine",
+      "contextEmpty": "Der Kontext hat keine Bausteine"
     },
     "keyLock": {
       "insert": "Einfügen",
@@ -2846,7 +2889,9 @@
       "alongHere": "Nichts davon verlässt diesen Computer.",
       "serviceName": "Server von DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Text mit diesem Diktat: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontext: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

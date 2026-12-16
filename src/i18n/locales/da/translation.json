@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} er ikke på denne computer: dikteringer venter i Historik",
     "serverLetYouIn": "Du kan diktere nu. DanyWheres server har lukket dig ind.",
     "serverWillTellYou": "DanyWhere giver dig besked her, så snart du kan diktere.",
-    "collectedContextTally": "Brikker: {{pieces}} · {{chars}} tegn",
-    "collectedContextEmpty": "Ingen brikker endnu",
-    "collectedContextTooltip": "Brikker: {{pieces}}",
+    "collectedContextTally": "Kontekst: {{pieces}} · {{chars}} tegn",
+    "collectedContextEmpty": "Kontekst: ingen brikker",
     "removeNewestPiece": "Fjern seneste brik",
-    "removeAllPieces": "Fjern alle brikker"
+    "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tegn",
+    "collectedTextEmpty": "Tekst: ingen brikker",
+    "collectedTooltip": "Tekst: {{text}} · Kontekst: {{context}}",
+    "collectedMore": "{{count}} mere …",
+    "pieceUnknownApp": "Ukendt app",
+    "pieceLookAt": "Vis …",
+    "pieceToContext": "Flyt til kontekst",
+    "pieceToText": "Flyt til tekst",
+    "pieceUp": "Flyt op",
+    "pieceRemove": "Fjern",
+    "clearText": "Ryd tekst",
+    "clearContext": "Ryd kontekst",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Generelt",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Fjern alle brikker",
-            "description": "Fjerner alle brikker. Ingen genvej som standard."
+            "description": "Fjerner alle brikker fra tekst og kontekst. Vises kun, så længe den har en genvej; „Ryd tekst“ og „Ryd kontekst“ har taget dens plads."
+          },
+          "clear_collected_text": {
+            "name": "Ryd tekst",
+            "description": "Fjerner alle brikker fra teksten; konteksten bliver. Ingen genvej fra start."
+          },
+          "clear_collected_context": {
+            "name": "Ryd kontekst",
+            "description": "Fjerner alle brikker fra konteksten; teksten bliver. Ingen genvej fra start."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Send kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Send brikker",
-      "sendCollectedContextHint": "Dine brikker sendes med. Det gælder kun, når dikteringen efterbehandles.",
+      "sendCollectedContextHint": "Dine brikker i konteksten sendes med. Det gælder kun, når dikteringen efterbehandles. Brikker i teksten indsættes med hver diktering, markeret eller ej.",
       "contextAfterInstruction": "Begge gælder kun efter en instruktionsgenvej, som beder om efterbehandling.",
       "contextOnlyWithPostProcessing": "Kontekst sendes kun med, når dikteringen efterbehandles. Sæt flueben ved Efterbehandl for at sende den.",
       "sendContextHint": "Tidligere dikteringer fra samme vindue eller samme app sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Brikker",
-      "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
+      "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. En brik i konteksten sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. En brik i teksten indsættes én gang med den næste diktering, uanset hvilken genvej der afslutter den, og om den efterbehandles eller ej. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
       "emptyWithoutKeys": "Ingen brikker endnu. Tilføj til kontekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Fjern brikken fra {{app}}, {{time}}",
       "unknownApp": "Ukendt app",
       "wholeText": "Hele teksten fra {{app}}",
-      "removeFailed": "Brikker ikke fjernet"
+      "removeFailed": "Brikker ikke fjernet",
+      "textTitle": "Tekst",
+      "textHint": "Indsættes én gang med den næste diktering og er så væk.",
+      "contextTitle": "Kontekst",
+      "contextHint": "Sprogmodellen læser den ved siden af dine dikteringer, indtil du fjerner den.",
+      "listEmpty": "Ingen brikker.",
+      "moveToText": "Flyt til tekst",
+      "moveToContext": "Flyt til kontekst",
+      "pieceLabel": "{{collection}}, brik {{index}} af {{count}}:",
+      "dragHint": "Træk en brik i dens håndtag for at ændre dens plads eller flytte den til den anden liste; på håndtaget gør piletasterne op og ned det samme.",
+      "moved": "Brikken fra {{app}} er nu brik {{index}} af {{count}} i {{collection}}.",
+      "clearText": "Ryd tekst",
+      "clearContext": "Ryd kontekst",
+      "clearQuestion": "Fjern {{pieces}} fra {{collection}}?",
+      "moveFailed": "Brik ikke flyttet",
+      "dragHandle": "Flyt brikken fra {{app}}: træk den, eller brug piletasterne op og ned"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Til teksten: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Til konteksten fra {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Til konteksten: {{chars}} · {{pieces}}",
-      "removedFrom": "Fjernet fra {{app}}: {{chars}} · {{pieces}} tilbage",
-      "removed": "Fjernet: {{chars}} · {{pieces}} tilbage",
-      "removedLastFrom": "Fjernet fra {{app}}: {{chars}} · ingen tilbage",
-      "removedLast": "Fjernet: {{chars}} · ingen tilbage",
-      "removedAll": "Fjernet {{pieces}} · ingen tilbage",
+      "removedAll": "{{pieces}} fjernet · teksten og konteksten er tomme",
       "empty": "Ingen brikker endnu",
       "notAdded": "Intet tilføjet: brikkerne kan ikke gemmes",
       "notRemoved": "Intet fjernet: brikkerne kan ikke gemmes",
@@ -2809,7 +2840,19 @@
       "reading": "Læser markeringen …",
       "appChanged": "Intet tilføjet: en anden app kom frem",
       "noPrimarySelection": "Intet læst: dette skrivebord lader ikke DanyWhere læse markeringen",
-      "alreadyAdded": "Ikke tilføjet igen: denne tekst er allerede det nyeste stykke"
+      "alreadyAdded": "Ikke tilføjet igen: denne tekst er allerede det nyeste stykke",
+      "removedFromTextApp": "Fjernet fra teksten ({{app}}): {{chars}} · {{pieces}} tilbage",
+      "removedFromText": "Fjernet fra teksten: {{chars}} · {{pieces}} tilbage",
+      "removedLastFromTextApp": "Fjernet fra teksten ({{app}}): {{chars}} · teksten er tom",
+      "removedLastFromText": "Fjernet fra teksten: {{chars}} · teksten er tom",
+      "removedFromContextApp": "Fjernet fra konteksten ({{app}}): {{chars}} · {{pieces}} tilbage",
+      "removedFromContext": "Fjernet fra konteksten: {{chars}} · {{pieces}} tilbage",
+      "removedLastFromContextApp": "Fjernet fra konteksten ({{app}}): {{chars}} · konteksten er tom",
+      "removedLastFromContext": "Fjernet fra konteksten: {{chars}} · konteksten er tom",
+      "clearedText": "Teksten ryddet: {{pieces}} fjernet",
+      "clearedContext": "Konteksten ryddet: {{pieces}} fjernet",
+      "textEmpty": "Teksten har ingen brikker",
+      "contextEmpty": "Konteksten har ingen brikker"
     },
     "keyLock": {
       "insert": "Indsæt",
@@ -2846,7 +2889,9 @@
       "alongHere": "Intet af det forlader denne computer.",
       "serviceName": "DanyWheres server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Tekst med denne diktering: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontekst: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",
