@@ -427,6 +427,7 @@
     "dictation_service_shortcuts_written_at": null,
     "dictation_service_when_idle": "start_recording",
     "done_sound": true,
+    "elevated_programs_told": [],
     "end_keys": [
       {
         "append_text": "",
@@ -702,6 +703,7 @@
       }
     ],
     "theme": "system",
+    "too_short_hold_told": 0,
     "transcribe_accelerator": "auto",
     "translate_to_english": false,
     "typing_tool": "auto",

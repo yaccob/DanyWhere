@@ -38,6 +38,8 @@ pub enum KeyRegistration {
     /// Not registered: no Ctrl, Alt or Win, and handing a tap back isn't
     /// switched on for this system yet.
     NeedsModifierHere,
+    /// Not registered: Fn, which the keyboard doesn't report to Windows.
+    FnNotReported,
 }
 
 impl KeyRegistration {
@@ -54,6 +56,7 @@ impl KeyRegistration {
             Self::Plain | Self::TapThrough => None,
             Self::NeedsModifierOnSystemShortcuts => Some(NEEDS_MODIFIER_ON_SYSTEM_SHORTCUTS),
             Self::NeedsModifierHere => Some(NEEDS_MODIFIER_HERE),
+            Self::FnNotReported => Some(FN_NOT_REPORTED),
         }
     }
 }
@@ -63,6 +66,18 @@ impl KeyRegistration {
 pub const NEEDS_MODIFIER_ON_SYSTEM_SHORTCUTS: &str = "needs-modifier-on-system-shortcuts";
 /// [`KeyRegistration::refusal`] of [`KeyRegistration::NeedsModifierHere`].
 pub const NEEDS_MODIFIER_HERE: &str = "needs-modifier-here";
+/// [`KeyRegistration::refusal`] of [`KeyRegistration::FnNotReported`].
+pub const FN_NOT_REPORTED: &str = "fn-not-reported";
+
+/// Whether `combination` holds Fn where the keyboard doesn't report it:
+/// on Windows, the keyboard's own firmware handles Fn and no program hears
+/// it, so a combination with it never fires there.
+pub fn fn_not_reported(combination: &str, platform: KeyPlatform) -> bool {
+    platform == KeyPlatform::Windows
+        && combination
+            .parse::<Hotkey>()
+            .is_ok_and(|hotkey| hotkey.modifiers.contains(Modifiers::FN))
+}
 
 /// How the start or hold shortcut registered as `binding_id`
 /// (`start_keys::bindings_to_register`: `hold_key:` only when no start
@@ -79,6 +94,9 @@ pub fn key_registration(
     let is_hold = crate::start_keys::hold_id_of(binding_id).is_some();
     if !is_start && !is_hold {
         return KeyRegistration::Plain;
+    }
+    if implementation != KeyboardImplementation::None && fn_not_reported(combination, platform) {
+        return KeyRegistration::FnNotReported;
     }
     let guarded = has_typing_guard(combination);
     match implementation {
@@ -211,6 +229,30 @@ mod tests {
                 Plain
             );
         }
+    }
+
+    #[test]
+    fn windows_registers_no_combination_with_fn_whatever_listens() {
+        for implementation in [HandyKeys, Tauri] {
+            for combination in ["fn+space", "ctrl+fn+space", "fn", "ctrl+function+f5"] {
+                for binding in [HOLD, START] {
+                    assert_eq!(
+                        key_registration(binding, combination, Windows, implementation),
+                        FnNotReported,
+                        "{binding} {combination} {implementation:?}"
+                    );
+                }
+            }
+        }
+        // Elsewhere Fn is a modifier like Shift.
+        assert_eq!(
+            key_registration(HOLD, "ctrl+fn+space", Linux, HandyKeys),
+            Plain
+        );
+        assert_eq!(key_registration(HOLD, "fn", Macos, HandyKeys), Plain);
+        assert!(!fn_not_reported("ctrl+space", Windows));
+        assert!(!fn_not_reported("f5", Windows), "a function key isn't Fn");
+        assert_eq!(FnNotReported.refusal(), Some(FN_NOT_REPORTED));
     }
 
     #[test]
