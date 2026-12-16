@@ -48,6 +48,11 @@ pub trait KeySender {
     fn front_window(&mut self) -> Option<FrontWindow>;
     /// Whether a key can go out with the mark ([`Reach::Marked`]).
     fn can_mark(&mut self) -> bool;
+    /// Whether the shortcuts hear the modifiers of a key that goes out now
+    /// as the person's ([`Reach::modifiers_heard`]).
+    fn modifiers_heard(&mut self) -> bool {
+        false
+    }
     /// Presses and releases `key`; `marked`, with the mark a backend of
     /// [`Reach::Marked`] lets pass.
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
@@ -260,7 +265,11 @@ impl OwnKeys {
         // A few milliseconds, no time to switch windows: no wait.
         back.0.take_off(key).map_err(Why::ShortcutsStay)?;
         front.after_a_wait(sender)?;
-        let outgoing = self.sending(key);
+        let outgoing = if sender.modifiers_heard() {
+            self.sending_heard(key)
+        } else {
+            self.sending(key)
+        };
         let marked = sender.can_mark();
         let pressed = sender.press(key, marked);
         sender.pause(pace.settle);

@@ -333,3 +333,91 @@ fn only_dotool_and_ydotool_go_through_an_input_device() {
     assert!(!KeyWay::Xdotool.through_input_device());
     assert!(!KeyWay::Enigo.through_input_device());
 }
+
+/// The Ctrl of a Ctrl+Enter DanyWhere sends through a uinput device
+/// (dotool, ydotool) reaches handy-keys on Linux as a press of Ctrl: a
+/// start shortcut on Ctrl alone mustn't start a recording.
+#[test]
+fn the_modifier_of_a_key_sent_starts_no_shortcut_on_that_modifier_alone() {
+    let t0 = Instant::now();
+    let own = OwnKeys::new();
+    let outgoing = own.sending_heard(AppendKey::CtrlEnter);
+    assert!(own.is_own("ctrl", DOWN, t0 + ms(1)), "our Ctrl's press");
+    assert!(own.is_own("ctrl", UP, t0 + ms(3)), "and its release");
+    outgoing.went_out(t0 + ms(35));
+    assert!(own.is_own("ctrl_left", DOWN, t0 + ms(40)));
+    assert!(own.is_own("ctrl_left", UP, t0 + ms(41)));
+    // The key Enter itself still comes back once, as before.
+    assert!(own.is_own("ctrl+enter", DOWN, t0 + ms(42)));
+    // Once the key is out and RETURN_WITHIN over, Ctrl is the person's.
+    assert!(!own.is_own("ctrl", DOWN, t0 + ms(36) + RETURN_WITHIN));
+    assert!(!own.is_own("ctrl", UP, t0 + ms(37) + RETURN_WITHIN));
+}
+
+/// The person holds a hold shortcut on Ctrl for the next dictation while
+/// DanyWhere's Ctrl+Enter goes out: the release of our Ctrl ends no hold
+/// now, and a shortcut on Ctrl with another modifier the person holds
+/// doesn't start on our Ctrl either. handy-keys reports no second release
+/// once the person lets go: the one held back here goes on then
+/// (`hold_tests`).
+#[test]
+fn the_release_of_a_modifier_sent_ends_no_hold_the_person_began() {
+    let t0 = Instant::now();
+    let own = OwnKeys::by_hand();
+    assert!(!own.is_own("ctrl", DOWN, t0), "the person's hold begins");
+    let outgoing = own.sending_heard(AppendKey::CtrlEnter);
+    assert!(own.is_own("ctrl", UP, t0 + ms(20)), "our Ctrl went up");
+    assert!(own.is_own("ctrl+shift", DOWN, t0 + ms(21)));
+    assert!(own.is_own("ctrl+shift", Edge::Held, t0 + ms(22)));
+    assert!(
+        own.is_own("ctrl+shift", UP, t0 + ms(23)),
+        "its press was ours"
+    );
+    assert!(own.is_own("ctrl+space", UP, t0 + ms(24)));
+    outgoing.went_out(t0 + ms(30));
+    assert_eq!(own.ledger().held_back.len(), 2, "ctrl and ctrl+space");
+}
+
+/// Our Shift's press joined to a Shift the person holds makes Ctrl+Shift
+/// no hold of theirs: a shortcut whose modifiers the person holds alone
+/// loses its match through our Ctrl, and that release is ours too.
+#[test]
+fn a_modifier_sent_releases_no_shortcut_on_other_modifiers() {
+    let t0 = Instant::now();
+    let own = OwnKeys::new();
+    let _outgoing = own.sending_heard(AppendKey::CtrlEnter);
+    assert!(own.is_own("shift", UP, t0 + ms(2)));
+    // A press on a modifier we don't send is the person's.
+    assert!(!own.is_own("shift", DOWN, t0 + ms(3)));
+    assert!(!own.is_own("alt+space", DOWN, t0 + ms(4)));
+    // Our left Ctrl isn't the right one.
+    assert!(!own.is_own("ctrl_right", DOWN, t0 + ms(5)));
+}
+
+/// A key without a modifier lends none: a shortcut on Ctrl stays the
+/// person's while an Enter goes out.
+#[test]
+fn a_key_without_modifiers_lends_none() {
+    let t0 = Instant::now();
+    let own = OwnKeys::new();
+    let _outgoing = own.sending_heard(AppendKey::Enter);
+    assert!(!own.is_own("ctrl", DOWN, t0 + ms(1)));
+    assert!(!own.is_own("ctrl", UP, t0 + ms(2)));
+    assert!(!own.is_own("shift+space", UP, t0 + ms(3)));
+}
+
+/// The paste's Ctrl+V through dotool or ydotool: its modifiers count as
+/// ours while it is out, as a key's.
+#[test]
+fn the_modifiers_of_the_paste_keys_count_as_ours_while_they_are_out() {
+    let t0 = Instant::now();
+    let own = OwnKeys::new();
+    let outgoing = own.modifiers_going(Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT);
+    assert!(own.is_own("ctrl", DOWN, t0 + ms(1)));
+    assert!(own.is_own("shift", DOWN, t0 + ms(2)));
+    assert!(own.is_own("ctrl", UP, t0 + ms(3)));
+    // No key of ours: the person's V or Enter is theirs.
+    assert!(!own.is_own("enter", DOWN, t0 + ms(4)));
+    outgoing.went_out(t0 + ms(10));
+    assert!(!own.is_own("ctrl", DOWN, t0 + ms(11) + RETURN_WITHIN));
+}

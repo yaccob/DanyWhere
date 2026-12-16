@@ -118,6 +118,18 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         crate::own_keys_out::own_key_ways()
     }
 
+    /// Whether the shortcuts hear the modifiers of the keys DanyWhere sends
+    /// by one of `ways` as the person's
+    /// (`Reach::modifiers_heard`: handy-keys on Linux with dotool or
+    /// ydotool among the ways).
+    fn own_modifiers_heard(&self, ways: &[danywhere_core::own_keys::KeyWay]) -> bool {
+        danywhere_core::own_keys::Reach::modifiers_heard(
+            danywhere_core::settings_access::read(self).keyboard_implementation,
+            danywhere_core::append_text::KeyPlatform::current(),
+            ways,
+        )
+    }
+
     /// How the keys DanyWhere sends by the first of `ways` that takes them
     /// reach the application now: by the stored shortcut backend on this
     /// system and those ways (`Reach::of_ways`), and taken while macOS's
