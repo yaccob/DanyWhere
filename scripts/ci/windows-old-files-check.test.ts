@@ -269,6 +269,26 @@ test("update: none of the old files there at all fails", () => {
   assert.match(lines.at(-1)!, /^RESULT: failed \(old files missing before/);
 });
 
+test("update: nothing to delete fails, even where no old file was expected", () => {
+  // The list of what the old package held may be empty (a processor or a
+  // version released-files.json doesn't know): then the update deletes
+  // nothing, and its "none left" proves nothing.
+  const { result, lines } = run({ ...update(), old_package: [], expected: [] });
+  assert.equal(result, false, lines.join("\n"));
+  assert.match(lines[1], /^old files after 0\.9\.10: 0 of 20: none$/);
+  assert.equal(
+    lines[2],
+    "no old files in the folder before the update: it has nothing to delete, so the check proves nothing",
+  );
+  assert.equal(lines.at(-1), "RESULT: failed (nothing to delete)");
+});
+
+test("update: old files there where none was expected still pass", () => {
+  const { result, lines } = run({ ...update(), expected: [] });
+  assert.equal(result, true, lines.join("\n"));
+  assert.equal(lines.at(-1), "RESULT: ok");
+});
+
 test("update: a build of another commit fails", () => {
   const { result, lines } = run({
     ...update(),
