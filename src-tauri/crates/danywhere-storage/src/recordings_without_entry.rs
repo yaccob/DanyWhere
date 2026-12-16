@@ -820,6 +820,7 @@ mod tests {
                 post_process_failure: None,
                 delivered: None,
                 failed_requests: Vec::new(),
+                server_needed: None,
             }),
             window: None,
             instruction: None,

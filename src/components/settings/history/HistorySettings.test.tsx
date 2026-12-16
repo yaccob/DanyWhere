@@ -20,6 +20,7 @@ import type {
   EntryWindowContext,
   HistoryEntry,
   HistoryVersion,
+  ServerNeeded,
   VersionStep,
 } from "@/bindings";
 import { HistorySettings } from "./HistorySettings";
@@ -1768,18 +1769,33 @@ describe("a post-processing a DanyWhere server had to do with", () => {
 // DanyWhere: finding 3 of the sidecar's
 // qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md:
 // signed out, a dictation without a local speech model gave an entry
-// without text, and nothing said why. While the server can't take a
-// dictation now (`danywhere_core::dictation_place`, the footer's line), an
-// entry without text says why and leads to where it is mended.
-describe("an entry without text while the server can't take dictations", () => {
-  const FAILED = entry(40, localSeconds(0, 1, 0), [transcription("")]);
+// without text, and nothing said why. The entry keeps the reason its
+// dictation's notice named (`DictationRecord::server_needed`) and says it
+// with the notice's sentence, also once the notice is gone and whatever
+// the server does now; the next dictation's place has no say.
+describe("an entry the server didn't transcribe", () => {
+  const notWritten = (reason: string | null, id = 40): HistoryEntry =>
+    entry(id, localSeconds(0, 1, 0), [transcription("")], {
+      dictation:
+        reason === null
+          ? null
+          : {
+              end: {
+                id: "end_1795307930035",
+                name: "",
+                shortcut: "ctrl+space",
+                prompt_id: "",
+              },
+              server_needed: reason as ServerNeeded,
+            },
+    });
   const FILE = entry(41, localSeconds(0, 0, 50), [transcription("")], {
     source_name: "talk.m4a",
   });
 
-  const showFailedWith = async (
-    place: DictationPlace | null,
-    entries = [FAILED],
+  const showWith = async (
+    entries: HistoryEntry[],
+    place: DictationPlace | null = { kind: "danywhere_server" },
   ) => {
     mockCommand("getDictationPlace", async () => place);
     return showHistory(entries);
@@ -1789,93 +1805,119 @@ describe("an entry without text while the server can't take dictations", () => {
   // entry's own frame.
   const notTranscribed = (reason: string) =>
     `Not transcribed. ${reason} Afterwards, transcribe it again with the retry icon.`;
-  const SIGNED_OUT = notTranscribed(
-    "You aren't signed in to the server: sign in again.",
-  );
-  const NOT_UNLOCKED = notTranscribed(
-    "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
-  );
-  const NOT_CONNECTED = notTranscribed(
-    "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
-  );
-  const EXPIRED = notTranscribed(
-    "Your sign-in to the server has expired: sign in again.",
-  );
-  const BUSY = notTranscribed("The server is busy: try again in a moment.");
-  const NO_MODEL = notTranscribed(
-    "The server has no speech model for your languages yet: choose a speech model under Models.",
-  );
+  // Every kind the dictation's end names (`ServerNeeded::ALL`), with the
+  // notice's sentence and the entry's button.
+  const KINDS: [ServerNeeded, string, string][] = [
+    ["no_server", "No server is set up.", "Open Server Settings"],
+    [
+      "not_signed_in",
+      "You aren't signed in to the server: sign in again.",
+      "Sign In",
+    ],
+    [
+      "not_unlocked",
+      "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
+      "Open Server Settings",
+    ],
+    [
+      "sign_in_expired",
+      "Your sign-in to the server has expired: sign in again.",
+      "Sign In",
+    ],
+    [
+      "sign_in_misconfigured",
+      "The server's sign-in isn't set up correctly: tell whoever runs the server.",
+      "Open Server Settings",
+    ],
+    [
+      "key_refused",
+      "The server doesn't accept the access key: check it on the page Server.",
+      "Open Server Settings",
+    ],
+    [
+      "unreachable",
+      "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",
+      "Open Server Settings",
+    ],
+    [
+      "busy",
+      "The server is busy: try again in a moment.",
+      "Open Server Settings",
+    ],
+    [
+      "not_offered",
+      "The server doesn't offer this speech model: choose another one under Models.",
+      "Open Server Settings",
+    ],
+    [
+      "no_model_for_languages",
+      "The server has no speech model for your languages yet: choose a speech model under Models.",
+      "Open Server Settings",
+    ],
+    [
+      "unknown",
+      "The server can't take this dictation right now.",
+      "Open Server Settings",
+    ],
+  ];
+  const SIGNED_OUT = notTranscribed(KINDS[1][1]);
+  const BUSY = notTranscribed(KINDS[7][1]);
+  const NOT_KNOWN = notTranscribed(KINDS[10][1]);
   const FAILED_TEXT =
     "Transcription failed. You can re-transcribe using the retry icon.";
 
-  test("says signed out, and its button opens the page Server", async () => {
-    await showFailedWith({ kind: "waits_in_history", reason: "not_signed_in" });
-    const shown = visibleText(entryElement(40));
-    expect(shown).toContain(SIGNED_OUT);
-    expect(shown).not.toContain(FAILED_TEXT);
-    const button = within(entryElement(40)).getByRole("button", {
-      name: "Sign In",
-    });
-    await press(button);
-    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
-      true,
-    );
-    expect(rawTextIn()).toEqual([]);
-  });
-
-  test("an expired sign-in has the entry's button say Sign In too", async () => {
-    await showFailedWith({
-      kind: "waits_in_history",
-      reason: "sign_in_expired",
-    });
-    expect(visibleText(entryElement(40))).toContain(EXPIRED);
-    expect(
-      within(entryElement(40)).queryByRole("button", { name: "Sign In" }) !==
-        null,
-    ).toBe(true);
-  });
-
-  test("says not let in, not reached, busy or no model, each with the page Server", async () => {
-    for (const [place, text] of [
-      [{ kind: "waits_in_history", reason: "not_unlocked" }, NOT_UNLOCKED],
-      [{ kind: "waits_in_history", reason: "unreachable" }, NOT_CONNECTED],
-      [{ kind: "waits_in_history", reason: "busy" }, BUSY],
-      [
-        { kind: "waits_in_history", reason: "no_model_for_languages" },
-        NO_MODEL,
-      ],
-    ] as [DictationPlace, string][]) {
-      const { unmount } = await showFailedWith(place);
-      expect(visibleText(entryElement(40))).toContain(text);
-      expect(
-        within(entryElement(40)).queryByRole("button", {
-          name: "Open Server Settings",
-        }) !== null,
-      ).toBe(true);
+  test("each kind says the notice's sentence, with its button to the page Server", async () => {
+    for (const [reason, sentence, button] of KINDS) {
+      const { unmount } = await showWith([notWritten(reason)]);
+      const shown = visibleText(entryElement(40));
+      expect(`${reason}: ${shown}`).toContain(notTranscribed(sentence));
+      expect(shown).not.toContain(FAILED_TEXT);
+      const found = within(entryElement(40)).queryByRole("button", {
+        name: button,
+      });
+      expect(`${reason}: ${found !== null}`).toBe(`${reason}: true`);
+      expect(rawTextIn()).toEqual([]);
       unmount();
       cleanup();
     }
   });
 
-  test("a closed row says it too", async () => {
-    const OLDER = entry(39, localSeconds(0, 0, 40), [transcription("")]);
-    await showFailedWith(
-      { kind: "waits_in_history", reason: "not_signed_in" },
-      [FAILED, OLDER],
+  test("its button opens the page Server", async () => {
+    await showWith([notWritten("not_signed_in")]);
+    await press(
+      within(entryElement(40)).getByRole("button", { name: "Sign In" }),
     );
-    expect(isOpen(39)).toBe(false);
-    expect(visibleText(toggleOf(39))).toContain(SIGNED_OUT);
+    expect(useNavigationRequest.getState().requested === SERVER_PAGE).toBe(
+      true,
+    );
   });
 
-  test("once the server takes dictations, it says what it said before", async () => {
-    await showFailedWith({ kind: "waits_in_history", reason: "not_signed_in" });
+  test("a closed row says it too", async () => {
+    await showWith([notWritten("not_signed_in"), notWritten("busy", 39)]);
+    expect(isOpen(39)).toBe(false);
+    expect(visibleText(toggleOf(39))).toContain(BUSY);
+  });
+
+  test("the server back again, the entry still says its own reason", async () => {
+    await showWith([notWritten("busy")], {
+      kind: "waits_in_history",
+      reason: "busy",
+    });
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         place: { kind: "danywhere_server" },
       });
     });
+    expect(visibleText(entryElement(40))).toContain(BUSY);
+  });
+
+  test("the server down now for another reason, the entry says its own", async () => {
+    await showWith([notWritten("busy")], {
+      kind: "waits_in_history",
+      reason: "not_signed_in",
+    });
     const shown = visibleText(entryElement(40));
-    expect(shown).toContain(FAILED_TEXT);
+    expect(shown).toContain(BUSY);
     expect(shown).not.toContain(SIGNED_OUT);
     expectSame(
       within(entryElement(40)).queryByRole("button", { name: "Sign In" }),
@@ -1883,11 +1925,72 @@ describe("an entry without text while the server can't take dictations", () => {
     );
   });
 
-  test("a file's entry keeps its own words", async () => {
-    await showFailedWith(
-      { kind: "waits_in_history", reason: "not_signed_in" },
-      [FILE],
+  test("transcribed later, the reason is gone", async () => {
+    await showWith([notWritten("not_signed_in")]);
+    expect(visibleText(entryElement(40))).toContain(SIGNED_OUT);
+    const transcribed = entry(
+      40,
+      localSeconds(0, 1, 0),
+      [transcription("so the meeting is later")],
+      { dictation: { ...notWritten(null).dictation, server_needed: null } },
     );
+    await act(async () => {
+      emitEvent("historyUpdatePayload", {
+        action: "updated",
+        entry: transcribed,
+      });
+    });
+    const shown = visibleText(entryElement(40));
+    expect(shown).toContain("so the meeting is later");
+    expect(shown).not.toContain(SIGNED_OUT);
+    expectSame(
+      within(entryElement(40)).queryByRole("button", { name: "Sign In" }),
+      null,
+    );
+  });
+
+  test("an entry from before has no reason and gets none guessed", async () => {
+    for (const before of [
+      notWritten(null),
+      entry(40, localSeconds(0, 1, 0), [transcription("")], {
+        dictation: {
+          end: {
+            id: "end_1795307930035",
+            name: "",
+            shortcut: "ctrl+space",
+            prompt_id: "",
+          },
+        },
+      }),
+    ]) {
+      const { unmount } = await showWith([before], {
+        kind: "waits_in_history",
+        reason: "not_signed_in",
+      });
+      const shown = visibleText(entryElement(40));
+      expect(shown).toContain(FAILED_TEXT);
+      expect(shown).not.toContain(SIGNED_OUT);
+      expectSame(
+        within(entryElement(40)).queryByRole("button", { name: "Sign In" }),
+        null,
+      );
+      unmount();
+      cleanup();
+    }
+  });
+
+  test("a kind this version doesn't know reads as not known", async () => {
+    await showWith([notWritten("quota_used_up")]);
+    const shown = visibleText(entryElement(40));
+    expect(shown).toContain(NOT_KNOWN);
+    expect(shown).not.toContain("quota_used_up");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a file's entry keeps its own words", async () => {
+    await showWith([
+      { ...FILE, dictation: notWritten("not_signed_in").dictation },
+    ]);
     expect(visibleText(entryElement(41))).toContain(
       "Not transcribed. You can transcribe it using the retry icon.",
     );
@@ -1895,7 +1998,7 @@ describe("an entry without text while the server can't take dictations", () => {
 
   test("in the app's language", async () => {
     await switchTestLanguage("de");
-    await showFailedWith({ kind: "waits_in_history", reason: "not_signed_in" });
+    await showWith([notWritten("not_signed_in")]);
     expect(visibleText(entryElement(40))).toContain(
       "Nicht transkribiert. Du bist beim Server nicht angemeldet: Melde dich neu an. Danach transkribiere es über das Wiederholen-Symbol neu.",
     );
