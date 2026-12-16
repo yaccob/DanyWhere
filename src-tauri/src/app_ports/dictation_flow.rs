@@ -221,7 +221,9 @@ impl CheckWordList for AppPorts {
         settings: &AppSettings,
         text: &str,
         candidates: &[WordListMatch],
-    ) -> impl std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send {
+    ) -> impl std::future::Future<
+        Output = Result<Vec<WordListMatch>, danywhere_core::word_list_check::CheckFailed>,
+    > + Send {
         danywhere_core::word_list_check::check(
             &crate::app_ports::word_list_check::LlmProvider,
             settings,

@@ -190,6 +190,16 @@ pub fn forget_server_needed(conn: &Connection, id: i64) -> Result<()> {
     Ok(())
 }
 
+/// Keeps why the server didn't write entry `id`'s text as `reason` says,
+/// in the place of what was kept before; `None` forgets it.
+pub fn keep_server_needed(conn: &Connection, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
+    conn.execute(
+        &format!("UPDATE transcription_history SET {SERVER_NEEDED_COLUMN} = ?1 WHERE id = ?2"),
+        params![reason.map(|reason| reason.id()), id],
+    )?;
+    Ok(())
+}
+
 /// Stores how and where entry `id`'s text went.
 pub fn record_entry_delivered(
     conn: &Connection,
@@ -208,6 +218,15 @@ impl HistoryManager {
     pub fn add_failed_request(&self, id: i64, request: &FailedRequest) -> Result<()> {
         let conn = self.get_connection()?;
         add_failed_request(&conn, id, request)?;
+        let entry = HistoryManager::entry_with_conn(&conn, id)?;
+        self.emit_entry(&entry);
+        Ok(())
+    }
+
+    /// See [`keep_server_needed`]; tells the frontend about the entry.
+    pub fn keep_server_needed(&self, id: i64, reason: Option<ServerNeeded>) -> Result<()> {
+        let conn = self.get_connection()?;
+        keep_server_needed(&conn, id, reason)?;
         let entry = HistoryManager::entry_with_conn(&conn, id)?;
         self.emit_entry(&entry);
         Ok(())

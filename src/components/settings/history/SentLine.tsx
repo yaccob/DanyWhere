@@ -319,8 +319,14 @@ export const SentLine: React.FC<SentLineProps> = ({
               }),
         ];
       }
+      // DanyWhere: the server may have got the job, as the later
+      // dictation's own row says (`ContextSend.serverMaybe`).
+      const serverLine = (name: string | null): string =>
+        group.serverMaybe && !group.maybe
+          ? t(`${KEYS}.notCertain`, { sent: asContextToServer(name) })
+          : asContextToServer(name);
       return [
-        ...(server ? [asContextToServer(server.name)] : []),
+        ...(server ? [serverLine(server.name)] : []),
         asContextToProvider(),
       ];
     };

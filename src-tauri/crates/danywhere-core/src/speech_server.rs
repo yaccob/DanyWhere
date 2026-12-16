@@ -198,6 +198,11 @@ impl ServerRecognition {
         }
     }
 
+    /// What the app asks the server with now (the app's sign-in).
+    pub fn credential(&self) -> ServerCredential {
+        (self.credential)()
+    }
+
     /// The engine itself, for the transcription to load and run with.
     pub fn engine(&self) -> &dyn RunEngine {
         self.engine.as_ref()

@@ -93,10 +93,10 @@ unsafe fn shared_ptr(hwnd: HWND) -> *const WinTxShared {
 }
 
 /// Sends the auto-submit Enter once, if the target read the transcript
-/// (`receipt`; DanyWhere: `paste_tx::keys_at_settle`). Uses `try_lock`
-/// because the paste caller may currently hold the enigo lock while waiting
-/// for this worker.
-fn send_auto_submit(shared: &WinTxShared, receipt: bool) {
+/// (DanyWhere: `settled`, `paste_tx::keys_at_settle`: never after paste
+/// keys that couldn't be sent). Uses `try_lock` because the paste caller
+/// may currently hold the enigo lock while waiting for this worker.
+fn send_auto_submit(shared: &WinTxShared, settled: super::Settled) {
     {
         let mut st = match shared.state.lock() {
             Ok(st) => st,
@@ -107,25 +107,32 @@ fn send_auto_submit(shared: &WinTxShared, receipt: bool) {
         }
         st.auto_submit_sent = true;
     }
-    super::keys_at_settle(&*shared.host, &shared.append_keys, receipt, || {
-        let enigo_state = shared
-            .host
-            .enigo()
-            .ok_or_else(|| "Enigo state not initialized".to_string())?;
-        let mut enigo = enigo_state
-            .0
-            .try_lock()
-            .map_err(|_| "input state busy".to_string())?;
-        // DanyWhere: as from the main thread: nothing steps aside and
-        // nothing waits (`own_keys_out::send_on_main_thread`).
-        let _ = crate::own_keys_out::send_on_main_thread(
-            &mut enigo,
-            &*shared.host,
-            &shared.append_keys,
-            shared.window.clone(),
-        );
-        Ok(())
-    });
+    let window = shared.window.clone();
+    super::keys_at_settle(
+        &*shared.host,
+        &shared.append_keys,
+        window,
+        settled,
+        |place| {
+            let enigo_state = shared
+                .host
+                .enigo()
+                .ok_or_else(|| "Enigo state not initialized".to_string())?;
+            let mut enigo = enigo_state
+                .0
+                .try_lock()
+                .map_err(|_| "input state busy".to_string())?;
+            // DanyWhere: as from the main thread: nothing steps aside and
+            // nothing waits (`own_keys_out::send_on_main_thread`).
+            let _ = crate::own_keys_out::send_on_main_thread(
+                &mut enigo,
+                &*shared.host,
+                &shared.append_keys,
+                place,
+            );
+            Ok(())
+        },
+    );
 }
 
 /// Renders the promised transcript into the clipboard, which must already be
@@ -236,16 +243,16 @@ fn flush_pending() {
     let Some(previous) = previous else {
         return;
     };
-    let receipt = {
+    let settled = {
         let mut st = match previous.state.lock() {
             Ok(st) => st,
             Err(_) => return,
         };
         st.cancelled = true;
-        st.any_receipt_after_injection()
+        super::Settled::of(&st)
     };
     if !previous.append_keys.is_empty() {
-        send_auto_submit(&previous, receipt);
+        send_auto_submit(&previous, settled);
     }
     let sequence = *previous.sequence.lock().unwrap();
     let still_ours = unsafe { GetClipboardSequenceNumber() } == sequence;
@@ -448,17 +455,14 @@ fn on_timer(_hwnd: HWND, shared: &WinTxShared) {
         return;
     }
 
-    let (receipt, ownership_lost, injection_failed) = {
+    let (settled, ownership_lost) = {
         let st = match shared.state.lock() {
             Ok(st) => st,
             Err(_) => return,
         };
-        (
-            st.any_receipt_after_injection(),
-            st.ownership_lost,
-            st.injection_failed,
-        )
+        (super::Settled::of(&st), st.ownership_lost)
     };
+    let (receipt, injection_failed) = (settled.receipt, settled.chord_failed);
     if ownership_lost {
         info!("[reliable-paste] settling: clipboard ownership lost");
     } else if receipt {
@@ -472,7 +476,7 @@ fn on_timer(_hwnd: HWND, shared: &WinTxShared) {
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
     if !shared.append_keys.is_empty() {
-        send_auto_submit(shared, receipt);
+        send_auto_submit(shared, settled);
     }
 
     let sequence = *shared.sequence.lock().unwrap();

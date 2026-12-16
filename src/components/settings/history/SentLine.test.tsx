@@ -1237,6 +1237,27 @@ describe("sent as context of later dictations a DanyWhere server had to do with"
     }
   });
 
+  test("a job the server may have got, then the provider: of the server what the dictation says", () => {
+    const unsure: ServerOfStep = {
+      name: "trooper-frankfurt",
+      part: "unreachable",
+      sent: true,
+      unsure: true,
+    };
+    const later = laterWith(1856, 0, providerStep(unsure));
+    const { unmount } = line(entry(1855), [later]);
+    expect(rowTexts()).toEqual([
+      `Not certain, no answer came: ${TO_SERVER}`,
+      TO_PROVIDER,
+    ]);
+    unmount();
+    // The dictation's own line says the same of the server.
+    line(entry(1856, { versions: later.versions }), []);
+    expect(rowTexts()[0]?.startsWith("Not certain, no answer came:")).toBe(
+      true,
+    );
+  });
+
   test("the server got it, a model on this computer post-processed then: it left this computer", () => {
     line(entry(1855), [
       laterWith(
