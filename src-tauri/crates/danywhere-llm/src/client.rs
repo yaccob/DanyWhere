@@ -22,7 +22,7 @@ mod transport;
 
 pub use transport::{
     build_headers, over_connections, report_reqwest_error, sanitized_url_for_log, shared_client,
-    without_providers_words_in_the_log, DANYWHERE_SITE, DANYWHERE_USER_AGENT, WORDS_KEPT_OUT,
+    DANYWHERE_SITE, DANYWHERE_USER_AGENT,
 };
 
 use attempts::{anthropic_attempts, post_until_accepted, reasoning_attempts};

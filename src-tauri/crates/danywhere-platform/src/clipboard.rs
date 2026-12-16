@@ -696,6 +696,8 @@ fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     {
         Ok(cleanup_output) if !cleanup_output.status.success() => {
             let stderr = String::from_utf8_lossy(&cleanup_output.stderr);
+            // log-words: xdotool's complaint about key names it was given
+            // here, never a text.
             log::warn!(
                 "xdotool modifier cleanup failed with status {:?}: {}",
                 cleanup_output.status.code(),

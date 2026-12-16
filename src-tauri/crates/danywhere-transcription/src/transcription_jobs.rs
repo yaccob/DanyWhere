@@ -775,7 +775,14 @@ impl TranscriptionJobManager {
                     } else {
                         ("Post-processing", NoticeCode::HistoryPostProcessFailed)
                     };
-                    warn!("{} of history entry {} failed: {}", what, entry_id, e);
+                    // DanyWhere: a crash's message may quote the text it
+                    // worked on; the log gets it without quotes.
+                    warn!(
+                        "{} of history entry {} failed: {}",
+                        what,
+                        entry_id,
+                        danywhere_core::panic_log::without_quoted(&e.to_string())
+                    );
                     self.host.notices.raise(
                         Notice::new(code, NoticeSource::File).with_detail(notice_detail(&e)),
                     );

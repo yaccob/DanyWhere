@@ -5,7 +5,7 @@
 use super::chatgpt::{self, ChatGptSession};
 use super::token_client::short_token_client;
 use super::vault::Vault;
-use danywhere_core::post_process_failure::redact_secrets;
+use danywhere_core::log_without_words::error_without_words;
 use danywhere_core::post_process_setup::{SecretText, SetupChoice, CHATGPT_PROVIDER_ID};
 use danywhere_core::settings::AppSettings;
 use serde::{Deserialize, Serialize};
@@ -57,7 +57,7 @@ async fn revoke_chatgpt_session(
             // user can disconnect DanyWhere in ChatGPT's settings.
             log::warn!(
                 "OpenAI did not confirm the end of the ChatGPT sign-in ({}); it ends here only",
-                redact_secrets(&error)
+                error_without_words(&error)
             );
             Some(false)
         }
