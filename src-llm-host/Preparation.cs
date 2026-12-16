@@ -47,7 +47,7 @@ internal static class Preparation
         {
             if (args.ExitOnStdinEof)
             {
-                StandardInput.WhenClosed(() => Stop("stdin closed"));
+                StandardInput.WhenClosed(Console.OpenStandardInput(), () => Stop("stdin closed"));
             }
 
             var total = Stopwatch.StartNew();
