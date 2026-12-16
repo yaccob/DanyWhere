@@ -135,8 +135,6 @@ const RecordingOverlay: React.FC = () => {
   // while overflowing, so the resting first line stays crisp flush under the pill.
   const [overflowing, setOverflowing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  // The additional word list the switch shortcut just turned on; null: only
-  // the global list.
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
