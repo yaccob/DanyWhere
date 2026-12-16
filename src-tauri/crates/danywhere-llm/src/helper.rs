@@ -253,8 +253,22 @@ pub trait Launcher: Send + Sync {
     fn launch(&self, spec: &LaunchSpec) -> io::Result<Box<dyn Process>>;
 }
 
-/// Starts the real helper, its output into `<log_dir>/danywhere-llm-host.log`
-/// (the last start only).
+/// How every line begins that the helper writes itself (`src-llm-host/`):
+/// its Sharplight and its storage, what it serves and where, and why it
+/// couldn't load its model.
+pub const OWN_LINE: &str = "danywhere-llm-host: ";
+
+/// What a line of the helper's output says for a log; `None` for a line
+/// that isn't the helper's own ([`OWN_LINE`]): what Sharplight and its web
+/// server write is dropped, since nobody has read that they never repeat a
+/// request.
+pub fn own_line(line: &str) -> Option<&str> {
+    line.strip_prefix(OWN_LINE)
+}
+
+/// Starts the real helper, its own lines ([`own_line`]) into
+/// `<log_dir>/danywhere-llm-host.log` (the last start only), as the
+/// program `danywhere-server` lets only them into its log.
 pub struct ProcessLauncher {
     pub log_dir: PathBuf,
     /// Sharplight's own storage ([`SHARPLIGHT_HOME_VAR`]).
@@ -281,8 +295,10 @@ impl Launcher for ProcessLauncher {
         let mut command = std::process::Command::new(&spec.binary);
         command
             .args(arguments(spec))
-            .stdout(log.try_clone()?)
-            .stderr(log);
+            // Its own lines go to standard error; ASP.NET's to standard
+            // output.
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped());
         apply_environment(&mut command, &self.sharplight_home)?;
         // The helper ends when its input closes: the pipe stays open as
         // long as the child is held, and closes with DanyWhere.
@@ -294,10 +310,32 @@ impl Launcher for ProcessLauncher {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             command.creation_flags(CREATE_NO_WINDOW);
         }
-        let child = command.spawn()?;
+        let mut child = command.spawn()?;
+        if let Some(output) = child.stderr.take() {
+            // Without a reader the helper would wait for a full pipe one day.
+            if let Err(error) = std::thread::Builder::new()
+                .name("llm-helper-output".to_string())
+                .spawn(move || keep_own_lines(io::BufReader::new(output), log))
+            {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        }
         let pid_file = self.pid_file();
         let _ = std::fs::write(&pid_file, child.id().to_string());
         Ok(Box::new(ChildProcess { child, pid_file }))
+    }
+}
+
+/// Writes the helper's own lines of `output` to `log`, until the helper
+/// ends.
+fn keep_own_lines(output: impl io::BufRead, mut log: std::fs::File) {
+    use std::io::Write;
+    for line in output.lines().map_while(Result::ok) {
+        if own_line(&line).is_some() && writeln!(log, "{line}").is_err() {
+            return;
+        }
     }
 }
 
@@ -385,7 +423,25 @@ pub struct Started {
 /// Starts the helper `binary` with `model`, on a free port and with a new
 /// key, and waits until it answers its health path; stops it when it
 /// doesn't within `health_timeout`, or ends before.
+///
+/// Why it failed goes to the log here, as the system said it: the error
+/// holds our own words and the system's, never a person's or a provider's,
+/// and further up it only reaches the log as a length
+/// (`FailureReason::Other`).
 pub async fn start(
+    launcher: &dyn Launcher,
+    binary: &Path,
+    model: &Path,
+    health_timeout: Duration,
+) -> Result<Started, String> {
+    let started = start_unlogged(launcher, binary, model, health_timeout).await;
+    if let Err(error) = &started {
+        log::error!("{error}");
+    }
+    started
+}
+
+async fn start_unlogged(
     launcher: &dyn Launcher,
     binary: &Path,
     model: &Path,
@@ -671,6 +727,49 @@ mod tests {
         assert!(!launcher.pid_file().exists());
     }
 
+    /// The helper's file in the log folder, which people send, holds the helper's own lines only, as the
+    /// server's log does: what Sharplight and its web server write could
+    /// repeat a request.
+    #[cfg(unix)]
+    #[test]
+    fn the_helper_s_file_holds_its_own_lines_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = dir.path().join("danywhere-llm-host");
+        std::fs::write(
+            &binary,
+            "#!/bin/sh\n\
+             echo 'danywhere-llm-host: serving on 127.0.0.1' >&2\n\
+             echo 'info: request body: Zitronenfalter tanzen' >&2\n\
+             echo 'Microsoft.AspNetCore: Zitronenfalter tanzen'\n\
+             echo 'danywhere-llm-host: cannot serve m.gguf: Access is denied' >&2\n\
+             cat > /dev/null\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut process = launcher.launch(&LaunchSpec { binary, ..spec() }).unwrap();
+        let read = || std::fs::read_to_string(launcher.log_file()).unwrap_or_default();
+        assert!(
+            wait_until(|| read().contains("Access is denied")),
+            "{}",
+            read()
+        );
+        process.stop();
+        let logged = read();
+        assert!(!logged.contains("Zitronenfalter"), "{logged}");
+        assert_eq!(
+            logged.lines().collect::<Vec<_>>(),
+            [
+                "danywhere-llm-host: serving on 127.0.0.1",
+                "danywhere-llm-host: cannot serve m.gguf: Access is denied",
+            ]
+        );
+    }
+
     // A program that serves others (`danywhere-server`) keeps its model for
     // as long as it runs; the app's helper never unloads it by itself
     // either, since the app ends it after its idle time and so always knows
@@ -737,6 +836,75 @@ mod tests {
         .err()
         .expect("it ended");
         assert!(error.contains("ended"), "{error}");
+    }
+
+    /// A launch the system refuses, as a virus scanner refuses one.
+    struct RefusedLauncher;
+
+    impl Launcher for RefusedLauncher {
+        fn launch(&self, _: &LaunchSpec) -> io::Result<Box<dyn Process>> {
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Access is denied. (os error 5)",
+            ))
+        }
+    }
+
+    /// Lines this test's thread logged while `run` ran.
+    async fn logged_during<T>(run: impl std::future::Future<Output = T>) -> (T, Vec<String>) {
+        danywhere_core::log_capture::start();
+        let before = danywhere_core::log_capture::mine().len();
+        let result = run.await;
+        let lines = danywhere_core::log_capture::mine().split_off(before);
+        (result, lines)
+    }
+
+    #[tokio::test]
+    async fn why_the_helper_did_not_start_stands_in_the_log() {
+        let (result, lines) = logged_during(start(
+            &RefusedLauncher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        assert!(result.is_err());
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("did not start") && line.contains("Access is denied")),
+            "{lines:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_helper_that_ends_or_never_answers_says_so_in_the_log() {
+        let (_, ended) = logged_during(start(
+            &FakeLauncher::new(Behaviour::Exits),
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        assert!(
+            ended
+                .iter()
+                .any(|line| line.contains("ended while it was loading")),
+            "{ended:?}"
+        );
+        let (_, silent) = logged_during(start(
+            &FakeLauncher::new(Behaviour::Hangs),
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(600),
+        ))
+        .await;
+        assert!(
+            silent
+                .iter()
+                .any(|line| line.contains("did not answer within")),
+            "{silent:?}"
+        );
     }
 
     #[tokio::test]

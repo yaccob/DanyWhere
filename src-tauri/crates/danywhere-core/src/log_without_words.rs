@@ -21,7 +21,8 @@
 use std::fmt;
 
 use crate::post_process_failure::{
-    PLAN_NOT_ELIGIBLE_PREFIX, SIGN_IN_EXPIRED_PREFIX, STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX,
+    INCOMPLETE_PREFIX, PLAN_NOT_ELIGIBLE_PREFIX, SIGN_IN_EXPIRED_PREFIX, STATUS_ERROR_PREFIX,
+    STREAM_FAILED_PREFIX, TRUNCATED_ERROR_PREFIX,
 };
 
 /// The longest code a log line names.
@@ -70,6 +71,12 @@ impl fmt::Debug for WordsLeftOut<'_> {
 ///   `API request failed with status 429 Too Many Requests: [96 characters
 ///   left out, code rate_limit_exceeded]`;
 /// - `sign-in-expired: …` gives `sign-in-expired: [… left out]`;
+/// - a failure in the stream of ChatGPT's plan keeps its code
+///   (`Response failed: server_error: [… left out]`), one that ended
+///   incomplete its reason (`Response incomplete: content_filter`), each
+///   only where it has the form of a code ([`is_code`]);
+/// - an empty answer after a status keeps the status (`…502 Bad Gateway:
+///   [nothing]`);
 /// - an error that names the kinds of a failed request gives them
 ///   (`[87 characters left out] (kind: connect)`);
 /// - anything else is left out as a whole: whose words it holds can't be
@@ -77,10 +84,28 @@ impl fmt::Debug for WordsLeftOut<'_> {
 pub fn error_without_words(error: &str) -> String {
     let error = error.trim();
     if let Some(answer) = error.strip_prefix(STATUS_ERROR_PREFIX) {
-        let (status, body) = answer.split_once(": ").unwrap_or((answer, ""));
+        // An empty answer: the blank after the colon went with the trim.
+        let (status, body) = answer
+            .split_once(": ")
+            .unwrap_or((answer.strip_suffix(':').unwrap_or(answer), ""));
         if is_status_line(status) {
             return format!("{STATUS_ERROR_PREFIX}{status}: {}", words_left_out(body));
         }
+    }
+    if let Some(failure) = error.strip_prefix(STREAM_FAILED_PREFIX.trim_end()) {
+        let failure = failure.trim_start();
+        let (code, message) = failure.split_once(": ").unwrap_or((failure, ""));
+        if is_code(code) {
+            return format!("{STREAM_FAILED_PREFIX}{code}: {}", words_left_out(message));
+        }
+        return format!("{STREAM_FAILED_PREFIX}{}", words_left_out(failure));
+    }
+    if let Some(reason) = error.strip_prefix(INCOMPLETE_PREFIX.trim_end()) {
+        let reason = reason.trim_start();
+        if is_code(reason) {
+            return format!("{INCOMPLETE_PREFIX}{reason}");
+        }
+        return format!("{INCOMPLETE_PREFIX}{}", words_left_out(reason));
     }
     for prefix in [
         SIGN_IN_EXPIRED_PREFIX,
@@ -97,6 +122,49 @@ pub fn error_without_words(error: &str) -> String {
     } else {
         format!("{} (kind: {})", words_left_out(error), kinds.join(", "))
     }
+}
+
+/// `output`, what a program printed after it was given `given` (a typing
+/// tool given the dictation), as a log line may hold it: its first line
+/// where that line holds none of `given`'s words, whatever their case, and
+/// no two neighbouring letters outside ASCII that stand side by side in
+/// `given` too (a part of a Chinese or Japanese sentence), else
+/// [`words_left_out`] of the whole output. A program that repeats what it
+/// was given shows nothing of it; one that complains in its own words
+/// keeps its complaint.
+pub fn line_without_words(output: &str, given: &str) -> String {
+    let output = output.trim();
+    let first = output.lines().next().unwrap_or_default().trim();
+    let given_words: std::collections::HashSet<String> = words_of(given).collect();
+    let given_pairs: std::collections::HashSet<(char, char)> = wide_pairs_of(given).collect();
+    if first.is_empty()
+        || words_of(first).any(|word| given_words.contains(&word))
+        || wide_pairs_of(first).any(|pair| given_pairs.contains(&pair))
+    {
+        return words_left_out(output).to_string();
+    }
+    first.to_string()
+}
+
+/// `text`'s neighbouring letters outside ASCII, lowercase, two by two: in
+/// scripts without spaces (Chinese, Japanese) a whole sentence is one word,
+/// so a line that repeats part of it shares such a pair with it.
+fn wide_pairs_of(text: &str) -> impl Iterator<Item = (char, char)> + '_ {
+    words_of(text).flat_map(|word| {
+        let chars: Vec<char> = word.chars().collect();
+        chars
+            .windows(2)
+            .filter(|pair| !pair[0].is_ascii() && !pair[1].is_ascii())
+            .map(|pair| (pair[0], pair[1]))
+            .collect::<Vec<_>>()
+    })
+}
+
+/// `text`'s words, lowercase: its runs of letters and digits.
+fn words_of(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
 }
 
 /// Whether `text` has the form of an identifier a log line may name:
@@ -276,6 +344,88 @@ mod tests {
         assert_eq!(
             known_code(&code("model.v1-b_2")).as_deref(),
             Some("model.v1-b_2")
+        );
+    }
+
+    #[test]
+    fn a_program_s_first_line_stays_unless_it_holds_a_word_it_was_given() {
+        assert_eq!(
+            line_without_words("cannot open display\nsecond", MARK),
+            "cannot open display"
+        );
+        assert_eq!(
+            line_without_words("can't type: zitronen\n", MARK),
+            "[20 characters left out]"
+        );
+        // Only the first line is shown, so a later one may hold anything.
+        assert_eq!(line_without_words("busy\nZitronen", MARK), "busy");
+        assert_eq!(line_without_words("  \n", MARK), "[nothing]");
+        // Other scripts and digits are words too.
+        assert_eq!(
+            line_without_words("échec 42", "échec"),
+            "[8 characters left out]"
+        );
+        assert_eq!(
+            line_without_words("error 42", "um 42 Uhr"),
+            "[8 characters left out]"
+        );
+    }
+
+    #[test]
+    fn a_line_that_repeats_part_of_a_text_without_spaces_is_left_out() {
+        // Chinese and Japanese have no spaces: the whole dictation is one
+        // "word", and a tool that repeats part of it would pass the word rule.
+        assert_eq!(
+            line_without_words("can't type 我爱你", "我爱你中国"),
+            "[14 characters left out]"
+        );
+        assert_eq!(
+            line_without_words("入力できません: 東京", "今日は東京へ行きます"),
+            "[11 characters left out]"
+        );
+        // One shared character is no repetition: a tool's own message in the
+        // same script stays.
+        assert_eq!(line_without_words("错误 42", "我爱你中国错"), "错误 42");
+        // Two letters of a Latin word shared are no repetition either.
+        assert_eq!(
+            line_without_words("cannot open display", "Zitronenfalter"),
+            "cannot open display"
+        );
+    }
+
+    #[test]
+    fn an_empty_error_answer_keeps_its_status() {
+        assert_eq!(
+            error_without_words(&format!("{STATUS_ERROR_PREFIX}502 Bad Gateway: ")),
+            format!("{STATUS_ERROR_PREFIX}502 Bad Gateway: [nothing]")
+        );
+        assert_eq!(
+            error_without_words(&format!("{STATUS_ERROR_PREFIX}503 Service Unavailable")),
+            format!("{STATUS_ERROR_PREFIX}503 Service Unavailable: [nothing]")
+        );
+    }
+
+    #[test]
+    fn a_failure_in_the_plan_s_stream_keeps_its_code_and_reason() {
+        let failed = format!("{STREAM_FAILED_PREFIX}server_error: You said: {MARK}");
+        assert_eq!(
+            error_without_words(&failed),
+            format!("{STREAM_FAILED_PREFIX}server_error: [50 characters left out]")
+        );
+        // A code that isn't one is words.
+        let forged = format!("{STREAM_FAILED_PREFIX}{MARK}: x");
+        let logged = error_without_words(&forged);
+        assert!(!logged.contains("Zitronen"), "{logged}");
+        assert!(logged.starts_with(STREAM_FAILED_PREFIX), "{logged}");
+
+        assert_eq!(
+            error_without_words(&format!("{INCOMPLETE_PREFIX}content_filter")),
+            format!("{INCOMPLETE_PREFIX}content_filter")
+        );
+        let logged = error_without_words(&format!("{INCOMPLETE_PREFIX}{MARK}"));
+        assert_eq!(
+            logged,
+            format!("{INCOMPLETE_PREFIX}[40 characters left out]")
         );
     }
 
