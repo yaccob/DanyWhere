@@ -1,0 +1,29 @@
+{
+  "about": "Wordings of the rule of the section known_terms, for the measurement (danywhere-llm's example known_terms_rule). rule null is the app's wording of today (TERMS_RULE in llm_request.rs), the measure the others are compared with. terms says which of the list's terms the request carries: all, as the app does today, or near: only those the app's own search for similar words (transcript_text::word_list_candidates, at the word list check's threshold) finds close to words of the text, and those that stand in the text already. thought says why the wording might help.",
+  "wordings": [
+    {
+      "id": "today",
+      "rule": null,
+      "terms": "all",
+      "thought": "The rule as it is: exchange a word that sounds like a term and does not fit the context. It leaves both how alike the words must be and whether a word fits to a model that may not know the other name."
+    },
+    {
+      "id": "nearly-same",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Write a term as listed only where the text has a word or phrase that sounds nearly the same when spoken and makes no sense where it stands, not even as a name of its own; where in doubt, keep the words as dictated.",
+      "terms": "all",
+      "thought": "Two conditions instead of one, both strict: nearly the same sound, and no sense as it stands, also not as another name. The tie goes to the dictation, since a right name that is exchanged is worse than a misheard one that stays."
+    },
+    {
+      "id": "other-names-exist",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. The text may name people, companies, places and things that are not on the list. Write a term as listed only where a word or phrase of the text sounds almost exactly like it when spoken (the same syllables, perhaps one sound different, or split or joined differently) and cannot be meant as it stands; a word or name that makes sense as dictated stays, even where a term sounds a little like it.",
+      "terms": "all",
+      "thought": "Tells the model what it can't know: that the text may hold other names than the list's. Says what nearly the same sound means in the cases that are real mishearings (one sound off, split, joined), so that those still get mended."
+    },
+    {
+      "id": "nearly-same-near-terms",
+      "rule": "Names and terms from the speaker's word lists, written as they should appear. Write a term as listed only where the text has a word or phrase that sounds nearly the same when spoken and makes no sense where it stands, not even as a name of its own; where in doubt, keep the words as dictated.",
+      "terms": "near",
+      "thought": "The wording nearly-same, and the app hands over only the terms its search finds close to a word of the text: a term nothing in the text is like can't be written in. It costs the mishearings the search misses."
+    }
+  ]
+}

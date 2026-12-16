@@ -688,3 +688,6 @@ fn two_equal_entries_where_the_parts_differ_lost_a_part() {
 
 #[path = "tests/answer_parts.rs"]
 mod answer_parts;
+
+#[path = "tests/known_terms_cases.rs"]
+mod known_terms_cases;
