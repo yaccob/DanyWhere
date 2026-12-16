@@ -158,7 +158,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // where the person never chose (`server_post_process_choice`).
         server_post_process_choice::follow(app_handle, &sharplight);
     }
-    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight));
+    transcription_host.server = Some(app_managers::server_recognition(&server, &sharplight, {
+        let app = app_handle.clone();
+        Arc::new(move || chosen_server::credential_now(&app))
+    }));
     let (preview, preview_preparation) = app_managers::live_preview(
         &speech_helper,
         &model_manager,

@@ -2,6 +2,7 @@ import React from "react";
 import type { TFunction } from "i18next";
 import { Cloud, CloudOff } from "lucide-react";
 import type { ServerSign as Sign } from "@/bindings";
+import { reasonLabel } from "@/lib/serverNeeded";
 
 /**
  * What the sign says, in the tray's own words for that place, so the
@@ -14,14 +15,9 @@ export const serverSignText = (sign: Sign, t: TFunction): string => {
     case "server":
       return t("tray.serverTranscribes", { server: sign.name });
     case "waiting":
-      switch (sign.why) {
-        case "not_connected":
-          return t("tray.serverNotConnectedNoFiles");
-        case "signed_out":
-          return t("tray.signedOutNoFiles");
-        case "not_unlocked":
-          return t("tray.notUnlockedNoFiles");
-      }
+      return t("tray.waitsInHistory", {
+        reason: reasonLabel(t, sign.reason),
+      });
   }
 };
 

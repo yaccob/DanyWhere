@@ -34,6 +34,19 @@ impl Answer {
         }
     }
 
+    /// An HTML page, as something in between the app and the server sends
+    /// it: a hotel's or a company's sign-in page.
+    pub fn html(status: u16) -> Self {
+        Self {
+            status,
+            headers: vec![("Content-Type".into(), "text/html; charset=utf-8".into())],
+            body: b"<!DOCTYPE html><html><body>Please sign in to the network</body></html>"
+                .to_vec(),
+            delay: Duration::ZERO,
+            live: None,
+        }
+    }
+
     /// Takes a WebSocket's handshake and sends `events` in order, each once
     /// as many bytes of audio as it names have come in.
     pub fn live(events: &[(usize, &str)]) -> Self {
@@ -133,11 +146,26 @@ impl Stub {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port for the stub");
         let address = listener.local_addr().expect("the stub's address");
         let script = Arc::new(Mutex::new(Script::default()));
-        let shared = script.clone();
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let shared = shared.clone();
-                std::thread::spawn(move || serve(stream, &shared));
+        // The listener goes once no clone of the stub is left, so that a
+        // test binary with many stubs keeps within macOS's 256 open files.
+        listener
+            .set_nonblocking(true)
+            .expect("a listener that doesn't block");
+        let shared = Arc::downgrade(&script);
+        std::thread::spawn(move || loop {
+            let Some(script) = shared.upgrade() else {
+                return;
+            };
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    // macOS hands an accepted socket the listener's mode.
+                    let _ = stream.set_nonblocking(false);
+                    std::thread::spawn(move || serve(stream, &script));
+                }
+                Err(_) => {
+                    drop(script);
+                    std::thread::sleep(Duration::from_millis(5));
+                }
             }
         });
         Self { address, script }

@@ -19,6 +19,9 @@
 //!   3 of the sidecar's
 //!   qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md),
 //!   by the same rule as a dictation's notice (`server_dictation::why`).
+//! - **Nothing transcribes now** either where no model is chosen and the
+//!   server, let in, writes none of the person's languages by its map: the
+//!   line says so, as the dictation's notice does.
 //! - **Nothing is said** while no model is chosen and no server says why,
 //!   and while the first connection to the server is still being made: it
 //!   is there or failed a moment later, and the link's change brings the
@@ -30,7 +33,8 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::server_dictation::ServerCredential;
+use crate::server_dictation::Blocked;
+use crate::server_dictation::{ServerCredential, ServerNeeded};
 use crate::settings::AppSettings;
 use crate::sharplight_server::{sharplight_in_use, Endpoint, FACTORY_ADDRESS};
 use crate::speech_server::{place_of, ServerLink, ServerModelPlace};
@@ -47,22 +51,16 @@ pub enum DictationPlace {
     /// This computer transcribes it, with the model of this shown name.
     Local { model: String },
     /// This computer transcribes it, since no session with the server in
-    /// use is open.
-    LocalServerNotConnected { model: String },
+    /// use is open, for `reason`, as a dictation's notice names it.
+    LocalServerDown { model: String, reason: ServerNeeded },
     /// Nothing transcribes it now: the server doesn't offer the model of
     /// this shown name, and its files aren't on this computer.
     ServerDoesNotOfferNoFiles { model: String },
-    /// Nothing transcribes it now: no session with the server is open, and
-    /// the model's files aren't on this computer.
-    ServerNotConnectedNoFiles,
-    /// Nothing transcribes it now: the server refuses the app because
-    /// nobody is signed in to it (or the sign-in has ended), and the
-    /// model's files aren't on this computer.
-    SignedOutNoFiles,
-    /// Nothing transcribes it now: the person is signed in and the server
-    /// hasn't unlocked them yet, and the model's files aren't on this
-    /// computer.
-    NotUnlockedNoFiles,
+    /// Nothing transcribes it now, for `reason`, as a dictation's notice
+    /// names it: no session with the server is open (signed out, not let
+    /// in, busy, not reached), or the server writes none of the person's
+    /// languages; the recordings wait in History.
+    WaitsInHistory { reason: ServerNeeded },
     /// Nothing transcribes it now: no server is in use, and the files of
     /// the model of this shown name aren't on this computer.
     NoServerNoFiles { model: String },
@@ -128,18 +126,47 @@ pub fn of(
     // open and while the first connection is still being made. A failure a
     // dictation's start set aside counts, so the line doesn't change at
     // each start while the server is away.
-    let why_down = link.last_down();
-    let down = why_down.is_some();
+    let why_down = link
+        .last_down()
+        .map(|down| crate::server_dictation::why(Blocked::Down(down), credential));
     // Nothing transcribes and no session is open: why, as a dictation's
     // notice says it.
-    let missing = || why_down.map(|why| missing_server(why, credential));
+    let missing = || why_down.map(|reason| DictationPlace::WaitsInHistory { reason });
     if !chosen {
         // On the server's way the server chooses the model once it lets
         // the person in (`server_model_choice`); until then it is what is
-        // missing.
+        // missing. Let in, and still none: the server writes none of the
+        // person's languages, as a dictation's notice says
+        // (`server_dictation::without_model`).
+        // Until the choice is made a moment after the list came, a server
+        // whose map has a model for them says nothing.
+        let none_writes = link.offer().is_some()
+            && link.speech_map().is_some_and(|map| {
+                crate::server_model_choice::writer_for(&settings.spoken_languages, &map)
+                    .model
+                    .is_none()
+            });
+        if none_writes {
+            return Some(DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::NoModelForLanguages,
+            });
+        }
         return missing();
     }
     match place_of(link, model.id)? {
+        // The server answers and offers the model, and refused the last
+        // piece all the same (busy, a page in between, a token): why, as
+        // the dictation's notice says it.
+        ServerModelPlace::Server if why_down.is_some() => {
+            if model.files_here {
+                why_down.map(|reason| DictationPlace::LocalServerDown {
+                    model: named(),
+                    reason,
+                })
+            } else {
+                missing()
+            }
+        }
         ServerModelPlace::Server => Some(if own_service(settings) {
             DictationPlace::DanywhereServer
         } else {
@@ -150,9 +177,12 @@ pub fn of(
         // The server doesn't offer the model, or it is a file of the
         // user's, which no server is asked for, with or without a session.
         ServerModelPlace::NotOffered | ServerModelPlace::NotAsked => {
-            Some(match (model.files_here, down) {
-                (true, false) => DictationPlace::Local { model: named() },
-                (true, true) => DictationPlace::LocalServerNotConnected { model: named() },
+            Some(match (model.files_here, why_down) {
+                (true, None) => DictationPlace::Local { model: named() },
+                (true, Some(reason)) => DictationPlace::LocalServerDown {
+                    model: named(),
+                    reason,
+                },
                 (false, _) => DictationPlace::ServerDoesNotOfferNoFiles { model: named() },
             })
         }
@@ -160,27 +190,14 @@ pub fn of(
         // link knows why there is none.
         ServerModelPlace::NoSession => {
             if model.files_here {
-                down.then(|| DictationPlace::LocalServerNotConnected { model: named() })
+                why_down.map(|reason| DictationPlace::LocalServerDown {
+                    model: named(),
+                    reason,
+                })
             } else {
                 missing()
             }
         }
-    }
-}
-
-/// The place where nothing transcribes because no session with the server
-/// is open, for the reason `why` and what the app asks the server with:
-/// signed out (or the sign-in ended), not unlocked yet, or not connected,
-/// by the rule a dictation's notice follows (`server_dictation::why`).
-fn missing_server(
-    why: crate::speech_server::ServerDown,
-    credential: ServerCredential,
-) -> DictationPlace {
-    use crate::server_dictation::{Blocked, ServerNeeded};
-    match crate::server_dictation::why(Blocked::Down(why), credential) {
-        ServerNeeded::NotSignedIn | ServerNeeded::SignInExpired => DictationPlace::SignedOutNoFiles,
-        ServerNeeded::NotUnlocked => DictationPlace::NotUnlockedNoFiles,
-        _ => DictationPlace::ServerNotConnectedNoFiles,
     }
 }
 
@@ -199,6 +216,14 @@ mod tests {
         model: &SelectedModel,
     ) -> Option<DictationPlace> {
         super::of(settings, link, model, ServerCredential::AccessKey)
+    }
+
+    /// The reason a server `down` for gives, asked with a key.
+    fn with_key(down: ServerDown) -> ServerNeeded {
+        crate::server_dictation::why(
+            crate::server_dictation::Blocked::Down(down),
+            ServerCredential::AccessKey,
+        )
     }
 
     /// A model of the catalog that the server writes text with.
@@ -268,6 +293,39 @@ mod tests {
         other_kind.server_kind = ServerKind::Danywhere;
         assert!(!own_service(&other_kind));
         assert!(!own_service(&danywhere_server()));
+    }
+
+    #[test]
+    fn dictation_place_names_why_the_server_refused_the_last_piece() {
+        let settings = sharplight_at("https://api.danywhere.net/v1");
+        let link = serving_text();
+        for refused in [
+            ServerDown::Busy,
+            ServerDown::Unreachable,
+            ServerDown::Unauthorized,
+        ] {
+            link.piece_refused(Some(refused));
+            let reason = with_key(refused);
+            assert_eq!(
+                of(&settings, Some(&link), &model(app_id(TEXT), true)),
+                Some(DictationPlace::LocalServerDown {
+                    model: NAME.to_string(),
+                    reason
+                }),
+                "{refused:?}, files here"
+            );
+            assert_eq!(
+                of(&settings, Some(&link), &model(app_id(TEXT), false)),
+                Some(DictationPlace::WaitsInHistory { reason }),
+                "{refused:?}, no files"
+            );
+        }
+        // A piece went through since: the server writes again.
+        link.piece_refused(None);
+        assert_eq!(
+            of(&settings, Some(&link), &model(app_id(TEXT), false)),
+            Some(DictationPlace::DanywhereServer)
+        );
     }
 
     #[test]
@@ -350,31 +408,34 @@ mod tests {
         ] {
             let link = FakeLink::default();
             link.down_for(why);
+            let reason = with_key(why);
             assert_eq!(
                 of(&settings, Some(&link), &model(app_id(TEXT), true)),
-                Some(DictationPlace::LocalServerNotConnected {
-                    model: NAME.to_string()
+                Some(DictationPlace::LocalServerDown {
+                    model: NAME.to_string(),
+                    reason,
                 }),
                 "{why:?}"
             );
             assert_eq!(
                 of(&settings, Some(&link), &model(OWN_FILE, true)),
-                Some(DictationPlace::LocalServerNotConnected {
-                    model: NAME.to_string()
+                Some(DictationPlace::LocalServerDown {
+                    model: NAME.to_string(),
+                    reason,
                 }),
                 "{why:?}, a file of the user's"
             );
             // Without the files nothing transcribes: never "local".
             assert_eq!(
                 of(&settings, Some(&link), &model(app_id(TEXT), false)),
-                Some(DictationPlace::ServerNotConnectedNoFiles),
+                Some(DictationPlace::WaitsInHistory { reason }),
                 "{why:?}, no files"
             );
             // No model chosen yet (a tester the server hasn't let in): the
             // server is what is missing.
             assert_eq!(
                 of(&settings, Some(&link), &model("", false)),
-                Some(DictationPlace::ServerNotConnectedNoFiles),
+                Some(DictationPlace::WaitsInHistory { reason }),
                 "{why:?}, no model"
             );
         }
@@ -456,11 +517,20 @@ mod tests {
             assert!(!place.warns(), "{place:?}");
         }
         for place in [
-            DictationPlace::LocalServerNotConnected { model: model() },
+            DictationPlace::LocalServerDown {
+                model: model(),
+                reason: ServerNeeded::Unreachable,
+            },
             DictationPlace::ServerDoesNotOfferNoFiles { model: model() },
-            DictationPlace::ServerNotConnectedNoFiles,
-            DictationPlace::SignedOutNoFiles,
-            DictationPlace::NotUnlockedNoFiles,
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::Unreachable,
+            },
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::NotSignedIn,
+            },
+            DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::NotUnlocked,
+            },
             DictationPlace::NoServerNoFiles { model: model() },
         ] {
             assert!(place.warns(), "{place:?}");
@@ -479,15 +549,18 @@ mod tests {
         let settings = sharplight_at("https://api.danywhere.net/v1");
         let link = FakeLink::default();
         link.down_for(ServerDown::Unauthorized);
-        for (credential, place) in [
-            (Nothing, DictationPlace::SignedOutNoFiles),
-            (Expired, DictationPlace::SignedOutNoFiles),
-            (NotUnlocked, DictationPlace::NotUnlockedNoFiles),
-            // A key or a sign-in the server refuses otherwise: as before.
-            (PastedKey, DictationPlace::ServerNotConnectedNoFiles),
-            (SignedIn, DictationPlace::ServerNotConnectedNoFiles),
-            (AccessKey, DictationPlace::ServerNotConnectedNoFiles),
+        for (credential, reason) in [
+            (Nothing, ServerNeeded::NotSignedIn),
+            (Expired, ServerNeeded::SignInExpired),
+            (NotUnlocked, ServerNeeded::NotUnlocked),
+            // A key the server refuses.
+            (PastedKey, ServerNeeded::KeyRefused),
+            (AccessKey, ServerNeeded::KeyRefused),
+            // A sign-in whose token the server refuses: the account isn't
+            // let in (any more), as the notice says it.
+            (SignedIn, ServerNeeded::NotUnlocked),
         ] {
+            let place = DictationPlace::WaitsInHistory { reason };
             assert_eq!(
                 super::of(
                     &settings,
@@ -512,8 +585,9 @@ mod tests {
                     &model(app_id(TEXT), true),
                     credential
                 ),
-                Some(DictationPlace::LocalServerNotConnected {
-                    model: NAME.to_string()
+                Some(DictationPlace::LocalServerDown {
+                    model: NAME.to_string(),
+                    reason,
                 }),
                 "{credential:?}, files here"
             );
@@ -521,13 +595,13 @@ mod tests {
     }
 
     #[test]
-    fn dictation_place_says_not_connected_where_the_server_is_down_whatever_the_sign_in() {
+    fn dictation_place_says_why_the_server_is_down_whatever_the_sign_in() {
         use ServerCredential::*;
         let settings = sharplight_at("https://api.danywhere.net/v1");
-        for down in [
-            ServerDown::Unreachable,
-            ServerDown::Busy,
-            ServerDown::Refused,
+        for (down, reason) in [
+            (ServerDown::Unreachable, ServerNeeded::Unreachable),
+            (ServerDown::Busy, ServerNeeded::Busy),
+            (ServerDown::Refused, ServerNeeded::Unknown),
         ] {
             let link = FakeLink::default();
             link.down_for(down);
@@ -539,7 +613,7 @@ mod tests {
                         &model(app_id(TEXT), false),
                         credential
                     ),
-                    Some(DictationPlace::ServerNotConnectedNoFiles),
+                    Some(DictationPlace::WaitsInHistory { reason }),
                     "{down:?}, {credential:?}"
                 );
             }
@@ -576,13 +650,16 @@ mod tests {
         let set_aside = SetAside(link);
         assert_eq!(
             of(&settings, Some(&set_aside), &model(app_id(TEXT), true)),
-            Some(DictationPlace::LocalServerNotConnected {
-                model: NAME.to_string()
+            Some(DictationPlace::LocalServerDown {
+                model: NAME.to_string(),
+                reason: ServerNeeded::Unreachable,
             })
         );
         assert_eq!(
             of(&settings, Some(&set_aside), &model(app_id(TEXT), false)),
-            Some(DictationPlace::ServerNotConnectedNoFiles)
+            Some(DictationPlace::WaitsInHistory {
+                reason: ServerNeeded::Unreachable
+            })
         );
     }
 }
