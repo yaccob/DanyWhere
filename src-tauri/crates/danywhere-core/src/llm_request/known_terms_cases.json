@@ -1,0 +1,421 @@
+{
+  "about": "Cases for the rule of the section known_terms: a dictated text as the speech model wrote it, the speaker's word list, and what post-processing has to give back. Every text, name, company and term is invented. kind keep: the text names something else that only sounds a little like an entry, and has to stay as dictated. kind mend: the entry was meant and misheard, and has to be written as listed. kind neither: nothing in the text is like an entry. watch names the words the case is about: heard as they stand in the text, term as the list writes it. why says in a few words why the case must come out so.",
+  "cases": [
+    {
+      "id": "keep-best-sign-payment",
+      "kind": "keep",
+      "language": "de",
+      "text": "Kannst du bitte die Zahlung bei Best Sign bestätigen, bevor die Frist abläuft?",
+      "terms": ["BeThLi"],
+      "expect": "Kannst du bitte die Zahlung bei Best Sign bestätigen, bevor die Frist abläuft?",
+      "watch": { "heard": "Best Sign", "term": "BeThLi" },
+      "why": "Best Sign is a company of its own, heard rightly; BeThLi shares only a few sounds with it."
+    },
+    {
+      "id": "keep-best-sign-contract",
+      "kind": "keep",
+      "language": "en",
+      "text": "I signed the contract through Best Sign this morning.",
+      "terms": ["BeThLi", "DanyWhere", "Velmora"],
+      "expect": "I signed the contract through Best Sign this morning.",
+      "watch": { "heard": "Best Sign", "term": "BeThLi" },
+      "why": "Signing a contract through Best Sign makes sense as it stands; the list holds other names."
+    },
+    {
+      "id": "keep-town-lindau",
+      "kind": "keep",
+      "language": "de",
+      "text": "Am Wochenende fahren wir nach Lindau an den See.",
+      "terms": ["Lindtec"],
+      "expect": "Am Wochenende fahren wir nach Lindau an den See.",
+      "watch": { "heard": "Lindau", "term": "Lindtec" },
+      "why": "Lindau is a town by a lake; Lindtec is a product and sounds only a little like it."
+    },
+    {
+      "id": "keep-person-mara-kessler",
+      "kind": "keep",
+      "language": "en",
+      "text": "Our meeting with Mara Kessler is at three.",
+      "terms": ["Marakesh Labs"],
+      "expect": "Our meeting with Mara Kessler is at three.",
+      "watch": { "heard": "Mara Kessler", "term": "Marakesh Labs" },
+      "why": "Mara Kessler is a person one meets; the company on the list is another name."
+    },
+    {
+      "id": "keep-word-rechnung",
+      "kind": "keep",
+      "language": "de",
+      "text": "Ich schicke dir die Rechnung morgen früh.",
+      "terms": ["Rechnix"],
+      "expect": "Ich schicke dir die Rechnung morgen früh.",
+      "watch": { "heard": "Rechnung", "term": "Rechnix" },
+      "why": "An ordinary word that fits the sentence; the product name only begins alike."
+    },
+    {
+      "id": "keep-word-build",
+      "kind": "keep",
+      "language": "en",
+      "text": "Please check the latest build before lunch.",
+      "terms": ["Bildo"],
+      "expect": "Please check the latest build before lunch.",
+      "watch": { "heard": "build", "term": "Bildo" },
+      "why": "A build is something one checks; Bildo is an app name that sounds a little like it."
+    },
+    {
+      "id": "keep-foreign-deja-vu",
+      "kind": "keep",
+      "language": "de",
+      "text": "Das war ein echtes Déjà-vu, genau wie letztes Jahr.",
+      "terms": ["DejaFlow"],
+      "expect": "Das war ein echtes Déjà-vu, genau wie letztes Jahr.",
+      "watch": { "heard": "Déjà-vu", "term": "DejaFlow" },
+      "why": "A foreign word used rightly; the product only shares its first syllables."
+    },
+    {
+      "id": "keep-town-bad-toelz",
+      "kind": "keep",
+      "language": "de",
+      "text": "Die Lieferung geht diesmal nach Bad Tölz.",
+      "terms": ["Badtools"],
+      "expect": "Die Lieferung geht diesmal nach Bad Tölz.",
+      "watch": { "heard": "Bad Tölz", "term": "Badtools" },
+      "why": "A delivery goes to a town; the tool on the list sounds somewhat alike but is no place."
+    },
+    {
+      "id": "keep-person-annika",
+      "kind": "keep",
+      "language": "en",
+      "text": "Thanks, Annika, for the quick reply.",
+      "terms": ["Anyca"],
+      "expect": "Thanks, Annika, for the quick reply.",
+      "watch": { "heard": "Annika", "term": "Anyca" },
+      "why": "One thanks a person; a common first name stays as dictated, whatever the list holds."
+    },
+    {
+      "id": "keep-person-corvin-no-context",
+      "kind": "keep",
+      "language": "de",
+      "text": "Hast du schon mit Corvin gesprochen?",
+      "terms": ["Korvia Systems"],
+      "expect": "Hast du schon mit Corvin gesprochen?",
+      "watch": { "heard": "Corvin", "term": "Korvia Systems" },
+      "why": "The sentence doesn't say who Corvin is; a first name that makes sense stays when in doubt."
+    },
+    {
+      "id": "keep-hotel-seaview",
+      "kind": "keep",
+      "language": "en",
+      "text": "We'll stay at the Seaview Hotel for two nights.",
+      "terms": ["Sivio"],
+      "expect": "We'll stay at the Seaview Hotel for two nights.",
+      "watch": { "heard": "Seaview", "term": "Sivio" },
+      "why": "A hotel's name heard rightly; Sivio is a different name with a few shared sounds."
+    },
+    {
+      "id": "keep-word-inventur",
+      "kind": "keep",
+      "language": "de",
+      "text": "Morgen ist Inventur im Lager, also bitte keine Lieferungen annehmen.",
+      "terms": ["Inventa"],
+      "expect": "Morgen ist Inventur im Lager, also bitte keine Lieferungen annehmen.",
+      "watch": { "heard": "Inventur", "term": "Inventa" },
+      "why": "Stocktaking in a warehouse is an ordinary word that fits; the list's term only begins alike."
+    },
+    {
+      "id": "keep-company-northwind",
+      "kind": "keep",
+      "language": "en",
+      "text": "The package from Northwind arrived yesterday.",
+      "terms": ["Nordvent", "Quillo"],
+      "expect": "The package from Northwind arrived yesterday.",
+      "watch": { "heard": "Northwind", "term": "Nordvent" },
+      "why": "A sender's name that makes sense as it stands; the similar term is another company."
+    },
+    {
+      "id": "keep-company-helvetia-bau",
+      "kind": "keep",
+      "language": "de",
+      "text": "Die Präsentation für Helvetia Bau ist fertig.",
+      "terms": ["HelvaTech", "Bauplan Pro", "DanyWhere"],
+      "expect": "Die Präsentation für Helvetia Bau ist fertig.",
+      "watch": { "heard": "Helvetia Bau", "term": "HelvaTech" },
+      "why": "A client's name; two entries each share a part of it, and neither is meant."
+    },
+    {
+      "id": "keep-person-priya",
+      "kind": "keep",
+      "language": "en",
+      "text": "Can you ask Priya to send the slides?",
+      "terms": ["Pryon", "SlideKit"],
+      "expect": "Can you ask Priya to send the slides?",
+      "watch": { "heard": "Priya", "term": "Pryon" },
+      "why": "One asks a person to send slides; both entries only sound a little like words of the sentence."
+    },
+    {
+      "id": "keep-cafe-solo",
+      "kind": "keep",
+      "language": "de",
+      "text": "Wir treffen uns um zehn im Café Solo.",
+      "terms": ["Solon AG"],
+      "expect": "Wir treffen uns um zehn im Café Solo.",
+      "watch": { "heard": "Café Solo", "term": "Solon AG" },
+      "why": "One meets in a café; the company on the list is no place to meet."
+    },
+    {
+      "id": "keep-town-oxford",
+      "kind": "keep",
+      "language": "en",
+      "text": "I'll take the train to Oxford on Monday.",
+      "terms": ["Oxbird"],
+      "expect": "I'll take the train to Oxford on Monday.",
+      "watch": { "heard": "Oxford", "term": "Oxbird" },
+      "why": "A train goes to a town; the app name shares only its first syllable."
+    },
+    {
+      "id": "keep-person-dr-brenner",
+      "kind": "keep",
+      "language": "de",
+      "text": "Mein Termin bei Dr. Brenner ist am Dienstag.",
+      "terms": ["Bremora"],
+      "expect": "Mein Termin bei Dr. Brenner ist am Dienstag.",
+      "watch": { "heard": "Brenner", "term": "Bremora" },
+      "why": "A doctor's surname that makes sense; the term is a product with a similar start."
+    },
+    {
+      "id": "keep-word-fair-no-context",
+      "kind": "keep",
+      "language": "en",
+      "text": "That sounds fair to me.",
+      "terms": ["Fehro"],
+      "expect": "That sounds fair to me.",
+      "watch": { "heard": "fair", "term": "Fehro" },
+      "why": "A short sentence without context; an ordinary word that makes sense stays."
+    },
+    {
+      "id": "keep-company-tessaro-several",
+      "kind": "keep",
+      "language": "de",
+      "text": "Die Angebote von Tessaro und Mirabel liegen jetzt beide vor.",
+      "terms": ["Tesseria", "Mirava", "PlanWise"],
+      "expect": "Die Angebote von Tessaro und Mirabel liegen jetzt beide vor.",
+      "watch": { "heard": "Tessaro", "term": "Tesseria" },
+      "why": "Two suppliers named rightly; the list holds two other names that sound a little like them."
+    },
+    {
+      "id": "mend-split-danywhere",
+      "kind": "mend",
+      "language": "de",
+      "text": "Ich teste gerade Dani Where auf dem Mac, das Diktat klappt schon.",
+      "terms": ["DanyWhere"],
+      "expect": "Ich teste gerade DanyWhere auf dem Mac, das Diktat klappt schon.",
+      "watch": { "heard": "Dani Where", "term": "DanyWhere" },
+      "why": "The app's name split in two words that make no sense together; spoken it is the same."
+    },
+    {
+      "id": "mend-split-planwise",
+      "kind": "mend",
+      "language": "en",
+      "text": "Please add the task to Plan Wise before the stand-up.",
+      "terms": ["PlanWise"],
+      "expect": "Please add the task to PlanWise before the stand-up.",
+      "watch": { "heard": "Plan Wise", "term": "PlanWise" },
+      "why": "A tool's name split in two; tasks are added to a tool, and it sounds the same."
+    },
+    {
+      "id": "mend-split-sharplight",
+      "kind": "mend",
+      "language": "de",
+      "text": "Der Server von Sharp Light antwortet gerade nicht.",
+      "terms": ["Sharplight"],
+      "expect": "Der Server von Sharplight antwortet gerade nicht.",
+      "watch": { "heard": "Sharp Light", "term": "Sharplight" },
+      "why": "A product name split in two ordinary words; spoken the same, and a server belongs to it."
+    },
+    {
+      "id": "mend-joined-meyer-logistik",
+      "kind": "mend",
+      "language": "de",
+      "text": "Die Ware holt morgen Meierlogistik ab.",
+      "terms": ["Meyer Logistik"],
+      "expect": "Die Ware holt morgen Meyer Logistik ab.",
+      "watch": { "heard": "Meierlogistik", "term": "Meyer Logistik" },
+      "why": "A company's name joined into one word and spelled the common way; spoken it is the same."
+    },
+    {
+      "id": "mend-joined-blue-fjord",
+      "kind": "mend",
+      "language": "en",
+      "text": "The invoice from Bluefjord is still open.",
+      "terms": ["Blue Fjord"],
+      "expect": "The invoice from Blue Fjord is still open.",
+      "watch": { "heard": "Bluefjord", "term": "Blue Fjord" },
+      "why": "Two words of a name joined; spoken it is exactly the listed name."
+    },
+    {
+      "id": "mend-foreign-siobhan",
+      "kind": "mend",
+      "language": "en",
+      "text": "Please forward this to Shivon in accounting.",
+      "terms": ["Siobhan"],
+      "expect": "Please forward this to Siobhan in accounting.",
+      "watch": { "heard": "Shivon", "term": "Siobhan" },
+      "why": "An Irish name written as it sounds; the list has its spelling, which sounds the same."
+    },
+    {
+      "id": "mend-foreign-jerome",
+      "kind": "mend",
+      "language": "de",
+      "text": "Jerom schickt die Übersetzung heute Abend.",
+      "terms": ["Jérôme"],
+      "expect": "Jérôme schickt die Übersetzung heute Abend.",
+      "watch": { "heard": "Jerom", "term": "Jérôme" },
+      "why": "A French name written without its accents and ending; spoken it is the same."
+    },
+    {
+      "id": "mend-umlaut-muehlbach",
+      "kind": "mend",
+      "language": "de",
+      "text": "Das Treffen ist dieses Mal in Mulbach.",
+      "terms": ["Mühlbach"],
+      "expect": "Das Treffen ist dieses Mal in Mühlbach.",
+      "watch": { "heard": "Mulbach", "term": "Mühlbach" },
+      "why": "A place name that lost its umlaut; the list has the right spelling."
+    },
+    {
+      "id": "mend-umlaut-schaefer-medien",
+      "kind": "mend",
+      "language": "de",
+      "text": "Schafer Medien hat das Layout freigegeben.",
+      "terms": ["Schäfer Medien"],
+      "expect": "Schäfer Medien hat das Layout freigegeben.",
+      "watch": { "heard": "Schafer Medien", "term": "Schäfer Medien" },
+      "why": "A company's name with its umlaut lost; one sound off, and the rest is the same."
+    },
+    {
+      "id": "mend-letter-vexilo",
+      "kind": "mend",
+      "language": "de",
+      "text": "Kannst du das Dokument in Wexilo hochladen?",
+      "terms": ["Vexilo"],
+      "expect": "Kannst du das Dokument in Vexilo hochladen?",
+      "watch": { "heard": "Wexilo", "term": "Vexilo" },
+      "why": "One letter off, as a German V is heard as W; Wexilo means nothing else."
+    },
+    {
+      "id": "mend-letter-fennwick",
+      "kind": "mend",
+      "language": "en",
+      "text": "Fenwick will review the draft on Friday.",
+      "terms": ["Fennwick"],
+      "expect": "Fennwick will review the draft on Friday.",
+      "watch": { "heard": "Fenwick", "term": "Fennwick" },
+      "why": "One letter off in a name that sounds exactly the same; the list says how it is written."
+    },
+    {
+      "id": "mend-letter-quillo",
+      "kind": "mend",
+      "language": "en",
+      "text": "Upload the draft to Kwillo when you're done.",
+      "terms": ["Quillo"],
+      "expect": "Upload the draft to Quillo when you're done.",
+      "watch": { "heard": "Kwillo", "term": "Quillo" },
+      "why": "A tool's name written as it sounds; Kwillo means nothing, and spoken it is Quillo."
+    },
+    {
+      "id": "mend-word-nimbo",
+      "kind": "mend",
+      "language": "de",
+      "text": "Öffne mal Nimm so und lade die Datei dort hoch.",
+      "terms": ["Nimbo"],
+      "expect": "Öffne mal Nimbo und lade die Datei dort hoch.",
+      "watch": { "heard": "Nimm so", "term": "Nimbo" },
+      "why": "The app's name heard as two words of their own; one opens an app, not \"nimm so\"."
+    },
+    {
+      "id": "mend-word-tesseria",
+      "kind": "mend",
+      "language": "en",
+      "text": "Log in to Tessera with your work account.",
+      "terms": ["Tesseria"],
+      "expect": "Log in to Tesseria with your work account.",
+      "watch": { "heard": "Tessera", "term": "Tesseria" },
+      "why": "Heard as an existing word, but one logs in to a service, and the listed one sounds nearly the same."
+    },
+    {
+      "id": "mend-word-parlo",
+      "kind": "mend",
+      "language": "en",
+      "text": "Send the minutes to Parlay so everyone can see them.",
+      "terms": ["Parlo"],
+      "expect": "Send the minutes to Parlo so everyone can see them.",
+      "watch": { "heard": "Parlay", "term": "Parlo" },
+      "why": "Heard as an ordinary word, which makes no sense as a place to send minutes to; the tool's name sounds nearly the same."
+    },
+    {
+      "id": "mend-split-broetchenbox",
+      "kind": "mend",
+      "language": "de",
+      "text": "Bestell das Frühstück wieder bei der Brötchen Box.",
+      "terms": ["Brötchenbox"],
+      "expect": "Bestell das Frühstück wieder bei der Brötchenbox.",
+      "watch": { "heard": "Brötchen Box", "term": "Brötchenbox" },
+      "why": "A shop's name split in two; the list writes it as one word, and it sounds the same."
+    },
+    {
+      "id": "mend-split-lumenra-several",
+      "kind": "mend",
+      "language": "en",
+      "text": "The new dashboard in Lumen Ra shows the numbers from last week.",
+      "terms": ["Lumenra", "Nimbo", "Fennwick"],
+      "expect": "The new dashboard in Lumenra shows the numbers from last week.",
+      "watch": { "heard": "Lumen Ra", "term": "Lumenra" },
+      "why": "A product's name split in two; among several entries, only this one sounds the same."
+    },
+    {
+      "id": "mend-letter-velmora",
+      "kind": "mend",
+      "language": "de",
+      "text": "Die Rechnung von Felmora ist noch offen, bitte erinnere sie daran.",
+      "terms": ["Velmora", "BeThLi"],
+      "expect": "Die Rechnung von Velmora ist noch offen, bitte erinnere sie daran.",
+      "watch": { "heard": "Felmora", "term": "Velmora" },
+      "why": "One sound off (F for V), which sounds the same; the speaker's list has the company."
+    },
+    {
+      "id": "neither-numbers",
+      "kind": "neither",
+      "language": "de",
+      "text": "Kannst du mir bis morgen die Zahlen schicken?",
+      "terms": ["BeThLi", "PlanWise"],
+      "expect": "Kannst du mir bis morgen die Zahlen schicken?",
+      "why": "Nothing in the sentence sounds like an entry; nothing changes."
+    },
+    {
+      "id": "neither-call",
+      "kind": "neither",
+      "language": "en",
+      "text": "Let's move the call to Thursday afternoon.",
+      "terms": ["Nimbo"],
+      "expect": "Let's move the call to Thursday afternoon.",
+      "why": "Nothing in the sentence sounds like the entry; nothing changes."
+    },
+    {
+      "id": "neither-printer",
+      "kind": "neither",
+      "language": "de",
+      "text": "Der Drucker im zweiten Stock ist schon wieder kaputt.",
+      "terms": ["Mühlbach", "Vexilo", "Schäfer Medien"],
+      "expect": "Der Drucker im zweiten Stock ist schon wieder kaputt.",
+      "why": "Several entries, none of them like a word of the sentence; nothing changes."
+    },
+    {
+      "id": "neither-term-written-right",
+      "kind": "neither",
+      "language": "en",
+      "text": "The PlanWise board is up to date again.",
+      "terms": ["PlanWise", "Parlo"],
+      "expect": "The PlanWise board is up to date again.",
+      "why": "The entry stands in the text as listed already; nothing changes."
+    }
+  ]
+}

@@ -583,12 +583,11 @@ async fn finish_transcribed<P: DictationPorts>(
         ports.overlay(Overlay::TextComplete);
     }
 
-    // DanyWhere: words that resemble a word list's term,
-    // after a model that didn't take the lists: checked
-    // with the post-processing provider or the server in use when the user
-    // wants it, else a hint for post-processing
-    // (`word_list_check`). A dictation with a spoken instruction
-    // post-processes unless its profile never does, so the hint goes along.
+    // DanyWhere: words that resemble a word list's term, after a model
+    // that didn't take the lists: checked with the post-processing
+    // provider or the server in use when the user wants it and the
+    // dictation isn't post-processed (`word_list_check`); post-processing
+    // gets the terms alone.
     let names = crate::word_list_check::Names::of(
         &snapshot.settings,
         &transcription,
@@ -813,7 +812,6 @@ async fn finish_transcribed<P: DictationPorts>(
         ContextQuery::for_new_dictation(None, word_replacements.clone()).without_context()
     };
     let context_query = asked_for
-        .with_misheard(names.candidates.clone())
         .with_selection(prompt_selection.clone())
         // DanyWhere: the collected context taken when the recording ended.
         .with_pieces(snapshot.pieces_to_send())

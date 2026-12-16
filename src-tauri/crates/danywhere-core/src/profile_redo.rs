@@ -213,7 +213,7 @@ pub fn redo_from_with_instruction(
 /// word list check (`word_list_llm_check`) can change the text of the
 /// dictation `made`: the switch differs in the profile with `target`, the
 /// dictation isn't post-processed there (`target_post_processes`; a
-/// post-processing gets the candidates as a hint, switch or not), and its
+/// post-processed dictation is never checked, switch or not), and its
 /// transcript had a candidate after a model without vocabulary
 /// ([`MadeWith::misheard`]). The check runs on the transcript as heard, so
 /// it is transcribed again; in every other case `from` stays.
@@ -952,8 +952,7 @@ fn post_process_again(
     let (settings, end, profile_id, way_back) =
         (target.settings, target.end, target.id, target.way_back);
     let with_context = end.send_context;
-    // The word list's hint goes along with the transcription it was made in.
-    // DanyWhere: and the selection and the entry's collected context, as
+    // DanyWhere: the selection and the entry's collected context, as
     // the target's end says.
     let query = redo_query(
         entry,
@@ -1062,8 +1061,8 @@ struct TranscribedAgain {
 
 /// Transcribes the entry's recording again with `settings`, the target
 /// profile's (loading its model), treats the word lists' names in it as a
-/// dictation does (`word_list_check::Names`: the check where it is wanted,
-/// else the candidates as post-processing's hint), post-processes the
+/// dictation does (`word_list_check::Names`: the check where it is
+/// wanted), post-processes the
 /// result if `post_process` (with context if `with_context`, and with the
 /// prompt of `end`, the end it takes there), and stores both as
 /// "Transcribe Again" does.
@@ -1182,15 +1181,13 @@ fn transcribe_again(
     // DanyWhere: the text with its pieces, each where its dictation had it,
     // where the transcript alone went.
     let joined = text_pieces.text_with_parts(&parts);
-    // DanyWhere: with the language the new transcription names, and its
-    // possibly misheard names as a dictation's.
+    // DanyWhere: with the language the new transcription names.
     let query = redo_query(
         entry,
         &joined,
         transcription.word_replacements.clone(),
         with_context,
     )
-    .with_misheard(names.candidates.clone())
     .with_dictation_language(
         transcription
             .language

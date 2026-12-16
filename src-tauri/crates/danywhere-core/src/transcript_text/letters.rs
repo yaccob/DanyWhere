@@ -19,7 +19,7 @@
 
 /// How ä, ö and ü are written in a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Fold {
+pub(crate) enum Fold {
     /// Without their marks: ä as a.
     Plain,
     /// As German writes them without the marks: ä as ae.
@@ -217,7 +217,7 @@ fn push_letter(c: char, fold: Fold, key: &mut String) -> bool {
 /// The key of `word` as the search compares it: its letters and digits
 /// folded by `fold`, everything else left out; `None` when it holds a
 /// letter of a script that can't be searched, or nothing at all.
-pub(super) fn key(word: &str, fold: Fold) -> Option<String> {
+pub(crate) fn key(word: &str, fold: Fold) -> Option<String> {
     let mut key = String::with_capacity(word.len());
     for c in word.chars().flat_map(char::to_lowercase) {
         // Marks of their own (a decomposed é) and punctuation are left out;
@@ -233,7 +233,7 @@ pub(super) fn key(word: &str, fold: Fold) -> Option<String> {
 }
 
 /// The keys of `word` by both folds, each once.
-pub(super) fn keys(word: &str) -> Vec<String> {
+pub(crate) fn keys(word: &str) -> Vec<String> {
     let mut keys = Vec::with_capacity(2);
     for fold in [Fold::Plain, Fold::German] {
         if let Some(key) = key(word, fold) {

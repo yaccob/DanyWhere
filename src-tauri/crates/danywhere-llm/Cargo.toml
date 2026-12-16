@@ -55,3 +55,11 @@ tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "tim
 # server, and that server's TLS, with the same OpenSSL the client has.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 openssl = "0.10"
+
+# The measurement of the rule of the section known_terms against a model
+# (`cargo run -p danywhere-llm --example known_terms_rule -- --help`). Its
+# tests, the dry run among them, run with the crate's.
+[[example]]
+name = "known_terms_rule"
+path = "examples/known_terms_rule/main.rs"
+test = true

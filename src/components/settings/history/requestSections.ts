@@ -87,9 +87,11 @@ const SELECTION_STARTS = [
 ];
 const KNOWN_TERMS_OPEN = "<known_terms>\n";
 const KNOWN_TERMS_CLOSE = "\n</known_terms>";
-/** The first line of the known terms block (`KNOWN_TERMS_TEXT`): what
- * follows it, up to an empty line, are the terms. */
+/** The first line of the known terms block (`KNOWN_TERMS_TEXT`), today's
+ * and the one up to 2026-12-16, which History still holds: what follows it,
+ * up to an empty line, are the terms. */
 const KNOWN_TERMS_EXPLANATIONS = [
+  "Names and terms from the speaker's word lists, written as they should appear. The speech recognizer doesn't know them, so it writes them the way they sound: split, joined, with another letter, without an umlaut or accent, or as a word that sounds the same. Write such a spelling as listed. But most names in a transcript are not on the list, and the recognizer hears those rightly: a word or name that would sound clearly different from the term when spoken stays as dictated, however alike the two look.",
   "Names and terms from the speaker's word lists, written as they should appear. Where the transcript has a word or phrase that sounds like one of them but does not fit the context, write the term as listed; keep every word that fits the context as dictated.",
 ];
 const SPOKEN_OPEN = "<spoken_instruction>\n";

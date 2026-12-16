@@ -363,9 +363,7 @@ mod tests {
 
     use danywhere_core::dictation_context::WordReplacement;
     use danywhere_core::openrouter_way::OpenRouterWay;
-    use danywhere_core::post_process_job::{
-        JobContext, JobMisheard, JobPrompt, JobRequest, JobSelection,
-    };
+    use danywhere_core::post_process_job::{JobContext, JobPrompt, JobRequest, JobSelection};
     use danywhere_core::post_process_place::SESSION_WAIT;
     use danywhere_core::prompt_frame::SelectionUse;
     use danywhere_core::server_protocol::{ServerMessage, OPENROUTER_WAY};
@@ -402,10 +400,6 @@ mod tests {
                 text: "Correct the punctuation.".to_string(),
             }],
             known_terms: vec!["DanyWhere".to_string()],
-            misheard: vec![JobMisheard {
-                heard: "dany wer".to_string(),
-                term: "DanyWhere".to_string(),
-            }],
             context: Some(JobContext {
                 parts: Vec::new(),
                 earlier: vec!["Gestern war es kalt.".to_string()],

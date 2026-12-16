@@ -41,7 +41,6 @@ fn expected(parts: &[TextPart], answering: Answering) -> (String, String) {
             id: ID,
             prompts: clean_prompts(),
             terms: &[],
-            misheard: &[],
             replaced: &[],
             earlier: &[],
             parts: &[],
@@ -87,6 +86,28 @@ fn an_instruction_alone_sends_the_text_worked_on_last_as_its_own_section() {
     assert_eq!(done(block_on(run(&request, &model))).text, LETTER);
     let (system, user) = expected(&parts, Answering::Text);
     assert_eq!(single(&model.asked(), 0), format!("{system}\n\n{user}"));
+}
+
+/// The choice of the word lists' terms reads them too: "translate that"
+/// on a mail with a misheard name brings its term along, and no other.
+#[test]
+fn the_terms_near_them_go_along() {
+    let parts = vec![last("Mail", "Die Rechnung von Felmora kam heute.")];
+    let block = block_of(parts.clone());
+    let text = danywhere_core::context_collection::join_parts(&parts);
+    let terms = vec!["Velmora".to_string(), "Quillo".to_string()];
+    let request = Request {
+        instruction: Some("übersetz das ins Englische"),
+        context: Some(&block),
+        known_terms: &terms,
+        ..dictation(&text)
+    };
+    let model = Scripted::new("openai", true, vec![entries(&[LETTER])]);
+    block_on(run(&request, &model));
+    let (system, user) = structured(&model.asked(), 0);
+    assert!(user.contains("name=\"last_text\""), "{user}");
+    assert!(system.contains("<data>\nVelmora\n</data>"), "{system}");
+    assert!(!system.contains("Quillo"), "{system}");
 }
 
 /// Without an instruction they are the text, as any text piece.

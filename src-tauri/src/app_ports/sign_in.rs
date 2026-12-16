@@ -163,7 +163,6 @@ mod tests {
                 "hello there",
                 None,
                 true,
-                &[],
                 None,
                 |_| None,
             ));

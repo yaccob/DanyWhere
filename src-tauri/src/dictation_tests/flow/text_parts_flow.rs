@@ -80,7 +80,6 @@ fn form_of(settings: &AppSettings) -> String {
         id: llm_request::id_of(settings),
         prompts: &prompts,
         terms: &terms,
-        misheard: &[],
         replaced: &[],
         earlier: &[],
         parts: &parts,

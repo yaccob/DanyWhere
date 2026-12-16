@@ -17,7 +17,6 @@ fn local_dictation() -> danywhere_llm::flow::Request<'static> {
         prompts: &PROMPTS,
         id: "",
         known_terms: &[],
-        misheard: &[],
         context: None,
         time_limit: Some(Duration::from_secs(60)),
     }

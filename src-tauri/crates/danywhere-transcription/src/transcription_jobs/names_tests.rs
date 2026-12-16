@@ -1,7 +1,7 @@
 //! DanyWhere: the word lists' names when History's "Transcribe Again"
 //! transcribes an entry of a dictation (`word_list_check::Names`): the
-//! check where it is wanted, else the candidates as post-processing's hint,
-//! as a dictation treats them; a transcribed file gets neither. The jobs run
+//! check where it is wanted, and none for a post-processing, as a
+//! dictation treats them; a transcribed file gets no check. The jobs run
 //! without the app, over a real History and a transcription manager whose
 //! speech helper is a fake.
 
@@ -21,8 +21,7 @@ use danywhere_core::speech_server::testing::{offered, FakeLink};
 use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::word_list_check::testing::{
-    check_settings, pair, way_cases, FakeProvider, WayCase, FIRST_CONFIRMED, HEARD, HEARD_HINT,
-    SERVICE,
+    check_settings, pair, way_cases, FakeProvider, WayCase, FIRST_CONFIRMED, HEARD, SERVICE,
 };
 use danywhere_core::word_list_check::{Asker, CheckAnswer, CheckNames};
 use std::sync::Weak;
@@ -45,8 +44,8 @@ fn descriptor(prefix: &str) -> danywhere_core::model_spec::ModelDescriptor {
 }
 
 /// What a post-processing was given: the text, whether it
-/// post-processes, the possibly misheard words and the word replacements.
-type Given = (String, bool, Vec<WordListMatch>, Vec<WordReplacement>);
+/// post-processes and the word replacements.
+type Given = (String, bool, Vec<WordReplacement>);
 
 /// A post-processing that answers "POLISHED" where it post-processes, and
 /// keeps what it was given; the word list check asks `provider` or
@@ -131,7 +130,6 @@ impl JobPostProcessing for Post {
         self.given.lock().unwrap().push((
             transcription.to_string(),
             post_process,
-            context.misheard.clone(),
             context.word_replacements.clone(),
         ));
         let text = post_process.then(|| "POLISHED".to_string());
@@ -385,7 +383,6 @@ fn transcribing_again_replaces_what_the_check_confirms_and_stores_it() {
         vec![(
             "DanyWhere zeigt das Bild.".to_string(),
             false,
-            vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")],
             vec![replacement("Deniware", "DanyWhere")],
         )]
     );
@@ -521,10 +518,10 @@ fn the_provider_is_not_asked_where_the_check_isnt_wanted_or_has_nothing_to_check
     }
 }
 
-/// Post-processed again: no check, the candidates go along as the hint,
-/// which reads word for word as a dictation's.
+/// Post-processed again: no check, and the query carries no candidates
+/// (user, 2026-12-16), as a dictation's doesn't.
 #[test]
-fn post_processing_gets_the_candidates_as_the_hint_and_no_check() {
+fn post_processing_gets_no_check() {
     let settings = check_settings("http://localhost", true);
     let built = built(
         settings.clone(),
@@ -542,21 +539,15 @@ fn post_processing_gets_the_candidates_as_the_hint_and_no_check() {
     assert_eq!(built.asked(), 0);
     let given = built.post.given();
     assert_eq!(given.len(), 1);
-    let (text, post_process, misheard, _) = &given[0];
+    let (text, post_process, _) = &given[0];
     assert_eq!((text.as_str(), *post_process), (HEARD, true));
-    assert_eq!(
-        misheard,
-        &vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")]
-    );
-    let hint = danywhere_core::prompt_frame::with_known_terms("", &settings, misheard);
-    assert!(hint.ends_with(HEARD_HINT), "{hint}");
     assert_eq!(built.transcript(), HEARD);
 }
 
-/// A transcribed file: no provider is asked and no hint goes along, also
-/// where it is post-processed.
+/// A transcribed file: no provider is asked, also where it is
+/// post-processed.
 #[test]
-fn a_files_entry_gets_neither_the_check_nor_the_hint() {
+fn a_files_entry_gets_no_check() {
     let built = built(
         check_settings("http://localhost", true),
         Made::File,
@@ -567,11 +558,6 @@ fn a_files_entry_gets_neither_the_check_nor_the_hint() {
     assert_eq!(built.transcribe_again(), vec![Queued, Finished]);
     assert_eq!(built.transcript(), HEARD);
     assert_eq!(built.asked(), 0);
-    assert!(built
-        .post
-        .given()
-        .iter()
-        .all(|(_, _, misheard, _)| misheard.is_empty()));
 
     let built = built_file_post_processed();
     built.jobs.reprocess(
@@ -587,7 +573,6 @@ fn a_files_entry_gets_neither_the_check_nor_the_hint() {
     let given = built.post.given();
     assert_eq!(given.len(), 1);
     assert!(given[0].1, "post-processed");
-    assert!(given[0].2.is_empty(), "no hint: {given:?}");
 }
 
 fn built_file_post_processed() -> Built {

@@ -336,11 +336,6 @@ pub struct ContextQuery {
     pub before_id: i64,
     /// What the word list replaced in the dictation, for the hint.
     pub word_replacements: Vec<WordReplacement>,
-    /// DanyWhere: words of the dictation that resemble a word list's term,
-    /// after a speech model that didn't take the lists: a hint in the known
-    /// terms block (`word_list_check`, `prompt_frame`). Only a new
-    /// dictation has them; a redo passes none.
-    pub misheard: Vec<crate::transcript_text::WordListMatch>,
     /// DanyWhere: the text selected when the dictation started, when it
     /// goes along (`selected_text`); `None`: no selection.
     pub selection: Option<PromptSelection>,
@@ -420,7 +415,6 @@ impl ContextQuery {
             before_timestamp: chrono::Utc::now().timestamp(),
             before_id: i64::MAX,
             word_replacements,
-            misheard: Vec::new(),
             selection: None,
             dictation_language: None,
             pieces: Vec::new(),
@@ -460,12 +454,6 @@ impl ContextQuery {
         Self { text_parts, ..self }
     }
 
-    /// This query with `misheard` as the dictation's possibly misheard
-    /// words.
-    pub fn with_misheard(self, misheard: Vec<crate::transcript_text::WordListMatch>) -> Self {
-        Self { misheard, ..self }
-    }
-
     /// DanyWhere: this query with `selection` as the selected text that
     /// goes along.
     pub fn with_selection(self, selection: Option<PromptSelection>) -> Self {
@@ -501,7 +489,6 @@ impl ContextQuery {
             before_timestamp: entry.timestamp,
             before_id: entry.id,
             word_replacements,
-            misheard: Vec::new(),
             selection: None,
             dictation_language: entry.language.clone(),
             pieces: Vec::new(),

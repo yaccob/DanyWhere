@@ -103,7 +103,6 @@ impl SetupProbe for NetworkProbe {
             text,
             None,
             true,
-            &[],
             Some(&layer.app_language),
             |_| None,
         )

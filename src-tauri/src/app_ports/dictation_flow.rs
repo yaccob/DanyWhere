@@ -848,7 +848,6 @@ pub(crate) async fn post_process_dictation(
         transcription,
         spoken_instruction,
         post_process,
-        &context.misheard,
         context.dictation_language.as_deref(),
         |instructions| {
             let found = danywhere_core::collected_context::context_found_with_pieces(

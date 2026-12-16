@@ -1542,7 +1542,6 @@ mod tests {
                 prompts: &prompts,
                 id: "",
                 known_terms: &[],
-                misheard: &[],
                 context: None,
                 time_limit: Some(Duration::from_secs(30)),
             };
