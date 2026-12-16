@@ -753,12 +753,12 @@ mod tests {
     fn the_plan_changes_only_what_differs() {
         let registered = set(&[
             ("transcribe", "ctrl+space"),
-            ("cycle_word_list", "ctrl+shift+l"),
+            ("cycle_profile", "ctrl+shift+l"),
             ("end_key:send", "ctrl+enter"),
         ]);
         let wanted = set(&[
             ("transcribe", "option+space"),
-            ("cycle_word_list", "ctrl+shift+l"),
+            ("cycle_profile", "ctrl+shift+l"),
             ("paste_last_transcript", "ctrl+shift+v"),
         ]);
         let plan = plan(&registered, &wanted, &[]);
@@ -806,6 +806,133 @@ mod tests {
     use crate::shortcut::backend::fake::{CallLog, RecordingBackend};
     use crate::shortcut::backend::NoShortcuts;
 
+    /// Settings as a build before the whole app's shortcuts stored them,
+    /// read as at the start: Work for Terminal and Home for Mail, each with
+    /// a start shortcut of its own and keys of its own for every one of the
+    /// whole app's shortcuts (`app_keys`), and the profile follows the
+    /// application.
+    fn two_profiles_from_before() -> AppSettings {
+        use danywhere_core::app_keys::{APP_BINDINGS, CYCLE_PROFILE_BINDING};
+        let mut s = get_default_settings();
+        ensure_profiles(&mut s);
+        for (id, app, start) in [
+            ("profile_1795300000001", "Terminal", "f13"),
+            ("profile_1795300000002", "Mail", "f14"),
+        ] {
+            let mut profile = danywhere_core::profiles::profile_for_test(&s, id, id, |values| {
+                values.start_keys[0].shortcut = start.to_string();
+            });
+            profile.apps = vec![app.to_string()];
+            s.profiles.push(profile);
+        }
+        s.profile_auto_by_app = true;
+        let mut stored = serde_json::to_value(&s).unwrap();
+        for (index, base) in [(0, 15), (1, 25)] {
+            let profile = &mut stored["profiles"][index];
+            let mut own = Vec::new();
+            for (n, id) in APP_BINDINGS.iter().enumerate() {
+                let id = if *id == CYCLE_PROFILE_BINDING {
+                    "cycle_word_list"
+                } else {
+                    id
+                };
+                let mut binding = s
+                    .bindings
+                    .get(id)
+                    .cloned()
+                    .unwrap_or_else(|| s.bindings[CYCLE_PROFILE_BINDING].clone());
+                binding.id = id.to_string();
+                binding.current_binding = format!("ctrl+alt+f{}", base + n);
+                profile["values"]["bindings"][id] = serde_json::to_value(binding).unwrap();
+                own.push(id);
+            }
+            profile["own_entries"]["bindings"] = serde_json::json!({ "own": own, "off": [] });
+        }
+        danywhere_core::settings::load(&danywhere_core::settings::testing::MemoryFile::holding(
+            stored,
+        ))
+    }
+
+    /// AC 2 of the whole app's shortcuts: with each engine, the application
+    /// in front changing back and forth takes none of them off, not for a
+    /// moment, while the profiles' own start shortcuts change.
+    #[test]
+    fn a_change_of_the_application_in_front_takes_none_of_the_whole_apps_shortcuts_off() {
+        use danywhere_core::app_keys::is_app_binding;
+        let s = two_profiles_from_before();
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            for implementation in [
+                KeyboardImplementation::HandyKeys,
+                KeyboardImplementation::Tauri,
+            ] {
+                let log = CallLog::default();
+                let backend = RecordingBackend::new(implementation, &log);
+                let mut following = Following::new();
+                let wanted = |front: Option<&str>| Target {
+                    wanted: desired_through(
+                        &danywhere_core::app_profiles::settings_now(&s, front),
+                        false,
+                        true,
+                        platform,
+                        implementation,
+                    ),
+                    frozen: Vec::new(),
+                    label: format!("{front:?}"),
+                };
+                following.sync(&backend, || wanted(Some("Terminal")));
+                let first = log.lines();
+                let registered_first = first
+                    .iter()
+                    .filter(|line| {
+                        line.contains(": register ")
+                            && line.split_whitespace().nth(2).is_some_and(is_app_binding)
+                    })
+                    .count();
+                assert!(registered_first > 0, "{platform:?} {implementation:?}");
+                for front in [Some("Mail"), None, Some("Terminal"), Some("Mail")] {
+                    following.sync(&backend, || wanted(front));
+                }
+                let later = &log.lines()[first.len()..];
+                let of_the_app: Vec<&String> = later
+                    .iter()
+                    .filter(|line| line.split_whitespace().nth(2).is_some_and(is_app_binding))
+                    .collect();
+                assert_eq!(
+                    of_the_app,
+                    Vec::<&String>::new(),
+                    "{platform:?} {implementation:?}"
+                );
+                // The profiles' own start shortcuts did change.
+                assert!(
+                    later
+                        .iter()
+                        .any(|line| line.contains("unregister start_key")),
+                    "{platform:?} {implementation:?}: {later:?}"
+                );
+            }
+        }
+    }
+
+    /// The same for the Secure Input fallback on macOS (Carbon): what it
+    /// registers with either application in front holds the whole app's
+    /// shortcuts with the same keys.
+    #[test]
+    fn the_carbon_fallback_keeps_the_whole_apps_shortcuts_with_either_application_in_front() {
+        use danywhere_core::app_keys::is_app_binding;
+        let s = two_profiles_from_before();
+        let of_the_app = |front: Option<&str>| -> Vec<(String, String)> {
+            shadows(&s, front, false, true)
+                .into_values()
+                .filter(|binding| is_app_binding(&binding.id))
+                .map(|binding| (binding.id, binding.current_binding))
+                .collect()
+        };
+        let terminal = of_the_app(Some("Terminal"));
+        assert!(!terminal.is_empty());
+        assert_eq!(of_the_app(Some("Mail")), terminal);
+        assert_eq!(of_the_app(None), terminal);
+    }
+
     fn target(bindings: &[(&str, &str)]) -> Target {
         Target {
             wanted: set(bindings),
@@ -839,7 +966,7 @@ mod tests {
         let failures = following.sync(&backend, || {
             target(&[
                 ("transcribe", "option+space"),
-                ("cycle_word_list", "ctrl+shift+l"),
+                ("cycle_profile", "ctrl+shift+l"),
             ])
         });
         assert_eq!(failures, Some(Vec::new()));
@@ -848,14 +975,14 @@ mod tests {
             [
                 "handy_keys: unregister end_key:send ctrl+enter",
                 "handy_keys: unregister transcribe ctrl+space",
-                "handy_keys: register cycle_word_list ctrl+shift+l",
+                "handy_keys: register cycle_profile ctrl+shift+l",
                 "handy_keys: register transcribe option+space",
             ]
         );
         assert_eq!(
             registered_keys(&mut following),
             [
-                ("cycle_word_list".to_string(), "ctrl+shift+l".to_string()),
+                ("cycle_profile".to_string(), "ctrl+shift+l".to_string()),
                 ("transcribe".to_string(), "option+space".to_string()),
             ]
         );
@@ -865,20 +992,20 @@ mod tests {
     fn a_refused_registration_is_reported_and_a_refused_unregistration_forgotten() {
         let log = CallLog::default();
         let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log)
-            .refusing_register("cycle_word_list")
+            .refusing_register("cycle_profile")
             .refusing_unregister("end_key:send");
         let mut following = following(&[("end_key:send", "ctrl+enter")]);
         let failures = following.sync(&backend, || {
             target(&[
                 ("transcribe", "ctrl+space"),
-                ("cycle_word_list", "ctrl+shift+l"),
+                ("cycle_profile", "ctrl+shift+l"),
             ])
         });
         assert_eq!(
             failures,
             Some(vec![(
-                "cycle_word_list".to_string(),
-                "cycle_word_list refused".to_string()
+                "cycle_profile".to_string(),
+                "cycle_profile refused".to_string()
             )])
         );
         // Gone already after a backend switch, say: forgotten all the same.
@@ -890,13 +1017,13 @@ mod tests {
         let again = following.sync(&backend, || {
             target(&[
                 ("transcribe", "ctrl+space"),
-                ("cycle_word_list", "ctrl+shift+l"),
+                ("cycle_profile", "ctrl+shift+l"),
             ])
         });
         assert!(again.is_some());
         assert_eq!(
             log.lines().last().map(String::as_str),
-            Some("tauri: register cycle_word_list ctrl+shift+l")
+            Some("tauri: register cycle_profile ctrl+shift+l")
         );
     }
 
@@ -906,13 +1033,13 @@ mod tests {
         let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log);
         let mut following = following(&[
             ("transcribe", "ctrl+space"),
-            ("cycle_word_list", "ctrl+shift+l"),
+            ("cycle_profile", "ctrl+shift+l"),
         ]);
         following.suspend(&backend);
         assert_eq!(
             log.lines(),
             [
-                "handy_keys: unregister cycle_word_list ctrl+shift+l",
+                "handy_keys: unregister cycle_profile ctrl+shift+l",
                 "handy_keys: unregister transcribe ctrl+space",
             ]
         );

@@ -591,7 +591,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Start Shortcuts",
-      "otherShortcuts": "Other Shortcuts",
+      "appShortcuts": "Shortcuts for the Whole App",
       "shortcut": {
         "title": "DanyWhere Shortcuts",
         "description": "Configure keyboard shortcuts to trigger speech-to-text recording",
@@ -614,9 +614,9 @@
             "name": "End Without Inserting",
             "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready. No shortcut out of the box."
           },
-          "cycle_word_list": {
-            "name": "Switch Word List",
-            "description": "Switches on the next additional word list of the active profile; after the last one, none is on."
+          "cycle_profile": {
+            "name": "Switch Profile",
+            "description": "Switches to the next profile in the order of the settings, as choosing it in the tray menu does; after the last one come the defaults again. The same in every profile."
           },
           "toggle_profile_auto": {
             "name": "Choose Profile by Application",
@@ -1306,7 +1306,7 @@
         "switchModelNote": "Uses the word lists while it recognizes speech, but transcribes noticeably slower.",
         "profileDescription": "Words only this profile adds, before the word list. Put words for one context here and words you need everywhere in the word list of the defaults.",
         "activeTitle": "Active Additional List",
-        "activeDescription": "Its words go to the model first, before the additional words and the word list, which always apply. Switch it with the shortcut or from the tray menu.",
+        "activeDescription": "Its words go to the model first, before the additional words and the word list, which always apply. Switch it from the tray menu.",
         "onlyGlobal": "None",
         "description": "Named lists of this profile to switch on in addition, e.g. one per topic. One at a time.",
         "selectList": "Select a list",
@@ -2474,7 +2474,7 @@
       "title": "Pieces",
       "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
-      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.",
+      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
       "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2747,8 +2747,7 @@
     "ready": "Ready – {{keys}} to insert",
     "readyNoShortcut": "Ready – insert it from the Services menu",
     "notReady": "Not ready yet",
-    "wordList": "Word list: {{name}}",
-    "wordListGlobalOnly": "No additional list",
+    "onlyOneProfile": "Only one profile",
     "cancel": "Cancel",
     "instruction": "Instruction",
     "instructionLine": "Instruction: {{text}}",

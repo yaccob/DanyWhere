@@ -39,13 +39,6 @@ pub struct OverlayReady {
     pub keys: Option<String>,
 }
 
-/// The word list switched on, or `None` for none (sent before the state
-/// `word_list`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Type, tauri_specta::Event)]
-pub struct OverlayWordList {
-    pub name: Option<String>,
-}
-
 /// The profile a switch went to (sent before the state `profile`). Its type
 /// can't be called `OverlayProfile`, the payload's own name, so its name on
 /// the bus is said by hand ([`tauri_specta::Event`] below).
@@ -91,7 +84,6 @@ mod tests {
         assert_eq!(MicLevel::NAME, "mic-level");
         assert_eq!(OverlayNotice::NAME, "overlay-notice");
         assert_eq!(OverlayReady::NAME, "overlay-ready");
-        assert_eq!(OverlayWordList::NAME, "overlay-word-list");
         assert_eq!(ProfileSwitchShown::NAME, "overlay-profile");
         assert_eq!(OverlayDictationProfile::NAME, "overlay-dictation-profile");
         assert_eq!(OverlayDictationContext::NAME, "overlay-dictation-context");
@@ -122,13 +114,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(OverlayReady { keys: None }).unwrap(),
             json!({ "keys": null })
-        );
-        assert_eq!(
-            serde_json::to_value(OverlayWordList {
-                name: Some("Medicine".into())
-            })
-            .unwrap(),
-            json!({ "name": "Medicine" })
         );
         let profile = OverlayProfile {
             name: "Mail".into(),

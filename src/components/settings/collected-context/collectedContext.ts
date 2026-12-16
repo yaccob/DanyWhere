@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { Unreadable } from "@/bindings";
 import { formatKeyCombination } from "@/lib/utils/keyboard";
 import type { OSType } from "@/lib/utils/keyboard";
-import { useSettings } from "@/hooks/useSettings";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useOsType } from "@/hooks/useOsType";
 
 /** The binding of "Add Selected Text" (`danywhere_core::context_keys`). */
@@ -26,14 +26,15 @@ export const emptySentence = (
       })
     : t("settings.collectedContext.emptyWithoutKeys");
 
-/** The sentence of an empty collection, with the shortcut of the settings
- * in use. */
+/** The sentence of an empty collection, with the app's shortcut: one of the
+ * whole app's (`danywhere_core::app_keys`), read past the page's scope. */
 export const useEmptySentence = (): string => {
   const { t } = useTranslation();
-  const { getSetting } = useSettings();
   const osType = useOsType();
-  const stored =
-    getSetting("bindings")?.[ADD_SELECTED_TEXT_BINDING]?.current_binding;
+  const stored = useSettingsStore(
+    (state) =>
+      state.settings?.bindings?.[ADD_SELECTED_TEXT_BINDING]?.current_binding,
+  );
   return emptySentence(stored, osType, t);
 };
 

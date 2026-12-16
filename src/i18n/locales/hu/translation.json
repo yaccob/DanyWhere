@@ -591,7 +591,7 @@
     "general": {
       "title": "Általános",
       "startShortcuts": "Indítóbillentyűk",
-      "otherShortcuts": "Egyéb billentyűparancsok",
+      "appShortcuts": "Az egész alkalmazás billentyűparancsai",
       "shortcut": {
         "title": "A DanyWhere billentyűparancsai",
         "description": "Billentyűparancsok beállítása a beszédfelvétel indításához",
@@ -614,9 +614,9 @@
             "name": "Befejezés beillesztés nélkül",
             "description": "A legutóbbi átiratot a vágólapra teszi beillesztés helyett, pl. olyan alkalmazásokhoz, ahová nem illeszthető be. Diktálás közben befejezi a diktálást, és a szöveget a vágólapra teszi, amint kész. Alapból nincs billentyűparancs."
           },
-          "cycle_word_list": {
-            "name": "Szólista váltása",
-            "description": "Bekapcsolja az aktív profil következő további szólistáját; az utolsó után egyik sincs bekapcsolva."
+          "cycle_profile": {
+            "name": "Profilváltás",
+            "description": "A beállítások sorrendjében következő profilra vált, ahogy a rendszertálca menüjében való választás; az utolsó után ismét az alapértékek jönnek. Minden profilban ugyanaz."
           },
           "toggle_profile_auto": {
             "name": "Profilválasztás alkalmazás szerint",
@@ -1306,7 +1306,7 @@
         "switchModelNote": "Már a beszédfelismerés közben használja a szólistákat, de érezhetően lassabban ír át.",
         "profileDescription": "Szavak, amelyeket csak ez a profil ad hozzá, a szólista előtt. Ide az egy adott helyzethez tartozó szavakat írja, a mindenhol szükséges szavakat pedig az alapbeállítások szólistájába.",
         "activeTitle": "Aktív további lista",
-        "activeDescription": "A szavai elsőként kerülnek a modellhez, a mindig érvényes további szavak és a szólista előtt. A billentyűparanccsal vagy a rendszertálca menüjéből válthat.",
+        "activeDescription": "A szavai elsőként kerülnek a modellhez, a mindig érvényes további szavak és a szólista előtt. A rendszertálca menüjéből válthat.",
         "onlyGlobal": "Nincs",
         "description": "A profil elnevezett listái, amelyeket pluszban bekapcsolhat, pl. témánként egyet. Egyszerre csak egyet.",
         "selectList": "Lista kiválasztása",
@@ -2474,7 +2474,7 @@
       "title": "Darabok",
       "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A darabok nem járnak le, és újraindítás után is megmaradnak.",
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
-      "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet az Általános › Egyéb billentyűparancsok alatt.",
+      "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "setAside": "A darabjaidat nem sikerült beolvasni, a fájljukat félretettük. Az „Összes eltávolítása” törli.",
       "blocked": "A darabok fájlja nem nyitható meg, ezért most nem lehet darabot hozzáadni. Az „Összes eltávolítása” törli.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2747,8 +2747,7 @@
     "ready": "Kész – beszúrás: {{keys}}",
     "readyNoShortcut": "Kész – a Szolgáltatások menüben",
     "notReady": "Még nincs kész",
-    "wordList": "Szólista: {{name}}",
-    "wordListGlobalOnly": "Nincs további lista",
+    "onlyOneProfile": "Csak egy profil",
     "cancel": "Mégsem",
     "instruction": "Utasítás",
     "instructionLine": "Utasítás: {{text}}",
