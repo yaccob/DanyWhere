@@ -451,6 +451,7 @@ pub mod testing {
                     .takes_vocabulary
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner),
+                false,
             )
         }
 

@@ -136,16 +136,25 @@ fn word_lists_the_helper_reads_back_instead_of_speech_are_dropped() {
     assert_eq!(test.dictate(2).unwrap(), "Herr Okonkwo kommt morgen.");
 }
 
+/// What a DanyWhere server's link answers a load with
+/// (`server_client`): nothing of word lists and translating, since its
+/// protocol gives a run its language and nothing else.
+fn loaded_by_a_danywhere_server() -> Loaded {
+    Loaded {
+        provider: "server".to_string(),
+        device: "a test".to_string(),
+        ..Default::default()
+    }
+}
+
 #[test]
-fn a_server_gets_no_word_lists_whatever_it_says() {
-    // The protocol with a server gives a run its language and nothing
-    // else.
+fn a_server_that_says_nothing_of_word_lists_gets_none() {
     let mut settings = settings_with_words(SMALL);
     settings.translate_to_english = true;
     let with = with_server_and(settings);
     with.link
         .connected(vec![offered("whisper-small", false, true)]);
-    with.remote.answer_load(Ok(loaded_by_todays_helper(true)));
+    with.remote.answer_load(Ok(loaded_by_a_danywhere_server()));
     with.test.manager.load_model(&id(SMALL)).unwrap();
     assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
 
@@ -163,4 +172,48 @@ fn a_server_gets_no_word_lists_whatever_it_says() {
             }
         )]
     );
+}
+
+#[test]
+fn a_server_that_takes_word_lists_gets_them_as_the_helper_does() {
+    // A Sharplight server says by its map which of its models take a
+    // prompt. Translating stays with this computer.
+    let mut settings = settings_with_words(SMALL);
+    settings.translate_to_english = true;
+    let with = with_server_and(settings);
+    with.link
+        .connected(vec![offered("whisper-small", false, true)]);
+    with.remote.answer_load(Ok(loaded_by_todays_helper(true)));
+    with.test.manager.load_model(&id(SMALL)).unwrap();
+    assert_eq!(with.test.manager.holding_engine(), Some(Engine::Server));
+
+    let info = with.test.manager.loaded_info().unwrap();
+    assert!(info.supports_vocabulary, "the word lists go along");
+    assert!(!info.capabilities.supports_translate);
+    with.test.dictate(2).unwrap();
+    assert_eq!(
+        with.remote.runs(),
+        vec![(
+            2 * SECOND,
+            RunRequest {
+                language: Some("de".to_string()),
+                vocabulary: words(),
+                ..Default::default()
+            }
+        )]
+    );
+}
+
+#[test]
+fn word_lists_a_server_reads_back_instead_of_speech_are_dropped() {
+    let with = with_server_and(settings_with_words(SMALL));
+    with.link
+        .connected(vec![offered("whisper-small", false, true)]);
+    with.remote.answer_load(Ok(loaded_by_todays_helper(false)));
+    with.test.manager.load_model(&id(SMALL)).unwrap();
+    with.remote.answer_run(Ok(RunText {
+        text: " Okonkwo, Brehmer".to_string(),
+        language: None,
+    }));
+    assert_eq!(with.test.dictate(2).unwrap(), "");
 }

@@ -152,8 +152,13 @@ pub fn text_goes_now(
         settings,
         &server,
         Asked::Now {
-            // A server's run gets no word lists (`words_go::sign::text_of_run`).
-            takes_vocabulary: takes_vocabulary(app, settings) && !server.heard_there,
+            // As whoever writes the transcript gives them to the model
+            // (`words_go::sign::text_of_run`).
+            takes_vocabulary: if server.heard_there {
+                server_takes_vocabulary(app, settings)
+            } else {
+                takes_vocabulary(app, settings)
+            },
         },
     )
 }
@@ -166,6 +171,14 @@ fn takes_vocabulary(app: &AppHandle, settings: &AppSettings) -> bool {
     app.try_state::<Arc<ModelManager>>()
         .and_then(|models| models.get_model_info(&settings.selected_model))
         .is_some_and(|info| info.supports_vocabulary)
+}
+
+/// Whether the server in use gives the model `settings` select the word
+/// lists: a Sharplight server whose map says that the model takes a prompt.
+/// One that isn't known is taken as one that doesn't, as in
+/// [`takes_vocabulary`].
+fn server_takes_vocabulary(app: &AppHandle, settings: &AppSettings) -> bool {
+    crate::app_ports::first_terms::server_takes_prompt(app, settings).unwrap_or(false)
 }
 
 /// Where a dictation with the model `settings` select is transcribed now;
@@ -255,6 +268,7 @@ impl SignPort for AppSign<'_> {
             post_process,
             audio,
             takes_vocabulary(app, settings),
+            server_takes_vocabulary(app, settings),
         )
     }
 
