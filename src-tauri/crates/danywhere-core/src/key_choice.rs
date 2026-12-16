@@ -47,6 +47,42 @@ pub trait KeysTaken {
     fn taken_elsewhere(&self, combination: &str) -> bool;
 }
 
+/// DanyWhere: the system's answer for one combination, asked before the
+/// settings' lock is taken: asking registers the keys for a moment, which
+/// waits for the thread of the system's shortcuts, whose actions may want
+/// that lock. Any other combination counts as free.
+pub struct AskedBefore {
+    combination: String,
+    taken: bool,
+}
+
+impl AskedBefore {
+    /// Asks `system` about `combination` chosen for `binding_id` now, only
+    /// where [`problem`] would ask it: asking registers the keys for a
+    /// moment, which takes a key no rule lets through (the space bar alone)
+    /// from typing.
+    pub fn where_the_rule_asks(
+        binding_id: &str,
+        combination: &str,
+        platform: KeyPlatform,
+        implementation: KeyboardImplementation,
+        system: &dyn KeysTaken,
+    ) -> Self {
+        let asks = before_the_system(binding_id, combination, platform, implementation)
+            == Ok(AskSystem::Yes);
+        Self {
+            combination: combination.to_string(),
+            taken: asks && system.taken_elsewhere(combination),
+        }
+    }
+}
+
+impl KeysTaken for AskedBefore {
+    fn taken_elsewhere(&self, combination: &str) -> bool {
+        combination == self.combination && self.taken
+    }
+}
+
 /// The code a change refuses `problem` with (`key-choice:fn_not_reported`),
 /// which the window says in its words (`src/lib/shortcutRefusal.ts`).
 pub fn refusal(problem: KeyChoiceProblem) -> String {
@@ -69,24 +105,52 @@ pub fn problem(
     implementation: KeyboardImplementation,
     system: &dyn KeysTaken,
 ) -> Option<KeyChoiceProblem> {
+    match before_the_system(binding_id, combination, platform, implementation) {
+        Err(problem) => Some(problem),
+        Ok(AskSystem::No) => None,
+        Ok(AskSystem::Yes) => system
+            .taken_elsewhere(combination)
+            .then_some(KeyChoiceProblem::TakenElsewhere),
+    }
+}
+
+/// Whether the system is asked about keys that pass every rule of their
+/// own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AskSystem {
+    Yes,
+    No,
+}
+
+/// [`problem`]'s rules before the system: the problem they find, or
+/// whether the system is to be asked then.
+fn before_the_system(
+    binding_id: &str,
+    combination: &str,
+    platform: KeyPlatform,
+    implementation: KeyboardImplementation,
+) -> Result<AskSystem, KeyChoiceProblem> {
     if implementation == KeyboardImplementation::None {
-        return None;
+        return Ok(AskSystem::No);
     }
     if fn_not_reported(combination, platform) {
-        return Some(KeyChoiceProblem::FnNotReported);
+        return Err(KeyChoiceProblem::FnNotReported);
     }
     match key_registration(binding_id, combination, platform, implementation) {
         KeyRegistration::NeedsModifierOnSystemShortcuts => {
-            return Some(KeyChoiceProblem::NeedsModifierOnSystemShortcuts)
+            return Err(KeyChoiceProblem::NeedsModifierOnSystemShortcuts)
         }
-        KeyRegistration::NeedsModifierHere => return Some(KeyChoiceProblem::NeedsModifierHere),
-        KeyRegistration::FnNotReported => return Some(KeyChoiceProblem::FnNotReported),
+        KeyRegistration::NeedsModifierHere => return Err(KeyChoiceProblem::NeedsModifierHere),
+        KeyRegistration::FnNotReported => return Err(KeyChoiceProblem::FnNotReported),
         KeyRegistration::Plain | KeyRegistration::TapThrough => {}
     }
     let asks_the_system =
         implementation == KeyboardImplementation::Tauri && platform != KeyPlatform::Windows;
-    (asks_the_system && system.taken_elsewhere(combination))
-        .then_some(KeyChoiceProblem::TakenElsewhere)
+    Ok(if asks_the_system {
+        AskSystem::Yes
+    } else {
+        AskSystem::No
+    })
 }
 
 #[cfg(test)]
@@ -121,6 +185,74 @@ mod tests {
         FakeSystem {
             taken: vec![combination],
             ..Default::default()
+        }
+    }
+
+    #[test]
+    fn an_answer_asked_before_is_the_systems_for_its_combination_only() {
+        let system = taken("ctrl+alt+d");
+        let asked = AskedBefore::where_the_rule_asks(START, "ctrl+alt+d", Linux, Tauri, &system);
+        assert!(asked.taken_elsewhere("ctrl+alt+d"));
+        assert!(!asked.taken_elsewhere("ctrl+alt+e"));
+        assert_eq!(
+            *system.asked.borrow(),
+            ["ctrl+alt+d"],
+            "asked once, at once"
+        );
+        let free = AskedBefore::where_the_rule_asks(
+            START,
+            "ctrl+alt+d",
+            Linux,
+            Tauri,
+            &FakeSystem::default(),
+        );
+        assert!(!free.taken_elsewhere("ctrl+alt+d"));
+    }
+
+    /// Asked before, the system hears only what `problem` would ask it:
+    /// never about keys a rule turns down before (asking registers them
+    /// for a moment, and the space bar would be taken from typing), nor
+    /// where it asks nobody.
+    #[test]
+    fn asked_before_asks_the_system_only_where_the_rule_would() {
+        for (binding, combination, platform, implementation) in [
+            (START, "space", Linux, Tauri),
+            (START, "fn+f5", Windows, Tauri),
+            (START, "ctrl+alt+d", Windows, Tauri),
+            (START, "ctrl+alt+d", Linux, HandyKeys),
+            (START, "ctrl+alt+d", Macos, HandyKeys),
+            (START, "ctrl+alt+d", Linux, KeyboardImplementation::None),
+        ] {
+            let system = taken(combination);
+            let asked = AskedBefore::where_the_rule_asks(
+                binding,
+                combination,
+                platform,
+                implementation,
+                &system,
+            );
+            assert!(
+                system.asked.borrow().is_empty(),
+                "{binding} {combination} {platform:?} {implementation:?}: asked"
+            );
+            assert!(!asked.taken_elsewhere(combination));
+            let rule = taken(combination);
+            let _ = problem(binding, combination, platform, implementation, &rule);
+            assert!(
+                rule.asked.borrow().is_empty(),
+                "the rule asks {combination}"
+            );
+        }
+        for (binding, combination, platform) in [
+            (START, "ctrl+alt+d", Linux),
+            (END, "enter", Macos),
+            (PASTE_LAST, "ctrl+shift+v", Linux),
+        ] {
+            let system = taken(combination);
+            let asked =
+                AskedBefore::where_the_rule_asks(binding, combination, platform, Tauri, &system);
+            assert_eq!(*system.asked.borrow(), [combination]);
+            assert!(asked.taken_elsewhere(combination));
         }
     }
 

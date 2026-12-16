@@ -292,6 +292,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // collection a press says that nothing was added or removed.
     app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
+    // DanyWhere: the theme the tray's icons follow, taken here on the main
+    // thread and kept at each change (`tray::KeptTheme`).
+    app_handle.manage(tray::KeptTheme::of_window(app_handle));
     // DanyWhere: the person's copies, one after the other, each once no
     // paste is under way (`clipboard_copy`).
     app_handle.manage(danywhere_platform::clipboard_copy::Copies::start(
@@ -583,6 +586,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
+    // DanyWhere: the thread that runs `run` is the main thread, which never
+    // waits for the shortcuts' thread (`shortcut::work`), kept in Tauri's
+    // state below.
+    let shortcut_work = shortcut::work::start_for_app();
     // DanyWhere: every panic from here on leaves its place and message in
     // the log, once the log plugin is up (`panic_log`, review finding 8).
     danywhere_core::panic_log::install();
@@ -973,6 +980,7 @@ pub fn run(cli_args: CliArgs) {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        .manage(shortcut_work)
         // DanyWhere: the app's folders, resolved once before every other
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())
@@ -1430,6 +1438,11 @@ pub fn run(cli_args: CliArgs) {
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
+                if window.label() == "main" {
+                    if let Some(kept) = window.app_handle().try_state::<tray::KeptTheme>() {
+                        kept.keep(*theme);
+                    }
+                }
                 // Re-apply the current tray state with the new theme's icon set
                 tray::refresh_tray_icon(window.app_handle());
             }
