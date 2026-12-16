@@ -12,6 +12,12 @@
 //! or counts only DanyWhere's own offers (Linux: 0 once another program
 //! holds the clipboard), nothing can be told, and the copy is written as
 //! before.
+//!
+//! Known: a write is noted from its start to its end, and an external
+//! script ("External Script" as the paste method) is one such write for as
+//! long as it runs. Whatever another program copies meanwhile counts as
+//! DanyWhere's, so a copy that waits for that script doesn't see it and is
+//! written over it.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
