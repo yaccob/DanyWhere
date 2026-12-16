@@ -191,11 +191,6 @@ pub fn send_chord(
     }
 }
 
-/// Attempts the receipt-sequenced paste. Returns `Err` before anything has
-/// been published when the platform transaction cannot start, in which case
-/// the caller should fall back to the legacy paste path. On `Ok`, publishing
-/// and chord injection have completed and the guarded restore (plus
-/// auto-submit) finishes asynchronously.
 /// DanyWhere: the "Append" field's keys once a reliable paste settles.
 /// They go out only after the target read the text (`receipt`): `send`
 /// sends them on the main thread (`own_keys_out::send_on_main_thread`,
@@ -222,6 +217,11 @@ pub(crate) fn keys_at_settle(
     }
 }
 
+/// Attempts the receipt-sequenced paste. Returns `Err` before anything has
+/// been published when the platform transaction cannot start, in which case
+/// the caller should fall back to the legacy paste path. On `Ok`, publishing
+/// and chord injection have completed and the guarded restore (plus
+/// auto-submit) finishes asynchronously.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub fn try_reliable_paste(
     text: &str,
