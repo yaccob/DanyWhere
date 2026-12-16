@@ -78,6 +78,11 @@ describe("the footer's dictation place line", () => {
     const states: [ServerNeeded, string, string][] = [
       ["sign_in_expired", "Server sign-in expired", "Server Sign-In Expired"],
       ["not_unlocked", "Not let in by the server", "Not Let In by the Server"],
+      [
+        "sign_in_misconfigured",
+        "Server sign-in not set up correctly",
+        "Server Sign-In Not Set Up Correctly",
+      ],
       ["not_signed_in", "Signed out of the server", "Signed Out of the Server"],
       ["busy", "Server busy", "Server Busy"],
       ["unreachable", "Server can't be reached", "Server Can't Be Reached"],

@@ -154,19 +154,6 @@ pub fn of(
         return missing();
     }
     match place_of(link, model.id)? {
-        // The server answers and offers the model, and refused the last
-        // piece all the same (busy, a page in between, a token): why, as
-        // the dictation's notice says it.
-        ServerModelPlace::Server if why_down.is_some() => {
-            if model.files_here {
-                why_down.map(|reason| DictationPlace::LocalServerDown {
-                    model: named(),
-                    reason,
-                })
-            } else {
-                missing()
-            }
-        }
         ServerModelPlace::Server => Some(if own_service(settings) {
             DictationPlace::DanywhereServer
         } else {
@@ -295,8 +282,12 @@ mod tests {
         assert!(!own_service(&danywhere_server()));
     }
 
+    /// A refused piece's reason is the dictation's it belongs to: the line
+    /// says where the next dictation goes, and that is the server, which
+    /// the next dictation asks first. It never says "local" while the
+    /// server holds the model.
     #[test]
-    fn dictation_place_names_why_the_server_refused_the_last_piece() {
+    fn dictation_place_follows_the_server_the_next_dictation_asks_never_a_refused_piece() {
         let settings = sharplight_at("https://api.danywhere.net/v1");
         let link = serving_text();
         for refused in [
@@ -305,27 +296,14 @@ mod tests {
             ServerDown::Unauthorized,
         ] {
             link.piece_refused(Some(refused));
-            let reason = with_key(refused);
-            assert_eq!(
-                of(&settings, Some(&link), &model(app_id(TEXT), true)),
-                Some(DictationPlace::LocalServerDown {
-                    model: NAME.to_string(),
-                    reason
-                }),
-                "{refused:?}, files here"
-            );
-            assert_eq!(
-                of(&settings, Some(&link), &model(app_id(TEXT), false)),
-                Some(DictationPlace::WaitsInHistory { reason }),
-                "{refused:?}, no files"
-            );
+            for files_here in [true, false] {
+                assert_eq!(
+                    of(&settings, Some(&link), &model(app_id(TEXT), files_here)),
+                    Some(DictationPlace::DanywhereServer),
+                    "{refused:?}, files here: {files_here}"
+                );
+            }
         }
-        // A piece went through since: the server writes again.
-        link.piece_refused(None);
-        assert_eq!(
-            of(&settings, Some(&link), &model(app_id(TEXT), false)),
-            Some(DictationPlace::DanywhereServer)
-        );
     }
 
     #[test]

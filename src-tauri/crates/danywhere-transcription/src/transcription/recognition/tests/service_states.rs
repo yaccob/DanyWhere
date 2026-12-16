@@ -113,6 +113,10 @@ struct State {
     credential: ServerCredential,
     /// The reason the person reads.
     reason: ServerNeeded,
+    /// Only the dictation's pieces are refused, the model list answers:
+    /// the reason is that dictation's alone, and the line and the next
+    /// dictation's start follow the server, which the next one asks first.
+    pieces_alone: bool,
 }
 
 impl State {
@@ -126,7 +130,13 @@ impl State {
             sign_in: None,
             credential: ServerCredential::PastedKey,
             reason,
+            pieces_alone: false,
         }
+    }
+
+    fn pieces_alone(mut self) -> Self {
+        self.pieces_alone = true;
+        self
     }
 
     fn signed_in(
@@ -223,6 +233,11 @@ fn rig(state: &State, missing: bool) -> Rig {
 }
 
 impl Rig {
+    /// The stub server.
+    fn stub(&self) -> &Stub {
+        self._stub.as_ref().expect("a stub")
+    }
+
     /// A dictation of `speaking` as the app runs one; gives up after
     /// `bound` and some room from the recording's end.
     fn dictate(&self, model: &str, speaking: Duration, bound: Duration) -> anyhow::Result<String> {
@@ -312,10 +327,34 @@ fn without_files(state: State) {
         "{}: the recording waits for History, not '{error}'",
         state.name
     );
+    // The dictation's end: its notice and History.
+    assert_eq!(
+        server_dictation::why_not_written(Some(&rig.client), state.credential, &model),
+        state.reason,
+        "{}: the notice's reason",
+        state.name
+    );
+    if state.pieces_alone {
+        // The next dictation's start, and the line: the server, which the
+        // next dictation asks first.
+        assert_eq!(
+            server_dictation::without_files(Some(&rig.client), state.credential, &model),
+            Some(Ok(())),
+            "{}: the next dictation's start",
+            state.name
+        );
+        assert_eq!(
+            rig.place(&state, &model, false),
+            Some(DictationPlace::DanywhereServer),
+            "{}: the tray's and the footer's line",
+            state.name
+        );
+        return;
+    }
     assert_eq!(
         server_dictation::without_files(Some(&rig.client), state.credential, &model),
         Some(Err(state.reason)),
-        "{}: the notice's reason",
+        "{}: the next dictation's start",
         state.name
     );
     assert_eq!(
@@ -359,11 +398,17 @@ fn with_files(state: State) {
         state.name
     );
     // The line follows the link, whose ask after a failed piece may still
-    // be under way when the text is there.
-    let expected = Some(DictationPlace::LocalServerDown {
-        model: "Parakeet Ultra".to_string(),
-        reason: state.reason,
-    });
+    // be under way when the text is there. Where only the pieces were
+    // refused, the model goes back to the server, which the next
+    // dictation asks first, and the line never says "local" meanwhile.
+    let expected = if state.pieces_alone {
+        Some(DictationPlace::DanywhereServer)
+    } else {
+        Some(DictationPlace::LocalServerDown {
+            model: "Parakeet Ultra".to_string(),
+            reason: state.reason,
+        })
+    };
     wait_until(|| rig.place(&state, &model, true) == expected);
     assert_eq!(
         rig.place(&state, &model, true),
@@ -485,6 +530,10 @@ fn state_6_something_in_between_is_neither_an_empty_list_nor_a_sign_out() {
     both(|| between("a sign-in page", Answer::html(200)));
     both(|| between("a block page", Answer::html(403)));
     both(|| between("network sign-in required", Answer::html(511)));
+    // A page in HTML is something in between whatever its status says:
+    // the model list, a piece and the sign-in follow one rule.
+    both(|| between("a page that says busy", Answer::html(503)));
+    both(|| between("a page that says too many", Answer::html(429)));
     both(|| {
         between(
             "a redirect",
@@ -611,6 +660,7 @@ fn state_4_a_server_busy_with_pieces_alone_says_busy() {
                 ServerNeeded::Busy,
             )
             .pieces(vec![answer])
+            .pieces_alone()
         });
     }
 }
@@ -625,6 +675,7 @@ fn state_6_a_page_in_between_for_pieces_alone_says_not_reached() {
                 ServerNeeded::Unreachable,
             )
             .pieces(vec![Answer::html(status)])
+            .pieces_alone()
         });
     }
 }
@@ -639,5 +690,89 @@ fn state_3_a_token_refused_for_pieces_alone_says_not_let_in() {
         )
         .signed_in(Ok("token"), ServerCredential::SignedIn)
         .pieces(vec![Answer::json(401, REFUSED)])
+        .pieces_alone()
     });
+}
+
+// 4 once more: a busy server is away as one not reached is. Found busy at
+// the dictation's start, it hands a model whose files are here back to
+// this computer while the person still speaks, so nothing waits for the
+// busy server after the recording's end; and once the link reaches it
+// again, the next dictation goes there.
+
+#[test]
+fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_again() {
+    for status in [429, 503] {
+        let state = State::new(
+            "busy at the start",
+            vec![Answer::json(status, BUSY), Answer::json(200, MODELS)],
+            ServerNeeded::Busy,
+        );
+        let rig = rig(&state, false);
+        let model = id(ULTRA);
+        let started = Instant::now();
+        let text = rig.dictate(&model, speaking(), bound());
+        let lost = started.elapsed().saturating_sub(speaking());
+        assert_eq!(
+            text.map_err(|error| error.to_string()).as_deref(),
+            Ok(RecordingRuns::TEXT),
+            "{status}: this computer writes the text"
+        );
+        assert_eq!(
+            rig.stub().seen_at("/v1/audio/transcriptions").len(),
+            0,
+            "{status}: no piece waits for the busy server"
+        );
+        assert!(
+            lost < Duration::from_millis(400),
+            "{status}: the recording's end waited {lost:?}"
+        );
+        // The link asks again by itself after the dictation and finds the
+        // server answering: the next dictation is the server's.
+        assert!(
+            wait_until(|| rig.client.last_down().is_none()),
+            "{status}: reached again"
+        );
+        assert_eq!(
+            rig.dictate(&model, speaking(), bound())
+                .map_err(|error| error.to_string())
+                .as_deref(),
+            Ok("from the server"),
+            "{status}: the next dictation"
+        );
+    }
+}
+
+/// Only the pieces were busy: this computer wrote the text, and the model
+/// goes back to the server, which writes the next dictation.
+#[test]
+fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
+    for status in [429, 503] {
+        let state = State::new(
+            "busy with pieces alone",
+            vec![Answer::json(200, MODELS)],
+            ServerNeeded::Busy,
+        )
+        .pieces(vec![
+            Answer::json(status, BUSY),
+            Answer::json(status, BUSY),
+            Answer::json(200, r#"{"text":"from the server"}"#),
+        ]);
+        let rig = rig(&state, false);
+        let model = id(ULTRA);
+        assert_eq!(
+            rig.dictate(&model, speaking(), bound())
+                .map_err(|error| error.to_string())
+                .as_deref(),
+            Ok(RecordingRuns::TEXT),
+            "{status}: this computer writes the first text"
+        );
+        assert_eq!(
+            rig.dictate(&model, speaking(), bound())
+                .map_err(|error| error.to_string())
+                .as_deref(),
+            Ok("from the server"),
+            "{status}: the next dictation"
+        );
+    }
 }

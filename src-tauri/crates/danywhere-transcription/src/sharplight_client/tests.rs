@@ -2,7 +2,7 @@ use super::stub::{Answer, Stub};
 use super::*;
 use crate::server_client::ServerStatus;
 use danywhere_core::recognition::{LoadRequest, RunEngine, RunError, RunRequest};
-use danywhere_core::speech_server::ServerLink;
+use danywhere_core::speech_server::{ServerDown, ServerLink};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -1557,4 +1557,59 @@ fn whoever_stops_waiting_for_a_task_on_the_link_ends_it() {
     std::thread::sleep(Duration::from_millis(50));
     drop(waiting);
     until("the task has ended", || ended.load(Ordering::SeqCst));
+}
+
+/// A piece nothing else runs that something refused waits for the link's
+/// ask, so the dictation's end names why: Escape ends that wait at once,
+/// also where the ask hangs.
+#[test]
+fn escape_ends_the_wait_for_the_links_ask_after_a_refused_piece() {
+    let stub = Stub::start();
+    let (_client, runs) = runs_at(&stub, vec![Answer::html(200)]);
+    // From now on the model list hangs: the link's ask takes its limit.
+    stub.answer(
+        "/v1/models",
+        vec![Answer::json(200, MODELS).after(Duration::from_secs(600))],
+    );
+    let request = RunRequest {
+        only_there: true,
+        ..Default::default()
+    };
+    let running = runs.clone();
+    let started = Instant::now();
+    let run = std::thread::spawn(move || running.run(&[0.0; 16_000], &request, LIMIT));
+    until("the piece went out", || {
+        !stub.seen_at("/v1/audio/transcriptions").is_empty()
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    runs.cancel();
+    let cancelled = Instant::now();
+    assert_eq!(run.join().unwrap(), Err(RunError::Cancelled));
+    assert!(
+        cancelled.elapsed() < Duration::from_millis(500),
+        "Escape waited {:?} (the run took {:?})",
+        cancelled.elapsed(),
+        started.elapsed()
+    );
+}
+
+/// What a piece was refused for is that dictation's: it never shows as
+/// the link being down, and it ends once an ask reaches the server where
+/// the link had it down, so nothing says "not reached" of a server that
+/// writes again.
+#[test]
+fn a_kept_piece_reason_ends_once_the_server_is_reached_again() {
+    let stub = Stub::start();
+    let (client, runs) = runs_at(&stub, vec![Answer::html(200)]);
+    let _ = runs.run(&[0.0; 16_000], &RunRequest::default(), LIMIT);
+    until("the piece's reason is kept", || {
+        client.refused_piece() == Some(ServerDown::Unreachable)
+    });
+    assert_eq!(client.last_down(), None);
+    assert_eq!(client.down(), None);
+    stub.answer("/v1/models", vec![Answer::json(502, "{}")]);
+    until("down", || !connected(&client));
+    stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
+    until("back", || connected(&client));
+    assert_eq!(client.refused_piece(), None);
 }

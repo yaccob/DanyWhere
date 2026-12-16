@@ -14,8 +14,8 @@ use danywhere_core::speech_server::ServerDown;
 
 use super::form::{boundary_for, multipart, wav_of};
 use super::{
-    authorized, down_of, in_between, is_code, kind_of, BearerFault, ErrorBody, SharplightTarget,
-    Transcript,
+    answered_by, authorized, down_of, in_between, is_code, kind_of, Answered, BearerFault,
+    ErrorBody, SharplightTarget, Transcript,
 };
 use crate::server_client::LinkState;
 
@@ -113,8 +113,10 @@ impl Piece {
             };
             let status = response.status().as_u16();
             // Busy: a full model (429) or a server that can't take more
-            // now (503), not something in between.
-            let busy = matches!(status, 429 | 503) && !in_between(&response);
+            // now (503), not something in between (`answered_by`, the one
+            // rule the model list and the sign-in follow too).
+            let answered = answered_by(&response);
+            let busy = answered == Answered::Busy;
             if busy && !asked_again {
                 asked_again = true;
                 let seconds = response
@@ -125,7 +127,7 @@ impl Piece {
                 tokio::time::sleep(wait_after_busy(seconds)).await;
                 continue;
             }
-            if in_between(&response) {
+            if answered == Answered::InBetween {
                 refuse(ServerDown::Unreachable);
             } else if busy {
                 refuse(ServerDown::Busy);

@@ -16,11 +16,12 @@
 //!   it here), the place's rule says where the load puts it
 //!   ([`crate::dictation_place::of`], which follows the same
 //!   `speech_server::place_of` as the load).
-//! - **A server that isn't reached and a model whose files are here** show
-//!   nothing: this computer takes the model back at once and transcribes
-//!   (`TranscriptionManager::server_not_reached`, which acts on the same
-//!   fact: the link's `last_down` is `Unreachable` and the model runs
-//!   here).
+//! - **A server that isn't reached or is busy and a model whose files are
+//!   here** show nothing: this computer takes the model back at once and
+//!   transcribes (`TranscriptionManager::server_away`, which acts on the
+//!   same fact: the link's `last_down` is `Unreachable` or `Busy` and the
+//!   model runs here). Why the server refused a dictation's piece is that
+//!   dictation's alone (`ServerLink::refused_piece`), never the sign's.
 //! - **A server that can't take the model and no files here** show the
 //!   cloud crossed out: the recording waits in History. Its words are the
 //!   tray's for that place, with the same reason
@@ -121,9 +122,11 @@ pub fn of(
             if let Some(reason) = waiting {
                 return Some(ServerSign::Waiting { reason });
             }
-            let unreachable =
-                link.and_then(|link| link.last_down()) == Some(ServerDown::Unreachable);
-            if *runs_here && unreachable {
+            let away = matches!(
+                link.and_then(|link| link.last_down()),
+                Some(ServerDown::Unreachable | ServerDown::Busy)
+            );
+            if *runs_here && away {
                 // This computer takes the model back now.
                 return None;
             }
@@ -302,6 +305,14 @@ mod tests {
     }
 
     #[test]
+    fn server_sign_is_none_once_a_busy_server_leaves_the_model_to_this_computer() {
+        let link = FakeLink::default();
+        link.down_for(ServerDown::Busy);
+        assert_eq!(sign(&other_server(), &link, true, server(true)), None);
+        assert_eq!(sign(&other_server(), &link, true, here()), None);
+    }
+
+    #[test]
     fn server_sign_is_none_once_an_unreached_server_leaves_the_model_to_this_computer() {
         let link = unreachable();
         // The server held it when the link found it away: this computer
@@ -344,6 +355,28 @@ mod tests {
                 Some(ServerSign::Waiting { reason }),
                 "{credential:?}"
             );
+        }
+    }
+
+    /// A refused piece's reason is its own dictation's: while the server
+    /// holds the model, the next dictation's audio goes there, and the
+    /// cloud shows it, files here or not.
+    #[test]
+    fn server_sign_shows_the_server_that_holds_the_model_whatever_a_piece_was_refused_for() {
+        let link = serving();
+        for refused in [
+            ServerDown::Busy,
+            ServerDown::Unreachable,
+            ServerDown::Unauthorized,
+        ] {
+            link.piece_refused(Some(refused));
+            for files_here in [true, false] {
+                assert_eq!(
+                    sign(&other_server(), &link, files_here, server(files_here)),
+                    named(),
+                    "{refused:?}, files here: {files_here}"
+                );
+            }
         }
     }
 

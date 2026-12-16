@@ -150,6 +150,7 @@ fn reason_label(
             ServerNeeded::NotSignedIn => &strings.reason_not_signed_in,
             ServerNeeded::NotUnlocked => &strings.reason_not_unlocked,
             ServerNeeded::SignInExpired => &strings.reason_sign_in_expired,
+            ServerNeeded::SignInMisconfigured => &strings.reason_sign_in_misconfigured,
             ServerNeeded::KeyRefused => &strings.reason_key_refused,
             ServerNeeded::Unreachable => &strings.reason_unreachable,
             ServerNeeded::Busy => &strings.reason_busy,

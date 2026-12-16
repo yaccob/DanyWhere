@@ -5531,6 +5531,12 @@ export type ServerNeeded =
  */
 "sign_in_expired" | 
 /**
+ * The server's sign-in is set up in a way that can't work (its
+ * exchange answers 404 or `invalid_client`, say): nothing the person
+ * does mends it; whoever runs the server does.
+ */
+"sign_in_misconfigured" | 
+/**
  * The server refuses the key the app asks with: a DanyWhere server's
  * access key, or a pasted key.
  */

@@ -67,6 +67,11 @@ impl ServerRun {
 #[derive(Clone)]
 pub(super) struct KeptHere {
     pub(super) part: ServerPart,
+    /// The server was away (not reached, or busy): the model goes back to
+    /// it once its link reaches it again
+    /// ([`TranscriptionManager::server_reached_again`]). Not where the
+    /// server failed a run it took, or doesn't know the model.
+    pub(super) back_when_reached: bool,
     /// The server's name where it was known then (a server that failed a
     /// run may have no session to tell it any more).
     pub(super) name: Option<String>,
@@ -96,6 +101,7 @@ impl TranscriptionManager {
         let Some(catalog_id) = danywhere_core::catalog::catalog_id(model_id) else {
             return Err(Some(KeptHere {
                 part: ServerPart::NotAsked,
+                back_when_reached: false,
                 name: None,
             }));
         };
@@ -230,9 +236,10 @@ impl TranscriptionManager {
     /// link has no session to open): a model this computer holds only
     /// because the server wasn't reached goes back to the server at its next
     /// use: one taken back while a dictation's start found the server away
-    /// ([`server_not_reached`](Self::server_not_reached)), one a run handed
-    /// back that didn't reach the server, and one loaded here while the
-    /// server wasn't reached. A model the server failed a run of stays.
+    /// ([`server_away`](Self::server_away)), one a run handed
+    /// back that didn't reach the server or found it busy, and one loaded
+    /// here while the server wasn't reached. A model the server failed a
+    /// run of stays.
     /// Returns at once; the look runs on a thread of its own, in the
     /// manager's turn, after a load or a run that holds it.
     pub fn server_reached_again(&self) {
@@ -255,10 +262,10 @@ impl TranscriptionManager {
         if self.holding_engine() != Some(Engine::Sharplight) {
             return;
         }
-        let kept = lock(&self.sharplight.kept_here)
+        let back = lock(&self.sharplight.kept_here)
             .as_ref()
-            .map(|kept| kept.part);
-        if !matches!(kept, None | Some(ServerPart::Unreachable)) {
+            .is_none_or(|kept| kept.back_when_reached);
+        if !back {
             return;
         }
         let current = self.get_current_model();
@@ -271,12 +278,13 @@ impl TranscriptionManager {
         }
     }
 
-    /// The server's link found it unreachable: a model the server holds
-    /// that runs here comes back to this computer at once and is loaded
-    /// while the person still speaks, so the dictation's end doesn't wait
-    /// for the server. Returns at once; the load runs on a thread of its
+    /// The server's link found it unreachable or busy: a model the server
+    /// holds that runs here comes back to this computer at once and is
+    /// loaded while the person still speaks, so the dictation's end doesn't
+    /// wait for the server; it goes back once the link reaches the server
+    /// again ([`server_reached_again`](Self::server_reached_again)). Returns at once; the load runs on a thread of its
     /// own.
-    pub fn server_not_reached(&self) {
+    pub fn server_away(&self) {
         let holds = lock(&self.sharplight.server)
             .as_ref()
             .is_some_and(|held| held.runs_here);
@@ -292,7 +300,7 @@ impl TranscriptionManager {
         }
     }
 
-    /// [`server_not_reached`](Self::server_not_reached) in the manager's
+    /// [`server_away`](Self::server_away) in the manager's
     /// turn: after a run that waits for the server, which ends at the same
     /// news and brings the model back itself.
     fn take_back_from_server(&self) {
@@ -301,7 +309,8 @@ impl TranscriptionManager {
         };
         let _turn = lock(&self.sharplight.turn);
         // The server came back meanwhile, or another kind is chosen.
-        if server.link().last_down() != Some(ServerDown::Unreachable) {
+        let away = server.link().last_down();
+        if !matches!(away, Some(ServerDown::Unreachable | ServerDown::Busy)) {
             return;
         }
         let held = {
@@ -315,13 +324,15 @@ impl TranscriptionManager {
             return;
         };
         warn!(
-            "The server isn't reached; this computer takes the model '{}' back and loads it now",
+            "The server isn't reached or is busy; this computer takes the model '{}' back and \
+             loads it now",
             held.model_id
         );
         // Until the model is loaded again, this computer writes the texts
         // because the server wasn't reached.
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
             part: ServerPart::Unreachable,
+            back_when_reached: true,
             name: held.name.clone(),
         });
         server.engine().unload();
@@ -448,9 +459,14 @@ impl TranscriptionManager {
         *lock(&self.sharplight.server) = None;
         // Until the model is loaded again, this computer writes the texts
         // for the reason this run gave: the server failed it, or wasn't
-        // reached.
+        // reached. A server that wasn't reached or refused the piece as
+        // busy gets the model back once its link reaches it again; one that
+        // took the piece and failed it doesn't.
+        let back_when_reached = part == ServerPart::Unreachable
+            || server.link().refused_piece() == Some(ServerDown::Busy);
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
             part,
+            back_when_reached,
             name: held.name.clone(),
         });
         server.engine().unload();

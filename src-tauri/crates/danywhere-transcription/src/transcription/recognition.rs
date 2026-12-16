@@ -40,7 +40,7 @@
 //!   a run, hands the model to this computer, which loads it and runs the
 //!   same audio; a server whose link finds it unreachable for a dictation
 //!   meanwhile hands it back at once, and this computer loads it while the
-//!   person still speaks (`server_not_reached`; a look's ask doesn't); a
+//!   person still speaks (`server_away`; a look's ask doesn't); a
 //!   notice says so, because the text came from another place than the one
 //!   set up. Once the server has a session again, or a Sharplight server's
 //!   link reaches it again (`server_reached_again`), a model this computer
