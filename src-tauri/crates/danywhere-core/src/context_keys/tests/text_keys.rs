@@ -180,7 +180,11 @@ fn ctrl_shift_t_on_an_end_shortcut_of_one_profile_keeps_ctrl_shift_x() {
         });
     }));
     assert_eq!(text_of(&s), pair(EARLIER, NOW));
-    let work = s.profiles.iter().find(|p| p.id == PROFILE).expect("profile");
+    let work = s
+        .profiles
+        .iter()
+        .find(|p| p.id == PROFILE)
+        .expect("profile");
     assert!(work.values.end_keys.iter().any(|end| end.shortcut == NOW));
     second_start_changes_nothing(&s);
 }

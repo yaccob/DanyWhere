@@ -8,7 +8,7 @@ import { instructionGaveNoText } from "./instructionGaveNoText";
 const t = ((key: string) => key) as unknown as TFunction;
 const NOTHING = "errors.instructionGaveNoTextNothing";
 
-for (const key of ["ctrl+shift+x", ""]) {
+for (const key of ["ctrl+shift+t", ""]) {
   const detail = JSON.stringify({ reason: "nothing-to-work-on", key });
   for (const os of ["windows", "linux"]) {
     assert.equal(instructionGaveNoText(t, detail, os), NOTHING, os);

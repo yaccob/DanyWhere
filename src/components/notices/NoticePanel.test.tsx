@@ -188,8 +188,8 @@ describe("the notice of an instruction alone that gave no text", () => {
   test("says there was nothing to work on and names the key that adds a piece", async () => {
     for (const [key, howTo] of [
       [
-        "ctrl+shift+x",
-        "To work on a text, select it and press ⌃⇧X (“Add to Text”) before the instruction.",
+        "ctrl+shift+t",
+        "To work on a text, select it and press ⌃⇧T (“Add to Text”) before the instruction.",
       ],
       [
         "",
@@ -234,14 +234,14 @@ describe("the notice of an instruction alone that gave no text", () => {
     await switchTestLanguage("de");
     const detail = JSON.stringify({
       reason: "nothing-to-work-on",
-      key: "ctrl+shift+x",
+      key: "ctrl+shift+t",
     });
     await showToast(notice("InstructionGaveNoText", "dictation", detail));
 
     const text = visibleText();
     expect(text).toContain("Anweisung ohne Ergebnis");
     expect(text).toContain(
-      "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit. Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung ⌃⇧X („Zum Text“).",
+      "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit. Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung ⌃⇧T („Zum Text“).",
     );
     expect(rawTextIn()).toEqual([]);
   });

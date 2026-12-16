@@ -48,7 +48,7 @@ fn a_new_installation_has_the_four_shortcuts_and_copy_last_has_none() {
         (
             KeyPlatform::Macos,
             "ctrl+shift+c",
-            "ctrl+shift+x",
+            "ctrl+shift+t",
             "ctrl+shift+backspace",
         ),
         (
