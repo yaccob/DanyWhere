@@ -1,5 +1,6 @@
 //! DanyWhere: for tests that write a program, such as a shell script that
-//! stands in for a helper, and start it right after.
+//! stands in for a helper, and start it right after. In one place for the
+//! tests of every crate (`test-support`), so none of it reaches the app.
 
 use std::path::Path;
 use std::process::Command;
@@ -14,7 +15,7 @@ use std::process::Command;
 /// written with `std::fs::write` and started at once failed to start now and
 /// then. A file this process never had open for writing can't be inherited
 /// that way.
-pub(crate) fn write(path: &Path, text: &str) {
+pub fn write(path: &Path, text: &str) {
     let written = Command::new("/bin/sh")
         .args(["-c", r#"printf '%s' "$1" > "$0""#])
         .arg(path)

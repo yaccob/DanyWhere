@@ -93,7 +93,7 @@ The Rust backend is split into crates by layer. Logic lives in the core and reac
 
 **Ports and `AppSide`:** a port is a trait in the core (`EventSink`, `Surface`, `SettingsAccess`, `SettingsFile`, `NoticeStoreHost`, `Machinery`, …). The app can't implement a core trait for Tauri's `AppHandle` (the orphan rule, E0117), so it implements them on `app_ports::AppSide(AppHandle)` and passes `&AppSide::of(&app)` where a port is expected. `EventSinkExt` and `SurfaceExt` keep `app.send(…)` and similar calls working on an `AppHandle`. Tests use the core's fakes instead of an app.
 
-**Test helpers across crates:** `cfg(test)` doesn't cross crate boundaries, so each crate puts its fakes and test helpers behind a `test-support` feature (`#[cfg(any(test, feature = "test-support"))]`). The app enables it only as a dev-dependency, so release builds don't contain them.
+**Test helpers across crates:** `cfg(test)` doesn't cross crate boundaries, so each crate puts its fakes and test helpers behind a `test-support` feature (`#[cfg(any(test, feature = "test-support"))]`). The app enables it only as a dev-dependency, so release builds don't contain them. A test that writes a program (a shell script in a helper's place) and starts it writes it with `danywhere_core::test_program::write`, never with `std::fs::write`: a process another test starts in that moment would inherit the file open for writing, and Linux would refuse to start it ("Text file busy").
 
 **Where things go:** a new command goes into `commands/<domain>.rs` and is registered in `collect_commands!` in `src-tauri/src/lib.rs`; its logic goes into the core. A new top-level module in the app is wiring or an adapter; if it decides anything, the deciding part belongs in the core.
 
