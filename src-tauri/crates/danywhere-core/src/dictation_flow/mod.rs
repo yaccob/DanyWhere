@@ -1295,7 +1295,12 @@ fn deliver_text<P: Deliver>(
                     inserted.client
                 );
                 if then_keys {
-                    crate::delivery::press_append_keys(append_text, |keys| ports.press_keys(keys));
+                    // RED STUB: the place asked after the text.
+                    let window =
+                        crate::delivery::key_window_for(append_text, || ports.key_window());
+                    crate::delivery::press_append_keys(append_text, |keys| {
+                        ports.press_keys(keys, window)
+                    });
                 }
                 if then_copy {
                     if let Err(err) = ports.leave_on_clipboard(with_append) {
@@ -1341,8 +1346,9 @@ fn deliver_text<P: Deliver>(
                 typed.as_deref(),
                 text,
                 append_text,
+                || crate::delivery::key_window_for(append_text, || ports.key_window()),
                 |text, append| ports.paste(text, values.clone(), append),
-                |append| ports.paste_append(values.clone(), append),
+                |append, window| ports.paste_append(values.clone(), append, window),
             )
             .map(Delivered::AsBefore)
         }

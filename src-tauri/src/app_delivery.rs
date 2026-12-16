@@ -151,10 +151,19 @@ impl PasteLastPorts for AppPasteLast {
         danywhere_platform::input_method::current()
     }
 
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
+    fn key_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
+        danywhere_platform::own_keys_out::front_window()
+    }
+
+    fn press_keys(
+        &self,
+        keys: Vec<AppendKey>,
+        window: Option<danywhere_core::own_keys::FrontWindow>,
+    ) -> Result<(), String> {
         danywhere_platform::clipboard::press_keys(
             &crate::app_ports::platform::host(&self.app),
             keys,
+            window,
         )
     }
 }

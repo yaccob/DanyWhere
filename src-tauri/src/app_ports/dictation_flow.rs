@@ -402,11 +402,13 @@ impl Deliver for AppPorts {
         &self,
         values: Option<ProfileValues>,
         append_text: &str,
+        window: Option<danywhere_core::own_keys::FrontWindow>,
     ) -> Result<PasteOutcome, String> {
         danywhere_platform::clipboard::paste_append_with_values(
             super::platform::host(&self.app),
             values,
             append_text,
+            window,
         )
     }
 
@@ -441,8 +443,16 @@ impl Deliver for AppPorts {
         danywhere_platform::input_method::current()
     }
 
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
-        danywhere_platform::clipboard::press_keys(&super::platform::host(&self.app), keys)
+    fn key_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
+        danywhere_platform::own_keys_out::front_window()
+    }
+
+    fn press_keys(
+        &self,
+        keys: Vec<AppendKey>,
+        window: Option<danywhere_core::own_keys::FrontWindow>,
+    ) -> Result<(), String> {
+        danywhere_platform::clipboard::press_keys(&super::platform::host(&self.app), keys, window)
     }
 
     fn app_to_restart_for_input_method(&self) -> Option<String> {

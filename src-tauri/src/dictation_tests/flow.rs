@@ -2928,6 +2928,8 @@ fn with_accessibility_an_added_source_inserts_and_the_append_keys_follow() {
             [
                 vec![
                     Event::RedoLookedAt(1),
+                    // The place the keys go to, taken before the text.
+                    Event::KeyWindow,
                     // The text with its space, then Enter.
                     im_insert("hello "),
                     Event::PressKeys(vec![AppendKey::Enter]),
