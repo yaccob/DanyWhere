@@ -124,6 +124,29 @@ pub fn error_without_words(error: &str) -> String {
     }
 }
 
+/// `output`, what a program printed after it was given `given` (a typing
+/// tool given the dictation), as a log line may hold it: its first line
+/// where that line holds none of `given`'s words, whatever their case, else
+/// [`words_left_out`] of the whole output. A program that repeats what it
+/// was given shows nothing of it; one that complains in its own words
+/// keeps its complaint.
+pub fn line_without_words(output: &str, given: &str) -> String {
+    let output = output.trim();
+    let first = output.lines().next().unwrap_or_default().trim();
+    let given_words: std::collections::HashSet<String> = words_of(given).collect();
+    if first.is_empty() || words_of(first).any(|word| given_words.contains(&word)) {
+        return words_left_out(output).to_string();
+    }
+    first.to_string()
+}
+
+/// `text`'s words, lowercase: its runs of letters and digits.
+fn words_of(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+}
+
 /// Whether `text` has the form of an identifier a log line may name:
 /// letters, digits, `_`, `-` and `.`, one to [`MAX_CODE_CHARS`] of them.
 pub fn is_code(text: &str) -> bool {
@@ -301,6 +324,30 @@ mod tests {
         assert_eq!(
             known_code(&code("model.v1-b_2")).as_deref(),
             Some("model.v1-b_2")
+        );
+    }
+
+    #[test]
+    fn a_program_s_first_line_stays_unless_it_holds_a_word_it_was_given() {
+        assert_eq!(
+            line_without_words("cannot open display\nsecond", MARK),
+            "cannot open display"
+        );
+        assert_eq!(
+            line_without_words("can't type: zitronen\n", MARK),
+            "[20 characters left out]"
+        );
+        // Only the first line is shown, so a later one may hold anything.
+        assert_eq!(line_without_words("busy\nZitronen", MARK), "busy");
+        assert_eq!(line_without_words("  \n", MARK), "[nothing]");
+        // Other scripts and digits are words too.
+        assert_eq!(
+            line_without_words("échec 42", "échec"),
+            "[8 characters left out]"
+        );
+        assert_eq!(
+            line_without_words("error 42", "um 42 Uhr"),
+            "[8 characters left out]"
         );
     }
 

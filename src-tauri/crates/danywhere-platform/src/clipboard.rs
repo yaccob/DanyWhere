@@ -15,6 +15,8 @@ use std::time::Duration;
 #[cfg(target_os = "linux")]
 use crate::tool_lookup::is_installed;
 #[cfg(target_os = "linux")]
+use crate::typing_tool_failure::typing_tool_failure;
+#[cfg(target_os = "linux")]
 use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
@@ -647,8 +649,13 @@ fn type_text_via_wtype(text: &str) -> Result<(), String> {
         .map_err(|e| format!("Failed to execute wtype: {}", e))?;
 
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("wtype failed: {}", stderr));
+        return Err(typing_tool_failure(
+            "wtype",
+            output.status.code(),
+            &output.stderr,
+            &output.stdout,
+            text,
+        ));
     }
 
     Ok(())
@@ -709,8 +716,13 @@ fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     }
 
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("xdotool failed: {}", stderr));
+        return Err(typing_tool_failure(
+            "xdotool",
+            output.status.code(),
+            &output.stderr,
+            &output.stdout,
+            text,
+        ));
     }
 
     Ok(())
@@ -761,8 +773,13 @@ fn type_text_via_dotool(text: &str) -> Result<(), String> {
         .map_err(|e| format!("Failed to wait for dotool: {}", e))?;
 
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("dotool failed: {}", stderr));
+        return Err(typing_tool_failure(
+            "dotool",
+            output.status.code(),
+            &output.stderr,
+            &output.stdout,
+            text,
+        ));
     }
 
     Ok(())
@@ -779,7 +796,13 @@ fn type_text_via_ydotool(text: &str) -> Result<(), String> {
         .map_err(|e| format!("Failed to execute ydotool: {}", e))?;
 
     if !output.status.success() {
-        return Err(ydotool_error(&output));
+        return Err(typing_tool_failure(
+            "ydotool",
+            output.status.code(),
+            &output.stderr,
+            &output.stdout,
+            text,
+        ));
     }
 
     Ok(())
@@ -795,8 +818,13 @@ fn type_text_via_kwtype(text: &str) -> Result<(), String> {
         .map_err(|e| format!("Failed to execute kwtype: {}", e))?;
 
     if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("kwtype failed: {}", stderr));
+        return Err(typing_tool_failure(
+            "kwtype",
+            output.status.code(),
+            &output.stderr,
+            &output.stdout,
+            text,
+        ));
     }
 
     Ok(())
