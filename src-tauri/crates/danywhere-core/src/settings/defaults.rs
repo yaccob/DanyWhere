@@ -567,7 +567,7 @@ pub fn get_default_settings() -> AppSettings {
 }
 
 /// The factory bindings on `platform`.
-pub(super) fn default_bindings_on(
+pub fn default_bindings_on(
     platform: KeyPlatform,
     reads_selection: bool,
 ) -> HashMap<String, ShortcutBinding> {

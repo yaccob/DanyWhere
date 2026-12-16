@@ -146,8 +146,13 @@ fn an_update_with_a_profile_that_differs_follows_the_defaults_for_the_whole_app(
             &facts,
             old_store_on(&facts, |_| {}, copy_last_to("alt+f12")),
         );
-        // The defaults' keys count for the whole app (`app_keys`).
-        assert_eq!(three(&s), factory_three(platform, reads), "{at}");
+        // The defaults' keys count for the whole app (`app_keys`); where
+        // they have none, the profile's own.
+        let mut expected = factory_three(platform, reads);
+        if expected[0].is_empty() {
+            expected[0] = "alt+f12".to_string();
+        }
+        assert_eq!(three(&s), expected, "{at}");
         let profile = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
         assert!(
             profile

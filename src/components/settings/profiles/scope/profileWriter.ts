@@ -9,7 +9,7 @@ import { commands, type JsonValue } from "@/bindings";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { notify } from "@/stores/noticeStore";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
-import { storeKeyRefLabel } from "../../end-keys/keyRefLabel";
+import { storeKeyRefLabel, storeLayerName } from "../../end-keys/keyRefLabel";
 import {
   becomesOwn,
   patchScope,
@@ -136,7 +136,13 @@ export const writeEntry = (
 export const describeShortcutRefusal: Describe = (error) => {
   const t = (key: string, options?: Record<string, unknown>) =>
     i18n.t(key, options);
-  return shortcutRefusalText(error, t, storeKeyRefLabel(t));
+  return shortcutRefusalText(
+    error,
+    t,
+    storeKeyRefLabel(t),
+    "",
+    storeLayerName(t),
+  );
 };
 
 /** Thrown by a scoped write whose refusal the notice already told, so the

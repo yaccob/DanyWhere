@@ -7,10 +7,10 @@ import { screen } from "@testing-library/react";
 import { ApplicationGeneralSettings } from "./ApplicationGeneralSettings";
 import { GeneralSettings } from "../general/GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
-import { appBindings, binding, settingsWith } from "@/test/fixtures";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { appBindings, binding, settingsWith, startKey } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, pressKeys, renderPage } from "@/test/render";
+import { press, pressKeys, raisedNotices, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, readableTexts, visibleTexts } from "@/test/visible";
 
@@ -284,5 +284,80 @@ describe("where no selection can be read", () => {
       expect([name, fieldOf(name).disabled]).toEqual([name, false]);
     }
     expect(visibleTexts()).not.toContain(NOT_HERE);
+  });
+});
+
+describe("a change of one of them that the backend refuses", () => {
+  // "Private", not in use, starts on ⌃⇧X with the factory's start
+  // shortcut, whose id every layer shares.
+  const privateStarts = settingsWith({
+    profiles: [
+      { id: WORK, name: "Work" },
+      {
+        id: "profile_1795300000002",
+        name: "Private",
+        values: { start_keys: [startKey("start", "ctrl+shift+x")] },
+        ownEntries: { start_keys: { own: ["start"] } },
+      },
+    ],
+    activeProfileId: WORK,
+  });
+
+  test("goes back to no combination where it had none", async () => {
+    mockCommand("changeBinding", async () =>
+      err("conflict:start_key:start@profile_1795300000002"),
+    );
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: privateStarts,
+    });
+    expect(keysOf("End Without Inserting")).toBe("None");
+
+    await press(
+      screen.getByRole("button", { name: /^Change End Without Inserting,/ }),
+    );
+    await pressKeys("ControlLeft", "ShiftLeft", "KeyX");
+
+    expect(callsOf("changeBinding")).toEqual([
+      ["copy_last_transcript", "ctrl+shift+x"],
+    ]);
+    expect(keysOf("End Without Inserting")).toBe("None");
+  });
+
+  test("names the shortcut in the way with its keys and its profile", async () => {
+    mockCommand("changeBinding", async () =>
+      err("conflict:start_key:start@profile_1795300000002"),
+    );
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: privateStarts,
+    });
+
+    await press(
+      screen.getByRole("button", { name: /^Change End Without Inserting,/ }),
+    );
+    await pressKeys("ControlLeft", "ShiftLeft", "KeyX");
+
+    expect(raisedNotices()).toContain(
+      "Start shortcut ⌃⇧X in “Private” already uses this shortcut",
+    );
+  });
+
+  test("the factory button says why it can't", async () => {
+    mockCommand("resetBinding", async () =>
+      err("conflict:start_key:start@default"),
+    );
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: privateStarts,
+    });
+
+    await press(
+      screen.getByRole("button", {
+        name: "Reset Paste Last Transcript to the factory setting",
+      }),
+    );
+
+    expect(callsOf("resetBinding")).toEqual([["paste_last_transcript"]]);
+    expect(raisedNotices()).toContain(
+      "Start shortcut ⌃ Space in “Defaults” already uses this shortcut",
+    );
   });
 });

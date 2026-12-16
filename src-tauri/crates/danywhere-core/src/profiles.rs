@@ -729,12 +729,25 @@ pub fn changed<A: EventSink + Surface>(app: &A) {
 /// Puts profile `id` (or the defaults, P2) in use with everything that goes
 /// with it; refused while a dictation runs.
 pub fn switch_stored<A: ProfilePorts>(app: &A, id: &str) -> Result<(), String> {
+    switch_stored_by(app, |_| Ok(id.to_string())).map(|_| ())
+}
+
+/// [`switch_stored`] to the profile `choose` names from the settings as
+/// they are under the lock of the change, so that two switches one right
+/// after the other each start where the other ended; returns its id.
+pub fn switch_stored_by<A: ProfilePorts>(
+    app: &A,
+    choose: impl FnOnce(&AppSettings) -> Result<String, String>,
+) -> Result<String, String> {
     let busy = app.dictation_in_progress();
-    let (before, settings) =
-        settings_access::update(app, |settings| switch_to(settings, id, busy).map(|_| ()))?;
-    log::info!("Switched to profile {id}");
+    let mut chosen = String::new();
+    let (before, settings) = settings_access::update(app, |settings| {
+        chosen = choose(settings)?;
+        switch_to(settings, &chosen, busy).map(|_| ())
+    })?;
+    log::info!("Switched to profile {chosen}");
     after_switch(app, &before, &settings);
-    Ok(())
+    Ok(chosen)
 }
 
 /// Puts profile `id` (or the defaults) in use from the tray.
