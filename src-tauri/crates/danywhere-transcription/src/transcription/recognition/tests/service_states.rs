@@ -767,6 +767,12 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
             Ok(RecordingRuns::TEXT),
             "{status}: this computer writes the first text"
         );
+        // Once the link's ask after the busy piece found the server
+        // answering, the model goes back to it at its next use.
+        assert!(
+            wait_until(|| rig.test.manager.holder() == danywhere_core::server_sign::Holder::Loading),
+            "{status}: the model goes back to the server"
+        );
         assert_eq!(
             rig.dictate(&model, speaking(), bound())
                 .map_err(|error| error.to_string())
