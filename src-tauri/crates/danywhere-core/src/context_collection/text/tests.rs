@@ -552,8 +552,10 @@ fn a_piece_collected_while_the_result_is_put_in_stays() {
         }
         MarkedDisabled::Nothing { .. } => panic!("nothing marked"),
     }
+    // The new text started a new collection: what the dictation took went
+    // (`disabled::mark`), rather than stay disabled beside it.
     let ids: Vec<String> = collection.pieces().into_iter().map(|p| p.id).collect();
-    assert_eq!(ids, [first, meanwhile.clone(), context]);
+    assert_eq!(ids, [meanwhile.clone(), context]);
     // The next dictation takes the one collected meanwhile.
     let next: Vec<String> = collection
         .text_pieces()

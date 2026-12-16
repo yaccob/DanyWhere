@@ -358,7 +358,9 @@ interface Drag {
  * "Context from Earlier Dictations": the texts collected for later
  * dictations (`danywhere_core::context_collection`) in their two
  * collections, each a list of its own in its order: Text, which the next
- * dictation puts in with what was spoken and then uses up, and Context,
+ * dictation puts in with what was spoken and then disables (a spoken
+ * instruction without a dictation works on it again, Enable lets it go
+ * along again), and Context,
  * which goes along with every post-processed dictation whose shortcut has
  * "Send Pieces" ticked, to whatever provider the profile uses, until it is
  * removed. A piece moves within its list and into the other by dragging

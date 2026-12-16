@@ -78,6 +78,10 @@ pub struct Timeline {
     /// neighbours joined; `None`: nobody noted it (a recording from
     /// elsewhere), and [`voice_in`](Self::voice_in) listens itself.
     voiced: Option<Vec<Range<usize>>>,
+    /// Whether the voice it notes was judged by the samples' level alone,
+    /// as in a recording without voice activity detection
+    /// ([`Timeline::note_kept_by_level`]).
+    by_level: bool,
 }
 
 impl Timeline {
@@ -99,6 +103,21 @@ impl Timeline {
             Some(last) if last.end >= kept.start => last.end = last.end.max(kept.end),
             _ => ranges.push(kept),
         }
+    }
+
+    /// [`Timeline::note_kept`] for a recording without voice activity
+    /// detection, where `voiced` says only how loud the frame was
+    /// ([`as_loud_as_a_voice`]): nobody heard a voice in it.
+    pub fn note_kept_by_level(&mut self, kept: Range<usize>, voiced: bool) {
+        self.by_level = true;
+        self.note_kept(kept, voiced);
+    }
+
+    /// Whether a voice activity detector judged the samples it notes: not
+    /// where they were judged by their level alone
+    /// ([`Timeline::note_kept_by_level`]), nor where nobody noted them.
+    pub fn judged_by_detector(&self) -> bool {
+        self.voiced.is_some() && !self.by_level
     }
 
     /// The number of samples kept by `at_ms`: the place in the recording of

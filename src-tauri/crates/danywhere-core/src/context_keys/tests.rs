@@ -1766,6 +1766,80 @@ fn removing_the_newest_counts_what_is_left_in_its_own_collection() {
     );
 }
 
+/// Disables every text piece of `host`'s collection, as a dictation whose
+/// result went in does (`context_collection::disabled`).
+fn disable_text(host: &FakeHost) {
+    let collection = host.collection.as_ref().unwrap();
+    let taken = collection.take_at_end(false);
+    collection
+        .dictation_over(&taken.text, crate::context_collection::Outcome::Inserted)
+        .unwrap();
+}
+
+/// Disabled text pieces are pieces for the keys that remove: "Remove All
+/// Pieces" takes them too and counts them, "Remove Last Piece" counts them
+/// among what is left of its role.
+#[test]
+fn the_removing_keys_count_and_take_disabled_text_pieces() {
+    let host = FakeHost::new().answering(vec![
+        selected("t1", Some("Pages")),
+        selected("t2", Some("Pages")),
+        selected("c1", Some("Mail")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::AddToText, &host);
+    disable_text(&host);
+    // t2 goes; t1 is left, disabled.
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Pages".to_string()),
+            chars: 2,
+            pieces: 1,
+            role: Role::Text,
+        }
+    );
+    press(ContextKey::Add, &host);
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 2 }
+    );
+    assert!(host.pieces().is_empty());
+    // With disabled text alone, too.
+    let host = FakeHost::new().answering(vec![selected("t1", Some("Pages"))]);
+    press(ContextKey::AddToText, &host);
+    disable_text(&host);
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 1 }
+    );
+    assert!(host.pieces().is_empty());
+}
+
+/// The same text collected again while it lies there disabled is new text,
+/// not one already added: it replaces the disabled one and goes along with
+/// the next dictation.
+#[test]
+fn the_same_text_collected_again_while_it_lies_disabled_is_new_text() {
+    let host = FakeHost::new().keeping_old_selections().answering(vec![
+        selected("Seite", Some("Chrome")),
+        selected("Seite", Some("Chrome")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    disable_text(&host);
+    assert!(matches!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::Added {
+            role: Role::Text,
+            pieces: 1,
+            ..
+        }
+    ));
+    let pieces = host.pieces();
+    assert_eq!(pieces.len(), 1);
+    assert!(!pieces[0].disabled);
+}
+
 #[test]
 fn remove_all_with_keys_somebody_gave_it_still_clears_both() {
     let host = FakeHost::new().answering(vec![

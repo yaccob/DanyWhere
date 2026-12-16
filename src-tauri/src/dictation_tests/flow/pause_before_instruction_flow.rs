@@ -1,14 +1,16 @@
 //! DanyWhere: a spoken instruction after a pause in which nothing was said
-//! (user, 2026-12-16): 1.3 s between the start and the instruction's key,
-//! out of which Whisper made a word that the instruction then worked on,
-//! with the text piece and alone. The fake model here makes "hello" up from
-//! whatever it is given; the pause holds what the detector keeps around a
-//! noise, no voice. And an instruction with nothing at all to work on.
+//! (2026-12-16): 1.3 s between the start and the instruction's key, out of
+//! which Whisper made a word that the instruction then worked on, with the
+//! text piece and alone. The fake model here makes a word up from whatever
+//! it is given; the pause holds what the detector keeps around a noise, no
+//! voice. And a spoken instruction with nothing at all to work on, which
+//! asks the model as it always did (F5 i).
 
 use super::*;
 
-/// 32 ms of audio at 16 kHz: one frame of the voice activity detector.
-const FRAME: usize = 512;
+/// 16 ms of audio at 16 kHz: one frame of the voice activity detector
+/// (Earshot's 256 samples).
+const FRAME: usize = 256;
 
 /// 1.3 s, the pause before his instruction's key.
 pub(super) const PAUSE: usize = 20_800;
@@ -16,9 +18,24 @@ pub(super) const PAUSE: usize = 20_800;
 /// What the fake model makes up from a pause.
 pub(super) const INVENTED: &str = "hello";
 
+/// A letter the model writes for an instruction alone ("write a polite
+/// no"), and what goes in then.
+const LETTER: &str =
+    r#"{"choices":[{"message":{"content":"Liebe Anna, leider kann ich am Freitag nicht."}}]}"#;
+const LETTER_TEXT: &str = "Liebe Anna, leider kann ich am Freitag nicht.";
+
+/// An answer without a text.
+const NOTHING: &str = r#"{"choices":[{"message":{"content":""}}]}"#;
+
 /// A text section of `len` samples in which the detector heard a voice in
 /// `voiced` frames at its middle, and in none of the others.
 pub(super) fn section_with_voice(len: usize, voiced: usize) -> Recording {
+    section(len, voiced, false)
+}
+
+/// [`section_with_voice`], with `by_level`: no detector ran (voice activity
+/// detection off), and only the frames' level was noted.
+fn section(len: usize, voiced: usize, by_level: bool) -> Recording {
     let mut timeline = danywhere_core::piece_cuts::Timeline::default();
     let voice_from = len / 2;
     let mut at = 0;
@@ -26,13 +43,17 @@ pub(super) fn section_with_voice(len: usize, voiced: usize) -> Recording {
         let end = (at + FRAME).min(len);
         let voiced_here = at >= voice_from && at < voice_from + voiced * FRAME;
         timeline.note(BEGAN + (at / 16) as i64, at);
-        timeline.note_kept(at..end, voiced_here);
+        if by_level {
+            timeline.note_kept_by_level(at..end, voiced_here);
+        } else {
+            timeline.note_kept(at..end, voiced_here);
+        }
         at = end;
     }
     Recording {
         samples: vec![0.01; len],
         input_silent: false,
-        speech: voiced > 0,
+        speech: by_level || voiced > 0,
         timeline,
     }
 }
@@ -51,7 +72,8 @@ fn reason_of(events: &[Event]) -> Option<String> {
 
 #[test]
 fn a_pause_before_the_instruction_adds_no_word_to_the_text_piece() {
-    for voiced in [0, 2] {
+    // No voice, and the four frames a click sets the detector off with.
+    for voiced in [0, 4] {
         let (ports, _, request) = instruction_after(
             &[(MAIL, Role::Text, BEGAN - 5_000)],
             section_with_voice(PAUSE, voiced),
@@ -74,7 +96,8 @@ fn a_pause_before_the_instruction_adds_no_word_to_the_text_piece() {
 
 #[test]
 fn a_short_word_before_the_instruction_stays() {
-    for (word, voiced) in [("Ja.", 7), ("Danke.", 14)] {
+    // "Ja." of 208 ms, "Danke." of 400 ms.
+    for (word, voiced) in [("Ja.", 13), ("Danke.", 25)] {
         let (ports, _, request) = instruction_after(
             &[],
             section_with_voice(PAUSE, voiced),
@@ -89,40 +112,105 @@ fn a_short_word_before_the_instruction_stays() {
     }
 }
 
-// ---- c) an instruction without a text and without a dictation ------------
-
-/// His second try had no text piece left: out of the pause came a word,
-/// which "translate that" worked on. Without it there is nothing to work
-/// on: no request, nothing inserted, and the notice says so.
+/// The pause isn't transcribed, but its audio stays with the entry, as
+/// every dictation's does, so that "Transcribe Again" can still hear it.
 #[test]
-fn an_instruction_after_a_pause_with_nothing_to_work_on_sends_and_inserts_nothing() {
-    for split in [section_with_voice(PAUSE, 0), section_with_voice(PAUSE, 2)] {
-        let (ports, _, request) =
-            instruction_after(&[], split, INVENTED, "übersetz das", POLISHED, None);
-        assert!(request.is_none(), "nothing goes out: {request:?}");
-        let events = ports.take_events();
-        assert!(pasted(&events).is_empty(), "{events:?}");
-        assert_eq!(
-            reason_of(&events).as_deref(),
-            Some("nothing-to-work-on"),
-            "{events:?}"
+fn the_audio_of_a_pause_stays_in_history() {
+    let (ports, _, _) = instruction_after(
+        &[(MAIL, Role::Text, BEGAN - 5_000)],
+        section_with_voice(PAUSE, 4),
+        INVENTED,
+        "übersetz das",
+        POLISHED,
+        None,
+    );
+    let entry = &ports.entries()[0];
+    let samples = danywhere_storage::recording::read_recording_samples(
+        ports.history().recordings_dir().join(&entry.file_name),
+    )
+    .expect("its recording");
+    assert!(
+        samples.len() >= PAUSE,
+        "{} samples kept of {PAUSE}",
+        samples.len()
+    );
+}
+
+/// Without voice activity detection only a level judged the section: a
+/// whisper or a quiet microphone stays under it. Nobody can tell a pause
+/// there, so it is transcribed as before, however little "voice" its level
+/// showed.
+#[test]
+fn without_a_detector_the_section_before_the_instruction_is_transcribed_as_before() {
+    for voiced in [0, 4] {
+        let (ports, _, request) = instruction_after(
+            &[],
+            section(PAUSE, voiced, true),
+            "leise gesagt",
+            "übersetz das",
+            POLISHED,
+            None,
         );
+        let request = request.expect("a request");
+        assert!(request.contains("leise gesagt"), "{voiced}: {request}");
+        assert_eq!(ports.entries()[0].transcription_text, "leise gesagt");
     }
 }
 
-/// The instruction key right after the start: nothing before it at all.
+// ---- c) an instruction without a text and without a dictation ------------
+
+/// Nothing dictated and nothing collected: the instruction asks the model
+/// alone, as it always did ("write a polite no", F5 i), and its answer goes
+/// in; after a pause too, which adds no word to it.
 #[test]
-fn an_instruction_alone_with_nothing_to_work_on_sends_and_inserts_nothing() {
-    let (ports, _, request) = instruction(&[], "", POLISHED);
-    assert!(request.is_none(), "nothing goes out: {request:?}");
-    let events = ports.take_events();
-    assert!(pasted(&events).is_empty(), "{events:?}");
-    assert_eq!(reason_of(&events).as_deref(), Some("nothing-to-work-on"));
-    assert!(events.contains(&Event::Complete(TranscriptionOutcome::Empty, 8_000)));
+fn an_instruction_alone_with_nothing_collected_asks_the_model_and_inserts_its_letter() {
+    for split in [tone(0), section_with_voice(PAUSE, 0)] {
+        let (ports, _, request) = instruction_after(
+            &[],
+            split,
+            INVENTED,
+            "schreib eine höfliche Absage",
+            LETTER,
+            None,
+        );
+        let request = request.expect("a request");
+        assert!(
+            request.contains("schreib eine höfliche Absage"),
+            "{request}"
+        );
+        assert!(
+            !request.contains(INVENTED),
+            "no word out of the pause: {request}"
+        );
+        let events = ports.take_events();
+        assert_eq!(pasted(&events), [LETTER_TEXT], "{events:?}");
+        assert_eq!(reason_of(&events), None, "{events:?}");
+    }
 }
 
-/// Context pieces are something to work on ("answer the mail"): the model
-/// is asked as before.
+/// The same with an empty answer: nothing goes in, and the notice says
+/// there was nothing to work on.
+#[test]
+fn an_instruction_alone_whose_answer_is_empty_inserts_nothing_and_says_so() {
+    let (ports, _, request) = instruction_after(
+        &[],
+        section_with_voice(PAUSE, 0),
+        INVENTED,
+        "schreib eine höfliche Absage",
+        NOTHING,
+        None,
+    );
+    assert!(request.is_some(), "the model was asked");
+    let events = ports.take_events();
+    assert!(pasted(&events).is_empty(), "{events:?}");
+    assert_eq!(
+        reason_of(&events).as_deref(),
+        Some("nothing-to-work-on"),
+        "{events:?}"
+    );
+}
+
+/// Context pieces go along with an instruction alone, as before.
 #[test]
 fn an_instruction_alone_on_context_pieces_asks_the_model_as_before() {
     let (ports, collection, request) = instruction(

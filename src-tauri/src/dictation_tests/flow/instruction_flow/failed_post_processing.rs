@@ -95,19 +95,13 @@ fn failed(failure: &PostProcessFailure) -> Notice {
 }
 
 /// Speaks [`THANKS`] alone, with nothing dictated before the cut, through
-/// `ports` and ends it with `settings`; its events from the end on. A mail
-/// collected as context is what it works on: without anything to work on
-/// nothing would go out (`nothing_back::nothing_to_work_on`).
+/// `ports` and ends it with `settings`; its events from the end on.
 fn instruction_alone(ports: &FakePorts, settings: AppSettings) -> Vec<Event> {
     let slot = slot();
     cut(ports, slot);
     ports.take_events();
     let settings = with_end(settings, PLAIN, "", false);
-    let mut snapshot = snapshot_of(settings, None, EndChoice::Key(PLAIN.to_string()));
-    snapshot.collected = vec![danywhere_core::collected_context::ContextPiece {
-        text: "Danke für die Einladung am Freitag.".to_string(),
-        app: Some("Mail".to_string()),
-    }];
+    let snapshot = snapshot_of(settings, None, EndChoice::Key(PLAIN.to_string()));
     end(ports, slot, snapshot);
     ports.take_events()
 }

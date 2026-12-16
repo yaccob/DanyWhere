@@ -657,12 +657,18 @@ fn an_instruction_alone_carries_the_pieces_as_what_its_command_works_on() {
         let settings = with_boxes(post_process_settings(&url), false, send_collected);
         taking(settings, EndChoice::Key(PLAIN.to_string()), &collection)
     };
-    // Without the pieces along it has nothing to work on: nothing goes out
-    // (`nothing_back::nothing_to_work_on`, user, 2026-12-16).
     let ports = FakePorts::new(script());
-    instruction_alone_ended(&ports, ended(false));
-    assert!(requests.recv_timeout(Duration::from_millis(300)).is_err());
+    let without = instruction_alone(&ports, &requests, ended(false));
+    assert!(without.contains("fasse das zusammen"), "{without}");
     let settings = with_boxes(post_process_settings(&url), false, true);
+    assert_eq!(
+        without,
+        form_of(&settings, "", Some("fasse das zusammen"), &[], &[])
+    );
+    assert!(
+        without.contains("Carry out this command on its own."),
+        "{without}"
+    );
     let ports = FakePorts::new(script());
     let with = instruction_alone(&ports, &requests, ended(true));
     // The command works on the pieces now.

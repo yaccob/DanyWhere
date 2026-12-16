@@ -157,6 +157,10 @@ impl VoiceActivityDetector for SmoothedVad {
         Some(self.frame_buffer.back().is_some_and(|frame| frame.voiced))
     }
 
+    fn unjudged_frames(&self) -> usize {
+        self.inner_vad.unjudged_frames()
+    }
+
     fn reset(&mut self) {
         self.inner_vad.reset();
         self.frame_buffer.clear();

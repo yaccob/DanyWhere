@@ -161,26 +161,42 @@ fn a_dictation_under_way_keeps_the_disabled_text_it_took_when_new_text_comes() {
     );
 }
 
-/// A dictation that took new text while new text came: what it took
-/// is disabled, what came meanwhile stays new.
+/// A dictation that took text while new text came: the new text starts a
+/// new collection, so what the dictation took goes once its result is in,
+/// instead of staying disabled beside it, where an instruction alone would
+/// later work on both.
 #[test]
-fn text_collected_during_a_recording_stays_new_beside_what_the_dictation_took() {
+fn text_collected_during_a_recording_replaces_what_the_dictation_took() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
     add(&collection, "first", Role::Text, AT);
     let taken = collection.take_at_end(false);
     add(&collection, "second", Role::Text, AT + 5);
-    collection
+    match collection
         .dictation_over(&taken.text, Outcome::Inserted)
-        .unwrap();
+        .unwrap()
+    {
+        MarkedDisabled::Pieces { marked, left } => {
+            assert_eq!(marked.len(), 1);
+            assert_eq!(left.text.pieces, 1);
+        }
+        MarkedDisabled::Nothing { .. } => panic!("nothing changed"),
+    }
     assert_eq!(
         kept(&collection),
-        [
-            ("first".to_string(), Role::Text, true),
-            ("second".to_string(), Role::Text, false),
-        ]
+        [("second".to_string(), Role::Text, false)]
     );
-    assert_eq!(texts(&collection.take_at_end(false).text), ["second"]);
+    assert_eq!(kept(&file.load().0), kept(&collection));
+    assert_eq!(
+        texts(&collection.take_at_end(false).disabled),
+        [] as [String; 0]
+    );
+    // Without new text meanwhile it stays, disabled.
+    let (_, collection) = after(Outcome::Inserted);
+    assert_eq!(
+        kept(&collection)[1],
+        ("the mail".to_string(), Role::Text, true)
+    );
 }
 
 #[test]
@@ -316,31 +332,31 @@ fn the_rule_text_a_result_went_in_with_stays_disabled() {
     assert_eq!(kept(&file.load().0), kept(&collection));
 }
 
-/// The second decision: a spoken instruction alone, with nothing dictated
-/// and no new text, takes the disabled text again. Today it does; the
-/// other answer leaves it alone, and the instruction has nothing to work
-/// on.
+/// The second decision: a spoken instruction alone, with nothing said
+/// before its key and no new text, takes the disabled text again. Today it
+/// does; the other answer leaves it alone, and the instruction asks the
+/// model without it.
 #[test]
 fn the_rule_an_instruction_alone_takes_disabled_text_again() {
-    // (instruction heard, what was spoken, new text there) → takes it.
-    for (heard, spoken, new_text, takes) in [
-        (true, "", false, true),
-        (true, "  ", false, true),
-        (true, "Bis morgen.", false, false),
-        (true, "", true, false),
-        (false, "", false, false),
+    // (instruction heard, something said before the key, new text there)
+    // → takes it.
+    for (heard, said_before, new_text, takes) in [
+        (true, false, false, true),
+        (true, true, false, false),
+        (true, false, true, false),
+        (false, false, false, false),
     ] {
         assert_eq!(
-            AFTER_USE.instruction_takes_disabled(heard, spoken, new_text),
+            AFTER_USE.instruction_takes_disabled(heard, said_before, new_text),
             takes,
-            "{heard} {spoken:?} {new_text}"
+            "{heard} {said_before} {new_text}"
         );
     }
     let leaving = AfterUse {
         instruction_alone_takes_it: false,
         ..AFTER_USE
     };
-    assert!(!leaving.instruction_takes_disabled(true, "", false));
+    assert!(!leaving.instruction_takes_disabled(true, false, false));
 }
 
 // ---- switching it back on -------------------------------------------------

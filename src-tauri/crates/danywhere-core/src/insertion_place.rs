@@ -12,6 +12,10 @@
 //! - Windows: the program file of the foreground window; a text field is
 //!   not known.
 //! - Linux: neither is known.
+//!
+//! An application on the list "Excluded Apps" (the dictation context's,
+//! the defaults' or the profile's) isn't named: the line says "excluded"
+//! ([`InsertionPlace::log_line`]).
 
 /// Whether a text field had the keyboard focus in the application in front.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,7 +46,7 @@ impl TextFieldFocus {
 pub struct InsertionPlace {
     /// The identifier of the application in front (macOS its bundle
     /// identifier, Windows its program file's name); `None` where the system
-    /// doesn't say (Linux) or DanyWhere itself is in front.
+    /// names none (Linux, or no application in front).
     pub app_id: Option<String>,
     pub text_field: TextFieldFocus,
 }
@@ -57,16 +61,35 @@ impl InsertionPlace {
     }
 
     /// The log's line: the identifier and the text field's focus, nothing
-    /// else.
-    pub fn log_line(&self) -> String {
+    /// else; "excluded" in the identifier's place where it is on one of
+    /// the lists `excluded` (`dictation_context::is_excluded_app`).
+    pub fn log_line(&self, excluded: &[&[String]]) -> String {
+        let app = match self.app_id.as_deref().filter(|id| !id.trim().is_empty()) {
+            None => "not known",
+            Some(id)
+                if excluded
+                    .iter()
+                    .any(|list| crate::dictation_context::is_excluded_app(id, "", list)) =>
+            {
+                "excluded"
+            }
+            Some(id) => id,
+        };
         format!(
-            "The text goes in now: application in front {}, a text field has the focus: {}",
-            self.app_id
-                .as_deref()
-                .filter(|id| !id.trim().is_empty())
-                .unwrap_or("not known"),
+            "The text goes in now: application in front {app}, a text field has the focus: {}",
             self.text_field.word()
         )
+    }
+
+    /// [`InsertionPlace::log_line`] with the lists "Excluded Apps" of
+    /// `settings` and of the dictation's profile `values`.
+    pub fn log_line_in(
+        &self,
+        settings: &crate::settings::AppSettings,
+        values: Option<&crate::profiles::ProfileValues>,
+    ) -> String {
+        let profile = values.map_or(&[][..], |values| &values.context_excluded_apps[..]);
+        self.log_line(&[&settings.dictation_context.excluded_apps, profile])
     }
 }
 
@@ -160,11 +183,11 @@ mod tests {
             text_field: TextFieldFocus::Yes,
         };
         assert_eq!(
-            place.log_line(),
+            place.log_line(&[]),
             "The text goes in now: application in front com.apple.TextEdit, a text field has the focus: yes"
         );
         assert_eq!(
-            InsertionPlace::not_known().log_line(),
+            InsertionPlace::not_known().log_line(&[]),
             "The text goes in now: application in front not known, a text field has the focus: not known"
         );
         let place = InsertionPlace {
@@ -172,7 +195,38 @@ mod tests {
             text_field: TextFieldFocus::No,
         };
         assert!(place
-            .log_line()
+            .log_line(&[])
             .ends_with("front not known, a text field has the focus: no"));
+    }
+
+    /// An application on "Excluded Apps" isn't named, whichever list holds
+    /// it: the settings' or the dictation's profile's.
+    #[test]
+    fn an_excluded_application_is_not_named() {
+        let place = InsertionPlace {
+            app_id: Some("com.agilebits.onepassword7".to_string()),
+            text_field: TextFieldFocus::Yes,
+        };
+        let line =
+            "The text goes in now: application in front excluded, a text field has the focus: yes";
+        let mut settings = crate::settings::get_default_settings();
+        settings.dictation_context.excluded_apps = vec!["com.agilebits.onepassword7".to_string()];
+        assert_eq!(place.log_line_in(&settings, None), line);
+        let mut settings = crate::settings::get_default_settings();
+        settings.dictation_context.excluded_apps = Vec::new();
+        let mut values = crate::profiles::ProfileValues::from_settings(&settings);
+        assert!(place
+            .log_line_in(&settings, Some(&values))
+            .contains("com.agilebits.onepassword7"));
+        values.context_excluded_apps = vec!["COM.AGILEBITS.ONEPASSWORD7".to_string()];
+        assert_eq!(place.log_line_in(&settings, Some(&values)), line);
+        // On Windows by its program file.
+        let place = InsertionPlace {
+            app_id: Some("KeePass.exe".to_string()),
+            text_field: TextFieldFocus::NotKnown,
+        };
+        assert!(place
+            .log_line(&[&["keepass".to_string()]])
+            .contains("front excluded,"));
     }
 }

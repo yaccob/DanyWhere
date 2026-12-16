@@ -12,7 +12,8 @@
 //!   `dictation_flow::text_pieces::with_disabled_for_instruction`), as often
 //!   as the person likes; it stays disabled afterwards;
 //! - collecting new text removes it ([`ContextCollection::add_as`]); a
-//!   dictation under way keeps the copy it took;
+//!   dictation under way keeps the copy it took, and the text it took goes
+//!   once its result is in rather than stay disabled beside the new text;
 //! - removing, clearing and moving treat it as any other piece; moved to
 //!   the context, or back, it is new again;
 //! - the page Pieces switches it on again ([`ContextCollection::enable`]),
@@ -54,10 +55,17 @@ pub const AFTER_USE: AfterUse = AfterUse {
 
 impl AfterUse {
     /// Whether a dictation whose spoken instruction was `heard`, with
-    /// `spoken` before the instruction's key and new text pieces or not
-    /// (`new_text`), works on the disabled text.
-    pub fn instruction_takes_disabled(self, heard: bool, spoken: &str, new_text: bool) -> bool {
-        self.instruction_alone_takes_it && heard && spoken.trim().is_empty() && !new_text
+    /// something said before the instruction's key or not (`said_before`:
+    /// speech the detector heard counts even where the model gave no
+    /// word, a pause doesn't) and new text pieces or not (`new_text`),
+    /// works on the disabled text.
+    pub fn instruction_takes_disabled(
+        self,
+        heard: bool,
+        said_before: bool,
+        new_text: bool,
+    ) -> bool {
+        self.instruction_alone_takes_it && heard && !said_before && !new_text
     }
 }
 
@@ -167,7 +175,8 @@ impl ContextCollection {
 }
 
 /// Disables the new text pieces with the ids `ids`, or removes them where
-/// `rule` says they go, and writes it.
+/// `rule` says they go or where new text was collected since, which
+/// starts a new collection, and writes it.
 fn mark(
     collection: &ContextCollection,
     state: &mut super::State,
@@ -177,8 +186,14 @@ fn mark(
     let hit = |piece: &CollectedPiece| {
         piece.role == Role::Text && !piece.disabled && ids.contains(&piece.id)
     };
+    // New text collected since the pieces were taken started a new
+    // collection: they go rather than stay disabled beside it.
+    let newer = state
+        .pieces
+        .iter()
+        .any(|piece| piece.role == Role::Text && !piece.disabled && !ids.contains(&piece.id));
     let mut marked = Vec::new();
-    if rule.stays_disabled {
+    if rule.stays_disabled && !newer {
         for piece in state.pieces.iter_mut().filter(|piece| hit(piece)) {
             piece.disabled = true;
             marked.push(piece.summary());

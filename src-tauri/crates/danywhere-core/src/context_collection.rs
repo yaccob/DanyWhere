@@ -590,15 +590,26 @@ impl ContextCollection {
     }
 
     /// Whether the piece taken last of `role` has the text `text`
-    /// ([`Self::newest_is`] within one collection).
+    /// ([`Self::newest_is`] within one collection). Disabled text doesn't
+    /// count: the same text collected again is new text, which replaces it
+    /// ([`disabled`]).
     pub fn newest_is_in(&self, text: &str, role: Role) -> bool {
         self.lock()
             .pieces
             .iter()
             .enumerate()
-            .filter(|(_, piece)| piece.role == role)
+            .filter(|(_, piece)| piece.role == role && !piece.is_disabled_text())
             .max_by_key(|(index, piece)| (piece.taken_at_ms, *index))
             .is_some_and(|(_, piece)| piece.text == text)
+    }
+
+    /// How many pieces `role` holds, the disabled text pieces too.
+    pub fn count_of(&self, role: Role) -> usize {
+        self.lock()
+            .pieces
+            .iter()
+            .filter(|piece| piece.role == role)
+            .count()
     }
 
     /// Every piece of both roles, each role's in its order.

@@ -5998,8 +5998,8 @@ export type RightPackage =
 export type Role = 
 /**
  * What is worked on and put in, together with what was spoken
- * ([`text::dictation_text`]); used up once a result with it is in
- * ([`ContextCollection::dictation_over`]).
+ * ([`text::dictation_text`]); disabled once a result with it is in
+ * ([`ContextCollection::dictation_over`], [`disabled`]).
  */
 "text" | 
 /**

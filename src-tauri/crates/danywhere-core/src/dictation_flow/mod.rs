@@ -285,7 +285,7 @@ fn finish_interrupted<P: Report + Session>(
 fn finish_post_process_failed<P: Report + Session>(
     ports: &P,
     failure: &PostProcessFailure,
-    pieces_kept: bool,
+    notice: Notice,
     sample_count: usize,
     stop_time: Instant,
 ) {
@@ -294,16 +294,9 @@ fn finish_post_process_failed<P: Report + Session>(
         failure.reason
     );
     ports.discard_selection();
-    // DanyWhere: the text pieces stay collected, and the notice says so.
-    ports.raise(if pieces_kept {
-        failure.notice_with_pieces_kept(
-            NoticeCode::PostProcessFailed,
-            NoticeSource::Dictation,
-            true,
-        )
-    } else {
-        failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation)
-    });
+    // DanyWhere: where text pieces stay, the notice says so
+    // (`text_pieces::failed_notice`).
+    ports.raise(notice);
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
@@ -731,7 +724,6 @@ async fn finish_transcribed<P: DictationPorts>(
     let instruction_heard = instruction
         .as_ref()
         .is_some_and(|instruction| !instruction.text.trim().is_empty());
-    text_pieces::with_disabled_for_instruction(&mut snapshot, &transcription, instruction_heard);
     let left_out = text_pieces::LeftOut::of(&snapshot, &transcription, instruction_heard);
     if left_out.is_some() {
         snapshot.text_pieces = Default::default();
@@ -807,9 +799,6 @@ async fn finish_transcribed<P: DictationPorts>(
     let instruction_alone_without_selection = prompt_selection.is_none()
         && dictation_text.trim().is_empty()
         && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
-    // With nothing to work on, nothing is sent (`nothing_back::nothing_to_work_on`).
-    let nothing_to_work_on =
-        nothing_back::nothing_to_work_on(instruction_alone_without_selection, &snapshot);
     // Only "Send Context" sends context; every
     // dictation keeps its window.
     // What counts as the same place is the profile's choice
@@ -859,7 +848,7 @@ async fn finish_transcribed<P: DictationPorts>(
             &snapshot.settings,
             &dictation_text,
             request_instruction.as_deref(),
-            snapshot.post_process && !nothing_to_work_on,
+            snapshot.post_process,
             &context_query,
         ),
         || ports.cancelled(),
@@ -1061,8 +1050,7 @@ async fn finish_transcribed<P: DictationPorts>(
         // (`nothing_back`). History keeps the dictation, as above.
         if instruction_alone_without_selection
             && snapshot.post_process
-            && (nothing_to_work_on
-                || missing_selection::got_nothing_back(processed.post_process_failure.as_ref()))
+            && missing_selection::got_nothing_back(processed.post_process_failure.as_ref())
         {
             let said = nothing_back::NothingBack::of(
                 !snapshot.pieces_to_send().is_empty(),
@@ -1097,7 +1085,9 @@ async fn finish_transcribed<P: DictationPorts>(
             .as_ref()
             .filter(|_| !input_silent || pieces_kept)
         {
-            finish_post_process_failed(ports, failure, pieces_kept, sample_count, stop_time);
+            let notice =
+                text_pieces::failed_notice(failure, &snapshot.text_pieces, pieces_kept, true);
+            finish_post_process_failed(ports, failure, notice, sample_count, stop_time);
             return;
         }
         match recording_fault {
@@ -1428,7 +1418,12 @@ fn deliver_text<P: Deliver>(
     let mut failed = None;
     let insertion = crate::delivery::insertion(settings, context);
     if matches!(insertion, Insertion::InputMethod { .. } | Insertion::Paste) {
-        log::info!("{}", ports.insertion_place().log_line());
+        log::info!(
+            "{}",
+            ports
+                .insertion_place()
+                .log_line_in(settings, values.as_ref())
+        );
     }
     // DanyWhere: a selection read without Accessibility (sidecar note
     // `2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen`): the
@@ -1840,7 +1835,9 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 ports.not_set_up_told();
             }
             let kept = post_process_failure.as_ref().filter(|_| pieces_kept);
-            let notice = kept.map(text_pieces::notice_of_kept).or(notice);
+            let notice = kept
+                .map(|failure| text_pieces::failed_notice(failure, &pieces.taken, true, false))
+                .or(notice);
             (TranscriptionOutcome::Typed, notice)
         }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (

@@ -31,6 +31,7 @@ const POLITER: &str = "mach das höflicher";
 
 /// The provider's answers: a text, nothing, and no text (`reply_check`).
 const ANSWERED: &str = r#"{"choices":[{"message":{"content":"Ja, Donnerstag passt mir."}}]}"#;
+const ANSWER: &str = "Ja, Donnerstag passt mir.";
 const NOTHING: &str = r#"{"choices":[{"message":{"content":""}}]}"#;
 const NO_TEXT: &str = r#"{"choices":[{"message":{"content":"placeholder"}}]}"#;
 
@@ -222,11 +223,8 @@ fn run(
         ..Script::default()
     };
     if instruction {
-        // DanyWhere: the text dictated before the instruction's key, which
-        // it works on; with nothing at all to work on nothing would go out
-        // (`nothing_back::nothing_to_work_on`).
         script = Script {
-            split: Some(tone(SAID)),
+            split: Some(tone(0)),
             recording: Some(tone(SAID)),
             instruction: Ok(POLITER.to_string()),
             ..script
@@ -508,40 +506,31 @@ fn pieces_the_end_does_not_send_leave_nothing_to_work_on() {
 }
 
 #[test]
-fn an_instruction_alone_with_nothing_to_work_on_sends_nothing_and_says_so() {
-    // Before (F5 i, user, 2026-11-26): "write a polite no", nothing
-    // dictated and nothing collected, got a text of its own. Now nothing
-    // goes out and the notice says there is no text (user, 2026-12-16).
-    let (url, requests) = llm_server(vec![("200 OK", ANSWERED)]);
+fn an_instruction_alone_that_asks_for_a_text_of_its_own_still_gets_it() {
+    // F5 i (user, 2026-11-26): "write a polite no", nothing dictated and
+    // nothing collected.
+    let (url, _requests) = llm_server(vec![("200 OK", ANSWERED)]);
     let (ports, events) =
         instruction_alone(ending_with_pieces(&url, &NoCollection, "ctrl+shift+c"));
     assert!(
-        !events
+        events
             .iter()
-            .any(|event| matches!(event, Event::Paste { .. })),
+            .any(|event| matches!(event, Event::Paste { text, .. } if text.starts_with(ANSWER))),
         "{events:#?}"
     );
+    assert_eq!(raised(&events), Vec::<Notice>::new(), "{events:#?}");
     assert_eq!(
-        raised(&events),
-        vec![gave_no_text(serde_json::json!({
-            "reason": "nothing-to-work-on",
-            "key": "ctrl+shift+c",
-        }))],
-        "{events:#?}"
+        ports.entries()[0].post_processed_text.as_deref(),
+        Some(ANSWER)
     );
-    assert!(requests.try_iter().next().is_none(), "no request");
-    assert_eq!(ports.entries()[0].post_processed_text, None);
 }
 
 #[test]
 fn a_failed_post_processing_keeps_its_own_notice() {
-    // The provider can't be reached: that is why nothing came. Pieces
-    // collected as context are what the instruction works on.
-    let dir = tempfile::tempdir().unwrap();
-    let collection = collection_in(dir.path());
+    // The provider can't be reached: that is why nothing came.
     let (_, events) = instruction_alone(ending_with_pieces(
         &no_server(),
-        &collection,
+        &NoCollection,
         "ctrl+shift+c",
     ));
     assert!(!events.contains(&Event::SpawnPaste), "{events:#?}");

@@ -144,3 +144,55 @@ fn a_failed_instruction_leaves_the_text_new() {
     assert!(pasted(&ports.take_events()).is_empty());
     assert_eq!(text_left(&collection), [(MAIL.to_string(), false)]);
 }
+
+/// Speech the detector heard before the key whose transcript came back
+/// empty is a dictation that failed, not one that wasn't there: the
+/// instruction doesn't fall back on the disabled text, and asks as it would
+/// without it. Only a pause, or no audio at all, takes it again.
+#[test]
+fn speech_before_the_key_that_gave_no_word_leaves_the_disabled_text_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    try_once(&collection);
+    // 400 ms of voice, which the model made nothing of.
+    let (_, request) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 25),
+        "",
+        TRANSLATE,
+        POLISHED,
+        None,
+    );
+    let request = request.expect("a request");
+    assert!(!request.contains(MAIL), "{request}");
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
+    // No audio before the key at all: it takes it again.
+    let (_, request) = instruction_on(collection.clone(), tone(0), "", TRANSLATE, POLISHED, None);
+    assert!(request.expect("a request").contains(MAIL));
+}
+
+/// An instruction alone on the disabled text whose post-processing failed:
+/// nothing goes in, the text stays disabled, and the notice says that the
+/// same instruction takes it again, not that the next dictation does.
+#[test]
+fn a_failed_instruction_on_the_disabled_text_says_it_stays_disabled() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(MAIL, Role::Text, BEGAN - 5_000)]);
+    try_once(&collection);
+    let (ports, _) = instruction_on(
+        collection.clone(),
+        section_with_voice(PAUSE, 0),
+        INVENTED,
+        TRANSLATE,
+        r#"{"error":"down"}"#,
+        None,
+    );
+    let events = ports.take_events();
+    assert!(pasted(&events).is_empty(), "{events:?}");
+    let notice = raised(&events).pop().expect("a notice");
+    assert_eq!(notice.code, NoticeCode::PostProcessFailed);
+    let detail: serde_json::Value =
+        serde_json::from_str(notice.detail.as_deref().expect("a detail")).unwrap();
+    assert_eq!(detail["pieces_kept"], "stay_disabled", "{detail}");
+    assert_eq!(text_left(&collection), [(MAIL.to_string(), true)]);
+}

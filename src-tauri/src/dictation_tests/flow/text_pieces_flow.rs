@@ -437,6 +437,14 @@ fn case_1_translate_that_works_on_the_mail_added_to_the_text_without_anything_di
     assert_eq!(kept.text_with(""), MAIL);
 }
 
+#[test]
+fn an_instruction_alone_without_text_pieces_stays_as_it_was() {
+    // Without pieces the text is empty: no text part goes out.
+    let (_, _, request) = instruction(&[], "", POLISHED);
+    let request = request.expect("a request");
+    assert!(!request.contains(MAIL), "{request}");
+}
+
 // ---- Case 3: a mail added to the context, an answer dictated -------------
 
 #[test]

@@ -182,8 +182,8 @@ pub fn add_as(
 }
 
 /// Tells the collection how a dictation that reserved the text pieces
-/// `taken` ended, as [`ContextCollection::dictation_over`] does, and the
-/// window and the menu bar when pieces came to are disabled, or came free
+/// `taken` ended, as [`ContextCollection::dictation_over`] does, and tells
+/// the window and the menu bar when pieces were disabled or came free
 /// again: the pill of a dictation that records meanwhile counts the free
 /// ones ([`ContextCollection::free_tallies`]). A file that couldn't be
 /// written is logged, without a text: the pieces are disabled in this run
@@ -215,7 +215,7 @@ pub fn dictation_over(
 }
 
 /// Disables the text pieces with `ids` as [`ContextCollection::disable_after_use`]
-/// does, and tells the window and the menu bar when any came to be. A file
+/// does, and tells the window and the menu bar when any were. A file
 /// that couldn't be written is logged, without a text.
 pub fn disable_after_use(collection: &ContextCollection, ids: &[String], events: &dyn EventSink) {
     if ids.is_empty() {
