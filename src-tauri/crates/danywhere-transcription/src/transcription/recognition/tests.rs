@@ -42,6 +42,9 @@ mod server_only;
 // the person reads then.
 mod service_states;
 mod word_lists;
+// DanyWhere: the word lists of a dictation a Sharplight server writes, from
+// the settings to the request the server gets.
+mod word_lists_at_server;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.
 mod final_text;

@@ -29,7 +29,7 @@ pub fn way_now(app: &AppHandle) -> TermsWay {
 /// Whether the Sharplight server in use writes the selected model with the
 /// word list as its prompt, by its map; `None` for a DanyWhere server,
 /// whose runs get their language only, and where the map doesn't say.
-fn server_takes_prompt(app: &AppHandle, settings: &AppSettings) -> Option<bool> {
+pub(crate) fn server_takes_prompt(app: &AppHandle, settings: &AppSettings) -> Option<bool> {
     if settings.server_kind != ServerKind::Sharplight {
         return None;
     }

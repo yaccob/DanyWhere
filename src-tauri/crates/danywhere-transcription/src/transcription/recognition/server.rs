@@ -592,10 +592,16 @@ impl TranscriptionManager {
             return ServerRun::done(Err(EngineError::Cancelled));
         }
         let seconds = pcm.len() as f64 / 16_000.0;
-        // The protocol with a server gives a run its language and nothing
-        // else: no word lists, no translating.
+        // The word lists go along where the server gives them to the model
+        // ([`server_info`]), and never to one that doesn't, even if the run
+        // was set up while this computer held the model. No translating.
         let request = RunRequest {
             language: run.language.clone(),
+            vocabulary: if held.info.supports_vocabulary {
+                run.vocabulary.clone()
+            } else {
+                Vec::new()
+            },
             only_there: !held.runs_here,
             ..Default::default()
         };
@@ -714,15 +720,16 @@ fn server_run_limit(samples: usize) -> Duration {
     Duration::from_secs_f64(samples as f64 / 16_000.0 * 10.0).max(Duration::from_secs(60))
 }
 
-/// What a model reads as while a DanyWhere server holds it: as while
-/// Sharplight holds it ([`sharplight_info`]), which runs it there, with the
-/// server's name as its device. Never as taking a word list or translating,
-/// whatever the server says of its load: the protocol with a server gives a
-/// run its language and nothing else.
+/// What a model reads as while a server holds it: as while Sharplight holds
+/// it ([`sharplight_info`]), which runs it there, with the server's name as
+/// its device. As taking the word lists where the server's link says of the
+/// load that a run's go along: a Sharplight server's does for the models its
+/// map says take a prompt (Whisper), a DanyWhere server's never, since its
+/// protocol gives a run its language and nothing else. Never as translating.
 fn server_info(catalog_id: &str, file: &Path, model: &ModelInfo, loaded: &Loaded) -> LoadedInfo {
     let mut info = sharplight_info(Some(catalog_id), file, model, loaded);
     info.backend = "server".to_string();
-    info.supports_vocabulary = false;
+    info.supports_vocabulary = loaded.takes_vocabulary;
     info.capabilities.supports_translate = false;
     // DanyWhere: a server's streams show words only; its text is a run's.
     info.capabilities.supports_streaming = false;
