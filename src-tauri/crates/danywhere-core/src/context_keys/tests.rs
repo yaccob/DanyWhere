@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Role, Tally};
+use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Role};
 use crate::events::testing::RecordingSink;
 use crate::events::{CoreEvent, EventSink};
 use crate::profiles::{Profile, DEFAULT_PROFILE_ID};

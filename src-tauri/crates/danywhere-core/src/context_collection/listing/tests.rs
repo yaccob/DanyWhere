@@ -375,8 +375,8 @@ fn the_page_lists_both_collections_and_every_change_tells_both_numbers() {
     );
     let shown = listing(Some(&collection));
     let ids = |list: &[ListedPiece]| list.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
-    assert_eq!(ids(&shown.text), [text.clone()]);
-    assert_eq!(ids(&shown.context), [context.clone()]);
+    assert_eq!(ids(&shown.text), std::slice::from_ref(&text));
+    assert_eq!(ids(&shown.context), std::slice::from_ref(&context));
     assert_eq!(shown.text[0].role, Role::Text);
     assert_eq!(
         shown.tallies,
@@ -405,7 +405,10 @@ fn the_page_lists_both_collections_and_every_change_tells_both_numbers() {
     assert_eq!(sink.take(), vec![changed_both((1, 12), (1, 3))]);
     remove_role(&collection, Role::Context, &sink).unwrap();
     assert_eq!(sink.take(), vec![changed_both((1, 12), (0, 0))]);
-    assert_eq!(ids(&listing(Some(&collection)).text), [text.clone()]);
+    assert_eq!(
+        ids(&listing(Some(&collection)).text),
+        std::slice::from_ref(&text)
+    );
     // The newest of both goes, a text piece too.
     remove_newest(&collection, &sink).unwrap();
     assert_eq!(sink.take(), vec![changed(0, 0)]);
