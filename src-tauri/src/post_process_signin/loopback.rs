@@ -146,6 +146,33 @@ impl std::fmt::Display for SignInError {
 
 impl std::error::Error for SignInError {}
 
+impl SignInError {
+    /// What a log line says of it: the words of the provider's refusal
+    /// (`error_description`) left out (`log_without_words`); the listener's
+    /// failure is the system's.
+    pub fn for_the_log(&self) -> String {
+        match self {
+            SignInError::Denied(reason) => {
+                format!("sign-in denied: {}", denial_for_the_log(reason))
+            }
+            other => other.to_string(),
+        }
+    }
+}
+
+/// A refusal's reason as a log line says it: the provider's `error` code
+/// ([`danywhere_core::log_without_words::is_code`]), its description's
+/// words left out.
+pub fn denial_for_the_log(reason: &str) -> String {
+    use danywhere_core::log_without_words::{is_code, words_left_out};
+    let (code, description) = reason.split_once(": ").unwrap_or((reason, ""));
+    match (is_code(code), description.is_empty()) {
+        (true, true) => code.to_string(),
+        (true, false) => format!("{code} {}", words_left_out(description)),
+        (false, _) => words_left_out(reason).to_string(),
+    }
+}
+
 /// A bound listener waiting for exactly one callback with the right state.
 pub struct PendingSignIn {
     listeners: Vec<TcpListener>,

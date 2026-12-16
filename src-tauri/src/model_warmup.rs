@@ -214,7 +214,7 @@ pub fn send(warmup: Warmup) {
                 "Warming up the local post-processing model '{}' failed after {:?}: {}",
                 warmup.model,
                 started.elapsed(),
-                error
+                danywhere_core::log_without_words::error_without_words(&error)
             ),
         }
         IN_FLIGHT.store(false, Ordering::SeqCst);

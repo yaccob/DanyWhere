@@ -241,3 +241,20 @@ pub async fn update_recording_retention_period(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use danywhere_core::history_versions::VersionStep;
+    use specta_typescript::{BigIntExportBehavior, Typescript};
+
+    /// A step holds the step it took the place of
+    /// (`VersionStep::replaced`). The exporter's check never comes to an
+    /// end in a type that holds itself as an `Option`, so that a debug
+    /// build couldn't start.
+    #[test]
+    fn the_type_of_a_step_that_holds_a_step_can_be_exported() {
+        let typescript = Typescript::default().bigint(BigIntExportBehavior::Number);
+        let shown = specta_typescript::export::<VersionStep>(&typescript).unwrap();
+        assert!(shown.contains("replaced?: VersionStep }"), "{shown}");
+    }
+}

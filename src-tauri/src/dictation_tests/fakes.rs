@@ -806,7 +806,12 @@ impl Transcribe for FakePorts {
                 takes_vocabulary: script.takes_vocabulary,
                 server: script.server.clone(),
             }),
-            Err(error) => Err(anyhow::anyhow!(error.clone())),
+            // DanyWhere: with the server that got the recording, where the
+            // script names one (`sent_recording`).
+            Err(error) => Err(danywhere_core::sent_recording::RecordingSent::wrap(
+                anyhow::anyhow!(error.clone()),
+                script.server.clone(),
+            )),
         }
     }
 
@@ -924,6 +929,8 @@ impl PostProcess for FakePorts {
                     post_process_prompt: None,
                     post_process_prompt_name: None,
                     post_process_details: Default::default(),
+                    // Nobody was asked.
+                    post_process_sent: Some(danywhere_core::failed_request::FailedRequest::new(0)),
                     post_process_failure: Some(failure),
                     post_process_effort_refused_by: None,
                     post_process_server_fallback: false,

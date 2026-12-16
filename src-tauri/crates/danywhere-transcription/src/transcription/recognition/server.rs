@@ -376,6 +376,8 @@ impl TranscriptionManager {
         // run and failed it, or it wasn't reached, with or without the audio.
         let (reason, part, sent) = match self.ask_server(server, ahead, pcm, &request, limit) {
             Ok(text) => {
+                // DanyWhere: the server had the audio, whatever follows.
+                self.audio_reached_server(StepServer::ran(held.name.clone()));
                 // A cancel that came too late to stop the run still drops
                 // its text.
                 if self.cancels.since(mark) {
@@ -395,6 +397,11 @@ impl TranscriptionManager {
             }
             Err(RunError::Unreachable { reason, sent }) => (reason, ServerPart::Unreachable, sent),
         };
+        // DanyWhere: a server that got the audio and gave no text got the
+        // recording all the same (`danywhere_core::sent_recording`).
+        if sent {
+            self.audio_reached_server(StepServer::here(held.name.clone(), part, true));
+        }
         if self.cancels.since(mark) {
             return ServerRun::done(Err(EngineError::Cancelled));
         }

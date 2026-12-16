@@ -46,6 +46,8 @@ pub mod env_vars;
 pub mod events;
 // DanyWhere: the factory prompt's translations, as data.
 pub mod factory_prompts;
+// DanyWhere: where the request of a failed post-processing went.
+pub mod failed_request;
 #[cfg(test)]
 pub mod fake_app;
 // DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).
@@ -75,9 +77,13 @@ pub mod live_text_end;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
-// The one logger of the core's tests.
-#[cfg(test)]
-mod log_capture;
+// The one logger of the core's tests, and of other crates' tests that
+// say what their log never holds.
+#[cfg(any(test, feature = "test-support"))]
+pub mod log_capture;
+// DanyWhere: what a log line says of a text from outside or of a person's:
+// its length and a known code, never its words (2026-12-16).
+pub mod log_without_words;
 // DanyWhere: the local models for post-processing as data (catalog file,
 // measurements) and the rule that ranks them (2026-12-04).
 pub mod local_models;
@@ -130,6 +136,9 @@ pub mod runtime;
 pub mod selected_model;
 pub mod selection_request;
 pub mod send_context;
+// DanyWhere: a failed transcription's error with what a server got of its
+// recording.
+pub mod sent_recording;
 // DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
 // server, behind the ports that ask a server.
 pub mod server_choice;

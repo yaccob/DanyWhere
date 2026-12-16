@@ -835,6 +835,7 @@ pub fn run(cli_args: CliArgs) {
             commands::notices::dismiss_notice,
             commands::notices::dismiss_overlay_notice,
             commands::notices::report_update_available,
+            commands::notices::report_update_address_not_ours,
             commands::post_processing::check_prompts_for_old_parts,
             commands::user_files::get_user_theme,
             commands::user_files::open_theme_file,

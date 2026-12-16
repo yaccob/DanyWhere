@@ -22,6 +22,9 @@ pub struct ProcessedTranscription {
     /// `final_text` is the bare transcript because post-processing failed;
     /// DanyWhere: why, for the notice (`post_process_failure`).
     pub post_process_failure: Option<PostProcessFailure>,
+    /// DanyWhere: with a failure, whom its request was for and whether it
+    /// reached them (`failed_request`), for History's line "Sent".
+    pub post_process_sent: Option<crate::failed_request::FailedRequest>,
     /// DanyWhere: the model that refused the profile's effort, so the text
     /// came at its default (`post_process_effort`).
     pub post_process_effort_refused_by: Option<String>,
@@ -46,4 +49,53 @@ pub struct ProcessedTranscription {
     /// (`collected_context`), in their order; empty when none went along or
     /// no request left the computer with them.
     pub pieces_sent: Vec<crate::collected_context::ContextPiece>,
+}
+
+impl ProcessedTranscription {
+    /// DanyWhere: the request of a post-processing that gave no text: whom
+    /// it was for and how far it got (`failed_request`); `None` where it
+    /// gave a text or wasn't asked for.
+    pub fn failed_request(&self) -> Option<&crate::failed_request::FailedRequest> {
+        self.post_process_failure
+            .as_ref()
+            .and(self.post_process_sent.as_ref())
+    }
+
+    /// DanyWhere: the request of a post-processing whose result isn't kept,
+    /// a job cancelled after it ran, at `at`: [`Self::failed_request`], or
+    /// for a text that came, whom its request reached (its step's provider
+    /// and server). `None` where nothing was asked of anybody.
+    pub fn request_not_kept(&self, at: i64) -> Option<crate::failed_request::FailedRequest> {
+        use crate::failed_request::{FailedRequest, ProviderReached, Reached, ServerReached};
+        use crate::history_versions::ServerPart;
+        if let Some(failed) = self.failed_request() {
+            return Some(failed.clone());
+        }
+        self.post_processed_text.as_ref()?;
+        let details = &self.post_process_details;
+        let server = details.server.as_ref().map(|server| ServerReached {
+            name: server.name.clone(),
+            reached: if server.sent {
+                Reached::Yes
+            } else {
+                Reached::No
+            },
+            with_key: server.with_key,
+        });
+        let through_server = details
+            .server
+            .as_ref()
+            .is_some_and(|server| server.part == ServerPart::Ran);
+        let provider = details.provider.as_ref().map(|id| ProviderReached {
+            id: id.clone(),
+            model: details.model.clone(),
+            reached: Reached::Yes,
+            through_server,
+        });
+        Some(FailedRequest {
+            server,
+            provider,
+            ..FailedRequest::new(at)
+        })
+    }
 }

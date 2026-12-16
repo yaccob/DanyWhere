@@ -16,6 +16,9 @@ use std::time::Duration;
 
 use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::dictation_context::ContextBlock;
+use danywhere_core::failed_request::{
+    FailedRequest, ProviderReached, ReachLog, Reached, ServerReached,
+};
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
@@ -74,25 +77,138 @@ pub(super) enum Attempt {
 }
 
 /// Where a post-processing stands while its caller waits: the server's
-/// model it is with, if it is with the server. Whoever stops waiting reads
-/// it to say what ran out of time.
+/// model it is with, if it is with the server, and how far its request got
+/// to whom ([`Self::failed_request`]). Whoever stops waiting reads it to
+/// say what ran out of time and what may have left this computer.
 #[derive(Debug, Default)]
-pub(super) struct AtServer(Mutex<Option<JobModel>>);
+pub(super) struct AtServer {
+    model: Mutex<Option<JobModel>>,
+    way: Mutex<Way>,
+    /// The tries at the server.
+    server: ReachLog,
+    /// The tries at the profile's provider from this computer
+    /// (`danywhere_llm::flow::Logged`).
+    provider: ReachLog,
+}
+
+/// Whom a post-processing's request was for.
+#[derive(Debug, Default, Clone)]
+struct Way {
+    /// The server that was to run it: its name and whether its job was one
+    /// to hand on, which carries the profile's API key.
+    server: Option<(Option<String>, bool)>,
+    /// The provider the server was to hand it on to, with its model, and
+    /// how far the server's run got there, once it ended.
+    handed_on: Option<(String, String, Option<Reached>)>,
+    /// The provider this computer asked, with its model.
+    here: Option<(String, Option<String>)>,
+}
+
+fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 impl AtServer {
     /// The model the server runs the dictation with right now.
     pub fn model(&self) -> Option<JobModel> {
-        self.0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
+        locked(&self.model).clone()
     }
 
     fn set(&self, model: Option<JobModel>) {
-        *self
-            .0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = model;
+        *locked(&self.model) = model;
+    }
+
+    /// The server `name` was to run it, and got nothing.
+    fn server_not_reached(&self, name: Option<String>) {
+        locked(&self.way).server = Some((name, false));
+    }
+
+    /// The job for `model` goes to the server `name` now.
+    fn server_asked(&self, name: Option<String>, model: &JobModel) {
+        let mut way = locked(&self.way);
+        way.server = Some((name, matches!(model, JobModel::Forwarded { .. })));
+        if let JobModel::Forwarded {
+            provider, model, ..
+        } = model
+        {
+            way.handed_on = Some((provider.clone(), model.clone(), None));
+        }
+        self.server.begin();
+    }
+
+    /// The server's run ended: the job got as far as `reached`, and a job
+    /// to hand on got to the provider as far as `provider` says.
+    fn server_answered(&self, reached: Reached, provider: Option<Reached>) {
+        if let Some((_, _, handed_on)) = locked(&self.way).handed_on.as_mut() {
+            *handed_on = provider;
+        }
+        self.server.end(reached);
+    }
+
+    /// This computer asks the profile's provider `id` with `model`; its
+    /// tries go into [`Self::provider_log`].
+    pub fn provider_asked(&self, id: &str, model: &str) {
+        let model = Some(model.trim().to_string()).filter(|model| !model.is_empty());
+        locked(&self.way).here = Some((id.to_string(), model));
+    }
+
+    /// Where this computer's tries at the profile's provider are told.
+    pub fn provider_log(&self) -> &ReachLog {
+        &self.provider
+    }
+
+    /// Whether the request got to anybody, here or elsewhere, or may have,
+    /// as it stands now (`FailedRequest::reached_anybody`): what the entry
+    /// keeps of what the request carried asks this. Whether it left this
+    /// computer is [`Self::left`].
+    pub fn reached_anybody(&self) -> bool {
+        self.failed_request(0).reached_anybody()
+    }
+
+    /// How far the request got out of this computer as it stands now
+    /// (`FailedRequest::left`): a provider on this computer keeps it here.
+    pub fn left(&self) -> Reached {
+        self.failed_request(0).left()
+    }
+
+    /// Whom the request was for, and how far it got to each, as it stands
+    /// now (`failed_request`): a try still under way may have reached
+    /// them. A job to hand on took the profile's API key as far as the job
+    /// went. The provider this computer asked, where it asked one, else the
+    /// one the server was to hand it on to: a job the server got and
+    /// didn't run, it didn't hand on.
+    pub fn failed_request(&self, at: i64) -> FailedRequest {
+        let way = locked(&self.way).clone();
+        let server_reached = self.server.reached().unwrap_or(Reached::No);
+        let server = way.server.map(|(name, to_hand_on)| ServerReached {
+            name,
+            reached: server_reached,
+            with_key: to_hand_on && server_reached != Reached::No,
+        });
+        let provider = match (way.here, way.handed_on) {
+            (Some((id, model)), _) => Some(ProviderReached {
+                id,
+                model,
+                reached: self.provider.reached().unwrap_or(Reached::No),
+                through_server: false,
+            }),
+            (None, Some((id, model, reached))) => Some(ProviderReached {
+                id,
+                model: Some(model).filter(|model| !model.trim().is_empty()),
+                // Until the server's run ended, a job it got may have gone
+                // on.
+                reached: reached.unwrap_or(server_reached.min(Reached::Maybe)),
+                through_server: true,
+            }),
+            (None, None) => None,
+        };
+        FailedRequest {
+            server,
+            provider,
+            ..FailedRequest::new(at)
+        }
     }
 }
 
@@ -193,6 +309,7 @@ pub(super) async fn attempt(
                 NotOnServer::NoSession => ServerPart::Unreachable,
                 NotOnServer::NotOffered | NotOnServer::NotForwarded => ServerPart::NotOffered,
             };
+            at_server.server_not_reached(name.clone());
             return Attempt::NotRun(StepServer::here(name, part, false));
         }
         Place::Server(model) => model,
@@ -222,9 +339,28 @@ pub(super) async fn attempt(
     // step keeps that (`StepServer::of_a_job`), for History's line "Sent".
     let to_hand_on = matches!(model, JobModel::Forwarded { .. });
     at_server.set(Some(model.clone()));
+    at_server.server_asked(name.clone(), &model);
     let asked_at = std::time::Instant::now();
     let answer = server.run(model.clone(), job, dictation.limit).await;
     at_server.set(None);
+    // DanyWhere: how far the job got, for History's line "Sent" where it
+    // gave no text (`failed_request`): a job the server ran reached it,
+    // and one it handed on reached the provider as its reason says; one
+    // it refused reached it; one lost on the way may have, if a session
+    // took it.
+    let handed_on = matches!(model, JobModel::Forwarded { .. });
+    let (server_reached, provider_reached) = match &answer {
+        Ok(_) => (Reached::Yes, Some(Reached::Yes)),
+        Err(ServerJobError::Failed(reason)) => (Reached::Yes, Some(reason.reached())),
+        // Only this computer's time ran out: the job may have reached the
+        // server, and gone on.
+        Err(ServerJobError::TimedOut) => (Reached::Maybe, Some(Reached::Maybe)),
+        Err(ServerJobError::Refused(_)) => (Reached::Yes, Some(Reached::No)),
+        Err(ServerJobError::NotSent(_)) => (Reached::No, Some(Reached::No)),
+        Err(ServerJobError::Lost { sent: true }) => (Reached::Maybe, None),
+        Err(ServerJobError::Lost { sent: false }) => (Reached::No, Some(Reached::No)),
+    };
+    at_server.server_answered(server_reached, provider_reached.filter(|_| handed_on));
     log::info!(
         "{}",
         super::timing::at_server(name.as_deref(), &model, asked_at.elapsed(), &answer)
@@ -271,9 +407,12 @@ pub(super) async fn attempt(
             Attempt::NotRun(StepServer::here(name, ServerPart::Failed, false))
         }
         // `sent`: whether a session took the job before it was lost. Only
-        // then did the dictation and its context leave this computer.
+        // then may the dictation and its context have left this computer:
+        // no answer came, so whether the server got it isn't sure.
         Err(ServerJobError::Lost { sent }) => Attempt::NotRun(
-            StepServer::here(name, ServerPart::Unreachable, sent).of_a_job(to_hand_on),
+            StepServer::here(name, ServerPart::Unreachable, sent)
+                .of_a_job(to_hand_on)
+                .sent_unsure(),
         ),
     }
 }

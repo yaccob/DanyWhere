@@ -97,6 +97,8 @@ use tokio::sync::watch;
 
 use crate::server_client::{Down, Hello, LinkState, ServerState};
 
+#[cfg(test)]
+mod answer_tests;
 mod known;
 mod live;
 #[cfg(test)]

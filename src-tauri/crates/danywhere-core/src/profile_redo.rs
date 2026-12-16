@@ -515,6 +515,14 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     /// Marks the entry's selection as sent
     /// (`HistoryManager::mark_selection_sent`).
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()>;
+    /// DanyWhere: adds the request of a post-processing that gave no text
+    /// to the entry's failed requests, for History's line "Sent"
+    /// (`HistoryManager::add_failed_request`).
+    fn add_failed_request(
+        &self,
+        entry_id: i64,
+        request: &crate::failed_request::FailedRequest,
+    ) -> anyhow::Result<()>;
     /// DanyWhere: the collected context's pieces entry `entry_id` keeps,
     /// those that went along with its dictation, in their order
     /// (`HistoryManager::entry_pieces`); none when it keeps none or they
@@ -798,6 +806,9 @@ fn post_process_again(
         instruction,
     );
     let processed = ports.post_process(settings, transcription, true, &query, request.as_deref());
+    // DanyWhere: whom a request that gave no text went to, for History's
+    // line "Sent" (`failed_request`).
+    keep_failed_request(ports, entry.id, &processed);
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
@@ -846,6 +857,17 @@ fn post_process_again(
     Ok(text)
 }
 
+/// DanyWhere: keeps the request of `processed`, a post-processing of entry
+/// `entry_id` that gave no text, in its failed requests, as the dictation's
+/// own (`failed_request`).
+fn keep_failed_request(ports: &dyn RedoPorts, entry_id: i64, processed: &ProcessedTranscription) {
+    if let Some(request) = processed.failed_request() {
+        if let Err(e) = ports.add_failed_request(entry_id, request) {
+            warn!("Failed to keep where the failed post-processing of entry {entry_id} went: {e}");
+        }
+    }
+}
+
 /// What transcribing an entry again for another profile gave.
 struct TranscribedAgain {
     /// The text to insert.
@@ -876,6 +898,27 @@ fn transcribe_again(
     if samples.is_empty() {
         anyhow::bail!("the recording has no audio");
     }
+    // DanyWhere: a server that got the recording and gave no text still got
+    // it: History's line "Sent" names it (`sent_recording`).
+    let keep_recording = |server: Option<crate::history_versions::StepServer>| {
+        let at = chrono::Utc::now().timestamp();
+        if let Some(request) = crate::sent_recording::request_of(server, at, false) {
+            if let Err(e) = ports.add_failed_request(entry.id, &request) {
+                warn!(
+                    "Failed to keep where the recording of entry {} went: {e}",
+                    entry.id
+                );
+            }
+        }
+    };
+    let transcribed = match ports.transcribe(samples, settings) {
+        Ok(transcribed) => transcribed,
+        Err(error) => {
+            let (error, server) = crate::sent_recording::RecordingSent::split(error);
+            keep_recording(server);
+            return Err(error);
+        }
+    };
     let Transcription {
         text,
         language,
@@ -883,8 +926,9 @@ fn transcribe_again(
         model_id,
         takes_vocabulary,
         server,
-    } = ports.transcribe(samples, settings)?;
+    } = transcribed;
     if text.trim().is_empty() {
+        keep_recording(server);
         anyhow::bail!("the recording contains no speech for this profile");
     }
     let names = crate::word_list_check::Names::of(settings, &text, takes_vocabulary, post_process);
@@ -893,14 +937,26 @@ fn transcribe_again(
         show(Working::PostProcessing);
     }
     // A redo can't be cancelled: it runs while the text is inserted.
-    let Some(text) = crate::word_list_check::settle_waiting(
+    let mut check_sent = None;
+    let checked = crate::word_list_check::settle_waiting(
         ports,
         settings,
         &names,
         text,
         &mut word_replacements,
         &|| false,
-    ) else {
+        &mut check_sent,
+    );
+    // DanyWhere: the check's request, which no step keeps.
+    if let Some(request) = &check_sent {
+        if let Err(e) = ports.add_failed_request(entry.id, request) {
+            warn!(
+                "Failed to keep where the word list check of entry {} went: {e}",
+                entry.id
+            );
+        }
+    }
+    let Some(text) = checked else {
         anyhow::bail!("the word list check was cancelled");
     };
     let transcription = Transcription {
@@ -954,6 +1010,7 @@ fn transcribe_again(
         &query,
         request.as_deref(),
     );
+    keep_failed_request(ports, entry.id, &processed);
     ports.update_transcription(
         entry.id,
         transcription.text,

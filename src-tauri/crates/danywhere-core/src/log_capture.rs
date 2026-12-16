@@ -28,7 +28,7 @@ impl Log for Capture {
 static CAPTURE: Capture = Capture;
 
 /// Keeps the log of every thread from now on.
-pub(crate) fn start() {
+pub fn start() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         if log::set_logger(&CAPTURE).is_ok() {
@@ -38,7 +38,7 @@ pub(crate) fn start() {
 }
 
 /// The lines this thread logged.
-pub(crate) fn mine() -> Vec<String> {
+pub fn mine() -> Vec<String> {
     let me = std::thread::current().id();
     LINES
         .lock()
