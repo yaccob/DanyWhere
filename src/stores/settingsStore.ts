@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
-import { listen } from "@tauri-apps/api/event";
 import i18n from "i18next";
 import type {
   AppSettings as Settings,
@@ -18,7 +17,7 @@ import type {
   PromptOrderEntry,
   ServerKind,
 } from "@/bindings";
-import { commands } from "@/bindings";
+import { commands, events } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 import { withoutModelOptions } from "@/components/settings/PostProcessingSettingsApi/modelAutoFetch";
 
@@ -857,10 +856,10 @@ export const useSettingsStore = create<SettingsStore>()(
 
       // Re-fetch settings when the backend changes them (e.g. language
       // reset during model switch). The backend is the source of truth.
-      listen("model-state-changed", () => {
+      events.modelStateChanged.listen(() => {
         get().refreshSettings();
       });
-      listen<{ setting?: string }>("settings-changed", (event) => {
+      events.settingsChanged.listen((event) => {
         get().refreshSettings();
         if (event.payload.setting === "selected_microphone") {
           get().refreshAudioDevices();

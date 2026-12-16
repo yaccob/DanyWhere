@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
-import { commands } from "@/bindings";
+import { commands, events } from "@/bindings";
 import { useModelStore } from "@/stores/modelStore";
 import { BYTES_PER_MB, formatModelSize } from "@/lib/utils/format";
 
@@ -44,7 +43,7 @@ export const useLanguageDetector = () => {
     refresh();
     // A model download can bring the detector along, so any completion
     // may change it.
-    const unlisten = listen("model-download-complete", refresh);
+    const unlisten = events.modelDownloadComplete.listen(refresh);
     return () => {
       unlisten.then((stop) => stop());
     };

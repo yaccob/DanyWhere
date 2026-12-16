@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listen } from "@tauri-apps/api/event";
 import { BookOpen, TriangleAlert, X } from "lucide-react";
-import { commands, type KeyLock, type SecureInputStatus } from "@/bindings";
+import {
+  commands,
+  events,
+  type KeyLock,
+  type SecureInputStatus,
+} from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useOsType } from "@/hooks/useOsType";
 import { combinationNamer, keyLockStep } from "@/lib/keyLock";
@@ -39,9 +43,8 @@ const SecureInputWarning: React.FC = () => {
 
   useEffect(() => {
     refresh();
-    const unlisten = listen<SecureInputStatus>(
-      "secure-input-changed",
-      (event) => setStatus(event.payload),
+    const unlisten = events.secureInputChanged.listen((event) =>
+      setStatus(event.payload),
     );
     return () => {
       unlisten.then((fn) => fn());

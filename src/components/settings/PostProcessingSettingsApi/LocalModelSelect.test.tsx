@@ -11,10 +11,10 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../post-processing/PostProcessingSettings";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
-import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { acceptEntryWrites, press, renderPage, settle } from "@/test/render";
-import { emitTauriEvent, setOsType } from "@/test/tauri-mock";
+import { setOsType } from "@/test/tauri-mock";
 import { act } from "@testing-library/react";
 import { rawTextIn, visibleText, visibleTexts } from "@/test/visible";
 import {
@@ -190,7 +190,7 @@ describe("the local provider's model menu", () => {
       smallModel({ downloading: true }),
     ]);
     await act(async () => {
-      await emitTauriEvent("model-download-progress", {
+      emitEvent("modelDownloadProgress", {
         model_id: "local-llm:gemma-4-4b",
         downloaded: 1.2 * GiB,
         total: 3 * GiB,
@@ -531,7 +531,7 @@ describe("choosing a local model", () => {
     expect(visibleText()).toContain("Starting the download …");
 
     await act(async () => {
-      await emitTauriEvent("model-download-progress", {
+      emitEvent("modelDownloadProgress", {
         model_id: "local-llm:gemma-4-4b",
         downloaded: 0.75 * GiB,
         total: 3 * GiB,

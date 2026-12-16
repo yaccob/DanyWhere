@@ -4,7 +4,7 @@
 //! window and the license notices.
 
 use crate::app_events::EventSinkExt;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
 use crate::tray;
 use danywhere_core::events::CoreEvent;
@@ -22,7 +22,7 @@ pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String>
     crate::shortcut::apply_window_theme(&app, parsed);
     // Notify other webviews (the recording overlay) so they re-apply the palette
     // live — they set `data-theme` on their own document and can't see this one.
-    let _ = app.emit("theme-changed", parsed);
+    let _ = tauri_specta::Event::emit(&crate::app_events::ThemeChanged(parsed), &app);
     Ok(())
 }
 

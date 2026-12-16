@@ -1,8 +1,13 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { produce } from "immer";
-import { listen } from "@tauri-apps/api/event";
-import { commands, type ModelInfo, type ModelNote } from "@/bindings";
+import {
+  commands,
+  events,
+  type DownloadProgress,
+  type ModelInfo,
+  type ModelNote,
+} from "@/bindings";
 import i18n from "@/i18n";
 import { notify, useNoticeStore } from "@/stores/noticeStore";
 import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
@@ -11,14 +16,7 @@ import { downloadFailureDetail } from "@/lib/modelDownloadFailure";
 export const downloadNoticeKey = (modelId: string) =>
   `model-download:${modelId}`;
 
-export interface DownloadProgress {
-  model_id: string;
-  downloaded: number;
-  total: number;
-  percentage: number;
-  /** Measured by the backend over this transfer only; null until known. */
-  bytes_per_sec: number | null;
-}
+export type { DownloadProgress };
 
 // Using Record instead of Set/Map for Immer compatibility
 interface ModelsStore {
@@ -285,7 +283,7 @@ export const useModelStore = create<ModelsStore>()(
       await Promise.all([loadModels(), loadCurrentModel()]);
 
       // Set up event listeners
-      listen<DownloadProgress>("model-download-progress", (event) => {
+      events.modelDownloadProgress.listen((event) => {
         const progress = event.payload;
         set(
           produce((state) => {
@@ -294,7 +292,7 @@ export const useModelStore = create<ModelsStore>()(
         );
       });
 
-      listen<string>("model-download-complete", (event) => {
+      events.modelDownloadComplete.listen((event) => {
         const modelId = event.payload;
         set(
           produce((state) => {
@@ -306,30 +304,27 @@ export const useModelStore = create<ModelsStore>()(
         get().loadModels();
       });
 
-      listen<{ model_id: string; error: string }>(
-        "model-download-failed",
-        (event) => {
-          const { model_id: modelId, error } = event.payload;
-          set(
-            produce((state) => {
-              delete state.downloadingModels[modelId];
-              delete state.verifyingModels[modelId];
-              delete state.downloadProgress[modelId];
-              state.error = error;
-            }),
-          );
-          notify({
-            title: i18n.t("errors.modelDownloadFailed"),
-            detail: downloadFailureDetail(
-              (key, options) => i18n.t(key, options),
-              error,
-            ),
-            key: downloadNoticeKey(modelId),
-          });
-        },
-      );
+      events.modelDownloadFailed.listen((event) => {
+        const { model_id: modelId, error } = event.payload;
+        set(
+          produce((state) => {
+            delete state.downloadingModels[modelId];
+            delete state.verifyingModels[modelId];
+            delete state.downloadProgress[modelId];
+            state.error = error;
+          }),
+        );
+        notify({
+          title: i18n.t("errors.modelDownloadFailed"),
+          detail: downloadFailureDetail(
+            (key, options) => i18n.t(key, options),
+            error,
+          ),
+          key: downloadNoticeKey(modelId),
+        });
+      });
 
-      listen<string>("model-verification-started", (event) => {
+      events.modelVerificationStarted.listen((event) => {
         const modelId = event.payload;
         set(
           produce((state) => {
@@ -338,7 +333,7 @@ export const useModelStore = create<ModelsStore>()(
         );
       });
 
-      listen<string>("model-verification-completed", (event) => {
+      events.modelVerificationCompleted.listen((event) => {
         const modelId = event.payload;
         set(
           produce((state) => {
@@ -347,7 +342,7 @@ export const useModelStore = create<ModelsStore>()(
         );
       });
 
-      listen<string>("model-download-cancelled", (event) => {
+      events.modelDownloadCancelled.listen((event) => {
         const modelId = event.payload;
         set(
           produce((state) => {
@@ -358,17 +353,17 @@ export const useModelStore = create<ModelsStore>()(
         );
       });
 
-      listen<string>("model-deleted", () => {
+      events.modelDeleted.listen(() => {
         get().loadModels();
         get().loadCurrentModel();
       });
 
-      listen("model-state-changed", () => {
+      events.modelStateChanged.listen(() => {
         get().loadModels();
         get().loadCurrentModel();
       });
 
-      listen("models-updated", () => {
+      events.modelsUpdated.listen(() => {
         get().loadModels();
         get().loadCurrentModel();
       });

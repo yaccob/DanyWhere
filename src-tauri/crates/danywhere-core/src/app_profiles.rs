@@ -97,7 +97,7 @@ pub fn post_processing_reachable(settings: &AppSettings) -> bool {
 /// glyph before the profile's name: nothing while no application is assigned
 /// (the switch does nothing then), a window while it is on, the tray's padlock
 /// while it is off.
-#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ProfileMode {
     None,
@@ -106,7 +106,7 @@ pub enum ProfileMode {
 }
 
 /// A profile as the overlay shows it: its name and the state of the switch.
-#[derive(Serialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Debug, Clone, PartialEq, Eq, Type)]
 pub struct OverlayProfile {
     pub name: String,
     pub mode: ProfileMode,

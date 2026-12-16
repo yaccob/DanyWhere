@@ -683,7 +683,7 @@ impl TranscriptionJobManager {
             // - Tauri's feature `tracing` is off. With it a send from
             //   another thread waits for the main thread, which may itself
             //   wait for this lock in a command (retry, reprocess, cancel).
-            self.emit(entry_id, TranscriptionJobStatus::Queued);
+            self.tell_status(entry_id, TranscriptionJobStatus::Queued);
         }
         self.host.surface.refresh_tray();
         self.wake.notify_one();
@@ -710,7 +710,7 @@ impl TranscriptionJobManager {
                     .maybe_unload_immediately("background transcription");
             }
             self.host.surface.refresh_tray();
-            self.emit(entry_id, TranscriptionJobStatus::Finished);
+            self.tell_status(entry_id, TranscriptionJobStatus::Finished);
         }
     }
 
@@ -724,7 +724,7 @@ impl TranscriptionJobManager {
         danywhere_core::settings::load(&*self.host.settings)
     }
 
-    fn emit(&self, entry_id: i64, status: TranscriptionJobStatus) {
+    fn tell_status(&self, entry_id: i64, status: TranscriptionJobStatus) {
         self.host
             .events
             .send(CoreEvent::TranscriptionJob { entry_id, status });
@@ -751,7 +751,7 @@ impl TranscriptionJobManager {
                 (entry_id, work, cancelled)
             };
             let mode = work.mode;
-            self.emit(
+            self.tell_status(
                 entry_id,
                 if mode.transcribes() {
                     TranscriptionJobStatus::Running { percent: 0 }
@@ -822,7 +822,7 @@ impl TranscriptionJobManager {
                 }
                 _ => TranscriptionJobStatus::Finished,
             };
-            self.emit(entry_id, status);
+            self.tell_status(entry_id, status);
         }
     }
 
@@ -1018,7 +1018,7 @@ impl TranscriptionJobManager {
         };
         // The check shows as post-processing does, as in a dictation.
         if post_process || names.checks {
-            self.emit(entry.id, TranscriptionJobStatus::PostProcessing);
+            self.tell_status(entry.id, TranscriptionJobStatus::PostProcessing);
         }
         let mut check_sent = None;
         let checked = danywhere_core::word_list_check::settle_waiting(
@@ -1392,7 +1392,7 @@ impl ChunkControl for Control<'_> {
             return;
         }
         self.manager
-            .emit(self.entry_id, TranscriptionJobStatus::Running { percent });
+            .tell_status(self.entry_id, TranscriptionJobStatus::Running { percent });
     }
 }
 

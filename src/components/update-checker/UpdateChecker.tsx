@@ -2,12 +2,11 @@ import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
-import { commands } from "../../bindings";
+import { commands, events } from "../../bindings";
 import { useNoticeStore } from "@/stores/noticeStore";
 import {
   resolvePortableInstallerUrl,
@@ -186,7 +185,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     window.addEventListener("online", lookIfDue);
 
     // Listen for update check events
-    const updateUnlisten = listen("check-for-updates", () => {
+    const updateUnlisten = events.checkForUpdates.listen(() => {
       handleManualUpdateCheck();
     });
 

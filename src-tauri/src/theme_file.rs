@@ -12,16 +12,14 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
+
+use crate::app_events::UserThemeChanged;
 
 use danywhere_core::app_paths::{AppPaths, UnknownPath};
 
 /// The theme file's name in the app's data folder.
 pub const FILE_NAME: &str = "theme.css";
-
-/// The event that carries the file's CSS (or `null`) to every webview after
-/// it was saved or deleted; src/lib/loadUserTheme.ts listens for it.
-pub const CHANGED_EVENT: &str = "user-theme-changed";
 
 /// How often the file's size and modification time are checked. A webview
 /// also reloads the file when its window gets the focus. No file watcher:
@@ -355,7 +353,7 @@ fn watch(app: AppHandle, path: PathBuf, mut last: Option<Signature>) {
         }
         last = now;
         let css = app.state::<ThemeFileState>().css();
-        if let Err(error) = app.emit(CHANGED_EVENT, css) {
+        if let Err(error) = tauri_specta::Event::emit(&UserThemeChanged(css), &app) {
             log::warn!("Can't send the theme file to the windows: {error}");
         }
     }
