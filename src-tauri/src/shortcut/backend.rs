@@ -196,7 +196,9 @@ pub(crate) fn start_bindings(
 }
 
 /// Resets each of `bindings` that `backend` can't register to its default
-/// key combination, in `bindings` and in `settings`; a start or hold
+/// key combination, in `bindings` and in `settings` (one of the whole
+/// app's shortcuts only where those keys are free in every layer, else to
+/// none, `app_keys::factory_where_free`); a start or hold
 /// shortcut to the factory one with its id, where there is one the backend
 /// takes (`start_keys::reset_to_factory`). Returns the ids reset.
 pub(crate) fn reset_invalid(
@@ -242,7 +244,13 @@ pub(crate) fn reset_invalid(
                 backend.implementation(),
                 e
             );
-            binding.current_binding = default.current_binding.clone();
+            // DanyWhere: one of the whole app's shortcuts takes its factory
+            // keys only where no layer's shortcut has them (`app_keys`).
+            binding.current_binding = if danywhere_core::app_keys::is_app_binding(&binding.id) {
+                danywhere_core::app_keys::factory_where_free(settings, &binding.id)
+            } else {
+                default.current_binding.clone()
+            };
             settings
                 .bindings
                 .insert(binding.id.clone(), binding.clone());
