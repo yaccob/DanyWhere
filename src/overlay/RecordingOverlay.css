@@ -795,3 +795,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* DanyWhere: why a press of a shortcut came to nothing (KeyHintPill.tsx): a
+   label pill whose sentence takes two lines where one doesn't hold it. */
+.scard.compact.skeyhint.two-lines {
+  border-radius: 18px;
+}
+.skeyhint.two-lines .sbase {
+  height: auto;
+  min-height: var(--ov-base-h);
+  padding-block: 6px;
+}
+.skeyhint.two-lines .skeyhint-label {
+  white-space: normal;
+  line-height: 16px;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
