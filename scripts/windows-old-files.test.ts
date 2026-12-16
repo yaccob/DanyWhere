@@ -16,10 +16,13 @@
 // - it names single files in the program's folder: no pattern, no folder
 //   deleted with its content, nothing outside;
 // - the installer calls it at the right places: an install only where a
-//   DanyWhere was in the folder before and once the app is closed, before the
-//   new files are copied; an uninstall before the folders are removed;
-// - it compiles with makensis, where makensis is on the PATH (or named by
-//   MAKENSIS). Without it the step says so and is skipped, unless
+//   DanyWhere was in the folder before (its program is there, the registry
+//   names the folder as DanyWhere's, or the page "uninstall first" uninstalled
+//   from it; the guard's lines are run here for each case) and once the app is
+//   closed, before the new files are copied; an uninstall before the folders
+//   are removed;
+// - it compiles, with the template's guard, with makensis, where makensis
+//   is on the PATH (or named by MAKENSIS). Without it the step says so and is skipped, unless
 //   DANYWHERE_REQUIRE_MAKENSIS=1 makes that a failure.
 
 import assert from "node:assert/strict";
@@ -321,17 +324,183 @@ check(
       call < install.indexOf("\n  File "),
       "after the new files are copied",
     );
-    const guard = install.lastIndexOf(
-      '${If} ${FileExists} "$INSTDIR\\${MAINBINARYNAME}.exe"',
-      call,
-    );
-    assert.ok(guard >= 0, "not guarded by the main binary in the folder");
-    assert.ok(
-      install.indexOf("${EndIf}", guard) > call,
-      "the guard ends before the call",
-    );
   },
 );
+
+/** Where the program's folder was before, as the install section can see it. */
+type Before = {
+  /** `$INSTDIR`. */
+  instdir: string;
+  /** The paths, under any folder, where a file is. */
+  files?: string[];
+  /** What the registry's `${MANUPRODUCTKEY}` holds at the install, if anything. */
+  registered?: string;
+  /** The folder the setup's page "uninstall first" uninstalled, if it did. */
+  uninstalledFrom?: string;
+};
+
+/** The lines of Section Install from the DanyWhere comment on to the end of
+ * the `${If}` around the macro's call, the part that decides it. */
+function installGuard(template: string): string[] {
+  const install = section(template, "Install");
+  const start = install.indexOf("; DanyWhere: files of earlier packages");
+  assert.ok(start >= 0, "no DanyWhere comment before the call");
+  const call = install.indexOf(`!insertmacro ${MACRO}`, start);
+  const end = install.indexOf("${EndIf}", call);
+  return install
+    .slice(start, end + "${EndIf}".length)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith(";"));
+}
+
+/** The variable the page "uninstall first" keeps the folder it uninstalled
+ * in, read from Function PageLeaveReinstall; null where it keeps none. */
+function uninstalledFromVariable(template: string): string | null {
+  const start = template.indexOf("Function PageLeaveReinstall");
+  const body = template.slice(start, template.indexOf("FunctionEnd", start));
+  const read = body.indexOf('ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""');
+  const kept = /StrCpy (\$\w+) \$4\n/.exec(body.slice(read));
+  if (read < 0 || !kept) return null;
+  const at = read + kept.index;
+  const exec = body.indexOf("ExecWait '$R1' $0", read);
+  assert.ok(at < exec, `${kept[1]} is set after the uninstaller ran`);
+  return kept[1];
+}
+
+/** Runs the guard's lines as NSIS would for `before`: whether the macro is
+ * called. Knows only what the guard may use; anything else is an error. */
+function deletesOldFiles(
+  lines: string[],
+  before: Before,
+  keptIn: string | null,
+): boolean {
+  const vars = new Map<string, string>([["$INSTDIR", before.instdir]]);
+  if (keptIn) vars.set(keptIn, before.uninstalledFrom ?? "");
+  const value = (token: string): string => {
+    const unquoted = token.replace(/^"(.*)"$/, "$1");
+    return unquoted
+      .replaceAll("${MAINBINARYNAME}", "danywhere")
+      .replace(/\$\w+/g, (name) => {
+        if (!vars.has(name))
+          throw new Error(`the guard reads ${name}, which nothing set`);
+        return vars.get(name)!;
+      });
+  };
+  const condition = (text: string): boolean => {
+    const exists = /^\$\{FileExists\} (".*")$/.exec(text);
+    if (exists) {
+      const path = value(exists[1]).toLowerCase();
+      return (before.files ?? []).some((file) => file.toLowerCase() === path);
+    }
+    const compared = /^(\S+) (==|!=|=|<>) (\S+)$/.exec(text);
+    if (!compared)
+      throw new Error(`a condition the test doesn't know: ${text}`);
+    const [, a, op, b] = compared;
+    const left = value(a);
+    const right = value(b);
+    // StrCmp, behind == and !=, ignores case.
+    if (op === "==") return left.toLowerCase() === right.toLowerCase();
+    if (op === "!=") return left.toLowerCase() !== right.toLowerCase();
+    if (op === "=") return Number(left) === Number(right);
+    return Number(left) !== Number(right);
+  };
+  // A stack of open ${If}s: whether the lines inside run.
+  const open: { outer: boolean; holds: boolean }[] = [];
+  const running = () => open.every((block) => block.outer && block.holds);
+  let called = false;
+  for (const line of lines) {
+    let m: RegExpExecArray | null;
+    if ((m = /^\$\{If\} (.+)$/.exec(line))) {
+      const outer = running();
+      open.push({ outer, holds: condition(m[1]) });
+    } else if ((m = /^\$\{(OrIf|AndIf)\} (.+)$/.exec(line))) {
+      const block = open.at(-1);
+      if (!block) throw new Error(`${line} outside an \${If}`);
+      const next = condition(m[2]);
+      block.holds = m[1] === "OrIf" ? block.holds || next : block.holds && next;
+    } else if (line === "${EndIf}") {
+      if (!open.pop()) throw new Error("an ${EndIf} too many");
+    } else if (!running()) {
+      continue;
+    } else if ((m = /^StrCpy (\$\w+) (\S+)$/.exec(line))) {
+      vars.set(m[1], value(m[2]));
+    } else if (
+      (m = /^ReadRegStr (\$\w+) SHCTX "\$\{MANUPRODUCTKEY\}" ""$/.exec(line))
+    ) {
+      vars.set(m[1], before.registered ?? "");
+    } else if (line === `!insertmacro ${MACRO}`) {
+      called = true;
+    } else {
+      throw new Error(`a line the test doesn't know: ${line}`);
+    }
+  }
+  assert.equal(open.length, 0, "an ${If} isn't closed");
+  return called;
+}
+
+{
+  const template = readFileSync(TEMPLATE, "utf8");
+  const here = "C:\\Users\\Ann\\AppData\\Local\\DanyWhere";
+  const elsewhere = "C:\\Users\\Ann\\Tools";
+  const cases: [string, Before, boolean][] = [
+    [
+      "DanyWhere's program in the folder",
+      { instdir: here, files: [`${here}\\danywhere.exe`] },
+      true,
+    ],
+    [
+      "the program uninstalled first, the registry pointing to the folder",
+      { instdir: here, registered: here },
+      true,
+    ],
+    [
+      "the registry pointing to the folder, written in other case",
+      { instdir: here, registered: here.toUpperCase() },
+      true,
+    ],
+    [
+      "the registry key gone with the app's data, the page uninstalled from the folder",
+      { instdir: here, uninstalledFrom: here },
+      true,
+    ],
+    [
+      "the registry pointing to another folder",
+      { instdir: elsewhere, registered: here },
+      false,
+    ],
+    [
+      "the page uninstalled another folder, then another one was chosen",
+      { instdir: elsewhere, registered: here, uninstalledFrom: here },
+      false,
+    ],
+    ["nothing of DanyWhere's anywhere", { instdir: elsewhere }, false],
+    ["an empty $INSTDIR, nothing registered", { instdir: "" }, false],
+    [
+      "an empty $INSTDIR, a program at the root",
+      { instdir: "", files: ["\\danywhere.exe"] },
+      false,
+    ],
+  ];
+  for (const [name, before, expected] of cases) {
+    check(
+      `an install deletes them: ${name}: ${expected ? "yes" : "no"}`,
+      () => {
+        const keptIn = uninstalledFromVariable(template);
+        assert.equal(
+          deletesOldFiles(installGuard(template), before, keptIn),
+          expected,
+        );
+      },
+    );
+  }
+  check('the page "uninstall first" keeps the folder it uninstalled', () => {
+    assert.ok(
+      uninstalledFromVariable(template),
+      "no StrCpy $<var> $4 before the uninstaller runs",
+    );
+  });
+}
 
 check("an uninstall deletes them before the folders are removed", () => {
   const uninstall = section(readFileSync(TEMPLATE, "utf8"), "Uninstall");
@@ -363,22 +532,30 @@ check("it compiles with makensis", () => {
   }
   const dir = mkdtempSync(join(tmpdir(), "old-files-"));
   try {
-    // The two places the template uses it: an install section and the
-    // uninstaller's, each with the guard and the calls around it the
-    // template has.
+    // The two places the template uses it: an install section with the
+    // template's own guard, and the uninstaller's.
+    const template = readFileSync(TEMPLATE, "utf8");
+    const guard = installGuard(template);
+    const variables = new Set(
+      [...guard.join("\n").matchAll(/\$(DanyWhere\w+)/g)].map((m) => m[1]),
+    );
+    const keptIn = uninstalledFromVariable(template);
     const script = [
       "Unicode true",
       "!include LogicLib.nsh",
       `!include "${OLD_FILES}"`,
       '!define MAINBINARYNAME "danywhere"',
+      '!define MANUPRODUCTKEY "Software\\DanyWhere\\DanyWhere"',
+      ...[...variables].map((name) => `Var ${name}`),
       "Name old-files",
       `OutFile "${join(dir, "old-files-check.exe")}"`,
       "RequestExecutionLevel user",
       'InstallDir "$LOCALAPPDATA\\DanyWhere"',
+      "Function .onInit",
+      ...(keptIn ? [`  StrCpy ${keptIn} ""`] : []),
+      "FunctionEnd",
       "Section Install",
-      '  ${If} ${FileExists} "$INSTDIR\\${MAINBINARYNAME}.exe"',
-      `    !insertmacro ${MACRO}`,
-      "  ${EndIf}",
+      ...guard.map((line) => `  ${line}`),
       '  WriteUninstaller "$INSTDIR\\uninstall.exe"',
       "SectionEnd",
       "Section Uninstall",

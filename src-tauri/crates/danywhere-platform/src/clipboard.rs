@@ -90,15 +90,35 @@ fn write_text_now(host: &dyn PlatformHost, text: &str, transient: bool) -> Resul
         && !(transient && crate::clipboard_snapshot::whole_clipboard())
     {
         info!("Using wl-copy for clipboard write on Wayland");
-        return write_clipboard_via_wl_copy(text);
+        return through_tool_else_host(
+            || write_clipboard_via_wl_copy(text),
+            || write_through_host(host, text, transient),
+        );
     }
 
+    write_through_host(host, text, transient)
+}
+
+fn write_through_host(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
     if transient {
         host.clipboard_write_transient_text(text)
     } else {
         host.clipboard_write_text(text)
     }
     .map_err(|e| format!("Failed to write to clipboard: {}", e))
+}
+
+/// DanyWhere: a write through a clipboard tool (wl-copy), and through the
+/// plugin where the tool fails.
+#[cfg(target_os = "linux")]
+fn through_tool_else_host(
+    tool: impl FnOnce() -> Result<(), String>,
+    host: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    tool().or_else(|e| {
+        log::warn!("{e}; writing the clipboard through the plugin instead");
+        host()
+    })
 }
 
 fn finish_clipboard_paste(
@@ -280,9 +300,16 @@ pub(crate) fn paste_via_clipboard_with(
 ) -> Result<(), String> {
     // DanyWhere: while an earlier paste's restore is still pending, the
     // clipboard holds that dictation; the user's content is the pending one.
-    let saved = crate::clipboard_restore::take_saved(&**host);
-    // DanyWhere: a copy that stops waiting for this paste is what stays.
+    // DanyWhere: a copy that stops waiting for this paste is what stays,
+    // also one that goes on the clipboard while it is being saved: then
+    // the copy is what goes back.
+    let copies_before = crate::clipboard_restore::copied_over(&**host);
+    let mut saved = crate::clipboard_restore::take_saved(&**host);
     let copies = crate::clipboard_restore::copied_over(&**host);
+    if copies != copies_before {
+        info!("A copy went on the clipboard while the paste saved it; the copy goes back");
+        saved = save_clipboard(&**host);
+    }
     let copy_came = || crate::clipboard_restore::copied_over(&**host) != copies;
 
     // Shift+Insert reads PRIMARY in many terminals and the clipboard in GUI
@@ -576,6 +603,10 @@ fn paste_as_configured(
         KeyWindow::Taken(window) => window,
     };
 
+    // DanyWhere: a copy that stops waiting for this paste meanwhile is what
+    // stays (`clipboard_copy`), also over "Copy to Clipboard" below.
+    let copies = crate::clipboard_restore::copied_over(&*host);
+
     // Perform the paste operation
     match paste_method {
         PasteMethod::None => {
@@ -660,7 +691,13 @@ fn paste_as_configured(
         &settings,
         danywhere_core::delivery::INSERT_SERVICE_AVAILABLE,
     ) {
-        write_text_to_clipboard(&*host, &text)?;
+        if crate::clipboard_restore::copied_over(&*host) == copies {
+            write_text_to_clipboard(&*host, &text)?;
+        } else {
+            info!(
+                "A copy went on the clipboard during the paste; it stays instead of the dictation"
+            );
+        }
     }
 
     Ok(())
@@ -697,6 +734,39 @@ mod tests {
         let mut settings = danywhere_core::settings::get_default_settings();
         settings.paste_method = PasteMethod::None;
         assert!(keys_after_paste_for(&append, &settings).is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_clipboard_tool_that_fails_hands_the_text_to_the_plugin() {
+        let plugin = Cell::new(0);
+        let written = through_tool_else_host(
+            || Err("wl-copy failed".into()),
+            || {
+                plugin.set(plugin.get() + 1);
+                Ok(())
+            },
+        );
+        assert_eq!(written, Ok(()));
+        assert_eq!(plugin.get(), 1, "the plugin wrote it");
+
+        // A tool that works is all there is.
+        let written = through_tool_else_host(
+            || Ok(()),
+            || {
+                plugin.set(plugin.get() + 1);
+                Ok(())
+            },
+        );
+        assert_eq!(written, Ok(()));
+        assert_eq!(plugin.get(), 1);
+
+        // Where both fail, the plugin's error says why.
+        let written = through_tool_else_host(
+            || Err("wl-copy failed".into()),
+            || Err("no clipboard".into()),
+        );
+        assert!(written.is_err());
     }
 
     #[test]
