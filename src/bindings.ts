@@ -1368,6 +1368,16 @@ async getDictationTextTo() : Promise<LineRecipient[]> {
     return await TAURI_INVOKE("get_dictation_text_to");
 },
 /**
+ * DanyWhere: whom the sentence one sees when pointing at the footer's
+ * line adds as getting the text where the server can't (the way back,
+ * `danywhere_core::words_go::line_fallback`), beside
+ * [`get_dictation_text_to`]; each change after that comes as
+ * `DictationPlaceChanged`.
+ */
+async getDictationTextFallback() : Promise<LineRecipient | null> {
+    return await TAURI_INVOKE("get_dictation_text_fallback");
+},
+/**
  * DanyWhere: who post-processes while a DanyWhere server is set
  * (`danywhere_core::post_process_place`), the application's: each
  * profile's provider from this computer, as it comes; a model of the
@@ -3516,7 +3526,14 @@ place: DictationPlace | null;
  * (`danywhere_core::words_go::line_recipients`); empty where it stays
  * on this computer.
  */
-text_to: LineRecipient[] }
+text_to: LineRecipient[]; 
+/**
+ * Whom the sentence one sees when pointing at the line adds as getting
+ * the text where the server can't (the way back,
+ * `danywhere_core::words_go::line_fallback`); `None` where there is
+ * none or the line names it already.
+ */
+text_fallback: LineRecipient | null }
 /**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
@@ -4777,6 +4794,27 @@ export type NextStep =
  */
 "this_computer"
 /**
+ * Why a dictation the server was to post-process isn't post-processed
+ * now: the server can't take it, and the way back is off or has no
+ * provider set up.
+ */
+export type NotPostProcessed = 
+/**
+ * The server doesn't offer the model the setting names
+ * (`NotOnServer::NotOffered`).
+ */
+{ kind: "not_offered"; server: Recipient } | 
+/**
+ * The server hands no job on to the profile's provider
+ * (`NotOnServer::NotForwarded`).
+ */
+{ kind: "not_handed_on"; server: Recipient } | 
+/**
+ * The server lets nobody in until the person signs in or is let in
+ * (`ServerSide::shut_out`).
+ */
+{ kind: "shut_out"; server: Recipient }
+/**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
 export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | "no_primary_selection" | "already_added"
@@ -5239,7 +5277,14 @@ to: TextTo | null;
  * server can't, only with the way back switched on and where that
  * provider leaves this computer.
  */
-fallback: TextTo | null }
+fallback: TextTo | null; 
+/**
+ * Where `to` is `None` because the server was to post-process and
+ * can't now, and nobody takes its place: that the dictation isn't
+ * post-processed now, and why; `None` where `to` names somebody, or
+ * the text stays because a provider on this computer post-processes it.
+ */
+not_now: NotPostProcessed | null }
 /**
  * DanyWhere: when a profile's dictations are post-processed (user,
  * 2026-11-26, variant b of the sidecar note

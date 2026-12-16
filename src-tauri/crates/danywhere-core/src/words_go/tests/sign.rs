@@ -45,6 +45,7 @@ impl SignPort for Overlay {
         crate::words_go::sign::text_of_run(
             settings,
             self.server.offer.clone(),
+            false,
             post_process,
             audio,
             self.takes_vocabulary,
@@ -63,6 +64,7 @@ fn rule(case: &Case, heard_there: bool, post_process: bool) -> TextGoes {
         &ServerSide {
             offer: case.server.offer.clone(),
             heard_there,
+            shut_out: false,
         },
         Asked::Running {
             post_process,
@@ -273,6 +275,7 @@ fn overlay_of(cloud: ServerSign, offer: ServerOffer, takes_vocabulary: bool) -> 
         server: ServerSide {
             offer: Some(offer),
             heard_there: false,
+            shut_out: false,
         },
         takes_vocabulary,
         told: Mutex::new(Vec::new()),

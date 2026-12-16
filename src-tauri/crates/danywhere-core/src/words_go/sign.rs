@@ -104,10 +104,12 @@ pub fn audio_at_server(audio: Option<&ServerSign>) -> bool {
 /// the transcript only where it writes it (`ServerSide::of`), never where
 /// only the live preview or a part went there ([`server_writes`]); and a
 /// model a server runs takes no word lists, since a server's run gets its
-/// language and nothing else.
+/// language and nothing else. `shut_out`: the server lets the person in
+/// only after a sign-in or a key (`ServerSide::shut_out`).
 pub fn text_of_run(
     settings: &AppSettings,
     offer: Option<ServerOffer>,
+    shut_out: bool,
     post_process: bool,
     audio: Option<&ServerSign>,
     model_takes_vocabulary: bool,
@@ -116,6 +118,7 @@ pub fn text_of_run(
     let server = ServerSide {
         offer,
         heard_there: writes,
+        shut_out,
     };
     super::text_goes(
         settings,
