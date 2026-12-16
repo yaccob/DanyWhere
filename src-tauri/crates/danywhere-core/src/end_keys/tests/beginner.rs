@@ -111,12 +111,19 @@ fn pressed_twice_it_post_processes_held_it_inserts_at_once() {
             !snapshot(&settings, held, &hold).post_process,
             "{platform:?}: held"
         );
-        // Remote control (Wayland's desktop shortcut) ends as a press.
+        // Remote control: a command can't be held, so
+        // `--toggle-transcription` ends as letting go of the hold does, and
+        // `--toggle-post-process` post-processes (user, 2026-12-16).
         let values = ProfileValues::from_settings(&settings);
         let (binding, end) = remote_toggle(&values, false).expect("a start shortcut");
         assert!(
+            !snapshot(&settings, end, &binding).post_process,
+            "{platform:?}: --toggle-transcription"
+        );
+        let (binding, end) = remote_toggle(&values, true).expect("a start shortcut");
+        assert!(
             snapshot(&settings, end, &binding).post_process,
-            "{platform:?}: remote control"
+            "{platform:?}: --toggle-post-process"
         );
     }
 }
@@ -289,5 +296,67 @@ fn an_installation_from_before_keeps_its_keys_and_what_they_do() {
                 assert_ne!(made.end.id, PRESS_ID, "{platform:?}");
             }
         }
+    }
+}
+
+/// `settings` with post-processing set up through a provider of this
+/// computer's.
+fn set_up(mut settings: AppSettings) -> AppSettings {
+    settings.post_process_setup.finished = true;
+    settings.post_process_provider_id = "custom".to_string();
+    settings
+        .post_process_models
+        .insert("custom".to_string(), "llama".to_string());
+    assert_eq!(crate::post_process_setup::missing_reason(&settings), None);
+    settings
+}
+
+/// Once a recording of the one combination counts as tapped, what shows
+/// follows the end on that combination: the text and the pieces go to the
+/// provider (review of the simple workflow, point 3).
+#[test]
+fn a_tapped_recording_shows_that_its_text_and_pieces_go() {
+    use crate::dictation_start::plan_tapped;
+    for platform in SYSTEMS {
+        let settings = set_up(new_installation(platform));
+        let values = ProfileValues::from_settings(&settings);
+        let [(_, start), _] = press_and_hold(&settings, platform);
+        let plan = plan_tapped(&settings, &values, &start);
+        assert!(plan.post_process, "{platform:?}");
+        assert!(plan.sends_collected, "{platform:?}");
+        assert_eq!(
+            plan.sends_context,
+            platform == KeyPlatform::Macos,
+            "{platform:?}"
+        );
+        // Without a setup, once told, it goes in as dictated: nothing goes.
+        let mut quiet = new_installation(platform);
+        quiet.not_set_up_told = true;
+        let plan = plan_tapped(&quiet, &ProfileValues::from_settings(&quiet), &start);
+        assert!(!plan.post_process && !plan.sends_collected, "{platform:?}");
+    }
+}
+
+/// An installation from before: a tapped start combination ends without
+/// post-processing there, so nothing changes on the overlay, and remote
+/// control ends as it did.
+#[test]
+fn an_installation_from_before_taps_and_toggles_as_it_did() {
+    for platform in SYSTEMS {
+        let facts = SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        };
+        let settings = set_up(crate::settings::loaded_for(&facts, stored_before(platform)));
+        let values = ProfileValues::from_settings(&settings);
+        let [(_, start), _] = press_and_hold(&settings, platform);
+        let plan = crate::dictation_start::plan_tapped(&settings, &values, &start);
+        assert!(!plan.post_process && !plan.sends_collected, "{platform:?}");
+        let first = values.start_keys[0].id.clone();
+        assert_eq!(
+            remote_toggle(&values, false),
+            Some((start_binding_id(&first), EndChoice::Start(first.clone()))),
+            "{platform:?}"
+        );
     }
 }

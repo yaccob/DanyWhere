@@ -336,13 +336,32 @@ pub fn roles_now(settings: &AppSettings, frontmost_app: Option<&str>, binding_id
 /// shortcut, locked). With `post_process` it ends as after an instruction
 /// shortcut without an instruction (variant b, user, 2026-11-26): the
 /// profile's prompts, unless it never post-processes.
+///
+/// Without `post_process`, where a press of that start shortcut ends with
+/// post-processing and a hold shortcut on the same combination ends
+/// without, as in a new installation (user, 2026-12-16), it ends as letting
+/// go of that hold does: a command can't be held, and this is its way to
+/// the plain text. An installation from before ends there without
+/// post-processing anyway, and its toggles stay as they were.
 pub fn remote_toggle(values: &ProfileValues, post_process: bool) -> Option<(String, EndChoice)> {
     let as_hold = |hold: &EndKey| (hold_binding_id(&hold.id), EndChoice::Held(hold.id.clone()));
     let (binding_id, end) = match values.start_keys.first() {
-        Some(start) => (
-            start_binding_id(&start.id),
-            EndChoice::Start(start.id.clone()),
-        ),
+        Some(start) => {
+            let binding_id = start_binding_id(&start.id);
+            let plain_hold = (!post_process
+                && crate::end_keys::expected_end(values, &binding_id).post_processes)
+                .then(|| {
+                    values.hold_keys.iter().find(|hold| {
+                        !hold.post_processes && identical_press(&start.shortcut, &hold.shortcut)
+                    })
+                })
+                .flatten();
+            let end = match plain_hold {
+                Some(hold) => EndChoice::Held(hold.id.clone()),
+                None => EndChoice::Start(start.id.clone()),
+            };
+            (binding_id, end)
+        }
         None => values.hold_keys.first().map(as_hold)?,
     };
     Some((binding_id, after_instruction_key_if(end, post_process)))

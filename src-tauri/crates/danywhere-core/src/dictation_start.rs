@@ -258,6 +258,40 @@ pub fn plan_start(
     }
 }
 
+/// DanyWhere: what a recording expects once it counts as tapped by a key
+/// (`transcription_coordinator::EffectRunner::tapped`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TappedPlan {
+    /// Its text is expected to be post-processed: the overlay's ➤.
+    pub post_process: bool,
+    /// Earlier dictations go along: the speech bubble.
+    pub sends_context: bool,
+    /// The collected pieces go along: the paperclip, plain.
+    pub sends_collected: bool,
+}
+
+/// What a recording started with `binding_id` expects once it counts as
+/// tapped (`settings` and `values` as for [`plan_start`]).
+///
+/// At its press a start shortcut leaves the box "Post-process" to the end
+/// the recording will take ([`plan_start`]); once it counts as tapped, that
+/// end is the one on its combination ([`crate::end_keys::expected_end`]),
+/// as in a new installation, whose end there post-processes. Decided as
+/// the end decides it (`dictation_snapshot::build`), a new installation's
+/// end that goes in as dictated without a setup included
+/// (`not_set_up_notice::stays_quiet`).
+pub fn plan_tapped(settings: &AppSettings, values: &ProfileValues, binding_id: &str) -> TappedPlan {
+    let end = crate::end_keys::expected_end(values, binding_id);
+    let post_process =
+        crate::dictation_snapshot::wants_post_processing(values, false, end.post_processes)
+            && !crate::not_set_up_notice::stays_quiet(settings, false, &end.id);
+    TappedPlan {
+        post_process,
+        sends_context: post_process && end.send_context,
+        sends_collected: post_process && end.send_collected_context,
+    }
+}
+
 /// DanyWhere: `plan`, with a preview beside the model when the preview's
 /// model shows the words of a dictation with `settings` (`live_preview`).
 fn with_preview(plan: StartPlan, model: &dyn StartModel, settings: &AppSettings) -> StartPlan {
