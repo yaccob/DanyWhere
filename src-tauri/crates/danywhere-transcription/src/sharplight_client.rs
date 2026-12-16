@@ -2189,11 +2189,17 @@ fn boundary_for(samples: usize) -> String {
     )
 }
 
-/// The token a piece goes to `target` with.
+/// The token a piece goes to `target` with. It is asked for before anything
+/// of the piece goes out: a sign-in whose server isn't reached, or that has
+/// ended, says that the audio didn't go.
 async fn token_of(target: &SharplightTarget) -> Result<Option<String>, RunError> {
     target.bearer().await.map_err(|fault| match fault {
         BearerFault::Unreachable => RunError::Unreachable {
             reason: "the sign-in gives no token (unreachable)".to_string(),
+            sent: false,
+        },
+        BearerFault::Expired => RunError::Unreachable {
+            reason: "the sign-in gives no token (it has ended)".to_string(),
             sent: false,
         },
         other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
