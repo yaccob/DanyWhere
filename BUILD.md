@@ -125,6 +125,38 @@ xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 --
 
 On a desktop with X11 the same command without `xvfb-run` runs it on the desktop's own server, whose window in front then loses the focus for a moment.
 
+### 8. Files earlier Windows packages left
+
+The NSIS template deletes only what its own package brings, so a file that leaves the package would stay in the program's folder after an update, and keep the folder after an uninstall. `src-tauri/nsis/old-files.nsh` names each such file exactly (transcribe.cpp's DLLs and `vcomp140.dll` up to 0.9.10, among others), and `src-tauri/nsis/installer.nsi` deletes them at an install over an earlier DanyWhere and at an uninstall. The MSI needs no list: its major upgrade removes the earlier product's files, and its uninstall all of its own. When a file leaves the package, add the file list of the last release that had it to `src-tauri/nsis/released-files.json` and its path to the list; the test says what's missing:
+
+```bash
+bun scripts/windows-old-files.test.ts
+```
+
+It compiles the list with `makensis` where it is on the `PATH` (the package `nsis` on Debian and Ubuntu, or `MAKENSIS=<path>`), and says so where it isn't; `DANYWHERE_REQUIRE_MAKENSIS=1` makes that a failure.
+
+On Windows, without DanyWhere installed for the user (GitHub's `windows-latest` or one of ours), with Python 3 and a new installer built from the branch, this installs 0.9.10 (downloaded from its release and checked against its SHA-256), installs the new package over it with `/S /UPDATE` as the updater does, looks for the old files, starts `danywhere.exe --version`, uninstalls with `/S` and looks for the program's folder:
+
+```powershell
+python scripts\ci\windows-old-files-check.py --new DanyWhere_<version>_x64-setup.exe
+```
+
+Each step prints one line. On x64, with the change, it prints:
+
+```
+downloaded https://github.com/yaccob/DanyWhere/releases/download/danywhere-v0.9.10/DanyWhere_0.9.10_x64-setup.exe (SHA-256 checked)
+install 0.9.10: exit 0, folder C:\Users\<user>\AppData\Local\DanyWhere
+old files after 0.9.10: 20 of 20: transcribe.dll, ggml.dll, … resources\default_settings.json
+update: exit 0
+old files after the update: none
+--version: exit 0: danywhere <version> (<commit>)
+uninstall: exit 0
+folder after the uninstall: gone (C:\Users\<user>\AppData\Local\DanyWhere)
+RESULT: ok
+```
+
+and exits with 0; on ARM64 the old files are 6 of 20 (the ARM64 packages linked transcribe.cpp statically). A package without the change names the files left after the update and the folder after the uninstall, ends with `RESULT: failed (old files left, folder left)` and exits with 1. Where DanyWhere is installed already the script touches nothing and exits with 2.
+
 ## The local model helper (`src-llm-host/`)
 
 DanyWhere's local post-processing model runs in a helper program of its own, `danywhere-llm-host`: a .NET program built on [Sharplight](https://www.nuget.org/packages/Sharplight.Core) that loads one GGUF chat model and answers the app over HTTP on `127.0.0.1`. The release packages for Macs with Apple silicon, Windows and Linux (x64 and ARM64) carry it; Intel Macs have no local model.

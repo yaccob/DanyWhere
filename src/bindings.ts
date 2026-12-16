@@ -4027,7 +4027,7 @@ chars: number }
  */
 export type LocalModelActivity = 
 /**
- * Not in memory (never loaded, stopped, or unloaded by the helper after its idle time): the next request loads it.
+ * Not in memory (never loaded, stopped, or its helper ended after its idle time or by itself): the next request loads it.
  */
 { state: "idle" } | 
 /**
@@ -4042,6 +4042,11 @@ export type LocalModelActivity =
  * Loaded; answers right away.
  */
 { state: "ready" } | 
+/**
+ * The app ends the helper to free its memory (the model wasn't used for
+ * `server::IDLE_UNLOAD`); not loaded once it has ended.
+ */
+{ state: "unloading" } | 
 /**
  * The last start or preparation failed; `reason` is the backend's error text (English, shown as a detail).
  */

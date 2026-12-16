@@ -80,6 +80,7 @@
     "windows": {
       "nsis": {
         "template": "nsis/installer.nsi",
+        "installerHooks": "nsis/old-files.nsh",
         "installerIcon": "icons/icon.ico"
       }
     }

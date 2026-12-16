@@ -45,6 +45,9 @@ mod word_lists;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.
 mod final_text;
+// DanyWhere: "Unload Model" after its time without use, and a dictation
+// that starts as that time ends.
+mod idle_unload;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -129,7 +129,7 @@ describe("a dictation waiting for the local model", () => {
     await send("show-overlay", state);
   };
 
-  const waitsFor = (state: "loading" | "preparing") =>
+  const waitsFor = (state: "loading" | "preparing" | "unloading") =>
     localModel({ activity: { state }, request_waits: true });
 
   test("says the local model is loading while post-processing waits", async () => {
@@ -142,6 +142,14 @@ describe("a dictation waiting for the local model", () => {
   test("says so while the model is being prepared, too", async () => {
     await working("processing");
     await waitsFor("preparing");
+    expect(visibleText()).toContain("Loading local model...");
+  });
+
+  // The app ends the idle helper just as the dictation ends: the model
+  // loads right after, and the post-processing waits for that.
+  test("says so while the idle helper ends before the model loads again", async () => {
+    await working("processing");
+    await waitsFor("unloading");
     expect(visibleText()).toContain("Loading local model...");
   });
 

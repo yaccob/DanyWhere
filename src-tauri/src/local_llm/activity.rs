@@ -8,10 +8,10 @@
 //! [`State`] at each of its transitions and keeps it in a
 //! `tokio::sync::watch` channel; the app follows that channel ([`follow`])
 //! and tells the frontend what the state shows ([`shown`]). The helper
-//! unloads the model by itself after its idle time without telling
-//! DanyWhere, so a `Ready` turns `Idle` by the clock ([`recheck_at`]).
+//! never unloads the model by itself: the app ends it after its idle time
+//! (`server/idle.rs`) and says so (`Unloading`, then `Idle`), so the state
+//! is what is so, without a guess by the clock.
 
-use super::prewarm::{still_loaded, unloaded_at};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ use std::time::Instant;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum LocalModelActivity {
-    /// Not in memory (never loaded, stopped, or unloaded by the helper after its idle time): the next request loads it.
+    /// Not in memory (never loaded, stopped, or its helper ended after its idle time or by itself): the next request loads it.
     Idle,
     /// Being prepared for this computer after the download (the `--prepare` run).
     Preparing,
@@ -29,6 +29,9 @@ pub enum LocalModelActivity {
     Loading,
     /// Loaded; answers right away.
     Ready,
+    /// The app ends the helper to free its memory (the model wasn't used for
+    /// `server::IDLE_UNLOAD`); not loaded once it has ended.
+    Unloading,
     /// The last start or preparation failed; `reason` is the backend's error text (English, shown as a detail).
     Failed { reason: String },
 }
@@ -63,6 +66,9 @@ pub enum Change {
     LoadFailed(String),
     /// The running server took a request or a warm-up's answer.
     Used,
+    /// The app ends the running server, which wasn't used for its idle
+    /// time; [`Change::Stopped`] once it has ended.
+    UnloadBegins,
     /// The server was stopped.
     Stopped,
     /// `model`'s file is being deleted: what the state says about it ends
@@ -77,8 +83,8 @@ pub struct State {
     /// The model file the activity is about: the one being prepared,
     /// loaded or run, or whose start or preparation failed.
     pub model: Option<PathBuf>,
-    /// When the running server was last used (while `Ready`): the helper
-    /// unloads the model `server::IDLE_UNLOAD` after.
+    /// When the running server was last used (while `Ready`): the app ends
+    /// it `server::IDLE_UNLOAD` after (`server/idle.rs`).
     pub last_used: Option<Instant>,
     /// Requests that wait for the server now ([`Asker::Request`]).
     pub waiting: usize,
@@ -98,7 +104,7 @@ impl Default for State {
 impl State {
     /// Applies `change` at `now`; whether anything changed.
     pub fn apply(&mut self, change: Change, now: Instant) -> bool {
-        use LocalModelActivity::{Failed, Idle, Loading, Preparing, Ready};
+        use LocalModelActivity::{Failed, Idle, Loading, Preparing, Ready, Unloading};
         let before = self.clone();
         match change {
             Change::PreparationBegins { model } => {
@@ -129,6 +135,10 @@ impl State {
             }
             Change::LoadFailed(reason) => {
                 self.activity = Failed { reason };
+                self.last_used = None;
+            }
+            Change::UnloadBegins => {
+                self.activity = Unloading;
                 self.last_used = None;
             }
             Change::Stopped => {
@@ -179,18 +189,19 @@ pub fn of_model(shown: &Shown, model: &Path) -> LocalModelActivity {
     }
 }
 
-/// What `state` shows at `now`.
-pub fn shown(state: &State, now: Instant) -> Shown {
-    let activity = match (&state.activity, state.last_used) {
-        (LocalModelActivity::Ready, Some(used)) if !still_loaded(used, now) => {
-            LocalModelActivity::Idle
-        }
-        (activity, _) => activity.clone(),
-    };
+/// What `state` shows at `now`: what the server last said, since every
+/// change is told as it happens ([`super::server`]'s idle unloading
+/// included); `now` stays for the callers.
+pub fn shown(state: &State, _now: Instant) -> Shown {
+    let activity = state.activity.clone();
+    // A request that comes while the idle helper ends waits for the next
+    // load, which follows at once.
     let request_waits = state.waiting > 0
         && matches!(
             activity,
-            LocalModelActivity::Preparing | LocalModelActivity::Loading
+            LocalModelActivity::Preparing
+                | LocalModelActivity::Loading
+                | LocalModelActivity::Unloading
         );
     let model = (activity != LocalModelActivity::Idle)
         .then(|| state.model.clone())
@@ -202,18 +213,8 @@ pub fn shown(state: &State, now: Instant) -> Shown {
     }
 }
 
-/// When [`shown`] changes by the clock alone: when the helper unloads a
-/// `Ready` model.
-pub fn recheck_at(state: &State) -> Option<Instant> {
-    match (&state.activity, state.last_used) {
-        (LocalModelActivity::Ready, Some(used)) => Some(unloaded_at(used)),
-        _ => None,
-    }
-}
-
 /// Calls `send` with what `receiver`'s state shows now, then each time that
-/// changes, also by the clock ([`recheck_at`]); ends when the server is
-/// gone.
+/// changes; ends when the server is gone.
 pub async fn follow(
     mut receiver: tokio::sync::watch::Receiver<State>,
     mut send: impl FnMut(Shown) + Send,
@@ -221,20 +222,12 @@ pub async fn follow(
     let mut last: Option<Shown> = None;
     loop {
         let state = receiver.borrow_and_update().clone();
-        let now = Instant::now();
-        let current = shown(&state, now);
+        let current = shown(&state, Instant::now());
         if last.as_ref() != Some(&current) {
             send(current.clone());
             last = Some(current);
         }
-        let changed = match recheck_at(&state).filter(|at| *at > now) {
-            Some(at) => tokio::select! {
-                changed = receiver.changed() => changed,
-                () = tokio::time::sleep_until(tokio::time::Instant::from_std(at)) => Ok(()),
-            },
-            None => receiver.changed().await,
-        };
-        if changed.is_err() {
+        if receiver.changed().await.is_err() {
             return;
         }
     }
@@ -381,6 +374,7 @@ mod tests {
             (vec![prep()], true),
             (vec![load()], true),
             (vec![load(), Change::Loaded], false),
+            (vec![load(), Change::Loaded, Change::UnloadBegins], true),
             (vec![Change::LoadFailed("x".into())], false),
         ] {
             let mut state = after(&changes);
@@ -393,28 +387,24 @@ mod tests {
         }
     }
 
-    // The helper unloads the model after 30 minutes without a request
-    // (`server::IDLE_UNLOAD`), as `prewarm::still_loaded` counts it.
+    // The app ends the helper after its idle time itself and says so: the
+    // model is ready until then, unloading while the helper ends, and not
+    // loaded once it has; no clock guesses before.
     #[test]
-    fn a_ready_model_is_idle_once_the_helper_has_unloaded_it() {
+    fn a_ready_model_is_ready_until_the_app_ends_its_helper() {
         let used = Instant::now();
-        let mut state = State::default();
-        state.apply(Change::Loaded, used);
-        assert_eq!(
-            shown(&state, used + Duration::from_secs(25 * 60)).activity,
-            LocalModelActivity::Ready
-        );
+        let mut state = after(&[load(), Change::Loaded]);
         assert_eq!(
             shown(&state, used + Duration::from_secs(31 * 60)).activity,
-            LocalModelActivity::Idle
+            LocalModelActivity::Ready
         );
-        let at = recheck_at(&state).expect("a ready model turns idle by the clock");
-        assert!(super::super::prewarm::still_loaded(
-            used,
-            at - Duration::from_millis(1)
-        ));
-        assert!(!super::super::prewarm::still_loaded(used, at));
-        assert_eq!(recheck_at(&after(&[load()])), None);
+        assert!(state.apply(Change::UnloadBegins, used));
+        let unloading = shown(&state, used);
+        assert_eq!(unloading.activity, LocalModelActivity::Unloading);
+        assert_eq!(unloading.model, Some(PathBuf::from(A)), "still its model");
+        assert_eq!(state.last_used, None);
+        assert!(state.apply(Change::Stopped, used));
+        assert_eq!(shown(&state, used), Shown::idle());
     }
 
     // The app tells the frontend what it shows when it starts following,
@@ -501,15 +491,6 @@ mod tests {
         }]);
         assert_eq!(shown(&state, now).activity, failed("No such file"));
         assert_eq!(shown(&state, now).model, Some(PathBuf::from(B)));
-    }
-
-    #[test]
-    fn a_model_the_helper_unloaded_is_idle_without_a_model() {
-        let used = Instant::now();
-        let state = after(&[load(), Change::Loaded]);
-        let later = shown(&state, used + Duration::from_secs(31 * 60));
-        assert_eq!(later.activity, LocalModelActivity::Idle);
-        assert_eq!(later.model, None);
     }
 
     #[test]
