@@ -5,6 +5,7 @@ import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import { usePressAway } from "@/hooks/usePressAway";
+import { KeyChoiceRefusal } from "@/components/shared/KeyChoiceRefusal";
 
 interface AddKeyButtonProps {
   /** The capture's id for a capture that starts at `now`, e.g.
@@ -50,7 +51,7 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
     await add(shortcut, at);
     setNow(Date.now());
   }, []);
-  const { capturing, partial, start, cancel } = useShortcutCapture(
+  const { capturing, partial, refusal, start, cancel } = useShortcutCapture(
     captureId(now),
     osType,
     { onCapture, escapeCancels: true },
@@ -73,6 +74,7 @@ export const AddKeyButton: React.FC<AddKeyButtonProps> = ({
         className="inline-block px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md"
       >
         {partial ? formatKeyCombination(partial, osType, t) : pressKeys}
+        <KeyChoiceRefusal refusal={partial ? null : refusal} className="mt-1" />
       </div>
     );
   }

@@ -4,6 +4,7 @@ import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import { usePressAway } from "@/hooks/usePressAway";
+import { KeyChoiceRefusal } from "@/components/shared/KeyChoiceRefusal";
 
 interface EndKeyShortcutProps {
   /** The capture's id, as the backend registers the entry:
@@ -40,7 +41,7 @@ export const EndKeyShortcut: React.FC<EndKeyShortcutProps> = ({
 }) => {
   const { t } = useTranslation();
   const osType = useOsType();
-  const { capturing, partial, start, cancel } = useShortcutCapture(
+  const { capturing, partial, refusal, start, cancel } = useShortcutCapture(
     captureId,
     osType,
     { onCapture: onChange },
@@ -66,6 +67,7 @@ export const EndKeyShortcut: React.FC<EndKeyShortcutProps> = ({
         {partial
           ? formatKeyCombination(partial, osType, t)
           : t("settings.general.shortcut.pressKeys")}
+        <KeyChoiceRefusal refusal={partial ? null : refusal} className="mt-1" />
       </div>
     );
   }

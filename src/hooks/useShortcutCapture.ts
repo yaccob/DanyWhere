@@ -6,6 +6,7 @@ import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useSettings } from "@/hooks/useSettings";
 import { MANUAL_PAGES } from "@/lib/manual";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
+import { keyChoiceText } from "@/lib/keyChoice";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
 import { storeKeyRefLabel } from "@/components/settings/end-keys/keyRefLabel";
 import {
@@ -25,8 +26,9 @@ import {
 const bindingErrorTitle = (
   error: string,
   t: ReturnType<typeof useTranslation>["t"],
+  os: string,
 ): string =>
-  shortcutRefusalText(error, t, storeKeyRefLabel(t)) ??
+  shortcutRefusalText(error, t, storeKeyRefLabel(t), os) ??
   t("settings.general.shortcut.errors.set", { error });
 
 /**
@@ -52,6 +54,12 @@ const endsCapture = (
  * an Escape without a modifier). DanyWhere:
  * `onCapture` takes the recorded combination instead of storing it as the
  * binding (an end shortcut's, end_keys.rs); a thrown error is shown.
+ *
+ * DanyWhere: keys that can't work on this computer (`key_choice`: Fn on
+ * Windows, no Ctrl, Alt or Win where that isn't registered, keys another
+ * program has) are neither stored nor handed on: the capture goes on, and
+ * `refusal` says why until other keys are pressed. One check for every
+ * field, in the setup and in the settings.
  */
 export const useShortcutCapture = (
   bindingId: string,
@@ -75,6 +83,10 @@ export const useShortcutCapture = (
     !inert && getSetting("keyboard_implementation") === "handy_keys";
   const [capturing, setCapturing] = useState(false);
   const [partial, setPartial] = useState("");
+  // DanyWhere: why the keys pressed last can't work here, and a new round
+  // of listening after them.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -98,6 +110,7 @@ export const useShortcutCapture = (
   const finish = useCallback(async () => {
     setCapturing(false);
     setPartial("");
+    setRefusal(null);
     await release();
     onDoneRef.current?.();
   }, [release]);
@@ -107,12 +120,33 @@ export const useShortcutCapture = (
   // `onCapture` are new functions each time; were they dependencies of
   // `commit`, the key effects below would restart mid-capture and forget
   // the keys held so far (without Accessibility each event has one key).
-  const latest = useRef({ bindingId, inert, onCapture, t, updateBinding });
-  latest.current = { bindingId, inert, onCapture, t, updateBinding };
+  const latest = useRef({
+    bindingId,
+    inert,
+    onCapture,
+    t,
+    updateBinding,
+    osType,
+  });
+  latest.current = { bindingId, inert, onCapture, t, updateBinding, osType };
 
   const commit = useCallback(
     async (binding: string) => {
       const now = latest.current;
+      if (!now.inert) {
+        const problem = await commands
+          .checkKeyChoice(now.bindingId, binding)
+          .catch((error) => {
+            console.error("Couldn't check the keys:", error);
+            return null;
+          });
+        if (problem) {
+          setPartial("");
+          setRefusal(keyChoiceText(problem, now.t, now.osType));
+          setRound((n) => n + 1);
+          return;
+        }
+      }
       try {
         if (now.onCapture) await now.onCapture(binding);
         else if (!now.inert) await now.updateBinding(now.bindingId, binding);
@@ -120,7 +154,9 @@ export const useShortcutCapture = (
         console.error("Failed to change binding:", error);
         // A scoped write's notice already said why.
         if (!(error instanceof RefusalShown)) {
-          notify({ title: bindingErrorTitle(String(error), now.t) });
+          notify({
+            title: bindingErrorTitle(String(error), now.t, now.osType),
+          });
         }
       }
       await finish();
@@ -161,6 +197,7 @@ export const useShortcutCapture = (
       held.current = "bindings";
     }
     setPartial("");
+    setRefusal(null);
     setCapturing(true);
     return true;
   }, [bindingId, handyKeys, inert, showManualPage, t]);
@@ -211,6 +248,7 @@ export const useShortcutCapture = (
         if (key) keyed = hotkey_string;
         else modifierOnly = hotkey_string;
         setPartial(hotkey_string);
+        setRefusal(null);
       } else if (!is_key_down && key && !down.has(key)) {
         // A release of a key pressed before the capture began.
         return;
@@ -232,7 +270,7 @@ export const useShortcutCapture = (
       stopped = true;
       pending.then((unlisten) => unlisten());
     };
-  }, [capturing, handyKeys, commit, escapeCancels, finish]);
+  }, [capturing, handyKeys, commit, escapeCancels, finish, round]);
 
   // Tauri shortcuts: this window's own key events.
   useEffect(() => {
@@ -246,6 +284,7 @@ export const useShortcutCapture = (
       pressed.add(key);
       if (!recorded.includes(key)) recorded.push(key);
       setPartial(recorded.join("+"));
+      setRefusal(null);
     };
     const onUp = (e: KeyboardEvent) => {
       e.preventDefault();
@@ -262,7 +301,7 @@ export const useShortcutCapture = (
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [capturing, handyKeys, commit, escapeCancels, osType]);
+  }, [capturing, handyKeys, commit, escapeCancels, osType, round]);
 
-  return { capturing, partial, start, cancel };
+  return { capturing, partial, refusal, start, cancel };
 };

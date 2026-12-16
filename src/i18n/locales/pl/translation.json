@@ -636,7 +636,9 @@
         "systemShortcuts": "Tu niezajęty: bez Ctrl, Alt lub ⌘/Win skróty systemowe, przez które DanyWhere tu nasłuchuje, odebrałyby ten klawisz pisaniu. Dodaj jeden z nich.",
         "remedyMac": "Albo nadaj DanyWhere uprawnienie „Dostępność”.",
         "remedyLinux": "Albo wybierz „Bezpośredni odczyt klawiatury” w „Implementacja klawiatury” w Ustawienia aplikacji › Dostępność.",
-        "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego dotknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich."
+        "notYetHere": "Jeszcze niezajęty w Windows i Linuksie: dopóki nie sprawdzono tam przekazywania krótkiego dotknięcia do aplikacji, klawisz bez Ctrl, Alt lub Win/Super przepadłby dla pisania. Dodaj jeden z nich.",
+        "fnNotReported": "Klawiatura nie zgłasza klawisza Fn systemowi Windows.",
+        "takenElsewhere": "Inny program już używa tych klawiszy."
       },
       "refName": "Skrót rozpoczynający {{shortcut}}",
       "errors": {
@@ -2704,7 +2706,9 @@
       "secretField": "Nic nie dodano: fokus jest w polu hasła",
       "ownApp": "Nic nie dodano: nie z samego DanyWhere",
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
-      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne"
+      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne",
+      "reading": "Odczytywanie zaznaczenia …",
+      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan"
     },
     "keyLock": {
       "insert": "Wstaw",
@@ -2718,6 +2722,10 @@
       "itermMenu": "W menu iTerm2 wyłącz „Secure Keyboard Entry”.",
       "passwordManager": "Odblokuj {{name}} lub zamknij jego okno.",
       "lockScreen": "Zablokuj ekran (⌃⌘Q) i odblokuj go hasłem."
+    },
+    "keyHint": {
+      "tooShort": "Za krótko – przytrzymaj, aby dyktować",
+      "elevated": "Tutaj DanyWhere nie słyszy klawiszy: ten program działa jako administrator."
     }
   },
   "secureInput": {

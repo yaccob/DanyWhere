@@ -239,6 +239,12 @@ impl Memory {
             .any(|(owner, _)| session.is_none_or(|session| *owner == session))
     }
 
+    /// Whether a recording holds `AXEnhancedUserInterface` of the browser
+    /// `pid` on now.
+    pub fn holds_enhanced_of(&self, pid: i32) -> bool {
+        self.enhanced_state().iter().any(|(_, noted)| *noted == pid)
+    }
+
     /// The browsers whose flag is on for the recording `session` (`None`:
     /// for any), forgotten here; each is asked for its tree again next time.
     fn take_enhanced(&self, session: Option<u64>) -> Vec<i32> {

@@ -636,7 +636,9 @@
         "systemShortcuts": "Inte upptagen här: utan Ctrl, Alt eller ⌘/Win skulle systemkortkommandona som DanyWhere lyssnar genom här ta tangenten från skrivandet. Lägg till en av dem.",
         "remedyMac": "Eller ge DanyWhere behörigheten ”Hjälpmedel”.",
         "remedyLinux": "Eller välj ”Läs tangentbordet direkt” under ”Tangentbordsimplementering” i Programinställningar › Hjälpmedel.",
-        "notYetHere": "Ännu inte upptagen i Windows och Linux: tills det har kontrollerats där att ett kort tryck skickas vidare till appen skulle en tangent utan Ctrl, Alt eller Win/Super gå förlorad för skrivandet. Lägg till en av dem."
+        "notYetHere": "Ännu inte upptagen i Windows och Linux: tills det har kontrollerats där att ett kort tryck skickas vidare till appen skulle en tangent utan Ctrl, Alt eller Win/Super gå förlorad för skrivandet. Lägg till en av dem.",
+        "fnNotReported": "Tangentbordet rapporterar inte Fn till Windows.",
+        "takenElsewhere": "Ett annat program använder redan de här tangenterna."
       },
       "refName": "Startkortkommando {{shortcut}}",
       "errors": {
@@ -2704,7 +2706,9 @@
       "secretField": "Inget tillagt: ett lösenordsfält har fokus",
       "ownApp": "Inget tillagt: inte från DanyWhere själv",
       "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
-      "unavailable": "Att lägga till markerad text finns inte här än"
+      "unavailable": "Att lägga till markerad text finns inte här än",
+      "reading": "Läser markeringen …",
+      "appChanged": "Inget tillagt: en annan app kom fram"
     },
     "keyLock": {
       "insert": "Infoga",
@@ -2718,6 +2722,10 @@
       "itermMenu": "Stäng av ”Secure Keyboard Entry” i menyn iTerm2.",
       "passwordManager": "Lås upp {{name}} eller stäng dess fönster.",
       "lockScreen": "Lås skärmen (⌃⌘Q) och lås upp den med lösenordet."
+    },
+    "keyHint": {
+      "tooShort": "För kort – håll ned för att diktera",
+      "elevated": "Här hör DanyWhere inte dina tangenter: programmet körs som administratör."
     }
   },
   "secureInput": {
