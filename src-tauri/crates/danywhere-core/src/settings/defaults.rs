@@ -746,6 +746,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         sharplight_access_key: Secret::default(),
         server_post_processing: crate::post_process_place::ServerPostProcessing::Off,
         server_post_processing_chosen: false,
+        server_post_processing_choices: Vec::new(),
         server_post_processing_fallback: crate::post_process_place::ServerFallback::KeepText,
         server_model_switch_due: default_server_model_switch_due(),
         server_offer_seen: true,

@@ -686,6 +686,7 @@
     "server_post_processing": {
       "kind": "off"
     },
+    "server_post_processing_choices": [],
     "server_post_processing_chosen": false,
     "server_post_processing_fallback": "keep_text",
     "settings_schema_version": 4,

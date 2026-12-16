@@ -133,7 +133,9 @@ fn mode(mut settings: AppSettings, mode: PostProcessMode) -> AppSettings {
     settings
 }
 
-/// What a server named `name` offers: its model and handing on to OpenAI.
+/// What a server named `name` offers: its model and handing on to OpenAI,
+/// and every requirement of a job of this build, the word lists' check
+/// among them.
 fn offer(name: &str) -> ServerOffer {
     ServerOffer {
         server: name.to_string(),
@@ -142,6 +144,7 @@ fn offer(name: &str) -> ServerOffer {
                 id: SERVER_MODEL.to_string(),
             }],
             forwards: vec!["openai".to_string()],
+            knows: PostProcessOffer::known_requirements(),
             ..Default::default()
         },
     }

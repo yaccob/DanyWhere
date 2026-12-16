@@ -81,6 +81,25 @@ pub fn check_key_choice(
     )
 }
 
+/// DanyWhere: why a press of `combination`, practised as `binding_id` in
+/// the first setup's "Try it out!", doesn't reach DanyWhere on this
+/// computer (`danywhere_core::key_test`); `None` where nothing known keeps
+/// it away.
+#[tauri::command]
+#[specta::specta]
+pub fn get_key_test_reason(
+    app: AppHandle,
+    binding_id: String,
+    combination: String,
+) -> Option<danywhere_core::key_test::KeyTestReason> {
+    danywhere_core::key_test::reason(
+        &binding_id,
+        combination.trim(),
+        &crate::app_ports::key_test::facts(&app),
+        &crate::shortcut::tauri_impl::SystemKeys(&app),
+    )
+}
+
 /// Stores the active profile's end shortcuts (the whole list, as the editor
 /// holds it). A running recording takes the new ones at once.
 #[tauri::command]
