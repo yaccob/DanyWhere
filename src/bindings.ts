@@ -5201,23 +5201,6 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
- * Why a server that is to transcribe can't take the recording now, which
- * then waits in History.
- */
-export type ServerAway = 
-/**
- * No session with the server is open.
- */
-"not_connected" | 
-/**
- * Nobody is signed in to it, or the sign-in has ended.
- */
-"signed_out" | 
-/**
- * The person is signed in and not unlocked yet.
- */
-"not_unlocked"
-/**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
  */
@@ -5376,10 +5359,11 @@ export type ServerSign =
  */
 { kind: "server"; name: string } | 
 /**
- * The server is to transcribe it and can't now, and the model's files
+ * The server is to transcribe it and can't now, for `reason`, as the
+ * tray's line and a dictation's notice name it, and the model's files
  * aren't here: the recording waits in History.
  */
-{ kind: "waiting"; why: ServerAway }
+{ kind: "waiting"; reason: ServerNeeded }
 /**
  * DanyWhere: the overlay's sign that the dictation's audio goes to a server
  * changed (`danywhere_core::server_sign`); only the overlay listens

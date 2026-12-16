@@ -628,3 +628,16 @@ fn state_6_a_page_in_between_for_pieces_alone_says_not_reached() {
         });
     }
 }
+
+#[test]
+fn state_3_a_token_refused_for_pieces_alone_says_not_let_in() {
+    both(|| {
+        State::new(
+            "a token refused for pieces alone",
+            vec![Answer::json(200, MODELS)],
+            ServerNeeded::NotUnlocked,
+        )
+        .signed_in(Ok("token"), ServerCredential::SignedIn)
+        .pieces(vec![Answer::json(401, REFUSED)])
+    });
+}
