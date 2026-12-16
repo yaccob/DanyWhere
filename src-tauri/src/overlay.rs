@@ -1139,17 +1139,14 @@ pub fn set_dictation_profile(
     profile: Option<OverlayProfile>,
     run: danywhere_core::server_sign::SignRun<'_>,
 ) {
-    // Its pills take its profile's position and style from here on.
-    crate::app_ports::dictation_state(app_handle)
-        .overlay_look()
-        .begin(look);
-    let shows = crate::app_ports::dictation_state(app_handle)
-        .overlay_look()
-        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed));
-    // DanyWhere: and the sign of the server its audio goes to, if any; only
-    // where an overlay shows it.
-    crate::dictation_place::begin_sign(app_handle, run, shows);
-    if !shows {
+    // Its pills take its profile's position and style from here on, and
+    // the sign of the server its audio goes to, if any, is told where an
+    // overlay shows; the profile goes only there.
+    if !crate::app_ports::dictation_state(app_handle).dictation_profile(
+        look,
+        run,
+        &crate::dictation_place::sign_port(app_handle),
+    ) {
         return;
     }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {

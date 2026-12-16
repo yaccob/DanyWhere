@@ -184,6 +184,23 @@ impl StartSession for FakeApp {
     }
 }
 
+/// The overlay's sign of a server as a test sees it: notes the model of the
+/// settings each sign is asked with, as `("sign", model)`.
+struct AskedSign(Arc<Mutex<Vec<(&'static str, String)>>>);
+
+impl danywhere_core::server_sign::SignPort for AskedSign {
+    fn sign_for(&self, settings: &AppSettings) -> Option<danywhere_core::server_sign::ServerSign> {
+        self.0
+            .lock()
+            .unwrap()
+            .push(("sign", settings.selected_model.clone()));
+        None
+    }
+    fn tell(&self, _sign: &Option<danywhere_core::server_sign::ServerSign>) -> bool {
+        true
+    }
+}
+
 /// The reporter of a test: notes what the user would see and hear, and
 /// the model of the settings the pills and the start sound got.
 struct FakeReport(Log, Arc<Mutex<Vec<(&'static str, String)>>>, FakeMic);
@@ -196,11 +213,18 @@ impl StartReport for FakeReport {
         run: danywhere_core::server_sign::SignRun<'_>,
     ) {
         note(&self.0, Did::PillProfile);
-        let mut got = self.1.lock().unwrap();
-        got.push(("pills", settings.selected_model.clone()));
-        // The run the overlay's sign of a server asks about
-        // (`server_sign::told`): none without audio.
-        got.push(("sign", run.model().unwrap_or("no audio").to_string()));
+        self.1
+            .lock()
+            .unwrap()
+            .push(("pills", settings.selected_model.clone()));
+        // As the app's report does (`overlay::set_dictation_profile`): the
+        // overlay's sign of a server is asked about `run` through the
+        // dictation state, with the model of the settings the run has.
+        danywhere_core::dictation_state::DictationState::default().dictation_profile(
+            settings,
+            run,
+            &AskedSign(Arc::clone(&self.1)),
+        );
     }
     fn context_bubble(&self, sends: bool) {
         note(&self.0, Did::ContextBubble(sends));

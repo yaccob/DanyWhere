@@ -98,9 +98,10 @@ pub mod testing {
     use super::Surface;
     use crate::app_profiles::OverlayProfile;
     use crate::collected_pill::DictationPieces;
+    use crate::dictation_state::DictationState;
     use crate::notices::Notice;
     use crate::overlay_look::DictationSelection;
-    use crate::server_sign::{SignPort, SignRun, SignTold};
+    use crate::server_sign::{SignPort, SignRun};
     use crate::settings::AppSettings;
     use crate::tray_state::TrayIconState;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -143,7 +144,9 @@ pub mod testing {
         /// Where the overlay's sign of a server is told, as the app tells
         /// it ([`RecordingSurface::tell_signs_to`]); nowhere at first.
         sign: Mutex<Option<std::sync::Arc<dyn SignPort + Send + Sync>>>,
-        told: SignTold,
+        /// The dictation state the app's overlay hands a dictation's
+        /// profile and run to (`DictationState::dictation_profile`).
+        state: DictationState,
     }
 
     impl Default for RecordingSurface {
@@ -153,7 +156,7 @@ pub mod testing {
                 phase: Mutex::new(TrayIconState::Idle),
                 session_showing: AtomicBool::new(false),
                 sign: Mutex::new(None),
-                told: SignTold::default(),
+                state: DictationState::default(),
             }
         }
     }
@@ -185,13 +188,13 @@ pub mod testing {
         /// One of the tray's looks: the sign is told again where it changed.
         pub fn look_at_sign(&self) {
             if let Some(port) = self.sign_port() {
-                self.told.look(&*port);
+                self.state.server_sign().look(&*port);
             }
         }
 
         /// The speech model of the run the sign is about now.
         pub fn sign_run_model(&self) -> Option<String> {
-            self.told.run_model()
+            self.state.server_sign().run_model()
         }
 
         fn sign_port(&self) -> Option<std::sync::Arc<dyn SignPort + Send + Sync>> {
@@ -263,13 +266,18 @@ pub mod testing {
         }
         fn set_dictation_profile(
             &self,
-            _look: &AppSettings,
+            look: &AppSettings,
             profile: Option<OverlayProfile>,
             run: SignRun<'_>,
         ) {
-            self.push(SurfaceCall::DictationProfile(profile));
-            if let Some(port) = self.sign_port() {
-                self.told.begin(run, true, &*port);
+            // As the app's overlay does (`overlay::set_dictation_profile`):
+            // the profile only where the overlay shows with `look`.
+            let Some(port) = self.sign_port() else {
+                self.push(SurfaceCall::DictationProfile(profile));
+                return;
+            };
+            if self.state.dictation_profile(look, run, &*port) {
+                self.push(SurfaceCall::DictationProfile(profile));
             }
         }
         fn set_dictation_context(&self, sends: bool) {

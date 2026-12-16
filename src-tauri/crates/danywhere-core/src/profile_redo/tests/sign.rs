@@ -10,6 +10,7 @@ use super::*;
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 use crate::server_sign::told::testing::SignBoard;
 use crate::server_sign::ServerSign;
+use crate::settings::OverlayStyle;
 use crate::sharplight_server::ServerKind;
 use crate::speech_server::testing::{offered, SERVER_NAME};
 
@@ -33,7 +34,13 @@ fn on_server() -> String {
 /// dictate with `made`, the profile "mail" with `target`.
 fn stored(made: &str, target: &str) -> AppSettings {
     let target = target.to_string();
-    let mut settings = choosing_mail(|mail| mail.selected_model = target);
+    // The overlay shows, in the defaults and in "mail": a hidden one asks
+    // for no sign (`DictationState::dictation_profile`).
+    let mut settings = choosing_mail(|mail| {
+        mail.selected_model = target;
+        mail.overlay_style = OverlayStyle::Live;
+    });
+    settings.overlay_style = OverlayStyle::Live;
     settings.selected_model = made.to_string();
     settings.server_kind = ServerKind::Sharplight;
     settings.sharplight_address = "https://sharplight.example/v1".to_string();
@@ -143,7 +150,9 @@ fn redo_sign_says_nothing_for_a_redo_outside_a_dictation_that_sends_no_audio() {
     let mut settings = choosing_mail(|mail| {
         formal(mail);
         mail.selected_model = on_server();
+        mail.overlay_style = OverlayStyle::Live;
     });
+    settings.overlay_style = OverlayStyle::Live;
     settings.selected_model = on_server();
     settings.server_kind = ServerKind::Sharplight;
     settings.sharplight_address = "https://sharplight.example/v1".to_string();
@@ -166,7 +175,9 @@ fn redo_sign_in_a_dictation_that_only_post_processes_keeps_the_dictations() {
     let mut settings = choosing_mail(|mail| {
         formal(mail);
         mail.selected_model = on_server();
+        mail.overlay_style = OverlayStyle::Live;
     });
+    settings.overlay_style = OverlayStyle::Live;
     settings.selected_model = on_server();
     settings.server_kind = ServerKind::Sharplight;
     settings.sharplight_address = "https://sharplight.example/v1".to_string();
@@ -182,4 +193,18 @@ fn redo_sign_in_a_dictation_that_only_post_processes_keeps_the_dictations() {
     assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
     assert_eq!(transcribed_with(&ports), Vec::<String>::new());
     assert_eq!(board.told(), vec![cloud()]);
+}
+
+/// Where the overlay doesn't show with the look the redo's pills take (the
+/// dictation's), nothing asks for a sign: the profile and the sign reach the
+/// overlay together (`DictationState::dictation_profile`), or neither does.
+#[test]
+fn redo_sign_asks_nothing_where_the_overlay_does_not_show() {
+    let mut settings = stored(HERE, &on_server());
+    settings.overlay_style = OverlayStyle::None;
+    let board = board();
+    let (ports, e) = ports_for(&settings, &board);
+    assert!(for_insert_outside_dictation(&ports, &e).is_some());
+    assert_eq!(transcribed_with(&ports), [on_server()]);
+    assert_eq!(board.told(), vec![]);
 }

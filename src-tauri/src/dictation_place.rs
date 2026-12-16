@@ -14,13 +14,13 @@
 //! [`look_at_sign`]); a run of audio that begins with an overlay (a
 //! dictation's start, its profile changed at its end, a redo for another
 //! profile) tells the overlay its sign in any case, one without asks for
-//! none ([`begin_sign`]).
+//! none (`DictationState::dictation_profile`, through [`sign_port`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{Holder, ServerSign, SignPort, SignRun, SignTold};
+use danywhere_core::server_sign::{Holder, ServerSign, SignPort};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_transcription::model::ModelManager;
@@ -78,16 +78,16 @@ fn ask<T>(
     )
 }
 
-/// The overlay's sign of a server: the run of audio it is about (the
-/// settings the run is transcribed with, `danywhere_core::server_sign::told`)
-/// and what the overlay was last told; one per app.
-#[derive(Default)]
-pub struct SignShown(SignTold);
-
 /// The sign's port in the app: asked with the link to the server the
 /// settings choose, the model's files and who holds it now; told as
 /// `ServerSignChanged`.
-struct AppSign<'a>(&'a AppHandle);
+pub struct AppSign<'a>(&'a AppHandle);
+
+/// The overlay's sign of a server as this app asks and tells it, for the
+/// dictation state's run of audio (`DictationState::dictation_profile`).
+pub fn sign_port(app: &AppHandle) -> AppSign<'_> {
+    AppSign(app)
+}
 
 impl SignPort for AppSign<'_> {
     fn sign_for(&self, settings: &AppSettings) -> Option<ServerSign> {
@@ -123,26 +123,13 @@ impl SignPort for AppSign<'_> {
     }
 }
 
-/// A run of audio begins with an overlay that shows its sign where
-/// `overlay_shows` (a dictation starts, its profile changes at its end, a
-/// redo for another profile starts): the overlay hears the sign of `run`,
-/// whatever it heard before. Without an overlay nothing asks for a sign
-/// until a run with one begins.
-pub fn begin_sign(app: &AppHandle, run: SignRun<'_>, overlay_shows: bool) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    shown.0.begin(run, overlay_shows, &AppSign(app));
-}
-
 /// Something the sign follows may have changed (one of the tray's looks:
 /// the link, the model's load, the settings, a notice): the overlay hears
 /// the sign when it differs from what it was last told.
 pub fn look_at_sign(app: &AppHandle) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    shown.0.look(&AppSign(app));
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .look(&AppSign(app));
 }
 
 /// What the main window was last told, so that it hears only of a change,

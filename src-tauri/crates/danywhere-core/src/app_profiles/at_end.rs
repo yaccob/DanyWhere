@@ -70,6 +70,9 @@ mod tests {
             profile_auto_by_app: true,
             server_kind: ServerKind::Sharplight,
             sharplight_address: "https://sharplight.example/v1".to_string(),
+            // The overlay shows: a hidden one asks for no sign
+            // (`DictationState::dictation_profile`).
+            overlay_style: crate::settings::OverlayStyle::Live,
             ..Default::default()
         };
         ensure_profiles(&mut settings);
