@@ -380,6 +380,13 @@ pub struct KeyLockHintChanged {
     pub hint: Option<danywhere_core::key_lock::KeyLockHint>,
 }
 
+/// DanyWhere: what the overlay says for a moment of a press that came to
+/// nothing (`danywhere_core::key_hints`), sent before it shows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
+pub struct KeyHintShown {
+    pub hint: danywhere_core::key_hints::KeyHint,
+}
+
 /// DanyWhere: the collected context changed
 /// (`danywhere_core::context_collection::listing`): how many pieces it
 /// holds now, with how many characters, and never a text. The settings'
@@ -487,6 +494,7 @@ mod tests {
             spoken_instruction_file: None,
             selection: None,
             dictation: None,
+            recording_servers: Vec::new(),
         }
     }
 

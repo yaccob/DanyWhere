@@ -10,16 +10,89 @@
 //! it, a post-processing whose text equals the top's adds no version and
 //! keeps its request on the top, and a version deleted leaves its requests
 //! on the transcript. Each keeps a chain: the step kept, and through its
-//! own `replaced` what it kept in turn.
+//! own `replaced` what it kept in turn; each way a request took is in a
+//! chain once, at the first time it took it ([`compact`]).
 
 use super::{transcript_index, HistoryVersion, SentRequest, VersionAuthor, VersionStep};
+
+/// Every chain of kept steps in `stack`, compacted ([`compact`]).
+pub(super) fn compact_stack(stack: &mut [HistoryVersion]) {
+    for step in stack
+        .iter_mut()
+        .flat_map(|version| version.steps.iter_mut())
+    {
+        step.replaced = compact(step.replaced.take());
+    }
+}
+
+/// `chain` with each step it keeps once (`VersionStep::replaced`): steps
+/// that say the same of their request but its time and the earlier
+/// dictations that went along are one step, at the first time, with every
+/// earlier dictation any of them took. So a chain grows only with a way a
+/// request took that it doesn't keep yet, however often History asks again,
+/// and stays within what `serde_json` reads. Walks the chain without
+/// recursion, however deep it came.
+pub fn compact(chain: Option<Box<VersionStep>>) -> Option<Box<VersionStep>> {
+    chain.map(compact_from)
+}
+
+/// [`compact`] of a chain that starts with `first`.
+fn compact_from(first: Box<VersionStep>) -> Box<VersionStep> {
+    let mut first = *first;
+    let mut next = first.replaced.take();
+    let mut steps: Vec<VersionStep> = vec![first];
+    while let Some(mut step) = next {
+        next = step.replaced.take();
+        let step = *step;
+        let way = way_of(&step);
+        match steps.iter_mut().find(|kept| way_of(kept) == way) {
+            Some(kept) => merge(kept, step),
+            None => steps.push(step),
+        }
+    }
+    let mut chain = None;
+    while steps.len() > 1 {
+        if let Some(mut step) = steps.pop() {
+            step.replaced = chain;
+            chain = Some(Box::new(step));
+        }
+    }
+    first = steps.swap_remove(0);
+    first.replaced = chain;
+    Box::new(first)
+}
+
+/// What `step` (kept without what it kept in turn) says of its request
+/// apart from its time and the earlier dictations that went along.
+fn way_of(step: &VersionStep) -> VersionStep {
+    VersionStep {
+        at: None,
+        request: step.request.as_ref().map(|request| SentRequest {
+            context_entry_ids: Vec::new(),
+            ..request.clone()
+        }),
+        ..step.clone()
+    }
+}
+
+/// `kept` and `step`, which take the same way, as one: the first time, and
+/// every earlier dictation either took.
+fn merge(kept: &mut VersionStep, step: VersionStep) {
+    kept.at = crate::sent_recording::first_of(kept.at, step.at);
+    if let (Some(kept), Some(request)) = (kept.request.as_mut(), step.request) {
+        let ids = &mut kept.context_entry_ids;
+        ids.extend(request.context_entry_ids);
+        ids.sort_unstable();
+        ids.dedup();
+    }
+}
 
 /// What the step that replaces `top` keeps: its AI step where that is the
 /// dictation's own or its request left this computer, and what that step
 /// kept in turn; `None` for anything else. Of the request only what went
 /// along is kept, never a text: no request word for word, no instruction.
 pub(super) fn kept(top: HistoryVersion) -> Option<Box<VersionStep>> {
-    of_version(top)
+    compact(of_version(top))
 }
 
 /// What a stack started anew keeps of `old` (the redo for another
@@ -109,14 +182,15 @@ fn linked(chains: impl Iterator<Item = Box<VersionStep>>) -> Option<Box<VersionS
     Some(chain)
 }
 
-/// `first`'s chain with `rest` after its last step.
+/// `first`'s chain with `rest` after its last step, compacted
+/// ([`compact`]).
 fn link(mut first: Box<VersionStep>, rest: Option<Box<VersionStep>>) -> Box<VersionStep> {
     let mut end = &mut first.replaced;
     while let Some(next) = end {
         end = &mut next.replaced;
     }
     *end = rest;
-    first
+    compact_from(first)
 }
 
 /// Whether the request of `step` left this computer, or may have: it went
@@ -370,5 +444,129 @@ mod tests {
             v("mine", VersionAuthor::User),
         ];
         assert_eq!(delete_version(&edited, 1).expect("deleted"), edited[..1]);
+    }
+
+    // ---- A chain without end (`compact`) --------------------------------
+
+    /// The steps along the chain `step` keeps, the nearest first.
+    fn chain_of(step: &VersionStep) -> Vec<VersionStep> {
+        let mut steps = Vec::new();
+        let mut next = step.replaced.as_deref();
+        while let Some(kept) = next {
+            steps.push(VersionStep {
+                replaced: None,
+                ..kept.clone()
+            });
+            next = kept.replaced.as_deref();
+        }
+        steps
+    }
+
+    fn on_server(name: &str, at: i64) -> VersionStep {
+        let mut step = VersionStep::new(VersionAuthor::Ai, Some(at));
+        step.server = Some(StepServer::ran(Some(name.into())));
+        step.added_later = true;
+        step
+    }
+
+    #[test]
+    fn two_hundred_post_processings_that_give_the_text_back_keep_each_way_once() {
+        // History's wand 200 times: in turn with Anthropic and with the
+        // model of each kind of server, each giving the text back.
+        let ways = |at: i64| {
+            let mut ways = vec![asked("anthropic", at)];
+            ways.extend(
+                crate::sent_recording::tests::SERVERS
+                    .iter()
+                    .map(|name| on_server(name, at)),
+            );
+            ways
+        };
+        let mut versions = vec![HistoryVersion::transcribed("raw", Some(1))];
+        let mut sizes = Vec::new();
+        for round in 0..200 {
+            for (offset, step) in ways(10 + round * 10).into_iter().enumerate() {
+                let step = VersionStep {
+                    at: step.at.map(|at| at + offset as i64),
+                    ..step
+                };
+                if let Some(applied) =
+                    apply_post_processing(&versions, PostProcessTarget::OnTop, "raw", step)
+                {
+                    versions = applied;
+                }
+            }
+            sizes.push(stored_json(&versions).expect("json").len());
+        }
+        assert_eq!(texts(&versions), vec!["raw"]);
+        let kept = chain_of(&versions[0].steps[0]);
+        // Each way once, with the first time it went.
+        let firsts: Vec<_> = ways(10)
+            .into_iter()
+            .enumerate()
+            .map(|(offset, step)| VersionStep {
+                at: step.at.map(|at| at + offset as i64),
+                ..step
+            })
+            .collect();
+        assert_eq!(kept.len(), firsts.len(), "{kept:?}");
+        for first in &firsts {
+            assert!(kept.contains(first), "{first:?} in {kept:?}");
+        }
+        // The stored stack stops growing after the first round.
+        assert_eq!(sizes[199], sizes[0], "{} → {}", sizes[0], sizes[199]);
+        // And reads back as it was stored.
+        let json = stored_json(&versions).expect("json");
+        let read = StackColumns {
+            transcription: "raw",
+            versions: Some(&json),
+            ..Default::default()
+        }
+        .versions();
+        assert_eq!(read, versions);
+    }
+
+    #[test]
+    fn a_step_kept_again_with_other_earlier_dictations_keeps_them_all() {
+        let with_context = |at: i64, ids: Vec<i64>| {
+            let mut step = asked("anthropic", at);
+            step.request = Some(SentRequest {
+                system: None,
+                user: String::new(),
+                context_entry_ids: ids,
+            });
+            step
+        };
+        let mut versions = vec![HistoryVersion::transcribed("raw", Some(1))];
+        for (at, ids) in [(5, vec![3]), (6, vec![3, 4]), (7, vec![2])] {
+            versions = apply_post_processing(
+                &versions,
+                PostProcessTarget::OnTop,
+                "raw",
+                with_context(at, ids),
+            )
+            .expect("kept");
+        }
+        assert_eq!(
+            chain_of(&versions[0].steps[0]),
+            vec![with_context(5, vec![2, 3, 4])]
+        );
+    }
+
+    #[test]
+    fn deleting_versions_keeps_each_way_once() {
+        let mut versions = vec![HistoryVersion::transcribed("raw", Some(1))];
+        for round in 0..200 {
+            let text = format!("Clean {round}.");
+            versions.push(HistoryVersion::made_of(
+                &text,
+                on_server("trooper-frankfurt", 10 + round),
+            ));
+            versions = delete_version(&versions, 1).expect("deleted");
+        }
+        assert_eq!(
+            chain_of(&versions[0].steps[0]),
+            vec![on_server("trooper-frankfurt", 10)]
+        );
     }
 }

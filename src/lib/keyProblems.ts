@@ -1,7 +1,7 @@
 import type { EndKey, StartKey } from "../bindings";
 import { samePress } from "./keyPress";
 import type { KeyboardImplementation } from "../bindings";
-import { keyRegistration } from "./keyRegistration";
+import { keyRegistration, type KeyRegistration } from "./keyRegistration";
 import { hasCombination, type KeyKind } from "./startKeys";
 
 /** The four lists of one layer: the defaults', a profile's or the values in
@@ -21,6 +21,13 @@ export interface KeyProblem {
   code: string;
   level: "error" | "warning";
 }
+
+/** The code of a row whose combination this computer leaves untaken. */
+const REGISTRATION_CODES: Partial<Record<KeyRegistration, string>> = {
+  needs_modifier_on_system_shortcuts: "key-needs-modifier-on-system-shortcuts",
+  needs_modifier_here: "key-needs-modifier-here",
+  fn_not_reported: "key-fn-not-reported",
+};
 
 const LIST: Record<KeyKind, keyof KeyLists> = {
   start: "start",
@@ -111,19 +118,8 @@ export const keyProblems = (
       os,
       implementation,
     );
-    if (
-      registration === "needs_modifier_on_system_shortcuts" ||
-      registration === "needs_modifier_here"
-    ) {
-      problems.push({
-        code: `${
-          registration === "needs_modifier_here"
-            ? "key-needs-modifier-here"
-            : "key-needs-modifier-on-system-shortcuts"
-        }:${entry.id}`,
-        level: "warning",
-      });
-    }
+    const code = REGISTRATION_CODES[registration];
+    if (code) problems.push({ code: `${code}:${entry.id}`, level: "warning" });
   }
   return problems;
 };

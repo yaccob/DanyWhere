@@ -636,7 +636,9 @@
         "systemShortcuts": "Non occupata qui: senza Ctrl, Alt o ⌘/Win, le scorciatoie di sistema con cui DanyWhere ascolta qui toglierebbero questo tasto alla scrittura. Aggiungine uno.",
         "remedyMac": "Oppure concedi a DanyWhere il permesso «Accessibilità».",
         "remedyLinux": "Oppure scegli «Leggi la tastiera direttamente» in «Implementazione tastiera», in Impostazioni dell'applicazione › Accessibilità.",
-        "notYetHere": "Non ancora occupata su Windows e Linux: finché lì non è stato verificato il passaggio di un tocco breve all'app, un tasto senza Ctrl, Alt o Win/Super andrebbe perso per la scrittura. Aggiungine uno."
+        "notYetHere": "Non ancora occupata su Windows e Linux: finché lì non è stato verificato il passaggio di un tocco breve all'app, un tasto senza Ctrl, Alt o Win/Super andrebbe perso per la scrittura. Aggiungine uno.",
+        "fnNotReported": "La tastiera non comunica il tasto Fn a Windows.",
+        "takenElsewhere": "Un altro programma usa già questi tasti."
       },
       "refName": "Scorciatoia di avvio {{shortcut}}",
       "errors": {
@@ -2704,7 +2706,9 @@
       "secretField": "Nulla aggiunto: il focus è su un campo password",
       "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
-      "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile"
+      "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile",
+      "reading": "Lettura della selezione …",
+      "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano"
     },
     "keyLock": {
       "insert": "Inserisci",
@@ -2718,6 +2722,10 @@
       "itermMenu": "Nel menu iTerm2, disattiva «Secure Keyboard Entry».",
       "passwordManager": "Sblocca {{name}} o chiudi la sua finestra.",
       "lockScreen": "Blocca lo schermo (⌃⌘Q) e sbloccalo con la password."
+    },
+    "keyHint": {
+      "tooShort": "Troppo breve – tieni premuto per dettare",
+      "elevated": "Qui DanyWhere non sente i tuoi tasti: questo programma è in esecuzione come amministratore."
     }
   },
   "secureInput": {

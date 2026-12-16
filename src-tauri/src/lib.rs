@@ -715,6 +715,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
             commands::key_lists::change_practice_keys_setting,
+            commands::key_lists::check_key_choice,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
@@ -897,6 +898,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::KeyHintShown,
             app_events::CollectedContextChanged,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
@@ -1064,6 +1066,7 @@ pub fn run(cli_args: CliArgs) {
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
+        .manage(app_ports::key_hints::KeyHints::default())
         .setup(move |app| {
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say
@@ -1437,6 +1440,9 @@ pub fn run(cli_args: CliArgs) {
             {
                 recorder.put_back_at_exit();
             }
+            // DanyWhere: a browser's accessibility flag a press of "Add
+            // Selected Text" switched on goes off again.
+            app_ports::context_keys::put_back_at_exit(app);
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
             danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));

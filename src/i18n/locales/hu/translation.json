@@ -636,7 +636,9 @@
         "systemShortcuts": "Itt nincs lefoglalva: Ctrl, Alt vagy ⌘/Win nélkül a rendszer-billentyűparancsok, amelyeken át a DanyWhere itt figyel, elvennék ezt a billentyűt a gépeléstől. Adjon hozzá egyet közülük.",
         "remedyMac": "Vagy adja meg a DanyWhere-nek a(z) „Kisegítő lehetőségek” engedélyt.",
         "remedyLinux": "Vagy válassza a(z) „A billentyűzet közvetlen olvasása” lehetőséget a(z) „Billentyűzetkezelés” alatt itt: Programbeállítások › Kisegítő lehetőségek.",
-        "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a rövid megnyomás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük."
+        "notYetHere": "Windowson és Linuxon még nincs lefoglalva: amíg ott nem ellenőrizték a rövid megnyomás továbbadását az alkalmazásnak, a Ctrl, Alt vagy Win/Super nélküli billentyű elveszne a gépelés számára. Adjon hozzá egyet közülük.",
+        "fnNotReported": "A billentyűzet nem jelzi az Fn-t a Windowsnak.",
+        "takenElsewhere": "Ezeket a billentyűket már egy másik program használja."
       },
       "refName": "Indítóbillentyű {{shortcut}}",
       "errors": {
@@ -2704,7 +2706,9 @@
       "secretField": "Nem lett hozzáadva semmi: jelszómező a fókuszban",
       "ownApp": "Nem lett hozzáadva semmi: nem magából a DanyWhere-ből",
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
-      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el"
+      "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el",
+      "reading": "A kijelölés olvasása …",
+      "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe"
     },
     "keyLock": {
       "insert": "Beszúrás",
@@ -2718,6 +2722,10 @@
       "itermMenu": "Az iTerm2 menüben kapcsolja ki ezt: „Secure Keyboard Entry”.",
       "passwordManager": "Oldja fel a zárolását, vagy zárja be az ablakát: {{name}}.",
       "lockScreen": "Zárolja a képernyőt (⌃⌘Q), és oldja fel a jelszavával."
+    },
+    "keyHint": {
+      "tooShort": "Túl rövid – diktáláshoz tartsa lenyomva",
+      "elevated": "Itt a DanyWhere nem hallja a billentyűit: ez a program rendszergazdaként fut."
     }
   },
   "secureInput": {

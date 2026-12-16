@@ -76,7 +76,15 @@ const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
 /// as wide as the open Live panel then.
 const OVERLAY_KEY_LOCK_HEIGHT: f64 = 80.0;
 
+mod owner;
+use owner::{overlay_now_of, owns_overlay};
+
 const NOTICE_STATE: &str = "notice";
+/// DanyWhere: what a press that came to nothing says (`key_hints`).
+const KEY_HINT_STATE: &str = "key_hint";
+/// Room for its sentence on up to two lines of a pill as wide as the open
+/// Live panel (`src/overlay/KeyHintPill.tsx`, `keyHintPill`).
+const OVERLAY_KEY_HINT_HEIGHT: f64 = 66.0;
 const LIVE_NOTICE_STATE: &str = "live_notice";
 
 /// How long a notice holds before the overlay fades it.
@@ -119,6 +127,8 @@ fn overlay_dimensions(state: &str) -> (f64, f64) {
         "clipboard" | "ready" | "not_ready" | "word_list" | "profile" | "collected"
     ) {
         (OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT)
+    } else if state == KEY_HINT_STATE {
+        (OVERLAY_STREAM_WIDTH, OVERLAY_KEY_HINT_HEIGHT)
     } else {
         (OVERLAY_WIDTH, OVERLAY_HEIGHT)
     }
@@ -928,24 +938,23 @@ fn notice_over_on_main(app_handle: &AppHandle, end: NoticeEnd) {
 /// The overlay as a notice's end asks about it: the session, the
 /// coordinator's phase and whether the overlay is on.
 fn overlay_now(app_handle: &AppHandle) -> OverlayNow {
-    let dictation = crate::app_ports::dictation_state(app_handle);
-    OverlayNow {
-        session: dictation.sessions().current(),
-        phase: crate::app_surface::phase_now(app_handle),
-        enabled: dictation
-            .overlay_look()
-            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed)),
-    }
+    overlay_now_of(
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
 }
 
 /// Whether a recording or its work owns the overlay, so a short message
 /// keeps away: its overlay shows, or a notice in its place will give the
 /// overlay back to it (`NoticeReturn::holds_overlay`).
 pub fn session_owns_overlay(app_handle: &AppHandle) -> bool {
-    is_session_showing()
-        || crate::app_ports::dictation_state(app_handle)
-            .notice_return()
-            .holds_overlay(overlay_now(app_handle))
+    owns_overlay(
+        is_session_showing(),
+        &crate::app_ports::dictation_state(app_handle),
+        &crate::app_surface::phase_board(app_handle),
+        OVERLAY_ENABLED.load(Ordering::Relaxed),
+    )
 }
 
 /// Shows the running recording's pill or Live panel again in place of a
@@ -1107,6 +1116,27 @@ pub fn show_collected_notice(
     show_timed_state(app_handle, "collected", duration);
 }
 
+/// DanyWhere: whether the overlay shows now: the dictation's style while
+/// one applies, else the settings in use.
+pub fn overlay_shows(app_handle: &AppHandle) -> bool {
+    crate::app_ports::dictation_state(app_handle)
+        .overlay_look()
+        .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
+}
+
+/// DanyWhere: says `hint` for its time (`danywhere_core::key_hints`), like
+/// the word list notice. The caller asked whether the overlay shows and
+/// whether a dictation has it.
+pub fn show_key_hint(app_handle: &AppHandle, hint: danywhere_core::key_hints::KeyHint) {
+    // Sent before the state, so the overlay has the hint when it renders.
+    if let Err(error) =
+        tauri_specta::Event::emit(&crate::app_events::KeyHintShown { hint }, app_handle)
+    {
+        log::warn!("Failed to send the overlay's key hint: {error}");
+    }
+    show_timed_state(app_handle, KEY_HINT_STATE, hint.shown_for());
+}
+
 /// DanyWhere: shows a profile for `duration`, as the glyph of choosing the
 /// profile by application and the profile's name, like the word list notice:
 /// after a switch in the sidebar or the tray, and after the switch's shortcut
@@ -1216,11 +1246,7 @@ static KEY_LOCK_HINT_SHOWN: AtomicBool = AtomicBool::new(false);
 /// the overlay off too, so that no hint is left for a later recording.
 pub fn set_key_lock_hint(app_handle: &AppHandle, hint: Option<KeyLockHint>) {
     KEY_LOCK_HINT_SHOWN.store(hint.is_some(), Ordering::SeqCst);
-    if hint.is_some()
-        && !crate::app_ports::dictation_state(app_handle)
-            .overlay_look()
-            .enabled(OVERLAY_ENABLED.load(Ordering::Relaxed))
-    {
+    if hint.is_some() && !overlay_shows(app_handle) {
         return;
     }
     let handle = app_handle.clone();

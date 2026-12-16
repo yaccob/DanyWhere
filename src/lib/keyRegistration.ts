@@ -17,13 +17,22 @@ import type { KeyboardImplementation } from "../bindings";
  *   key from typing for good: not registered.
  * - `needs_modifier_here`: the same on Windows and Linux with handy-keys,
  *   until tap-through has been checked there for real.
+ * - `fn_not_reported`: Fn on Windows, which the keyboard doesn't report
+ *   there, whatever listens: not registered.
  * - `plain`: as always.
  */
 export type KeyRegistration =
   | "plain"
   | "tap_through"
   | "needs_modifier_on_system_shortcuts"
-  | "needs_modifier_here";
+  | "needs_modifier_here"
+  | "fn_not_reported";
+
+/** Whether `combination` holds Fn where the keyboard doesn't report it:
+ * on Windows (`key_combo::registration::fn_not_reported`). */
+export const fnNotReported = (combination: string, os: string): boolean =>
+  os === "windows" &&
+  parts(combination).some((part) => part === "fn" || part === "function");
 
 /** Whether `combination` holds Ctrl, Alt (⌥) or ⌘/Win/Super: with none of
  * them, its key types. */
@@ -42,6 +51,12 @@ export const keyRegistration = (
 ): KeyRegistration => {
   const isHold = kind === "hold" && !alsoStart;
   const guarded = hasTypingGuard(combination);
+  if (
+    (implementation === "tauri" || implementation === "handy_keys") &&
+    fnNotReported(combination, os)
+  ) {
+    return "fn_not_reported";
+  }
   switch (implementation) {
     case "tauri":
       return guarded ? "plain" : "needs_modifier_on_system_shortcuts";

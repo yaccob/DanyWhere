@@ -533,6 +533,38 @@ describe("a recording a DanyWhere server got", () => {
     );
   });
 
+  test("kept with the entry once the version that said it is gone", () => {
+    line(
+      entry(1867, {
+        versions: [heardWith({ part: "unreachable" })],
+        recording_servers: [{ name: "trooper-frankfurt", at: AT * 1000 }],
+      }),
+    );
+    const text = visibleText(document.body);
+    expect(text).toContain("Sent to the server trooper-frankfurt: recording");
+    expect(text).not.toContain("Version");
+    expect(text).not.toContain("Sent: nothing");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("kept beside the versions that still say it", () => {
+    line(
+      entry(1868, {
+        versions: [heardWith(RAN), heardWith(RAN)],
+        recording_servers: [
+          { name: "trooper-frankfurt", at: AT * 1000 },
+          { name: "DanyWhere", at: AT * 1000 },
+        ],
+      }),
+    );
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Version 2: Sent to the server trooper-frankfurt: recording",
+    );
+    expect(text).toContain("Sent to the server DanyWhere: recording");
+    expect(text.match(/trooper-frankfurt: recording/g)?.length).toBe(2);
+  });
+
   test("German", async () => {
     await switchTestLanguage("de");
     line(entry(1866, { versions: [heardWith(RAN)] }));

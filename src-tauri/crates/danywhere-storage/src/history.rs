@@ -94,6 +94,9 @@ const ADDED_COLUMNS: &[&str] = &[
     // asked for post-processing, kept once History or the redo changes
     // `post_process_requested` (`history_stack::store_stack`).
     "own_post_process_requested",
+    // DanyWhere: the servers that got the entry's recording, apart from its
+    // versions (`sent_recording_history`).
+    "recording_servers",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -104,7 +107,8 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
-    failed_requests, sent_as_context_maybe, server_needed, own_post_process_requested";
+    failed_requests, sent_as_context_maybe, server_needed, own_post_process_requested, \
+    recording_servers";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -530,6 +534,7 @@ impl HistoryManager {
             spoken_instruction_file: row.get("spoken_instruction_file")?,
             selection: crate::selection_history::selection_from_row(row)?,
             dictation: crate::dictation_record_history::record_from_row(row, server_was_set)?,
+            recording_servers: crate::sent_recording_history::servers_from_row(row)?,
         })
     }
 
@@ -671,6 +676,7 @@ impl HistoryManager {
             spoken_instruction_file: spoken_instruction_file.clone(),
             selection: None,
             dictation: record.filter(|record| !record.is_empty()),
+            recording_servers: Vec::new(),
         });
         let entry = match inserted {
             Ok(entry) => entry,
@@ -729,6 +735,7 @@ impl HistoryManager {
             spoken_instruction_file: None,
             selection: None,
             dictation: None,
+            recording_servers: Vec::new(),
         })?;
 
         // The file counts toward the storage limit, so older dictations may
@@ -877,9 +884,25 @@ impl HistoryManager {
         let (language, language_source) = split_language(made_with.language);
         // DanyWhere: where the dictation's own request went, which the stack
         // started anew keeps without its texts (`history_versions::replaced`).
-        let kept = Self::entry_with_conn(conn, id).ok().and_then(|before| {
+        let before = Self::entry_with_conn(conn, id).ok();
+        let kept = before.as_ref().and_then(|before| {
             danywhere_core::history_versions::replaced::of_the_stack(&before.versions)
         });
+        // DanyWhere: the servers the stack before says got the recording,
+        // and the one that got it now, stay said once the stack starts anew
+        // (`sent_recording_history`).
+        if let Some(before) = &before {
+            crate::sent_recording_history::keep_servers(
+                conn,
+                id,
+                danywhere_core::sent_recording::servers_of(&before.versions)
+                    .into_iter()
+                    .chain(danywhere_core::sent_recording::server_of(
+                        made_with.server.as_ref(),
+                        Some(Utc::now().timestamp_millis()),
+                    )),
+            )?;
+        }
         // DanyWhere: a new transcription replaces the user's corrections of the
         // old one and of its post-processing, and every version made of it;
         // the versions are derived anew (`history_versions`). The entry keeps

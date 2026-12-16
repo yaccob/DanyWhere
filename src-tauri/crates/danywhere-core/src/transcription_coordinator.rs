@@ -1504,6 +1504,11 @@ pub trait EffectRunner: Send + 'static {
     /// Drop the recording of `binding_id`, as a cancel would, without a
     /// transcription (a hold shortcut alone released before the threshold).
     fn discard(&mut self, binding_id: &str);
+    /// DanyWhere: that discard was of a hold shortcut alone released before
+    /// its threshold, which nothing but a short press ends that way (not a
+    /// cancel, not a tap-through key's tap): the app may say why nothing
+    /// came of it (`key_hints::tell_too_short`).
+    fn held_too_short(&mut self, _binding_id: &str) {}
     /// Tell the windows that follow along (onboarding's Try it).
     fn phase(&mut self, phase: RecordingPhase);
     /// DanyWhere: the dictation's phase changed from `from` to `to`, told
@@ -1758,6 +1763,8 @@ fn run_effect(
             runner.discard(&binding_id);
             runner.phase(RecordingPhase::Cancelled);
             runner.recording_cancelled();
+            // Only a hold shortcut alone released too soon is discarded.
+            runner.held_too_short(&binding_id);
         }
         Effect::BeginInstruction {
             binding_id,

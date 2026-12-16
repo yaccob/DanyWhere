@@ -17,10 +17,17 @@
 //! text nor with their text markers nor with a selected range. A guess
 //! between the two is never made on a silence.
 //!
+//! **How long it waits** for an application that builds its accessibility
+//! tree, or its selection, only once asked (the browsers, on every system),
+//! is [`patience`]'s rule; while it waits, the overlay says so
+//! (`SelectionOnRequest::read_now`'s `waiting`).
+//!
 //! Neither the answer's `Debug` output nor a reason holds a text or a
 //! window's title; [`NewPiece`] prints their lengths only.
 
 use crate::context_collection::NewPiece;
+
+pub mod patience;
 
 /// Why a request got no text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,6 +48,9 @@ pub enum NoSelection {
     NoAccessibility,
     /// This system doesn't read selections.
     Unavailable,
+    /// Another application came to the front while the first was still
+    /// being read: nothing of either is taken.
+    AppChanged,
 }
 
 /// What a request for the selection came to.
@@ -57,20 +67,28 @@ pub enum SelectionAnswer {
 /// never from the main thread.
 pub trait SelectionOnRequest: Send + Sync {
     /// `excluded`: the applications excluded from context;
-    /// `accessibility_granted`: DanyWhere may read other applications.
-    fn read_now(&self, excluded: &[String], accessibility_granted: bool) -> SelectionAnswer;
+    /// `accessibility_granted`: DanyWhere may read other applications;
+    /// `waiting`: called once, on the calling thread, when the read begins
+    /// a wait of [`patience::SHOW_READING`] or more.
+    fn read_now(
+        &self,
+        excluded: &[String],
+        accessibility_granted: bool,
+        waiting: &dyn Fn(),
+    ) -> SelectionAnswer;
 }
 
 /// The longest a request takes before it says
-/// [`NoSelection::NotGivenAway`].
-pub const ANSWER_LIMIT_MS: u64 = 2500;
+/// [`NoSelection::NotGivenAway`]: [`patience::READ_LIMIT`] and room for the
+/// reading after it.
+pub const ANSWER_LIMIT_MS: u64 = 6500;
 
 /// A system that reads nothing: the answer is always
 /// [`NoSelection::Unavailable`].
 pub struct NoSelectionReading;
 
 impl SelectionOnRequest for NoSelectionReading {
-    fn read_now(&self, _: &[String], _: bool) -> SelectionAnswer {
+    fn read_now(&self, _: &[String], _: bool, _: &dyn Fn()) -> SelectionAnswer {
         SelectionAnswer::None(NoSelection::Unavailable)
     }
 }
@@ -82,7 +100,7 @@ mod tests {
     #[test]
     fn a_system_without_reading_says_so() {
         assert_eq!(
-            NoSelectionReading.read_now(&[], true),
+            NoSelectionReading.read_now(&[], true, &|| panic!("nothing waits")),
             SelectionAnswer::None(NoSelection::Unavailable)
         );
     }

@@ -636,7 +636,9 @@
         "systemShortcuts": "No s'ocupa aquí: sense Ctrl, Alt o ⌘/Win, les dreceres del sistema per les quals DanyWhere escolta aquí traurien aquesta tecla a l'escriptura. Afegeix-ne una.",
         "remedyMac": "O dona a DanyWhere el permís «Accessibilitat».",
         "remedyLinux": "O tria «Llegeix el teclat directament» a «Implementació del teclat», a Configuració de l'aplicació › Accessibilitat.",
-        "notYetHere": "Encara no s'ocupa a Windows i Linux: fins que no s'hi hagi comprovat el pas d'un toc breu a l'app, una tecla sense Ctrl, Alt o Win/Super es perdria per a l'escriptura. Afegeix-ne una."
+        "notYetHere": "Encara no s'ocupa a Windows i Linux: fins que no s'hi hagi comprovat el pas d'un toc breu a l'app, una tecla sense Ctrl, Alt o Win/Super es perdria per a l'escriptura. Afegeix-ne una.",
+        "fnNotReported": "El teclat no comunica la tecla Fn a Windows.",
+        "takenElsewhere": "Un altre programa ja fa servir aquestes tecles."
       },
       "refName": "Drecera d'inici {{shortcut}}",
       "errors": {
@@ -2704,7 +2706,9 @@
       "secretField": "No s'ha afegit res: el focus és en un camp de contrasenya",
       "ownApp": "No s'ha afegit res: no de DanyWhere mateix",
       "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
-      "unavailable": "Afegir text seleccionat encara no és disponible aquí"
+      "unavailable": "Afegir text seleccionat encara no és disponible aquí",
+      "reading": "S'està llegint la selecció …",
+      "appChanged": "No s'ha afegit res: una altra app ha passat al davant"
     },
     "keyLock": {
       "insert": "Insereix",
@@ -2718,6 +2722,10 @@
       "itermMenu": "Al menú iTerm2, desactiva «Secure Keyboard Entry».",
       "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
+    },
+    "keyHint": {
+      "tooShort": "Massa curt: mantén premut per dictar",
+      "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."
     }
   },
   "secureInput": {

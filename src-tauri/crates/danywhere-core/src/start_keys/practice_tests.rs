@@ -220,3 +220,77 @@ fn without_a_start_shortcut_the_first_hold_shortcut_is_practised() {
     assert_eq!(practice_change(&mut settings, CHOSEN, mac), Ok(()));
     assert_eq!(lists(&settings), before);
 }
+
+/// The system as the onboarding's tests set it: the keys another program
+/// has.
+struct Taken(&'static [&'static str]);
+
+impl crate::key_choice::KeysTaken for Taken {
+    fn taken_elsewhere(&self, combination: &str) -> bool {
+        self.0.contains(&combination)
+    }
+}
+
+/// Keys chosen in the onboarding that can't work here are refused with the
+/// reason the field names, and the keys set before stay; keys that work
+/// change the lists as before.
+#[test]
+fn keys_that_can_t_work_here_are_refused_and_the_old_ones_stay() {
+    use KeyPlatform::{Linux, Macos, Windows};
+    let tauri = crate::settings::KeyboardImplementation::Tauri;
+    for (platform, tauri_listens, keys, taken, refusal) in [
+        (
+            Windows,
+            false,
+            "ctrl+fn+k",
+            &[][..],
+            "key-choice:fn_not_reported",
+        ),
+        (Windows, false, "f8", &[], "key-choice:needs_modifier_here"),
+        (
+            Linux,
+            true,
+            "f8",
+            &[],
+            "key-choice:needs_modifier_on_system_shortcuts",
+        ),
+        (
+            Macos,
+            true,
+            "f8",
+            &[],
+            "key-choice:needs_modifier_on_system_shortcuts",
+        ),
+        (Linux, true, CHOSEN, &[CHOSEN], "key-choice:taken_elsewhere"),
+        (Macos, true, CHOSEN, &[CHOSEN], "key-choice:taken_elsewhere"),
+    ] {
+        let mut settings = factory_on(platform);
+        if tauri_listens {
+            settings.keyboard_implementation = tauri;
+        }
+        let before = lists(&settings);
+        assert_eq!(
+            practice_choice(&mut settings, keys, platform, &Taken(taken)),
+            Err(refusal.to_string()),
+            "{platform:?} {keys}"
+        );
+        assert_eq!(lists(&settings), before, "{platform:?} {keys}");
+    }
+    for platform in SYSTEMS {
+        let mut settings = factory_on(platform);
+        assert_eq!(
+            practice_choice(&mut settings, CHOSEN, platform, &Taken(&[])),
+            Ok(()),
+            "{platform:?}"
+        );
+        let [starts, _, _, _] = lists(&settings);
+        assert_eq!(starts[0].1, CHOSEN, "{platform:?}");
+    }
+    // With DanyWhere's own reading of the keyboard on macOS, a key without
+    // a modifier is taken, and no program is asked.
+    let mut mac = factory_on(Macos);
+    assert_eq!(
+        practice_choice(&mut mac, "f8", Macos, &Taken(&["f8"])),
+        Ok(())
+    );
+}

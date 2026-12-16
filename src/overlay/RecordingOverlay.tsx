@@ -4,6 +4,7 @@ import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
   CollectedNotice,
+  KeyHint,
   DictationInstruction,
   KeyLockHint,
   Notice,
@@ -45,6 +46,7 @@ import type {
 } from "@/lib/overlayProfile";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 import { LabelPill } from "./LabelPill";
+import { KeyHintPill, keyHintText } from "./KeyHintPill";
 import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
@@ -62,7 +64,8 @@ type OverlayState =
   | "not_ready"
   | "word_list"
   | "profile"
-  | "collected";
+  | "collected"
+  | "key_hint";
 
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
@@ -137,6 +140,8 @@ const RecordingOverlay: React.FC = () => {
   const [wordListName, setWordListName] = useState<string | null>(null);
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
+  // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
+  const [keyHint, setKeyHint] = useState<KeyHint | null>(null);
   // DanyWhere: the profile a switch (sidebar, tray, or the shortcut of
   // choosing the profile by application) names, with that switch's state.
   const [noticeProfile, setNoticeProfile] = useState<OverlayProfile | null>(
@@ -218,6 +223,10 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenCollected = await events.collectedContextNotice.listen(
         (event) => setCollected(event.payload.notice),
+      );
+
+      const unlistenKeyHint = await events.keyHintShown.listen((event) =>
+        setKeyHint(event.payload.hint),
       );
 
       const unlistenProfile = await events.overlayProfile.listen((event) =>
@@ -397,6 +406,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenNotice();
         unlistenWordList();
         unlistenCollected();
+        unlistenKeyHint();
         unlistenProfile();
         unlistenDictationProfile();
         unlistenDictationContext();
@@ -1138,6 +1148,19 @@ const RecordingOverlay: React.FC = () => {
             collected ? collectedNoticeText(collected, t, i18n.language) : ""
           }
         />
+      </div>
+    );
+  }
+
+  // ---- DanyWhere: why a press of a shortcut came to nothing: held too
+  // short, or a program run as administrator in front (`key_hints`).
+  if (state === "key_hint") {
+    return (
+      <div
+        dir={direction}
+        className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      >
+        <KeyHintPill label={keyHint ? keyHintText(keyHint, t) : ""} />
       </div>
     );
   }

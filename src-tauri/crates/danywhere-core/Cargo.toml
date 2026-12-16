@@ -35,8 +35,10 @@ once_cell = { workspace = true }
 regex = { workspace = true }
 serde = { workspace = true }
 serde-saphyr = { workspace = true }
-# `catalog`: the bundled catalog.json.
-serde_json = { workspace = true }
+# `catalog`: the bundled catalog.json. "unbounded_depth": a History stack
+# whose chain of kept steps is deeper than serde_json reads by default
+# (`history_versions::deep`).
+serde_json = { workspace = true, features = ["unbounded_depth"] }
 # The derive for the types the app exports to bindings.ts; specta alone needs
 # no Tauri.
 specta = { workspace = true, features = ["derive"] }

@@ -126,6 +126,14 @@ On a Mac, <kbd>↩</kbd> (Return) ends a recording and sends a chat message, whi
 If no text field had the focus, nothing is lost. Put the cursor where the text belongs and press **Paste Last Transcript**: <kbd>⌃⇧V</kbd> on a Mac, <kbd>Alt+Shift+V</kbd> on Windows and Linux.
 :::
 
+:::tip[Nothing happens when you press the keys?]
+DanyWhere says why where it knows:
+
+- **Held too short.** A shortcut that is only for holding needs to be held for a moment. Let go sooner, and the recording is dropped. The first three times, the overlay says **Too short – hold to dictate**.
+- **A program that runs as administrator is in front (Windows).** Windows doesn't let DanyWhere hear keys typed there. The first time such a program comes to the front, the overlay says so; see [a window that runs as administrator](../troubleshooting/secure-input/#on-windows-a-window-that-runs-as-administrator).
+- **These keys can't work on this computer.** Fn, which the keyboard doesn't report to Windows; on Windows and Linux, and on a Mac without Accessibility, a key without <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> (⌃, ⌥ or ⌘); keys another program already uses, which only Linux tells DanyWhere. The field where you choose the keys, in the setup and in the settings, says so at once and keeps your old keys until you press ones that work.
+:::
+
 ## Updates
 
 DanyWhere looks for a new version every time it starts. When there is one, the footer of its window says **Update available**: click it, and DanyWhere downloads the update, installs it and restarts. **Check for Updates...** in the tray menu looks right away.

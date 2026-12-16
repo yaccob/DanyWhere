@@ -47,8 +47,9 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
 #[tauri::command]
 #[specta::specta]
 pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<(), String> {
+    let system = crate::shortcut::tauri_impl::SystemKeys(&app);
     update_settings(&app, |settings| {
-        danywhere_core::start_keys::practice_change(settings, &shortcut, system_platform())
+        danywhere_core::start_keys::practice_choice(settings, &shortcut, system_platform(), &system)
     })?;
     for setting in ["start_keys", "hold_keys", "end_keys"] {
         app.send(CoreEvent::SettingsChanged { setting });
@@ -58,6 +59,26 @@ pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<
         &crate::app_ports::AppSide::of(&app),
     );
     Ok(())
+}
+
+/// DanyWhere: what can't work about `combination` just recorded for
+/// `binding_id` on this computer (`danywhere_core::key_choice`), asked by
+/// the field before it keeps the keys, in the setup and in the settings.
+#[tauri::command]
+#[specta::specta]
+pub fn check_key_choice(
+    app: AppHandle,
+    binding_id: String,
+    combination: String,
+) -> Option<danywhere_core::key_choice::KeyChoiceProblem> {
+    let implementation = crate::settings_store::get_settings(&app).keyboard_implementation;
+    danywhere_core::key_choice::problem(
+        &binding_id,
+        combination.trim(),
+        system_platform(),
+        implementation,
+        &crate::shortcut::tauri_impl::SystemKeys(&app),
+    )
 }
 
 /// Stores the active profile's end shortcuts (the whole list, as the editor

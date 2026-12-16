@@ -126,6 +126,14 @@ Sur un Mac, <kbd>↩</kbd> (Retour) termine un enregistrement et envoie un messa
 Si aucun champ de texte n'avait le focus, rien n'est perdu. Placez le curseur là où le texte doit aller et appuyez sur **Coller la dernière transcription** : <kbd>⌃⇧V</kbd> sur un Mac, <kbd>Alt+Maj+V</kbd> sous Windows et Linux.
 :::
 
+:::tip[Rien ne se passe quand vous appuyez sur les touches ?]
+DanyWhere dit pourquoi quand il le sait :
+
+- **Maintenu trop peu.** Un raccourci qui sert seulement à maintenir doit être tenu un instant. Relâché plus tôt, l'enregistrement est abandonné. Les trois premières fois, l'overlay dit **Trop court – maintenez pour dicter**.
+- **Un programme exécuté en tant qu'administrateur est au premier plan (Windows).** Windows ne laisse pas DanyWhere entendre les touches que vous y tapez. La première fois qu'un tel programme passe au premier plan, l'overlay le dit ; voir [une fenêtre exécutée en tant qu'administrateur](../troubleshooting/secure-input/#sous-windows--une-fenêtre-exécutée-en-tant-quadministrateur).
+- **Ces touches ne peuvent pas fonctionner sur cet ordinateur.** Fn, que le clavier ne signale pas à Windows ; sous Windows et Linux, et sur un Mac sans Accessibilité, une touche sans <kbd>Ctrl</kbd>, <kbd>Alt</kbd> ou <kbd>Win</kbd> (⌃, ⌥ ou ⌘) ; des touches qu'un autre programme utilise déjà, ce que seul Linux signale à DanyWhere. Le champ où vous choisissez les touches, dans la configuration et dans les réglages, le dit aussitôt et garde vos anciennes touches jusqu'à ce que vous en pressiez qui fonctionnent.
+:::
+
 ## Mises à jour
 
 DanyWhere cherche une nouvelle version à chaque lancement. S'il y en a une, le pied de sa fenêtre indique **Mise à jour disponible** : cliquez dessus, et DanyWhere télécharge la mise à jour, l'installe et redémarre. **Rechercher des mises à jour...** dans le menu de la barre système vérifie tout de suite.

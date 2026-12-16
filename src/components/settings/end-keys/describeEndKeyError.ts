@@ -1,7 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useOsType } from "@/hooks/useOsType";
-import { shortcutRefusalText } from "@/lib/shortcutRefusal";
+import type { KeyChoiceProblem } from "@/bindings";
+import { keyChoiceText } from "@/lib/keyChoice";
+import { shortcutRefusalText, type Translate } from "@/lib/shortcutRefusal";
 import type { KeyProblem } from "@/lib/keyProblems";
 import { storeKeyRefLabel } from "./keyRefLabel";
 
@@ -24,6 +26,27 @@ export const useDescribeEndKeyError = (
       t(saveKey, { error }),
     [t, saveKey],
   );
+};
+
+/** The problems of a row's own keys that the field names too
+ * (`keyChoiceText`), by their codes in `keyProblems`. */
+const ROW_CHOICE_CODES: Record<string, KeyChoiceProblem> = {
+  "key-needs-modifier-on-system-shortcuts:":
+    "needs_modifier_on_system_shortcuts",
+  "key-needs-modifier-here:": "needs_modifier_here",
+  "key-fn-not-reported:": "fn_not_reported",
+  "key-taken-elsewhere:": "taken_elsewhere",
+};
+
+const rowChoiceText = (
+  code: string,
+  t: Translate,
+  os: string,
+): string | null => {
+  const prefix = Object.keys(ROW_CHOICE_CODES).find((start) =>
+    code.startsWith(start),
+  );
+  return prefix ? keyChoiceText(ROW_CHOICE_CODES[prefix], t, os) : null;
 };
 
 /** A problem of a shortcut's row in words (`keyProblems`). */
@@ -51,20 +74,9 @@ export const useDescribeKeyProblems = () => {
           ? t("settings.instructionKeys.linuxNotTaken")
           : problem.code.startsWith("end-key-needs-start-or-hold:")
             ? t("settings.endKeys.linuxNotTaken")
-            : problem.code.startsWith("key-needs-modifier-on-system-shortcuts:")
-              ? // DanyWhere: why a start or hold shortcut isn't taken, and
-                // what helps on this system (`keyRegistration`).
-                [
-                  t("settings.startKeys.notTaken.systemShortcuts"),
-                  ...(os === "macos"
-                    ? [t("settings.startKeys.notTaken.remedyMac")]
-                    : os === "linux"
-                      ? [t("settings.startKeys.notTaken.remedyLinux")]
-                      : []),
-                ].join(" ")
-              : problem.code.startsWith("key-needs-modifier-here:")
-                ? t("settings.startKeys.notTaken.notYetHere")
-                : describe(problem.code),
+            : // DanyWhere: why a start or hold shortcut isn't taken, and
+              // what helps on this system (`keyRegistration`, `keyChoice`).
+              (rowChoiceText(problem.code, t, os) ?? describe(problem.code)),
       })),
     [t, os, describe],
   );

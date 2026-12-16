@@ -636,7 +636,9 @@
         "systemShortcuts": "ここでは割り当てられません：Ctrl、Alt、⌘/Win のいずれもないと、DanyWhere がここで使うシステムショートカットがこのキーを入力から奪ってしまいます。いずれかを追加してください。",
         "remedyMac": "または DanyWhere に「アクセシビリティ」の許可を与えてください。",
         "remedyLinux": "または アプリケーション設定 › アクセシビリティ の「キーボード実装」で「キーボードを直接読み取る」を選んでください。",
-        "notYetHere": "Windows と Linux ではまだ割り当てられません：短いタップをアプリへ渡す動作がそこで確認されるまで、Ctrl、Alt、Win/Super のないキーは入力に使えなくなってしまいます。いずれかを追加してください。"
+        "notYetHere": "Windows と Linux ではまだ割り当てられません：短いタップをアプリへ渡す動作がそこで確認されるまで、Ctrl、Alt、Win/Super のないキーは入力に使えなくなってしまいます。いずれかを追加してください。",
+        "fnNotReported": "キーボードは Fn を Windows に伝えません。",
+        "takenElsewhere": "このキーはすでに別のプログラムが使っています。"
       },
       "refName": "開始ショートカット {{shortcut}}",
       "errors": {
@@ -2704,7 +2706,9 @@
       "secretField": "追加なし: パスワード欄にフォーカス中",
       "ownApp": "追加なし: DanyWhere 自身からは不可",
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
-      "unavailable": "選択テキストの追加はここではまだ使えません"
+      "unavailable": "選択テキストの追加はここではまだ使えません",
+      "reading": "選択を読み取り中 …",
+      "appChanged": "追加なし: 別のアプリが前面に来ました"
     },
     "keyLock": {
       "insert": "挿入",
@@ -2718,6 +2722,10 @@
       "itermMenu": "iTerm2 メニューで「Secure Keyboard Entry」をオフにしてください。",
       "passwordManager": "{{name}} のロックを解除するか、ウィンドウを閉じてください。",
       "lockScreen": "画面をロックし（⌃⌘Q）、パスワードで解除してください。"
+    },
+    "keyHint": {
+      "tooShort": "短すぎます – 押し続けて音声入力",
+      "elevated": "ここでは DanyWhere はキーを受け取れません：このプログラムは管理者として実行されています。"
     }
   },
   "secureInput": {

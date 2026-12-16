@@ -1,4 +1,7 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { useKeyChoiceProblem } from "@/hooks/useKeyChoiceProblem";
+import { keyChoiceText } from "@/lib/keyChoice";
 import { commands } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
@@ -12,7 +15,9 @@ import { practiceShortcut } from "@/lib/startKeys";
  * them there changes the first start shortcut and the hold and end
  * shortcut on the same keys in one change (`changePracticeKeysSetting`),
  * so that the new keys start and end a recording, tapped or held. Keys
- * another shortcut has are refused as the settings refuse them. `preview`
+ * another shortcut has are refused as the settings refuse them, and so are
+ * keys that can't work on this computer, which `problem` names at once,
+ * as it names what can't work about the keys practised now. `preview`
  * records without storing.
  */
 export const usePracticeShortcut = (
@@ -46,5 +51,17 @@ export const usePracticeShortcut = (
     onCapture: preview ? undefined : change,
   });
 
-  return { shortcut, capture };
+  // DanyWhere: what can't work about the keys practised now, said before
+  // they are pressed (keys another program has, say), and about keys just
+  // pressed, which aren't taken (`key_choice`).
+  const { t } = useTranslation();
+  const stored = useKeyChoiceProblem(
+    captureId,
+    shortcut ?? undefined,
+    !preview && !capture.capturing,
+  );
+  const problem =
+    capture.refusal ?? (stored ? keyChoiceText(stored, t, os) : null);
+
+  return { shortcut, capture, problem };
 };

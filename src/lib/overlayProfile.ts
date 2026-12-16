@@ -482,6 +482,32 @@ export function labelPill(labelWidth: number): number {
   return Math.min(content, Math.max(PILL.rest, chrome + labelWidth));
 }
 
+/** The room one line of a key hint's sentence has in its pill
+ * (`KeyHintPill.tsx`): its window, as wide as the open Live panel's
+ * (`overlay.rs`, `KEY_HINT_STATE`), less the pill's chrome. */
+export const KEY_HINT_LINE_ROOM =
+  OVERLAY_WINDOW.live - BORDER - (ROW_PAD + SIDES + LABEL_PAD);
+
+/** How many lines a key hint's sentence may take. */
+export const KEY_HINT_MAX_LINES = 2;
+
+/**
+ * A key hint's pill (`KeyHintPill.tsx`): as wide as its sentence on one
+ * line where that fits, at least the resting pill; else as wide as its
+ * window, the sentence on two lines.
+ */
+export function keyHintPill(labelWidth: number): {
+  width: number;
+  lines: number;
+} {
+  const chrome = ROW_PAD + SIDES + LABEL_PAD;
+  const content = OVERLAY_WINDOW.live - BORDER;
+  return {
+    width: Math.min(content, Math.max(PILL.rest, chrome + labelWidth)),
+    lines: labelWidth <= KEY_HINT_LINE_ROOM ? 1 : KEY_HINT_MAX_LINES,
+  };
+}
+
 /** The working pill with `segment` after the label. */
 export function workingPill(
   labelWidth: number,

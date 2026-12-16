@@ -104,6 +104,36 @@ pub fn practice_change(
     Ok(())
 }
 
+/// [`practice_change`] for keys the person just chose in the onboarding:
+/// keys that can't work on this computer (`key_choice::problem`, asked of
+/// `system`) are refused with their [`key_choice::refusal`], and what was
+/// set before stays. Today's lists change only once keys that work are
+/// chosen.
+pub fn practice_choice(
+    settings: &mut AppSettings,
+    shortcut: &str,
+    platform: KeyPlatform,
+    system: &dyn crate::key_choice::KeysTaken,
+) -> Result<(), String> {
+    let values = ProfileValues::from_settings(settings);
+    let binding = match (values.start_keys.first(), values.hold_keys.first()) {
+        (Some(start), _) => start_binding_id(&start.id),
+        (None, Some(hold)) => hold_binding_id(&hold.id),
+        (None, None) => return Ok(()),
+    };
+    let shortcut = shortcut.trim();
+    if let Some(problem) = crate::key_choice::problem(
+        &binding,
+        shortcut,
+        platform,
+        settings.keyboard_implementation,
+        system,
+    ) {
+        return Err(crate::key_choice::refusal(problem));
+    }
+    practice_change(settings, shortcut, platform)
+}
+
 #[cfg(test)]
 #[path = "practice_tests.rs"]
 mod tests;

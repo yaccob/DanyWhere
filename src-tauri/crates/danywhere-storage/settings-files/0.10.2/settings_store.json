@@ -460,6 +460,9 @@
     "dictation_service_shortcuts_written_at": 1795300000,
     "dictation_service_when_idle": "do_nothing",
     "done_sound": false,
+    "elevated_programs_told": [
+      "Example elevated_programs_told * 1"
+    ],
     "end_keys": [
       {
         "append_text": " example1",
@@ -1552,6 +1555,7 @@
       }
     ],
     "theme": "light",
+    "too_short_hold_told": 1,
     "transcribe_accelerator": "cpu",
     "translate_to_english": true,
     "typing_tool": "kwtype",

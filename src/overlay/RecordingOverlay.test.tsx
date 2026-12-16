@@ -560,6 +560,7 @@ describe("the collected context's notice", () => {
       "own_app",
       "no_accessibility",
       "unavailable",
+      "app_changed",
     ];
     const said = new Set<string>();
     for (const reason of reasons) {
@@ -570,13 +571,24 @@ describe("the collected context's notice", () => {
     said.add(collectedNoticeText({ kind: "not_added" }, i18n.t, "en"));
     said.add(collectedNoticeText({ kind: "not_removed" }, i18n.t, "en"));
     said.add(collectedNoticeText({ kind: "empty" }, i18n.t, "en"));
-    expect(said.size).toBe(reasons.length + 3);
+    said.add(collectedNoticeText({ kind: "reading" }, i18n.t, "en"));
+    expect(said.size).toBe(reasons.length + 4);
     for (const text of said) {
       expect(text).not.toContain("{{");
       expect(text).not.toContain("overlay.");
     }
     await collected({ kind: "not_taken", reason: "unavailable" });
     expect(visibleText()).toBe("Adding selected text isn't available here yet");
+  });
+
+  test("says that it reads while a browser builds what it gives away", async () => {
+    await collected({ kind: "reading" });
+    expect(visibleText()).toBe("Reading the selection …");
+  });
+
+  test("says when another app came to the front meanwhile", async () => {
+    await collected({ kind: "not_taken", reason: "app_changed" });
+    expect(visibleText()).toBe("Nothing added: another app came to the front");
   });
 
   test("in German", async () => {

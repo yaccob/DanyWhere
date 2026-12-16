@@ -934,6 +934,14 @@ async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>
 }
 },
 /**
+ * DanyWhere: what can't work about `combination` just recorded for
+ * `binding_id` on this computer (`danywhere_core::key_choice`), asked by
+ * the field before it keeps the keys, in the setup and in the settings.
+ */
+async checkKeyChoice(bindingId: string, combination: string) : Promise<KeyChoiceProblem | null> {
+    return await TAURI_INVOKE("check_key_choice", { bindingId, combination });
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -2429,6 +2437,7 @@ fieldDictation: FieldDictation,
 handyKeysEvent: HandyKeysEvent,
 hideOverlay: HideOverlay,
 historyUpdatePayload: HistoryUpdatePayload,
+keyHintShown: KeyHintShown,
 keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
 micLevel: MicLevel,
@@ -2478,6 +2487,7 @@ fieldDictation: "field-dictation",
 handyKeysEvent: "handy-keys-event",
 hideOverlay: "hide-overlay",
 historyUpdatePayload: "history-update-payload",
+keyHintShown: "key-hint-shown",
 keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
 micLevel: "mic-level",
@@ -2806,7 +2816,20 @@ server_only_offer_seen?: boolean;
  * dictates with the server's model, and this is cleared then, or when
  * the person chooses a model themselves.
  */
-remove_models_on_server?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+remove_models_on_server?: boolean; 
+/**
+ * DanyWhere: how often the overlay said that a hold shortcut alone was
+ * released too soon to dictate (`key_hints::tell_too_short`): the
+ * first three times, then never again.
+ */
+too_short_hold_told?: number; 
+/**
+ * DanyWhere: the programs, by their file, of which the overlay said
+ * that DanyWhere can't hear the keys while they are in front, since
+ * they run as administrator (Windows; `key_hints::ElevatedFront`):
+ * once for each.
+ */
+elevated_programs_told?: string[]; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Decode long audio in chunks cut at pauses, for models whose accuracy
  * degrades on long audio. Independent of `vad_enabled`, which only
@@ -3131,7 +3154,13 @@ export type CollectedNotice =
 /**
  * The collection couldn't be written: nothing was removed.
  */
-{ kind: "not_removed" }
+{ kind: "not_removed" } | 
+/**
+ * The selection is being read: the application in front is building
+ * what it gives away (`selection_request::patience`). The press's own
+ * notice follows.
+ */
+{ kind: "reading" }
 /**
  * Which earlier dictations count as made in the same place as the current
  * one.
@@ -3827,7 +3856,15 @@ selection?: EntrySelection | null;
  * failed, and how and where its text went; `None` for an entry from
  * before, or a file's.
  */
-dictation?: DictationRecord | null }
+dictation?: DictationRecord | null; 
+/**
+ * DanyWhere: every server that got the entry's recording, each once,
+ * as History kept it when a change of the stack would have taken the
+ * step that said so (`sent_recording::RecordingServer`): it belongs to
+ * the recording, whatever becomes of the versions. Empty for an entry
+ * whose stack never changed, whose steps still say it.
+ */
+recording_servers?: RecordingServer[] }
 /**
  * What History is searched for. An empty field asks for nothing.
  */
@@ -4059,6 +4096,28 @@ export type KeyCheck = { models: string[];
  */
 recommended: string | null }
 /**
+ * Why keys chosen for a shortcut can't work on this computer.
+ */
+export type KeyChoiceProblem = 
+/**
+ * Fn, which the keyboard doesn't report to Windows.
+ */
+"fn_not_reported" | 
+/**
+ * No Ctrl, Alt or ⌘/Win, and the system shortcuts that listen here
+ * would take the key from typing.
+ */
+"needs_modifier_on_system_shortcuts" | 
+/**
+ * No Ctrl, Alt or Win, on Windows and Linux with DanyWhere's own way
+ * of reading the keyboard.
+ */
+"needs_modifier_here" | 
+/**
+ * Another program has registered these keys.
+ */
+"taken_elsewhere"
+/**
  * What to do when the file's key differs from the key stored here for the
  * same provider.
  */
@@ -4075,6 +4134,24 @@ export type KeyConflictChoice =
  * Keep the stored key and import the profile.
  */
 "keep"
+/**
+ * What the overlay says for a moment.
+ */
+export type KeyHint = 
+/**
+ * "Too short – hold to dictate".
+ */
+"too_short" | 
+/**
+ * "DanyWhere can't hear your keys here: this program runs as
+ * administrator."
+ */
+"elevated"
+/**
+ * DanyWhere: what the overlay says for a moment of a press that came to
+ * nothing (`danywhere_core::key_hints`), sent before it shows.
+ */
+export type KeyHintShown = { hint: KeyHint }
 /**
  * The keys that don't reach DanyWhere now, and what helps.
  */
@@ -4515,7 +4592,7 @@ export type NextStep =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
 /**
  * A model on this computer with its note.
  */
@@ -5337,6 +5414,31 @@ export type RecordingPhase =
  */
 export type RecordingReady = null
 export type RecordingRetentionPeriod = "never" | "preserve_limit" | "days_3" | "weeks_2" | "months_3"
+/**
+ * A server that got an entry's recording, for its text or for the words
+ * it showed while the recording ran, as the entry keeps it apart from its
+ * versions (`HistoryEntry::recording_servers`, the column
+ * `recording_servers`): deleting the version it wrote, transcribing again
+ * with the same text or starting the stack anew takes the step that said
+ * so, and History's line "Sent" still names the server. One per server,
+ * with the first time it got the recording.
+ */
+export type RecordingServer = { 
+/**
+ * The server's name as its operator set it, as the app knew it then;
+ * `None` when no session had told it (and left out of the column).
+ */
+name?: string | null; 
+/**
+ * When it first got the recording, Unix milliseconds; `None` where
+ * that isn't known.
+ */
+at: number | null; 
+/**
+ * Whether it isn't sure that the server got it
+ * (`StepServer::unsure`); sure as soon as one time was.
+ */
+unsure?: boolean }
 export type RecordingStateEvent = { phase: RecordingPhase }
 /**
  * How much space History's recordings may take. Over it, the oldest

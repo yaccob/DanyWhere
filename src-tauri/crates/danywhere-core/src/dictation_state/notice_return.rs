@@ -5,7 +5,10 @@
 //! recording's overlay comes back as it was, the pill or the Live panel,
 //! while that recording still runs and shows, by the coordinator's phase:
 //! from its start on, before the microphone is open too, never for a key
-//! only tapped (a secret recording). A Live panel also comes back while its
+//! only tapped (a secret recording). A start the coordinator published
+//! counts only once it began its own session ([`OverlayNow::of`]): until
+//! then the newest session is the dictation's before, which ended, so a
+//! start refused before its session says why on the overlay. A Live panel also comes back while its
 //! dictation is still at work, since its recording's end shows nothing new
 //! on the overlay; it shows that work. Else the overlay goes. Whatever
 //! showed on the overlay after the notice (the recording's end in the pill,
@@ -19,7 +22,8 @@
 //! after it and takes it down, and asks it at a notice's end
 //! ([`NoticeReturn::notice_over`]); it carries out the answer.
 
-use crate::transcription_coordinator::DictationPhase;
+use super::RecordingSessions;
+use crate::transcription_coordinator::{DictationPhase, PhaseBoard};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A recording's overlay, as the overlay showed it.
@@ -62,22 +66,43 @@ pub struct NoticeTicket(u64);
 pub struct OverlayNow {
     /// The recording session current now.
     pub session: u64,
+    /// The start that began that session ([`PhaseBoard::start`]).
+    pub session_start: u64,
     /// The dictation's phase now, as the coordinator published it.
     pub phase: DictationPhase,
+    /// The start that phase belongs to.
+    pub start: u64,
     /// Whether the overlay is switched on for the dictation now.
     pub enabled: bool,
 }
 
 impl OverlayNow {
+    /// The overlay now: the newest of `sessions`, the phase on `board`,
+    /// and whether the overlay is on (`enabled`).
+    pub fn of(sessions: &RecordingSessions, board: &PhaseBoard, enabled: bool) -> Self {
+        let (phase, start) = board.now_in_start();
+        let begun = sessions.begun();
+        Self {
+            session: begun.session,
+            session_start: begun.start,
+            phase,
+            start,
+            enabled,
+        }
+    }
+
     /// Whether `recording`'s overlay is to show again now: it is the newest
     /// session, the overlay is on, and its recording starts or records
-    /// visibly, or, in the Live panel, its dictation is still at work.
+    /// visibly, or, in the Live panel, its dictation is still at work. A
+    /// start counts only once it began its own session: until then the
+    /// newest session is the dictation's before, which doesn't run.
     fn gives_back(self, recording: RecordingLook) -> bool {
         if !self.enabled || self.session != recording.session {
             return false;
         }
         match self.phase {
-            DictationPhase::Starting | DictationPhase::Recording { shown: true, .. } => true,
+            DictationPhase::Starting => self.session_start == self.start,
+            DictationPhase::Recording { shown: true, .. } => true,
             DictationPhase::Processing {
                 cancelled: false, ..
             } => recording.live,
@@ -238,8 +263,8 @@ mod tests {
         returns: NoticeReturn,
         sessions: RecordingSessions,
         screen: Mutex<Option<Screen>>,
-        /// The coordinator's phase.
-        phase: Mutex<DictationPhase>,
+        /// The coordinator's phase, as it publishes it.
+        board: PhaseBoard,
         /// Whether the microphone records (`AudioRecordingManager::is_recording`).
         microphone: Mutex<bool>,
         /// The overlay is off for the dictation now.
@@ -262,7 +287,7 @@ mod tests {
         }
 
         fn set_phase(&self, phase: DictationPhase) {
-            *self.phase.lock().unwrap() = phase;
+            self.board.publish(phase);
         }
 
         fn put(&self, screen: Screen) {
@@ -292,7 +317,7 @@ mod tests {
         /// microphone isn't open yet.
         fn starting(&self, live: bool) -> u64 {
             self.set_phase(DictationPhase::Starting);
-            let session = self.sessions.begin();
+            let session = self.sessions.begin_for(&self.board);
             *self.live.lock().unwrap() = live;
             *self.session_showing.lock().unwrap() = true;
             let screen = if live {
@@ -331,6 +356,35 @@ mod tests {
                 locked: false,
                 shown: false,
             });
+        }
+
+        /// The coordinator publishes a start, which hasn't begun its
+        /// session yet: the session is still the dictation's before.
+        fn start_published(&self) {
+            self.set_phase(DictationPhase::Starting);
+        }
+
+        /// The start is refused before its session begins (no model, say),
+        /// and says why as `loading.rs` does: on the overlay unless a
+        /// session owns it, else in the window and the tray only. Whether
+        /// the overlay showed it.
+        fn start_refused(&self, why: &'static str) -> bool {
+            let on_overlay = !self.session_owns_overlay();
+            if on_overlay {
+                self.notice(why);
+            }
+            self.set_phase(DictationPhase::Idle);
+            on_overlay
+        }
+
+        /// A dictation ended under a notice without a look of its own: its
+        /// recording failed with another notice, which covers the same
+        /// recording.
+        fn failed_under_the_notice(&self, why: &'static str) -> NoticeTicket {
+            *self.microphone.lock().unwrap() = false;
+            let ticket = self.notice(why);
+            self.done();
+            ticket
         }
 
         /// A notice takes the overlay's place.
@@ -375,11 +429,11 @@ mod tests {
 
         /// The overlay as `overlay.rs` reads it at a notice's end.
         fn now(&self) -> OverlayNow {
-            OverlayNow {
-                session: self.sessions.current(),
-                phase: *self.phase.lock().unwrap(),
-                enabled: !*self.switched_off.lock().unwrap(),
-            }
+            OverlayNow::of(
+                &self.sessions,
+                &self.board,
+                !*self.switched_off.lock().unwrap(),
+            )
         }
 
         /// `Surface::overlay_session_showing`: whether a short message
@@ -712,5 +766,91 @@ mod tests {
         app.time_up(ticket);
         app.close();
         assert_eq!(app.screen(), Screen::Hidden);
+    }
+
+    // 6. A start that hasn't begun its session yet: the session is still
+    // the dictation's before.
+    #[test]
+    fn a_start_refused_after_a_live_dictation_s_notice_says_why_on_the_overlay() {
+        let app = FakeOverlay::new();
+        app.start(true);
+        app.end_recording();
+        app.notice("paste failed");
+        app.done();
+        app.start_published();
+        assert!(!app.session_owns_overlay(), "no recording of this start");
+        assert!(app.start_refused("model missing"));
+        assert_eq!(app.screen(), Screen::Notice("model missing"));
+    }
+
+    #[test]
+    fn a_start_refused_after_a_pill_dictation_s_notice_says_why_on_the_overlay() {
+        let app = FakeOverlay::new();
+        app.start(false);
+        app.notice("server not reachable");
+        app.failed_under_the_notice("recording failed");
+        app.start_published();
+        assert!(!app.session_owns_overlay(), "no recording of this start");
+        assert!(app.start_refused("model missing"));
+        assert_eq!(app.screen(), Screen::Notice("model missing"));
+    }
+
+    #[test]
+    fn a_live_dictation_s_notice_ending_while_a_start_runs_gives_back_no_old_panel() {
+        let app = FakeOverlay::new();
+        app.start(true);
+        app.end_recording();
+        let ticket = app.notice("paste failed");
+        app.done();
+        app.start_published();
+        assert_eq!(app.time_up(ticket), AfterNotice::Hide);
+        assert_eq!(app.screen(), Screen::Hidden);
+        app.start_refused("model missing");
+        assert_eq!(app.screen(), Screen::Notice("model missing"));
+    }
+
+    #[test]
+    fn a_pill_dictation_s_notice_closed_while_a_start_runs_gives_back_no_old_pill() {
+        let app = FakeOverlay::new();
+        app.start(false);
+        app.notice("server not reachable");
+        app.failed_under_the_notice("recording failed");
+        app.start_published();
+        assert_eq!(app.close(), AfterNotice::Hide);
+        assert_eq!(app.screen(), Screen::Hidden);
+    }
+
+    #[test]
+    fn a_secret_recording_revealed_and_refused_says_why_and_gives_back_nothing_old() {
+        let app = FakeOverlay::new();
+        app.start(true);
+        app.end_recording();
+        let ticket = app.notice("paste failed");
+        app.done();
+        // A hold shortcut's key held past its tap: the secret recording
+        // shows, and its reveal publishes the start.
+        app.secret_tap();
+        app.start_published();
+        assert!(!app.session_owns_overlay(), "no recording of this start");
+        assert_eq!(app.time_up(ticket), AfterNotice::Hide);
+        assert!(app.start_refused("model missing"));
+        assert_eq!(app.screen(), Screen::Notice("model missing"));
+    }
+
+    #[test]
+    fn a_start_that_goes_on_after_the_old_notice_ended_gets_its_own_look_back() {
+        let app = FakeOverlay::new();
+        app.start(true);
+        app.end_recording();
+        let old = app.notice("paste failed");
+        app.done();
+        app.start_published();
+        assert_eq!(app.time_up(old), AfterNotice::Hide);
+        // The start goes on: its session begins and its pill shows.
+        let session = app.starting(false);
+        let ticket = app.notice("server not reachable");
+        assert!(app.session_owns_overlay());
+        assert_eq!(app.time_up(ticket), AfterNotice::Return { live: false });
+        assert_eq!(app.screen(), Screen::Pill(session));
     }
 }
