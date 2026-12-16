@@ -715,7 +715,12 @@ use danywhere_core::post_processing::ProcessedTranscription;
 ///
 /// DanyWhere: `settings` are those the work runs with: the stored ones for
 /// History's own actions, a redo's target profile's values over them for a
-/// redo (`profile_redo`).
+/// redo (`profile_redo`). `way_back` is told at the moment the profile's
+/// provider takes the post-processing over from a server that didn't run
+/// it (`process_transcription_through`); `None`: nobody is.
+// More arguments than Clippy likes: the way back's hook joins the seven
+// the function had, a value of its own as in `process_transcription_through`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_output_with(
     app: &AppHandle,
     settings: &AppSettings,
@@ -724,6 +729,7 @@ pub(crate) async fn process_transcription_output_with(
     context: &danywhere_core::dictation_context::ContextQuery,
     prompt_ids: Option<&[String]>,
     spoken_instruction: Option<&str>,
+    way_back: Option<on_server::WayBack>,
 ) -> ProcessedTranscription {
     let mut settings = settings.clone();
     if let Some(ids) = prompt_ids {
@@ -769,7 +775,7 @@ pub(crate) async fn process_transcription_output_with(
             context_outcome = found.outcome;
             found.block
         },
-        None,
+        way_back,
     )
     .await;
     processed.context_outcome =

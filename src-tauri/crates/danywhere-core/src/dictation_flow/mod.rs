@@ -606,6 +606,9 @@ async fn finish_transcribed<P: DictationPorts>(
         &crate::word_list_check::ServerSide::of(ports.check_server_offer(), server.as_ref()),
     );
     let checks_words = names.checks();
+    // DanyWhere: ➤ said that the check may go out; where it asks nobody,
+    // it goes (`server_sign::told`).
+    ports.name_check_decided(snapshot.session, checks_words);
 
     // DanyWhere: the text and the spoken instruction are kept in the note
     // next to the recording until the entry is saved, so the app ending

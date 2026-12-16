@@ -152,7 +152,8 @@ pub fn text_goes_now(
         settings,
         &server,
         Asked::Now {
-            takes_vocabulary: takes_vocabulary(app, settings),
+            // A server's run gets no word lists (`words_go::sign::text_of_run`).
+            takes_vocabulary: takes_vocabulary(app, settings) && !server.heard_there,
         },
     )
 }
@@ -247,18 +248,13 @@ impl SignPort for AppSign<'_> {
         audio: Option<&ServerSign>,
     ) -> TextGoes {
         let app = self.0;
-        let server = ServerSide {
-            offer: crate::app_ports::word_list_check::server_offer(app, settings),
-            heard_there: danywhere_core::words_go::sign::audio_at_server(audio),
-            shut_out: crate::chosen_server::shut_out(app, settings),
-        };
-        danywhere_core::words_go::text_goes(
+        danywhere_core::words_go::sign::text_of_run(
             settings,
-            &server,
-            Asked::Running {
-                post_process,
-                takes_vocabulary: takes_vocabulary(app, settings),
-            },
+            crate::app_ports::word_list_check::server_offer(app, settings),
+            crate::chosen_server::shut_out(app, settings),
+            post_process,
+            audio,
+            takes_vocabulary(app, settings),
         )
     }
 
@@ -307,6 +303,17 @@ pub fn text_decided(app: &AppHandle, session: u64, post_process: bool) {
     let state = crate::app_ports::dictation_state(app);
     state.sessions().if_current(session, || {
         state.server_sign().decide_text(post_process, &AppSign(app));
+    });
+}
+
+/// Whether the check of the names of the dictation of `session` asks
+/// somebody, once its transcript said so: ➤ for the check goes where it
+/// asks nobody, while that dictation is the newest
+/// (`SignTold::decide_name_check`).
+pub fn name_check_decided(app: &AppHandle, session: u64, asks: bool) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().decide_name_check(asks, &AppSign(app));
     });
 }
 

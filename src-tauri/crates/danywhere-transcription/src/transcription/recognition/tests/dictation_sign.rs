@@ -238,9 +238,9 @@ fn a_redo_of_the_dictation_on_the_server_marks_its_audio_as_sent() {
         start(&with.test, 1);
 
         let _runs = if at_its_end {
-            manager.runs_of_dictation(1)
+            Some(manager.runs_of_dictation(1))
         } else {
-            manager.runs_of_newest_dictation()
+            manager.runs_of_redone(Some(1))
         };
         manager
             .transcribe_batch(vec![0.0; 2 * SECOND], &with.test.settings)
@@ -320,4 +320,32 @@ fn a_run_of_an_earlier_dictation_here_leaves_the_next_ones_server_alone() {
         manager.audio_sent().and_then(|sent| sent.name),
         Some(SERVER_NAME.to_string())
     );
+}
+
+/// "Paste Last Transcript" while the next dictation runs: the redo of the
+/// last dictation for the application it goes into runs on the server. Its
+/// audio is the entry's dictation's, not the running one's, whose sign
+/// says nothing of it; nor is the audio of a redo whose dictation isn't
+/// known any dictation's.
+#[test]
+fn a_redo_of_the_last_dictation_beside_the_next_one_marks_nothing_for_that_one() {
+    for redone in [Some(1), None] {
+        let with = with_server();
+        with.server_is_there();
+        let manager = &with.test.manager;
+        manager.load_model(&id(ULTRA)).unwrap();
+        start(&with.test, 1);
+        // The next dictation begins; nothing of it goes out.
+        manager.dictation_begins();
+        manager.dictation_named(2);
+
+        let runs = manager.runs_of_redone(redone);
+        manager
+            .transcribe_batch(vec![0.0; 2 * SECOND], &with.test.settings)
+            .unwrap();
+        drop(runs);
+
+        assert_eq!(with.remote.runs().len(), 1, "redone: {redone:?}");
+        assert_eq!(manager.audio_sent(), None, "redone: {redone:?}");
+    }
 }

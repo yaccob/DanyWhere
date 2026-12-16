@@ -246,6 +246,7 @@ fn made_in_defaults(
         end,
         instruction_key,
         misheard: false,
+        session: None,
     }
 }
 
@@ -1259,6 +1260,7 @@ fn only_the_last_dictation_is_remembered() {
         end: end_with(true),
         instruction_key: false,
         misheard: false,
+        session: None,
     };
     let last = LastDictation::default();
     last.remember(made(41));
@@ -1277,6 +1279,7 @@ fn two_owners_remember_their_own_last_dictation() {
         end: end_with(true),
         instruction_key: false,
         misheard: false,
+        session: None,
     };
     let one = LastDictation::default();
     let other = LastDictation::default();

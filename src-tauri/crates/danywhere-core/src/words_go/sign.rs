@@ -24,8 +24,10 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::{Recipient, TextGoes, TextTo};
+use super::{Asked, Recipient, ServerSide, TextGoes, TextTo};
+use crate::post_process_place::ServerOffer;
 use crate::server_sign::ServerSign;
+use crate::settings::AppSettings;
 
 /// What the text goes out for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -87,6 +89,55 @@ pub fn audio_at_server(audio: Option<&ServerSign>) -> bool {
         Some(
             ServerSign::DanywhereServer | ServerSign::Server { .. } | ServerSign::PartlySent { .. }
         )
+    )
+}
+
+/// Where the text of a run with `settings` goes while its audio has the
+/// cloud `audio` (`words_go::text_goes` with `Asked::Running`), with what
+/// the server offers now (`offer`); `post_process`: whether it
+/// post-processes; `model_takes_vocabulary`: whether its speech model takes
+/// the word lists when it decodes on this computer
+/// (`ModelInfo::supports_vocabulary`). The app's port and the tests' ask
+/// this one function.
+///
+/// The check is asked as it counts the run at its end: the server heard
+/// the transcript only where it writes it (`ServerSide::of`), never where
+/// only the live preview or a part went there ([`server_writes`]); and a
+/// model a server runs takes no word lists, since a server's run gets its
+/// language and nothing else. `shut_out`: the server lets the person in
+/// only after a sign-in or a key (`ServerSide::shut_out`).
+pub fn text_of_run(
+    settings: &AppSettings,
+    offer: Option<ServerOffer>,
+    shut_out: bool,
+    post_process: bool,
+    audio: Option<&ServerSign>,
+    model_takes_vocabulary: bool,
+) -> TextGoes {
+    let writes = server_writes(audio);
+    let server = ServerSide {
+        offer,
+        heard_there: writes,
+        shut_out,
+    };
+    super::text_goes(
+        settings,
+        &server,
+        Asked::Running {
+            post_process,
+            takes_vocabulary: model_takes_vocabulary && !writes,
+        },
+    )
+}
+
+/// Whether the cloud `audio` says that a server writes the run's whole
+/// transcript: it holds the model. Audio of which only a part went out
+/// ([`ServerSign::PartlySent`]: the live preview, a piece, a run that
+/// failed) leaves the transcript this computer's.
+pub fn server_writes(audio: Option<&ServerSign>) -> bool {
+    matches!(
+        audio,
+        Some(ServerSign::DanywhereServer | ServerSign::Server { .. })
     )
 }
 
