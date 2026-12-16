@@ -22,8 +22,11 @@ use crate::overlay_look::SessionLook;
 use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
 
+pub mod notice_return;
 mod overlay_turn;
 pub use overlay_turn::OverlayVoice;
+
+use notice_return::NoticeReturn;
 
 /// Counts the recording sessions, so a late step of an earlier session
 /// (a paste, a hidden overlay) doesn't touch a newer one: the newest
@@ -66,6 +69,7 @@ pub struct DictationState {
     collected_pill: CollectedPill,
     own_keys: OwnKeys,
     text_on_screen: TextOnScreen,
+    notice_return: NoticeReturn,
 }
 
 impl DictationState {
@@ -121,6 +125,12 @@ impl DictationState {
     /// moment for its last words (`live_text_end`).
     pub fn text_on_screen(&self) -> &TextOnScreen {
         &self.text_on_screen
+    }
+
+    /// What the overlay shows once a notice on it is over
+    /// ([`notice_return`]).
+    pub fn notice_return(&self) -> &NoticeReturn {
+        &self.notice_return
     }
 }
 
