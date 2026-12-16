@@ -48,7 +48,7 @@ pub mod events;
 pub mod factory_prompts;
 // DanyWhere: where the request of a failed post-processing went.
 pub mod failed_request;
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub mod fake_app;
 // DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).
 pub mod dictation_record;

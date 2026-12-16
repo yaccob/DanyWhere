@@ -191,29 +191,60 @@ pub fn send_chord(
     }
 }
 
+/// DanyWhere: how a reliable paste ended, as its "Append" keys see it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Settled {
+    /// The target read the text after the paste keys.
+    pub receipt: bool,
+    /// The paste keys themselves couldn't be sent
+    /// (`TxState::injection_failed`).
+    pub chord_failed: bool,
+}
+
+impl Settled {
+    pub(crate) fn of(state: &TxState) -> Self {
+        Self {
+            receipt: state.any_receipt_after_injection(),
+            chord_failed: state.injection_failed,
+        }
+    }
+}
+
 /// DanyWhere: the "Append" field's keys once a reliable paste settles.
 /// They go out only after the target read the text (`receipt`): `send`
 /// sends them on the main thread (`own_keys_out::send_on_main_thread`,
-/// which tells the host what came of them), or says why it couldn't reach
-/// Enigo, which the host is told as keys not sent. Without a receipt the
-/// paste itself may have failed and the text may not be in, so nothing is
-/// said of the keys; the log has it.
+/// which tells the host what came of them) into `window`, the place taken
+/// right before the paste, with the wait for the reads since counted as a
+/// pause (`own_keys::Place::before_a_pause`), or says why it couldn't reach
+/// Enigo, which the host is told as keys not sent. Where the paste keys
+/// couldn't be sent at all, the text isn't in: the keys aren't sent, even
+/// where something read the clipboard meanwhile, and the host is told the
+/// paste failed (`Why::PasteFailed`), not that the text is in. Without a
+/// receipt otherwise the paste itself may have failed and the text may not
+/// be in, so nothing is said of the keys; the log has it.
 pub(crate) fn keys_at_settle(
     host: &dyn crate::platform_host::PlatformHost,
     keys: &[danywhere_core::append_text::AppendKey],
-    receipt: bool,
-    send: impl FnOnce() -> Result<(), String>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
+    settled: Settled,
+    send: impl FnOnce(danywhere_core::own_keys::Place) -> Result<(), String>,
 ) {
+    use danywhere_core::own_keys::{Place, Why};
     if keys.is_empty() {
         return;
     }
-    if !receipt {
+    if settled.chord_failed {
+        log::warn!("[reliable-paste] {keys:?} not sent: the paste keys couldn't be sent");
+        crate::own_keys_out::not_sent(host, keys, Why::PasteFailed);
+        return;
+    }
+    if !settled.receipt {
         log::info!("[reliable-paste] {keys:?} not sent: the target never read the text");
         return;
     }
-    if let Err(why) = send() {
+    if let Err(why) = send(Place::before_a_pause(window)) {
         log::warn!("[reliable-paste] {keys:?} not sent: {why}");
-        crate::own_keys_out::not_sent(host, keys, danywhere_core::own_keys::Why::Failed(why));
+        crate::own_keys_out::not_sent(host, keys, Why::Failed(why));
     }
 }
 
@@ -252,53 +283,130 @@ mod tests {
 
     mod keys_at_settle {
         use danywhere_core::append_text::AppendKey;
-        use danywhere_core::own_keys::{Unsent, Why};
+        use danywhere_core::own_keys::{FrontWindow, Place, Unsent, Why};
         use danywhere_core::settings::get_default_settings;
 
+        use super::super::Settled;
         use crate::platform_host::testing::FakeHost;
 
-        fn settle(receipt: bool, send: Result<(), String>) -> (Vec<Result<(), Unsent>>, bool) {
+        const READ: Settled = Settled {
+            receipt: true,
+            chord_failed: false,
+        };
+
+        /// What the host was told of the keys after a settle as `settled`
+        /// says, with `send` answering, and the place `send` got, if it
+        /// was called.
+        fn settle(
+            settled: Settled,
+            send: Result<(), String>,
+        ) -> (Vec<Result<(), Unsent>>, Option<Place>) {
             let host = FakeHost::with_settings(&get_default_settings());
-            let mut called = false;
-            super::super::keys_at_settle(&host, &[AppendKey::Enter], receipt, || {
-                called = true;
-                send
-            });
+            let mut got = None;
+            super::super::keys_at_settle(
+                &host,
+                &[AppendKey::Enter],
+                Some(FrontWindow::named("chat")),
+                settled,
+                |place| {
+                    got = Some(place);
+                    send
+                },
+            );
             let told = host.keys_told.lock().unwrap().clone();
-            (told, called)
+            (told, got)
         }
 
         #[test]
         fn keys_the_target_read_the_text_for_are_sent() {
-            assert_eq!(settle(true, Ok(())), (Vec::new(), true));
+            let (told, got) = settle(READ, Ok(()));
+            assert_eq!(told, Vec::new());
+            assert!(got.is_some(), "sent");
+        }
+
+        #[test]
+        fn the_wait_for_the_reads_counts_as_a_pause_before_the_place_taken_before_the_paste() {
+            // The keys go out 200 ms and more after the paste: whoever
+            // switched windows meanwhile doesn't get them.
+            let (_, got) = settle(READ, Ok(()));
+            let place = got.expect("sent");
+            assert!(place.paused, "{place:?}");
+            assert_eq!(
+                place.window.map(|window| window.front),
+                Some("chat".to_string())
+            );
         }
 
         #[test]
         fn keys_that_cant_reach_enigo_are_told_as_not_sent() {
+            let (told, got) = settle(READ, Err("input state busy".into()));
             assert_eq!(
-                settle(true, Err("input state busy".into())),
-                (
-                    vec![Err(Unsent {
-                        keys: vec![AppendKey::Enter],
-                        why: Why::Failed("input state busy".into())
-                    })],
-                    true
-                )
+                told,
+                vec![Err(Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: Why::Failed("input state busy".into())
+                })]
             );
+            assert!(got.is_some());
         }
 
         #[test]
         fn without_a_receipt_nothing_is_sent_and_nothing_is_said_of_the_keys() {
             // The paste may have failed and the text may not be in: the
             // notice "text inserted, key not sent" would be untrue.
-            assert_eq!(settle(false, Ok(())), (Vec::new(), false));
+            let (told, got) = settle(
+                Settled {
+                    receipt: false,
+                    chord_failed: false,
+                },
+                Ok(()),
+            );
+            assert_eq!(told, Vec::new());
+            assert!(got.is_none());
+        }
+
+        #[test]
+        fn paste_keys_that_couldnt_be_sent_are_told_as_a_failed_paste_and_no_key_goes() {
+            // Something read the clipboard meanwhile (a clipboard manager)
+            // or nothing did: either way the text isn't in.
+            for receipt in [true, false] {
+                let (told, got) = settle(
+                    Settled {
+                        receipt,
+                        chord_failed: true,
+                    },
+                    Ok(()),
+                );
+                assert_eq!(
+                    told,
+                    vec![Err(Unsent {
+                        keys: vec![AppendKey::Enter],
+                        why: Why::PasteFailed
+                    })],
+                    "receipt {receipt}"
+                );
+                assert!(got.is_none(), "receipt {receipt}: nothing sent");
+            }
+        }
+
+        #[test]
+        fn the_settle_reads_a_failed_chord_from_the_transaction() {
+            let mut state = super::super::TxState::new();
+            state.injection_failed = true;
+            assert_eq!(
+                Settled::of(&state),
+                Settled {
+                    receipt: false,
+                    chord_failed: true
+                }
+            );
         }
 
         #[test]
         fn without_keys_nothing_happens() {
             let host = FakeHost::with_settings(&get_default_settings());
             let mut called = false;
-            super::super::keys_at_settle(&host, &[], true, || {
+            super::super::keys_at_settle(&host, &[], None, READ, |_| {
                 called = true;
                 Ok(())
             });

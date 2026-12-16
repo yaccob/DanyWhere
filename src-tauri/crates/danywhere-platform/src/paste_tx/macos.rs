@@ -130,19 +130,27 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
     }
     p.settled = true;
 
-    let (receipt_seen, ownership_lost) = match p.state.lock() {
-        Ok(st) => (st.any_receipt_after_injection(), st.ownership_lost),
-        Err(_) => (false, true),
+    let (settled, ownership_lost) = match p.state.lock() {
+        Ok(st) => (super::Settled::of(&st), st.ownership_lost),
+        Err(_) => (
+            super::Settled {
+                receipt: false,
+                chord_failed: false,
+            },
+            true,
+        ),
     };
 
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
     // DanyWhere: on the main thread, where no shortcut can step aside, only
-    // into the window the text went into (`paste_tx::keys_at_settle`).
+    // into the window the text went into, the wait for the reads counted as
+    // a pause; never after paste keys that couldn't be sent
+    // (`paste_tx::keys_at_settle`).
     let (keys, window) = (p.append_keys.clone(), p.window.clone());
-    super::keys_at_settle(&**host, &keys, receipt_seen, || {
+    super::keys_at_settle(&**host, &keys, window, settled, |place| {
         let send = |e: &mut enigo::Enigo| {
-            let _ = crate::own_keys_out::send_on_main_thread(e, &**host, &keys, window);
+            let _ = crate::own_keys_out::send_on_main_thread(e, &**host, &keys, place);
         };
         match enigo {
             Some(e) => send(e),
