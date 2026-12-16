@@ -24,7 +24,7 @@ import { InProgressRow } from "./InProgressRow";
 import { serverMissingOf } from "./serverMissing";
 import { AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
-import { copyToClipboard } from "./clipboard";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
   canRunChosenPrompt,
   postProcessAvailability,

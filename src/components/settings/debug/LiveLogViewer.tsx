@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { SettingContainer } from "../../ui/SettingContainer";
 import { Button } from "../../ui/Button";
+import { danyWhereClipboard } from "@/lib/clipboard";
 
 // Maximum number of lines kept in memory / rendered at once.
 const MAX_LINES = 1000;
@@ -160,7 +161,7 @@ export const LiveLogViewer: React.FC<LiveLogViewerProps> = ({
       .map((l) => `${l.time} ${metaFor(l.level).tag} ${l.message}`)
       .join("\n");
     try {
-      await navigator.clipboard.writeText(text);
+      await danyWhereClipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch (error) {

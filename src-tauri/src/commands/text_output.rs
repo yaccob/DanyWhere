@@ -223,3 +223,24 @@ pub async fn get_end_key_insertions(
         crate::app_dictation_keys::can_call_a_service,
     )
 }
+
+/// Puts `text` on the clipboard for the window's copy buttons (History,
+/// the log), as "Copy Last Transcript" does: once no paste is under way,
+/// and as the clipboard that stays (`clipboard_copy`).
+#[tauri::command]
+#[specta::specta]
+pub async fn copy_to_clipboard(app: AppHandle, text: String) -> Result<(), String> {
+    use tauri::Manager;
+    let copies = app
+        .try_state::<danywhere_platform::clipboard_copy::Copies>()
+        .ok_or("the copies aren't started")?;
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    copies.copy(text, move |copied| {
+        let _ = tx.send(copied);
+    });
+    tauri::async_runtime::spawn_blocking(move || rx.recv())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|_| "the copy was dropped".to_string())?
+        .map(|_| ())
+}

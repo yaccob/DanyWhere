@@ -11,7 +11,8 @@ use super::sign_ins::{failed, forget_dead_client, Endpoints, Flow, SignInHost, S
 use super::token_client::token_client;
 use super::SignInCode;
 use danywhere_core::events::{SignInFailure, SignInFinished, SignInProvider};
-use danywhere_core::post_process_failure::{redact_secrets, FailureReason};
+use danywhere_core::log_without_words::error_without_words;
+use danywhere_core::post_process_failure::FailureReason;
 
 /// What OpenRouter says about a key, and the models to ask with it.
 #[derive(Debug, Clone, PartialEq)]
@@ -122,7 +123,7 @@ pub(super) async fn complete(
             log::warn!(
                 "The {provider:?} sign-in failed ({:?}): {}",
                 failure.code,
-                redact_secrets(&failure.error)
+                error_without_words(&failure.error)
             );
             failed(provider, failure.code)
         }
@@ -242,7 +243,10 @@ pub(super) async fn openrouter_state(
             openrouter::choose_free_models(&models, true, openrouter::MAX_FALLBACK_MODELS)
         }
         Err(error) => {
-            log::warn!("OpenRouter's model list is unavailable ({error}); trying the preferred free models");
+            log::warn!(
+                "OpenRouter's model list is unavailable ({}); trying the preferred free models",
+                danywhere_core::log_without_words::error_without_words(&error)
+            );
             openrouter::free_models_without_the_list()
         }
     };

@@ -253,7 +253,7 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
 /// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`
 /// and the time the app in front gets to pick up the dictation
 /// (`pickup_window`), so tests need neither keys nor a second's wait.
-fn paste_via_clipboard_with(
+pub(crate) fn paste_via_clipboard_with(
     text: &str,
     host: &Host,
     paste_method: &PasteMethod,
@@ -696,6 +696,8 @@ fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     {
         Ok(cleanup_output) if !cleanup_output.status.success() => {
             let stderr = String::from_utf8_lossy(&cleanup_output.stderr);
+            // log-words: xdotool's complaint about key names it was given
+            // here, never a text.
             log::warn!(
                 "xdotool modifier cleanup failed with status {:?}: {}",
                 cleanup_output.status.code(),
@@ -1092,10 +1094,13 @@ pub fn paste_append_with_values(
 /// clipboard without pasting it, where DanyWhere doesn't paste
 /// (`delivery::delivery_for`): what a paste with method "None" does when
 /// the text is to be copied. Takes its turn with pastes, so a paste running
-/// meanwhile doesn't put its saved clipboard back over it.
+/// meanwhile doesn't put its saved clipboard back over it, nor does an
+/// earlier paste's restore still due (`clipboard_restore::forget`).
 pub fn leave_on_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
-    write_text_to_clipboard(host, text)
+    write_text_to_clipboard(host, text)?;
+    crate::clipboard_restore::forget(host);
+    Ok(())
 }
 
 /// DanyWhere: sends `keys`, an "Append" value's key presses, after a text

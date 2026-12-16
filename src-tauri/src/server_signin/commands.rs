@@ -484,7 +484,10 @@ impl ServerSignIns {
                     // Replaced by a newer sign-in, which reports for itself.
                     Err(SignInError::Cancelled) if !inner.is_current(id) => Completed::Replaced,
                     Err(error) => {
-                        log::info!("The sign-in to the server ended without a code ({error})");
+                        log::info!(
+                            "The sign-in to the server ended without a code ({})",
+                            error.for_the_log()
+                        );
                         Completed::Ended(Some(wait_failure(&error)))
                     }
                     Ok(code) => danywhere_core::runtime::block_on(complete(
