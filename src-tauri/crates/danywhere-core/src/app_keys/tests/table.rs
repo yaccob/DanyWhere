@@ -58,7 +58,6 @@ fn put_dictation_key(values: &mut ProfileValues, list: List) {
         List::Start => values.start_keys.push(StartKey {
             id: DICTATION_KEY.to_string(),
             shortcut: IN_THE_WAY.to_string(),
-            ..values.start_keys[0].clone()
         }),
         List::Hold => {
             let key = entry(values, IN_THE_WAY);
