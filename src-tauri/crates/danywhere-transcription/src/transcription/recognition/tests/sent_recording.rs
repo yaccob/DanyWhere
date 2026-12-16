@@ -162,25 +162,40 @@ fn a_piece_the_server_got_while_recording_says_it_got_the_recording() {
 }
 
 /// A recording cut for its text pieces ends its live decode unused
-/// (`transcribe_parts`): what a server got of the pieces sent while it was
-/// spoken still counts, for the parts' error as for a whole recording's.
+/// (`transcribe_parts`): what a server got while it was spoken, its preview
+/// there, still counts for the parts' error, although none of the parts'
+/// own runs reached it.
 #[test]
-fn parts_whose_live_decode_sent_a_piece_to_the_server_say_it_got_the_recording() {
-    use danywhere_core::audio_stream::LiveFrames;
-    let with = held_by_the_server_alone();
-    with.remote
-        .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
-    with.test.manager.start_stream(with.test.settings.clone());
+fn parts_whose_preview_ran_in_the_server_say_it_got_the_recording() {
+    use danywhere_core::live_preview::testing::RecordingPreview;
+    use danywhere_core::settings::OverlayStyle;
+    let mut settings = settings();
+    settings.overlay_style = OverlayStyle::Live;
+    settings.live_preview_beside_model = true;
+    let mut with = with_server_missing(settings.clone(), &[ULTRA]);
+    with.server_is_there();
+    let preview = RecordingPreview::default();
+    preview.run_in_a_server();
+    with.test.manager.host.preview = Some(Arc::new(preview.clone()));
+    with.test.manager.load_model(&id(ULTRA)).unwrap();
+    for _ in 0..2 {
+        with.remote.answer_run(Err(RunError::Unreachable {
+            reason: "no session".to_string(),
+            sent: false,
+        }));
+    }
+    with.test.manager.start_stream(settings.clone());
+    assert!(wait_until(|| preview.languages().len() == 1));
     let router = with.test.manager.stream_router();
-    let frames = 2 * SECOND / 512;
-    for _ in 0..frames {
-        router.feed(&[0.25; 512]);
+    for _ in 0..4 {
+        danywhere_core::audio_stream::LiveFrames::feed(router.as_ref(), &vec![0.0; SECOND / 2]);
     }
 
-    let Err(error) = with.test.manager.transcribe_parts(
-        vec![vec![0.25; SECOND], vec![0.25; frames * 512 - SECOND]],
-        &with.test.settings,
-    ) else {
+    let Err(error) = with
+        .test
+        .manager
+        .transcribe_parts(vec![vec![0.25; SECOND], vec![0.25; SECOND]], &settings)
+    else {
         panic!("no text");
     };
 

@@ -247,12 +247,12 @@ fn a_piece_placed_in_the_padding_of_a_short_piece_cuts_nothing() {
 
 #[test]
 fn of_two_pauses_the_one_pressed_in_wins_over_a_slightly_quieter_one_further_away() {
-    // Pressed in a pause; 0.8 s on lies another, 2 dB quieter.
+    // Pressed in a pause; 0.8 s on lies another, 3 dB quieter.
     let samples = stretches(&[
         (2_000, 0.3),
         (400, 0.002),
         (600, 0.3),
-        (400, 0.0016),
+        (400, 0.0014),
         (2_000, 0.3),
     ]);
     let cut = quiet_cut(&samples, at(2_200), 0..samples.len());
