@@ -18,7 +18,9 @@
 //! [`SignTold`] keeps that run and the signs last told, and tells the
 //! overlay through a [`SignPort`] when they changed: at a run's start in any
 //! case, at each of the tray's looks, at the dictation's end (whether it
-//! post-processes, [`SignTold::decide_text`]) and when the profile's
+//! post-processes, [`SignTold::decide_text`]), once its transcript showed
+//! whether the check of the names asks anybody
+//! ([`SignTold::decide_name_check`]), and when the profile's
 //! provider takes over from the server ([`SignTold::fell_back`]) only when
 //! they differ. A redo that sends audio of its own while a dictation runs
 //! ("Paste Last Transcript" during a recording) shows its cloud while it
@@ -127,6 +129,9 @@ struct State {
     post_process: bool,
     /// The profile's provider took over from the server.
     fallback: bool,
+    /// The check of the names may still ask somebody; `false` once the
+    /// transcript showed that it asks nobody ([`SignTold::decide_name_check`]).
+    name_check: bool,
     /// The signs last told; `None` before the first of this run.
     told: Option<Signs>,
     /// The run last begun has an overlay that shows the signs; the tray's
@@ -199,6 +204,20 @@ impl SignTold {
         }
     }
 
+    /// The dictation's transcript showed whether the check of the names
+    /// asks somebody (`asks`): where it asks nobody, ➤ for the check goes.
+    pub fn decide_name_check(&self, asks: bool, port: &dyn SignPort) {
+        let mut state = self.lock();
+        let run = match state.before.as_deref_mut() {
+            Some(dictation) => dictation,
+            None => &mut *state,
+        };
+        run.name_check = asks;
+        if state.before.is_none() && state.shown {
+            tell(&mut state, port);
+        }
+    }
+
     /// The server didn't post-process the dictation, and the profile's
     /// provider takes it from this computer now: ➤ names that provider.
     pub fn fell_back(&self, port: &dyn SignPort) {
@@ -244,6 +263,7 @@ fn begun(before: &State, run: SignRun<'_>) -> State {
         text: Some(run.text.clone()),
         post_process: run.post_process.unwrap_or(before.post_process),
         fallback: false,
+        name_check: true,
         told: None,
         shown: true,
         before: None,
@@ -260,11 +280,14 @@ fn signs_of(state: &State, port: &dyn SignPort) -> Signs {
         .text
         .as_ref()
         .map_or_else(TextSign::default, |settings| {
-            let goes = if state.fallback {
+            let mut goes = if state.fallback {
                 crate::words_go::fallen_back(settings)
             } else {
                 port.text_for(settings, state.post_process, server.as_ref())
             };
+            if !state.name_check {
+                goes.name_check = None;
+            }
             crate::words_go::text_sign(&goes, server.as_ref(), state.fallback)
         });
     Signs { server, text }
@@ -297,7 +320,7 @@ pub mod testing {
     use crate::server_sign::{AudioSent, Holder, ServerSign};
     use crate::settings::AppSettings;
     use crate::speech_server::testing::FakeLink;
-    use crate::words_go::{Asked, ServerSide, TextGoes, TextSign};
+    use crate::words_go::{TextGoes, TextSign};
 
     /// The overlay and what the signs are asked with: the server behind
     /// `link`, the models whose files are here, who holds a model, the
@@ -310,6 +333,7 @@ pub mod testing {
         holder: Mutex<Option<Holder>>,
         sent: Mutex<Option<AudioSent>>,
         offer: Mutex<Option<ServerOffer>>,
+        takes_vocabulary: Mutex<bool>,
         told: Mutex<Vec<Signs>>,
     }
 
@@ -337,6 +361,15 @@ pub mod testing {
         /// first).
         pub fn offers(&self, offer: Option<ServerOffer>) {
             *self.offer.lock().unwrap_or_else(PoisonError::into_inner) = offer;
+        }
+
+        /// The dictation's speech model takes the word lists when it decodes
+        /// on this computer (Whisper; none at first).
+        pub fn model_takes_vocabulary(&self, takes: bool) {
+            *self
+                .takes_vocabulary
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = takes;
         }
 
         /// Every cloud told, in order.
@@ -405,22 +438,19 @@ pub mod testing {
             post_process: bool,
             audio: Option<&ServerSign>,
         ) -> TextGoes {
-            let server = ServerSide {
-                offer: self
-                    .offer
+            crate::words_go::sign::text_of_run(
+                settings,
+                self.offer
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .clone(),
-                heard_there: crate::words_go::sign::audio_at_server(audio),
-                shut_out: false,
-            };
-            crate::words_go::text_goes(
-                settings,
-                &server,
-                Asked::Running {
-                    post_process,
-                    takes_vocabulary: false,
-                },
+                false,
+                post_process,
+                audio,
+                *self
+                    .takes_vocabulary
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner),
             )
         }
 
@@ -526,5 +556,73 @@ mod tests {
         told.begin(SignRun::dictation(&on_server(), Some(false)), false, &board);
         told.look(&board);
         assert_eq!(board.told(), vec![]);
+    }
+
+    /// Settings whose dictations get the check of the names from OpenAI,
+    /// asked from this computer, and are not post-processed.
+    fn checked_by_openai() -> AppSettings {
+        let mut settings = crate::settings::get_default_settings();
+        settings.post_process_provider_id = "openai".to_string();
+        settings
+            .post_process_models
+            .insert("openai".to_string(), "gpt-5-mini".to_string());
+        settings
+            .post_process_api_keys
+            .insert("openai".to_string(), "sk-test".to_string());
+        settings.word_list_llm_check = true;
+        settings.custom_words = vec!["Kubernetes".to_string()];
+        settings
+    }
+
+    fn checks(board: &SignBoard) -> bool {
+        board
+            .text_shown()
+            .and_then(|text| text.sent)
+            .map(|sent| sent.purpose)
+            == Some(crate::words_go::Purpose::NameCheck)
+    }
+
+    #[test]
+    fn server_sign_told_takes_the_names_check_away_once_it_asks_nobody() {
+        let board = SignBoard::default();
+        let told = SignTold::default();
+        told.begin(
+            SignRun::dictation(&checked_by_openai(), Some(false)),
+            true,
+            &board,
+        );
+        assert!(checks(&board), "{:?}", board.signs());
+        told.decide_name_check(false, &board);
+        assert_eq!(
+            board.text_shown(),
+            Some(crate::words_go::TextSign::default())
+        );
+        // The tray's looks don't bring it back.
+        told.look(&board);
+        assert_eq!(
+            board.text_shown(),
+            Some(crate::words_go::TextSign::default())
+        );
+        // The next run may check again.
+        told.begin(
+            SignRun::dictation(&checked_by_openai(), Some(false)),
+            true,
+            &board,
+        );
+        assert!(checks(&board), "{:?}", board.signs());
+    }
+
+    #[test]
+    fn server_sign_told_keeps_the_names_check_where_it_asks() {
+        let board = SignBoard::default();
+        let told = SignTold::default();
+        told.begin(
+            SignRun::dictation(&checked_by_openai(), Some(false)),
+            true,
+            &board,
+        );
+        told.decide_name_check(true, &board);
+        assert!(checks(&board), "{:?}", board.signs());
+        assert_eq!(board.signs().len(), 1);
     }
 }

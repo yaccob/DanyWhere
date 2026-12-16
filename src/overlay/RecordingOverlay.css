@@ -215,6 +215,13 @@
   min-width: 0;
   flex-shrink: 1;
 }
+/* ➤ with the receiver's name gives way there too, first of all as in the
+   pill: down to its plane, its name cut with an ellipsis, long before the
+   profile's name, and the button keeps its column. */
+.scard.locked .splane {
+  flex-shrink: 100;
+  min-width: 14px;
+}
 .sinsert {
   display: flex;
   align-items: center;

@@ -11,7 +11,7 @@ Ein Prompt sagt dem KI-Modell, was es mit deinem Diktat tun soll: es aufräumen,
 
 ## Was ein Prompt tut
 
-Ein Prompt ist ein kurzer Text mit Anweisungen, etwa „Korrigiere Rechtschreibung und Satzzeichen“. Er sagt nur, was mit dem Text geschehen soll. Den Rest fügt DanyWhere selbst hinzu: vor deinen Anweisungen einen festen Anfang, der dem Modell sagt, dass es ein Diktat bekommt und nur mit dem Ergebnis antworten soll, nach ihnen das Diktat. Den Anfang siehst du in deiner Sprache als **Wird vor deinen Anweisungen mitgeschickt**, wenn du einen Prompt bearbeitest; das Modell bekommt ihn auf Englisch.
+Ein Prompt ist ein kurzer Text mit Anweisungen, etwa „Korrigiere Rechtschreibung und Satzzeichen“. Er sagt nur, was mit dem Text geschehen soll. Den Rest fügt DanyWhere selbst hinzu: vor deinen Anweisungen einen festen Anfang, der dem Modell sagt, dass es ein Diktat bekommt und nur mit dem Ergebnis antworten soll, nach ihnen das Diktat. Das Modell bekommt den Anfang auf Englisch; der Editor sagt unter deinen Anweisungen, was um sie herum mitgeht, und **Zeigen, was gesendet wurde** im Verlauf zeigt eine Anfrage so, wie sie hinausging ([Was an das Modell geht und was nicht](#was-an-das-modell-geht-und-was-nicht)).
 
 Prompts wirken nur, wenn ein Diktat nachbearbeitet wird. Welche Diktate das sind und wie du ein KI-Modell verbindest, zeigt [Nachbearbeitung einrichten](../post-processing/).
 
@@ -73,6 +73,8 @@ Ein nachbearbeitetes Diktat schickt in einer Anfrage:
 - den Text des Diktats.
 
 Die Aufnahme geht nie an das KI-Modell. Prompts, die in diesem Profil nicht aktiv sind, gehen auch nicht mit. Eine Besonderheit gibt es bei Modellen auf diesem Computer und bei DanyWheres eigenen Modellen auf einem Server: Manche bekommen **Improve Transcriptions** in der Sprache, in der du diktiert hast, weil sie damit nachweislich besser arbeiten. Das gilt nur, solange du den Prompt nicht geändert hast.
+
+Jedes davon steht in einem eigenen Abschnitt, mit einem Namen, der Regel, was das Modell damit tun soll, und danach dem Text selbst: ein Abschnitt **instructions** je aktivem Prompt, in der Reihenfolge des Profils, dann **known_terms**, **earlier_dictations**, **spoken_instruction**, der **text** mit dem Diktat und, wo deine Anweisung ihn umarbeitet, dem markierten Text, und der **context** mit deinen Bausteinen und einer Markierung, die nur dem Verständnis dient. Ein Text, der wie ein solcher Abschnitt aussieht, in einem Diktat oder einem Baustein, bleibt Text. Das Modell antwortet mit einem Eintrag je Teil des Texts; passt die Antwort nicht dazu, fügt DanyWhere den Text so ein, wie du ihn diktiert hast, zeigt den Hinweis einer gescheiterten Nachbearbeitung, und der Verlauf behält, was zurückkam. Ein Modell, das kein Antwortformat nimmt, etwa das von Anthropic, bekommt dieselbe Anfrage als eine Nachricht und antwortet mit dem Text selbst.
 
 ## Wenn das Ergebnis nicht passt
 

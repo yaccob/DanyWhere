@@ -270,6 +270,7 @@ fn what_is_kept_holds_no_key_no_address_and_no_text() {
             through_server: true,
         }),
         inferred: false,
+        answer: None,
     };
     let json = serde_json::to_string(&request).unwrap();
     assert_eq!(
@@ -349,5 +350,37 @@ fn a_kind_other_than_post_processing_is_kept_and_an_older_record_reads_as_one() 
         serde_json::to_string(&FailedRequest::new(7)).unwrap(),
         r#"{"at":7}"#,
         "a post-processing's request is written as before"
+    );
+}
+
+// An answer that came and couldn't be used without losing text
+// (`llm_request::read_answer`) is kept for History, and for nothing else:
+// no `Debug` output, and so no log line, holds it.
+#[test]
+fn an_unusable_answer_is_kept_for_history_and_never_shown_in_debug() {
+    const CAME: &str = r#"{"parts":["Sehr geehrte Frau Berger"]}"#;
+    let log = ReachLog::default();
+    assert_eq!(log.came_back(), None);
+    log.begin();
+    log.end(Reached::Yes);
+    log.answer_unusable(CAME);
+    assert_eq!(log.came_back().as_deref(), Some(CAME));
+    assert!(!format!("{log:?}").contains("Berger"), "{log:?}");
+
+    let request = FailedRequest {
+        answer: Some(CAME.to_string()),
+        ..FailedRequest::new(1_795_300_000)
+    };
+    let json = serde_json::to_string(&request).unwrap();
+    assert_eq!(
+        serde_json::from_str::<FailedRequest>(&json).ok(),
+        Some(request.clone())
+    );
+    assert!(json.contains("\"answer\""), "{json}");
+    assert!(!format!("{request:?}").contains("Berger"), "{request:?}");
+    // Without one the record is what it was.
+    assert_eq!(
+        serde_json::to_string(&FailedRequest::new(1_795_300_000)).unwrap(),
+        r#"{"at":1795300000}"#
     );
 }

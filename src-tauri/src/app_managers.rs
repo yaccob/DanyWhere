@@ -103,6 +103,7 @@ impl JobPostProcessing for AppSide {
             context,
             prompt_ids,
             spoken_instruction,
+            None,
         ))
     }
 }

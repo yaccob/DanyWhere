@@ -1,7 +1,10 @@
-//! Every request and every job the app builds today, as hashes: a request
-//! without collected context stays what it is, byte for byte, whatever is
-//! added beside it. The constants were taken before collected context
-//! existed; a change that moves one of them changes what goes out.
+//! Every request of a prompt with `${output}` and every job the app builds
+//! today, as hashes: such a prompt brings its own form along, and its
+//! request stays what it was before the fixed form (`llm_request`) and
+//! before collected context, byte for byte, whatever is added beside it;
+//! so does a job without collected context and without the computer's id.
+//! The constants were taken before collected context existed; a change that
+//! moves one of them changes what goes out.
 
 use super::*;
 
@@ -59,7 +62,11 @@ fn every_request() -> Vec<(String, String)> {
     let terms = vec!["Marek".to_string()];
     let mut all = Vec::new();
     for structured in [true, false] {
-        for (prompt_name, prompt) in PROMPTS {
+        for (prompt_name, prompt) in PROMPTS
+            .into_iter()
+            .filter(|(_, prompt)| prompt.contains("${output}"))
+        {
+            let prompts = vec![prompt.to_string()];
             for earlier in [true, false] {
                 for (selection_name, selection) in SELECTIONS {
                     for instruction in [Some(SAID), None] {
@@ -69,13 +76,15 @@ fn every_request() -> Vec<(String, String)> {
                                 text,
                                 instruction,
                                 instructions: prompt,
+                                prompts: &prompts,
+                                id: ID,
                                 known_terms: &terms,
                                 misheard: &[],
                                 context: block.as_ref(),
                                 time_limit: None,
                             };
                             let answer = if structured {
-                                json(WRITTEN)
+                                json_field(WRITTEN)
                             } else {
                                 text_answer()
                             };
@@ -163,7 +172,7 @@ fn print_the_hashes() {
 }
 
 #[test]
-fn every_request_without_collected_context_is_what_it_was() {
+fn every_request_of_a_prompt_with_the_placeholder_is_what_it_was() {
     let found = hashes(&every_request());
     assert_eq!(found.len(), REQUESTS.len());
     for ((name, hash), (expected_name, expected)) in found.iter().zip(REQUESTS) {
@@ -182,58 +191,7 @@ fn every_job_without_collected_context_is_what_it_was() {
     }
 }
 
-const REQUESTS: [(&str, u64); 144] = [
-    (
-        "structured/frame/earlier/context/said/empty",
-        0x75d3ab7e71d5f64b,
-    ),
-    (
-        "structured/frame/earlier/context/said/text",
-        0xdeb2e975983e9007,
-    ),
-    (
-        "structured/frame/earlier/context/-/empty",
-        0x946c18ac56f19983,
-    ),
-    (
-        "structured/frame/earlier/context/-/text",
-        0x5b5d2448b215571a,
-    ),
-    (
-        "structured/frame/earlier/rework/said/empty",
-        0xe419cc18ef41e892,
-    ),
-    (
-        "structured/frame/earlier/rework/said/text",
-        0xa396fb8566b2aa87,
-    ),
-    (
-        "structured/frame/earlier/rework/-/empty",
-        0x946c18ac56f19983,
-    ),
-    ("structured/frame/earlier/rework/-/text", 0x01a76c936a116667),
-    (
-        "structured/frame/earlier/none/said/empty",
-        0xf18952fd5ebd23cf,
-    ),
-    (
-        "structured/frame/earlier/none/said/text",
-        0x513e551d7dab4ebb,
-    ),
-    ("structured/frame/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("structured/frame/earlier/none/-/text", 0x33043f23ccd986ea),
-    ("structured/frame/-/context/said/empty", 0x19dd754b834e43c0),
-    ("structured/frame/-/context/said/text", 0x82829fa6faa9f5c4),
-    ("structured/frame/-/context/-/empty", 0x946c18ac56f19983),
-    ("structured/frame/-/context/-/text", 0x4cbed41af1112ecd),
-    ("structured/frame/-/rework/said/empty", 0xe419cc18ef41e892),
-    ("structured/frame/-/rework/said/text", 0xa396fb8566b2aa87),
-    ("structured/frame/-/rework/-/empty", 0x946c18ac56f19983),
-    ("structured/frame/-/rework/-/text", 0x01a76c936a116667),
-    ("structured/frame/-/none/said/empty", 0x4b1b1c1164d06b70),
-    ("structured/frame/-/none/said/text", 0xa94c37129be16c08),
-    ("structured/frame/-/none/-/empty", 0x946c18ac56f19983),
-    ("structured/frame/-/none/-/text", 0x9037fdc3460b3f85),
+const REQUESTS: [(&str, u64); 48] = [
     (
         "structured/output/earlier/context/said/empty",
         0x821916dd10885c01,
@@ -289,75 +247,6 @@ const REQUESTS: [(&str, u64); 144] = [
     ("structured/output/-/none/-/empty", 0x946c18ac56f19983),
     ("structured/output/-/none/-/text", 0xe580c2d2ab1aed61),
     (
-        "structured/none/earlier/context/said/empty",
-        0x8567633921402b4c,
-    ),
-    (
-        "structured/none/earlier/context/said/text",
-        0x49a13000b80693f2,
-    ),
-    (
-        "structured/none/earlier/context/-/empty",
-        0x946c18ac56f19983,
-    ),
-    ("structured/none/earlier/context/-/text", 0x7a214fe0230a2a3c),
-    (
-        "structured/none/earlier/rework/said/empty",
-        0x01aa6dc48d118861,
-    ),
-    (
-        "structured/none/earlier/rework/said/text",
-        0x358c49a531c39930,
-    ),
-    ("structured/none/earlier/rework/-/empty", 0x946c18ac56f19983),
-    ("structured/none/earlier/rework/-/text", 0x7a214fe0230a2a3c),
-    (
-        "structured/none/earlier/none/said/empty",
-        0xd9425efa9db11c44,
-    ),
-    ("structured/none/earlier/none/said/text", 0x130ec737d5bf4a52),
-    ("structured/none/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("structured/none/earlier/none/-/text", 0x7a214fe0230a2a3c),
-    ("structured/none/-/context/said/empty", 0x7e4a59def0f3d13d),
-    ("structured/none/-/context/said/text", 0x2a81dda60b052d03),
-    ("structured/none/-/context/-/empty", 0x946c18ac56f19983),
-    ("structured/none/-/context/-/text", 0x7a214fe0230a2a3c),
-    ("structured/none/-/rework/said/empty", 0x01aa6dc48d118861),
-    ("structured/none/-/rework/said/text", 0x358c49a531c39930),
-    ("structured/none/-/rework/-/empty", 0x946c18ac56f19983),
-    ("structured/none/-/rework/-/text", 0x7a214fe0230a2a3c),
-    ("structured/none/-/none/said/empty", 0xe1a03a9366957445),
-    ("structured/none/-/none/said/text", 0x31623aef8f5b207f),
-    ("structured/none/-/none/-/empty", 0x946c18ac56f19983),
-    ("structured/none/-/none/-/text", 0x7a214fe0230a2a3c),
-    (
-        "single/frame/earlier/context/said/empty",
-        0x1a2ae018dba97e9b,
-    ),
-    ("single/frame/earlier/context/said/text", 0x0b2ffd0a951cb499),
-    ("single/frame/earlier/context/-/empty", 0x946c18ac56f19983),
-    ("single/frame/earlier/context/-/text", 0x6c589b5630170662),
-    ("single/frame/earlier/rework/said/empty", 0xf88390937b4021c8),
-    ("single/frame/earlier/rework/said/text", 0x122d3e83c7440179),
-    ("single/frame/earlier/rework/-/empty", 0x946c18ac56f19983),
-    ("single/frame/earlier/rework/-/text", 0x1749fff8ebdc18fd),
-    ("single/frame/earlier/none/said/empty", 0xf2709ed5493cb095),
-    ("single/frame/earlier/none/said/text", 0xae5cb5993cca83f7),
-    ("single/frame/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("single/frame/earlier/none/-/text", 0x4ba42f5ef1fa8d00),
-    ("single/frame/-/context/said/empty", 0xad7b6672fca647ba),
-    ("single/frame/-/context/said/text", 0xd284c3152b1ee398),
-    ("single/frame/-/context/-/empty", 0x946c18ac56f19983),
-    ("single/frame/-/context/-/text", 0xc95b11209bee5d47),
-    ("single/frame/-/rework/said/empty", 0xf88390937b4021c8),
-    ("single/frame/-/rework/said/text", 0x122d3e83c7440179),
-    ("single/frame/-/rework/-/empty", 0x946c18ac56f19983),
-    ("single/frame/-/rework/-/text", 0x1749fff8ebdc18fd),
-    ("single/frame/-/none/said/empty", 0xbed5a8d65a5f799c),
-    ("single/frame/-/none/said/text", 0x6c2280885c31d0aa),
-    ("single/frame/-/none/-/empty", 0x946c18ac56f19983),
-    ("single/frame/-/none/-/text", 0x3b66eff270b1d6b9),
-    (
         "single/output/earlier/context/said/empty",
         0xfedba0c03100d4c7,
     ),
@@ -390,30 +279,6 @@ const REQUESTS: [(&str, u64); 144] = [
     ("single/output/-/none/said/text", 0x9bc62fb130e304ad),
     ("single/output/-/none/-/empty", 0x946c18ac56f19983),
     ("single/output/-/none/-/text", 0xed6cbbe0441f2339),
-    ("single/none/earlier/context/said/empty", 0x14088f89b97f58d4),
-    ("single/none/earlier/context/said/text", 0x7b939b42c98b35d4),
-    ("single/none/earlier/context/-/empty", 0x946c18ac56f19983),
-    ("single/none/earlier/context/-/text", 0x7a214fe0230a2a3c),
-    ("single/none/earlier/rework/said/empty", 0xe6529fd618d10837),
-    ("single/none/earlier/rework/said/text", 0x555147cfe2275d5a),
-    ("single/none/earlier/rework/-/empty", 0x946c18ac56f19983),
-    ("single/none/earlier/rework/-/text", 0x7a214fe0230a2a3c),
-    ("single/none/earlier/none/said/empty", 0x3b14d82b5c16e55a),
-    ("single/none/earlier/none/said/text", 0x8a2a11ebc7c7397e),
-    ("single/none/earlier/none/-/empty", 0x946c18ac56f19983),
-    ("single/none/earlier/none/-/text", 0x7a214fe0230a2a3c),
-    ("single/none/-/context/said/empty", 0xfad36df38b23d397),
-    ("single/none/-/context/said/text", 0xfd97acea0609dce7),
-    ("single/none/-/context/-/empty", 0x946c18ac56f19983),
-    ("single/none/-/context/-/text", 0x7a214fe0230a2a3c),
-    ("single/none/-/rework/said/empty", 0xe6529fd618d10837),
-    ("single/none/-/rework/said/text", 0x555147cfe2275d5a),
-    ("single/none/-/rework/-/empty", 0x946c18ac56f19983),
-    ("single/none/-/rework/-/text", 0x7a214fe0230a2a3c),
-    ("single/none/-/none/said/empty", 0xc53b722b07748be9),
-    ("single/none/-/none/said/text", 0xd6b10ba18ec492a1),
-    ("single/none/-/none/-/empty", 0x946c18ac56f19983),
-    ("single/none/-/none/-/text", 0x7a214fe0230a2a3c),
 ];
 const JOBS: [(&str, u64); 72] = [
     ("frame/earlier/context/said/empty", 0x0e09eea30bffb677),

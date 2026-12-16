@@ -149,12 +149,24 @@ export const NameTools: React.FC<NameToolsProps> = ({
   // DanyWhere: the keyboard's focus goes on to what comes next: the field
   // for more terms once the name is settled, and after a chip is removed
   // the chip that took its place, the one before, or the field.
+  // The tenth term takes the field away and the grey name its own button:
+  // the focus goes on to the first of the buttons under them.
   const moreField = useRef<HTMLInputElement>(null);
   const chipList = useRef<HTMLUListElement>(null);
-  const [refocus, setRefocus] = useState<number | null>(null);
+  const buttonRow = useRef<HTMLDivElement>(null);
+  const [refocus, setRefocus] = useState<number | "added" | null>(null);
   useEffect(() => {
     if (refocus === null) return;
     setRefocus(null);
+    if (refocus === "added") {
+      // A field that stays keeps it.
+      if (moreField.current && document.activeElement === moreField.current)
+        return;
+      buttonRow.current
+        ?.querySelector<HTMLButtonElement>("button")
+        ?.focus({ preventScroll: true });
+      return;
+    }
     const removes =
       chipList.current?.querySelectorAll<HTMLButtonElement>(
         ".try-names-remove",
@@ -162,6 +174,22 @@ export const NameTools: React.FC<NameToolsProps> = ({
     const next = removes[Math.min(refocus, removes.length - 1)];
     (next ?? moreField.current)?.focus({ preventScroll: true });
   }, [terms]);
+  // The first entry may fill the list and change the bubble, which mounts
+  // these tools anew without the field: a focus left on nothing goes on
+  // to the first button there too.
+  useEffect(() => {
+    if (names.stage !== "terms" || terms.length < MAX_SETUP_TERMS) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    buttonRow.current
+      ?.querySelector<HTMLButtonElement>("button")
+      ?.focus({ preventScroll: true });
+    // Only at mount: later changes go through `refocus`.
+  }, []);
+  const add = (text: string) => {
+    setRefocus("added");
+    onAdd(text);
+  };
   const skip = (
     <Button
       variant="ghost"
@@ -230,7 +258,7 @@ export const NameTools: React.FC<NameToolsProps> = ({
               button={t("onboarding.names.add")}
               autoFocus
               fieldRef={moreField}
-              onTerms={onAdd}
+              onTerms={add}
             />
           )}
           {(terms.length > 0 || offered) && (
@@ -258,12 +286,12 @@ export const NameTools: React.FC<NameToolsProps> = ({
               ))}
               {offered && !full && (
                 <li>
-                  <Suggestion name={offered} onTake={() => onAdd(offered)} />
+                  <Suggestion name={offered} onTake={() => add(offered)} />
                 </li>
               )}
             </ul>
           )}
-          <div className="try-names-buttons">
+          <div ref={buttonRow} className="try-names-buttons">
             {offersAgain(way, names) && (
               <Button
                 variant="outline"

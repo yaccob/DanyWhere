@@ -279,6 +279,17 @@ export const TryIt: React.FC<TryItProps> = ({
   const [caught, setCaught] = useState(false);
   // Fade the title only after a swap; on arrival Demo's transition carries it.
   const [swapped, setSwapped] = useState(false);
+  // DanyWhere: the names exercise that comes after setting up
+  // post-processing ends in All set while this stays mounted: the step
+  // turns `done` on landing, and All set opens here.
+  const [wasFinished, setWasFinished] = useState(finished);
+  if (finished !== wasFinished) {
+    setWasFinished(finished);
+    if (finished) {
+      setStage("set");
+      setSwapped(true);
+    }
+  }
   const [tail, setTail] = useState<number>();
   const screen = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLSpanElement>(null);

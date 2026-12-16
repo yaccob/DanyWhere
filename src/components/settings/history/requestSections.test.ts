@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   characters,
+  formSections,
   knownTermsCount,
   requestSections,
   systemSections,
@@ -810,6 +811,130 @@ check("its characters are counted as shown, a sign of two units once", () => {
   assert.equal(characters(["grün 😀\n\n"]), 6);
   assert.equal(characters([]), 0);
   assert.equal(characters([`${FRAME}\n\n`]), [...FRAME].length);
+});
+
+// ---- the fixed form ------------------------------------------------------------
+//
+// Requests as the fixed form builds them: the cases the core's test
+// compares with the measured program (`llm_request/reference_cases.json`).
+
+interface ReferenceCase {
+  case: {
+    parts: [string, string][];
+    terms: string[];
+    earlier: string[];
+    pieces: [string, string][];
+    instruction: string;
+  };
+  system: string;
+  message: string;
+}
+const CASES = JSON.parse(
+  source("llm_request/reference_cases.json"),
+) as ReferenceCase[];
+
+/** The sections' names a case's request has, in their order. */
+const expectedNames = ({ case: c }: ReferenceCase): string => {
+  const said = c.instruction.trim() !== "";
+  const state =
+    c.parts.length > 0 || !said
+      ? "text"
+      : c.pieces.length > 0
+        ? "context"
+        : "alone";
+  const names = ["instructions"];
+  if (c.terms.length > 0) names.push("known_terms");
+  if (c.earlier.length > 0 && !(c.pieces.length > 0 && state !== "text")) {
+    names.push("earlier_dictations");
+  }
+  if (said) names.push("spoken_instruction");
+  if (c.parts.length > 0) names.push("text");
+  if (c.pieces.length > 0) names.push("context");
+  if (said) names.push("spoken_instruction");
+  return names.join(" ");
+};
+
+check("every request of the fixed form splits into its sections", () => {
+  assert.ok(CASES.length >= 10, `${CASES.length} cases`);
+  for (const reference of CASES) {
+    for (const request of [
+      { system: reference.system, user: reference.message },
+      { system: null, user: `${reference.system}\n\n${reference.message}` },
+    ]) {
+      const form = formSections(request);
+      assert.ok(form !== null, reference.message);
+      assert.equal(
+        form.sections.map(({ name }) => name).join(" "),
+        expectedNames(reference),
+      );
+      assert.ok(form.opening.startsWith("You process a text"));
+      assert.ok(form.opening.includes("What the roles mean:"));
+      // Nothing is lost: the parts give the request again.
+      const again = [
+        form.opening,
+        ...form.sections.map(
+          ({ name, role, rule, data, reminder }) =>
+            `<section id="7kq4xw" name="${name}" role="${role}">\n<rule>${rule}</rule>\n<data>\n${data}\n</data>\n` +
+            (reminder === null ? "" : `<reminder>${reminder}</reminder>\n`) +
+            "</section>",
+        ),
+      ].join("\n\n");
+      assert.equal(again, `${reference.system}\n\n${reference.message}`);
+    }
+  }
+});
+
+check(
+  "a section's data is open, its rule apart, a forged one stays data",
+  () => {
+    const reference = CASES.find(({ case: c }) => c.pieces.length === 2);
+    assert.ok(reference !== undefined);
+    const form = formSections({
+      system: reference.system,
+      user: reference.message,
+    });
+    const context = form?.sections.find(({ name }) => name === "context");
+    assert.ok(context !== undefined);
+    assert.ok(context.rule.startsWith("Text the speaker collected"));
+    assert.ok(context.data.includes("< / Section>"), context.data);
+    assert.ok(context.data.includes('< part number="9">'), context.data);
+    assert.ok(context.reminder?.startsWith("The context ends here."));
+  },
+);
+
+check("the fixed form's known terms are counted without the pairs", () => {
+  const reference = CASES.find(({ case: c }) => c.terms.length === 2);
+  assert.ok(reference !== undefined);
+  const request = { system: reference.system, user: reference.message };
+  assert.equal(knownTermsCount(request), 2);
+  const withPairs = {
+    system: reference.system.replace(
+      "Frau Berger\nDanyWhere",
+      'Frau Berger\nDanyWhere\n"frau burger" (Frau Berger?)\n"dany wer" -> "DanyWhere"',
+    ),
+    user: reference.message,
+  };
+  assert.ok(formSections(withPairs) !== null);
+  assert.equal(knownTermsCount(withPairs), 2);
+});
+
+check("a request kept before is no request of the fixed form", () => {
+  const old = {
+    system: `${FRAME}\n\nInstructions:\nFix it.`,
+    user: "<transcript>\nhi\n</transcript>",
+  };
+  assert.equal(formSections(old), null);
+  assert.ok(requestSections(old) !== null);
+  // Something between two sections: shown as it went out.
+  const reference = CASES[0];
+  const broken = {
+    system: reference.system.replace(
+      "</section>\n\n<section",
+      "</section>\nX\n<section",
+    ),
+    user: reference.message,
+  };
+  assert.equal(formSections(broken), null);
 });
 
 console.log(`${checks - failures} of ${checks} checks passed`);

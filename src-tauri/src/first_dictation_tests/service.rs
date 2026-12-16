@@ -364,8 +364,8 @@ impl Service {
             if body["model"] != json!(chat_model) {
                 return Answer::json(404, r#"{"error":{"code":"model_not_found"}}"#);
             }
-            let field = danywhere_core::prompt_frame::TRANSCRIPTION_FIELD;
-            let content = json!({ field: polished }).to_string();
+            let field = danywhere_core::llm_request::PARTS_FIELD;
+            let content = json!({ field: [polished] }).to_string();
             Answer::json(
                 200,
                 &json!({

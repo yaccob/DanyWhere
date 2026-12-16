@@ -90,6 +90,7 @@ impl DictationSnapshot {
             // The flow says what its transcript had
             // (`MadeWith::with_misheard`).
             misheard: false,
+            session: Some(self.session),
         }
     }
 
@@ -692,6 +693,18 @@ mod tests {
         assert!(instructed.post_process);
         assert!(instructed.instruction_key);
         assert!(instructed.made_with(7).instruction_key, "a redo knows it");
+    }
+
+    /// The entry a dictation saved knows its recording session, which a
+    /// redo of it counts its audio for (`profile_redo::MadeWith::session`).
+    #[test]
+    fn what_a_dictation_was_made_with_names_its_session() {
+        let settings = in_mode(crate::settings::PostProcessMode::WithInstructionKey);
+        let snapshot = ended(
+            &settings,
+            EndChoice::Key(crate::end_keys::PLAIN_ID.to_string()),
+        );
+        assert_eq!(snapshot.made_with(7).session, Some(snapshot.session));
     }
 
     // ---- The box "Post-process" of an end or hold shortcut (user,

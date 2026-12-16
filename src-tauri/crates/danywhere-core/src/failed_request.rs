@@ -171,7 +171,8 @@ pub enum RequestKind {
 /// A request whose outcome no version's step keeps: whom it was for and
 /// whether it reached them. A post-processing's that gave no text, unless
 /// [`Self::kind`] says otherwise. Both `None`: nobody was to get it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Its `Debug` leaves [`Self::answer`]'s text out.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct FailedRequest {
     /// When it ended, in Unix seconds.
     pub at: i64,
@@ -191,6 +192,30 @@ pub struct FailedRequest {
     /// kept as it happened.
     #[serde(skip_serializing_if = "is_false", default)]
     pub inferred: bool,
+    /// What came back where it couldn't be used without losing text (a
+    /// list that doesn't fit the request, `llm_request::read_answer`): the
+    /// text went in as it was, and History keeps this so nothing of the
+    /// model's answer is lost either. The only content this record keeps;
+    /// never in the log.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+}
+
+impl std::fmt::Debug for FailedRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FailedRequest")
+            .field("at", &self.at)
+            .field("kind", &self.kind)
+            .field("from_history", &self.from_history)
+            .field("server", &self.server)
+            .field("provider", &self.provider)
+            .field("inferred", &self.inferred)
+            .field(
+                "answer",
+                &self.answer.as_ref().map(|answer| answer.chars().count()),
+            )
+            .finish()
+    }
 }
 
 impl FailedRequest {
@@ -204,6 +229,7 @@ impl FailedRequest {
             server: None,
             provider: None,
             inferred: false,
+            answer: None,
         }
     }
 
@@ -299,8 +325,25 @@ impl FailedRequest {
 /// under way may have reached them; one that ended reached them as its
 /// reason says. Whoever stops waiting (a time limit) reads it as it
 /// stands.
-#[derive(Debug, Default)]
-pub struct ReachLog(Mutex<LogState>);
+/// Its `Debug` leaves the answer's text out.
+#[derive(Default)]
+pub struct ReachLog {
+    state: Mutex<LogState>,
+    /// What came back and couldn't be used ([`Self::answer_unusable`]).
+    came_back: Mutex<Option<String>>,
+}
+
+impl std::fmt::Debug for ReachLog {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReachLog")
+            .field("state", &*self.state())
+            .field(
+                "came_back",
+                &self.came_back().map(|answer| answer.chars().count()),
+            )
+            .finish()
+    }
+}
 
 #[derive(Debug, Default, Clone, Copy)]
 struct LogState {
@@ -312,9 +355,26 @@ struct LogState {
 
 impl ReachLog {
     fn state(&self) -> std::sync::MutexGuard<'_, LogState> {
-        self.0
+        self.state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// An answer came that couldn't be used without losing text: History
+    /// keeps it ([`FailedRequest::answer`]). The last one told counts.
+    pub fn answer_unusable(&self, answer: &str) {
+        *self
+            .came_back
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(answer.to_string());
+    }
+
+    /// The answer told by [`Self::answer_unusable`], if one was.
+    pub fn came_back(&self) -> Option<String> {
+        self.came_back
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// A try begins.
