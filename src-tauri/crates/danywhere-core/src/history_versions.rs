@@ -1105,6 +1105,7 @@ pub fn with_new_transcription(
 #[cfg(any(test, feature = "test-support"))]
 pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
     HistoryEntry {
+        text_parts: Vec::new(),
         id: 1,
         file_name: "handy-1.opus".to_string(),
         timestamp: 0,

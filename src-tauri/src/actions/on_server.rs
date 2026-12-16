@@ -361,7 +361,18 @@ pub(super) async fn attempt(
     let Some(server) = server else {
         return Attempt::Here;
     };
-    let job = job_of(settings, &model, dictation);
+    let mut job = job_of(settings, &model, dictation);
+    // DanyWhere: a server that doesn't know the parts of a text gets the
+    // text joined, as before there were parts, so that it refuses no job
+    // and loses nothing (`server_protocol::TEXT_PARTS`).
+    let knows_parts = offer.as_ref().is_some_and(|offer| {
+        offer
+            .post_process
+            .knows(danywhere_core::server_protocol::TEXT_PARTS)
+    });
+    if !knows_parts {
+        job.context = job.context.and_then(JobContext::without_parts);
+    }
     // Without a prompt and without an instruction there is nothing to ask
     // for: nobody is asked, as from this computer.
     let instructions = danywhere_core::prompt_library::request_instructions(

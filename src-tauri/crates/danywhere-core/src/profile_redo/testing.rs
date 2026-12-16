@@ -107,6 +107,8 @@ pub struct FakeRedo {
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the pieces of each post-processing's query.
     pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
+    /// DanyWhere: the parts of the text of each post-processing's query.
+    text_parts: Mutex<Vec<Vec<crate::context_collection::TextPart>>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
     /// DanyWhere: what each transcription stored says of a server.
@@ -177,6 +179,7 @@ impl FakeRedo {
             misheard: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             pieces: Mutex::new(Vec::new()),
+            text_parts: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
             server_falls_back: false,
@@ -359,6 +362,10 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.pieces.clone());
+        self.text_parts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.text_parts.clone());
         self.misheard
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -541,5 +548,16 @@ pub fn sent_to_provider() -> crate::failed_request::FailedRequest {
             through_server: false,
         }),
         ..crate::failed_request::FailedRequest::new(1_795_300_000)
+    }
+}
+
+impl FakeRedo {
+    /// DanyWhere: the parts of the text each post-processing's query
+    /// carried, in turn.
+    pub fn text_parts(&self) -> Vec<Vec<crate::context_collection::TextPart>> {
+        self.text_parts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 }

@@ -146,15 +146,36 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
     })
 }
 
+/// Fills each of `entries` with the parts of its text, where its dictation
+/// had text pieces (`HistoryEntry::text_parts`), for the window. One that
+/// can't be read shows none; the log says why, without a text.
+pub fn show_text_parts(conn: &Connection, entries: &mut [HistoryEntry]) {
+    for entry in entries.iter_mut() {
+        match entry_text_pieces(conn, entry.id) {
+            Ok(pieces) => entry.text_parts = pieces.shown_parts(&entry.transcription_text),
+            Err(error) => log::warn!(
+                "Can't read the text pieces of history entry {}: {error}",
+                entry.id
+            ),
+        }
+    }
+}
+
 impl HistoryManager {
-    /// See [`record_entry_text_pieces`]; none keeps nothing and asks
-    /// nothing of the database.
+    /// See [`record_entry_text_pieces`], and tells the window of the entry
+    /// with its parts; none keeps nothing and asks nothing of the database.
     pub fn record_entry_text_pieces(&self, id: i64, pieces: &EntryTextPieces) -> Result<()> {
         if pieces.is_empty() {
             return Ok(());
         }
         let mut conn = self.get_connection()?;
-        record_entry_text_pieces(&mut conn, id, pieces)
+        record_entry_text_pieces(&mut conn, id, pieces)?;
+        // The window shows the entry's parts once they are there.
+        match HistoryManager::entry_with_conn(&conn, id) {
+            Ok(entry) => self.emit_entry(&entry),
+            Err(e) => log::warn!("Failed to read history entry {id} after its text pieces: {e}"),
+        }
+        Ok(())
     }
 
     /// See [`entry_text_pieces`].
