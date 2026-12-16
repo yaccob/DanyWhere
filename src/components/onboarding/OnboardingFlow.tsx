@@ -47,6 +47,7 @@ import {
   serverModelFor,
   type Way,
 } from "./serverWay";
+import { openLocation } from "@/stores/navigationRequestStore";
 import { languageList } from "@/lib/constants/languages";
 import { formatModelSize } from "@/lib/utils/format";
 import "./screenTransitions.css";
@@ -556,6 +557,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               returnTo: "done",
             })
           }
+          // DanyWhere: All set's line with the names and terms opens the
+          // page with the word list once the setup is finished.
+          onOpenTerms={() => {
+            openLocation({ kind: "defaults", page: "advanced" });
+            void finish();
+          }}
           onBack={() => moveScreens("out", back)}
           onArrive={() => go("done")}
           // DanyWhere: All set's Back goes to the screen before it, which
