@@ -706,6 +706,36 @@
 .ssrv.off {
   color: var(--color-warning);
 }
+/* DanyWhere: the dictation's text goes to somebody else than the server
+   that gets its audio (words_go/sign.rs): a paper plane, last in the
+   segment after the cloud: 14px, 6px after it (TEXT in overlayProfile.ts),
+   and the receiver's name 3px after the plane while it fits (TEXT_NAME_GAP),
+   cut at TEXT_NAME_MAX. */
+.splane {
+  display: flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  flex: none;
+  min-width: 0;
+  color: var(--s-muted);
+}
+.splane-glyph {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.splane-name,
+.sprobe.splane-probe {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.splane-name {
+  margin-inline-start: 3px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* DanyWhere: the recording takes a spoken instruction
    (dictation_flow/instruction.rs): its glyph and label before the waveform,
    the check mark once the text is transcribed: 14px and 5px, the label and

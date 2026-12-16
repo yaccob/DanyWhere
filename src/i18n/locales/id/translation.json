@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Terlalu singkat – tahan untuk mendikte",
       "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."
+    },
+    "contextGoesAlong": "Dikte sebelumnya ikut sebagai konteks",
+    "textSign": {
+      "postProcessing": "Teks dikirim ke {{recipient}} untuk pascaproses.",
+      "postProcessingService": "Teks dikirim ke server DanyWhere ({{country}}) untuk pascaproses.",
+      "nameCheck": "Teks dikirim ke {{recipient}} untuk memeriksa nama dalam daftar kata Anda.",
+      "nameCheckService": "Teks dikirim ke server DanyWhere ({{country}}) untuk memeriksa nama dalam daftar kata Anda.",
+      "via": "Teks lewat {{server}}.",
+      "viaService": "Teks lewat server DanyWhere ({{country}}).",
+      "fallback": "Server tidak melakukan pascaproses, jadi komputer ini bertanya ke penyedia profil.",
+      "withAudio": {
+        "postProcessing": "Teks juga dikirim ke sana, untuk pascaproses.",
+        "nameCheck": "Teks juga dikirim ke sana, untuk memeriksa nama dalam daftar kata Anda."
+      },
+      "along": "Penerima: {{recipient}}.",
+      "alongVia": "Penerima: {{recipient}}, lewat {{server}}.",
+      "alongHere": "Tidak ada yang keluar dari komputer ini.",
+      "serviceName": "server DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

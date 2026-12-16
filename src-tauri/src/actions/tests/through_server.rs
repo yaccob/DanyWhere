@@ -143,6 +143,7 @@ fn process_with(
         misheard,
         None,
         |_| block,
+        None,
     ))
 }
 
@@ -829,6 +830,7 @@ fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
             asked.lock().unwrap().push(instructions.to_string());
             Some(marker_block())
         },
+        None,
     ));
     assert_eq!(processed.final_text, "Server text.");
     assert_eq!(processed.post_process_failure, None);

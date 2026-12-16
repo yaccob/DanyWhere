@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "太短了 – 按住才能聽寫",
       "elevated": "DanyWhere 在這裡聽不到你的按鍵：此程式以系統管理員身分執行。"
+    },
+    "contextGoesAlong": "先前的聽寫會作為上下文一併傳送",
+    "textSign": {
+      "postProcessing": "文字將傳送至 {{recipient}} 進行後處理。",
+      "postProcessingService": "文字將傳送至 DanyWhere 的伺服器（{{country}}）進行後處理。",
+      "nameCheck": "文字將傳送至 {{recipient}}，以檢查詞彙清單中的名稱。",
+      "nameCheckService": "文字將傳送至 DanyWhere 的伺服器（{{country}}），以檢查詞彙清單中的名稱。",
+      "via": "途經 {{server}}。",
+      "viaService": "途經 DanyWhere 的伺服器（{{country}}）。",
+      "fallback": "伺服器未進行後處理，因此本機改為詢問設定檔的提供者。",
+      "withAudio": {
+        "postProcessing": "文字也會傳送到那裡進行後處理。",
+        "nameCheck": "文字也會傳送到那裡，以檢查詞彙清單中的名稱。"
+      },
+      "along": "接收方：{{recipient}}。",
+      "alongVia": "接收方：{{recipient}}，途經 {{server}}。",
+      "alongHere": "這些內容都不會離開本機。",
+      "serviceName": "DanyWhere 的伺服器（{{country}}）",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

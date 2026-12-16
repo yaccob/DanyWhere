@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "बहुत छोटा – बोलकर लिखवाने के लिए दबाए रखें",
       "elevated": "यहाँ DanyWhere आपकी कुंजियाँ नहीं सुन पाता: यह प्रोग्राम व्यवस्थापक के रूप में चल रहा है।"
+    },
+    "contextGoesAlong": "पिछले डिक्टेशन संदर्भ के रूप में साथ जाते हैं",
+    "textSign": {
+      "postProcessing": "टेक्स्ट पोस्ट प्रोसेसिंग के लिए {{recipient}} को जाता है।",
+      "postProcessingService": "टेक्स्ट पोस्ट प्रोसेसिंग के लिए DanyWhere के सर्वर ({{country}}) को जाता है।",
+      "nameCheck": "टेक्स्ट आपकी शब्द सूचियों के नाम जाँचने के लिए {{recipient}} को जाता है।",
+      "nameCheckService": "टेक्स्ट आपकी शब्द सूचियों के नाम जाँचने के लिए DanyWhere के सर्वर ({{country}}) को जाता है।",
+      "via": "यह {{server}} से होकर जाता है।",
+      "viaService": "यह DanyWhere के सर्वर ({{country}}) से होकर जाता है।",
+      "fallback": "सर्वर ने पोस्ट प्रोसेसिंग नहीं की, इसलिए यह कंप्यूटर प्रोफ़ाइल के प्रदाता से पूछता है।",
+      "withAudio": {
+        "postProcessing": "टेक्स्ट भी वहीं जाता है, पोस्ट प्रोसेसिंग के लिए।",
+        "nameCheck": "टेक्स्ट भी वहीं जाता है, आपकी शब्द सूचियों के नाम जाँचने के लिए।"
+      },
+      "along": "प्राप्तकर्ता: {{recipient}}।",
+      "alongVia": "प्राप्तकर्ता: {{recipient}}, {{server}} से होकर।",
+      "alongHere": "इसमें से कुछ भी इस कंप्यूटर से बाहर नहीं जाता।",
+      "serviceName": "DanyWhere का सर्वर ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

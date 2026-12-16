@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Твърде кратко – задръжте, за да диктувате",
       "elevated": "DanyWhere не чува клавишите ви тук: тази програма работи като администратор."
+    },
+    "contextGoesAlong": "Предишните диктовки отиват като контекст",
+    "textSign": {
+      "postProcessing": "Текстът отива до {{recipient}} за постобработка.",
+      "postProcessingService": "Текстът отива до сървъра на DanyWhere ({{country}}) за постобработка.",
+      "nameCheck": "Текстът отива до {{recipient}} за проверка на имената от списъците ви с думи.",
+      "nameCheckService": "Текстът отива до сървъра на DanyWhere ({{country}}) за проверка на имената от списъците ви с думи.",
+      "via": "Минава през {{server}}.",
+      "viaService": "Минава през сървъра на DanyWhere ({{country}}).",
+      "fallback": "Сървърът не направи постобработка, затова този компютър пита доставчика на профила.",
+      "withAudio": {
+        "postProcessing": "Текстът също отива там, за постобработка.",
+        "nameCheck": "Текстът също отива там, за проверка на имената от списъците ви с думи."
+      },
+      "along": "Получател: {{recipient}}.",
+      "alongVia": "Получател: {{recipient}}, през {{server}}.",
+      "alongHere": "Нищо от това не напуска този компютър.",
+      "serviceName": "сървърът на DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

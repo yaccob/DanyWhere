@@ -499,6 +499,14 @@ impl TranscriptionManager {
         lock(&self.sharplight.under_way).sent.clone()
     }
 
+    /// Tests without a server: audio of the dictation under way went to the
+    /// server named `name`, as a run or its live preview notes it.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn note_audio_sent(&self, name: Option<String>) {
+        let owner = self.dictation_under_way();
+        self.audio_went_out(owner, false, name);
+    }
+
     /// Audio of the dictation under way went to the server, or goes there
     /// from now on (its preview): the first time, the overlay's sign looks
     /// again where `look`. A run's end doesn't: one with a text leaves the

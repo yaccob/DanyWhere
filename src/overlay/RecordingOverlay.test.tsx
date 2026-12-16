@@ -70,7 +70,7 @@ describe("the selected text in a dictation's pill", () => {
     expect(shown!.classList.contains("off")).toBe(false);
     expect(shown!.textContent).toBe("342");
     expect(shown!.getAttribute("aria-label")).toBe(
-      "Selected text (342) goes along as context",
+      "Selected text (342) goes along as context. Nothing of it leaves this computer.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -644,7 +644,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "2 pieces (1.2K characters) go along",
+      "2 pieces (1.2K characters) go along. Nothing of it leaves this computer.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -667,7 +667,7 @@ describe("the collected context in a dictation's pill", () => {
     );
     await pieces({ pieces: 1, chars: 2, goes: true });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "1 piece (2 characters) goes along",
+      "1 piece (2 characters) goes along. Nothing of it leaves this computer.",
     );
   });
 
@@ -778,7 +778,7 @@ describe("the collected context in a dictation's pill", () => {
     expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا)",
+      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا). لا شيء من ذلك يغادر هذا الحاسوب.",
     );
     expect(rawTextIn()).toEqual([]);
   });

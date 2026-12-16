@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "قصير جدًا – اضغط مطولًا للإملاء",
       "elevated": "لا يسمع DanyWhere مفاتيحك هنا: هذا البرنامج يعمل كمسؤول."
+    },
+    "contextGoesAlong": "تُرسَل الإملاءات السابقة كسياق",
+    "textSign": {
+      "postProcessing": "يُرسَل النص إلى {{recipient}} للمعالجة اللاحقة.",
+      "postProcessingService": "يُرسَل النص إلى خادم DanyWhere ({{country}}) للمعالجة اللاحقة.",
+      "nameCheck": "يُرسَل النص إلى {{recipient}} للتحقق من الأسماء في قوائم كلماتك.",
+      "nameCheckService": "يُرسَل النص إلى خادم DanyWhere ({{country}}) للتحقق من الأسماء في قوائم كلماتك.",
+      "via": "يمر عبر {{server}}.",
+      "viaService": "يمر عبر خادم DanyWhere ({{country}}).",
+      "fallback": "لم يُجرِ الخادم المعالجة اللاحقة، لذا يسأل هذا الحاسوب مزوّد الملف الشخصي.",
+      "withAudio": {
+        "postProcessing": "يُرسَل النص إلى هناك أيضًا، للمعالجة اللاحقة.",
+        "nameCheck": "يُرسَل النص إلى هناك أيضًا، للتحقق من الأسماء في قوائم كلماتك."
+      },
+      "along": "المستلم: {{recipient}}.",
+      "alongVia": "المستلم: {{recipient}}، عبر {{server}}.",
+      "alongHere": "لا شيء من ذلك يغادر هذا الحاسوب.",
+      "serviceName": "خادم DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

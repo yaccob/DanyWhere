@@ -120,6 +120,8 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
         snapshot.pieces_go(),
         Some(snapshot.collected_tally),
     );
+    // DanyWhere: ➤ follows the end it took (`server_sign::told`).
+    ports.text_decided(snapshot.session, snapshot.post_process);
     // DanyWhere: the window this dictation ends in, for context from
     // earlier dictations there (`dictation_context`). In the background.
     ports.begin_window_capture(&snapshot.settings);

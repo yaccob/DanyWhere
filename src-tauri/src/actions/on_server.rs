@@ -88,6 +88,23 @@ pub(super) struct AtServer {
     /// The tries at the profile's provider from this computer
     /// (`danywhere_llm::flow::Logged`).
     provider: ReachLog,
+    /// Told when the profile's provider takes the post-processing from this
+    /// computer after the server didn't run it.
+    way_back: WayBackHook,
+}
+
+/// What a dictation's post-processing does at the moment the profile's
+/// provider takes over from the server: the overlay's ➤ names it then
+/// (`SignTold::fell_back`).
+pub(crate) type WayBack = Box<dyn Fn() + Send + Sync>;
+
+#[derive(Default)]
+struct WayBackHook(Option<WayBack>);
+
+impl std::fmt::Debug for WayBackHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "WayBack" } else { "None" })
+    }
 }
 
 /// Whom a post-processing's request was for.
@@ -110,6 +127,23 @@ fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl AtServer {
+    /// Tells `way_back` when the profile's provider takes the
+    /// post-processing over from the server.
+    pub fn with_way_back(way_back: Option<WayBack>) -> Self {
+        Self {
+            way_back: WayBackHook(way_back),
+            ..Self::default()
+        }
+    }
+
+    /// The profile's provider takes the post-processing over from the
+    /// server, now.
+    pub fn way_back_taken(&self) {
+        if let Some(way_back) = &self.way_back.0 {
+            way_back();
+        }
+    }
+
     /// The model the server runs the dictation with right now.
     pub fn model(&self) -> Option<JobModel> {
         locked(&self.model).clone()

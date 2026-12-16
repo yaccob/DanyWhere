@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Çok kısa – dikte için basılı tutun",
       "elevated": "DanyWhere burada tuşlarınızı duyamıyor: bu program yönetici olarak çalışıyor."
+    },
+    "contextGoesAlong": "Önceki dikteler bağlam olarak gider",
+    "textSign": {
+      "postProcessing": "Metin son işlem için {{recipient}} hedefine gider.",
+      "postProcessingService": "Metin son işlem için DanyWhere sunucusuna ({{country}}) gider.",
+      "nameCheck": "Metin, kelime listelerindeki adları denetlemek için {{recipient}} hedefine gider.",
+      "nameCheckService": "Metin, kelime listelerindeki adları denetlemek için DanyWhere sunucusuna ({{country}}) gider.",
+      "via": "{{server}} üzerinden gider.",
+      "viaService": "DanyWhere sunucusu ({{country}}) üzerinden gider.",
+      "fallback": "Sunucu son işlemi yapmadı, bu yüzden bu bilgisayar profilin sağlayıcısına soruyor.",
+      "withAudio": {
+        "postProcessing": "Metin oraya da gider, son işlem için.",
+        "nameCheck": "Metin oraya da gider, kelime listelerindeki adları denetlemek için."
+      },
+      "along": "Alıcı: {{recipient}}.",
+      "alongVia": "Alıcı: {{recipient}}, {{server}} üzerinden.",
+      "alongHere": "Hiçbiri bu bilgisayardan çıkmaz.",
+      "serviceName": "DanyWhere sunucusu ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

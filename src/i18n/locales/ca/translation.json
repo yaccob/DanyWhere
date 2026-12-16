@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Massa curt: mantén premut per dictar",
       "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."
+    },
+    "contextGoesAlong": "Els dictats anteriors van com a context",
+    "textSign": {
+      "postProcessing": "El text va a {{recipient}} per al postprocessament.",
+      "postProcessingService": "El text va al servidor del DanyWhere ({{country}}) per al postprocessament.",
+      "nameCheck": "El text va a {{recipient}} per comprovar els noms de les teves llistes de paraules.",
+      "nameCheckService": "El text va al servidor del DanyWhere ({{country}}) per comprovar els noms de les teves llistes de paraules.",
+      "via": "Passa per {{server}}.",
+      "viaService": "Passa pel servidor del DanyWhere ({{country}}).",
+      "fallback": "El servidor no ha fet el postprocessament, així que aquest ordinador pregunta al proveïdor del perfil.",
+      "withAudio": {
+        "postProcessing": "El text també hi va, per al postprocessament.",
+        "nameCheck": "El text també hi va, per comprovar els noms de les teves llistes de paraules."
+      },
+      "along": "Destinatari: {{recipient}}.",
+      "alongVia": "Destinatari: {{recipient}}, a través de {{server}}.",
+      "alongHere": "Res d'això surt d'aquest ordinador.",
+      "serviceName": "servidor del DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

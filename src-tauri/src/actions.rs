@@ -78,6 +78,7 @@ use danywhere_core::history_versions::SentRequest;
 // DanyWhere: a DanyWhere server may post-process a dictation instead of the
 // profile's provider (`post_process_place`); `on_server` hands it the job.
 mod on_server;
+pub(crate) use on_server::WayBack;
 mod timing;
 // For the warm-up at a dictation's start (`model_warmup`).
 use danywhere_core::history_versions::StepServer;
@@ -583,6 +584,8 @@ async fn post_process_outcome(
                 not_run.part
             );
             beyond.server_fallback = Some(not_run);
+            // DanyWhere: the overlay's ➤ names the provider from now on.
+            at_server.way_back_taken();
         }
     }
 
@@ -754,6 +757,7 @@ pub(crate) async fn process_transcription_output_with(
             context_outcome = found.outcome;
             found.block
         },
+        None,
     )
     .await;
     processed.context_outcome =
@@ -806,6 +810,7 @@ pub(crate) async fn process_transcription_with_settings(
         misheard,
         dictation_language,
         context_for,
+        None,
     )
     .await
 }
@@ -882,8 +887,12 @@ fn carried_along(
 /// then names the server and what computed there. `sent_as_context` is
 /// where the earlier dictations its request takes as context are noted as
 /// sent, once the request went out (`ContextOnItsWay`); `None`: nowhere.
-// More arguments than Clippy likes: the server and where context is noted
-// as sent join the seven the function had, each a value of its own.
+/// `way_back` is told at the moment the profile's provider takes the
+/// post-processing over from a server that didn't run it, for a dictation's
+/// overlay (`SignTold::fell_back`); `None`: nobody is.
+// More arguments than Clippy likes: the server, where context is noted as
+// sent and the way back's hook join the seven the function had, each a
+// value of its own.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_through(
     server: Option<&dyn ServerPostProcess>,
@@ -895,6 +904,7 @@ pub(crate) async fn process_transcription_through(
     misheard: &[WordListMatch],
     dictation_language: Option<&str>,
     context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
+    way_back: Option<on_server::WayBack>,
 ) -> ProcessedTranscription {
     // DanyWhere: a local model may get the factory prompt in the
     // dictation's language (`local_models::prompt_choice`); from here on the
@@ -972,7 +982,7 @@ pub(crate) async fn process_transcription_through(
         // the request takes as context count as sent once it went out or
         // may have, however it ends: also when the dictation is cancelled
         // while it is out, which drops this future (`ContextOnItsWay`).
-        let at_server = on_server::AtServer::default();
+        let at_server = on_server::AtServer::with_way_back(way_back);
         let _context_on_its_way = ContextOnItsWay {
             noted: sent_as_context,
             ids: context_block

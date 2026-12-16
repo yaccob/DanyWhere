@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "너무 짧음 – 받아쓰려면 길게 누르세요",
       "elevated": "여기서는 DanyWhere가 키를 들을 수 없습니다: 이 프로그램은 관리자 권한으로 실행 중입니다."
+    },
+    "contextGoesAlong": "이전 받아쓰기가 컨텍스트로 함께 전송됩니다",
+    "textSign": {
+      "postProcessing": "텍스트가 후처리를 위해 {{recipient}}(으)로 전송됩니다.",
+      "postProcessingService": "텍스트가 후처리를 위해 DanyWhere 서버({{country}})로 전송됩니다.",
+      "nameCheck": "텍스트가 단어 목록의 이름을 확인하기 위해 {{recipient}}(으)로 전송됩니다.",
+      "nameCheckService": "텍스트가 단어 목록의 이름을 확인하기 위해 DanyWhere 서버({{country}})로 전송됩니다.",
+      "via": "{{server}}을(를) 거쳐 갑니다.",
+      "viaService": "DanyWhere 서버({{country}})를 거쳐 갑니다.",
+      "fallback": "서버가 후처리하지 않아 이 컴퓨터가 프로필의 제공업체에 요청합니다.",
+      "withAudio": {
+        "postProcessing": "텍스트도 후처리를 위해 그곳으로 전송됩니다.",
+        "nameCheck": "텍스트도 단어 목록의 이름을 확인하기 위해 그곳으로 전송됩니다."
+      },
+      "along": "받는 곳: {{recipient}}.",
+      "alongVia": "받는 곳: {{recipient}}, {{server}} 경유.",
+      "alongHere": "이 컴퓨터 밖으로 나가는 것은 없습니다.",
+      "serviceName": "DanyWhere 서버({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

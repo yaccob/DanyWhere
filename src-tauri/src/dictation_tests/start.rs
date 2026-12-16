@@ -189,14 +189,30 @@ impl StartSession for FakeApp {
 struct AskedSign(Arc<Mutex<Vec<(&'static str, String)>>>);
 
 impl danywhere_core::server_sign::SignPort for AskedSign {
-    fn sign_for(&self, settings: &AppSettings) -> Option<danywhere_core::server_sign::ServerSign> {
+    fn sign_for(
+        &self,
+        settings: &AppSettings,
+        _dictation: bool,
+    ) -> Option<danywhere_core::server_sign::ServerSign> {
         self.0
             .lock()
             .unwrap()
             .push(("sign", settings.selected_model.clone()));
         None
     }
-    fn tell(&self, _sign: &Option<danywhere_core::server_sign::ServerSign>) -> bool {
+    fn text_for(
+        &self,
+        settings: &AppSettings,
+        _post_process: bool,
+        _audio: Option<&danywhere_core::server_sign::ServerSign>,
+    ) -> danywhere_core::words_go::TextGoes {
+        self.0
+            .lock()
+            .unwrap()
+            .push(("text", settings.selected_model.clone()));
+        danywhere_core::words_go::TextGoes::default()
+    }
+    fn tell(&self, _signs: &danywhere_core::server_sign::Signs) -> bool {
         true
     }
 }
@@ -222,7 +238,7 @@ impl StartReport for FakeReport {
         // dictation state, with the model of the settings the run has.
         danywhere_core::dictation_state::DictationState::default().dictation_profile(
             settings,
-            run,
+            Some(run),
             &AskedSign(Arc::clone(&self.1)),
         );
     }
@@ -523,6 +539,7 @@ fn a_start_with_its_own_profile_runs_every_step_with_that_profile() {
             own("selection"),
             own("pills"),
             own("sign"),
+            own("text"),
             own("title"),
             own("warm_up"),
             own("start_sound"),

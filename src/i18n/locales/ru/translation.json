@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Слишком коротко – удерживайте, чтобы диктовать",
       "elevated": "Здесь DanyWhere не слышит ваши клавиши: эта программа запущена от имени администратора."
+    },
+    "contextGoesAlong": "Прежние диктовки идут как контекст",
+    "textSign": {
+      "postProcessing": "Текст уходит к {{recipient}} для постобработки.",
+      "postProcessingService": "Текст уходит на сервер DanyWhere ({{country}}) для постобработки.",
+      "nameCheck": "Текст уходит к {{recipient}} для проверки имён из ваших списков слов.",
+      "nameCheckService": "Текст уходит на сервер DanyWhere ({{country}}) для проверки имён из ваших списков слов.",
+      "via": "Он идёт через {{server}}.",
+      "viaService": "Он идёт через сервер DanyWhere ({{country}}).",
+      "fallback": "Сервер не выполнил постобработку, поэтому этот компьютер обращается к провайдеру профиля.",
+      "withAudio": {
+        "postProcessing": "Текст тоже уходит туда, для постобработки.",
+        "nameCheck": "Текст тоже уходит туда, для проверки имён из ваших списков слов."
+      },
+      "along": "Получатель: {{recipient}}.",
+      "alongVia": "Получатель: {{recipient}}, через {{server}}.",
+      "alongHere": "Ничто из этого не покидает этот компьютер.",
+      "serviceName": "сервер DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Za krótko – przytrzymaj, aby dyktować",
       "elevated": "Tutaj DanyWhere nie słyszy klawiszy: ten program działa jako administrator."
+    },
+    "contextGoesAlong": "Wcześniejsze dyktowania idą jako kontekst",
+    "textSign": {
+      "postProcessing": "Tekst trafia do {{recipient}} do postprocesu.",
+      "postProcessingService": "Tekst trafia na serwer DanyWhere ({{country}}) do postprocesu.",
+      "nameCheck": "Tekst trafia do {{recipient}}, aby sprawdzić nazwy z twoich list słów.",
+      "nameCheckService": "Tekst trafia na serwer DanyWhere ({{country}}), aby sprawdzić nazwy z twoich list słów.",
+      "via": "Idzie przez {{server}}.",
+      "viaService": "Idzie przez serwer DanyWhere ({{country}}).",
+      "fallback": "Serwer nie wykonał postprocesu, więc ten komputer pyta dostawcę profilu.",
+      "withAudio": {
+        "postProcessing": "Tekst też tam trafia, do postprocesu.",
+        "nameCheck": "Tekst też tam trafia, aby sprawdzić nazwy z twoich list słów."
+      },
+      "along": "Odbiorca: {{recipient}}.",
+      "alongVia": "Odbiorca: {{recipient}}, przez {{server}}.",
+      "alongHere": "Nic z tego nie opuszcza tego komputera.",
+      "serviceName": "serwer DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

@@ -57,8 +57,10 @@
 //! server stands in ([`SERVICE_COUNTRY`]), any other server by its name.
 
 mod seats;
+pub mod sign;
 
 pub use seats::{seat_of, Seat, SERVICE_COUNTRY};
+pub use sign::{text_sign, Purpose, Receiver, SentText, TextSign};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -279,6 +281,18 @@ pub fn text_goes(settings: &AppSettings, server: &ServerSide, asked: Asked) -> T
         post_processing_fallback,
         post_processing_on_request,
         name_check,
+    }
+}
+
+/// Where the text of a dictation with `settings` goes once the server was to
+/// post-process it and didn't, and the profile's provider takes it from this
+/// computer (`actions::on_server`'s `falls_back`): to that provider where it
+/// is set up and doesn't run here, else nowhere.
+pub fn fallen_back(settings: &AppSettings) -> TextGoes {
+    TextGoes {
+        post_processing: set_up_provider(settings).map(|provider| TextTo::Provider { provider }),
+        name_check: None,
+        ..TextGoes::default()
     }
 }
 

@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "Túl rövid – diktáláshoz tartsa lenyomva",
       "elevated": "Itt a DanyWhere nem hallja a billentyűit: ez a program rendszergazdaként fut."
+    },
+    "contextGoesAlong": "A korábbi diktálások kontextusként mennek",
+    "textSign": {
+      "postProcessing": "A szöveg utófeldolgozásra megy ide: {{recipient}}.",
+      "postProcessingService": "A szöveg utófeldolgozásra a DanyWhere szerverére megy ({{country}}).",
+      "nameCheck": "A szöveg ide megy a szólistáid neveinek ellenőrzésére: {{recipient}}.",
+      "nameCheckService": "A szöveg a DanyWhere szerverére megy ({{country}}) a szólistáid neveinek ellenőrzésére.",
+      "via": "Ezen keresztül megy: {{server}}.",
+      "viaService": "A DanyWhere szerverén keresztül megy ({{country}}).",
+      "fallback": "A szerver nem végezte el az utófeldolgozást, ezért ez a számítógép a profil szolgáltatóját kérdezi.",
+      "withAudio": {
+        "postProcessing": "A szöveg oda is megy, utófeldolgozásra.",
+        "nameCheck": "A szöveg oda is megy, a szólistáid neveinek ellenőrzésére."
+      },
+      "along": "Címzett: {{recipient}}.",
+      "alongVia": "Címzett: {{recipient}}, ezen keresztül: {{server}}.",
+      "alongHere": "Semmi sem hagyja el ezt a számítógépet.",
+      "serviceName": "DanyWhere szervere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

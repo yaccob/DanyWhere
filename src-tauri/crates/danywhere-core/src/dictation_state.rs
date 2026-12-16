@@ -181,17 +181,36 @@ impl DictationState {
     /// whatever it was told before. Whether the overlay shows: only then
     /// does the app hand it the profile. The one way to both, so that no
     /// profile reaches the overlay without its run's sign.
+    ///
+    /// `run` is `None` where the profile changes on the overlay of a
+    /// dictation that runs while nothing of the dictation's own run changes
+    /// ("Paste Last Transcript" during a recording, which shows a redo's
+    /// run aside of it at most, [`Self::sign_aside`]): the signs stay the
+    /// dictation's.
     pub fn dictation_profile(
         &self,
         look: &AppSettings,
-        run: SignRun<'_>,
+        run: Option<SignRun<'_>>,
         sign: &dyn SignPort,
     ) -> bool {
+        let Some(run) = run else {
+            return self.overlay_look.enabled(true);
+        };
         self.overlay_look.begin(look);
         // The look just begun decides; the settings in use don't count.
         let shows = self.overlay_look.enabled(true);
         self.server_sign.begin(run, shows, sign);
         shows
+    }
+
+    /// A redo with audio of its own runs while a dictation does: the
+    /// overlay's signs are about its `run` until it ends (`None`), and then
+    /// the dictation's again (`SignTold::aside`, `SignTold::back`).
+    pub fn sign_aside(&self, run: Option<SignRun<'_>>, sign: &dyn SignPort) {
+        match run {
+            Some(run) => self.server_sign.aside(run, sign),
+            None => self.server_sign.back(sign),
+        }
     }
 }
 
@@ -227,14 +246,22 @@ mod tests {
         look.selected_model = "whisper-small".to_string();
 
         look.overlay_style = OverlayStyle::None;
-        assert!(!state.dictation_profile(&look, SignRun::Audio(&look), &board));
+        assert!(!state.dictation_profile(
+            &look,
+            Some(SignRun::dictation(&look, Some(false))),
+            &board
+        ));
         state.server_sign().look(&board);
         assert_eq!(board.told(), vec![]);
         assert_eq!(state.server_sign().run_model(), None);
 
         for style in [OverlayStyle::Minimal, OverlayStyle::Live] {
             look.overlay_style = style;
-            assert!(state.dictation_profile(&look, SignRun::Audio(&look), &board));
+            assert!(state.dictation_profile(
+                &look,
+                Some(SignRun::dictation(&look, Some(false))),
+                &board
+            ));
             assert_eq!(
                 state.server_sign().run_model().as_deref(),
                 Some("whisper-small"),
@@ -243,7 +270,12 @@ mod tests {
         }
         // Told at each run's start, whatever it was told before.
         assert_eq!(board.told(), vec![None, None]);
-        assert!(state.dictation_profile(&look, SignRun::NoAudio, &board));
+        let no_audio = SignRun {
+            audio: None,
+            text: &look,
+            post_process: Some(false),
+        };
+        assert!(state.dictation_profile(&look, Some(no_audio), &board));
         assert_eq!(state.server_sign().run_model(), None);
     }
 }

@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "För kort – håll ned för att diktera",
       "elevated": "Här hör DanyWhere inte dina tangenter: programmet körs som administratör."
+    },
+    "contextGoesAlong": "Tidigare dikteringar skickas med som kontext",
+    "textSign": {
+      "postProcessing": "Texten går till {{recipient}} för efterbearbetning.",
+      "postProcessingService": "Texten går till DanyWheres server ({{country}}) för efterbearbetning.",
+      "nameCheck": "Texten går till {{recipient}} för att kontrollera namnen i dina ordlistor.",
+      "nameCheckService": "Texten går till DanyWheres server ({{country}}) för att kontrollera namnen i dina ordlistor.",
+      "via": "Den går via {{server}}.",
+      "viaService": "Den går via DanyWheres server ({{country}}).",
+      "fallback": "Servern efterbearbetade inte, så den här datorn frågar profilens leverantör.",
+      "withAudio": {
+        "postProcessing": "Texten går dit också, för efterbearbetning.",
+        "nameCheck": "Texten går dit också, för att kontrollera namnen i dina ordlistor."
+      },
+      "along": "Mottagare: {{recipient}}.",
+      "alongVia": "Mottagare: {{recipient}}, via {{server}}.",
+      "alongHere": "Inget av det lämnar den här datorn.",
+      "serviceName": "DanyWheres server ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

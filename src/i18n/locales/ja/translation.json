@@ -2801,6 +2801,25 @@
     "keyHint": {
       "tooShort": "短すぎます – 押し続けて音声入力",
       "elevated": "ここでは DanyWhere はキーを受け取れません：このプログラムは管理者として実行されています。"
+    },
+    "contextGoesAlong": "以前の音声入力がコンテキストとして送られます",
+    "textSign": {
+      "postProcessing": "テキストは後処理のため {{recipient}} に送られます。",
+      "postProcessingService": "テキストは後処理のため DanyWhere のサーバー（{{country}}）に送られます。",
+      "nameCheck": "テキストは単語リストの名前を確認するため {{recipient}} に送られます。",
+      "nameCheckService": "テキストは単語リストの名前を確認するため DanyWhere のサーバー（{{country}}）に送られます。",
+      "via": "{{server}} を経由します。",
+      "viaService": "DanyWhere のサーバー（{{country}}）を経由します。",
+      "fallback": "サーバーが後処理しなかったため、このコンピューターがプロフィールのプロバイダーに問い合わせます。",
+      "withAudio": {
+        "postProcessing": "テキストも後処理のためそこに送られます。",
+        "nameCheck": "テキストも単語リストの名前を確認するためそこに送られます。"
+      },
+      "along": "送信先: {{recipient}}。",
+      "alongVia": "送信先: {{recipient}}（{{server}} 経由）。",
+      "alongHere": "このコンピューターの外には何も出ません。",
+      "serviceName": "DanyWhere のサーバー（{{country}}）",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

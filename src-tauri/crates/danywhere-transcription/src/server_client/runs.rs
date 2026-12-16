@@ -18,12 +18,13 @@
 //! whether a session was handed the audio: History keeps both, and audio
 //! that found no session never left this computer.
 //!
-//! **A server the link found away** (not reached, the key or the session
-//! refused) gets nothing of a model whose files are here: the run ends at
-//! once, and this computer runs the audio, by the same rule the overlay's
-//! sign asks (`danywhere_core::server_sign::run_hands_audio`). A run of a
-//! model that runs nowhere else (`RunRequest::only_there`) waits for a
-//! session as before.
+//! **A server that refuses the key or the session** gets nothing of a
+//! model whose files are here: the run ends at once, and this computer runs
+//! the audio, by the same rule the overlay's sign asks
+//! (`danywhere_core::server_sign::run_hands_audio`). One the link found
+//! unreachable is waited for three seconds while the link dials again, as
+//! is any server for a model that runs nowhere else
+//! (`RunRequest::only_there`).
 //!
 //! **A cancel** ends the wait at once and tells the server, which drops the
 //! run's text; it stops no engine there.
@@ -334,13 +335,13 @@ impl RunEngine for ServerRuns {
             return Err(failed("the server holds no model for this engine"));
         };
         // The model's files are here and the core's rule says that a run
-        // hands the server nothing now (not reached, the key or the session
-        // refused): nothing goes out, and this computer takes over at once,
+        // hands the server nothing now (the key or the session refused):
+        // nothing goes out, and this computer takes over at once,
         // as the overlay's sign already says, rather than after a wait for a
         // session (`danywhere_core::server_sign::run_hands_audio`).
         if !request.only_there && !self.hands_audio() {
             return Err(RunError::Unreachable {
-                reason: "the link to the DanyWhere server found it away".to_string(),
+                reason: "the DanyWhere server refused the key or the session".to_string(),
                 sent: false,
             });
         }
@@ -751,21 +752,40 @@ mod tests {
         );
     }
 
-    #[tokio::test(start_paused = true)]
+    /// A DanyWhere server the link found away a moment ago (right after
+    /// sleep, or a change of the network) is waited for: a run of a model
+    /// whose files are here waits up to three seconds for a session, as it
+    /// did before the overlay's sign asked whether audio goes out, and the
+    /// server often gets the dictation after all. Through the engine's
+    /// `run`, the way a dictation goes, on the real clock as the
+    /// transcription's thread has no other.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_session_that_opens_within_the_three_seconds_gets_the_run() {
-        let (client, dial, mut arrivals) = client();
-        dial.line().unreachable(true);
-        client.set_target(target("ws://server.test:8443"));
-        // Long enough that the link dials only every ten seconds by itself.
-        tokio::time::sleep(Duration::from_secs(60)).await;
+        let (client, mut link) = by_hand(a_session());
         let runs = client.runs();
-        let run = start(&runs, LIMIT);
+        runs.load(&load_request(FILE), LIMIT).expect("offered");
+        link.stands(LinkState::Down(Down::Unreachable));
+        let request = RunRequest {
+            language: Some("de".to_string()),
+            only_there: false,
+            ..Default::default()
+        };
+        let waiting = {
+            let runs = runs.clone();
+            std::thread::spawn(move || runs.run(&vec![0.25; SAMPLES], &request, LIMIT))
+        };
         tokio::time::sleep(Duration::from_secs(2)).await;
-        dial.new_line();
-        let mut guest = arrivals.accept(offer()).await;
-        let id = asked(&mut guest).await;
-        guest.say(done(id, "Heute ist Montag."));
-        assert_eq!(run.await.unwrap(), text("Heute ist Montag."));
+        assert!(!waiting.is_finished(), "the run waits for a session");
+        link.opens(2, hello(PostProcessOffer::default()));
+        let reply = taken_run(&mut link).await;
+        let _ = reply.send(RunReply::Done {
+            text: "Heute ist Montag.".to_string(),
+            language: Some("de".to_string()),
+        });
+        let result = tokio::task::spawn_blocking(move || waiting.join().expect("no panic"))
+            .await
+            .expect("joined");
+        assert_eq!(result, text("Heute ist Montag."));
     }
 
     #[tokio::test(start_paused = true)]
