@@ -695,6 +695,8 @@ pub fn run(cli_args: CliArgs) {
             commands::first_terms::get_first_terms_way,
             commands::first_terms::get_account_name_suggestion,
             commands::first_terms::save_first_terms,
+            commands::first_terms::settle_first_terms,
+            commands::first_terms::get_first_terms_not_found,
             commands::word_lists::add_word_list,
             commands::word_lists::rename_word_list,
             commands::word_lists::set_word_list_words,
