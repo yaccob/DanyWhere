@@ -70,7 +70,9 @@ internal static class Server
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine($"danywhere-llm-host: cannot serve {args.Model}: {error.Message}");
+            // The exception's type names a want of memory where its message may not (ModelDoesNotFitException,
+            // OutOfMemoryException); DanyWhere reads this line for it (danywhere-core's memory_shortage).
+            Console.Error.WriteLine($"danywhere-llm-host: cannot serve {args.Model}: {error.GetType().Name}: {error.Message}");
             return 1;
         }
 

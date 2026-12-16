@@ -50,6 +50,9 @@ pub(crate) enum Behaviour {
     LoadsAfter(usize),
     /// The process ends before it answers.
     Exits,
+    /// The process says that memory was missing and ends before it
+    /// answers.
+    ExitsOutOfMemory,
     /// It runs but never answers.
     Hangs,
 }
@@ -87,6 +90,8 @@ impl Gate {
 
 pub(crate) struct FakeProcess {
     alive: Arc<AtomicBool>,
+    /// It said that memory was missing.
+    out_of_memory: bool,
     task: Option<tokio::task::JoinHandle<()>>,
     stop_gate: Gate,
 }
@@ -94,6 +99,9 @@ pub(crate) struct FakeProcess {
 impl Process for FakeProcess {
     fn is_running(&mut self) -> bool {
         self.alive.load(Ordering::SeqCst)
+    }
+    fn ran_out_of_memory(&mut self) -> bool {
+        self.out_of_memory
     }
     fn stop(&mut self) {
         // A helper that takes its time to end (it frees its memory).
@@ -106,7 +114,8 @@ impl Process for FakeProcess {
 }
 
 pub(crate) struct FakeLauncher {
-    behaviour: Behaviour,
+    /// How the next launches behave.
+    pub(crate) behaviour: Arc<Mutex<Behaviour>>,
     pub(crate) launches: Arc<AtomicUsize>,
     pub(crate) specs: Arc<Mutex<Vec<LaunchSpec>>>,
     pub(crate) alive: Arc<Mutex<Vec<Arc<AtomicBool>>>>,
@@ -124,7 +133,7 @@ pub(crate) struct FakeLauncher {
 impl FakeLauncher {
     pub(crate) fn new(behaviour: Behaviour) -> Self {
         Self {
-            behaviour,
+            behaviour: Arc::new(Mutex::new(behaviour)),
             launches: Arc::new(AtomicUsize::new(0)),
             specs: Arc::new(Mutex::new(Vec::new())),
             alive: Arc::new(Mutex::new(Vec::new())),
@@ -134,6 +143,52 @@ impl FakeLauncher {
             load_gate: Gate::default(),
         }
     }
+}
+
+/// What a stand-in answers a post-processing request: [`CHAT_TEXT`] in the
+/// answer's field, as the helper answers one with a schema.
+pub(crate) const CHAT_TEXT: &str = "Heute ist ein schöner Tag.";
+
+static CHAT_ANSWER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+    let content = serde_json::json!({ "transcription": CHAT_TEXT }).to_string();
+    let body = serde_json::json!({
+        "choices": [{ "message": { "role": "assistant", "content": content }, "finish_reason": "stop" }]
+    })
+    .to_string();
+    format!(
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len()
+    )
+});
+
+/// A request's head and its whole body, so that a client that sends a
+/// long one isn't cut off.
+async fn read_request(stream: &mut tokio::net::TcpStream) -> String {
+    let mut read = Vec::new();
+    let mut buffer = [0u8; 4096];
+    while let Ok(got) = stream.read(&mut buffer).await {
+        if got == 0 {
+            break;
+        }
+        read.extend_from_slice(&buffer[..got]);
+        let text = String::from_utf8_lossy(&read);
+        let Some(head_end) = text.find("\r\n\r\n") else {
+            continue;
+        };
+        let length = text[..head_end]
+            .lines()
+            .find_map(|line| {
+                let (name, value) = line.split_once(':')?;
+                name.trim()
+                    .eq_ignore_ascii_case("content-length")
+                    .then(|| value.trim().parse::<usize>().ok())?
+            })
+            .unwrap_or(0);
+        if read.len() >= head_end + 4 + length {
+            break;
+        }
+    }
+    String::from_utf8_lossy(&read).into_owned()
 }
 
 async fn serve_health(
@@ -146,13 +201,17 @@ async fn serve_health(
         let Ok((mut stream, _)) = listener.accept().await else {
             return;
         };
-        let mut buffer = [0u8; 1024];
-        let read = stream.read(&mut buffer).await.unwrap_or(0);
-        let request = String::from_utf8_lossy(&buffer[..read]);
+        let request = read_request(&mut stream).await;
         if let Some(path) = request.split_whitespace().nth(1) {
             paths.lock().unwrap().push(path.to_string());
         }
-        let response = if !loaded.is_open() {
+        let chat = request
+            .split_whitespace()
+            .nth(1)
+            .is_some_and(|path| path.ends_with("/chat/completions"));
+        let response = if chat && loaded.is_open() {
+            CHAT_ANSWER.as_str()
+        } else if !loaded.is_open() {
             "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
         } else if unavailable > 0 {
             unavailable -= 1;
@@ -172,7 +231,8 @@ impl Launcher for FakeLauncher {
         self.specs.lock().unwrap().push(spec.clone());
         let alive = Arc::new(AtomicBool::new(true));
         self.alive.lock().unwrap().push(alive.clone());
-        let task = match self.behaviour {
+        let behaviour = *self.behaviour.lock().unwrap();
+        let task = match behaviour {
             Behaviour::LoadsAfter(unavailable) => {
                 let std_listener = std::net::TcpListener::bind(("127.0.0.1", spec.port))?;
                 std_listener.set_nonblocking(true)?;
@@ -184,7 +244,7 @@ impl Launcher for FakeLauncher {
                     self.load_gate.clone(),
                 )))
             }
-            Behaviour::Exits => {
+            Behaviour::Exits | Behaviour::ExitsOutOfMemory => {
                 alive.store(false, Ordering::SeqCst);
                 None
             }
@@ -192,6 +252,7 @@ impl Launcher for FakeLauncher {
         };
         Ok(Box::new(FakeProcess {
             alive,
+            out_of_memory: matches!(behaviour, Behaviour::ExitsOutOfMemory),
             task,
             stop_gate: self.stop_gate.clone(),
         }))

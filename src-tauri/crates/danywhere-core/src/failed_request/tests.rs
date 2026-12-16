@@ -30,6 +30,7 @@ fn every_reason() -> Vec<FailureReason> {
         FailureReason::TooLongForLocalModel,
         FailureReason::Unavailable,
         FailureReason::LocalModelMissing,
+        FailureReason::TooLittleMemory,
         FailureReason::ServerDidNotPostProcess,
         FailureReason::ProfileGone,
         FailureReason::Other("connection reset by peer".to_string()),
@@ -72,6 +73,7 @@ fn a_request_without_an_answer_may_have_reached_them() {
         FailureReason::Unknown,
         FailureReason::SignInExpired,
         FailureReason::ServerDidNotPostProcess,
+        FailureReason::TooLittleMemory,
     ] {
         assert_eq!(reason.reached(), Reached::Maybe, "{reason:?}");
     }

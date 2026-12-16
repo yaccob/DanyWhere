@@ -85,7 +85,11 @@ impl FailureReason {
             // found before the request (its renewal) and after it (ChatGPT's
             // `subscription_sharing_invalid_user`); a raw error may be a
             // connection that broke.
+            //
+            // A model on this computer without memory: its helper may have
+            // read the request before it failed, or ended while it loaded.
             FailureReason::Timeout
+            | FailureReason::TooLittleMemory
             | FailureReason::SignInExpired
             | FailureReason::ServerDidNotPostProcess
             | FailureReason::Other(_)

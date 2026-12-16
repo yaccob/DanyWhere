@@ -21,6 +21,9 @@ pub enum Behaviour {
     LoadsAfter(usize),
     /// The process ends before it answers.
     Exits,
+    /// The process says that memory was missing and ends before it
+    /// answers.
+    ExitsOutOfMemory,
     /// It runs but never answers.
     Hangs,
 }
@@ -29,6 +32,8 @@ pub enum Behaviour {
 struct FakeProcess {
     alive: Arc<AtomicBool>,
     stub: Option<HttpStub>,
+    /// It said that memory was missing.
+    out_of_memory: bool,
 }
 
 impl Process for FakeProcess {
@@ -40,6 +45,10 @@ impl Process for FakeProcess {
         self.alive.store(false, Ordering::SeqCst);
         // Its port is free once the stub is gone.
         self.stub.take();
+    }
+
+    fn ran_out_of_memory(&mut self) -> bool {
+        self.out_of_memory
     }
 }
 
@@ -110,12 +119,16 @@ impl Launcher for FakeLauncher {
                 self.exchange.refuse_health(unavailable);
                 Some(HttpStub::on(spec.port, self.exchange.clone())?)
             }
-            Behaviour::Exits => {
+            Behaviour::Exits | Behaviour::ExitsOutOfMemory => {
                 alive.store(false, Ordering::SeqCst);
                 None
             }
             Behaviour::Hangs => None,
         };
-        Ok(Box::new(FakeProcess { alive, stub }))
+        Ok(Box::new(FakeProcess {
+            alive,
+            stub,
+            out_of_memory: behaviour == Behaviour::ExitsOutOfMemory,
+        }))
     }
 }

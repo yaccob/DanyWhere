@@ -36,6 +36,7 @@
 //! | `implausible-reply` | the answer was no text: a placeholder, the answer format as text, an echo of the frame (`reply_check`) | |
 //! | `too-long-for-local-model` | the model on this computer: the request and its answer don't fit into what it holds at once (an answer cut off, or `context_length_exceeded`; [`classify_provider_error`]) | |
 //! | `unavailable`     | the provider can't run here (Apple Intelligence)            |           |
+//! | `too-little-memory` | the model on this computer: its helper had too little memory to load it or to answer, since another program holds the graphics memory (`memory_shortage`; [`classify_provider_error`]); tried once more before (`danywhere_llm::flow`) | |
 //! | `profile-gone`    | History's wand with the profile of the entry's application: that profile was deleted after the menu named it (`entry_app_profile`); nothing was sent | |
 //! | `other`           | anything else; also the message of an error answer 5xx of the model on this computer ([`classify_provider_error`]) | `error`, the raw error or that message, shortened |
 //!
@@ -131,6 +132,10 @@ pub enum FailureReason {
     /// DanyWhere: the local model's file is not on this computer (not yet
     /// downloaded, or deleted in Storage).
     LocalModelMissing,
+    /// DanyWhere: the model on this computer had too little memory to load
+    /// or to answer: another program (a game, another model) holds the
+    /// graphics memory (`memory_shortage`).
+    TooLittleMemory,
     /// DanyWhere: a DanyWhere server was to post-process and didn't: no
     /// session with it, a model it doesn't offer, a full queue, a job it
     /// couldn't run (`post_process_place`). Nothing went to another
@@ -174,6 +179,7 @@ impl std::fmt::Debug for FailureReason {
             Self::TooLongForLocalModel => "TooLongForLocalModel",
             Self::Unavailable => "Unavailable",
             Self::LocalModelMissing => "LocalModelMissing",
+            Self::TooLittleMemory => "TooLittleMemory",
             Self::ServerDidNotPostProcess => "ServerDidNotPostProcess",
             Self::ProfileGone => "ProfileGone",
             Self::Other(error) => {
@@ -452,7 +458,9 @@ pub fn classify_llm_error(error: &str, api_key_set: bool) -> FailureReason {
 /// dictation too long for it (user, 2026-12-05 16:32, option a of the time
 /// limit's session): its answer limit grows with the dictation up to the
 /// context (`llm_timeouts::local_answer_limit`), so only a request past
-/// what it holds ends there. Its error answer with a status of 500 to 599
+/// what it holds ends there. An answer or an error that says memory was
+/// missing is [`FailureReason::TooLittleMemory`] (`memory_shortage`).
+/// Its other error answer with a status of 500 to 599
 /// and a message is [`FailureReason::Other`] with the message, shortened
 /// and cleaned ([`FailureReason::other`]); without one it stays the
 /// status. Other providers keep their reasons.
@@ -465,6 +473,11 @@ pub fn classify_provider_error(provider_id: &str, error: &str, api_key_set: bool
         error_status(error) == Some(400) && error.contains(CONTEXT_LENGTH_EXCEEDED);
     if reason == FailureReason::Truncated || context_exceeded {
         return FailureReason::TooLongForLocalModel;
+    }
+    // DanyWhere: another program holds the graphics memory; the helper's
+    // answer or its end while it loaded says so (`memory_shortage`).
+    if crate::memory_shortage::says_too_little_memory(error) {
+        return FailureReason::TooLittleMemory;
     }
     // DanyWhere: the helper's 5xx says why the model can't run
     // ("Insufficient Memory"), which "status 500" doesn't.
@@ -572,6 +585,7 @@ impl FailureReason {
             FailureReason::TooLongForLocalModel => "too-long-for-local-model",
             FailureReason::Unavailable => "unavailable",
             FailureReason::LocalModelMissing => "local-model-missing",
+            FailureReason::TooLittleMemory => "too-little-memory",
             FailureReason::ServerDidNotPostProcess => "server-did-not-post-process",
             FailureReason::ProfileGone => "profile-gone",
             FailureReason::Other(_) => "other",
@@ -611,6 +625,7 @@ impl FailureReason {
             "too-long-for-local-model" => FailureReason::TooLongForLocalModel,
             "unavailable" => FailureReason::Unavailable,
             "local-model-missing" => FailureReason::LocalModelMissing,
+            "too-little-memory" => FailureReason::TooLittleMemory,
             "server-did-not-post-process" => FailureReason::ServerDidNotPostProcess,
             "profile-gone" => FailureReason::ProfileGone,
             "other" => FailureReason::Other(String::new()),
@@ -1242,20 +1257,26 @@ mod tests {
     /// (the form of its error answers, as `context_length_exceeded`'s).
     const LOCAL_500_MEMORY: &str = r#"API request failed with status 500 Internal Server Error: {"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
 
+    /// Another 500 of the helper, which says nothing of memory.
+    const LOCAL_500_OTHER: &str = r#"API request failed with status 500 Internal Server Error: {"error":{"message":"The model's tensor 'a' can't be read","type":"server_error","param":null,"code":null}}"#;
+
     // The notice says what the helper said, where "status 500" said
     // nothing to the person.
     #[test]
     fn the_local_model_s_error_answer_names_its_message() {
-        let reason = classify_provider_error(LOCAL, LOCAL_500_MEMORY, false);
+        let reason = classify_provider_error(LOCAL, LOCAL_500_OTHER, false);
         assert_eq!(
             reason,
-            FailureReason::Other("Insufficient Memory".to_string())
+            FailureReason::Other("The model's tensor 'a' can't be read".to_string())
         );
         let mut settings = get_default_settings();
         settings.post_process_provider_id = LOCAL.to_string();
         let detail = detail_of(&PostProcessFailure::new(&settings, reason));
         assert_eq!(detail["reason"], json!("other"));
-        assert_eq!(detail["error"], json!("Insufficient Memory"));
+        assert_eq!(
+            detail["error"],
+            json!("The model's tensor 'a' can't be read")
+        );
         // Any 5xx, also a message without the envelope.
         assert_eq!(
             classify_provider_error(
@@ -1265,6 +1286,84 @@ mod tests {
             ),
             FailureReason::Other("The model is loading".to_string())
         );
+    }
+
+    // A game or another model holds the graphics memory: the helper's
+    // answer (Metal, Vulkan, the CPU) and its end while it loaded say so,
+    // and the notice names it instead of the helper's English words.
+    #[test]
+    fn the_local_model_without_memory_is_named_as_such() {
+        for error in [
+            LOCAL_500_MEMORY,
+            r#"API request failed with status 500 Internal Server Error: {"error":{"message":"Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)","type":"server_error"}}"#,
+            r#"API request failed with status 500 Internal Server Error: {"error":{"message":"VulkanException: ErrorOutOfDeviceMemory","type":"server_error"}}"#,
+            r#"API request failed with status 503 Service Unavailable: {"message":"Insufficient memory to continue the execution of the program."}"#,
+            "The local model's server ended while it was loading (exit status: 1): out of memory",
+        ] {
+            assert_eq!(
+                classify_provider_error(LOCAL, error, false),
+                FailureReason::TooLittleMemory,
+                "{error}"
+            );
+        }
+        let mut settings = get_default_settings();
+        settings.post_process_provider_id = LOCAL.to_string();
+        let failure = PostProcessFailure::new(&settings, FailureReason::TooLittleMemory);
+        let detail = detail_of(&failure);
+        assert_eq!(detail["reason"], json!("too-little-memory"));
+        assert_eq!(detail.get("error"), None);
+        // Nothing of the answer in a log line that names the reason.
+        assert_eq!(format!("{:?}", failure.reason), "TooLittleMemory");
+        // History keeps it by its name, and reads it again.
+        assert_eq!(
+            FailureReason::named("too-little-memory"),
+            Some(FailureReason::TooLittleMemory)
+        );
+    }
+
+    // Similar answers keep what they were: another 500, a missing file, a
+    // helper that ended without a word of memory, a request too long; and
+    // another provider's 500 that names memory is its status.
+    #[test]
+    fn similar_answers_are_not_missing_memory() {
+        for (error, reason) in [
+            (
+                LOCAL_500_OTHER,
+                FailureReason::Other("The model's tensor 'a' can't be read".to_string()),
+            ),
+            (SERVER_500, FailureReason::Status(500)),
+            (
+                "The local model's server ended while it was loading (exit status: 1)",
+                FailureReason::Other(
+                    "The local model's server ended while it was loading (exit status: 1)"
+                        .to_string(),
+                ),
+            ),
+            (
+                "The local model Gemma 4 12B is not downloaded",
+                FailureReason::Other("The local model Gemma 4 12B is not downloaded".to_string()),
+            ),
+            (LOCAL_CONTEXT_400, FailureReason::TooLongForLocalModel),
+        ] {
+            assert_eq!(
+                classify_provider_error(LOCAL, error, false),
+                reason,
+                "{error}"
+            );
+        }
+        for provider in ["openai", "custom"] {
+            assert_eq!(
+                classify_provider_error(
+                    provider,
+                    "The local model's server ended while it was loading (exit status: 1): out of memory",
+                    true
+                ),
+                FailureReason::other(
+                    "The local model's server ended while it was loading (exit status: 1): out of memory"
+                ),
+                "{provider}"
+            );
+        }
     }
 
     #[test]

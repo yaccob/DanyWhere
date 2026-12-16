@@ -33,7 +33,9 @@ use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
 mod logged;
+mod memory_retry;
 pub use logged::{reached_by, Logged};
+pub use memory_retry::MEMORY_PAUSE;
 
 /// What an answer's text is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -482,7 +484,10 @@ pub async fn ask<M: Model>(
         debug!("Post-processing skipped because the transcription is empty");
         return Ok(None);
     }
-    asked(request, spoken_instruction, model).await.map(Some)
+    // DanyWhere: once more after a pause where memory was missing.
+    memory_retry::once_more(|| asked(request, spoken_instruction, model))
+        .await
+        .map(Some)
 }
 
 /// [`ask`] for a request that has work to do.
@@ -771,6 +776,7 @@ mod tests {
     use std::sync::Mutex;
 
     mod collected;
+    mod memory;
     mod reach;
     mod unanswered;
     mod unchanged;
@@ -1091,10 +1097,6 @@ mod tests {
         )
     }
 
-    /// What Sharplight's OpenAI endpoints answer to a model that can't run
-    /// (its error answers' form, as `context_length_exceeded`'s).
-    const LOCAL_500_MEMORY: &str = r#"API request failed with status 500 Internal Server Error: {"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
-
     // A failure the one message would meet as well: the helper that didn't
     // start, a file that goes, no connection, the helper's own error, a
     // timeout. Each was asked twice, and the helper started twice.
@@ -1122,10 +1124,6 @@ mod tests {
             (
                 "HTTP request failed (kind: request, connect, url: http://127.0.0.1:9/v1/chat/completions): caused by: error sending request -> client error (Connect) -> tcp connect error -> Connection refused (os error 111)",
                 FailureReason::Unreachable,
-            ),
-            (
-                LOCAL_500_MEMORY,
-                FailureReason::Other("Insufficient Memory".to_string()),
             ),
             (
                 "API request failed with status 500 Internal Server Error: ",
@@ -1224,7 +1222,11 @@ mod tests {
         match reason {
             // A limit, an ended sign-in, a plan that may not be used, a
             // dictation too long for the model: the one message meets it too.
-            FailureReason::TooLongForLocalModel
+            // So does a model without memory, which is asked the same request
+            // once more after a pause instead (`tests/memory.rs`), and so is
+            // not in `every_reason`.
+            FailureReason::TooLittleMemory
+            | FailureReason::TooLongForLocalModel
             | FailureReason::PlanLimit
             | FailureReason::FreeBusy
             | FailureReason::FreeDailyLimit

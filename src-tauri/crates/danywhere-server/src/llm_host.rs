@@ -580,7 +580,7 @@ mod tests {
             (
                 Reply::status(
                     500,
-                    r#"{"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#,
+                    r#"{"error":{"message":"The model's tensor 'a' can't be read","type":"server_error","param":null,"code":null}}"#,
                 ),
                 (JobFailure::Other, None),
             ),
@@ -616,6 +616,40 @@ mod tests {
             assert_eq!(asked.len(), 2, "{status}: {asked:?}");
             assert!(asked[0].message("system").is_some());
             assert_eq!(asked[1].message("system"), None);
+        }
+    }
+
+    /// What the helper answers when another program holds the graphics
+    /// memory.
+    const NO_MEMORY: &str = r#"{"error":{"message":"Insufficient Memory","type":"server_error","param":null,"code":null}}"#;
+
+    // The model held here without memory is asked once more after the
+    // pause (`danywhere_llm::flow::MEMORY_PAUSE`), as the app's is; a
+    // second failure says so by its code.
+    #[test]
+    fn a_model_held_here_without_memory_is_asked_once_more() {
+        for freed in [true, false] {
+            let rig = rig(Behaviour::LoadsAfter(0));
+            rig.launcher.exchange().reply(Reply::status(500, NO_MEMORY));
+            if freed {
+                rig.launcher.exchange().reply(Reply::completion(WRITTEN));
+            } else {
+                rig.launcher.exchange().reply(Reply::status(500, NO_MEMORY));
+            }
+            let began = Instant::now();
+            let ran = rig.host.run(&job(), &not_cancelled());
+            assert!(
+                began.elapsed() >= danywhere_llm::flow::MEMORY_PAUSE,
+                "{:?}",
+                began.elapsed()
+            );
+            if freed {
+                assert_eq!(ran.expect("asked once more").text, WRITTEN);
+            } else {
+                assert_eq!(ran, Err((JobFailure::TooLittleMemory, None)));
+            }
+            assert_eq!(rig.launcher.exchange().asked().len(), 2, "freed: {freed}");
+            assert_eq!(rig.launcher.launches(), 1, "freed: {freed}");
         }
     }
 

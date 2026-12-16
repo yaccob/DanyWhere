@@ -2584,6 +2584,7 @@
       "notSetUpTitle": "Post-traitement non configuré",
       "rateLimited": "{{provider}} limite ce qui peut être envoyé par minute ; patientez un instant et dictez à nouveau.",
       "localModelMissing": "Le modèle sur cet ordinateur n'est pas téléchargé ; configurez-le à nouveau dans Post-traitement.",
+      "tooLittleMemory": "Pas assez de mémoire graphique libre : un autre programme l'utilise.",
       "serverDidNotPostProcess": "Le serveur n'a pas répondu ou n'a pas pu le faire. Le texte est resté tel qu'il a été dicté, et rien n'est parti vers un autre fournisseur.",
       "actions": {
         "setUp": "Configurer",

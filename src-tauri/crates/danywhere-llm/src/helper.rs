@@ -18,6 +18,8 @@
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 /// The Sharplight helper's file name (`.exe` on Windows).
@@ -204,6 +206,14 @@ fn new_api_key() -> Result<String, String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+/// What the error of a helper that ended while it loaded adds when the
+/// helper had said that memory was missing ([`Process::ran_out_of_memory`]);
+/// `danywhere_core::memory_shortage` knows the words.
+pub const OUT_OF_MEMORY: &str = "out of memory";
+
+/// How long a helper that ended is given to have its last lines read.
+const LAST_LINES_WITHIN: Duration = Duration::from_millis(500);
+
 /// How often the health path is asked while the model loads.
 const HEALTH_POLL: Duration = Duration::from_millis(200);
 
@@ -223,11 +233,18 @@ async fn wait_healthy(
     let started = std::time::Instant::now();
     loop {
         if !process.is_running() {
-            return Err(match process.ended_with() {
+            let ended = match process.ended_with() {
                 Some(status) => {
                     format!("The local model's server ended while it was loading ({status})")
                 }
                 None => "The local model's server ended while it was loading".to_string(),
+            };
+            // DanyWhere: why, where it said that memory was missing; in our
+            // own words, never its line.
+            return Err(if process.ran_out_of_memory() {
+                format!("{ended}: {OUT_OF_MEMORY}")
+            } else {
+                ended
             });
         }
         if let Ok(response) = client.get(&url).send().await {
@@ -256,6 +273,12 @@ pub trait Process: Send {
     /// nothing is known.
     fn ended_with(&mut self) -> Option<String> {
         None
+    }
+    /// Whether, once it has ended, it had said in a line of its own
+    /// ([`own_line`]) that memory was missing
+    /// (`danywhere_core::memory_shortage`).
+    fn ran_out_of_memory(&mut self) -> bool {
+        false
     }
 }
 
@@ -322,11 +345,19 @@ impl Launcher for ProcessLauncher {
             command.creation_flags(CREATE_NO_WINDOW);
         }
         let mut child = command.spawn()?;
+        let out_of_memory = Arc::new(AtomicBool::new(false));
+        let mut output_read = None;
         if let Some(output) = child.stderr.take() {
+            let said = Arc::clone(&out_of_memory);
+            let (read, all_read) = std::sync::mpsc::channel::<()>();
+            output_read = Some(all_read);
             // Without a reader the helper would wait for a full pipe one day.
             if let Err(error) = std::thread::Builder::new()
                 .name("llm-helper-output".to_string())
-                .spawn(move || keep_own_lines(io::BufReader::new(output), log))
+                .spawn(move || {
+                    keep_own_lines(io::BufReader::new(output), log, &said);
+                    drop(read);
+                })
             {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -335,16 +366,28 @@ impl Launcher for ProcessLauncher {
         }
         let pid_file = self.pid_file();
         let _ = std::fs::write(&pid_file, child.id().to_string());
-        Ok(Box::new(ChildProcess { child, pid_file }))
+        Ok(Box::new(ChildProcess {
+            child,
+            pid_file,
+            out_of_memory,
+            output_read,
+        }))
     }
 }
 
 /// Writes the helper's own lines of `output` to `log`, until the helper
-/// ends.
-fn keep_own_lines(output: impl io::BufRead, mut log: std::fs::File) {
+/// ends, and notes in `out_of_memory` when one says that memory was
+/// missing (`danywhere_core::memory_shortage`).
+fn keep_own_lines(output: impl io::BufRead, mut log: std::fs::File, out_of_memory: &AtomicBool) {
     use std::io::Write;
     each_line(output, |line| {
-        own_line(line).is_none() || writeln!(log, "{line}").is_ok()
+        let Some(own) = own_line(line) else {
+            return true;
+        };
+        if danywhere_core::memory_shortage::says_too_little_memory(own) {
+            out_of_memory.store(true, Ordering::SeqCst);
+        }
+        writeln!(log, "{line}").is_ok()
     });
 }
 
@@ -374,6 +417,10 @@ pub fn each_line(mut output: impl io::BufRead, mut each: impl FnMut(&str) -> boo
 struct ChildProcess {
     child: std::process::Child,
     pid_file: PathBuf,
+    /// A line of its own said that memory was missing.
+    out_of_memory: Arc<AtomicBool>,
+    /// Ends once its output has been read to the end.
+    output_read: Option<std::sync::mpsc::Receiver<()>>,
 }
 
 impl Process for ChildProcess {
@@ -387,6 +434,14 @@ impl Process for ChildProcess {
             .ok()
             .flatten()
             .map(|status| status.to_string())
+    }
+
+    fn ran_out_of_memory(&mut self) -> bool {
+        // Its last lines may still be on their way to the reader.
+        if let Some(all_read) = self.output_read.take() {
+            let _ = all_read.recv_timeout(LAST_LINES_WITHIN);
+        }
+        self.out_of_memory.load(Ordering::SeqCst)
     }
 
     fn stop(&mut self) {
@@ -819,7 +874,16 @@ mod tests {
         let path = dir.path().join("helper.log");
         let output: &[u8] = b"danywhere-llm-host: models in C:\\Users\\M\x81ller\\models\r\n\
               danywhere-llm-host: cannot serve m.gguf: out of memory\r\n";
-        keep_own_lines(output, std::fs::File::create(&path).unwrap());
+        let out_of_memory = AtomicBool::new(false);
+        keep_own_lines(
+            output,
+            std::fs::File::create(&path).unwrap(),
+            &out_of_memory,
+        );
+        assert!(
+            out_of_memory.load(Ordering::SeqCst),
+            "its last line says so"
+        );
         let logged = std::fs::read_to_string(&path).unwrap();
         assert_eq!(
             logged.lines().collect::<Vec<_>>(),
@@ -855,6 +919,93 @@ mod tests {
         assert!(error.contains("ended while it was loading"), "{error}");
         assert!(error.contains("134"), "{error}");
         assert!(lines.iter().any(|line| line.contains("134")), "{lines:?}");
+    }
+
+    /// A helper that said, while it loaded, that memory was missing (a game
+    /// holds the graphics memory) and ended: the error says so in our own
+    /// words, for the notice (`memory_shortage`), and holds nothing of the
+    /// helper's line: no path, no message.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_helper_that_ended_for_want_of_memory_says_so() {
+        for (said, out_of_memory) in [
+            (
+                "Insufficient memory to continue the execution of the program.",
+                true,
+            ),
+            ("VulkanException: ErrorOutOfDeviceMemory", true),
+            (
+                "Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)",
+                true,
+            ),
+            (
+                "Could not find file '/Users/Kapuzinerkresse/m.gguf'.",
+                false,
+            ),
+            ("Access is denied", false),
+        ] {
+            let error = ended_saying(said).await;
+            assert!(error.contains("ended while it was loading"), "{error}");
+            assert_eq!(error.ends_with(": out of memory"), out_of_memory, "{error}");
+            assert_eq!(
+                danywhere_core::memory_shortage::says_too_little_memory(&error),
+                out_of_memory,
+                "{error}"
+            );
+            assert!(!error.contains("Kapuzinerkresse"), "{error}");
+            assert!(!error.contains(said), "{error}");
+        }
+    }
+
+    /// The error of a start whose helper wrote `said` as its own line and
+    /// ended.
+    #[cfg(unix)]
+    async fn ended_saying(said: &str) -> String {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = dir.path().join("danywhere-llm-host");
+        std::fs::write(
+            &binary,
+            format!(
+                "#!/bin/sh\n\
+                 echo 'warn: Sharplight: {said}' >&2\n\
+                 echo \"danywhere-llm-host: cannot serve /Users/Kapuzinerkresse/m.gguf: {said}\" >&2\n\
+                 exit 1\n"
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        )
+        .await
+        .err()
+        .expect("it ended")
+    }
+
+    #[tokio::test]
+    async fn a_stand_in_that_ended_for_want_of_memory_says_so() {
+        let launcher = FakeLauncher::new(Behaviour::ExitsOutOfMemory);
+        let error = start(
+            &launcher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        )
+        .await
+        .err()
+        .expect("it ended");
+        assert_eq!(
+            error,
+            "The local model's server ended while it was loading: out of memory"
+        );
     }
 
     // A program that serves others (`danywhere-server`) keeps its model for
