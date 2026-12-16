@@ -68,11 +68,49 @@ fn a_part_that_fails_has_the_whole_recording_heard_and_the_piece_behind() {
     .unwrap();
     assert_eq!(runs, [32_000, 20_000, 40_000]);
     assert_eq!(again.transcription.text, "Alles gut.");
-    assert_eq!(again.places[0].place, Some(40_000));
+    // The cut stays for the next time; in the text the piece is behind.
+    assert_eq!(again.places[0].place, Some(32_000));
     assert_eq!(
-        with_piece(40_000).text_with_parts(&again.parts),
+        with_piece(32_000).text_with_parts(&again.parts),
         "Alles gut.\n\nEinschub"
     );
+    let kept = with_piece(32_000).placed(&again.places, &again.parts, "Alles gut.");
+    assert_eq!(kept.pieces[0].recording_place, Some(32_000));
+    assert_eq!(kept.pieces[0].text_place, Some(10));
+}
+
+#[test]
+fn what_a_server_got_of_a_part_that_failed_counts_for_the_whole_run() {
+    use crate::history_versions::{ServerPart, StepServer};
+    let server = StepServer {
+        name: Some("Büro".to_string()),
+        part: ServerPart::Failed,
+        sent: true,
+        with_key: false,
+        unsure: false,
+    };
+    let again = hear(
+        vec![0.5; 40_000],
+        &with_piece(32_000),
+        &mut |part| {
+            if part.len() == 20_000 {
+                return Err(crate::sent_recording::RecordingSent::wrap(
+                    anyhow::anyhow!("the server failed it"),
+                    Some(server.clone()),
+                ));
+            }
+            Ok(Some(heard("Alles gut.".to_string())))
+        },
+        &|| false,
+    )
+    .unwrap()
+    .unwrap();
+    let got = again
+        .transcription
+        .server
+        .expect("the server got the recording");
+    assert!(got.sent);
+    assert_eq!(got.name.as_deref(), Some("Büro"));
 }
 
 #[test]

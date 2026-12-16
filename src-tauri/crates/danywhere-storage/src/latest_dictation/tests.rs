@@ -47,6 +47,7 @@ fn paragraph() -> EntryTextPieces {
             piece_id: Some("piece_1".to_string()),
             recording_place: None,
             text_place: None,
+            text_checksum: None,
         }],
         spoken_from_ms: 2_000,
     }

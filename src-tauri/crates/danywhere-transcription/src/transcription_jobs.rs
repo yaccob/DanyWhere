@@ -113,7 +113,7 @@ fn with_text_pieces(
     pieces: &danywhere_core::history_entry::EntryTextPieces,
 ) -> String {
     if takes_text_pieces(entry, version) {
-        pieces.text_with_in(input, &entry.transcription_text)
+        pieces.text_with(input)
     } else {
         input.to_string()
     }

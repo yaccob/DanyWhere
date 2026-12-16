@@ -822,7 +822,7 @@ fn run(
             } else {
                 ports
                     .entry_text_pieces(entry.id)
-                    .text_with_in(transcript_text(entry), &entry.transcription_text)
+                    .text_with(transcript_text(entry))
             }),
             None,
         ),
@@ -831,9 +831,7 @@ fn run(
             let transcription = transcript_text(entry);
             // DanyWhere: the text pieces go in with what was spoken; where
             // post-processing fails, what was spoken goes in alone.
-            let text = ports
-                .entry_text_pieces(entry.id)
-                .text_with_in(transcription, &entry.transcription_text);
+            let text = ports.entry_text_pieces(entry.id).text_with(transcription);
             match post_process_again(ports, target, entry, &text, where_to) {
                 Ok(text) => {
                     // Its transcript stays the one it had.

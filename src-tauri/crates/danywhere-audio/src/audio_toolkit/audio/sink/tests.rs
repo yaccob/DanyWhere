@@ -12,7 +12,15 @@ struct ScriptedVad {
     hangover: Arc<Mutex<Option<usize>>>,
     resets: Arc<Mutex<usize>>,
     last_voiced: bool,
+    /// What the frame a voice sets in with hands back before it: the
+    /// detector's prefill.
+    prefill: Vec<f32>,
 }
+
+/// DanyWhere: a frame starting with this is the one a voice sets in with,
+/// handed back with [`PREFILL`] samples of near silence before it.
+const ONSET: f32 = 7.0;
+const PREFILL: usize = 3_000;
 
 /// DanyWhere: a frame starting with this is kept as the hangover after
 /// speech, without a voice of its own.
@@ -21,6 +29,11 @@ const HANGOVER: f32 = 9.0;
 impl VoiceActivityDetector for ScriptedVad {
     fn push_frame<'a>(&'a mut self, frame: &'a [f32]) -> anyhow::Result<VadFrame<'a>> {
         self.last_voiced = frame[0] != 0.0 && frame[0] != HANGOVER;
+        if frame[0] == ONSET {
+            self.prefill = vec![0.000_1; PREFILL];
+            self.prefill.extend_from_slice(frame);
+            return Ok(VadFrame::Speech(&self.prefill));
+        }
         Ok(if frame[0] != 0.0 {
             VadFrame::Speech(frame)
         } else {
@@ -422,4 +435,33 @@ fn the_timeline_says_which_samples_a_voice_was_heard_in_not_the_hangover() {
         })
         .collect();
     assert_eq!(heard, [false, true]);
+}
+
+#[test]
+fn where_a_voice_sets_in_only_the_frames_that_set_it_off_count_as_voice_not_the_prefill() {
+    let mut h = harness(VadPolicy::Offline);
+    let mut frame = [1.0; FRAME];
+    frame[0] = ONSET;
+    h.sink.process_chunk(chunk(&frame, FRAME));
+    let captured = h.sink.finish();
+    let len = captured.samples.len();
+    assert_eq!(len, PREFILL + FRAME);
+    let onset = crate::audio_toolkit::vad::frames_for_duration_ms(
+        crate::audio_toolkit::vad::VAD_ONSET_MS,
+        FRAME,
+    ) * FRAME;
+    let voice = |range| captured.timeline.voice_in(&captured.samples, range);
+    assert!(!voice(0..len - onset), "the prefill before the onset");
+    assert!(voice(len - onset..len));
+}
+
+#[test]
+fn without_a_detector_only_a_sound_as_loud_as_a_voice_counts_as_one() {
+    let mut h = harness(VadPolicy::Disabled);
+    h.sink.process_chunk(chunk(&[0.001; FRAME], FRAME));
+    h.sink.process_chunk(chunk(&[0.5; FRAME], FRAME));
+    let captured = h.sink.finish();
+    let voice = |range| captured.timeline.voice_in(&captured.samples, range);
+    assert!(!voice(0..FRAME), "room noise");
+    assert!(voice(FRAME..2 * FRAME));
 }

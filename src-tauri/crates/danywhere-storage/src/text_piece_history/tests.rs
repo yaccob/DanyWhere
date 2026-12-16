@@ -43,6 +43,7 @@ fn pieces() -> EntryTextPieces {
                 piece_id: Some("piece_1797000000000".to_string()),
                 recording_place: None,
                 text_place: None,
+                text_checksum: None,
             },
             EntryTextPiece {
                 text: "Grüße aus Łódź 🌊".to_string(),
@@ -51,6 +52,7 @@ fn pieces() -> EntryTextPieces {
                 piece_id: Some("piece_1797000030000".to_string()),
                 recording_place: Some(20_000),
                 text_place: Some(19),
+                text_checksum: Some(-4_051_271_356_512_337_163),
             },
         ],
         spoken_from_ms: 1_797_000_010_000,

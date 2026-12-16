@@ -129,19 +129,24 @@ impl Timeline {
             Some(voiced) => voiced
                 .iter()
                 .any(|heard| heard.start < range.end && range.start < heard.end),
-            None => {
-                let floor = f64::from(FALLBACK_LEVEL) * f64::from(FALLBACK_LEVEL);
-                samples[range].chunks(FALLBACK_FRAME).any(|frame| {
-                    frame
-                        .iter()
-                        .map(|sample| f64::from(*sample) * f64::from(*sample))
-                        .sum::<f64>()
-                        / frame.len() as f64
-                        >= floor
-                })
-            }
+            None => as_loud_as_a_voice(&samples[range]),
         }
     }
+}
+
+/// Whether `samples` hold a voice by their level alone, where no detector
+/// judged them: a stretch of [`FALLBACK_FRAME`] as loud as
+/// [`FALLBACK_LEVEL`].
+pub fn as_loud_as_a_voice(samples: &[f32]) -> bool {
+    let floor = f64::from(FALLBACK_LEVEL) * f64::from(FALLBACK_LEVEL);
+    samples.chunks(FALLBACK_FRAME).any(|frame| {
+        frame
+            .iter()
+            .map(|sample| f64::from(*sample) * f64::from(*sample))
+            .sum::<f64>()
+            / frame.len() as f64
+            >= floor
+    })
 }
 
 /// A text piece as the cut sees it: when its key was pressed and its place
@@ -185,8 +190,8 @@ pub fn plan(samples: &[f32], began_ms: i64, pieces: &[PiecePlace], timeline: &Ti
 /// Where each of `pieces`, pressed at its place in `samples`, stands: at a
 /// cut between two samples, in the order of their presses. A piece no voice
 /// was heard before (`Timeline::voice_in`) stands at 0, before what was
-/// spoken; one pressed once all was kept, or no voice was heard after, at
-/// the end, behind it; one pressed
+/// spoken; one pressed once all was kept, or with no voice heard after its
+/// press or after its cut, at the end, behind it; one pressed
 /// with no voice heard since the cut before it, at that cut, so that two
 /// presses in one pause share one cut; any other at a pause near its press
 /// ([`quiet_cut`]), moved to the cut before or the end where that leaves no
@@ -204,7 +209,7 @@ pub fn settle(samples: &[f32], pieces: &[PiecePlace], timeline: &Timeline) -> Ve
     for index in order {
         let press = pieces[index].place.unwrap_or(len).min(len);
         let near = press.min(before)..press.max(before);
-        let mut cut = if press >= len {
+        let mut cut = if press >= len || !voice(press..len) {
             len
         } else if voice(near) {
             quiet_cut(samples, press, before..len).max(before)
