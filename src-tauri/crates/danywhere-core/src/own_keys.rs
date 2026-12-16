@@ -82,7 +82,18 @@
 //! shortcut hears, lets none pass.
 //!
 //! The release of a press that was DanyWhere's own is its own too, and so
-//! is a held-down report in between; nothing else about a release.
+//! is a held-down report in between.
+//!
+//! A key's modifiers go out with it, and where the shortcuts hear the way
+//! they take (dotool and ydotool under handy-keys on Linux, X11's grab), a
+//! shortcut on them hears them as the person's: the Ctrl of a Ctrl+Enter
+//! would start a recording on Ctrl alone, and its release end a hold the
+//! person began for the next dictation. So while a key is out
+//! ([`OwnKeys::sending`]), or the paste's keys ([`OwnKeys::modifiers_going`]),
+//! until [`RETURN_WITHIN`] after it, a press of a shortcut that needs one of
+//! its modifiers and the release of any shortcut with a modifier are
+//! DanyWhere's ([`OwnKeys::heard`]); the shortcut on the key itself follows
+//! the ledger as above.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
