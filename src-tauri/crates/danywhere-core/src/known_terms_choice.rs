@@ -23,8 +23,10 @@
 //! instead (`transcript_text::letters::key`), with the same distance; one
 //! in a script without spaces between words (Chinese, Japanese, Thai …),
 //! which can't be compared word by word, always goes along, as every term
-//! did before, and so does a Latin term where a text has words of another
-//! script, in which a Latin name may stand as it was heard. The rule and its distance were measured with the cases in
+//! did before, and so does any term where a text has letters of a script
+//! the term has none of, in which it may stand as it was heard
+//! ("Дэниуэр" for "DanyWhere", "Kyivstar" for "Київстар"); digits and
+//! signs such as "m²", "½" or "1.º" are no script. The rule and its distance were measured with the cases in
 //! `llm_request/known_terms_cases.json` and
 //! `llm_request/known_terms_cases_unseen.json` (user, 2026-12-16).
 
@@ -375,6 +377,58 @@ fn word_keys(text: &str) -> Vec<Option<String>> {
         .collect()
 }
 
+/// The scripts of the letters in `text`, each by the first code point of
+/// its range ([`script_of`]); digits and signs such as "²" or "½" have
+/// none.
+fn scripts_of(text: &str) -> HashSet<u32> {
+    text.chars()
+        .filter(|c| c.is_alphabetic())
+        .map(script_of)
+        .collect()
+}
+
+/// The script of the letter `c`, as the first code point of its range:
+/// Latin for everything up to U+02FF (with "º", "ª" and "µ") and Latin's
+/// extended ranges; the scripts a name is dictated in by their ranges;
+/// any other letter by its block of 256 code points.
+fn script_of(c: char) -> u32 {
+    const RANGES: &[(u32, u32)] = &[
+        (0x0000, 0x02FF),
+        (0x1E00, 0x1EFF),
+        (0x2C60, 0x2C7F),
+        (0xA720, 0xA7FF),
+        (0xFF00, 0xFFEF),
+        (0x0370, 0x03FF),
+        (0x1F00, 0x1FFF),
+        (0x0400, 0x052F),
+        (0x0530, 0x058F),
+        (0x0590, 0x05FF),
+        (0x0600, 0x06FF),
+        (0x0750, 0x077F),
+        (0x0900, 0x097F),
+        (0x0E00, 0x0E7F),
+        (0x10A0, 0x10FF),
+        (0x1100, 0x11FF),
+        (0x3040, 0x30FF),
+        (0x3130, 0x318F),
+        (0x4E00, 0x9FFF),
+        (0xAC00, 0xD7AF),
+    ];
+    let code = c as u32;
+    let range = RANGES
+        .iter()
+        .position(|(from, to)| (*from..=*to).contains(&code));
+    match range {
+        // Latin's extended ranges and full-width forms are Latin.
+        Some(0..=4) => 0,
+        // Greek Extended is Greek, Arabic's supplement Arabic.
+        Some(6) => 0x0370,
+        Some(11) => 0x0600,
+        Some(place) => RANGES[place].0,
+        None => code & !0xFF,
+    }
+}
+
 /// How many words `term` has.
 fn words_of(term: &str) -> usize {
     term.split(|c: char| c.is_whitespace() || joins_parts(c))
@@ -396,13 +450,10 @@ pub fn chosen(terms: &[String], texts: &[&str]) -> Vec<String> {
         .unwrap_or(0);
     let compared: Vec<Compared> = terms.iter().map(|term| compared(term)).collect();
     let words: Vec<Vec<Option<String>>> = texts.iter().map(|text| word_keys(text)).collect();
-    // A text with words of another script, where a Latin name may stand
-    // as it was heard ("Дэниуэр" for "DanyWhere"), takes every Latin term
-    // along, as before the choice.
-    let other_script = words
-        .iter()
-        .flatten()
-        .any(|key| key.as_ref().is_none_or(|key| !key.is_ascii()));
+    // A text with letters of a script a term has none of, where the term
+    // may stand as it was heard ("Дэниуэр" for "DanyWhere", "Kyivstar"
+    // for "Київстар"), takes it along, as before the choice.
+    let in_texts: HashSet<u32> = texts.iter().flat_map(|text| scripts_of(text)).collect();
     let stretches = Stretches::of(
         &words,
         longest,
@@ -416,9 +467,12 @@ pub fn chosen(terms: &[String], texts: &[&str]) -> Vec<String> {
         .zip(&compared)
         .map(|(term, way)| {
             let words = (words_of(term) + 1).max(LEAST_LONGEST_STRETCH);
+            let in_term = scripts_of(term);
+            if !in_term.is_empty() && !in_texts.is_subset(&in_term) {
+                return true;
+            }
             match way {
                 Compared::Always => true,
-                Compared::Sound(_) if other_script => true,
                 Compared::Sound(spelling) => near_one(spelling, &stretches.sounds, words),
                 Compared::Letters(spelling) => near_one(spelling, &stretches.letters, words),
             }

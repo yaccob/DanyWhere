@@ -175,6 +175,37 @@ fn a_latin_term_goes_along_where_a_text_has_another_script() {
 }
 
 #[test]
+fn signs_beside_latin_letters_are_no_other_script() {
+    let list = terms(&["BeThLi"]);
+    for text in [
+        "Die Wohnung hat 80 m² und Best Sign hat bestätigt.",
+        "Der 1.º Termin mit Best Sign ist um ½ zehn, 5 µm genau.",
+        "La 2.ª reunión con Best Sign fue ayer.",
+    ] {
+        assert_eq!(chosen(&list, &[text]), Vec::<String>::new(), "{text}");
+    }
+}
+
+#[test]
+fn a_term_in_another_script_goes_along_where_a_text_has_a_script_it_lacks() {
+    let list = terms(&["Київстар", "Δημήτρης"]);
+    assert_eq!(
+        chosen(&list, &["I called Kyivstar about the bill."]),
+        terms(&["Київстар", "Δημήτρης"])
+    );
+    // A text in the term's own script alone is compared as before.
+    let list = terms(&["Київстар"]);
+    assert_eq!(
+        chosen(&list, &["Я подзвонив оператору вчора ввечері."]),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        chosen(&list, &["Я подзвонив у Київстар вчора."]),
+        terms(&["Київстар"])
+    );
+}
+
+#[test]
 fn a_term_in_two_scripts_is_compared_by_its_letters() {
     let list = terms(&["Яндекс Go"]);
     assert_eq!(
