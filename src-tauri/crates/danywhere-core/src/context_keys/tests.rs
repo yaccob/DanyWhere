@@ -1342,8 +1342,16 @@ fn a_second_press_of_the_same_key_during_a_short_read_joins_it() {
         assert_eq!(host.texts(), ["Seite"], "{key:?}");
         assert_eq!(host.reads.load(Ordering::SeqCst), 1, "{key:?}");
         // Pressed at once, before the read even began: the same request.
+        // The gate holds that read too, so both presses come before its end
+        // whatever the load.
+        let (release, released) = std::sync::mpsc::channel();
+        *host.gate.lock().unwrap() = Some(released);
         keys.press(key);
         keys.press(key);
+        read_began
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the second read began");
+        release.send(()).unwrap();
         assert!(keys.flush(Duration::from_secs(10)));
         assert_eq!(host.reads.load(Ordering::SeqCst), 2, "{key:?}");
     }
@@ -1752,3 +1760,25 @@ fn a_store_from_before_gets_clear_text_and_clear_context_once_without_keys() {
 }
 
 mod systems;
+
+#[test]
+fn from_0_10_1_a_profiles_whole_app_shortcut_on_the_text_keys_keeps_them_from_add_to_text() {
+    // A store of 0.10.1, without "Add to Context" yet: "Arbeit" pastes the
+    // last dictation with the keys "Add to Text" would get, the defaults
+    // with the factory's.
+    let stored = old_store(
+        |_| {},
+        |work| {
+            work.bindings
+                .get_mut(crate::app_keys::PASTE_LAST_BINDING)
+                .expect("paste last")
+                .current_binding = text_keys();
+        },
+    );
+    let s = read(stored);
+    assert_eq!(keys_in(&s, ADD_TEXT_BINDING), "");
+    assert_ne!(
+        keys_in(&s, crate::app_keys::PASTE_LAST_BINDING),
+        text_keys()
+    );
+}

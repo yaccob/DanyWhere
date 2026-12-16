@@ -271,6 +271,18 @@ fn instruction_in(
     answer: &'static str,
     mode: Option<danywhere_core::settings::PostProcessMode>,
 ) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
+    instruction_heard(pieces, dictated, "übersetz das", answer, mode)
+}
+
+/// [`instruction_in`] with `heard` as what was heard after the instruction
+/// key.
+fn instruction_heard(
+    pieces: &[(&str, Role, i64)],
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_with(dir.path(), pieces);
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
@@ -278,7 +290,7 @@ fn instruction_in(
         split: Some(tone(if dictated.is_empty() { 0 } else { 8_000 })),
         recording: Some(tone(8_000)),
         transcription: Ok(dictated.to_string()),
-        instruction: Ok("übersetz das".to_string()),
+        instruction: Ok(heard.to_string()),
         ..Script::default()
     })
     .with_collection(collection.clone());
@@ -446,6 +458,12 @@ fn a_failed_post_processing_inserts_what_was_spoken_alone_and_keeps_the_pieces()
     assert_eq!(detail["reason"], "unreachable");
     assert_eq!(left(&collection, Role::Text), [PARAGRAPH]);
     assert_eq!(ports.pieces_over(), [Outcome::PostProcessingWithoutResult]);
+    // "Insert Last" then gives what went in, without the pieces the notice
+    // said stay, and uses none up.
+    let last = danywhere_storage::latest_dictation::latest_dictation_in(ports.history())
+        .expect("the last dictation");
+    assert_eq!(last.text, spoken);
+    assert!(!last.pieces_in);
 }
 
 #[test]
@@ -467,6 +485,29 @@ fn a_failed_instruction_alone_inserts_nothing_and_keeps_the_pieces() {
     .unwrap();
     assert_eq!(detail["pieces_kept"], "nothing_inserted");
     assert_eq!(left(&collection, Role::Text), [MAIL]);
+    // "Insert Last" doesn't put the untranslated mail in.
+    let last = danywhere_storage::latest_dictation::latest_dictation_in(ports.history());
+    assert!(last.is_none(), "{:?}", last.map(|last| last.text.len()));
+}
+
+#[test]
+fn an_instruction_key_with_nothing_heard_in_either_part_inserts_no_piece_and_keeps_it() {
+    // A noise after the instruction key, and nothing dictated: the piece
+    // doesn't go out alone with the prompts.
+    let (ports, collection, request) =
+        instruction_heard(&[(MAIL, Role::Text, BEGAN - 5_000)], "", "", POLISHED, None);
+    assert!(
+        !request.as_deref().unwrap_or_default().contains(MAIL),
+        "the piece went out"
+    );
+    let events = ports.take_events();
+    assert!(
+        !pasted(&events).iter().any(|text| text.contains(MAIL)),
+        "{:?}",
+        pasted(&events)
+    );
+    assert_eq!(left(&collection, Role::Text), [MAIL]);
+    assert!(!ports.pieces_over().iter().any(|outcome| outcome.uses_up()));
 }
 
 // ---- Two dictations one right after the other ------------------------------
@@ -1317,4 +1358,38 @@ fn a_press_right_after_the_last_word_of_the_text_puts_the_piece_behind_it() {
         pasted(&events),
         ["Der erste Satz. Der zweite Satz. Der dritte Satz.\n\nGrüße"]
     );
+}
+
+#[test]
+fn a_waiting_service_call_that_takes_the_text_during_end_without_inserting_uses_the_pieces_up() {
+    // "End Without Inserting" asked for a copy, but a waiting call of
+    // "Insert Last Dictation" took the text first: it is in, with the piece.
+    let access = Access::WithoutForService;
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[(PARAGRAPH, Role::Text, BEGAN - 5_000)]);
+    let ports = FakePorts::new(access.script(Script {
+        transcription: Ok("zwei Sätze".to_string()),
+        copy_requested: true,
+        clipboard_reason: None,
+        call_waiting: true,
+        service_takes: true,
+        ..Script::default()
+    }))
+    .with_collection(collection.clone());
+    finish(
+        &ports,
+        taking(
+            access.settings(post_process_settings(&no_server())),
+            EndChoice::Start(FACTORY_START_ID.to_string()),
+            collection.as_ref(),
+        ),
+    );
+    let events = ports.take_events();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::ServiceInserted(text) if text.contains(PARAGRAPH))),
+        "the service didn't take the text"
+    );
+    assert!(left(&collection, Role::Text).is_empty());
 }

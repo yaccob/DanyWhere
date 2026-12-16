@@ -726,7 +726,12 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: the text pieces go in only with something to go in with
     // (`text_pieces::LeftOut`); else they stay collected.
     let mut snapshot = snapshot;
-    let left_out = text_pieces::LeftOut::of(&snapshot, &transcription, instruction.is_some());
+    // An instruction counts where one was heard: a noise after its key with
+    // nothing dictated sends no piece out alone with the prompts.
+    let instruction_heard = instruction
+        .as_ref()
+        .is_some_and(|instruction| !instruction.text.trim().is_empty());
+    let left_out = text_pieces::LeftOut::of(&snapshot, &transcription, instruction_heard);
     if left_out.is_some() {
         snapshot.text_pieces = Default::default();
         pieces.left_out();
@@ -1889,8 +1894,13 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         put_on_clipboard.is_some(),
     );
     // DanyWhere: the text pieces are used up where their result went, also
-    // after a cancel that came while it went in; else they stay.
-    pieces.ended(pieces_outcome(way, pieces_kept, put_on_clipboard.is_some()));
+    // after a cancel that came while it went in, or a waiting service call
+    // that took it in the place of a copy; else they stay.
+    pieces.ended(pieces_outcome(
+        way,
+        pieces_kept,
+        put_on_clipboard.is_some() || inserted_by_service,
+    ));
     drop(pieces);
     // DanyWhere (V6): History keeps how and where the text went, word for
     // word, so the entry shows what went into the application after its

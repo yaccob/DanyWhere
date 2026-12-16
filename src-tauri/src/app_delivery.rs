@@ -101,19 +101,25 @@ pub fn copy_last_transcript_now(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("copy-last".into())
         .spawn(move || {
-            if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(&app) {
+            if let Some(last) = crate::last_dictation::latest_dictation(&app) {
+                let (entry, text, pieces_in) = (last.entry, last.text, last.pieces_in);
                 let ended_with = crate::app_ports::dictation_state(&app)
                     .last_dictation()
                     .made_with(entry.id)
                     .map(|made| made.end);
-                // DanyWhere: its text pieces are used up once it is there.
+                // DanyWhere: its text pieces are used up once it is there,
+                // where they stand in it.
                 let entry_id = entry.id;
                 copy_for_person(
                     &app,
                     text_to_copy(text, &get_settings(&app), ended_with.as_ref()),
                     true,
                     "the last transcript",
-                    move |app| crate::last_dictation::text_went_in(app, entry_id),
+                    move |app| {
+                        if pieces_in {
+                            crate::last_dictation::text_went_in(app, entry_id);
+                        }
+                    },
                 );
             }
         });
@@ -226,11 +232,17 @@ pub fn deliver_last_transcript(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("paste-last".into())
         .spawn(move || {
-            let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(&ports.app)
-            else {
+            let Some(last) = crate::last_dictation::latest_dictation(&ports.app) else {
                 return;
             };
-            paste_last(&ports, &entry, text);
+            paste_last(
+                &ports,
+                &last.entry,
+                danywhere_core::history_versions::EntryText {
+                    text: last.text,
+                    pieces_in: last.pieces_in,
+                },
+            );
         });
     if let Err(err) = spawned {
         error!("Failed to start the paste thread: {:?}", err);

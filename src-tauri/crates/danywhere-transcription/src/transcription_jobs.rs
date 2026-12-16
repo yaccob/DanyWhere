@@ -126,9 +126,10 @@ fn with_text_pieces(
 fn takes_text_pieces(entry: &HistoryEntry, version: Option<u32>) -> bool {
     danywhere_core::history_versions::post_processing_input(&entry.versions, version).is_ok_and(
         |index| {
-            entry.versions.get(index).is_some_and(|input| {
-                input.made_by(danywhere_core::history_versions::VersionAuthor::Transcription)
-            })
+            entry
+                .versions
+                .get(index)
+                .is_some_and(danywhere_core::history_versions::pieces_stand_beside)
         },
     )
 }
