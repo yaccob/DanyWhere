@@ -26,6 +26,7 @@ import {
 import { press, renderPage, settle } from "@/test/render";
 import { isVisible, visibleText } from "@/test/visible";
 import { expectSame, expectSameList } from "@/test/same";
+import { recordScrolls } from "@/test/prototypes";
 
 const WORK = "profile_1795300000001";
 const PENDE = endKey("end_1795307930035", "ctrl+alt+l", { name: "PEnde" });
@@ -73,18 +74,16 @@ const Window: React.FC<{ start: NavLocation }> = ({ start }) => {
 };
 
 const scrolledTo: Element[] = [];
-const scrollIntoView = Element.prototype.scrollIntoView;
+let stopRecording = () => {};
 
 beforeEach(() => {
   navigated.length = 0;
   scrolledTo.length = 0;
-  Element.prototype.scrollIntoView = function (this: Element) {
-    scrolledTo.push(this);
-  };
+  stopRecording = recordScrolls((element) => scrolledTo.push(element));
 });
 
 afterEach(() => {
-  Element.prototype.scrollIntoView = scrollIntoView;
+  stopRecording();
 });
 
 const openWindow = (start: NavLocation) =>

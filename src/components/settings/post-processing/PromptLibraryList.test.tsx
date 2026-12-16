@@ -13,6 +13,7 @@ import { renderPage, settle } from "@/test/render";
 import { switchTestLanguage } from "@/test/i18n";
 import { rawTextIn } from "@/test/visible";
 import { expectSame } from "@/test/same";
+import { recordScrolls } from "@/test/prototypes";
 
 const PROMPTS: LLMPrompt[] = [
   { id: "prompt_1795300000001", name: "Grammar", prompt: "Fix grammar." },
@@ -80,36 +81,6 @@ const typeIn = async (
     if (key) fireEvent.keyDown(input, { key, code: key });
   });
   await settle();
-};
-
-/** Calls `record` for each element scrolled into view while `run` runs.
- * It replaces `scrollIntoView` on every prototype from `HTMLElement` up to
- * `Element` and then puts back exactly what each held. Another test file
- * that sets the method on `HTMLElement.prototype` only would otherwise
- * hide a spy that sits on `Element.prototype`. */
-const recordingScrolls = async (
-  record: (element: Element) => void,
-  run: () => Promise<void>,
-): Promise<void> => {
-  const prototypes = [HTMLElement.prototype, Element.prototype];
-  const kept = prototypes.map((prototype) =>
-    Object.getOwnPropertyDescriptor(prototype, "scrollIntoView"),
-  );
-  for (const prototype of prototypes) {
-    prototype.scrollIntoView = function (this: Element) {
-      record(this);
-    };
-  }
-  try {
-    await run();
-  } finally {
-    prototypes.forEach((prototype, i) => {
-      const descriptor = kept[i];
-      if (descriptor)
-        Object.defineProperty(prototype, "scrollIntoView", descriptor);
-      else delete (prototype as Partial<Element>).scrollIntoView;
-    });
-  }
 };
 
 const announced = () =>
@@ -230,10 +201,12 @@ describe("typing a prompt's place", () => {
   test("after the move the focus stays on the moved prompt's number, its row in view", async () => {
     const scrolled: Element[] = [];
     await render();
-    await recordingScrolls(
-      (element) => scrolled.push(element),
-      () => typeIn("English", "2", "Enter"),
-    );
+    const stopRecording = recordScrolls((element) => scrolled.push(element));
+    try {
+      await typeIn("English", "2", "Enter");
+    } finally {
+      stopRecording();
+    }
     const moved = field("English");
     expect(document.activeElement === moved).toBe(true);
     expect(scrolled.some((element) => element.contains(moved))).toBe(true);
