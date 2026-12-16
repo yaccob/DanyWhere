@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { notify } from "@/stores/noticeStore";
-import { commands } from "@/bindings";
+import { commands, events } from "@/bindings";
 import { useShowManualPage } from "@/hooks/useOpenManual";
 import { useSettings } from "@/hooks/useSettings";
 import { MANUAL_PAGES } from "@/lib/manual";
@@ -15,13 +14,6 @@ import {
   normalizeKey,
   type OSType,
 } from "@/lib/utils/keyboard";
-
-interface HandyKeysEvent {
-  modifiers: string[];
-  key: string | null;
-  is_key_down: boolean;
-  hotkey_string: string;
-}
 
 /**
  * DanyWhere: the toast for a refused binding. Without Accessibility "Paste
@@ -199,7 +191,7 @@ export const useShortcutCapture = (
     // a focused field when it goes down, so the capture it starts sees only
     // its release, which must not become the combination.
     const down = new Set<string>();
-    const pending = listen<HandyKeysEvent>("handy-keys-event", (event) => {
+    const pending = events.handyKeysEvent.listen((event) => {
       if (stopped) return;
       const { hotkey_string, is_key_down, key, modifiers } = event.payload;
       // DanyWhere: an Escape that ends the capture, reported before the

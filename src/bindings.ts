@@ -2419,48 +2419,102 @@ async openLicenseNotices() : Promise<Result<null, string>> {
 
 
 export const events = __makeEvents__<{
+checkForUpdates: CheckForUpdates,
 collectedContextChanged: CollectedContextChanged,
 collectedContextNotice: CollectedContextNotice,
 dictationInProgressChanged: DictationInProgressChanged,
 dictationPiecesChanged: DictationPiecesChanged,
 dictationPlaceChanged: DictationPlaceChanged,
 fieldDictation: FieldDictation,
+handyKeysEvent: HandyKeysEvent,
+hideOverlay: HideOverlay,
 historyUpdatePayload: HistoryUpdatePayload,
 keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
+micLevel: MicLevel,
+modelDeleted: ModelDeleted,
+modelDownloadCancelled: ModelDownloadCancelled,
+modelDownloadComplete: ModelDownloadComplete,
+modelDownloadFailed: ModelDownloadFailed,
+modelDownloadProgress: ModelDownloadProgress,
+modelStateChanged: ModelStateChanged,
+modelVerificationCompleted: ModelVerificationCompleted,
+modelVerificationStarted: ModelVerificationStarted,
+modelsUpdated: ModelsUpdated,
 noticesChanged: NoticesChanged,
+overlayDictationContext: OverlayDictationContext,
+overlayDictationInstruction: OverlayDictationInstruction,
+overlayDictationProfile: OverlayDictationProfile,
+overlayDictationSelection: OverlayDictationSelection,
 overlayGivenBack: OverlayGivenBack,
+overlayNotice: OverlayNotice,
+overlayProfile: ProfileSwitchShown,
+overlayReady: OverlayReady,
+overlayWordList: OverlayWordList,
 postProcessSignInFinished: PostProcessSignInFinished,
+recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
+secureInputChanged: SecureInputChanged,
 serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
+settingsChanged: SettingsChanged,
+showOverlay: ShowOverlay,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
+themeChanged: ThemeChanged,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
+userThemeChanged: UserThemeChanged,
 waitingKeysChanged: WaitingKeysChanged
 }>({
+checkForUpdates: "check-for-updates",
 collectedContextChanged: "collected-context-changed",
 collectedContextNotice: "collected-context-notice",
 dictationInProgressChanged: "dictation-in-progress-changed",
 dictationPiecesChanged: "dictation-pieces-changed",
 dictationPlaceChanged: "dictation-place-changed",
 fieldDictation: "field-dictation",
+handyKeysEvent: "handy-keys-event",
+hideOverlay: "hide-overlay",
 historyUpdatePayload: "history-update-payload",
 keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
+micLevel: "mic-level",
+modelDeleted: "model-deleted",
+modelDownloadCancelled: "model-download-cancelled",
+modelDownloadComplete: "model-download-complete",
+modelDownloadFailed: "model-download-failed",
+modelDownloadProgress: "model-download-progress",
+modelStateChanged: "model-state-changed",
+modelVerificationCompleted: "model-verification-completed",
+modelVerificationStarted: "model-verification-started",
+modelsUpdated: "models-updated",
 noticesChanged: "notices-changed",
+overlayDictationContext: "overlay-dictation-context",
+overlayDictationInstruction: "overlay-dictation-instruction",
+overlayDictationProfile: "overlay-dictation-profile",
+overlayDictationSelection: "overlay-dictation-selection",
 overlayGivenBack: "overlay-given-back",
+overlayNotice: "overlay-notice",
+overlayProfile: "overlay-profile",
+overlayReady: "overlay-ready",
+overlayWordList: "overlay-word-list",
 postProcessSignInFinished: "post-process-sign-in-finished",
+recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
+secureInputChanged: "secure-input-changed",
 serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
+settingsChanged: "settings-changed",
+showOverlay: "show-overlay",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
+themeChanged: "theme-changed",
 transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job",
+userThemeChanged: "user-theme-changed",
 waitingKeysChanged: "waiting-keys-changed"
 })
 
@@ -2993,6 +3047,11 @@ language: string;
  */
 rtl: boolean }
 /**
+ * The tray's "Check for Updates": the main window checks now
+ * (`UpdateChecker.tsx`).
+ */
+export type CheckForUpdates = null
+/**
  * Script applied to Mandarin and Cantonese output. Traditional carries its region
  * (Taiwan vs Hong Kong forms, e.g. 裡/裏) rather than guessing it.
  */
@@ -3195,6 +3254,20 @@ export type DictationInProgressChanged = {
  */
 dictation: DictationInProgress | null }
 /**
+ * DanyWhere: the dictation in progress went on to a spoken instruction
+ * (`dictation_flow::instruction`), as the overlay shows it.
+ */
+export type DictationInstruction = { 
+/**
+ * The text before the instruction is transcribed: a check mark.
+ */
+textReady: boolean; 
+/**
+ * The instruction as heard, once it is: the live overlay's line
+ * "Instruction: …".
+ */
+heard: string | null }
+/**
  * The collected context as a dictation's pill shows it.
  */
 export type DictationPieces = { 
@@ -3306,6 +3379,19 @@ failed_requests?: FailedRequest[];
  */
 server_needed?: ServerNeeded | null }
 /**
+ * DanyWhere: the text selected when the dictation in progress started
+ * (`selected_text`), as the overlay shows it next to its speech bubble.
+ */
+export type DictationSelection = { 
+/**
+ * Its length in characters, before it was cut.
+ */
+chars: number; 
+/**
+ * It was cut to `text_selection::CHAR_LIMIT` characters.
+ */
+truncated: boolean }
+/**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
  * started it to answer the service). It never inserts an earlier dictation
@@ -3329,6 +3415,12 @@ export type DisconnectOutcome = {
  * DanyWhere in ChatGPT's settings.
  */
 revoke_confirmed: boolean | null }
+export type DownloadProgress = { model_id: string; downloaded: number; total: number; percentage: number; 
+/**
+ * Measured over a trailing window of this transfer only (bytes resumed
+ * from disk excluded); `None` until there is enough to measure.
+ */
+bytes_per_sec: number | null }
 /**
  * A speech model file DanyWhere doesn't run any more.
  */
@@ -3620,6 +3712,31 @@ export type FieldKind =
  * A map whose entries are told apart by their keys, entry by entry.
  */
 { kind: "map" }
+/**
+ * Key event sent to frontend during recording mode
+ * (`src/hooks/useShortcutCapture.ts`)
+ */
+export type HandyKeysEvent = { 
+/**
+ * Currently pressed modifier keys
+ */
+modifiers: string[]; 
+/**
+ * The key that was pressed (if any)
+ */
+key: string | null; 
+/**
+ * Whether this is a key down event
+ */
+is_key_down: boolean; 
+/**
+ * The full hotkey string (e.g., "option+space")
+ */
+hotkey_string: string }
+/**
+ * The overlay is to fade out; the window hides a moment later.
+ */
+export type HideOverlay = null
 /**
  * The two kinds of entry that have a height of their own.
  */
@@ -4265,6 +4382,10 @@ takes_prompt: boolean;
  */
 translates: boolean }
 /**
+ * The microphone's level in 16 buckets, about 30 times a second.
+ */
+export type MicLevel = number[]
+/**
  * The models for a language, by their names, the one to take first first.
  */
 export type ModelChoice = { 
@@ -4276,6 +4397,26 @@ whole?: string[];
  * The models that show its words while it is recorded.
  */
 live?: string[] }
+/**
+ * The model with this id was deleted.
+ */
+export type ModelDeleted = string
+/**
+ * The download of the model with this id was cancelled.
+ */
+export type ModelDownloadCancelled = string
+/**
+ * The model with this id is downloaded.
+ */
+export type ModelDownloadComplete = string
+/**
+ * The download of a model failed, and why.
+ */
+export type ModelDownloadFailed = { model_id: string; error: string }
+/**
+ * How far a model's download is.
+ */
+export type ModelDownloadProgress = DownloadProgress
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean; 
 /**
  * DanyWhere: whether the model takes the word lists while it
@@ -4317,6 +4458,16 @@ export type ModelSource =
  * in a shared cache. Nothing to download.
  */
 "Local"
+/**
+ * The speech model's state changed: a load began, ended or failed, the
+ * model was unloaded or another one selected.
+ */
+export type ModelStateChanged = { 
+/**
+ * `loading_started`, `loading_completed`, `loading_failed`,
+ * `unloaded` or `selection_changed`.
+ */
+event_type: string; model_id: string | null; model_name: string | null; error: string | null }
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
 /**
  * Who dictates with a speech model: the defaults, and every profile that
@@ -4333,6 +4484,18 @@ defaults: boolean;
  * in the order of the profiles, also where it equals the defaults'.
  */
 profiles: string[] }
+/**
+ * The check of the model's downloaded files is over.
+ */
+export type ModelVerificationCompleted = string
+/**
+ * The downloaded files of the model with this id are being checked.
+ */
+export type ModelVerificationStarted = string
+/**
+ * The list of speech models changed.
+ */
+export type ModelsUpdated = null
 /**
  * Question 3, without a subscription: what to do next.
  */
@@ -4709,6 +4872,24 @@ paid_only?: boolean;
  */
 free_only?: boolean }
 /**
+ * Whether the dictation in progress sends context (the speech bubble).
+ */
+export type OverlayDictationContext = boolean
+/**
+ * The dictation in progress went on to a spoken instruction; `None`: it
+ * didn't, or no more.
+ */
+export type OverlayDictationInstruction = DictationInstruction | null
+/**
+ * The profile of the dictation that starts, as its pill shows it; `None`
+ * while the defaults apply.
+ */
+export type OverlayDictationProfile = OverlayProfile | null
+/**
+ * The text selected when the dictation in progress started; `None`: none.
+ */
+export type OverlayDictationSelection = DictationSelection | null
+/**
  * DanyWhere: a notice on the overlay is over and gives the running
  * recording's overlay back (`danywhere_core::dictation_state::notice_return`):
  * the overlay shows it as the recording left it, its time, words and signs,
@@ -4720,7 +4901,20 @@ export type OverlayGivenBack = {
  * The Live panel, else the pill.
  */
 live: boolean }
+/**
+ * The notice the overlay shows next (sent before its state).
+ */
+export type OverlayNotice = Notice
 export type OverlayPosition = "top" | "bottom"
+/**
+ * A profile as the overlay shows it: its name and the state of the switch.
+ */
+export type OverlayProfile = { name: string; mode: ProfileMode }
+/**
+ * The text waits for the "Insert Last Dictation" service; `keys` is the
+ * service's shortcut, if it has one (sent before the state `ready`).
+ */
+export type OverlayReady = { keys: string | null }
 /**
  * Which recording overlay to display. `Minimal` and `Live` share one base
  * (the pill); `Live` grows into the panel that shows live transcription text.
@@ -4728,6 +4922,11 @@ export type OverlayPosition = "top" | "bottom"
  * streaming mode (that is driven purely by model capability).
  */
 export type OverlayStyle = "none" | "minimal" | "live"
+/**
+ * The word list switched on, or `None` for none (sent before the state
+ * `word_list`).
+ */
+export type OverlayWordList = { name: string | null }
 /**
  * A profile's own entries of one list field (P10).
  */
@@ -4864,6 +5063,19 @@ own_entries?: Partial<{ [key in string]: OwnEntries }> }
  * A field of [`ProfileValues`]: its serde name and how it couples.
  */
 export type ProfileField = { name: string; kind: FieldKind }
+/**
+ * What the overlay shows about choosing the profile by application, as a
+ * glyph before the profile's name: nothing while no application is assigned
+ * (the switch does nothing then), a window while it is on, the tray's padlock
+ * while it is off.
+ */
+export type ProfileMode = "none" | "auto" | "lock"
+/**
+ * The profile a switch went to (sent before the state `profile`). Its type
+ * can't be called `OverlayProfile`, the payload's own name, so its name on
+ * the bus is said by hand ([`tauri_specta::Event`] below).
+ */
+export type ProfileSwitchShown = OverlayProfile
 /**
  * Everything that is per profile. Mirrors fields of [`AppSettings`] with the
  * same names and types; the context settings mirror `dictation_context`.
@@ -5119,6 +5331,11 @@ export type RecordingPhase =
  * The session was cancelled.
  */
 "cancelled"
+/**
+ * The microphone delivers: the recording's clock starts and the overlay
+ * stops arming.
+ */
+export type RecordingReady = null
 export type RecordingRetentionPeriod = "never" | "preserve_limit" | "days_3" | "weeks_2" | "months_3"
 export type RecordingStateEvent = { phase: RecordingPhase }
 /**
@@ -5248,6 +5465,11 @@ export type SecretMap = Partial<{ [key in string]: string }>
  * ChatGPT's sign-in). Stored as a plain string.
  */
 export type SecretText = string
+/**
+ * Whether another app holds the keys (macOS Secure Input), and what that
+ * means for the shortcuts (`SecureInputWarning.tsx`).
+ */
+export type SecureInputChanged = SecureInputStatus
 export type SecureInputStatus = { 
 /**
  * Secure input is currently enabled (live check)
@@ -5741,6 +5963,14 @@ export type ServerStatus =
  */
 "busy"
 /**
+ * A setting changed; the windows read it again (`stores/settingsStore.ts`).
+ */
+export type SettingsChanged = { 
+/**
+ * The setting's name, such as `selected_microphone`.
+ */
+setting: string }
+/**
  * A page of the settings window that something outside the window asks it
  * to show.
  */
@@ -5826,6 +6056,11 @@ export type SetupWay =
  */
 { kind: "local_model"; model: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
+/**
+ * The overlay is to show `0`, one of its states (`recording`, `streaming`,
+ * `transcribing`, `notice`, …), and fade in.
+ */
+export type ShowOverlay = string
 /**
  * DanyWhere: the settings window is to show `page`, as a click on the
  * tray's line about the DanyWhere server asks for; the window listens and
@@ -6098,6 +6333,12 @@ export type TextsMayGo =
  */
 export type Theme = "system" | "light" | "dark"
 /**
+ * The app's theme setting changed; the recording overlay applies it
+ * (`src/overlay/main.tsx`), since it can't see the settings window's
+ * document.
+ */
+export type ThemeChanged = Theme
+/**
  * "Hardware Acceleration" on the Debug page: the speech models compute
  * where the engine chooses, or on the CPU. Since the user's 358 b a
  * particular graphics card can no longer be chosen; a store that held
@@ -6192,6 +6433,12 @@ export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "x
  * [`ContextCollection::clear`] ends either.
  */
 export type Unreadable = "set_aside" | "blocked"
+/**
+ * The theme file's CSS after it was saved or deleted (`theme_file`),
+ * `None` for the built-in styles alone; every window applies it
+ * (`src/lib/loadUserTheme.ts`).
+ */
+export type UserThemeChanged = string | null
 /**
  * Who made a version, or one step of it.
  */

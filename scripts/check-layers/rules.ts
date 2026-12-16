@@ -386,39 +386,13 @@ export const GLOBAL_STATE_CEILINGS: Record<string, Ceiling> = {
   },
 };
 
-/** R8: untyped events (`.emit(name, payload)`, `.emit_to(…)`,
- *  `.emit_filter(…)`, and the same through `Emitter::`) outside test code,
- *  per file. AGENTS.md rule 4 forbids
- *  new ones. */
-export const UNTYPED_EVENT_CEILINGS: Record<string, Ceiling> = {
-  "src-tauri/crates/danywhere-transcription/src/transcription_jobs.rs": {
-    max: 6,
-    why: "the job queue's own method emit(entry_id, status), which sends the typed CoreEvent::TranscriptionJob; counted because the check can't tell it from Tauri's emit",
-  },
-  "src-tauri/src/overlay.rs": {
-    max: 12,
-    why: "the recording overlay's events by name, from before typed events",
-  },
-  "src-tauri/src/app_events.rs": {
-    max: 1,
-    why: "the EventSink adapter: every typed CoreEvent goes onto Tauri's bus here, under its name",
-  },
-  "src-tauri/src/commands/app_settings.rs": {
-    max: 1,
-    why: "theme-changed by name",
-  },
-  "src-tauri/src/lib.rs": {
-    max: 1,
-    why: "check-for-updates by name, from the tray",
-  },
-  "src-tauri/src/theme_file.rs": {
-    max: 1,
-    why: "the theme file's change by name",
-  },
-  "src-tauri/src/shortcut/handy_keys.rs": {
-    max: 1,
-    why: "handy-keys-event by name, for the shortcut recorder",
-  },
+/** R8: the events the windows may listen to by name: those Tauri and its
+ *  plugins send, which have no type of DanyWhere's. Every event between the
+ *  backend and the windows is typed (`tauri_specta::Event`, AGENTS.md rule
+ *  4), and no list excuses an untyped one. */
+export const TAURI_OWN_EVENTS: Record<string, string> = {
+  "log://log":
+    "tauri-plugin-log's own event, each log line for the Debug page's live log",
 };
 
 /** R9: the most lines a `.rs` file under src-tauri/ may have without an
@@ -458,7 +432,7 @@ export type Rules = {
   appHandlePlaces: string[];
   appHandleFiles: Record<string, "wiring" | "adapter">;
   globalStateCeilings: Record<string, Ceiling>;
-  untypedEventCeilings: Record<string, Ceiling>;
+  tauriOwnEvents: Record<string, string>;
   maxFileLines: number;
   fileSizeCeilings: Record<string, number>;
 };
@@ -475,7 +449,7 @@ export const RULES: Rules = {
   appHandlePlaces: APP_HANDLE_PLACES,
   appHandleFiles: APP_HANDLE_FILES,
   globalStateCeilings: GLOBAL_STATE_CEILINGS,
-  untypedEventCeilings: UNTYPED_EVENT_CEILINGS,
+  tauriOwnEvents: TAURI_OWN_EVENTS,
   maxFileLines: MAX_FILE_LINES,
   fileSizeCeilings: FILE_SIZE_CEILINGS,
 };

@@ -10,10 +10,10 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { PostProcessingSettings } from "../PostProcessingSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
-import { emitTauriEvent, setOsType } from "@/test/tauri-mock";
+import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import {
   GiB,
@@ -82,7 +82,7 @@ const deferred = <T,>() => {
 
 const progress = async (percentage: number, bytesPerSec: number | null) => {
   await act(async () => {
-    await emitTauriEvent("model-download-progress", {
+    emitEvent("modelDownloadProgress", {
       model_id: LOCAL_DOWNLOAD_ID,
       downloaded: Math.round((SIZE * percentage) / 100),
       total: SIZE,
@@ -467,7 +467,7 @@ describe("the model on this computer: the download", () => {
     expect(visibleText()).toContain("43% of 6.5 GB");
 
     await act(async () => {
-      await emitTauriEvent("model-verification-started", LOCAL_DOWNLOAD_ID);
+      emitEvent("modelVerificationStarted", LOCAL_DOWNLOAD_ID);
     });
     await settle();
     expect(visibleText()).toContain("Checking the download …");

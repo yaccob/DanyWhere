@@ -13,7 +13,7 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { useNoticeStore } from "@/stores/noticeStore";
 import { ShortcutInput } from "./ShortcutInput";
-import { callsOf, err, mockCommand } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand } from "@/test/bindings-mock";
 import { binding, settingsWith } from "@/test/fixtures";
 import {
   press,
@@ -23,7 +23,7 @@ import {
   settle,
   typeKeys,
 } from "@/test/render";
-import { emitTauriEvent, ipcCalls, setOsType } from "@/test/tauri-mock";
+import { ipcCalls, setOsType } from "@/test/tauri-mock";
 
 const WORK = "profile_1795300000001";
 
@@ -192,7 +192,7 @@ describe("the field without a mouse", () => {
     });
 
   /** A key event as DanyWhere's own keyboard reading reports it while it
-   * records (handy_keys.rs, `FrontendKeyEvent`). */
+   * records (handy_keys.rs, `HandyKeysEvent`). */
   const backendKey = async (
     key: string | null,
     isKeyDown: boolean,
@@ -200,7 +200,7 @@ describe("the field without a mouse", () => {
     modifiers: string[] = [],
   ) => {
     await act(async () => {
-      await emitTauriEvent("handy-keys-event", {
+      emitEvent("handyKeysEvent", {
         modifiers,
         key,
         is_key_down: isKeyDown,

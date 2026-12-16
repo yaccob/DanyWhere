@@ -9,20 +9,25 @@ import RecordingOverlay from "./RecordingOverlay";
 import type {
   CollectedNotice,
   LocalModelActivityChanged,
+  Notice,
   NotTaken,
 } from "@/bindings";
 import i18n from "@/i18n";
 import { collectedNoticeText } from "./collectedNotice";
-import { callsOf, emitEvent } from "@/test/bindings-mock";
+import {
+  callsOf,
+  emitEvent,
+  type EventName,
+  type PayloadOf,
+} from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, settle } from "@/test/render";
-import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
-const send = async (event: string, payload?: unknown) => {
+const send = async <K extends EventName>(event: K, payload: PayloadOf<K>) => {
   await act(async () => {
-    await emitTauriEvent(event, payload);
+    emitEvent(event, payload);
   });
   await settle();
 };
@@ -50,9 +55,9 @@ const recording = async (
 ) => {
   render(<RecordingOverlay />);
   await settle();
-  await send("overlay-dictation-context", sends);
-  await send("overlay-dictation-selection", selection);
-  await send("show-overlay", state);
+  await send("overlayDictationContext", sends);
+  await send("overlayDictationSelection", selection);
+  await send("showOverlay", state);
 };
 
 const mark = () => document.querySelector<HTMLElement>(".ssel");
@@ -96,14 +101,14 @@ describe("the selected text in a dictation's pill", () => {
 
   test("stays in the working pill", async () => {
     await recording(true, { chars: 342, truncated: false });
-    await send("show-overlay", "transcribing");
+    await send("showOverlay", "transcribing");
     expect(mark()).not.toBeNull();
     expect(mark()!.textContent).toBe("342");
   });
 
   test("goes away with the next recording's empty selection", async () => {
     await recording(true, { chars: 342, truncated: false });
-    await send("overlay-dictation-selection", null);
+    await send("overlayDictationSelection", null);
     expectSame(mark(), null);
   });
 
@@ -126,7 +131,7 @@ describe("a dictation waiting for the local model", () => {
   const working = async (state: string) => {
     render(<RecordingOverlay />);
     await settle();
-    await send("show-overlay", state);
+    await send("showOverlay", state);
   };
 
   const waitsFor = (state: "loading" | "preparing" | "unloading") =>
@@ -156,7 +161,7 @@ describe("a dictation waiting for the local model", () => {
   test("keeps a wait that began before the pill turned to processing", async () => {
     await working("transcribing");
     await waitsFor("loading");
-    await send("show-overlay", "processing");
+    await send("showOverlay", "processing");
     expect(visibleText()).toContain("Loading local model...");
   });
 
@@ -194,7 +199,12 @@ describe("a dictation waiting for the local model", () => {
 
   test("leaves the speech model's own loading label first", async () => {
     await working("transcribing");
-    await send("model-state-changed", { event_type: "loading_started" });
+    await send("modelStateChanged", {
+      event_type: "loading_started",
+      model_id: "parakeet-tdt-0.6b-v3",
+      model_name: null,
+      error: null,
+    });
     await waitsFor("loading");
     expect(visibleText()).toContain("Loading model...");
     expect(visibleText().includes("Loading local model...")).toBe(false);
@@ -213,8 +223,8 @@ describe("a dictation waiting for the local model", () => {
   test("is measured for the pill's width", async () => {
     render(<RecordingOverlay />);
     await settle();
-    await send("overlay-dictation-profile", { name: "Arbeit", mode: "auto" });
-    await send("show-overlay", "processing");
+    await send("overlayDictationProfile", { name: "Arbeit", mode: "auto" });
+    await send("showOverlay", "processing");
     await waitsFor("loading");
     const probes = Array.from(document.querySelectorAll(".sprobe"));
     expect(
@@ -239,8 +249,8 @@ describe("the instruction's label", () => {
   test("is measured as it is drawn, in the label's own style", async () => {
     render(<RecordingOverlay />);
     await settle();
-    await send("show-overlay", "recording");
-    await send("overlay-dictation-instruction", {
+    await send("showOverlay", "recording");
+    await send("overlayDictationInstruction", {
       textReady: true,
       heard: null,
     });
@@ -268,7 +278,7 @@ describe("the Live overlay's text", () => {
   }) => {
     render(<RecordingOverlay />);
     await settle();
-    await send("show-overlay", "streaming");
+    await send("showOverlay", "streaming");
     await act(async () => {
       emitEvent("streamTextEvent", payload);
     });
@@ -307,7 +317,7 @@ describe("the Live overlay's text", () => {
       tentative: " prüfen",
       confirms_while_recording: true,
     });
-    await send("show-overlay", "streaming");
+    await send("showOverlay", "streaming");
     await act(async () => {
       emitEvent("streamTextEvent", {
         committed: "",
@@ -343,7 +353,7 @@ describe("the Live overlay's final text", () => {
   test("shows in place of the preview's words once the recording ended", async () => {
     render(<RecordingOverlay />);
     await settle();
-    await send("show-overlay", "streaming");
+    await send("showOverlay", "streaming");
     await text("Heute prüfen", " wi", true);
     await act(async () => {
       emitEvent("streamPhaseEvent", { phase: "working", kind: "transcribing" });
@@ -358,9 +368,9 @@ describe("the Live overlay's final text", () => {
   test("never shows in the next dictation's overlay", async () => {
     render(<RecordingOverlay />);
     await settle();
-    await send("show-overlay", "streaming");
+    await send("showOverlay", "streaming");
     await text("Heute prüfen wir den Plan", "", false);
-    await send("show-overlay", "streaming");
+    await send("showOverlay", "streaming");
     expect(visibleText()).not.toContain("Heute");
   });
 });
@@ -441,9 +451,9 @@ describe("the keys that wait for the dictation's text", () => {
   test("stays while the dictation is transcribed and post-processed", async () => {
     await recording(true, null);
     await waiting(12);
-    await send("show-overlay", "transcribing");
+    await send("showOverlay", "transcribing");
     expect(sign()!.textContent).toBe("12");
-    await send("show-overlay", "processing");
+    await send("showOverlay", "processing");
     expect(sign()!.textContent).toBe("12");
   });
 
@@ -463,7 +473,7 @@ describe("the keys that wait for the dictation's text", () => {
   test("shows while a spoken instruction is recorded", async () => {
     await recording(true, null);
     await waiting(12);
-    await send("overlay-dictation-instruction", {
+    await send("overlayDictationInstruction", {
       textReady: false,
       heard: null,
     });
@@ -473,7 +483,7 @@ describe("the keys that wait for the dictation's text", () => {
   test("never comes along into the next recording", async () => {
     await recording(false, null);
     await waiting(5);
-    await send("show-overlay", "recording");
+    await send("showOverlay", "recording");
     expectSame(sign(), null);
   });
 
@@ -508,7 +518,7 @@ describe("the collected context's notice", () => {
     await act(async () => {
       emitEvent("collectedContextNotice", { notice });
     });
-    await send("show-overlay", "collected");
+    await send("showOverlay", "collected");
   };
 
   test("says what was added, from where, and how many there are now", async () => {
@@ -666,9 +676,9 @@ describe("the collected context in a dictation's pill", () => {
   test("stays at what the dictation took while it is transcribed and post-processed", async () => {
     await recording(true, null);
     await pieces({ pieces: 3, chars: 1_200_000, goes: true });
-    await send("show-overlay", "transcribing");
+    await send("showOverlay", "transcribing");
     expect(clip()!.textContent).toBe("3· 1.2M");
-    await send("show-overlay", "processing");
+    await send("showOverlay", "processing");
     expect(clip()!.textContent).toBe("3· 1.2M");
   });
 
@@ -678,7 +688,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(
       document.querySelector(".scard .sbase .sclip .sclip-count")!.textContent,
     ).toBe("12");
-    await send("overlay-dictation-instruction", {
+    await send("overlayDictationInstruction", {
       textReady: false,
       heard: null,
     });
@@ -690,10 +700,10 @@ describe("the collected context in a dictation's pill", () => {
   test("keeps what it was told for the next recording before it shows", async () => {
     await recording(true, null);
     await pieces({ pieces: 1, chars: 40, goes: true });
-    await send("show-overlay", "transcribing");
+    await send("showOverlay", "transcribing");
     // The next recording's start tells its own number, then the pill shows.
     await pieces({ pieces: 2, chars: 80, goes: false });
-    await send("show-overlay", "recording");
+    await send("showOverlay", "recording");
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.classList.contains("off")).toBe(true);
   });
@@ -772,10 +782,10 @@ describe("a notice over a running recording", () => {
     setSystemTime(new Date(START.getTime() + seconds * 1000));
   afterEach(() => setSystemTime());
 
-  const notice = {
+  const notice: Notice = {
     code: "ServerNeededForDictation",
-    level: "Warning",
-    source: "Dictation",
+    level: "warning",
+    source: "dictation",
     detail: null,
   };
   const noticeRow = () => document.querySelector(".snotice");
@@ -805,15 +815,15 @@ describe("a notice over a running recording", () => {
     at(0);
     render(<RecordingOverlay />);
     await settle();
-    await send("show-overlay", state);
-    await send("recording-ready");
+    await send("showOverlay", state);
+    await send("recordingReady", null);
   };
 
   /** A notice takes the overlay's place at `seconds`. */
   const noticeAt = async (seconds: number, live: boolean) => {
     at(seconds);
-    await send("overlay-notice", notice);
-    await send("show-overlay", live ? "live_notice" : "notice");
+    await send("overlayNotice", notice);
+    await send("showOverlay", live ? "live_notice" : "notice");
     expect(noticeRow()).not.toBeNull();
   };
 
@@ -869,8 +879,8 @@ describe("a notice over a running recording", () => {
     await givenBack(true);
     expect(document.querySelector(".stimer")?.textContent).toBe("0:05");
     at(9);
-    await send("show-overlay", "streaming");
-    await send("recording-ready");
+    await send("showOverlay", "streaming");
+    await send("recordingReady", null);
     await words("Morgen");
     expect(document.querySelector(".stimer")?.textContent).toBe("0:00");
   });

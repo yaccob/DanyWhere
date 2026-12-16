@@ -13,7 +13,7 @@ import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage, settle } from "@/test/render";
-import { emitTauriEvent, setOsType } from "@/test/tauri-mock";
+import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import {
   GiB,
@@ -96,7 +96,7 @@ const progress = async (
   size = SIZE,
 ) => {
   await act(async () => {
-    await emitTauriEvent("model-download-progress", {
+    emitEvent("modelDownloadProgress", {
       model_id: downloadId,
       downloaded: Math.round((size * percentage) / 100),
       total: size,
