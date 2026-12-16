@@ -480,10 +480,13 @@ impl OwnKeys {
         }
     }
 
-    /// Keys went out, or the person dismissed the notice: nothing waits
-    /// for the overlay anymore.
-    pub fn told(&self) {
-        self.ledger().owed = false;
+    /// Keys went out: whether the notice of keys not sent before may end
+    /// now. Not while it waits for the overlay: the person hasn't seen it,
+    /// and the keys that weren't sent are still missing where they were to
+    /// go. Once shown ([`OwnKeys::overlay_free`]), or dismissed (the app
+    /// shows only a notice still active), keys that go out end it.
+    pub fn went_out(&self) -> bool {
+        !self.ledger().owed
     }
 
     /// The overlay was hidden, while a recording runs (`recording`) or
@@ -1497,11 +1500,25 @@ mod tests {
     }
 
     #[test]
-    fn keys_that_went_out_or_a_dismissed_notice_owe_nothing() {
+    fn keys_that_go_out_later_leave_a_notice_never_shown_owed() {
+        // Dictation 1's Enter isn't sent while dictation 2 records; dictation
+        // 2's Enter goes out before the overlay is free.
         let own = OwnKeys::new();
         own.not_sent(true);
-        own.told();
-        assert!(!own.overlay_free(false));
+        assert!(!own.went_out(), "the notice stays");
+        assert!(
+            own.overlay_free(false),
+            "and shows once the overlay is free"
+        );
+        assert!(own.went_out(), "keys after that end it");
+    }
+
+    #[test]
+    fn keys_that_go_out_end_a_notice_already_shown() {
+        let own = OwnKeys::new();
+        own.not_sent(false);
+        assert!(own.went_out());
+        assert!(own.went_out(), "and with nothing raised");
     }
 
     #[test]
