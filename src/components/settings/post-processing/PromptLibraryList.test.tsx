@@ -82,6 +82,36 @@ const typeIn = async (
   await settle();
 };
 
+/** Calls `record` for each element scrolled into view while `run` runs.
+ * It replaces `scrollIntoView` on every prototype from `HTMLElement` up to
+ * `Element` and then puts back exactly what each held. Another test file
+ * that sets the method on `HTMLElement.prototype` only would otherwise
+ * hide a spy that sits on `Element.prototype`. */
+const recordingScrolls = async (
+  record: (element: Element) => void,
+  run: () => Promise<void>,
+): Promise<void> => {
+  const prototypes = [HTMLElement.prototype, Element.prototype];
+  const kept = prototypes.map((prototype) =>
+    Object.getOwnPropertyDescriptor(prototype, "scrollIntoView"),
+  );
+  for (const prototype of prototypes) {
+    prototype.scrollIntoView = function (this: Element) {
+      record(this);
+    };
+  }
+  try {
+    await run();
+  } finally {
+    prototypes.forEach((prototype, i) => {
+      const descriptor = kept[i];
+      if (descriptor)
+        Object.defineProperty(prototype, "scrollIntoView", descriptor);
+      else delete (prototype as Partial<Element>).scrollIntoView;
+    });
+  }
+};
+
 const announced = () =>
   document.querySelector('[role="status"]')?.textContent ?? "";
 
@@ -199,20 +229,15 @@ describe("typing a prompt's place", () => {
 
   test("after the move the focus stays on the moved prompt's number, its row in view", async () => {
     const scrolled: Element[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
-    };
-    try {
-      await render();
-      await typeIn("English", "2", "Enter");
-      const moved = field("English");
-      expect(document.activeElement === moved).toBe(true);
-      expect(scrolled.some((element) => element.contains(moved))).toBe(true);
-      expect(announced()).toBe("“English” is now in place 2.");
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    await render();
+    await recordingScrolls(
+      (element) => scrolled.push(element),
+      () => typeIn("English", "2", "Enter"),
+    );
+    const moved = field("English");
+    expect(document.activeElement === moved).toBe(true);
+    expect(scrolled.some((element) => element.contains(moved))).toBe(true);
+    expect(announced()).toBe("“English” is now in place 2.");
   });
 
   test("dragging's ↑ and ↓ on the handle still move a prompt", async () => {

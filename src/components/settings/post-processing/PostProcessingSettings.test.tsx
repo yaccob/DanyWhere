@@ -55,6 +55,36 @@ const renderWith = async (
     acceptWrites: true,
   });
 
+/** Calls `record` for each element scrolled into view while `run` runs.
+ * It replaces `scrollIntoView` on every prototype from `HTMLElement` up to
+ * `Element` and then puts back exactly what each held. Another test file
+ * that sets the method on `HTMLElement.prototype` only would otherwise
+ * hide a spy that sits on `Element.prototype`. */
+const recordingScrolls = async (
+  record: (element: Element) => void,
+  run: () => Promise<void>,
+): Promise<void> => {
+  const prototypes = [HTMLElement.prototype, Element.prototype];
+  const kept = prototypes.map((prototype) =>
+    Object.getOwnPropertyDescriptor(prototype, "scrollIntoView"),
+  );
+  for (const prototype of prototypes) {
+    prototype.scrollIntoView = function (this: Element) {
+      record(this);
+    };
+  }
+  try {
+    await run();
+  } finally {
+    prototypes.forEach((prototype, i) => {
+      const descriptor = kept[i];
+      if (descriptor)
+        Object.defineProperty(prototype, "scrollIntoView", descriptor);
+      else delete (prototype as Partial<Element>).scrollIntoView;
+    });
+  }
+};
+
 describe("the page in six sections", () => {
   test("When, With What, Prompts, Context, Collected Context, Limits", async () => {
     answerStatus(notReady());
@@ -476,22 +506,22 @@ describe("Prompts as rows", () => {
     // Where the row stands when it is scrolled into view: in its new place,
     // which the page shows only once it saved the order.
     const scrolledAt: number[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolledAt.push(
-        [...document.querySelectorAll("li")].indexOf(this as HTMLLIElement),
-      );
-    };
-    try {
-      await act(async () => {
-        place.focus();
-        fireEvent.change(place, { target: { value: "1" } });
-        fireEvent.keyDown(place, { key: "Enter", code: "Enter" });
-      });
-      await settle();
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    await recordingScrolls(
+      (element) =>
+        scrolledAt.push(
+          [...document.querySelectorAll("li")].indexOf(
+            element as HTMLLIElement,
+          ),
+        ),
+      async () => {
+        await act(async () => {
+          place.focus();
+          fireEvent.change(place, { target: { value: "1" } });
+          fireEvent.keyDown(place, { key: "Enter", code: "Enter" });
+        });
+        await settle();
+      },
+    );
     expect(scrolledAt).toEqual([0]);
     const writes = callsOf("setProfileValue").filter(
       ([, field]) => field === "post_process_prompt_order",
