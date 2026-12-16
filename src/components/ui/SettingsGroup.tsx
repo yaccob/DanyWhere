@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useId } from "react";
+import { InfoAbout } from "./infoAbout";
 
 interface SettingsGroupProps {
   title?: string;
@@ -19,8 +20,13 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
   titleAction,
   children,
 }) => {
+  const titleId = useId();
+  const descriptionId = useId();
   const heading = (
-    <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
+    <h2
+      id={titleId}
+      className="text-xs font-medium text-ink-3 uppercase tracking-wide"
+    >
       {title}
     </h2>
   );
@@ -31,13 +37,23 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
           {titleAction ? (
             <div className="flex items-center gap-1">
               {heading}
-              {titleAction}
+              {/* An info button here says it explains this group. */}
+              <InfoAbout.Provider
+                value={{
+                  titleId,
+                  descriptionId: description ? descriptionId : undefined,
+                }}
+              >
+                {titleAction}
+              </InfoAbout.Provider>
             </div>
           ) : (
             heading
           )}
           {description && (
-            <p className="text-xs text-ink-3 mt-1">{description}</p>
+            <p id={descriptionId} className="text-xs text-ink-3 mt-1">
+              {description}
+            </p>
           )}
           {note}
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { SettingContainer } from "../ui/SettingContainer";
@@ -41,6 +41,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   const { t, i18n } = useTranslation();
   const { getSetting, updateSetting, resetSetting, isUpdating } = useSettings();
   const [isOpen, setIsOpen] = useState(false);
+  const rowIds = useId();
   const [searchQuery, setSearchQuery] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -311,9 +312,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                         key={language.value}
                         className="flex items-center justify-between gap-2 px-2 py-1 text-sm text-ink-3"
                       >
-                        <span className="truncate">{language.label}</span>
+                        <span
+                          id={`${rowIds}-${language.value}`}
+                          className="truncate"
+                        >
+                          {language.label}
+                        </span>
                         {language.note && (
                           <InfoTooltip
+                            about={`${rowIds}-${language.value}`}
                             title={t(
                               "settings.general.language.autoUnavailable.title",
                             )}

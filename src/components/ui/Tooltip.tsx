@@ -6,18 +6,32 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { cancelOnEscape } from "@/lib/escapeLayers";
 import { prefersReducedMotion } from "@/lib/utils/motion";
 
 interface TooltipProps {
   /** A name over the line, for an icon with no words of its own. */
   title?: React.ReactNode;
   text: React.ReactNode;
-  /** One element; it's described by the tooltip while the tooltip shows. */
-  children: React.ReactElement<{ "aria-describedby"?: string }>;
+  /** One element; it's described by the tooltip while the tooltip shows
+   * (with `explains`, all the time). */
+  children: React.ReactElement<{
+    "aria-describedby"?: string;
+    "aria-expanded"?: boolean;
+  }>;
   /** Where it goes when there's room; it flips when there isn't. */
   placement?: "above" | "below";
   /** Pressing shows it at once, for an element that only explains; otherwise a press hides it. */
   showOnPress?: boolean;
+  /** The element only explains, as an info button does: every kind of
+   * press opens the text and the next one closes it, the mouse's, Enter,
+   * Space and assistive technology's (VoiceOver's press, AXPress, UI
+   * Automation's Invoke, which arrive as a `click` with `detail` 0, without
+   * pointer and focus). Opened that way, the text stays until Escape, a
+   * press, or the person going on elsewhere. The element is described by
+   * the text all the time, says whether it shows (`aria-expanded`), and
+   * owns it while it shows, so a screen reader walks to it next. */
+  explains?: boolean;
   className?: string;
 }
 
@@ -29,6 +43,9 @@ const GAP = 8;
 // running along a row of icons reads each without waiting again.
 let lastHidden = 0;
 
+// The one tooltip that shows: another one opening closes it.
+let shown: { close: () => void } | null = null;
+
 /** Shows after a delay on hover, immediately on keyboard focus; flips sides when there's no room. */
 export const Tooltip: React.FC<TooltipProps> = ({
   title,
@@ -36,6 +53,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   children,
   placement = "above",
   showOnPress = false,
+  explains = false,
   className = "",
 }) => {
   const id = useId();
@@ -43,6 +61,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const tipRef = useRef<HTMLDivElement>(null);
   const timer = useRef<number>(0);
   const [open, setOpen] = useState(false);
+  // Opened by a press of `explains`: it doesn't go with the pointer.
+  const [pressed, setPressed] = useState(false);
   const [place, setPlace] = useState<{
     top: number;
     left: number;
@@ -56,6 +76,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     else timer.current = window.setTimeout(() => setOpen(true), DELAY);
   };
   const hide = () => {
+    setPressed(false);
     window.clearTimeout(timer.current);
     setOpen((was) => {
       if (was) lastHidden = Date.now();
@@ -64,7 +85,37 @@ export const Tooltip: React.FC<TooltipProps> = ({
     setPlace(null);
   };
 
+  const self = useRef({ close: hide });
+  self.current.close = hide;
+
+  // A press of `explains` other than the mouse's, which shows it on
+  // pointerdown as before: the second one closes it.
+  const toggle = () => {
+    if (open && pressed) {
+      hide();
+      return;
+    }
+    show(true);
+    setPressed(true);
+  };
+
+  const handleClick = (event: React.MouseEvent<HTMLSpanElement>) => {
+    if (explains && event.detail === 0) toggle();
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>) => {
+    if (
+      explains &&
+      (event.key === "Enter" || event.key === " ") &&
+      !event.repeat &&
+      !event.defaultPrevented &&
+      !event.nativeEvent.isComposing
+    ) {
+      // Not the click the key would make as well, which would toggle twice.
+      event.preventDefault();
+      toggle();
+      return;
+    }
     if (
       event.key !== "Escape" ||
       !open ||
@@ -79,6 +130,41 @@ export const Tooltip: React.FC<TooltipProps> = ({
   };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const me = self.current;
+    if (shown && shown !== me) shown.close();
+    shown = me;
+    return () => {
+      if (shown === me) shown = null;
+    };
+  }, [open]);
+
+  // Opened by a press, the text may show while the focus is elsewhere (a
+  // screen reader's press doesn't move it): Escape closes it wherever the
+  // focus is, as the newest layer in front (`cancelOnEscape`), so a dialog
+  // around it stays; and so does the person going on, by focus or pointer,
+  // to anything else.
+  useEffect(() => {
+    if (!open || !pressed) return;
+    const inside = (target: EventTarget | null) =>
+      target instanceof Node &&
+      (anchorRef.current?.contains(target) ||
+        tipRef.current?.contains(target) ||
+        false);
+    const onElsewhere = (event: Event) => {
+      if (!inside(event.target)) hide();
+    };
+    const removeLayer = cancelOnEscape(window, hide);
+    document.addEventListener("focusin", onElsewhere, true);
+    document.addEventListener("pointerdown", onElsewhere, true);
+    return () => {
+      removeLayer();
+      document.removeEventListener("focusin", onElsewhere, true);
+      document.removeEventListener("pointerdown", onElsewhere, true);
+    };
+  }, [open, pressed]);
 
   // Anything scrolling moves the element out from under its tooltip.
   useEffect(() => {
@@ -128,16 +214,24 @@ export const Tooltip: React.FC<TooltipProps> = ({
       onFocus={(e) => e.target.matches(":focus-visible") && show(true)}
       onBlur={hide}
       onKeyDown={handleKeyDown}
+      onClick={handleClick}
+      aria-owns={explains && open ? id : undefined}
     >
-      {React.cloneElement(children, {
-        "aria-describedby": open ? id : undefined,
-      })}
-      {open &&
+      {React.cloneElement(
+        children,
+        explains
+          ? { "aria-describedby": id, "aria-expanded": open }
+          : { "aria-describedby": open ? id : undefined },
+      )}
+      {(open || explains) &&
         createPortal(
+          // With `explains` the text is there while hidden too, for the
+          // element's description.
           <div
             ref={tipRef}
             id={id}
             role="tooltip"
+            hidden={!open}
             style={{
               top: place?.top ?? -9999,
               left: place?.left ?? -9999,

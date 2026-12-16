@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { InfoTooltip } from "./InfoTooltip";
 // DanyWhere: a deviating profile's row under a default (P7.1) shows the
 // profile's name instead of the setting's title; a profile wrapper's slots
@@ -33,6 +33,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   tooltipPosition = "top",
   grow = false,
 }) => {
+  const titleId = useId();
   const override = useSettingRowOverride();
   // A deviating profile's copy of the row draws no slots of the wrapper.
   const slots = useScopedRowSlots(override === null);
@@ -49,6 +50,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   const info = (
     <InfoTooltip
       text={description}
+      about={titleId}
       placement={tooltipPosition === "bottom" ? "below" : "above"}
     />
   );
@@ -68,6 +70,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
             >
               <div className="flex items-center gap-2">
                 <h3
+                  id={titleId}
                   className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
                 >
                   {title}
@@ -84,6 +87,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
           ) : (
             <div data-setting-title className="flex items-center gap-2 mb-2">
               <h3
+                id={titleId}
                 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
               >
                 {title}
@@ -147,6 +151,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={titleClasses}>
           <div className="flex items-center gap-2">
             <h3
+              id={titleId}
               className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
             >
               {title}
