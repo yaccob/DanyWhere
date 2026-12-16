@@ -540,6 +540,26 @@ fn an_answer_is_its_entries_joined_with_an_empty_line() {
 }
 
 #[test]
+fn a_list_in_a_code_fence_is_the_list() {
+    let one = [spoken("hallo")];
+    for answer in [
+        "```json\n{\"parts\":[\"Hallo.\"]}\n```",
+        "```\n{\"parts\":[\"Hallo.\"]}\n```\n",
+        "<think>hm</think>\n```json\n{\"parts\":[\"Hallo.\"]}\n```",
+    ] {
+        assert_eq!(
+            read(answer, &one, false),
+            Ok("Hallo.".to_string()),
+            "{answer}"
+        );
+    }
+    assert_eq!(
+        read("```json\nHallo.\n```", &one, false),
+        Err(Malformed::NoList)
+    );
+}
+
+#[test]
 fn an_answer_that_could_lose_text_is_refused() {
     let one = [spoken("hallo")];
     let three = [spoken("a"), spoken("b"), spoken("c")];
