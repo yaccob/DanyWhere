@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · teks ke {{to}}",
     "danywhereServerName": "server DanyWhere",
     "viaServer": "{{provider}} melalui {{server}}",
+    "onRequest": "{{to}} atas permintaan",
     "serverDoesNotOfferNoFiles": "⚠ Server Tidak Menawarkan {{model}}: Dikte Menunggu di Riwayat",
     "localServerDown": "⚠ {{reason}}: Dikte Lokal (Model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Dikte Menunggu di Riwayat",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Dikte Anda dikirim ke {{name}}, {{country}}, untuk pascapemrosesan.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} meneruskannya ke penyedia lain.",
-            "byRegion": "Tempat {{provider}} memprosesnya bergantung pada wilayahnya.",
             "ownAddress": "Dikte Anda dikirim ke server di {{host}} untuk pascapemrosesan.",
+            "localNetwork": "Dikte Anda dikirim ke server di {{host}} dalam jaringan lokal Anda untuk pascapemrosesan.",
             "stays": "Dikte Anda tetap di komputer ini untuk pascapemrosesan.",
             "nameCheckServer": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke {{server}}.",
             "nameCheckServerOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke {{server}}, lalu dari sana ke {{provider}}.",
             "nameCheckService": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}), lalu dari sana ke {{provider}}."
+            "nameCheckServiceOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}), lalu dari sana ke {{provider}}.",
+            "serverDoes": "Server Anda {{server}} kini melakukan pascapemrosesan.",
+            "serviceDoes": "Server DanyWhere ({{country}}) kini melakukan pascapemrosesan.",
+            "serverHandsOn": "Dikte Anda dikirim ke server Anda {{server}}, yang meneruskannya ke {{provider}} untuk pascapemrosesan.",
+            "serviceHandsOn": "Dikte Anda dikirim ke server DanyWhere ({{country}}), yang meneruskannya ke {{provider}} untuk pascapemrosesan.",
+            "ifItCant": "Jika tidak bisa: {{recipient}}."
           },
           "custom": "Penyedia kustom",
           "local": "DanyWhere (lokal)"

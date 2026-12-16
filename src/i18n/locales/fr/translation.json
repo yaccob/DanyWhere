@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · texte vers {{to}}",
     "danywhereServerName": "le serveur de DanyWhere",
     "viaServer": "{{provider}} via {{server}}",
+    "onRequest": "{{to}} sur demande",
     "serverDoesNotOfferNoFiles": "⚠ Le serveur ne propose pas {{model}} : les dictées attendent dans l'Historique",
     "localServerDown": "⚠ {{reason}} : dictée locale (modèle {{model}})",
     "waitsInHistory": "⚠ {{reason}} : les dictées attendent dans l'Historique",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Vos dictées sont envoyées à {{name}}, {{country}}, pour le post-traitement.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} les transmet à d'autres fournisseurs.",
-            "byRegion": "L'endroit où {{provider}} les traite dépend de sa région.",
             "ownAddress": "Vos dictées sont envoyées au serveur {{host}} pour le post-traitement.",
+            "localNetwork": "Vos dictées sont envoyées au serveur {{host}} de votre réseau local pour le post-traitement.",
             "stays": "Vos dictées restent sur cet ordinateur pour le post-traitement.",
             "nameCheckServer": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées à {{server}}.",
             "nameCheckServerOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées à {{server}}, puis de là à {{provider}}.",
             "nameCheckService": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}), puis de là à {{provider}}."
+            "nameCheckServiceOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}), puis de là à {{provider}}.",
+            "serverDoes": "Votre serveur {{server}} se charge désormais du post-traitement.",
+            "serviceDoes": "Le serveur de DanyWhere ({{country}}) se charge désormais du post-traitement.",
+            "serverHandsOn": "Vos dictées sont envoyées à votre serveur {{server}}, qui les transmet à {{provider}} pour le post-traitement.",
+            "serviceHandsOn": "Vos dictées sont envoyées au serveur de DanyWhere ({{country}}), qui les transmet à {{provider}} pour le post-traitement.",
+            "ifItCant": "S'il ne le peut pas : {{recipient}}."
           },
           "custom": "Fournisseur personnalisé",
           "local": "DanyWhere (local)"
