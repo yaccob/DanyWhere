@@ -5,7 +5,10 @@
 //! recording's overlay comes back as it was, the pill or the Live panel,
 //! while that recording still runs and shows, by the coordinator's phase:
 //! from its start on, before the microphone is open too, never for a key
-//! only tapped (a secret recording). A Live panel also comes back while its
+//! only tapped (a secret recording). A start the coordinator published
+//! counts only once it began its own session ([`OverlayNow::of`]): until
+//! then the newest session is the dictation's before, which ended, so a
+//! start refused before its session says why on the overlay. A Live panel also comes back while its
 //! dictation is still at work, since its recording's end shows nothing new
 //! on the overlay; it shows that work. Else the overlay goes. Whatever
 //! showed on the overlay after the notice (the recording's end in the pill,
@@ -63,8 +66,12 @@ pub struct NoticeTicket(u64);
 pub struct OverlayNow {
     /// The recording session current now.
     pub session: u64,
+    /// The start that began that session ([`PhaseBoard::start`]).
+    pub session_start: u64,
     /// The dictation's phase now, as the coordinator published it.
     pub phase: DictationPhase,
+    /// The start that phase belongs to.
+    pub start: u64,
     /// Whether the overlay is switched on for the dictation now.
     pub enabled: bool,
 }
@@ -73,22 +80,29 @@ impl OverlayNow {
     /// The overlay now: the newest of `sessions`, the phase on `board`,
     /// and whether the overlay is on (`enabled`).
     pub fn of(sessions: &RecordingSessions, board: &PhaseBoard, enabled: bool) -> Self {
+        let (phase, start) = board.now_in_start();
+        let begun = sessions.begun();
         Self {
-            session: sessions.current(),
-            phase: board.now(),
+            session: begun.session,
+            session_start: begun.start,
+            phase,
+            start,
             enabled,
         }
     }
 
     /// Whether `recording`'s overlay is to show again now: it is the newest
     /// session, the overlay is on, and its recording starts or records
-    /// visibly, or, in the Live panel, its dictation is still at work.
+    /// visibly, or, in the Live panel, its dictation is still at work. A
+    /// start counts only once it began its own session: until then the
+    /// newest session is the dictation's before, which doesn't run.
     fn gives_back(self, recording: RecordingLook) -> bool {
         if !self.enabled || self.session != recording.session {
             return false;
         }
         match self.phase {
-            DictationPhase::Starting | DictationPhase::Recording { shown: true, .. } => true,
+            DictationPhase::Starting => self.session_start == self.start,
+            DictationPhase::Recording { shown: true, .. } => true,
             DictationPhase::Processing {
                 cancelled: false, ..
             } => recording.live,
