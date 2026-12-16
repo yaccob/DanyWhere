@@ -4089,7 +4089,7 @@ chars: number }
  */
 export type LocalModelActivity = 
 /**
- * Not in memory (never loaded, stopped, or its helper ended after its idle time): the next request loads it.
+ * Not in memory (never loaded, stopped, or its helper ended after its idle time or by itself): the next request loads it.
  */
 { state: "idle" } | 
 /**
