@@ -166,6 +166,20 @@ pub fn with_builtin_ends(mut settings: AppSettings) -> AppSettings {
     settings
 }
 
+/// `settings` with this system's end and hold shortcuts of variant b, as
+/// an installation from before 2026-12-16 that never changed them holds
+/// them, the ends named in its language (tests).
+#[cfg(any(test, feature = "test-support"))]
+pub fn with_variant_b_keys(mut settings: AppSettings) -> AppSettings {
+    let platform = crate::settings::system_platform();
+    settings.end_keys = variant_b_end_keys_on(
+        platform,
+        &FactoryEndNames::for_locale(&settings.app_language),
+    );
+    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(platform);
+    settings
+}
+
 /// The hold ends of an older store without them, with `append_text` and
 /// `send_context`.
 fn builtin_holds(append_text: &str, send_context: bool) -> [OldHold; 2] {

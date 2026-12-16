@@ -137,7 +137,10 @@ fn an_instruction_post_processes_pressed_and_held() {
         if platform == KeyPlatform::Linux {
             let values = ProfileValues::from_settings(&settings);
             let roles = roles_for(&values, &instruction.shortcut, true);
-            assert!(roles.hold.is_some() && roles.instruction.is_some(), "{roles:?}");
+            assert!(
+                roles.hold.is_some() && roles.instruction.is_some(),
+                "{roles:?}"
+            );
             assert_eq!(roles.end, None);
         }
     }
@@ -147,7 +150,11 @@ fn an_instruction_post_processes_pressed_and_held() {
 fn the_text_keeps_the_space_after_it_as_today() {
     for platform in SYSTEMS {
         let settings = new_installation(platform);
-        let space = if platform == KeyPlatform::Macos { " " } else { "" };
+        let space = if platform == KeyPlatform::Macos {
+            " "
+        } else {
+            ""
+        };
         for (end, binding) in press_and_hold(&settings, platform) {
             let made = snapshot(&settings, end.clone(), &binding);
             assert_eq!(made.end.append_text, space, "{platform:?}: {end:?}");

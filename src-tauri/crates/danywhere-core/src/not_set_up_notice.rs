@@ -60,7 +60,11 @@ mod tests {
         let mut settings = new_installation();
         settings.not_set_up_told = true;
         assert!(stays_quiet(&settings, false, PRESS));
-        for end in ["end_1795307930035", crate::end_keys::PLAIN_ID, "post_process"] {
+        for end in [
+            "end_1795307930035",
+            crate::end_keys::PLAIN_ID,
+            "post_process",
+        ] {
             assert!(!stays_quiet(&settings, false, end), "{end}");
         }
     }
@@ -68,7 +72,10 @@ mod tests {
     #[test]
     fn a_new_installation_says_it_once() {
         let mut settings = new_installation();
-        assert!(!stays_quiet(&settings, false, PRESS), "the first time it says it");
+        assert!(
+            !stays_quiet(&settings, false, PRESS),
+            "the first time it says it"
+        );
         settings.not_set_up_told = true;
         assert!(stays_quiet(&settings, false, PRESS));
     }

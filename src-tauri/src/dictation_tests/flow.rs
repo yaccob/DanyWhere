@@ -3794,3 +3794,7 @@ mod live_text_flow;
 // what the dictation does (`flow/words_go_flow.rs`,
 // `danywhere_core::words_go`).
 mod words_go_flow;
+
+// DanyWhere: a new installation's dictation, pressed and held, with and
+// without post-processing set up (`flow/new_installation_flow.rs`).
+mod new_installation_flow;

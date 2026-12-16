@@ -113,8 +113,8 @@ pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;
 // DanyWhere: the port through which the adapters raise notices (step 1e-a).
-pub mod notice_board;
 pub mod not_set_up_notice;
+pub mod notice_board;
 pub mod notices;
 pub mod own_keys;
 pub mod package_fit;

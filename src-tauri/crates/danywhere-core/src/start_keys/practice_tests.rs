@@ -61,9 +61,12 @@ fn replaced(list: &[(String, String)], from: &str, to: &str) -> Vec<(String, Str
 /// its keys hold the new one; every other entry stays.
 #[test]
 fn the_factory_end_on_the_start_keys_takes_the_chosen_keys_on_every_system() {
-    let both = SYSTEMS
-        .into_iter()
-        .flat_map(|platform| [(platform, factory_on(platform)), (platform, variant_b_on(platform))]);
+    let both = SYSTEMS.into_iter().flat_map(|platform| {
+        [
+            (platform, factory_on(platform)),
+            (platform, variant_b_on(platform)),
+        ]
+    });
     for (platform, mut settings) in both {
         let [starts, holds, ends, instructions] = lists(&settings);
         let (old, _) = factory_combinations_on(platform);
