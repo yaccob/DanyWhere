@@ -63,6 +63,11 @@ impl TextPieces {
         &self.pieces
     }
 
+    /// How many pieces, with how many characters.
+    pub fn tally(&self) -> super::Tally {
+        super::tally_of(&self.pieces)
+    }
+
     /// The dictation's text of these pieces and `spoken` ([`dictation_text`]).
     pub fn text_with(&self, spoken: &[SpokenPart]) -> String {
         dictation_text(&self.pieces, spoken)

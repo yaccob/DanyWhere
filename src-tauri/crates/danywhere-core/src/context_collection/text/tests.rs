@@ -422,6 +422,28 @@ fn used_up_pieces_that_cant_be_written_go_for_this_run() {
 
 // ---- two dictations ---------------------------------------------------------
 
+/// The next dictation's pill counts only the text pieces it can still take:
+/// those a running dictation reserved go to that one.
+#[test]
+fn the_free_tallies_leave_out_the_text_pieces_a_running_dictation_took() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    add(&collection, "erster", Role::Text, AT);
+    add(&collection, "kontext", Role::Context, AT + 1);
+    let first = collection.take_at_end(false).text;
+    add(&collection, "zweiter!", Role::Text, END + 1);
+    let free = collection.free_tallies();
+    assert_eq!((free.text.pieces, free.text.chars), (1, 8));
+    assert_eq!((free.context.pieces, free.context.chars), (1, 7));
+    // The page and the tray still list both text pieces.
+    assert_eq!(collection.tallies().text.pieces, 2);
+    // Given back after a cancel: free again.
+    collection
+        .dictation_over(&first, Outcome::Cancelled)
+        .unwrap();
+    assert_eq!(collection.free_tallies().text.pieces, 2);
+}
+
 #[test]
 fn a_second_dictation_gets_none_of_the_pieces_a_running_one_took() {
     let file = FakeFile::default();

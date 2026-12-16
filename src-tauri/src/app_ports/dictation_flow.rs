@@ -625,7 +625,7 @@ impl Report for AppPorts {
         &self,
         session: u64,
         goes: bool,
-        taken: Option<danywhere_core::context_collection::Tally>,
+        taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
         super::dictation_state(&self.app).collected_pill().decide(
             &AppSide::of(&self.app),

@@ -1,12 +1,12 @@
 use super::press::{press, CollectedNotice, ContextKeyHost, ContextKeys, NotTaken};
-use super::tray::{tray_count, TrayCount};
+use super::tray::tray_count;
 use super::*;
 
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Role, Tally};
+use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Role};
 use crate::events::testing::RecordingSink;
 use crate::events::{CoreEvent, EventSink};
 use crate::profiles::{Profile, DEFAULT_PROFILE_ID};
@@ -71,6 +71,8 @@ fn a_new_installation_has_the_four_shortcuts_and_copy_last_has_none() {
             (ADD_TEXT_BINDING, text),
             (REMOVE_NEWEST_BINDING, newest),
             (REMOVE_ALL_BINDING, ""),
+            (CLEAR_TEXT_BINDING, ""),
+            (CLEAR_CONTEXT_BINDING, ""),
             (COPY_LAST_BINDING, ""),
         ] {
             assert_eq!(s.bindings[id].current_binding, keys, "{at} {id}");
@@ -112,8 +114,11 @@ fn each_binding_names_its_key() {
         ContextKey::AddToText,
         ContextKey::RemoveNewest,
         ContextKey::RemoveAll,
+        ContextKey::ClearText,
+        ContextKey::ClearContext,
     ] {
         assert_eq!(ContextKey::of(key.binding()), Some(key));
+        assert!(crate::app_keys::is_app_binding(key.binding()), "{key:?}");
     }
     assert_eq!(ContextKey::of(COPY_LAST_BINDING), None);
     assert_eq!(ContextKey::of("cycle_profile"), None);
@@ -140,6 +145,8 @@ fn rewind_on(values: &mut ProfileValues, platform: KeyPlatform) {
         ADD_TEXT_BINDING,
         REMOVE_NEWEST_BINDING,
         REMOVE_ALL_BINDING,
+        CLEAR_TEXT_BINDING,
+        CLEAR_CONTEXT_BINDING,
     ] {
         values.bindings.remove(id);
     }
@@ -463,14 +470,6 @@ impl FakeHost {
             .unwrap_or_default()
     }
 
-    /// Both collections together, as the tray counts them.
-    fn tally(&self) -> Tally {
-        self.collection
-            .as_ref()
-            .map(|c| c.tallies().all())
-            .unwrap_or_default()
-    }
-
     fn shown(&self) -> Vec<CollectedNotice> {
         std::mem::take(&mut *self.shown.lock().unwrap())
             .into_iter()
@@ -493,10 +492,20 @@ impl FakeHost {
             .take()
             .into_iter()
             .map(|event| match event {
-                CoreEvent::CollectedContextChanged(tally) => (tally.pieces, tally.chars),
+                CoreEvent::CollectedContextChanged(tallies) => {
+                    (tallies.context.pieces, tallies.context.chars)
+                }
                 other => panic!("unexpected event {other:?}"),
             })
             .collect()
+    }
+
+    /// Both collections' pieces, as the tray lists them.
+    fn pieces(&self) -> Vec<crate::context_collection::CollectedPiece> {
+        self.collection
+            .as_ref()
+            .map(|c| c.pieces())
+            .unwrap_or_default()
     }
 }
 
@@ -563,7 +572,7 @@ fn english() -> crate::tray_i18n::TrayStrings {
 
 /// The tray's number beside the icon on macOS.
 fn tray_title(host: &FakeHost) -> Option<String> {
-    tray_count(host.tally(), KeyPlatform::Macos, &english()).title
+    tray_count(&host.pieces(), KeyPlatform::Macos, &english()).title
 }
 
 #[test]
@@ -593,21 +602,21 @@ fn add_three_remove_one_remove_all() {
             added(Some("Notes"), 24, 1),
             vec!["Erste Notiz wombatmarker"],
             (1, 24),
-            Some("1"),
+            Some("0 · 1"),
         ),
         (
             ContextKey::Add,
             added(None, 6, 2),
             vec!["Erste Notiz wombatmarker", "Zweite"],
             (2, 30),
-            Some("2"),
+            Some("0 · 2"),
         ),
         (
             ContextKey::Add,
             added(Some("Mail"), 12, 3),
             vec!["Erste Notiz wombatmarker", "Zweite", "Dritte Notiz"],
             (3, 42),
-            Some("3"),
+            Some("0 · 3"),
         ),
         (
             ContextKey::RemoveNewest,
@@ -619,7 +628,7 @@ fn add_three_remove_one_remove_all() {
             },
             vec!["Erste Notiz wombatmarker", "Zweite"],
             (2, 30),
-            Some("2"),
+            Some("0 · 2"),
         ),
         (
             ContextKey::RemoveAll,
@@ -927,55 +936,163 @@ fn no_notice_or_event_holds_a_text_or_a_window_title() {
 
 // --- The tray -------------------------------------------------------------
 
-fn tally(pieces: usize, chars: usize) -> Tally {
-    Tally { pieces, chars }
+/// A piece of `role` from `app` as the collection keeps it.
+fn kept(
+    id: &str,
+    text: &str,
+    app: Option<&str>,
+    role: Role,
+) -> crate::context_collection::CollectedPiece {
+    let json = serde_json::json!({
+        "id": id,
+        "text": text,
+        "app_name": app,
+        "taken_at_ms": 1_797_000_000_000_i64,
+        "role": role,
+    });
+    serde_json::from_value(json).expect("a piece")
 }
 
 #[test]
-fn the_tray_shows_the_number_beside_the_icon_or_in_the_tooltip_and_nothing_at_zero() {
+fn the_tray_shows_both_numbers_beside_the_icon_or_in_the_tooltip_and_nothing_at_zero() {
     let strings = english();
     for platform in PLATFORMS {
-        assert_eq!(
-            tray_count(tally(0, 0), platform, &strings),
-            TrayCount {
-                title: None,
-                tooltip: None,
-                line: "No pieces yet".to_string(),
-                can_remove: false,
-            },
-            "{platform:?}"
-        );
+        let empty = tray_count(&[], platform, &strings);
+        assert_eq!(empty.title, None, "{platform:?}");
+        assert_eq!(empty.tooltip, None, "{platform:?}");
+        assert_eq!(empty.text.line, "Text: no pieces");
+        assert_eq!(empty.context.line, "Context: no pieces");
+        assert!(empty.text.pieces.is_empty() && empty.context.pieces.is_empty());
+        assert!(!empty.can_remove && !empty.text.can_clear && !empty.context.can_clear);
     }
-    for (pieces, chars) in [(1, 7), (12, 1_234), (100, 250_000)] {
-        let line = format!("Pieces: {pieces} · {chars} characters");
+    // (text pieces, context pieces) → title on macOS and Linux, tooltip on
+    // Windows.
+    for (text, context) in [(2, 3), (0, 1), (1, 0), (12, 100)] {
+        let mut pieces = Vec::new();
+        for n in 0..text {
+            pieces.push(kept(&format!("t{n}"), "abcd", Some("Mail"), Role::Text));
+        }
+        for n in 0..context {
+            pieces.push(kept(&format!("c{n}"), "xy", Some("Safari"), Role::Context));
+        }
+        for platform in [KeyPlatform::Macos, KeyPlatform::Linux] {
+            let shown = tray_count(&pieces, platform, &strings);
+            assert_eq!(shown.title, Some(format!("{text} · {context}")));
+            assert_eq!(shown.tooltip, None);
+        }
+        let windows = tray_count(&pieces, KeyPlatform::Windows, &strings);
+        assert_eq!(windows.title, None);
         assert_eq!(
-            tray_count(tally(pieces, chars), KeyPlatform::Macos, &strings),
-            TrayCount {
-                title: Some(pieces.to_string()),
-                tooltip: None,
-                line: line.clone(),
-                can_remove: true
+            windows.tooltip,
+            Some(format!("Text: {text} · Context: {context}"))
+        );
+        assert_eq!(
+            windows.text.line,
+            if text == 0 {
+                "Text: no pieces".to_string()
+            } else {
+                format!("Text: {text} · {} characters", text * 4)
             }
         );
         assert_eq!(
-            tray_count(tally(pieces, chars), KeyPlatform::Linux, &strings),
-            TrayCount {
-                title: Some(pieces.to_string()),
-                tooltip: None,
-                line: line.clone(),
-                can_remove: true
+            windows.context.line,
+            if context == 0 {
+                "Context: no pieces".to_string()
+            } else {
+                format!("Context: {context} · {} characters", context * 2)
             }
         );
-        assert_eq!(
-            tray_count(tally(pieces, chars), KeyPlatform::Windows, &strings),
-            TrayCount {
-                title: None,
-                tooltip: Some(format!("Pieces: {pieces}")),
-                line,
-                can_remove: true,
-            }
-        );
+        assert_eq!(windows.text.can_clear, text > 0);
+        assert_eq!(windows.context.can_clear, context > 0);
+        assert!(windows.can_remove);
     }
+}
+
+#[test]
+fn the_menu_lists_each_collections_pieces_with_their_beginning_and_the_rest_on_the_page() {
+    let strings = english();
+    let mut pieces = vec![
+        kept(
+            "t1",
+            "Sehr geehrte Frau Varga,\n\n  vielen Dank für Ihre Nachricht vom Montag.",
+            Some("Mail"),
+            Role::Text,
+        ),
+        kept("c1", "kurz", None, Role::Context),
+        kept(
+            "t2",
+            "cargo test -p danywhere-core",
+            Some("Terminal"),
+            Role::Text,
+        ),
+    ];
+    for n in 0..12 {
+        pieces.push(kept(
+            &format!("c{}", n + 2),
+            "Glossar",
+            Some("Notes"),
+            Role::Context,
+        ));
+    }
+    let shown = tray_count(&pieces, KeyPlatform::Macos, &strings);
+    let labels = |role: &super::tray::TrayRole| {
+        role.pieces
+            .iter()
+            .map(|piece| (piece.id.clone(), piece.label.clone(), piece.first))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        labels(&shown.text),
+        vec![
+            (
+                "t1".to_string(),
+                "Text: Mail · Sehr geehrte Frau Varga, vielen…".to_string(),
+                true
+            ),
+            (
+                "t2".to_string(),
+                "Text: Terminal · cargo test -p danywhere-core".to_string(),
+                false
+            ),
+        ]
+    );
+    assert_eq!(shown.text.more, None);
+    assert_eq!(shown.context.pieces.len(), super::tray::MENU_PIECES);
+    // Each line names its collection, which a screen reader says first.
+    assert_eq!(shown.context.pieces[0].label, "Context: Unknown app · kurz");
+    assert!(shown.context.pieces[0].first);
+    assert!(!shown.context.pieces[1].first);
+    assert_eq!(shown.context.more.as_deref(), Some("3 more …"));
+    assert_eq!(shown.context.line, "Context: 13 · 88 characters");
+    // The Debug output holds no beginning of a text.
+    let debug = format!("{shown:?}");
+    assert!(
+        !debug.contains("geehrte") && !debug.contains("cargo"),
+        "{debug}"
+    );
+}
+
+#[test]
+fn a_beginning_is_one_line_cut_at_its_length_and_says_where_it_goes_on() {
+    use super::tray::{beginning, BEGINNING_CHARS};
+    assert_eq!(beginning("kurz"), "kurz");
+    assert_eq!(beginning("  zwei\n\tZeilen \r\n"), "zwei Zeilen");
+    let exact = "a".repeat(BEGINNING_CHARS);
+    assert_eq!(beginning(&exact), exact);
+    let longer = format!("{exact}b");
+    assert_eq!(beginning(&longer), format!("{exact}…"));
+    // Characters, not bytes: no letter is cut in two.
+    let umlauts = "ü".repeat(BEGINNING_CHARS + 5);
+    assert_eq!(
+        beginning(&umlauts),
+        format!("{}…", "ü".repeat(BEGINNING_CHARS))
+    );
+    // A cut after a space leaves no space before "…".
+    let spaced = format!("{} rest", "w".repeat(BEGINNING_CHARS - 1));
+    assert_eq!(
+        beginning(&spaced),
+        format!("{}…", "w".repeat(BEGINNING_CHARS - 1))
+    );
 }
 
 #[test]
@@ -996,10 +1113,10 @@ fn after_a_restart_the_tray_has_the_number_at_once() {
     drop(collection);
     let (again, _) = ContextCollection::load(Box::new(file));
     assert_eq!(
-        tray_count(again.tally(), KeyPlatform::Macos, &english())
+        tray_count(&again.pieces(), KeyPlatform::Macos, &english())
             .title
             .as_deref(),
-        Some("12")
+        Some("0 · 12")
     );
 }
 
@@ -1152,7 +1269,8 @@ fn remove_last_piece_takes_the_newest_of_both_and_says_from_which() {
         CollectedNotice::Removed {
             app: Some("Mail".to_string()),
             chars: 4,
-            pieces: 1,
+            // None left in the text, which it came from.
+            pieces: 0,
             role: Role::Text,
         }
     );
@@ -1472,8 +1590,8 @@ fn with_text_pieces_only_remove_all_and_the_tray_count_them() {
     ]);
     press(ContextKey::AddToText, &host);
     press(ContextKey::AddToText, &host);
-    let count = tray_count(host.tally(), KeyPlatform::Macos, &english());
-    assert_eq!(count.title.as_deref(), Some("2"));
+    let count = tray_count(&host.pieces(), KeyPlatform::Macos, &english());
+    assert_eq!(count.title.as_deref(), Some("2 · 0"));
     assert!(count.can_remove, "the menu's items can be chosen");
     assert_eq!(
         press(ContextKey::RemoveNewest, &host),
@@ -1489,7 +1607,148 @@ fn with_text_pieces_only_remove_all_and_the_tray_count_them() {
         CollectedNotice::RemovedAll { pieces: 1 }
     );
     assert_eq!(press(ContextKey::RemoveAll, &host), CollectedNotice::Empty);
-    assert!(!tray_count(host.tally(), KeyPlatform::Macos, &english()).can_remove);
+    assert!(!tray_count(&host.pieces(), KeyPlatform::Macos, &english()).can_remove);
+}
+
+#[test]
+fn clear_text_and_clear_context_each_empty_their_own_and_name_it() {
+    let host = FakeHost::new().answering(vec![
+        selected("Absatz eins", Some("Pages")),
+        selected("Spezifikation", Some("Safari")),
+        selected("Absatz zwei", Some("Pages")),
+        selected("Thread", Some("Mail")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::Add, &host);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::Add, &host);
+    host.shown();
+    host.told();
+    assert_eq!(tray_title(&host).as_deref(), Some("2 · 2"));
+
+    assert_eq!(
+        press(ContextKey::ClearText, &host),
+        CollectedNotice::Cleared {
+            role: Role::Text,
+            pieces: 2
+        }
+    );
+    assert_eq!(
+        host.shown(),
+        vec![CollectedNotice::Cleared {
+            role: Role::Text,
+            pieces: 2
+        }]
+    );
+    assert_eq!(host.texts(), ["Spezifikation", "Thread"]);
+    // The event carries both numbers: the context's stay.
+    assert_eq!(host.told(), vec![(2, 19)]);
+    assert_eq!(tray_title(&host).as_deref(), Some("0 · 2"));
+    assert_eq!(
+        press(ContextKey::ClearText, &host),
+        CollectedNotice::RoleEmpty { role: Role::Text }
+    );
+    assert_eq!(host.told(), Vec::<(u32, u32)>::new());
+
+    assert_eq!(
+        press(ContextKey::ClearContext, &host),
+        CollectedNotice::Cleared {
+            role: Role::Context,
+            pieces: 2
+        }
+    );
+    assert_eq!(host.told(), vec![(0, 0)]);
+    assert_eq!(tray_title(&host), None);
+    assert_eq!(
+        press(ContextKey::ClearContext, &host),
+        CollectedNotice::RoleEmpty {
+            role: Role::Context
+        }
+    );
+}
+
+#[test]
+fn removing_the_newest_counts_what_is_left_in_its_own_collection() {
+    let host = FakeHost::new().answering(vec![
+        selected("c1", Some("Mail")),
+        selected("c2", Some("Mail")),
+        selected("t1", Some("Pages")),
+        selected("c3", Some("Mail")),
+    ]);
+    press(ContextKey::Add, &host);
+    press(ContextKey::Add, &host);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::Add, &host);
+    // c3 goes: two context pieces are left, beside the text piece.
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Mail".to_string()),
+            chars: 2,
+            pieces: 2,
+            role: Role::Context,
+        }
+    );
+    // t1 goes: the text is empty, although the context has two.
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Pages".to_string()),
+            chars: 2,
+            pieces: 0,
+            role: Role::Text,
+        }
+    );
+}
+
+#[test]
+fn remove_all_with_keys_somebody_gave_it_still_clears_both() {
+    let host = FakeHost::new().answering(vec![
+        selected("t1", Some("Pages")),
+        selected("c1", Some("Mail")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::Add, &host);
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 2 }
+    );
+    assert!(host.texts().is_empty());
+}
+
+#[test]
+fn a_store_from_before_gets_clear_text_and_clear_context_once_without_keys() {
+    // A store with "Remove All Pieces" on keys of the person's.
+    let stored = old_store(
+        |values| {
+            values.bindings.insert(
+                REMOVE_ALL_BINDING.to_string(),
+                binding(REMOVE_ALL_BINDING, "Remove All Pieces", "", ""),
+            );
+        },
+        |_| {},
+    );
+    let mut s = read(stored);
+    assert_eq!(keys_in(&s, CLEAR_TEXT_BINDING), all(""));
+    assert_eq!(keys_in(&s, CLEAR_CONTEXT_BINDING), all(""));
+    assert_eq!(s.bindings[CLEAR_TEXT_BINDING].name, "Clear Text");
+    // Keys given to it afterwards stay at the next start, and so do the
+    // keys somebody gave "Remove All Pieces".
+    s.bindings
+        .get_mut(CLEAR_TEXT_BINDING)
+        .unwrap()
+        .current_binding = "ctrl+alt+t".to_string();
+    s.bindings
+        .get_mut(REMOVE_ALL_BINDING)
+        .unwrap()
+        .current_binding = "ctrl+alt+r".to_string();
+    assert!(!migrate_clear_keys(&mut s, KeyPlatform::Macos));
+    assert_eq!(s.bindings[CLEAR_TEXT_BINDING].current_binding, "ctrl+alt+t");
+    assert_eq!(s.bindings[REMOVE_ALL_BINDING].current_binding, "ctrl+alt+r");
+    let again = read(serde_json::to_value(&s).unwrap());
+    assert_eq!(keys_in(&again, CLEAR_TEXT_BINDING), all("ctrl+alt+t"));
+    assert_eq!(keys_in(&again, REMOVE_ALL_BINDING), all("ctrl+alt+r"));
+    assert_eq!(keys_in(&again, CLEAR_CONTEXT_BINDING), all(""));
 }
 
 mod systems;

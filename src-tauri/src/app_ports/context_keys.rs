@@ -137,6 +137,8 @@ pub fn actions() -> Vec<(String, Arc<dyn ShortcutAction>)> {
         ContextKey::Add,
         ContextKey::AddToText,
         ContextKey::RemoveNewest,
+        ContextKey::ClearText,
+        ContextKey::ClearContext,
         ContextKey::RemoveAll,
     ]
     .into_iter()
