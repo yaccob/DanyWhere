@@ -20,6 +20,8 @@ mod coordinator_effects;
 mod dictation_place;
 #[cfg(test)]
 mod dictation_tests;
+#[cfg(test)]
+mod first_dictation_tests;
 mod headless;
 mod http_route;
 mod last_dictation;

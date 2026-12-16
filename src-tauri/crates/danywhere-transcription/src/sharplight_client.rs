@@ -111,8 +111,8 @@ mod piece;
 #[cfg(test)]
 mod reason_tests;
 mod spoken;
-#[cfg(test)]
-pub(crate) mod stub;
+#[cfg(any(test, feature = "test-support"))]
+pub mod stub;
 #[cfg(test)]
 mod tests;
 
@@ -281,8 +281,8 @@ impl Rhythm {
     /// This rhythm `factor` times faster, for the tests: the app's five
     /// minutes are 300 ms at a factor of 1000. The model list's limit stays
     /// as it is.
-    #[cfg(test)]
-    pub(crate) fn faster(self, factor: u32) -> Self {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn faster(self, factor: u32) -> Self {
         Self {
             every: self.every.map(|every| every / factor),
             retry_first: self.retry_first / factor,
@@ -669,8 +669,8 @@ impl SharplightClient {
     }
 
     /// [`start`](Self::start) in `rhythm`, for the tests.
-    #[cfg(test)]
-    fn start_with(rhythm: Rhythm) -> Self {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn start_with(rhythm: Rhythm) -> Self {
         Self::start_polling(rhythm, CONNECT_AGAIN_AFTER, None)
     }
 

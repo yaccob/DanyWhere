@@ -253,9 +253,15 @@ struct Pending {
 
 impl ServerSignIns {
     pub fn new(store: Arc<dyn SignInStore>) -> ServerSignIns {
+        ServerSignIns::with_clock(store, super::system_clock())
+    }
+
+    /// [`new`](Self::new), telling the time by `clock`: when a sign-in was
+    /// made, and when its tokens run out.
+    pub fn with_clock(store: Arc<dyn SignInStore>, clock: super::Clock) -> ServerSignIns {
         ServerSignIns {
             inner: Arc::new(Inner {
-                session: Arc::new(Session::new(store.clone())),
+                session: Arc::new(Session::with_clock(store.clone(), clock)),
                 store,
                 attempt: Mutex::new(None),
                 next_id: AtomicU64::new(0),
@@ -296,8 +302,9 @@ impl ServerSignIns {
             .filter(|stored| base.as_deref() == Some(stored.server.as_str()));
         credential_of(
             stored.is_some(),
-            stored
-                .is_some_and(|stored| super::session::has_run_its_time(&stored, super::unix_now())),
+            stored.is_some_and(|stored| {
+                super::session::has_run_its_time(&stored, self.inner.session.now())
+            }),
             self.inner.session.problem(),
             self.inner.store.pasted_key().is_some(),
         )
@@ -371,7 +378,7 @@ impl ServerSignIns {
             .filter(|stored| base.as_deref() == Some(stored.server.as_str()))
             // One that has run its time has ended, also before a request
             // found that: the page offers to sign in again.
-            .filter(|stored| !super::session::has_run_its_time(stored, super::unix_now()))
+            .filter(|stored| !super::session::has_run_its_time(stored, self.inner.session.now()))
             .map(|stored| ServerSignInAccount {
                 provider: stored.provider,
                 email: stored.email,
@@ -618,7 +625,7 @@ async fn complete(
         log::warn!("The provider's ID token names another issuer or client, or no person");
         return Completed::Ended(Some(ServerSignInFailure::Failed));
     };
-    let now = super::unix_now();
+    let now = session.now();
     let stored = ServerSignInStored {
         server: pending.base.clone(),
         provider: chosen.id.clone(),
