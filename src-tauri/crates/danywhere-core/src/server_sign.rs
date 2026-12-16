@@ -18,12 +18,15 @@
 //!   follows the same `speech_server::place_of` as the load).
 //! - **A model a server holds whose run would hand it nothing** shows
 //!   nothing where its files are here: a server the link found
-//!   unreachable (this computer takes the model back at once,
-//!   `TranscriptionManager::server_not_reached`), a sign-in to a Sharplight
+//!   unreachable or busy (this computer takes the model back at once,
+//!   `TranscriptionManager::server_away`), a sign-in to a Sharplight
 //!   server that has ended (a run asks for its token before anything goes
 //!   out, and gets none), a DanyWhere server that refuses the key or the
-//!   session. A server that refuses a Sharplight key or sign-in, or is
-//!   busy, gets the audio with the request it answers: the cloud stays.
+//!   session. A server that refuses a Sharplight key or sign-in gets the
+//!   audio with the request it answers: the cloud stays. Why the server
+//!   refused a dictation's piece is that dictation's alone
+//!   (`ServerLink::refused_piece`), never the sign's: the next dictation's
+//!   audio goes to the server all the same.
 //! - **A server that can't take the model and no files here** show the
 //!   cloud crossed out: the recording waits in History. Its words are the
 //!   tray's for that place, with the same reason
@@ -233,19 +236,27 @@ fn goes_to(
 /// audio), nor where the sign-in to a Sharplight server has ended (a run
 /// asks for its token first and gets none, so nothing goes out), nor where
 /// a DanyWhere server refuses the key or the session (a run waits for a
-/// session that doesn't open). A server that refuses a Sharplight key or
-/// sign-in, or is busy, gets the audio with the request it answers.
+/// session that doesn't open), nor where a Sharplight server's link found
+/// it away for any other reason, busy or refusing the key or the token (a
+/// run of a model whose files are here sends nothing then and this
+/// computer runs the audio, `SharplightRuns::run`). A busy DanyWhere
+/// server gets the audio with the request it answers.
 fn reaches_server(
     settings: &AppSettings,
     link: Option<&dyn ServerLink>,
     credential: ServerCredential,
 ) -> bool {
+    // Not a refused piece's reason (`ServerLink::refused_piece`): that is
+    // its own dictation's.
     let down = link.and_then(|link| link.last_down());
     if down == Some(ServerDown::Unreachable) {
         return false;
     }
     match settings.server_kind {
-        ServerKind::Sharplight => credential != ServerCredential::Expired,
+        // The same question the run asks (`SharplightRuns::run`): a link
+        // that found the server away for any reason sends nothing of a
+        // model whose files are here.
+        ServerKind::Sharplight => credential != ServerCredential::Expired && down.is_none(),
         ServerKind::Danywhere => {
             !matches!(down, Some(ServerDown::Unauthorized | ServerDown::Refused))
         }
@@ -415,6 +426,14 @@ mod tests {
     }
 
     #[test]
+    fn server_sign_is_none_once_a_busy_server_leaves_the_model_to_this_computer() {
+        let link = FakeLink::default();
+        link.down_for(ServerDown::Busy);
+        assert_eq!(sign(&other_server(), &link, true, server(true)), None);
+        assert_eq!(sign(&other_server(), &link, true, here()), None);
+    }
+
+    #[test]
     fn server_sign_is_none_once_an_unreached_server_leaves_the_model_to_this_computer() {
         let link = unreachable();
         // The server held it when the link found it away: this computer
@@ -462,6 +481,32 @@ mod tests {
                 }),
                 "{credential:?}"
             );
+        }
+    }
+
+    /// A refused piece's reason is its own dictation's: while the server
+    /// holds the model, the next dictation's audio goes there, and the
+    /// cloud shows it, files here or not.
+    #[test]
+    fn server_sign_shows_the_server_that_holds_the_model_whatever_a_piece_was_refused_for() {
+        let link = serving();
+        for refused in [
+            ServerDown::Busy,
+            ServerDown::Unreachable,
+            ServerDown::Unauthorized,
+        ] {
+            link.piece_refused(Some(refused));
+            for files_here in [true, false] {
+                // From the recording's start on: while the load is due and
+                // once the server holds the model.
+                for holder in [Holder::Nobody, Holder::Loading, server(files_here)] {
+                    assert_eq!(
+                        sign(&other_server(), &link, files_here, holder.clone()),
+                        named(),
+                        "{refused:?}, files here: {files_here}, {holder:?}"
+                    );
+                }
+            }
         }
     }
 
@@ -767,8 +812,8 @@ mod tests {
                 sent: false
             })
         );
-        // A token the server refuses goes with the audio: the request
-        // carries it, and the server answers it with a refusal.
+        // A token the server refused at the link's ask sends nothing either:
+        // the run takes the model back here before anything goes out.
         assert_eq!(
             sign_after(
                 &settings,
@@ -778,8 +823,42 @@ mod tests {
                 ServerCredential::SignedIn,
                 None
             ),
-            Some(ServerSign::DanywhereServer)
+            None
         );
+    }
+
+    /// A Sharplight link that found the server away for any reason (not
+    /// reached, busy, the key or the token refused) has a run whose files
+    /// are here send nothing (`SharplightRuns::run`): the sign says so, as
+    /// the tray's line does, from the recording's start on.
+    #[test]
+    fn server_sign_is_none_wherever_a_sharplight_link_is_down_and_the_files_are_here() {
+        let settings = signed_in_at_own_service();
+        for why in [
+            ServerDown::Unreachable,
+            ServerDown::Busy,
+            ServerDown::Unauthorized,
+            ServerDown::Refused,
+        ] {
+            let link = FakeLink::default();
+            link.down_for(why);
+            for credential in [ServerCredential::SignedIn, ServerCredential::AccessKey] {
+                for holder in [server(true), Holder::Nobody, Holder::Loading] {
+                    assert_eq!(
+                        sign_after(
+                            &settings,
+                            Some(&link),
+                            true,
+                            holder.clone(),
+                            credential,
+                            None
+                        ),
+                        None,
+                        "{why:?}, {credential:?}, {holder:?}"
+                    );
+                }
+            }
+        }
     }
 
     /// A DanyWhere server that refuses the key or the session opens none,

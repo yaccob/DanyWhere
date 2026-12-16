@@ -120,6 +120,19 @@ pub fn without_files(
     )
 }
 
+/// DanyWhere: why the server in use wrote nothing for a dictation with
+/// `model`, whose files aren't on this computer, said at the dictation's
+/// end: also why it refused that dictation's last piece
+/// (`danywhere_core::server_dictation::why_not_written`).
+pub fn why_not_written(app: &AppHandle, tm: &TranscriptionManager, model: &str) -> ServerNeeded {
+    let settings = crate::settings_store::get_settings(app);
+    danywhere_core::server_dictation::why_not_written(
+        tm.server_link(),
+        credential(app, &settings),
+        model,
+    )
+}
+
 /// The server of the kind `settings` choose, as a dictation's
 /// post-processing asks it (`danywhere_core::post_process_place`): the
 /// app's session with a DanyWhere server, or its link to a Sharplight

@@ -154,19 +154,6 @@ pub fn of(
         return missing();
     }
     match place_of(link, model.id)? {
-        // The server answers and offers the model, and refused the last
-        // piece all the same (busy, a page in between, a token): why, as
-        // the dictation's notice says it.
-        ServerModelPlace::Server if why_down.is_some() => {
-            if model.files_here {
-                why_down.map(|reason| DictationPlace::LocalServerDown {
-                    model: named(),
-                    reason,
-                })
-            } else {
-                missing()
-            }
-        }
         ServerModelPlace::Server => Some(if own_service(settings) {
             DictationPlace::DanywhereServer
         } else {
@@ -198,6 +185,32 @@ pub fn of(
                 missing()
             }
         }
+    }
+}
+
+/// [`of`], while this computer keeps the dictation's model for now although
+/// the server would take it, because the server refused it a moment ago
+/// (`kept_back`: why, a busy server, say; the transcription manager's
+/// `kept_back`): until the model goes back, a dictation is this
+/// computer's, and the line says so and why.
+pub fn of_kept(
+    settings: &AppSettings,
+    link: Option<&dyn ServerLink>,
+    model: &SelectedModel,
+    credential: ServerCredential,
+    kept_back: Option<crate::speech_server::ServerDown>,
+) -> Option<DictationPlace> {
+    let place = of(settings, link, model, credential);
+    match (kept_back, place) {
+        (Some(down), Some(DictationPlace::DanywhereServer | DictationPlace::Server { .. }))
+            if model.files_here =>
+        {
+            Some(DictationPlace::LocalServerDown {
+                model: model.name.to_string(),
+                reason: crate::server_dictation::why(Blocked::Down(down), credential),
+            })
+        }
+        (_, place) => place,
     }
 }
 
@@ -295,8 +308,12 @@ mod tests {
         assert!(!own_service(&danywhere_server()));
     }
 
+    /// A refused piece's reason is the dictation's it belongs to: the line
+    /// says where the next dictation goes, and that is the server, which
+    /// the next dictation asks first. It never says "local" while the
+    /// server holds the model.
     #[test]
-    fn dictation_place_names_why_the_server_refused_the_last_piece() {
+    fn dictation_place_follows_the_server_the_next_dictation_asks_never_a_refused_piece() {
         let settings = sharplight_at("https://api.danywhere.net/v1");
         let link = serving_text();
         for refused in [
@@ -305,26 +322,68 @@ mod tests {
             ServerDown::Unauthorized,
         ] {
             link.piece_refused(Some(refused));
-            let reason = with_key(refused);
+            for files_here in [true, false] {
+                assert_eq!(
+                    of(&settings, Some(&link), &model(app_id(TEXT), files_here)),
+                    Some(DictationPlace::DanywhereServer),
+                    "{refused:?}, files here: {files_here}"
+                );
+            }
+        }
+    }
+
+    /// This computer keeps the model for a while after the server refused
+    /// it (busy, say): the line says "this computer", and why, as long as
+    /// it does; without the files here it changes nothing, as nothing is
+    /// kept here then.
+    #[test]
+    fn dictation_place_says_this_computer_while_it_keeps_the_model_back() {
+        let settings = sharplight_at("https://api.danywhere.net/v1");
+        let link = serving_text();
+        for kept in [
+            ServerDown::Busy,
+            ServerDown::Unreachable,
+            ServerDown::Unauthorized,
+        ] {
             assert_eq!(
-                of(&settings, Some(&link), &model(app_id(TEXT), true)),
+                of_kept(
+                    &settings,
+                    Some(&link),
+                    &model(app_id(TEXT), true),
+                    ServerCredential::SignedIn,
+                    Some(kept),
+                ),
                 Some(DictationPlace::LocalServerDown {
                     model: NAME.to_string(),
-                    reason
+                    reason: crate::server_dictation::why(
+                        crate::server_dictation::Blocked::Down(kept),
+                        ServerCredential::SignedIn,
+                    ),
                 }),
-                "{refused:?}, files here"
+                "{kept:?}"
             );
             assert_eq!(
-                of(&settings, Some(&link), &model(app_id(TEXT), false)),
-                Some(DictationPlace::WaitsInHistory { reason }),
-                "{refused:?}, no files"
+                of_kept(
+                    &settings,
+                    Some(&link),
+                    &model(app_id(TEXT), false),
+                    ServerCredential::SignedIn,
+                    Some(kept),
+                ),
+                Some(DictationPlace::DanywhereServer),
+                "{kept:?}, no files here"
             );
         }
-        // A piece went through since: the server writes again.
-        link.piece_refused(None);
         assert_eq!(
-            of(&settings, Some(&link), &model(app_id(TEXT), false)),
-            Some(DictationPlace::DanywhereServer)
+            of_kept(
+                &settings,
+                Some(&link),
+                &model(app_id(TEXT), true),
+                ServerCredential::SignedIn,
+                None,
+            ),
+            Some(DictationPlace::DanywhereServer),
+            "nothing kept back"
         );
     }
 

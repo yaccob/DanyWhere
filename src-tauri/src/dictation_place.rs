@@ -32,9 +32,14 @@ use crate::app_events::{DictationPlaceChanged, ServerSignChanged};
 
 /// Where a dictation with the model `settings` select is transcribed now;
 /// `None` while there is nothing to say.
+/// A model this computer keeps back for a while after the server refused it
+/// (`TranscriptionManager::kept_back`) is this computer's meanwhile.
 pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
+    let kept_back = app
+        .try_state::<Arc<TranscriptionManager>>()
+        .and_then(|transcription| transcription.kept_back());
     ask(app, settings, |link, model, credential| {
-        danywhere_core::dictation_place::of(settings, link, model, credential)
+        danywhere_core::dictation_place::of_kept(settings, link, model, credential, kept_back)
     })
 }
 

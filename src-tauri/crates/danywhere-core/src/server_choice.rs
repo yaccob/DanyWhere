@@ -93,11 +93,16 @@ impl ServerLink for ChosenServer {
             .and_then(|kind| self.kinds[kind].link.last_down())
     }
 
+    fn refused_piece(&self) -> Option<ServerDown> {
+        self.chosen()
+            .and_then(|kind| self.kinds[kind].link.refused_piece())
+    }
+
     /// Each kind's link tells: whoever is told asks the chosen one
     /// ([`last_down`](Self::last_down)).
-    fn when_unreachable(&self, told: Arc<dyn Fn() + Send + Sync>) {
+    fn when_away(&self, told: Arc<dyn Fn() + Send + Sync>) {
         for kind in &self.kinds {
-            kind.link.when_unreachable(told.clone());
+            kind.link.when_away(told.clone());
         }
     }
 
@@ -219,6 +224,10 @@ impl ServerLink for ChosenStreams {
 
     fn last_down(&self) -> Option<ServerDown> {
         self.chosen().and_then(|kind| kind.link.last_down())
+    }
+
+    fn refused_piece(&self) -> Option<ServerDown> {
+        self.chosen().and_then(|kind| kind.link.refused_piece())
     }
 }
 

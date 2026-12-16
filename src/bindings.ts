@@ -2395,6 +2395,7 @@ localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
+serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
@@ -2415,6 +2416,7 @@ localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
+serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
@@ -2994,7 +2996,7 @@ export type CollectedContextChanged = { pieces: number; chars: number }
 /**
  * DanyWhere: what a shortcut of the collected context did
  * (`danywhere_core::context_keys`), for the overlay's notice
- * (`src/overlay/CollectedNotice.tsx`): an application and lengths, never
+ * (`src/overlay/collectedNotice.ts`): an application and lengths, never
  * a text or a window's title.
  */
 export type CollectedContextNotice = { notice: CollectedNotice }
@@ -3196,31 +3198,21 @@ export type DictationPlace =
 { kind: "local"; model: string } | 
 /**
  * This computer transcribes it, since no session with the server in
- * use is open.
+ * use is open, for `reason`, as a dictation's notice names it.
  */
-{ kind: "local_server_not_connected"; model: string } | 
+{ kind: "local_server_down"; model: string; reason: ServerNeeded } | 
 /**
  * Nothing transcribes it now: the server doesn't offer the model of
  * this shown name, and its files aren't on this computer.
  */
 { kind: "server_does_not_offer_no_files"; model: string } | 
 /**
- * Nothing transcribes it now: no session with the server is open, and
- * the model's files aren't on this computer.
+ * Nothing transcribes it now, for `reason`, as a dictation's notice
+ * names it: no session with the server is open (signed out, not let
+ * in, busy, not reached), or the server writes none of the person's
+ * languages; the recordings wait in History.
  */
-{ kind: "server_not_connected_no_files" } | 
-/**
- * Nothing transcribes it now: the server refuses the app because
- * nobody is signed in to it (or the sign-in has ended), and the
- * model's files aren't on this computer.
- */
-{ kind: "signed_out_no_files" } | 
-/**
- * Nothing transcribes it now: the person is signed in and the server
- * hasn't unlocked them yet, and the model's files aren't on this
- * computer.
- */
-{ kind: "not_unlocked_no_files" } | 
+{ kind: "waits_in_history"; reason: ServerNeeded } | 
 /**
  * Nothing transcribes it now: no server is in use, and the files of
  * the model of this shown name aren't on this computer.
@@ -5033,6 +5025,7 @@ export type ReprocessMode =
 /**
  * A retired ONNX model found on disk.
  */
+export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
 /**
  * The package this computer should run, where it runs another one.
  */
@@ -5044,8 +5037,7 @@ export type RightPackage =
 /**
  * DanyWhere for Windows on ARM64, running here as the x64 one.
  */
-"windows_arm64"
-export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
+"windows_arm_64"
 /**
  * One window, as History's "same window" filter names it.
  */
@@ -5152,6 +5144,18 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * The server part of a dictation's audio went to.
+ */
+export type SentTo = 
+/**
+ * DanyWhere's own server.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server; its name.
+ */
+{ kind: "server"; name: string }
+/**
  * What follows when the server was to post-process a dictation and didn't
  * (the application's setting `server_post_processing_fallback`).
  */
@@ -5219,6 +5223,66 @@ export type ServerModelPlace =
  */
 "not_asked"
 /**
+ * Why the server in use can't take a dictation whose model has no files
+ * on this computer. Its [`id`](Self::id) is the notice's detail, which the
+ * frontend says in words. The tray's and the footer's line name the same
+ * reason (`dictation_place`), serialized as that id.
+ */
+export type ServerNeeded = 
+/**
+ * The settings use no server.
+ */
+"no_server" | 
+/**
+ * A Sharplight server, and nobody is signed in to it, and no key is
+ * pasted.
+ */
+"not_signed_in" | 
+/**
+ * Signed in, and the server doesn't let the person in: not yet, or no
+ * longer.
+ */
+"not_unlocked" | 
+/**
+ * The sign-in has ended.
+ */
+"sign_in_expired" | 
+/**
+ * The server's sign-in is set up in a way that can't work (its
+ * exchange answers 404 or `invalid_client`, say): nothing the person
+ * does mends it; whoever runs the server does.
+ */
+"sign_in_misconfigured" | 
+/**
+ * The server refuses the key the app asks with: a DanyWhere server's
+ * access key, or a pasted key.
+ */
+"key_refused" | 
+/**
+ * The server isn't reached, or something in between answers in its
+ * place.
+ */
+"unreachable" | 
+/**
+ * The server is busy.
+ */
+"busy" | 
+/**
+ * A session is open, and the server doesn't offer the model for whole
+ * recordings.
+ */
+"not_offered" | 
+/**
+ * No model is chosen, and the server in use writes none of the
+ * person's languages with a model it lists now
+ * (`server_model_choice`).
+ */
+"no_model_for_languages" | 
+/**
+ * Anything else, or nothing the app knows.
+ */
+"unknown"
+/**
  * The offer as the start screen shows it.
  */
 export type ServerOffer = { 
@@ -5281,6 +5345,44 @@ export type ServerPostProcessing =
  * profile's key, which goes to the server with the dictation.
  */
 { kind: "forward" }
+/**
+ * The overlay's sign for a dictation whose audio goes to a server; `None`
+ * (no sign) while this computer transcribes it.
+ */
+export type ServerSign = 
+/**
+ * DanyWhere's own server transcribes it.
+ */
+{ kind: "danywhere_server" } | 
+/**
+ * Another server transcribes it; its name.
+ */
+{ kind: "server"; name: string } | 
+/**
+ * The server is to transcribe it and can't now, for `reason`, as the
+ * tray's line and a dictation's notice name it, and the model's files
+ * aren't here: the recording waits in History. `sent`: part of its
+ * audio went to the server before.
+ */
+{ kind: "waiting"; reason: ServerNeeded; sent: boolean } | 
+/**
+ * Part of the dictation's audio went to the server `to` (its live
+ * preview, a piece, a run that failed), and this computer transcribes
+ * it now: once audio went out, the overlay says so until the dictation
+ * ends.
+ */
+{ kind: "partly_sent"; to: SentTo }
+/**
+ * DanyWhere: the overlay's sign that the dictation's audio goes to a server
+ * changed (`danywhere_core::server_sign`); only the overlay listens
+ * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * every change after it.
+ */
+export type ServerSignChanged = { 
+/**
+ * `None`: this computer transcribes, no sign.
+ */
+sign: ServerSign | null }
 /**
  * Who is signed in, and where.
  */
@@ -5404,7 +5506,16 @@ post_process_forwards: string[];
  * as it lists them: a Sharplight server's file beside its API, or the
  * app's own map; `None` for a DanyWhere server and without a link.
  */
-speech_models: SpeechModelMap | null }
+speech_models: SpeechModelMap | null; 
+/**
+ * Why no dictation goes to the server now, as a dictation's notice and
+ * the tray's line name it (`server_dictation::why`), which the app
+ * fills in with what it asks the server with; `None` while the link
+ * is connecting or off, and while it is connected (why the server
+ * refused a dictation's piece is that dictation's alone,
+ * `ServerLink::refused_piece`).
+ */
+reason: ServerNeeded | null }
 /**
  * Where the link to the DanyWhere server stands, for the settings to say.
  */

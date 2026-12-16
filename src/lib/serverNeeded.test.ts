@@ -77,11 +77,21 @@ const REASONS: [string, string][] = [
   ["no_server", "No server is set up."],
   // DanyWhere: each sentence says what happened, then what to do.
   ["not_signed_in", "You aren't signed in to the server: sign in again."],
+  // DanyWhere: whoever is invited and chose another account has an
+  // invitation: the likelier help first. Nothing promises that DanyWhere
+  // asks again by itself, which it doesn't where the server refuses a
+  // token.
   [
     "not_unlocked",
-    "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.",
+    "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
   ],
   ["sign_in_expired", "Your sign-in to the server has expired: sign in again."],
+  // DanyWhere: the server's sign-in can't work as it is set up; the page
+  // Server says the same.
+  [
+    "sign_in_misconfigured",
+    "The server's sign-in isn't set up correctly: tell whoever runs the server.",
+  ],
   [
     "key_refused",
     "The server doesn't accept the access key: check it on the page Server.",
@@ -210,6 +220,7 @@ const TITLES: [string, string][] = [
   ["not_signed_in", "Signed Out of the Server"],
   ["sign_in_expired", "Server Sign-In Expired"],
   ["not_unlocked", "Not Let In by the Server"],
+  ["sign_in_misconfigured", "Server Sign-In Not Set Up Correctly"],
   ["key_refused", "Server Doesn't Accept the Key"],
   ["unreachable", "Server Can't Be Reached"],
   ["busy", "Server Busy"],
@@ -247,6 +258,27 @@ check("signed out, the notice's button says Sign In", () => {
   for (const id of ["not_unlocked", "unreachable", "unknown", ""]) {
     assert.equal(en(serverNeededAction(id).label), "Open Server Settings", id);
   }
+});
+
+// DanyWhere: the tray's and the footer's line put a reason's few words in
+// front of the rest (`tray.localServerDown`, `tray.waitsInHistory`);
+// Japanese joins them with "ため", which needs "の" after a noun.
+check("Japanese reasons read in front of ため", () => {
+  const t = tFor("ja");
+  const wrong: string[] = [];
+  for (const [id] of REASONS) {
+    for (const key of ["tray.localServerDown", "tray.waitsInHistory"]) {
+      const line = t(key, { reason: reasonLabel(t, id), model: "M" });
+      if (
+        /切れため|ないため$|不明ため/.test(line) ||
+        line.includes("切れため")
+      ) {
+        wrong.push(`${id}: ${line}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(!reasonLabel(t, "sign_in_expired").endsWith("期限切れ"));
 });
 
 check("each title in every locale, in its own words", () => {

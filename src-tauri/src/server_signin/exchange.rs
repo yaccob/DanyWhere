@@ -12,7 +12,7 @@
 use serde::Deserialize;
 use std::time::Duration;
 
-use danywhere_transcription::sharplight_client::BearerFault;
+use danywhere_transcription::sharplight_client::{self, Answered, BearerFault};
 
 /// How long an exchange may take.
 pub const EXCHANGE_LIMIT: Duration = Duration::from_secs(10);
@@ -73,11 +73,19 @@ pub async fn exchange(
         .send()
         .await
         .map_err(|_| BearerFault::Unreachable)?;
-    if danywhere_transcription::sharplight_client::in_between(&response) {
-        // A hotel's or a company's page in the server's place: the server
-        // isn't reached, and the sign-in is as it was.
-        log::info!("Something in between answered in place of the server's exchange");
-        return Err(BearerFault::Unreachable);
+    // The one rule the model list and a piece follow too.
+    match sharplight_client::answered_by(&response) {
+        Answered::InBetween => {
+            // A hotel's or a company's page in the server's place: the
+            // server isn't reached, and the sign-in is as it was.
+            log::info!("Something in between answered in place of the server's exchange");
+            return Err(BearerFault::Unreachable);
+        }
+        Answered::Busy => {
+            log::info!("The server's exchange is busy");
+            return Err(BearerFault::Busy);
+        }
+        Answered::Server => {}
     }
     let status = response.status().as_u16();
     let body = response
@@ -106,8 +114,12 @@ pub async fn exchange(
 
 /// What a refusal with `status` and `body` means for the app.
 pub fn fault_of(status: u16, body: &[u8]) -> BearerFault {
+    match sharplight_client::answered_as(status, false) {
+        Answered::Busy => return BearerFault::Busy,
+        Answered::InBetween => return BearerFault::Unreachable,
+        Answered::Server => {}
+    }
     match status {
-        429 => BearerFault::Busy,
         500..=599 => BearerFault::Unreachable,
         _ => {
             let code = serde_json::from_slice::<Refusal>(body)
@@ -196,11 +208,13 @@ mod tests {
                 json!({"error": "invalid_client"}),
                 BearerFault::Busy,
             ),
+            // Busy, as the model list and a piece read it.
             (
                 "503 Service Unavailable",
                 json!({"error": "temporarily_unavailable"}),
-                BearerFault::Unreachable,
+                BearerFault::Busy,
             ),
+            ("503 Service Unavailable", json!({}), BearerFault::Busy),
             ("502 Bad Gateway", json!({}), BearerFault::Unreachable),
             ("404 Not Found", json!({}), BearerFault::Misconfigured),
             (
@@ -236,6 +250,8 @@ mod tests {
             "200 OK",
             "403 Forbidden",
             "400 Bad Request",
+            "429 Too Many Requests",
+            "503 Service Unavailable",
             "511 Network Authentication Required",
         ] {
             let fake = Fake::start(Arc::new(move |_| {

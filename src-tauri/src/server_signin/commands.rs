@@ -161,6 +161,7 @@ fn credential_of(
         return match problem {
             Some(BearerFault::NotUnlocked) => ServerCredential::NotUnlocked,
             Some(BearerFault::Expired) => ServerCredential::Expired,
+            Some(BearerFault::Misconfigured) => ServerCredential::Misconfigured,
             _ => ServerCredential::SignedIn,
         };
     }
@@ -864,11 +865,13 @@ mod tests {
             credential_of(true, false, Some(BearerFault::Expired), false),
             Expired
         );
-        for problem in [
-            BearerFault::Unreachable,
-            BearerFault::Busy,
-            BearerFault::Misconfigured,
-        ] {
+        // The server's sign-in set up in a way that can't work: no person
+        // "not let in", whoever runs the server mends it.
+        assert_eq!(
+            credential_of(true, false, Some(BearerFault::Misconfigured), false),
+            Misconfigured
+        );
+        for problem in [BearerFault::Unreachable, BearerFault::Busy] {
             assert_eq!(
                 credential_of(true, false, Some(problem), false),
                 SignedIn,

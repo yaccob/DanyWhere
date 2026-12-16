@@ -171,9 +171,7 @@ impl Transcribe for AppPorts {
     }
 
     fn why_server_needed(&self, model: &str) -> danywhere_core::server_dictation::ServerNeeded {
-        crate::chosen_server::without_files(&self.app, &self.tm, model)
-            .and_then(Result::err)
-            .unwrap_or(danywhere_core::server_dictation::ServerNeeded::Unknown)
+        crate::chosen_server::why_not_written(&self.app, &self.tm, model)
     }
 
     fn runs_speech_here(&self) -> bool {

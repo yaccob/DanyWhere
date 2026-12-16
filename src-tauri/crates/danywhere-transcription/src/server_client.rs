@@ -168,9 +168,9 @@ pub struct ServerState {
     /// Why no dictation goes to the server now, as a dictation's notice and
     /// the tray's line name it (`server_dictation::why`), which the app
     /// fills in with what it asks the server with; `None` while the link
-    /// is connecting or off, and while it is connected unless the server
-    /// refused the dictation's last piece (a Sharplight server's link keeps
-    /// why for a while, `ServerLink::last_down`).
+    /// is connecting or off, and while it is connected (why the server
+    /// refused a dictation's piece is that dictation's alone,
+    /// `ServerLink::refused_piece`).
     pub reason: Option<danywhere_core::server_dictation::ServerNeeded>,
 }
 

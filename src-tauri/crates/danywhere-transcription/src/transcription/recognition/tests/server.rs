@@ -596,7 +596,7 @@ fn the_holder_is_the_server_while_it_holds_the_model_and_this_computer_once_it_t
     // The link finds the server away while the person speaks.
     with.link.down_for(ServerDown::Unreachable);
     with.surface.take();
-    manager.server_not_reached();
+    manager.server_away();
 
     assert!(wait_until(|| manager.holder() == here(ULTRA)));
     // The tray and the overlay's sign look again once this computer holds
@@ -629,7 +629,7 @@ fn the_holder_reads_as_a_load_to_come_once_the_model_is_to_go_back_to_the_server
     let manager = &with.test.manager;
     manager.load_model(&id(ULTRA)).unwrap();
     with.link.down_for(ServerDown::Unreachable);
-    manager.server_not_reached();
+    manager.server_away();
     assert!(wait_until(|| manager.holder() == here(ULTRA)));
 
     with.server_is_there();
@@ -744,7 +744,7 @@ fn the_holder_of_a_model_without_files_stays_the_server_when_it_is_not_reached()
     assert_eq!(manager.holder(), held);
 
     with.link.down_for(ServerDown::Unreachable);
-    manager.server_not_reached();
+    manager.server_away();
 
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(manager.holder(), held);

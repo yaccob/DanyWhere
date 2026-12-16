@@ -171,7 +171,7 @@ impl TranscriptionManager {
             let away = manager.clone();
             server
                 .link()
-                .when_unreachable(Arc::new(move || away.server_not_reached()));
+                .when_away(Arc::new(move || away.server_away()));
             let back = manager.clone();
             server
                 .link()

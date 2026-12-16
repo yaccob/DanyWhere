@@ -778,7 +778,7 @@ fn a_failed_look_and_a_refused_key_get_no_ten_minutes() {
 // --- who hears that the server is away, or back ------------------------------
 
 /// Counts how often `client` told that it found the server unreachable
-/// (`when_unreachable`), and that it reached it again (`when_reached_again`).
+/// (`when_away`), and that it reached it again (`when_reached_again`).
 fn told_of(
     client: &SharplightClient,
 ) -> (
@@ -788,7 +788,7 @@ fn told_of(
     let away = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let back = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let counter = Arc::clone(&away);
-    client.when_unreachable(Arc::new(move || {
+    client.when_away(Arc::new(move || {
         counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }));
     let counter = Arc::clone(&back);

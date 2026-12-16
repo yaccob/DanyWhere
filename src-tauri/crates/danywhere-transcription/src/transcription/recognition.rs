@@ -40,7 +40,7 @@
 //!   a run, hands the model to this computer, which loads it and runs the
 //!   same audio; a server whose link finds it unreachable for a dictation
 //!   meanwhile hands it back at once, and this computer loads it while the
-//!   person still speaks (`server_not_reached`; a look's ask doesn't); a
+//!   person still speaks (`server_away`; a look's ask doesn't); a
 //!   notice says so, because the text came from another place than the one
 //!   set up. Once the server has a session again, or a Sharplight server's
 //!   link reaches it again (`server_reached_again`), a model this computer
@@ -128,6 +128,13 @@ pub(super) struct SharplightSide {
     /// there, or a run reached it (`danywhere_core::server_sign`). `None`
     /// from each dictation's start until then.
     sent: Mutex<Option<AudioSent>>,
+    /// How long a model this computer took back from a server that refused
+    /// its piece, or was busy, stays here before it goes back
+    /// ([`server::BACK_AFTER_REFUSAL`]; tests shorten it).
+    back_after_refusal: Mutex<Option<Duration>>,
+    /// A thread waits for the end of that pause to give the model back
+    /// (`TranscriptionManager::give_back_to_server`).
+    back_waits: AtomicBool,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

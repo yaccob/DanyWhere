@@ -96,7 +96,14 @@ describe("the notice that the server didn't transcribe, by its reason", () => {
     ],
     [
       "not_unlocked",
-      "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.",
+      "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
+      "Open Server Settings",
+    ],
+    // The server's sign-in can't work as it is set up: the page Server's
+    // sentence, never "not let in".
+    [
+      "sign_in_misconfigured",
+      "The server's sign-in isn't set up correctly: tell whoever runs the server.",
       "Open Server Settings",
     ],
     [

@@ -1738,7 +1738,7 @@ describe("an entry without text while the server can't take dictations", () => {
     "You aren't signed in to the server: sign in again.",
   );
   const NOT_UNLOCKED = notTranscribed(
-    "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.",
+    "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
   );
   const NOT_CONNECTED = notTranscribed(
     "The server can't be reached: check the connection; on a hotel's or a company's network, sign in to the network in the browser first.",

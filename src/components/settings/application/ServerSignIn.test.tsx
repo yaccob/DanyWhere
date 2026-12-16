@@ -52,7 +52,7 @@ const FAILURES: [ServerSignInFailure, string][] = [
   [
     "not_unlocked",
     // The sentence a dictation's notice says too.
-    "The server doesn't let this account in right now: ask whoever invited you for an invitation; DanyWhere tries again by itself.",
+    "The server doesn't let this account in: sign in with the account that was invited, or ask whoever invited you for an invitation.",
   ],
   ["expired", "Your sign-in to the server has expired: sign in again."],
   [
@@ -62,7 +62,7 @@ const FAILURES: [ServerSignInFailure, string][] = [
   ["busy", "The server is busy right now."],
   [
     "misconfigured",
-    "The server's sign-in isn't set up right. Tell whoever runs the server.",
+    "The server's sign-in isn't set up correctly: tell whoever runs the server.",
   ],
   ["failed", "The sign-in didn't work. Try again."],
 ];
@@ -478,7 +478,7 @@ describe("signing in to a Sharplight server, on the page Server", () => {
     const page = visibleText();
     expect(page).toContain(`Angemeldet als ${EMAIL} über GitHub.`);
     expect(page).toContain(
-      "Der Server lässt dieses Konto gerade nicht herein: Bitte die Person, die dich eingeladen hat, um eine Einladung; DanyWhere versucht es von selbst wieder.",
+      "Der Server lässt dieses Konto nicht herein: Melde dich mit dem Konto an, das eingeladen wurde, oder bitte die Person, die dich eingeladen hat, um eine Einladung.",
     );
     expect(maybeButton("Konsole öffnen")).toBeTruthy();
     expect(maybeButton("Abmelden")).toBeTruthy();
