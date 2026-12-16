@@ -261,6 +261,48 @@ describe("sent as context of later dictations", () => {
     expect(toggle() === null).toBe(true);
   });
 
+  // DanyWhere: the later dictation ran with the local model, and the
+  // profile of the application it went into did it again with Anthropic,
+  // again with the entry (`VersionStep.replaced` keeps the local step).
+  test("a redo that took it to a provider names the provider, whichever step comes first", () => {
+    const took = (provider: string) =>
+      aiStep({
+        provider,
+        request: { system: FRAME, user: MESSAGE, context_entry_ids: [1855] },
+      });
+    for (const [own, redo] of [
+      ["local", "anthropic"],
+      ["anthropic", "local"],
+    ]) {
+      const { unmount } = line(entry(1855), [
+        {
+          id: 1856,
+          timestamp: AT,
+          versions: [
+            transcription,
+            {
+              text: "Du kannst die E-Mail abschicken.",
+              steps: [
+                step("transcription", { at: AT * 1000 }),
+                { ...took(redo), replaced: took(own) },
+              ],
+            },
+          ],
+          window_context: context({
+            context_requested: true,
+            context_entry_ids: [1855],
+          }),
+        },
+      ]);
+      const text = visibleText(document.body);
+      expect(text).toContain(
+        `Sent as context of ${timeOfDay(AT, "en")} to Anthropic`,
+      );
+      expect(text).not.toContain("stayed on this computer");
+      unmount();
+    }
+  });
+
   test("as context of a model on this computer it stayed here", () => {
     line(entry(1855), [later(1856, 0, "local")]);
     expect(visibleText(document.body)).toContain(
