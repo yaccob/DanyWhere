@@ -2,7 +2,11 @@
 //! (`danywhere_core::context_keys`): the host a press runs with, and the
 //! three shortcut actions, which hand a press to the thread that runs them
 //! one after the other and return at once, so the thread that hears the keys
-//! never waits for a selection to be read.
+//! never waits for a selection to be read. The reader of the selection
+//! (`RequestedSelection`) lives in the app's state: it remembers which
+//! applications it asked, and a browser's accessibility flag it switched on
+//! goes off again at the app's end ([`put_back_at_exit`]) and, after a
+//! crash, at the next start.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -11,12 +15,13 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::{CollectedNotice, ContextKey, ContextKeyHost, ContextKeys};
 use danywhere_core::events::EventSink;
 use danywhere_core::selection_request::{SelectionAnswer, SelectionOnRequest};
-use danywhere_platform::selected_text::RequestedSelection;
+use danywhere_platform::selected_text::{RequestedSelection, SWITCHED_ON_FILE};
 use tauri::{AppHandle, Manager};
 
 use crate::actions::ShortcutAction;
 use crate::app_ports::AppSide;
 use crate::app_surface::SurfaceExt;
+use danywhere_core::app_paths::AppPaths;
 
 impl ContextKeyHost for AppSide {
     fn collection(&self) -> Option<Arc<ContextCollection>> {
@@ -25,12 +30,18 @@ impl ContextKeyHost for AppSide {
             .map(|state| state.inner().clone())
     }
 
-    fn read_selection(&self) -> SelectionAnswer {
+    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
         // The profile in use names the excluded applications; macOS says
         // whether DanyWhere may read other applications.
         let settings = crate::settings_store::get_settings(&self.0);
         let granted = danywhere_platform::accessibility::state(&settings).trusted();
-        RequestedSelection.read_now(&settings.dictation_context.excluded_apps, granted)
+        let Some(reader) = self.0.try_state::<Arc<RequestedSelection>>() else {
+            log::warn!("Collected context: the selection's reader isn't started");
+            return SelectionAnswer::None(
+                danywhere_core::selection_request::NoSelection::NotGivenAway,
+            );
+        };
+        reader.read_now(&settings.dictation_context.excluded_apps, granted, waiting)
     }
 
     fn now_ms(&self) -> i64 {
@@ -53,9 +64,47 @@ impl ContextKeyHost for AppSide {
     }
 }
 
-/// Starts the thread the presses run on and keeps it in the app's state.
+/// Starts the thread the presses run on and keeps it, and the selection's
+/// reader, in the app's state; a browser flag a crashed run left on is
+/// switched off on a thread of its own, since it waits for the browser.
 pub fn start(app: &AppHandle) {
+    let note = app.try_state::<AppPaths>().and_then(|paths| {
+        paths
+            .data_file(SWITCHED_ON_FILE)
+            .map_err(|error| log::warn!("No data folder for the browser flags' note: {error}"))
+            .ok()
+    });
+    let reader = Arc::new(RequestedSelection::new(note));
+    let at_start = reader.clone();
+    let _ = std::thread::Builder::new()
+        .name("selection-put-back".into())
+        .spawn(move || at_start.put_back(false));
+    app.manage(reader);
     app.manage(ContextKeys::start(Arc::new(AppSide::of(app))));
+}
+
+/// The app ends: a browser flag a press still holds goes off, and none goes
+/// on after this. Bounded, so a browser that doesn't answer can't hold the
+/// end up.
+pub fn put_back_at_exit(app: &AppHandle) {
+    let Some(reader) = app.try_state::<Arc<RequestedSelection>>() else {
+        return;
+    };
+    let reader = reader.inner().clone();
+    if !reader.holds_any() {
+        reader.put_back(true);
+        return;
+    }
+    let (done, finished) = std::sync::mpsc::channel();
+    let _ = std::thread::Builder::new()
+        .name("selection-put-back".into())
+        .spawn(move || {
+            reader.put_back(true);
+            let _ = done.send(());
+        });
+    if finished.recv_timeout(Duration::from_millis(1500)).is_err() {
+        log::warn!("Selection: a browser's flag couldn't be switched off in time");
+    }
 }
 
 /// A shortcut of the collected context: it acts on its release, so a held
