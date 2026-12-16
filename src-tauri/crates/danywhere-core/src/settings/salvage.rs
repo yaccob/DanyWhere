@@ -80,8 +80,11 @@ pub(super) fn salvage(facts: &SystemFacts, stored: &Value) -> Salvaged {
     let factory_settings = factory_of_before(facts);
     let Some(stored_map) = stored.as_object() else {
         // Nothing of the person's is left, not even that the first setup
-        // was finished: it runs again, as in a new installation, and so the
-        // shortcuts are a new installation's.
+        // was finished: it runs again. The shortcuts aren't a new
+        // installation's all the same: the migrations then read the empty
+        // object kept here as a store from before the end shortcuts and
+        // give it the shortcuts they give such a store (on macOS the end
+        // shortcuts `plain` and `post_process`).
         warn!("Stored settings are not a JSON object; falling back to defaults");
         return Salvaged {
             json: Value::Object(Map::new()),
