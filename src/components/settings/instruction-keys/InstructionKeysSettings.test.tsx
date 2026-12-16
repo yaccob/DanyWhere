@@ -757,7 +757,7 @@ describe("Instruction Shortcuts in German", () => {
     await press(screen.getByRole("button", { name: "⇥ löschen" }));
 
     expect(raisedNotices()).toEqual([
-      "„Anweisungstaste ⇥“ verwendet dieses Kürzel schon",
+      "„Anweisungstaste ⇥“ verwendet diese Tastenkombination schon",
     ]);
   });
 });
