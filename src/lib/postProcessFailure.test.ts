@@ -375,11 +375,11 @@ check("every locale says so of the server, without naming its kind", () => {
   assert.deepEqual(missing, []);
 });
 
-// ---- reworking a selected text (user, 2026-11-30) ---------------------------
-// With only an instruction, the selection is the text worked on; when that
-// fails nothing is inserted and the selection stays, so the notice says so
-// instead of "the transcript is unchanged". The backend marks the detail
-// with `rework`.
+// ---- no selected text is reworked any more (user, 2026-12-16) -------------
+// A dictation no longer looks at what is selected, so no notice says that a
+// selection stayed as it was: a detail marked `rework`, as the backend's old
+// way still writes it, reads as any dictation's failure, and never shows as
+// raw text.
 check("a dictation's failure says the transcript is unchanged", () =>
   assert.equal(
     dictationFailureExplanation(
@@ -389,69 +389,25 @@ check("a dictation's failure says the transcript is unchanged", () =>
     "Post Process didn't finish, so the transcript is unchanged. OpenAI couldn't be reached.",
   ),
 );
-check("a failed rework says the selection stayed, with its reason", () =>
+check("a detail marked as a rework says nothing of a selection", () => {
+  const marked = detail({ reason: "unreachable", ...OPENAI, rework: true });
   assert.equal(
-    dictationFailureExplanation(
-      en,
-      detail({ reason: "unreachable", ...OPENAI, rework: true }),
-    ),
-    "Post Process didn't finish, so the selected text stayed as it was. OpenAI couldn't be reached.",
-  ),
-);
-check("German: a failed rework", () =>
-  assert.equal(
-    dictationFailureExplanation(
-      de,
-      detail({ reason: "implausible-reply", ...OPENAI, rework: true }),
-    ),
-    "Die Nachbearbeitung wurde nicht abgeschlossen, daher blieb die Markierung unverändert. Das Modell gab keinen brauchbaren Text zurück.",
-  ),
-);
-// A rework whose failure has no known reason: the backend sends only
-// `{"rework": true}` (a failure without a reason has no detail otherwise).
-// It is still a rework's notice, and the detail is never shown as raw text.
-check("a failed rework without a known reason", () => {
+    dictationFailureExplanation(en, marked),
+    "Post Process didn't finish, so the transcript is unchanged. OpenAI couldn't be reached.",
+  );
+  assert.equal(postProcessFailureTitle(marked), null);
   const onlyRework = detail({ rework: true });
   assert.equal(
     dictationFailureExplanation(en, onlyRework),
-    "Post Process didn't finish, so the selected text stayed as it was.",
+    "Post Process didn't finish, so the transcript is unchanged.",
   );
-  assert.equal(
-    postProcessFailureTitle(onlyRework),
-    "errors.selectionReworkFailed.title",
-  );
+  assert.equal(postProcessFailureTitle(onlyRework), null);
   assert.equal(isPostProcessFailureDetail(onlyRework), true);
-});
-check("a failed rework's title says the selection wasn't reworked", () => {
-  const title = postProcessFailureTitle(
-    detail({ reason: "truncated", ...OPENAI, rework: true }),
-  );
-  assert.equal(title, "errors.selectionReworkFailed.title");
-  assert.equal(en(title!), "Selected Text Not Reworked");
-  assert.equal(de(title!), "Markierung nicht überarbeitet");
-  assert.equal(
-    postProcessFailureTitle(detail({ reason: "truncated", ...OPENAI })),
-    null,
-  );
   // Before the setup was finished, that is what the title says.
   assert.equal(
     postProcessFailureTitle(detail({ reason: "not-set-up", rework: true })),
     "errors.postProcessFailure.notSetUpTitle",
   );
-});
-check("every locale has the rework's title and explanation", () => {
-  const missing: string[] = [];
-  for (const code of locales) {
-    const t = tFor(code);
-    for (const key of [
-      "errors.selectionReworkFailed.title",
-      "errors.selectionReworkFailed.explanation",
-    ]) {
-      const text = t(key);
-      if (text === key || text.trim() === "") missing.push(`${code}: ${key}`);
-    }
-  }
-  assert.deepEqual(missing, []);
 });
 
 // ---- what can't be read leaves the explanation as it was --------------------

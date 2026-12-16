@@ -26,6 +26,7 @@ import {
   wrongPackageSentenceKey,
 } from "./rightPackage";
 import type { NoticeAction } from "./noticeActions";
+import { instructionGaveNoText } from "./instructionGaveNoText";
 
 interface NoticeDisplay {
   title: string;
@@ -45,17 +46,6 @@ interface NoticeDisplay {
 // DanyWhere: a failed post-processing's next step (qa 2026-11-26_2250, 4.5).
 const postProcessAction = (detail?: string | null) =>
   postProcessFailureAction(detail, providerPages);
-
-// DanyWhere: the reasons a spoken instruction alone had no selected text,
-// by the code Rust sends (`MissingSelection::code`), as the keys of their
-// sentences under errors.instructionGaveNoTextReason; an unknown one reads
-// as nothing selected.
-const MISSING_SELECTION_REASONS = new Map<string, string>([
-  ["end-sends-no-context", "endSendsNoContext"],
-  ["not-read-here", "notReadHere"],
-  ["without-accessibility", "withoutAccessibility"],
-  ["nothing-selected", "nothingSelected"],
-]);
 
 // See "Error notices" in AGENTS.md for how to add a code.
 const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
@@ -295,21 +285,12 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.dictationInterruptedTitle",
     explanation: (t) => t("errors.dictationInterrupted"),
   },
-  // DanyWhere: a spoken instruction alone got no text back, with no
-  // selected text going along; the detail is the code of the reason there
-  // was none, should one have been meant
-  // (src-tauri/src/dictation_flow/missing_selection.rs).
+  // DanyWhere: a spoken instruction alone, nothing dictated, came to
+  // nothing; the detail says whether pieces went along and, if none did,
+  // the key "Add Selected Text" has (lib/instructionGaveNoText.ts).
   InstructionGaveNoText: {
     title: "errors.instructionGaveNoTextTitle",
-    explanation: (t, detail) =>
-      t("errors.instructionGaveNoText", {
-        reason: t(
-          `errors.instructionGaveNoTextReason.${
-            MISSING_SELECTION_REASONS.get(detail ?? "") ?? "nothingSelected"
-          }`,
-          { sendContext: t("settings.endKeys.sendContext") },
-        ),
-      }),
+    explanation: (t, detail) => instructionGaveNoText(t, detail, platform()),
     detailInExplanation: true,
   },
   // DanyWhere: the settings file was unreadable; the detail is where it
@@ -331,16 +312,6 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.settingsNotSavedTitle",
     explanation: (t, detail) =>
       t("errors.settingsNotSaved", { reason: detail ?? "" }),
-    detailInExplanation: true,
-  },
-  // DanyWhere: a spoken instruction reworked a selection of which the model
-  // saw only the beginning, and the result waits on the clipboard instead of
-  // replacing all of it; the detail is the limit in characters
-  // (src-tauri/crates/danywhere-core/src/text_selection.rs).
-  CutSelectionKept: {
-    title: "errors.cutSelectionKeptTitle",
-    explanation: (t, detail) =>
-      t("errors.cutSelectionKept", { limit: detail ?? "" }),
     detailInExplanation: true,
   },
   // DanyWhere: the detail is the version waiting to be installed; the

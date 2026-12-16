@@ -446,6 +446,15 @@ pub trait StartSession {
     fn keep_input_source(&self, hold: InputSourceHold);
 }
 
+/// DanyWhere: asks `session` to read the selection, which it never does
+/// now: a dictation doesn't look at what is selected
+/// (`text_selection::LOOKED_AT_BY_DICTATION`).
+fn read_selection(session: &dyn StartSession, settings: &AppSettings, sends: bool) {
+    if crate::text_selection::LOOKED_AT_BY_DICTATION {
+        session.read_selection(settings, sends);
+    }
+}
+
 /// Everything the start of a dictation acts on. The microphone and the
 /// report go on to the thread that waits for the microphone.
 pub struct StartPorts<'a> {
@@ -544,7 +553,7 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // background (`selected_text`) before anything of DanyWhere shows; the
     // plan says whether the expected end sends it along.
     let selection_started = Instant::now();
-    ports.session.read_selection(settings, plan.sends_context);
+    read_selection(ports.session, settings, plan.sends_context);
     let selection_elapsed = selection_started.elapsed();
 
     // DanyWhere: from two profiles on, the overlay names the dictation's
@@ -749,7 +758,7 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     if plan.live_decode {
         ports.model.start_stream(settings);
     }
-    ports.session.read_selection(settings, plan.sends_context);
+    read_selection(ports.session, settings, plan.sends_context);
     ports.report.profile(
         settings,
         profile.shown.clone(),
