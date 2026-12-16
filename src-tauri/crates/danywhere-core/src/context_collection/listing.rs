@@ -113,7 +113,7 @@ pub fn add(
 ) -> Result<Added, CollectionError> {
     let added = collection.add(new, taken_at_ms)?;
     if let Added::Piece { left, .. } = &added {
-        tell(events, *left);
+        tell(events, left.context);
     }
     Ok(added)
 }
@@ -126,7 +126,7 @@ pub fn remove_newest(
 ) -> Result<Removed, CollectionError> {
     let removed = collection.remove_newest()?;
     if let Removed::Pieces { left, .. } = &removed {
-        tell(events, *left);
+        tell(events, left.context);
     }
     Ok(removed)
 }
@@ -139,7 +139,7 @@ pub fn remove_piece(
     events: &dyn EventSink,
 ) -> Result<CollectedContext, CollectionError> {
     if let Removed::Pieces { left, .. } = collection.remove(id)? {
-        tell(events, left);
+        tell(events, left.context);
     }
     Ok(listing(Some(collection)))
 }

@@ -321,3 +321,31 @@ fn a_file_an_earlier_run_set_aside_is_listed_and_removing_all_removes_it() {
     assert!(file.state().set_aside.is_empty());
     assert_eq!(events.take(), vec![changed(0, 0)]);
 }
+
+#[test]
+fn the_page_and_its_event_show_the_context_only_until_a_card_shows_both() {
+    use crate::context_collection::Role;
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    let context = match collection.add(piece("ctx", "Mail", "Inbox"), AT).unwrap() {
+        Added::Piece { piece, .. } => piece.id,
+        Added::Blank { .. } => panic!("not added"),
+    };
+    collection
+        .add_as(piece("a text piece", "Mail", "Inbox"), Role::Text, AT + 1)
+        .unwrap();
+    let shown = listing(Some(&collection));
+    let ids: Vec<&str> = shown.pieces.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, [context.as_str()]);
+    assert_eq!(
+        shown.tally,
+        ContextTally {
+            pieces: 1,
+            chars: 3
+        }
+    );
+    // Adding to the context tells the context's numbers.
+    let sink = RecordingSink::default();
+    add(&collection, piece("more", "Mail", "Inbox"), AT + 2, &sink).unwrap();
+    assert_eq!(sink.take(), vec![changed(2, 7)]);
+}

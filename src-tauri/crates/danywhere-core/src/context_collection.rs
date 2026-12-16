@@ -72,9 +72,45 @@ pub struct CollectedPiece {
     pub window_title: Option<String>,
     /// When it was taken, in milliseconds since the Unix epoch.
     pub taken_at_ms: i64,
+    /// Whether it is text to put in or context for the model. A piece
+    /// stored without one is context, as every piece was before there
+    /// were two; a context piece is stored without it, so a file without
+    /// text pieces is what it was.
+    #[serde(default, skip_serializing_if = "Role::is_context")]
+    pub role: Role,
     /// Fields a newer version wrote, kept as they are.
     #[serde(flatten)]
     pub other: Map<String, Value>,
+}
+
+/// The two collections a piece can be in.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    /// What is worked on and put in, together with what was spoken
+    /// ([`text::dictation_text`]); used up once a result with it is in
+    /// ([`ContextCollection::dictation_over`]).
+    Text,
+    /// What the language model should know besides; it stays until the
+    /// person removes it.
+    #[default]
+    Context,
+}
+
+impl Role {
+    /// The other role.
+    pub fn other(self) -> Self {
+        match self {
+            Self::Text => Self::Context,
+            Self::Context => Self::Text,
+        }
+    }
+
+    fn is_context(&self) -> bool {
+        *self == Self::Context
+    }
 }
 
 impl CollectedPiece {
@@ -84,6 +120,7 @@ impl CollectedPiece {
             id: self.id.clone(),
             app_name: self.app_name.clone(),
             chars: chars_of(&self.text),
+            role: self.role,
         }
     }
 }
@@ -101,6 +138,7 @@ impl std::fmt::Debug for CollectedPiece {
                 &self.window_title.as_deref().map(chars_of),
             )
             .field("taken_at_ms", &self.taken_at_ms)
+            .field("role", &self.role)
             .field("other_fields", &self.other.len())
             .finish()
     }
@@ -138,21 +176,40 @@ pub struct Tally {
     pub chars: usize,
 }
 
-/// A piece as the person hears of it: its application and its length.
+/// How many pieces each role holds, with how many characters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Tallies {
+    pub text: Tally,
+    pub context: Tally,
+}
+
+impl Tallies {
+    /// The tally of `role`.
+    pub fn of(&self, role: Role) -> Tally {
+        match role {
+            Role::Text => self.text,
+            Role::Context => self.context,
+        }
+    }
+}
+
+/// A piece as the person hears of it: its application, its length and
+/// which of the two collections it is in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PieceSummary {
     pub id: String,
     pub app_name: Option<String>,
     pub chars: usize,
+    pub role: Role,
 }
 
 /// What [`ContextCollection::add`] did.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Added {
     /// The piece is in the collection and on the disk.
-    Piece { piece: PieceSummary, left: Tally },
+    Piece { piece: PieceSummary, left: Tallies },
     /// The text was white space only: nothing changed.
-    Blank { left: Tally },
+    Blank { left: Tallies },
 }
 
 /// What a removal did.
@@ -161,11 +218,11 @@ pub enum Removed {
     /// These pieces are gone, in the collection and on the disk.
     Pieces {
         removed: Vec<PieceSummary>,
-        left: Tally,
+        left: Tallies,
     },
     /// There was nothing to remove (no piece, or none with that id):
     /// nothing changed.
-    Nothing { left: Tally },
+    Nothing { left: Tallies },
 }
 
 /// Why a change wasn't made. Its reasons come from the port and from this
@@ -337,13 +394,25 @@ impl ContextCollection {
         )
     }
 
-    /// Appends `new`, taken at `taken_at_ms` (milliseconds since the Unix
-    /// epoch), unless its text is white space only.
+    /// Appends `new` to the context, taken at `taken_at_ms` (milliseconds
+    /// since the Unix epoch), unless its text is white space only.
     pub fn add(&self, new: NewPiece, taken_at_ms: i64) -> Result<Added, CollectionError> {
+        self.add_as(new, Role::Context, taken_at_ms)
+    }
+
+    /// Appends `new` to `role`'s collection, taken at `taken_at_ms`, unless
+    /// its text is white space only.
+    pub fn add_as(
+        &self,
+        new: NewPiece,
+        role: Role,
+        taken_at_ms: i64,
+    ) -> Result<Added, CollectionError> {
+        let _ = role; // STUB
         let mut state = self.lock();
         if new.text.trim().is_empty() {
             return Ok(Added::Blank {
-                left: tally_of(&state.pieces),
+                left: tallies_of(&state.pieces),
             });
         }
         refuse_if_blocked(&state)?;
@@ -354,6 +423,7 @@ impl ContextCollection {
             app_id: new.app_id,
             window_title: new.window_title,
             taken_at_ms,
+            role: Role::Context,
             other: Map::new(),
         };
         let summary = piece.summary();
@@ -364,7 +434,7 @@ impl ContextCollection {
         }
         Ok(Added::Piece {
             piece: summary,
-            left: tally_of(&state.pieces),
+            left: tallies_of(&state.pieces),
         })
     }
 
@@ -400,7 +470,7 @@ impl ContextCollection {
         }
         Ok(Removed::Pieces {
             removed: removed.iter().map(CollectedPiece::summary).collect(),
-            left: Tally::default(),
+            left: Tallies::default(),
         })
     }
 
@@ -474,9 +544,16 @@ impl ContextCollection {
             .collect()
     }
 
-    /// How many pieces there are, with how many characters.
+    /// How many context pieces there are, with how many characters: what
+    /// the overlay, the menu bar and the page show, as before there were
+    /// two collections.
     pub fn tally(&self) -> Tally {
-        tally_of(&self.lock().pieces)
+        tallies_of(&self.lock().pieces).context
+    }
+
+    /// How many pieces each role holds, with how many characters.
+    pub fn tallies(&self) -> Tallies {
+        tallies_of(&self.lock().pieces)
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -492,7 +569,7 @@ impl ContextCollection {
         }
         Ok(Removed::Pieces {
             removed: vec![piece.summary()],
-            left: tally_of(&state.pieces),
+            left: tallies_of(&state.pieces),
         })
     }
 
@@ -551,7 +628,7 @@ fn refuse_if_blocked(state: &State) -> Result<(), CollectionError> {
 
 fn nothing(state: &State) -> Removed {
     Removed::Nothing {
-        left: tally_of(&state.pieces),
+        left: tallies_of(&state.pieces),
     }
 }
 
@@ -563,6 +640,14 @@ fn tally_of(pieces: &[CollectedPiece]) -> Tally {
     Tally {
         pieces: pieces.len(),
         chars: pieces.iter().map(|piece| chars_of(&piece.text)).sum(),
+    }
+}
+
+// STUB: one tally for both roles, as before there were two.
+fn tallies_of(pieces: &[CollectedPiece]) -> Tallies {
+    Tallies {
+        text: Tally::default(),
+        context: tally_of(pieces),
     }
 }
 
@@ -664,6 +749,11 @@ fn encode(
 }
 
 pub mod listing;
+pub mod roles;
+pub mod text;
+
+pub use roles::Moved;
+pub use text::{dictation_text, Outcome, SpokenPart, TextPieces};
 
 #[cfg(test)]
 mod tests;
