@@ -626,8 +626,12 @@
             "description": "Turns choosing the profile by application on or off. Works while applications are assigned to a profile."
           },
           "add_collected_context": {
-            "name": "Add Selected Text",
-            "description": "Adds the text selected in the app in front as a piece. Works at any time, also during a dictation, which takes the pieces there are when its recording ends."
+            "name": "Add to Context",
+            "description": "Adds the text selected in the app in front as a piece of context: the language model reads it beside what you dictate. Works at any time, also during a dictation, which takes the pieces there are when its recording ends."
+          },
+          "add_collected_text": {
+            "name": "Add to Text",
+            "description": "Adds the text selected in the app in front as a piece of the text: the next dictation puts it in together with what you say, and post-processing works on both. With the instruction key alone, the instruction works on it."
           },
           "remove_newest_collected_context": {
             "name": "Remove Last Piece",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "spoken instruction",
           "typedInstruction": "your instruction",
           "selection": "selected text",
+          "textPieces_zero": "{{count}} pieces of text",
+          "textPieces_one": "{{count}} piece of text",
+          "textPieces_two": "{{count}} pieces of text",
+          "textPieces_few": "{{count}} pieces of text",
+          "textPieces_many": "{{count}} pieces of text",
+          "textPieces_other": "{{count}} pieces of text",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2487,7 +2497,7 @@
       "title": "Pieces",
       "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
-      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
+      "emptyWithoutKeys": "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",
       "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
       "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "The active application is running as administrator, so DanyWhere can't paste into it. You can copy the transcript from History.",
     "postProcessFailedTitle": "Without Post-Processing",
     "postProcessFailed": "Post Process didn't finish, so the transcript is unchanged.",
+    "postProcessFailedPiecesKept": "Post Process didn't finish, so the text is only what you said, without the pieces of text. They stay collected for the next dictation.",
+    "postProcessFailedNothingInserted": "Post Process didn't finish, so nothing was inserted. The pieces of text stay collected for the next dictation.",
     "historySetAsideTitle": "History File Was Unreadable",
     "historySetAside": "DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: {{file}}",
     "historyUnavailableTitle": "History Not Available",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoTextPieces": "The pieces went along with the instruction, but the answer came back empty.",
     "instructionGaveNoTextNothing": "There was nothing to work on: nothing was dictated, and no pieces went along.",
+    "instructionGaveNoTextNotPostProcessed": "This profile doesn't post-process, so the instruction wasn't carried out. Nothing was inserted; the pieces of text stay collected.",
     "instructionGaveNoTextAddPiece": "To work on a text, select it and press {{key}} (“{{action}}”) before the instruction.",
     "instructionGaveNoTextAddPieceNoKey": "To work on a text, give “{{action}}” a shortcut, then select the text and press it before the instruction.",
     "settingsRestoredTitle": "Settings Restored from Backup",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} pieces ({{size}}) don't go along",
     "loadingLocalModel": "Loading local model...",
     "collected": {
-      "addedFrom": "Added from {{app}}: {{chars}} · {{pieces}}",
-      "added": "Added: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "To the text from {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "To the text: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "To the context from {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "To the context: {{chars}} · {{pieces}}",
       "removedFrom": "Removed from {{app}}: {{chars}} · {{pieces}} left",
       "removed": "Removed: {{chars}} · {{pieces}} left",
       "removedLastFrom": "Removed from {{app}}: {{chars}} · none left",

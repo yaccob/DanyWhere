@@ -129,7 +129,7 @@ const DEFAULT_ANSWERS: Partial<
   listLocalModels: () => [UNAVAILABLE_LOCAL_MODEL],
   // A computer that runs speech models (`speech_here`, the user's 172 a).
   getSpeechHere: () => "yes",
-  // A Mac, where "Add Selected Text" reads a selection
+  // A Mac, where "Add to Context" and "Add to Text" read a selection
   // (`selection_request::reads_on_request`).
   getSelectionOnRequest: () => true,
   // A build without an input method (`input_method::NotAvailable`).

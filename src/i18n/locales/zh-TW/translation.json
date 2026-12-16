@@ -626,8 +626,12 @@
             "description": "開啟或關閉依應用程式選擇設定檔。只要有應用程式指派給某個設定檔就會生效。"
           },
           "add_collected_context": {
-            "name": "加入所選文字",
-            "description": "把最前面應用程式中所選的文字加入為一個片段。隨時可用，聽寫期間也可以；聽寫會在錄音結束時取走已有的片段。"
+            "name": "加入上下文",
+            "description": "將前景應用程式中所選的文字作為上下文片段加入：語言模型會在你口述的內容之外讀取它。隨時可用，口述期間也可以。"
+          },
+          "add_collected_text": {
+            "name": "加入文字",
+            "description": "將前景應用程式中所選的文字作為文字片段加入：下一次口述會把它和你說的內容一起插入，後處理會同時處理兩者。只按指令鍵時，指令作用於它。"
           },
           "remove_newest_collected_context": {
             "name": "移除最後一個片段",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "語音指令",
           "typedInstruction": "你的指令",
           "selection": "選取的文字",
+          "textPieces_zero": "{{count}} 個文字片段",
+          "textPieces_one": "{{count}} 個文字片段",
+          "textPieces_two": "{{count}} 個文字片段",
+          "textPieces_few": "{{count}} 個文字片段",
+          "textPieces_many": "{{count}} 個文字片段",
+          "textPieces_other": "{{count}} 個文字片段",
           "prompts_zero": "{{count}} 個提示詞",
           "prompts_one": "提示詞",
           "prompts_two": "{{count}} 個提示詞",
@@ -2487,7 +2497,7 @@
       "title": "片段",
       "description": "片段是你從任意應用程式加入的一段文字。在你移除之前，它會隨你的聽寫一起傳送：隨每個快捷鍵勾選了「一併傳送片段」且進行後處理的聽寫，傳送給設定檔所用的供應商。片段不會過期，重新啟動後仍會保留。",
       "emptyWithKeys": "還沒有片段。在任意應用程式中選取文字，按 {{keys}} 即可將其加入為片段。",
-      "emptyWithoutKeys": "還沒有片段。「加入所選文字」沒有快捷鍵；請在 應用程式設定 › 一般 › 整個應用程式的快捷鍵 中設定。",
+      "emptyWithoutKeys": "還沒有片段。「加入上下文」沒有快捷鍵；請在 應用程式設定 › 一般 › 整個應用程式的快捷鍵 中設定。",
       "notOnThisSystem": "在此系統上暫不能加入片段：DanyWhere 無法在此讀取所選文字。",
       "setAside": "無法讀取你的片段，其檔案已被移到一旁。「全部移除」會刪除它。",
       "blocked": "無法開啟片段的檔案，因此目前無法加入片段。「全部移除」會刪除它。",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "目前作用中的應用程式以系統管理員身分執行，因此 DanyWhere 無法貼上到其中。可以從歷史紀錄中複製轉錄內容。",
     "postProcessFailedTitle": "未經後處理",
     "postProcessFailed": "後處理未完成，因此轉錄內容保持原樣。",
+    "postProcessFailedPiecesKept": "後處理未完成，因此文字只有你說的內容，不含文字片段。片段仍保留，供下一次口述使用。",
+    "postProcessFailedNothingInserted": "後處理未完成，因此沒有插入任何內容。文字片段仍保留，供下一次口述使用。",
     "historySetAsideTitle": "無法讀取歷史紀錄檔案",
     "historySetAside": "DanyWhere 無法讀取歷史紀錄，已使用空白的歷史紀錄啟動。無法讀取的檔案保存在：{{file}}",
     "historyUnavailableTitle": "歷史紀錄無法使用",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "指令沒有傳回文字",
     "instructionGaveNoTextPieces": "片段已隨指令一併傳送，但傳回的回答是空的。",
     "instructionGaveNoTextNothing": "沒有可處理的內容：沒有聽寫任何內容，也沒有傳送任何片段。",
+    "instructionGaveNoTextNotPostProcessed": "此設定檔不進行後處理，因此未執行指令。沒有插入任何內容；文字片段仍保留。",
     "instructionGaveNoTextAddPiece": "要處理一段文字，請先選取它，並在發出指令前按 {{key}}（「{{action}}」）。",
     "instructionGaveNoTextAddPieceNoKey": "要處理一段文字，請先為「{{action}}」設定快捷鍵，然後選取文字，並在發出指令前按下它。",
     "settingsRestoredTitle": "已從備份還原設定",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} 個片段（{{size}}）不會傳送",
     "loadingLocalModel": "正在載入本機模型...",
     "collected": {
-      "addedFrom": "已從 {{app}} 加入：{{chars}} · {{pieces}}",
-      "added": "已加入：{{chars}} · {{pieces}}",
+      "addedToTextFrom": "從 {{app}} 加入文字：{{chars}} · {{pieces}}",
+      "addedToText": "加入文字：{{chars}} · {{pieces}}",
+      "addedToContextFrom": "從 {{app}} 加入上下文：{{chars}} · {{pieces}}",
+      "addedToContext": "加入上下文：{{chars}} · {{pieces}}",
       "removedFrom": "已從 {{app}} 移除：{{chars}} · 剩餘 {{pieces}}",
       "removed": "已移除：{{chars}} · 剩餘 {{pieces}}",
       "removedLastFrom": "已從 {{app}} 移除：{{chars}} · 片段已清空",
@@ -2790,7 +2805,7 @@
       "secretField": "未加入：焦點在密碼欄位",
       "ownApp": "未加入：不能來自 DanyWhere 本身",
       "noAccessibility": "未加入：請在輔助使用中允許 DanyWhere",
-      "unavailable": "此處暫不支援加入所選文字",
+      "unavailable": "此處暫不支援加入上下文",
       "reading": "正在讀取所選內容 …",
       "appChanged": "未新增：另一個 App 切換到了前景",
       "noPrimarySelection": "未讀取到內容：此桌面不允許 DanyWhere 讀取選取內容",

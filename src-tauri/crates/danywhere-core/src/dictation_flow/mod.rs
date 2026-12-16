@@ -57,6 +57,12 @@ mod with_instruction;
 pub mod missing_selection;
 pub mod nothing_back;
 pub mod ports;
+// DanyWhere: the text pieces a dictation took, until it is over.
+mod text_pieces;
+use text_pieces::pieces_outcome;
+mod way;
+pub(crate) use text_pieces::PiecesHeld;
+use way::delivery_way;
 
 use in_progress::{DictationInProgress, DictationNote, InProgressStage};
 use ports::{Deliver, DictationPorts, History, InProgress, Overlay, Recording, Report, Session};
@@ -277,6 +283,7 @@ fn finish_interrupted<P: Report + Session>(
 fn finish_post_process_failed<P: Report + Session>(
     ports: &P,
     failure: &PostProcessFailure,
+    pieces_kept: bool,
     sample_count: usize,
     stop_time: Instant,
 ) {
@@ -285,7 +292,16 @@ fn finish_post_process_failed<P: Report + Session>(
         failure.reason
     );
     ports.discard_selection();
-    ports.raise(failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation));
+    // DanyWhere: the text pieces stay collected, and the notice says so.
+    ports.raise(if pieces_kept {
+        failure.notice_with_pieces_kept(
+            NoticeCode::PostProcessFailed,
+            NoticeSource::Dictation,
+            true,
+        )
+    } else {
+        failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation)
+    });
     ports.complete(TranscriptionOutcome::Failed, sample_count, stop_time);
 }
 
@@ -315,6 +331,9 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
         binding_id
     );
 
+    // DanyWhere: its text pieces, given back unless a result with them went in.
+    let pieces = PiecesHeld::new(ports.clone(), snapshot.text_pieces.clone());
+
     // DanyWhere: the recording stopped now is the instruction's section.
     if let Some(part) = instruction {
         with_instruction::finish_with_instruction(
@@ -324,6 +343,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
             stop_time,
             input_source,
             part,
+            pieces,
         )
         .await;
         return;
@@ -417,6 +437,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                             recorded,
                             wav_saved,
                             transcription,
+                            pieces,
                             instruction: None,
                             input_silent,
                             recording_fault,
@@ -545,6 +566,8 @@ struct Transcribed {
     /// DanyWhere: if not, why; its entry is kept without it.
     wav_saved: Result<(), String>,
     transcription: Transcription,
+    /// DanyWhere: the text pieces it reserved.
+    pieces: Arc<PiecesHeld>,
     /// DanyWhere: the spoken instruction as heard, with its audio for
     /// History; `None`: dictated without the instruction key.
     instruction: Option<SpokenInstruction>,
@@ -578,6 +601,7 @@ async fn finish_transcribed<P: DictationPorts>(
                 takes_vocabulary,
                 server,
             },
+        pieces,
         instruction,
         input_silent,
         recording_fault,
@@ -703,6 +727,29 @@ async fn finish_transcribed<P: DictationPorts>(
         transcription
     };
 
+    // DanyWhere: the text pieces go in only with something to go in with
+    // (`text_pieces::LeftOut`); else they stay collected.
+    let mut snapshot = snapshot;
+    // An instruction counts where one was heard: a noise after its key with
+    // nothing dictated sends no piece out alone with the prompts.
+    let instruction_heard = instruction
+        .as_ref()
+        .is_some_and(|instruction| !instruction.text.trim().is_empty());
+    let left_out = text_pieces::LeftOut::of(&snapshot, &transcription, instruction_heard);
+    if left_out.is_some() {
+        snapshot.text_pieces = Default::default();
+        pieces.left_out();
+    }
+
+    // DanyWhere: the dictation's text: its text pieces and what was spoken,
+    // in the order of the time of collecting (`context_collection::text`);
+    // without text pieces, what was spoken exactly. It goes where the
+    // transcript went before: into post-processing's request, through the
+    // hook and in. The word lists, their check and the text replacements
+    // above treated what was spoken alone, and History keeps that as the
+    // transcript, with the pieces beside it.
+    let dictation_text = snapshot.text_of(&transcription);
+
     // DanyWhere: what the speaker said after the instruction key; heard as
     // nothing, the profile's prompts alone run.
     let spoken_instruction = instruction
@@ -748,7 +795,7 @@ async fn finish_transcribed<P: DictationPorts>(
         PromptSelection::for_run(
             &selection.text,
             selection.truncated,
-            &transcription,
+            &dictation_text,
             spoken_instruction,
         )
     });
@@ -758,7 +805,7 @@ async fn finish_transcribed<P: DictationPorts>(
     // DanyWhere: a spoken instruction alone, nothing dictated; it works on
     // the pieces that go along, or asks for a text of its own (F5 i).
     let instruction_alone_without_selection = prompt_selection.is_none()
-        && transcription.trim().is_empty()
+        && dictation_text.trim().is_empty()
         && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
     // Only "Send Context" sends context; every
     // dictation keeps its window.
@@ -795,16 +842,16 @@ async fn finish_transcribed<P: DictationPorts>(
         crate::end_steps::request_instruction(
             &snapshot.end,
             &snapshot.settings.post_process_prompts,
-            &transcription,
+            &dictation_text,
             spoken_instruction,
         )
     } else {
         spoken_instruction.map(str::to_string)
     };
-    let Some(processed) = complete_unless_cancelled(
+    let Some(mut processed) = complete_unless_cancelled(
         ports.post_process(
             &snapshot.settings,
-            &transcription,
+            &dictation_text,
             request_instruction.as_deref(),
             snapshot.post_process,
             &context_query,
@@ -823,6 +870,12 @@ async fn finish_transcribed<P: DictationPorts>(
         end_cancelled_discarding(ports, &file_name);
         return;
     }
+
+    // DanyWhere: a post-processing that failed puts in what was spoken
+    // alone, never the text pieces, which stay in the collection for the
+    // next dictation: no piece is both in the field and still collected.
+    // Its notice says so (`PostProcessFailure::notice_with_pieces_kept`).
+    let pieces_kept = text_pieces::settle(&mut processed, &snapshot.text_pieces, &transcription);
 
     // Save to history. DanyWhere: also when its recording wasn't saved and
     // checked, without it, so its text is the one "Paste Last Transcript"
@@ -915,6 +968,18 @@ async fn finish_transcribed<P: DictationPorts>(
                 if let Err(err) = ports.record_entry_pieces(entry.id, &processed.pieces_sent) {
                     warn!("Failed to store the dictation's collected context: {err}");
                 }
+                // DanyWhere: and its text pieces, beside the transcript.
+                if !snapshot.text_pieces.is_empty() {
+                    if let Err(err) = ports.record_entry_text_pieces(
+                        entry.id,
+                        &crate::history_entry::EntryTextPieces::of(
+                            &snapshot.text_pieces,
+                            snapshot.recording_began_ms,
+                        ),
+                    ) {
+                        warn!("Failed to store the dictation's text pieces: {err}");
+                    }
+                }
                 if let Err(reason) = &wav_saved {
                     history_notice = Some(recording_not_saved(ports, entry.id, reason));
                 }
@@ -968,6 +1033,15 @@ async fn finish_transcribed<P: DictationPorts>(
     };
 
     if final_text.is_empty() {
+        // DanyWhere: an instruction alone on text pieces in a profile that
+        // never post-processes: nothing went in, the pieces stay, and the
+        // notice says why.
+        if let Some(notice) = left_out.and_then(text_pieces::LeftOut::notice) {
+            ports.discard_selection();
+            ports.raise(notice);
+            ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
+            return;
+        }
         // DanyWhere: nothing back for a spoken instruction alone: the notice
         // says so instead of silence, never of a selection (user,
         // 2026-12-16): the pieces went along and the answer was empty, or
@@ -1008,9 +1082,9 @@ async fn finish_transcribed<P: DictationPorts>(
         if let Some(failure) = processed
             .post_process_failure
             .as_ref()
-            .filter(|_| !input_silent)
+            .filter(|_| !input_silent || pieces_kept)
         {
-            finish_post_process_failed(ports, failure, sample_count, stop_time);
+            finish_post_process_failed(ports, failure, pieces_kept, sample_count, stop_time);
             return;
         }
         match recording_fault {
@@ -1027,6 +1101,8 @@ async fn finish_transcribed<P: DictationPorts>(
             entry_id: saved_entry_id,
             unnamed_recording,
             post_process_failure: processed.post_process_failure.clone(),
+            pieces_kept,
+            pieces,
             effort_refused_by: processed.post_process_effort_refused_by.clone(),
             server_fell_back: processed.post_process_server_fallback,
             recording_fault,
@@ -1291,7 +1367,7 @@ pub fn pasted_dictation_notice(
 
 /// How a dictation's text got where it goes ([`deliver_text`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Delivered {
+pub(super) enum Delivered {
     /// DanyWhere's input method inserted it into the application in front.
     ThroughInputMethod,
     /// As before the input method: pasted, or left where the settings say.
@@ -1515,35 +1591,6 @@ fn place_before_insert<P: Deliver>(ports: &P, placement: &Placement) -> bool {
     may
 }
 
-/// DanyWhere: how a dictation's text went, for History's record (V6): from
-/// how [`deliver_text`] `delivered` it, how it is inserted where the input
-/// method has no part (`insertion`), and what came after: a waiting service
-/// call that took it, or the clipboard.
-fn delivery_way(
-    copy_requested: bool,
-    delivered: Result<Delivered, ()>,
-    insertion: Insertion,
-    inserted_by_service: bool,
-    put_on_clipboard: bool,
-) -> DeliveryWay {
-    if copy_requested {
-        return DeliveryWay::Copied;
-    }
-    match delivered {
-        Err(()) => DeliveryWay::Failed,
-        Ok(Delivered::ThroughInputMethod) => DeliveryWay::InputMethod,
-        Ok(Delivered::KeptForSelection) => DeliveryWay::SelectionKept,
-        Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => DeliveryWay::Blocked,
-        Ok(Delivered::AsBefore(PasteOutcome::Pasted)) => match insertion {
-            Insertion::Paste => DeliveryWay::Pasted,
-            _ if inserted_by_service => DeliveryWay::Service,
-            _ if put_on_clipboard => DeliveryWay::Clipboard,
-            Insertion::LeaveOnClipboard => DeliveryWay::Clipboard,
-            _ => DeliveryWay::Kept,
-        },
-    }
-}
-
 /// What the paste thread delivers ([`deliver_dictation`]).
 struct Delivery {
     /// The dictation's snapshot: its settings, profile values, end, session
@@ -1558,6 +1605,10 @@ struct Delivery {
     unnamed_recording: Option<String>,
     /// Why its post-processing failed, if it did.
     post_process_failure: Option<PostProcessFailure>,
+    /// DanyWhere: post-processing failed; what was spoken went in, the text pieces stay.
+    pieces_kept: bool,
+    /// DanyWhere: the text pieces it reserved.
+    pieces: Arc<PiecesHeld>,
     effort_refused_by: Option<String>,
     /// DanyWhere: a DanyWhere server was to post-process it and didn't, and
     /// the profile's provider did instead (`post_process_place`).
@@ -1587,6 +1638,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
         entry_id: saved_entry_id,
         unnamed_recording,
         post_process_failure,
+        pieces_kept,
+        pieces,
         effort_refused_by,
         server_fell_back,
         recording_fault,
@@ -1633,6 +1686,7 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     // what the dictation's own post-processing said of the server is gone
     // with its text.
     let mut server_fell_back = server_fell_back;
+    let mut pieces_kept = pieces_kept;
     let (final_text, dictation_values, append_text, post_process_failure, effort_refused_by) =
         match redo_for_app_in_front(
             ports,
@@ -1649,6 +1703,8 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             Some(insert) => match insert.text {
                 Some(text) => {
                     server_fell_back = false;
+                    // DanyWhere: with the entry's text pieces, unless post-processing failed.
+                    pieces_kept = insert.post_process_failure.is_some() && !pieces.taken.is_empty();
                     (
                         crate::runtime::block_on(ports.apply_hook(text)),
                         Some(insert.values),
@@ -1761,6 +1817,16 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 server_fell_back,
                 effort_refused_by.as_deref(),
             );
+            // DanyWhere: what was spoken went in without the text pieces,
+            // which stay collected; the failure's notice says so.
+            let notice = match post_process_failure.as_ref().filter(|_| pieces_kept) {
+                Some(failure) => Some(failure.notice_with_pieces_kept(
+                    NoticeCode::PostProcessFailed,
+                    NoticeSource::Dictation,
+                    false,
+                )),
+                None => notice,
+            };
             (TranscriptionOutcome::Typed, notice)
         }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (
@@ -1817,17 +1883,26 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
     } else {
         None
     };
+    let way = delivery_way(
+        context.copy_requested,
+        delivered_as,
+        crate::delivery::insertion(&settings, context.without_input_method()),
+        inserted_by_service,
+        put_on_clipboard.is_some(),
+    );
+    // DanyWhere: the text pieces are used up where their result went, also
+    // after a cancel that came while it went in, or a waiting service call
+    // that took it in the place of a copy; else they stay.
+    pieces.ended(pieces_outcome(
+        way,
+        pieces_kept,
+        put_on_clipboard.is_some() || inserted_by_service,
+    ));
+    drop(pieces);
     // DanyWhere (V6): History keeps how and where the text went, word for
     // word, so the entry shows what went into the application after its
     // version was changed.
     if let Some(entry_id) = saved_entry_id {
-        let way = delivery_way(
-            context.copy_requested,
-            delivered_as,
-            crate::delivery::insertion(&settings, context.without_input_method()),
-            inserted_by_service,
-            put_on_clipboard.is_some(),
-        );
         let reached_app =
             way.inserted() || matches!(way, DeliveryWay::Blocked | DeliveryWay::Failed);
         let delivered = crate::dictation_record::RecordedDelivery {

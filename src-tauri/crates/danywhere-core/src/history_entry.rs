@@ -122,3 +122,182 @@ pub struct TranscribedWith {
     /// set.
     pub server: Option<crate::history_versions::StepServer>,
 }
+
+/// DanyWhere: one text piece an entry's dictation put in with what was
+/// spoken (`context_collection::text`), as History keeps it: its text, the
+/// application it came from, its id in the collection and when its key was
+/// pressed.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct EntryTextPiece {
+    pub text: String,
+    pub app: Option<String>,
+    /// When its key was pressed, in milliseconds since the Unix epoch.
+    pub taken_at_ms: i64,
+    /// Its id in the collection (`CollectedPiece::id`), so that putting the
+    /// entry's text in later uses it up there too; `None` for a piece kept
+    /// without one.
+    pub piece_id: Option<String>,
+    /// Where in the entry's recording its key was pressed, in milliseconds
+    /// from the recording's beginning; `None` for a piece added before the
+    /// recording began.
+    pub recording_offset_ms: Option<i64>,
+}
+
+/// Without the text.
+impl std::fmt::Debug for EntryTextPiece {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EntryTextPiece")
+            .field("text_chars", &self.text.chars().count())
+            .field("app", &self.app)
+            .field("taken_at_ms", &self.taken_at_ms)
+            .field("piece_id", &self.piece_id)
+            .field("recording_offset_ms", &self.recording_offset_ms)
+            .finish()
+    }
+}
+
+/// DanyWhere: an entry's text pieces, part of its input beside the
+/// transcript, with the moment its recording began: what post-processing
+/// it again, transcribing it again or redoing it for another application's
+/// profile puts in with what was spoken, in the order the dictation had.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EntryTextPieces {
+    pub pieces: Vec<EntryTextPiece>,
+    /// When the entry's recording began, in milliseconds since the Unix
+    /// epoch.
+    pub spoken_from_ms: i64,
+}
+
+impl EntryTextPieces {
+    /// The text pieces a dictation took, its recording begun at
+    /// `spoken_from_ms`.
+    pub fn of(taken: &crate::context_collection::TextPieces, spoken_from_ms: i64) -> Self {
+        Self {
+            pieces: taken
+                .pieces()
+                .iter()
+                .map(|piece| EntryTextPiece {
+                    text: piece.text.clone(),
+                    app: piece.app_name.clone(),
+                    taken_at_ms: piece.taken_at_ms,
+                    piece_id: Some(piece.id.clone()),
+                    recording_offset_ms: (piece.taken_at_ms >= spoken_from_ms)
+                        .then(|| piece.taken_at_ms - spoken_from_ms),
+                })
+                .collect(),
+            spoken_from_ms,
+        }
+    }
+
+    /// Whether there are none.
+    pub fn is_empty(&self) -> bool {
+        self.pieces.is_empty()
+    }
+
+    /// The ids its pieces had in the collection.
+    pub fn piece_ids(&self) -> Vec<String> {
+        self.pieces
+            .iter()
+            .filter_map(|piece| piece.piece_id.clone())
+            .collect()
+    }
+
+    /// Whether a transcription again of the entry, whose transcript was
+    /// `before`, that heard `heard` stops for want of speech: where nothing
+    /// was heard, as without pieces, unless the entry had no words either
+    /// (an instruction alone on these pieces), which its pieces carry; a
+    /// transcript is never replaced by nothing.
+    pub fn heard_nothing_stops(&self, heard: &str, before: &str) -> bool {
+        heard.trim().is_empty() && (self.is_empty() || !before.trim().is_empty())
+    }
+
+    /// The entry's text with `spoken` as what was spoken: the dictation's
+    /// order of pieces and speech (`context_collection::dictation_text`);
+    /// without pieces, `spoken` exactly.
+    pub fn text_with(&self, spoken: &str) -> String {
+        let pieces: Vec<crate::context_collection::CollectedPiece> = self
+            .pieces
+            .iter()
+            .enumerate()
+            .map(|(index, piece)| crate::context_collection::CollectedPiece {
+                id: index.to_string(),
+                text: piece.text.clone(),
+                app_name: piece.app.clone(),
+                app_id: None,
+                window_title: None,
+                taken_at_ms: piece.taken_at_ms,
+                role: crate::context_collection::Role::Text,
+                other: serde_json::Map::new(),
+            })
+            .collect();
+        crate::context_collection::dictation_text(
+            &pieces,
+            &[crate::context_collection::SpokenPart {
+                text: spoken.to_string(),
+                from_ms: self.spoken_from_ms,
+            }],
+        )
+    }
+}
+
+#[cfg(test)]
+mod text_piece_tests {
+    use super::*;
+
+    fn one_piece() -> EntryTextPieces {
+        EntryTextPieces {
+            pieces: vec![EntryTextPiece {
+                text: "Der Vertrag läuft bis März.".to_string(),
+                ..Default::default()
+            }],
+            spoken_from_ms: 1_000,
+        }
+    }
+
+    #[test]
+    fn a_transcription_again_that_hears_nothing_never_replaces_what_was_spoken() {
+        // With a piece and "hallo", a model that hears nothing stops.
+        assert!(one_piece().heard_nothing_stops("", "hallo"));
+        assert!(one_piece().heard_nothing_stops("  ", "hallo"));
+        // Without pieces, as before.
+        assert!(EntryTextPieces::default().heard_nothing_stops("", "hallo"));
+        assert!(EntryTextPieces::default().heard_nothing_stops("", ""));
+        // An instruction alone on its pieces had no words: it goes on.
+        assert!(!one_piece().heard_nothing_stops("", ""));
+        // Something heard goes on.
+        assert!(!one_piece().heard_nothing_stops("neu", "hallo"));
+    }
+
+    #[test]
+    fn a_piece_keeps_its_id_and_where_in_the_recording_its_key_was_pressed() {
+        let pieces: Vec<crate::context_collection::CollectedPiece> =
+            [("a", 500), ("b", 1_000), ("c", 1_750)]
+                .into_iter()
+                .map(|(id, at)| crate::context_collection::CollectedPiece {
+                    id: id.to_string(),
+                    text: format!("Stück {id}"),
+                    app_name: None,
+                    app_id: None,
+                    window_title: None,
+                    taken_at_ms: at,
+                    role: crate::context_collection::Role::Text,
+                    other: serde_json::Map::new(),
+                })
+                .collect();
+        let kept = EntryTextPieces::of(&crate::context_collection::TextPieces::of(pieces), 1_000);
+        let places: Vec<(Option<String>, Option<i64>)> = kept
+            .pieces
+            .iter()
+            .map(|piece| (piece.piece_id.clone(), piece.recording_offset_ms))
+            .collect();
+        assert_eq!(
+            places,
+            vec![
+                (Some("a".to_string()), None),
+                (Some("b".to_string()), Some(0)),
+                (Some("c".to_string()), Some(750)),
+            ]
+        );
+        assert_eq!(kept.piece_ids(), ["a", "b", "c"]);
+    }
+}

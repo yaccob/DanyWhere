@@ -626,8 +626,12 @@
             "description": "Schaltet die Wahl des Profils nach Anwendung ein oder aus. Wirkt, solange einem Profil Anwendungen zugeordnet sind."
           },
           "add_collected_context": {
-            "name": "Markierten Text hinzufügen",
-            "description": "Fügt den Text, der in der App im Vordergrund markiert ist, als Baustein hinzu. Geht jederzeit, auch während eines Diktats; das nimmt die Bausteine mit, die es beim Ende seiner Aufnahme gibt."
+            "name": "Zum Kontext",
+            "description": "Fügt den Text, der in der App im Vordergrund markiert ist, als Baustein zum Kontext hinzu: Das Sprachmodell liest ihn neben dem, was du diktierst. Geht jederzeit, auch während eines Diktats; das nimmt die Bausteine mit, die es beim Ende seiner Aufnahme gibt."
+          },
+          "add_collected_text": {
+            "name": "Zum Text",
+            "description": "Fügt den Text, der in der App im Vordergrund markiert ist, als Baustein zum Text hinzu: Das nächste Diktat fügt ihn zusammen mit dem ein, was du sagst, und die Nachbearbeitung arbeitet mit beidem. Mit der Anweisungstaste allein gilt die Anweisung ihm."
           },
           "remove_newest_collected_context": {
             "name": "Letzten Baustein entfernen",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "gesprochene Anweisung",
           "typedInstruction": "deine Anweisung",
           "selection": "markierter Text",
+          "textPieces_zero": "{{count}} Bausteine für den Text",
+          "textPieces_one": "{{count}} Baustein für den Text",
+          "textPieces_two": "{{count}} Bausteine für den Text",
+          "textPieces_few": "{{count}} Bausteine für den Text",
+          "textPieces_many": "{{count}} Bausteine für den Text",
+          "textPieces_other": "{{count}} Bausteine für den Text",
           "prompts_zero": "{{count}} Prompts",
           "prompts_one": "Prompt",
           "prompts_two": "{{count}} Prompts",
@@ -2487,7 +2497,7 @@
       "title": "Bausteine",
       "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Er geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
-      "emptyWithoutKeys": "Noch keine Bausteine. „Markierten Text hinzufügen“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
+      "emptyWithoutKeys": "Noch keine Bausteine. „Zum Kontext“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
       "setAside": "Deine Bausteine konnten nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
       "blocked": "Die Datei der Bausteine lässt sich nicht öffnen, daher kann jetzt kein Baustein hinzugefügt werden. „Alle entfernen“ löscht sie.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann DanyWhere dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist das Transkript unverändert.",
+    "postProcessFailedPiecesKept": "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist der Text nur, was du gesagt hast, ohne die Bausteine für den Text. Sie bleiben für das nächste Diktat gesammelt.",
+    "postProcessFailedNothingInserted": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde nichts eingefügt. Die Bausteine für den Text bleiben für das nächste Diktat gesammelt.",
     "historySetAsideTitle": "Verlaufsdatei war unlesbar",
     "historySetAside": "DanyWhere konnte seinen Verlauf nicht lesen und hat mit einem leeren begonnen. Die unlesbare Datei liegt hier: {{file}}",
     "historyUnavailableTitle": "Verlauf nicht verfügbar",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
     "instructionGaveNoTextPieces": "Die Bausteine gingen mit der Anweisung mit, aber die Antwort kam leer zurück.",
     "instructionGaveNoTextNothing": "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit.",
+    "instructionGaveNoTextNotPostProcessed": "Dieses Profil bearbeitet nicht nach, daher wurde die Anweisung nicht ausgeführt. Nichts wurde eingefügt; die Bausteine für den Text bleiben gesammelt.",
     "instructionGaveNoTextAddPiece": "Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung {{key}} („{{action}}“).",
     "instructionGaveNoTextAddPieceNoKey": "Um einen Text zu bearbeiten, gib „{{action}}“ eine Tastenkombination, markiere dann den Text und drücke sie vor der Anweisung.",
     "settingsRestoredTitle": "Einstellungen aus Sicherung wiederhergestellt",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} Bausteine ({{size}}) gehen nicht mit",
     "loadingLocalModel": "Lokales Modell wird geladen...",
     "collected": {
-      "addedFrom": "Baustein aus {{app}}: {{chars}} · {{pieces}}",
-      "added": "Hinzugefügt: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Zum Text aus {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Zum Text: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Zum Kontext aus {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Zum Kontext: {{chars}} · {{pieces}}",
       "removedFrom": "Entfernt aus {{app}}: {{chars}} · noch {{pieces}}",
       "removed": "Entfernt: {{chars}} · noch {{pieces}}",
       "removedLastFrom": "Entfernt aus {{app}}: {{chars}} · keine mehr",

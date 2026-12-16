@@ -432,7 +432,7 @@ pub fn change_binding_to(
 
 /// DanyWhere: whether the shortcut `id` may be without a combination: one
 /// whose factory setting has none, and "End Without Inserting", which has
-/// none where "Add Selected Text" took its combination and may have none
+/// none where "Add to Context" took its combination and may have none
 /// where it kept it (`danywhere_core::context_keys`).
 fn may_have_none(id: &str) -> bool {
     id == danywhere_core::context_keys::COPY_LAST_BINDING

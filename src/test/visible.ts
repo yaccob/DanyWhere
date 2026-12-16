@@ -136,6 +136,7 @@ const BINDING_IDS = [
   "paste_last_transcript",
   "copy_last_transcript",
   "add_collected_context",
+  "add_collected_text",
   "remove_newest_collected_context",
   "remove_all_collected_context",
   "cycle_profile",

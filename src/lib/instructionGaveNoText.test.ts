@@ -8,7 +8,7 @@ import { instructionGaveNoText } from "./instructionGaveNoText";
 const t = ((key: string) => key) as unknown as TFunction;
 const NOTHING = "errors.instructionGaveNoTextNothing";
 
-for (const key of ["ctrl+shift+c", ""]) {
+for (const key of ["ctrl+shift+x", ""]) {
   const detail = JSON.stringify({ reason: "nothing-to-work-on", key });
   for (const os of ["windows", "linux"]) {
     assert.equal(instructionGaveNoText(t, detail, os), NOTHING, os);
@@ -38,3 +38,16 @@ assert.equal(
   ),
   "errors.postProcessFailure.implausibleReply",
 );
+
+// An instruction alone in a profile that never post-processes: nothing went
+// in, and the text pieces stay.
+for (const os of ["windows", "linux", "macos"]) {
+  assert.equal(
+    instructionGaveNoText(
+      t,
+      JSON.stringify({ reason: "not-post-processed" }),
+      os,
+    ),
+    "errors.instructionGaveNoTextNotPostProcessed",
+  );
+}

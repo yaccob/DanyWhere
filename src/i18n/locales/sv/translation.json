@@ -626,8 +626,12 @@
             "description": "Slår på eller av valet av profil efter app. Fungerar så länge appar är tilldelade en profil."
           },
           "add_collected_context": {
-            "name": "Lägg till markerad text",
-            "description": "Lägger till texten som är markerad i appen längst fram som en bit. Fungerar när som helst, även under en diktering, som tar de bitar som finns när dess inspelning slutar."
+            "name": "Lägg till i kontext",
+            "description": "Lägger till den markerade texten i appen längst fram som en bit kontext: språkmodellen läser den bredvid det du dikterar. Fungerar när som helst, även under en diktering."
+          },
+          "add_collected_text": {
+            "name": "Lägg till i text",
+            "description": "Lägger till den markerade texten i appen längst fram som en bit av texten: nästa diktering infogar den tillsammans med det du säger, och efterbearbetningen arbetar med båda. Med bara instruktionstangenten gäller instruktionen den."
           },
           "remove_newest_collected_context": {
             "name": "Ta bort senaste biten",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "talad instruktion",
           "typedInstruction": "din instruktion",
           "selection": "markerad text",
+          "textPieces_zero": "{{count}} bitar av texten",
+          "textPieces_one": "{{count}} bit av texten",
+          "textPieces_two": "{{count}} bitar av texten",
+          "textPieces_few": "{{count}} bitar av texten",
+          "textPieces_many": "{{count}} bitar av texten",
+          "textPieces_other": "{{count}} bitar av texten",
           "prompts_zero": "{{count}} promptar",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} promptar",
@@ -2487,7 +2497,7 @@
       "title": "Bitar",
       "description": "En bit är en text som du lägger till från valfri app. Den skickas med dina dikteringar tills du tar bort den: med varje efterbearbetad diktering vars kortkommando har ”Skicka bitar” markerat, till den leverantör som profilen använder. Bitar går aldrig ut och finns kvar efter en omstart.",
       "emptyWithKeys": "Inga bitar än. Markera text i valfri app och tryck på {{keys}} för att lägga till den som en bit.",
-      "emptyWithoutKeys": "Inga bitar än. Lägg till markerad text har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
+      "emptyWithoutKeys": "Inga bitar än. Lägg till i kontext har inget kortkommando; ange ett under Programinställningar › Allmänt › Kortkommandon för hela appen.",
       "notOnThisSystem": "Att lägga till bitar fungerar inte på det här systemet än: DanyWhere kan inte läsa den markerade texten här.",
       "setAside": "Dina bitar kunde inte läsas och deras fil lades åt sidan. ”Ta bort alla” raderar den.",
       "blocked": "Filen med bitarna kan inte öppnas, så ingen bit kan läggas till nu. ”Ta bort alla” raderar den.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Det aktiva programmet körs som administratör, så DanyWhere kan inte klistra in i det. Du kan kopiera transkriptionen från Historik.",
     "postProcessFailedTitle": "Utan efterbearbetning",
     "postProcessFailed": "Efterbearbetningen slutfördes inte, så transkriptionen är oförändrad.",
+    "postProcessFailedPiecesKept": "Efterbearbetningen slutfördes inte, så texten är bara det du sa, utan textens bitar. De finns kvar till nästa diktering.",
+    "postProcessFailedNothingInserted": "Efterbearbetningen slutfördes inte, så inget infogades. Textens bitar finns kvar till nästa diktering.",
     "historySetAsideTitle": "Historikfilen kunde inte läsas",
     "historySetAside": "DanyWhere kunde inte läsa sin historik och började med en tom. Den oläsbara filen finns här: {{file}}",
     "historyUnavailableTitle": "Historiken är inte tillgänglig",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instruktion utan resultat",
     "instructionGaveNoTextPieces": "Bitarna skickades med instruktionen, men svaret kom tillbaka tomt.",
     "instructionGaveNoTextNothing": "Det fanns inget att arbeta med: inget var dikterat och inga bitar skickades med.",
+    "instructionGaveNoTextNotPostProcessed": "Den här profilen efterbearbetar inte, så instruktionen utfördes inte. Inget infogades; textens bitar finns kvar.",
     "instructionGaveNoTextAddPiece": "Om du vill arbeta med en text markerar du den och trycker på {{key}} (”{{action}}”) före instruktionen.",
     "instructionGaveNoTextAddPieceNoKey": "Om du vill arbeta med en text ger du ”{{action}}” ett kortkommando, markerar sedan texten och trycker på det före instruktionen.",
     "settingsRestoredTitle": "Inställningar återställda från säkerhetskopia",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} bitar ({{size}}) skickas inte med",
     "loadingLocalModel": "Laddar lokal modell...",
     "collected": {
-      "addedFrom": "Tillagd från {{app}}: {{chars}} · {{pieces}}",
-      "added": "Tillagd: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Till texten från {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Till texten: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Till kontexten från {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Till kontexten: {{chars}} · {{pieces}}",
       "removedFrom": "Borttagen från {{app}}: {{chars}} · {{pieces}} kvar",
       "removed": "Borttagen: {{chars}} · {{pieces}} kvar",
       "removedLastFrom": "Borttagen från {{app}}: {{chars}} · inga bitar kvar",

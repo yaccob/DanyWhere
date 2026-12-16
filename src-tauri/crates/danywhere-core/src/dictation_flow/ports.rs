@@ -251,6 +251,14 @@ pub trait History {
         entry_id: i64,
         pieces: &[crate::collected_context::ContextPiece],
     ) -> anyhow::Result<()>;
+    /// DanyWhere: stores the text pieces the entry's dictation put in with
+    /// what was spoken, beside its transcript
+    /// (`HistoryManager::record_entry_text_pieces`).
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &crate::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()>;
     /// The entry `entry_id`; `None` when it is gone or can't be read.
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry>;
     /// Remembers what a saved dictation was made with, for redoing it for
@@ -339,6 +347,15 @@ pub trait Deliver {
     /// Puts a dictation's text, its "Append" text included, on the
     /// clipboard without pasting it (`clipboard::leave_on_clipboard`).
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
+    /// DanyWhere: tells the collection how a dictation that reserved the
+    /// text pieces `taken` ended (`ContextCollection::dictation_over`):
+    /// used up, or given back; and the window and the menu bar of what
+    /// changed.
+    fn text_pieces_over(
+        &self,
+        taken: &crate::context_collection::TextPieces,
+        outcome: crate::context_collection::Outcome,
+    );
     /// Hands `text` to a waiting service call; whether one took it.
     fn deliver_to_waiting_call(&self, text: &str) -> bool;
     /// DanyWhere: History's instruction field waits for this dictation's

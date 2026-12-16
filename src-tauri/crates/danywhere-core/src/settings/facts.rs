@@ -36,7 +36,7 @@ pub struct SystemFacts {
     /// the keyboard focus where it is; without it the overlay is an ordinary
     /// window. Unset: not found. The other systems don't read it.
     pub overlay_layer_shell: bool,
-    /// Whether "Add Selected Text" can read a selection on this system;
+    /// Whether "Add to Context" can read a selection on this system;
     /// `None`: as [`crate::selection_request::reads_on_request`] says for
     /// the platform. Only tests set it, to play a later version.
     pub selection_on_request: Option<bool>,
@@ -49,7 +49,7 @@ impl SystemFacts {
     }
 
     /// Whether a selection can be read on request here, which decides
-    /// where the factory combination of "Add Selected Text" goes
+    /// where the factory combination of "Add to Context" goes
     /// (`context_keys`).
     pub fn reads_selection(&self) -> bool {
         self.selection_on_request

@@ -19,12 +19,12 @@ import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { expectNotSame, expectSame, expectSameList } from "@/test/same";
 
 const TITLE = "Pieces";
-/** The sentence of an empty collection, with Add Selected Text's
+/** The sentence of an empty collection, with Add to Context's
  * combination out of the box on macOS. */
 const EMPTY =
   "No pieces yet. Select text in any app and press ⌃⇧C to add it as a piece.";
 const EMPTY_WITHOUT_KEYS =
-  "No pieces yet. Add Selected Text has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.";
+  "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.";
 const SET_ASIDE =
   "Your pieces couldn't be read and their file was set aside. Remove All deletes it.";
 const BLOCKED =
@@ -99,7 +99,7 @@ const hold = (next: CollectedContext) => {
 const renderGroup = async (shown: CollectedContext, addKeys?: string) => {
   hold(shown);
   // The page Post Process shows the group in the defaults' or a profile's
-  // scope; "Add Selected Text" is the whole app's shortcut all the same.
+  // scope; "Add to Context" is the whole app's shortcut all the same.
   const result = await renderPage(<CollectedContextSettings />, {
     settings: settingsWith(
       addKeys === undefined

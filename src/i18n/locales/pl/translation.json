@@ -626,8 +626,12 @@
             "description": "Włącza lub wyłącza wybór profilu według aplikacji. Działa, dopóki do jakiegoś profilu są przypisane aplikacje."
           },
           "add_collected_context": {
-            "name": "Dodaj zaznaczony tekst",
-            "description": "Dodaje jako kawałek tekst zaznaczony w aplikacji na pierwszym planie. Działa zawsze, także podczas dyktowania, które bierze kawałki obecne w chwili końca jego nagrania."
+            "name": "Dodaj do kontekstu",
+            "description": "Dodaje tekst zaznaczony w aplikacji na pierwszym planie jako fragment kontekstu: model językowy czyta go obok tego, co dyktujesz. Działa w każdej chwili, także podczas dyktowania."
+          },
+          "add_collected_text": {
+            "name": "Dodaj do tekstu",
+            "description": "Dodaje tekst zaznaczony w aplikacji na pierwszym planie jako fragment tekstu: następne dyktowanie wstawia go razem z tym, co mówisz, a postproces pracuje na obu. Z samym klawiszem polecenia polecenie dotyczy jego."
           },
           "remove_newest_collected_context": {
             "name": "Usuń ostatni kawałek",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "instrukcja głosowa",
           "typedInstruction": "twoja instrukcja",
           "selection": "zaznaczony tekst",
+          "textPieces_zero": "fragmenty tekstu: {{count}}",
+          "textPieces_one": "fragmenty tekstu: {{count}}",
+          "textPieces_two": "fragmenty tekstu: {{count}}",
+          "textPieces_few": "fragmenty tekstu: {{count}}",
+          "textPieces_many": "fragmenty tekstu: {{count}}",
+          "textPieces_other": "fragmenty tekstu: {{count}}",
           "prompts_zero": "{{count}} poleceń",
           "prompts_one": "polecenie",
           "prompts_two": "{{count}} poleceń",
@@ -2487,7 +2497,7 @@
       "title": "Kawałki",
       "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
-      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
+      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
       "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
       "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Aktywna aplikacja działa jako administrator, więc DanyWhere nie może do niej wklejać. Transkrypcję możesz skopiować z Historii.",
     "postProcessFailedTitle": "Bez postprocesu",
     "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja pozostała bez zmian.",
+    "postProcessFailedPiecesKept": "Postproces nie został ukończony, więc tekst to tylko to, co powiedziano, bez fragmentów tekstu. Pozostają zebrane na następne dyktowanie.",
+    "postProcessFailedNothingInserted": "Postproces nie został ukończony, więc nic nie wstawiono. Fragmenty tekstu pozostają zebrane na następne dyktowanie.",
     "historySetAsideTitle": "Nie można odczytać historii",
     "historySetAside": "DanyWhere nie mógł odczytać swojej historii i zaczął od pustej. Nieczytelny plik zachowano tutaj: {{file}}",
     "historyUnavailableTitle": "Historia niedostępna",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
     "instructionGaveNoTextPieces": "Kawałki zostały wysłane z instrukcją, ale odpowiedź wróciła pusta.",
     "instructionGaveNoTextNothing": "Nie było nad czym pracować: nic nie podyktowano i nie wysłano żadnych kawałków.",
+    "instructionGaveNoTextNotPostProcessed": "Ten profil nie wykonuje postprocesu, więc polecenie nie zostało wykonane. Nic nie wstawiono; fragmenty tekstu pozostają zebrane.",
     "instructionGaveNoTextAddPiece": "Aby popracować nad tekstem, zaznacz go i przed instrukcją naciśnij {{key}} („{{action}}”).",
     "instructionGaveNoTextAddPieceNoKey": "Aby popracować nad tekstem, przypisz skrót do „{{action}}”, a potem zaznacz tekst i naciśnij go przed instrukcją.",
     "settingsRestoredTitle": "Ustawienia przywrócone z kopii",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} kawałka ({{size}}) nie jest wysyłane",
     "loadingLocalModel": "Wczytywanie modelu lokalnego...",
     "collected": {
-      "addedFrom": "Dodano z {{app}}: {{chars}} · {{pieces}}",
-      "added": "Dodano: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Do tekstu z {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Do tekstu: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Do kontekstu z {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Do kontekstu: {{chars}} · {{pieces}}",
       "removedFrom": "Usunięto z {{app}}: {{chars}} · zostało {{pieces}}",
       "removed": "Usunięto: {{chars}} · zostało {{pieces}}",
       "removedLastFrom": "Usunięto z {{app}}: {{chars}} · nic nie zostało",

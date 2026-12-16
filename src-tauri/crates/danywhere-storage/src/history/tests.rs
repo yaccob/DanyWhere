@@ -1473,6 +1473,7 @@ fn saving_a_post_processed_dictation_keeps_what_made_it() {
             context_entry_ids: vec![5],
         }),
         server: None,
+        text_pieces: 0,
     };
 
     let saved = open

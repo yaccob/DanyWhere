@@ -1,4 +1,4 @@
-//! Where "Add Selected Text" gets its factory combination: only on a
+//! Where "Add to Context" gets its factory combination: only on a
 //! system that reads a selection on request
 //! (`selection_request::reads_on_request`); elsewhere "Copy Last
 //! Transcript" keeps it. Each case for macOS, Windows and Linux with the
@@ -39,14 +39,14 @@ fn copy_last_to(keys: &str) -> impl FnOnce(&mut ProfileValues) + '_ {
     }
 }
 
-/// The keys of "Copy Last Transcript", "Add Selected Text" and "Remove
+/// The keys of "Copy Last Transcript", "Add to Context" and "Remove
 /// Last Piece" in `s`.
 fn three(s: &AppSettings) -> [String; 3] {
     [COPY_LAST_BINDING, ADD_BINDING, REMOVE_NEWEST_BINDING].map(|id| keys_in(s, id))
 }
 
 /// What the three have where nothing was changed by hand: the factory
-/// combination with "Add Selected Text" where the system reads a
+/// combination with "Add to Context" where the system reads a
 /// selection, else with "Copy Last Transcript", and "Remove Last Piece"
 /// none either.
 fn factory_three(platform: KeyPlatform, reads: bool) -> [String; 3] {
@@ -271,7 +271,7 @@ fn a_later_version_leaves_a_changed_copy_last_and_keys_given_to_add_by_hand() {
         let s = later(platform, copy_last_to("f13"), |_| {});
         assert_eq!(keys_in(&s, COPY_LAST_BINDING), "f13", "{at}");
         assert_eq!(keys_in(&s, ADD_BINDING), factory_add_keys(platform), "{at}");
-        // "Add Selected Text" given keys by hand meanwhile: both keep theirs.
+        // "Add to Context" given keys by hand meanwhile: both keep theirs.
         let s = later(
             platform,
             |_| {},

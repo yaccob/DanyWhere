@@ -9,10 +9,10 @@ import type { OSType } from "@/lib/utils/keyboard";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useOsType } from "@/hooks/useOsType";
 
-/** The binding of "Add Selected Text" (`danywhere_core::context_keys`). */
+/** The binding of "Add to Context" (`danywhere_core::context_keys`). */
 export const ADD_SELECTED_TEXT_BINDING = "add_collected_context";
 
-/** The sentence of an empty collection: it names "Add Selected Text"'s
+/** The sentence of an empty collection: it names "Add to Context"'s
  * combination as it is set (`keys`, as the system writes it), or says that
  * it has none. */
 export const emptySentence = (

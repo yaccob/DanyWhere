@@ -48,6 +48,11 @@ impl std::fmt::Debug for TextPieces {
 }
 
 impl TextPieces {
+    /// These pieces, in this order.
+    pub fn of(pieces: Vec<CollectedPiece>) -> Self {
+        Self { pieces }
+    }
+
     /// Whether there are none.
     pub fn is_empty(&self) -> bool {
         self.pieces.is_empty()
@@ -77,6 +82,9 @@ pub enum Outcome {
     Failed,
     /// Post-processing gave no result, whatever went in instead.
     PostProcessingWithoutResult,
+    /// A result with the pieces waits in History, for "Insert Last
+    /// Dictation" or "Paste Last Transcript": they are part of it.
+    Kept,
 }
 
 /// What stands between two parts of a dictation's text.
@@ -130,7 +138,7 @@ pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> Strin
 impl Outcome {
     /// Whether a result with the pieces went in, so that they are used up.
     pub fn uses_up(self) -> bool {
-        matches!(self, Self::Inserted | Self::Copied)
+        matches!(self, Self::Inserted | Self::Copied | Self::Kept)
     }
 }
 
@@ -149,31 +157,76 @@ impl ContextCollection {
         }
     }
 
-    /// Tells the collection how a dictation that took `taken` ended: where
-    /// a result with them went in ([`Outcome::uses_up`]), the pieces it
-    /// took go, those that are still text pieces; one collected meanwhile,
-    /// moved to the context or removed stays as it is. Otherwise nothing
-    /// changes. What went is what to tell the person.
+    /// Tells the collection how a dictation that took `taken` ended: their
+    /// reservation ends either way ([`ContextCollection::take_at_end`]);
+    /// where a result with them went in ([`Outcome::uses_up`]), the pieces
+    /// it took go, those that are still text pieces; one collected
+    /// meanwhile, moved to the context or removed stays as it is.
+    /// Otherwise nothing changes, and another dictation may take them.
+    /// What went is what to tell the person.
+    ///
+    /// Pieces whose result went in go from this run also where the file
+    /// can't be written (a full disk, a file that couldn't be read): the
+    /// next dictation would put them in a second time. The error says
+    /// that the file still holds them, for the next start.
     pub fn dictation_over(
         &self,
         taken: &TextPieces,
         outcome: Outcome,
     ) -> Result<Removed, CollectionError> {
         let mut state = self.lock();
+        for piece in &taken.pieces {
+            state.reserved.remove(&piece.id);
+        }
         let used = |piece: &CollectedPiece| {
             piece.role == Role::Text && taken.pieces.iter().any(|took| took.id == piece.id)
         };
         if !outcome.uses_up() || !state.pieces.iter().any(used) {
             return Ok(nothing(&state));
         }
-        refuse_if_blocked(&state)?;
         let before = std::mem::take(&mut state.pieces);
-        let (removed, kept): (Vec<_>, Vec<_>) = before.iter().cloned().partition(used);
+        let (removed, kept): (Vec<_>, Vec<_>) = before.into_iter().partition(used);
         state.pieces = kept;
-        if let Err(error) = self.store(&state) {
-            state.pieces = before;
-            return Err(error);
+        refuse_if_blocked(&state)?;
+        self.store(&state)?;
+        Ok(Removed::Pieces {
+            removed: removed.iter().map(CollectedPiece::summary).collect(),
+            left: tallies_of(&state.pieces),
+        })
+    }
+}
+
+impl ContextCollection {
+    /// Uses up the text pieces with the ids `ids` once a text with them went
+    /// in later: History's entry of a dictation that gave its pieces back
+    /// (its insertion failed, it was cancelled after its entry was kept),
+    /// put in with "Paste Last Transcript", copied or inserted by the
+    /// service. Only those still text pieces and not reserved by a dictation
+    /// under way go; what went is what to tell the person. As
+    /// [`ContextCollection::dictation_over`], they go from this run also
+    /// where the file can't be written.
+    pub fn use_up(&self, ids: &[String]) -> Result<Removed, CollectionError> {
+        let mut state = self.lock();
+        let gone: Vec<String> = state
+            .pieces
+            .iter()
+            .filter(|piece| {
+                piece.role == Role::Text
+                    && ids.contains(&piece.id)
+                    && !state.reserved.contains(&piece.id)
+            })
+            .map(|piece| piece.id.clone())
+            .collect();
+        if gone.is_empty() {
+            return Ok(nothing(&state));
         }
+        let before = std::mem::take(&mut state.pieces);
+        let (removed, kept): (Vec<_>, Vec<_>) = before
+            .into_iter()
+            .partition(|piece| gone.contains(&piece.id));
+        state.pieces = kept;
+        refuse_if_blocked(&state)?;
+        self.store(&state)?;
         Ok(Removed::Pieces {
             removed: removed.iter().map(CollectedPiece::summary).collect(),
             left: tallies_of(&state.pieces),

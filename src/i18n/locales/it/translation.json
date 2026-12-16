@@ -626,8 +626,12 @@
             "description": "Attiva o disattiva la scelta del profilo in base all'applicazione. Funziona finché ci sono applicazioni assegnate a un profilo."
           },
           "add_collected_context": {
-            "name": "Aggiungi testo selezionato",
-            "description": "Aggiunge come pezzo il testo selezionato nell'app in primo piano. Funziona sempre, anche durante una dettatura, che prende i pezzi presenti quando finisce la sua registrazione."
+            "name": "Aggiungi al contesto",
+            "description": "Aggiunge il testo selezionato nell'app in primo piano come pezzo di contesto: il modello linguistico lo legge accanto a ciò che detti. Funziona in qualsiasi momento, anche durante una dettatura."
+          },
+          "add_collected_text": {
+            "name": "Aggiungi al testo",
+            "description": "Aggiunge il testo selezionato nell'app in primo piano come pezzo del testo: la dettatura successiva lo inserisce insieme a ciò che dici, e la post-elaborazione lavora su entrambi. Con il solo tasto istruzione, l'istruzione vale per esso."
           },
           "remove_newest_collected_context": {
             "name": "Rimuovi l'ultimo pezzo",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "istruzione vocale",
           "typedInstruction": "la tua istruzione",
           "selection": "testo selezionato",
+          "textPieces_zero": "{{count}} pezzi del testo",
+          "textPieces_one": "{{count}} pezzo del testo",
+          "textPieces_two": "{{count}} pezzi del testo",
+          "textPieces_few": "{{count}} pezzi del testo",
+          "textPieces_many": "{{count}} pezzi del testo",
+          "textPieces_other": "{{count}} pezzi del testo",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2487,7 +2497,7 @@
       "title": "Pezzi",
       "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. I pezzi non scadono e restano dopo un riavvio.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
-      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
+      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
       "setAside": "Non è stato possibile leggere i tuoi pezzi e il loro file è stato messo da parte. «Rimuovi tutto» lo elimina.",
       "blocked": "Il file dei pezzi non si può aprire, quindi ora non si può aggiungere nessun pezzo. «Rimuovi tutto» lo elimina.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi DanyWhere non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
     "postProcessFailedTitle": "Senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è invariata.",
+    "postProcessFailedPiecesKept": "La post-elaborazione non è terminata, quindi il testo è solo ciò che hai detto, senza i pezzi del testo. Restano raccolti per la prossima dettatura.",
+    "postProcessFailedNothingInserted": "La post-elaborazione non è terminata, quindi non è stato inserito nulla. I pezzi del testo restano raccolti per la prossima dettatura.",
     "historySetAsideTitle": "Cronologia illeggibile",
     "historySetAside": "DanyWhere non è riuscito a leggere la cronologia e ne ha iniziata una vuota. Il file illeggibile è conservato qui: {{file}}",
     "historyUnavailableTitle": "Cronologia non disponibile",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoTextPieces": "I pezzi sono stati inviati con l'istruzione, ma la risposta è tornata vuota.",
     "instructionGaveNoTextNothing": "Non c'era niente su cui lavorare: non è stato dettato nulla e non è stato inviato alcun pezzo.",
+    "instructionGaveNoTextNotPostProcessed": "Questo profilo non esegue la post-elaborazione, quindi l'istruzione non è stata eseguita. Non è stato inserito nulla; i pezzi del testo restano raccolti.",
     "instructionGaveNoTextAddPiece": "Per lavorare su un testo, selezionalo e premi {{key}} («{{action}}») prima dell'istruzione.",
     "instructionGaveNoTextAddPieceNoKey": "Per lavorare su un testo, assegna una scorciatoia a «{{action}}», poi seleziona il testo e premila prima dell'istruzione.",
     "settingsRestoredTitle": "Impostazioni ripristinate da un backup",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} pezzi ({{size}}) non vengono inviati",
     "loadingLocalModel": "Caricamento del modello locale...",
     "collected": {
-      "addedFrom": "Aggiunto da {{app}}: {{chars}} · {{pieces}}",
-      "added": "Aggiunto: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Al testo da {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Al testo: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Al contesto da {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Al contesto: {{chars}} · {{pieces}}",
       "removedFrom": "Rimosso da {{app}}: {{chars}} · ne restano {{pieces}}",
       "removed": "Rimosso: {{chars}} · ne restano {{pieces}}",
       "removedLastFrom": "Rimosso da {{app}}: {{chars}} · non ne restano",

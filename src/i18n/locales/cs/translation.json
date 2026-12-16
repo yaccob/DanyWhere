@@ -626,8 +626,12 @@
             "description": "Zapne nebo vypne výběr profilu podle aplikace. Funguje, dokud jsou nějakému profilu přiřazeny aplikace."
           },
           "add_collected_context": {
-            "name": "Přidat vybraný text",
-            "description": "Přidá text vybraný v aplikaci v popředí jako kousek. Funguje kdykoli, i během diktování, které vezme kousky, jež tam jsou, když skončí jeho nahrávání."
+            "name": "Přidat do kontextu",
+            "description": "Přidá text vybraný v aplikaci v popředí jako část kontextu: jazykový model ho čte vedle toho, co diktujete. Funguje kdykoli, i během diktátu."
+          },
+          "add_collected_text": {
+            "name": "Přidat do textu",
+            "description": "Přidá text vybraný v aplikaci v popředí jako část textu: další diktát ho vloží spolu s tím, co řeknete, a následné zpracování pracuje s obojím. Se samotnou klávesou pokynu se pokyn týká jeho."
           },
           "remove_newest_collected_context": {
             "name": "Odebrat poslední kousek",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "mluvený pokyn",
           "typedInstruction": "váš pokyn",
           "selection": "označený text",
+          "textPieces_zero": "části textu: {{count}}",
+          "textPieces_one": "části textu: {{count}}",
+          "textPieces_two": "části textu: {{count}}",
+          "textPieces_few": "části textu: {{count}}",
+          "textPieces_many": "části textu: {{count}}",
+          "textPieces_other": "části textu: {{count}}",
           "prompts_zero": "{{count}} pokynů",
           "prompts_one": "pokyn",
           "prompts_two": "{{count}} pokynů",
@@ -2487,7 +2497,7 @@
       "title": "Kousky",
       "description": "Kousek je text, který přidáte z libovolné aplikace. Posílá se s vašimi diktáty, dokud ho neodeberete: s každým následně zpracovaným diktátem, jehož zkratka má zaškrtnuto „Posílat kousky“, poskytovateli, kterého profil používá. Kousky nevyprší a zůstanou i po restartu.",
       "emptyWithKeys": "Zatím žádné kousky. Vyberte text v libovolné aplikaci a stiskem {{keys}} ho přidejte jako kousek.",
-      "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat vybraný text není nastavena zkratka; nastavte ji v Nastavení aplikace › Obecné › Zkratky pro celou aplikaci.",
+      "emptyWithoutKeys": "Zatím žádné kousky. Pro Přidat do kontextu není nastavena zkratka; nastavte ji v Nastavení aplikace › Obecné › Zkratky pro celou aplikaci.",
       "notOnThisSystem": "Přidávání kousků v tomto systému zatím nefunguje: DanyWhere zde nedokáže přečíst vybraný text.",
       "setAside": "Vaše kousky nešlo přečíst a jejich soubor byl odložen stranou. „Odebrat vše“ ho smaže.",
       "blocked": "Soubor s kousky nejde otevřít, takže teď nelze přidat žádný kousek. „Odebrat vše“ ho smaže.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Aktivní aplikace běží jako správce, takže do ní DanyWhere nemůže vkládat. Přepis můžete zkopírovat z Historie.",
     "postProcessFailedTitle": "Bez následného zpracování",
     "postProcessFailed": "Následné zpracování se nedokončilo, takže přepis zůstal beze změn.",
+    "postProcessFailedPiecesKept": "Následné zpracování se nedokončilo, takže text je jen to, co jste řekli, bez částí textu. Zůstávají sebrané pro další diktát.",
+    "postProcessFailedNothingInserted": "Následné zpracování se nedokončilo, takže nebylo vloženo nic. Části textu zůstávají sebrané pro další diktát.",
     "historySetAsideTitle": "Soubor historie nešel přečíst",
     "historySetAside": "DanyWhere nemohl přečíst svou historii a začal s prázdnou. Nečitelný soubor je uložen zde: {{file}}",
     "historyUnavailableTitle": "Historie není dostupná",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Pokyn bez výsledku",
     "instructionGaveNoTextPieces": "Kousky šly s pokynem, ale odpověď se vrátila prázdná.",
     "instructionGaveNoTextNothing": "Nebylo s čím pracovat: nic nebylo nadiktováno a žádné kousky nešly s ním.",
+    "instructionGaveNoTextNotPostProcessed": "Tento profil nedělá následné zpracování, takže pokyn nebyl proveden. Nic nebylo vloženo; části textu zůstávají sebrané.",
     "instructionGaveNoTextAddPiece": "Chcete-li pracovat s textem, označte ho a před pokynem stiskněte {{key}} („{{action}}“).",
     "instructionGaveNoTextAddPieceNoKey": "Chcete-li pracovat s textem, přiřaďte „{{action}}“ klávesovou zkratku, pak text označte a před pokynem ji stiskněte.",
     "settingsRestoredTitle": "Nastavení obnoveno ze zálohy",
@@ -2771,8 +2784,10 @@
     "piecesStay_other": "{{count}} kousků ({{size}}) se nepošle",
     "loadingLocalModel": "Načítání místního modelu...",
     "collected": {
-      "addedFrom": "Přidáno z {{app}}: {{chars}} · {{pieces}}",
-      "added": "Přidáno: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Do textu z {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Do textu: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Do kontextu z {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Do kontextu: {{chars}} · {{pieces}}",
       "removedFrom": "Odebráno z {{app}}: {{chars}} · zbývá {{pieces}}",
       "removed": "Odebráno: {{chars}} · zbývá {{pieces}}",
       "removedLastFrom": "Odebráno z {{app}}: {{chars}} · už žádné",

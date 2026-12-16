@@ -190,6 +190,14 @@ pub struct Tallies {
 }
 
 impl Tallies {
+    /// Both roles together.
+    pub fn all(&self) -> Tally {
+        Tally {
+            pieces: self.text.pieces + self.context.pieces,
+            chars: self.text.chars + self.context.chars,
+        }
+    }
+
     /// The tally of `role`.
     pub fn of(&self, role: Role) -> Tally {
         match role {
@@ -334,6 +342,11 @@ struct State {
     /// A file was set aside, at the start of this run or by an earlier
     /// one, and is still there.
     set_aside: bool,
+    /// The ids of the text pieces a running dictation took
+    /// ([`ContextCollection::take_at_end`]), which no other dictation takes
+    /// until that one is over ([`ContextCollection::dictation_over`]). Only
+    /// in memory: after a quit the file holds them as free pieces.
+    reserved: std::collections::HashSet<String>,
 }
 
 /// The collection of one app, with its file.
@@ -350,6 +363,7 @@ impl ContextCollection {
             other: new_file_fields(),
             blocked: None,
             set_aside: false,
+            reserved: std::collections::HashSet::new(),
         };
         let opened = match file.read() {
             Err(reason) => {
@@ -550,6 +564,18 @@ impl ContextCollection {
             .is_some_and(|(_, piece)| piece.text == text)
     }
 
+    /// Whether the piece taken last of `role` has the text `text`
+    /// ([`Self::newest_is`] within one collection).
+    pub fn newest_is_in(&self, text: &str, role: Role) -> bool {
+        self.lock()
+            .pieces
+            .iter()
+            .enumerate()
+            .filter(|(_, piece)| piece.role == role)
+            .max_by_key(|(index, piece)| (piece.taken_at_ms, *index))
+            .is_some_and(|(_, piece)| piece.text == text)
+    }
+
     /// Every piece of both roles, each role's in its order.
     pub fn pieces(&self) -> Vec<CollectedPiece> {
         self.lock().pieces.clone()
@@ -579,6 +605,46 @@ impl ContextCollection {
     /// How many pieces each role holds, with how many characters.
     pub fn tallies(&self) -> Tallies {
         tallies_of(&self.lock().pieces)
+    }
+
+    /// What a dictation takes when its recording ends, read under one lock
+    /// so that a piece moved meanwhile is taken once: the context pieces
+    /// as a request carries them where `with_context` (else none), the
+    /// context's tally, and the text pieces no other running dictation
+    /// took, which this one reserves until it is over
+    /// ([`Self::dictation_over`]).
+    pub fn take_at_end(&self, with_context: bool) -> TakenAtEnd {
+        let mut state = self.lock();
+        let context: Vec<CollectedPiece> = state
+            .pieces
+            .iter()
+            .filter(|piece| piece.role == Role::Context)
+            .cloned()
+            .collect();
+        let text: Vec<CollectedPiece> = state
+            .pieces
+            .iter()
+            .filter(|piece| piece.role == Role::Text && !state.reserved.contains(&piece.id))
+            .cloned()
+            .collect();
+        state
+            .reserved
+            .extend(text.iter().map(|piece| piece.id.clone()));
+        TakenAtEnd {
+            tally: tallies_of(&context).context,
+            context: if with_context {
+                context
+                    .iter()
+                    .map(|piece| ContextPiece {
+                        text: piece.text.clone(),
+                        app: piece.app_name.clone(),
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
+            text: TextPieces::of(text),
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -618,11 +684,41 @@ pub trait CollectedPieces: Send + Sync {
     /// for the pill of a dictation (`collected_pill`), without reading a
     /// text out.
     fn tally(&self) -> Result<Tally, String>;
+    /// What a dictation takes when its recording ends, under one lock
+    /// ([`ContextCollection::take_at_end`]); by default the context alone,
+    /// without text pieces.
+    fn take_at_end(&self, with_context: bool) -> Result<TakenAtEnd, String> {
+        Ok(TakenAtEnd {
+            context: if with_context {
+                self.context_pieces()?
+            } else {
+                Vec::new()
+            },
+            tally: self.tally()?,
+            text: TextPieces::default(),
+        })
+    }
+}
+
+/// What a dictation took when its recording ended.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TakenAtEnd {
+    /// The context pieces as a request carries them; none where they don't
+    /// go along.
+    pub context: Vec<ContextPiece>,
+    /// How many context pieces there were, with how many characters.
+    pub tally: Tally,
+    /// The text pieces it reserved.
+    pub text: TextPieces,
 }
 
 impl CollectedPieces for ContextCollection {
     fn context_pieces(&self) -> Result<Vec<ContextPiece>, String> {
         Ok(ContextCollection::context_pieces(self))
+    }
+
+    fn take_at_end(&self, with_context: bool) -> Result<TakenAtEnd, String> {
+        Ok(ContextCollection::take_at_end(self, with_context))
     }
 
     fn tally(&self) -> Result<Tally, String> {

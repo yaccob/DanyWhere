@@ -626,8 +626,12 @@
             "description": "Profilin uygulamaya göre seçilmesini açar veya kapatır. Bir profile uygulama atanmış olduğu sürece çalışır."
           },
           "add_collected_context": {
-            "name": "Seçili Metni Ekle",
-            "description": "Öndeki uygulamada seçili metni bir parça olarak ekler. Her zaman çalışır, dikte sırasında da; dikte, kaydı bittiğinde var olan parçaları alır."
+            "name": "Bağlama Ekle",
+            "description": "Öndeki uygulamada seçili metni bağlam parçası olarak ekler: dil modeli onu dikte ettiklerinizin yanında okur. Her zaman, dikte sırasında da çalışır."
+          },
+          "add_collected_text": {
+            "name": "Metne Ekle",
+            "description": "Öndeki uygulamada seçili metni metnin parçası olarak ekler: sonraki dikte onu söylediklerinizle birlikte ekler ve son işlem ikisiyle de çalışır. Yalnızca talimat tuşuyla talimat ona uygulanır."
           },
           "remove_newest_collected_context": {
             "name": "Son Parçayı Kaldır",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "sesli talimat",
           "typedInstruction": "sizin talimatınız",
           "selection": "seçili metin",
+          "textPieces_zero": "{{count}} metin parçası",
+          "textPieces_one": "{{count}} metin parçası",
+          "textPieces_two": "{{count}} metin parçası",
+          "textPieces_few": "{{count}} metin parçası",
+          "textPieces_many": "{{count}} metin parçası",
+          "textPieces_other": "{{count}} metin parçası",
           "prompts_zero": "{{count}} istem",
           "prompts_one": "istem",
           "prompts_two": "{{count}} istem",
@@ -2487,7 +2497,7 @@
       "title": "Parçalar",
       "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
-      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
+      "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
       "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden DanyWhere içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
     "postProcessFailedTitle": "Son işlem olmadan",
     "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaldı.",
+    "postProcessFailedPiecesKept": "Son işlem tamamlanmadı, bu yüzden metin yalnızca söyledikleriniz, metin parçaları olmadan. Parçalar sonraki dikte için toplanmış kalır.",
+    "postProcessFailedNothingInserted": "Son işlem tamamlanmadı, bu yüzden hiçbir şey eklenmedi. Metin parçaları sonraki dikte için toplanmış kalır.",
     "historySetAsideTitle": "Geçmiş dosyası okunamadı",
     "historySetAside": "DanyWhere geçmişini okuyamadı ve boş bir geçmişle başladı. Okunamayan dosya burada saklanıyor: {{file}}",
     "historyUnavailableTitle": "Geçmiş kullanılamıyor",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoTextPieces": "Parçalar talimatla birlikte gönderildi, ancak yanıt boş döndü.",
     "instructionGaveNoTextNothing": "Üzerinde çalışılacak bir şey yoktu: hiçbir şey dikte edilmedi ve hiçbir parça gönderilmedi.",
+    "instructionGaveNoTextNotPostProcessed": "Bu profil son işlem yapmıyor, bu yüzden talimat uygulanmadı. Hiçbir şey eklenmedi; metin parçaları toplanmış kalır.",
     "instructionGaveNoTextAddPiece": "Bir metin üzerinde çalışmak için metni seçin ve talimattan önce {{key}} (\"{{action}}\") tuşuna basın.",
     "instructionGaveNoTextAddPieceNoKey": "Bir metin üzerinde çalışmak için \"{{action}}\" için bir kısayol atayın, ardından metni seçip talimattan önce bu kısayola basın.",
     "settingsRestoredTitle": "Ayarlar yedekten geri yüklendi",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} parça ({{size}}) gönderilmez",
     "loadingLocalModel": "Yerel model yükleniyor...",
     "collected": {
-      "addedFrom": "{{app}} uygulamasından eklendi: {{chars}} · {{pieces}}",
-      "added": "Eklendi: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "{{app}} uygulamasından metne: {{chars}} · {{pieces}}",
+      "addedToText": "Metne: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "{{app}} uygulamasından bağlama: {{chars}} · {{pieces}}",
+      "addedToContext": "Bağlama: {{chars}} · {{pieces}}",
       "removedFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · kalan {{pieces}}",
       "removed": "Kaldırıldı: {{chars}} · kalan {{pieces}}",
       "removedLastFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · hiç kalmadı",

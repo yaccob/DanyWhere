@@ -626,8 +626,12 @@
             "description": "Slår valg af profil efter program til eller fra. Virker, så længe programmer er tildelt en profil."
           },
           "add_collected_context": {
-            "name": "Tilføj markeret tekst",
-            "description": "Tilføjer den tekst, der er markeret i appen forrest, som en brik. Virker altid, også under en diktering, som tager de brikker, der er der, når dens optagelse slutter."
+            "name": "Tilføj til kontekst",
+            "description": "Tilføjer den markerede tekst i appen forrest som en del af konteksten: sprogmodellen læser den ved siden af det, du dikterer. Virker når som helst, også under en diktering."
+          },
+          "add_collected_text": {
+            "name": "Tilføj til tekst",
+            "description": "Tilføjer den markerede tekst i appen forrest som en del af teksten: næste diktering indsætter den sammen med det, du siger, og efterbehandlingen arbejder med begge. Med instruktionstasten alene gælder instruktionen den."
           },
           "remove_newest_collected_context": {
             "name": "Fjern seneste brik",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "talt instruktion",
           "typedInstruction": "din instruktion",
           "selection": "markeret tekst",
+          "textPieces_zero": "{{count}} dele af teksten",
+          "textPieces_one": "{{count}} del af teksten",
+          "textPieces_two": "{{count}} dele af teksten",
+          "textPieces_few": "{{count}} dele af teksten",
+          "textPieces_many": "{{count}} dele af teksten",
+          "textPieces_other": "{{count}} dele af teksten",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2487,7 +2497,7 @@
       "title": "Brikker",
       "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
-      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
+      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj til kontekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
       "setAside": "Dine brikker kunne ikke læses, og deres fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med brikkerne kan ikke åbnes, så ingen brik kan tilføjes nu. »Fjern alle« sletter den.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Det aktive program kører som administrator, så DanyWhere kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
     "postProcessFailedTitle": "Uden efterbehandling",
     "postProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen er uændret.",
+    "postProcessFailedPiecesKept": "Efterbehandlingen blev ikke færdig, så teksten er kun det, du sagde, uden tekstens dele. De forbliver samlet til næste diktering.",
+    "postProcessFailedNothingInserted": "Efterbehandlingen blev ikke færdig, så intet blev indsat. Tekstens dele forbliver samlet til næste diktering.",
     "historySetAsideTitle": "Historikfilen kunne ikke læses",
     "historySetAside": "DanyWhere kunne ikke læse sin historik og startede med en tom. Den ulæselige fil ligger her: {{file}}",
     "historyUnavailableTitle": "Historik ikke tilgængelig",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoTextPieces": "Brikkerne blev sendt med instruktionen, men svaret kom tomt tilbage.",
     "instructionGaveNoTextNothing": "Der var intet at arbejde med: intet var dikteret, og ingen brikker blev sendt med.",
+    "instructionGaveNoTextNotPostProcessed": "Denne profil efterbehandler ikke, så instruktionen blev ikke udført. Intet blev indsat; tekstens dele forbliver samlet.",
     "instructionGaveNoTextAddPiece": "For at arbejde med en tekst skal du markere den og trykke {{key}} (»{{action}}«) før instruktionen.",
     "instructionGaveNoTextAddPieceNoKey": "For at arbejde med en tekst skal du give »{{action}}« en genvej, derefter markere teksten og trykke på den før instruktionen.",
     "settingsRestoredTitle": "Indstillinger gendannet fra sikkerhedskopi",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} brikker ({{size}}) sendes ikke med",
     "loadingLocalModel": "Indlæser lokal model...",
     "collected": {
-      "addedFrom": "Tilføjet fra {{app}}: {{chars}} · {{pieces}}",
-      "added": "Tilføjet: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Til teksten fra {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Til teksten: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Til konteksten fra {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Til konteksten: {{chars}} · {{pieces}}",
       "removedFrom": "Fjernet fra {{app}}: {{chars}} · {{pieces}} tilbage",
       "removed": "Fjernet: {{chars}} · {{pieces}} tilbage",
       "removedLastFrom": "Fjernet fra {{app}}: {{chars}} · ingen tilbage",

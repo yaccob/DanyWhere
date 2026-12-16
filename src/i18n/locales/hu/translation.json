@@ -626,8 +626,12 @@
             "description": "Be- vagy kikapcsolja a profil alkalmazás szerinti kiválasztását. Akkor működik, ha appok vannak profilhoz rendelve."
           },
           "add_collected_context": {
-            "name": "Kijelölt szöveg hozzáadása",
-            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget darabként hozzáadja. Bármikor működik, diktálás közben is, amely a felvétele végén meglévő darabokat veszi át."
+            "name": "Hozzáadás a kontextushoz",
+            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget a kontextus részeként adja hozzá: a nyelvi modell a diktáltak mellett olvassa. Bármikor működik, diktálás közben is."
+          },
+          "add_collected_text": {
+            "name": "Hozzáadás a szöveghez",
+            "description": "Az előtérben lévő alkalmazásban kijelölt szöveget a szöveg részeként adja hozzá: a következő diktálás a mondottakkal együtt illeszti be, és az utófeldolgozás mindkettőn dolgozik. Csak az utasítás billentyűvel az utasítás erre vonatkozik."
           },
           "remove_newest_collected_context": {
             "name": "Az utolsó darab eltávolítása",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "szóbeli utasítás",
           "typedInstruction": "az Ön utasítása",
           "selection": "kijelölt szöveg",
+          "textPieces_zero": "{{count}} szövegdarab",
+          "textPieces_one": "{{count}} szövegdarab",
+          "textPieces_two": "{{count}} szövegdarab",
+          "textPieces_few": "{{count}} szövegdarab",
+          "textPieces_many": "{{count}} szövegdarab",
+          "textPieces_other": "{{count}} szövegdarab",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Az aktív app rendszergazdaként fut, ezért a DanyWhere nem tud beilleszteni bele. Az átiratot az Előzményekből másolhatja ki.",
     "postProcessFailedTitle": "Utófeldolgozás nélkül",
     "postProcessFailed": "Az utófeldolgozás nem fejeződött be, ezért az átirat változatlan.",
+    "postProcessFailedPiecesKept": "Az utófeldolgozás nem fejeződött be, ezért a szöveg csak az, amit mondott, a szöveg darabjai nélkül. Ezek megmaradnak a következő diktáláshoz.",
+    "postProcessFailedNothingInserted": "Az utófeldolgozás nem fejeződött be, ezért semmi sem került be. A szöveg darabjai megmaradnak a következő diktáláshoz.",
     "historySetAsideTitle": "Az előzményfájl olvashatatlan",
     "historySetAside": "A DanyWhere nem tudta beolvasni az előzményeit, ezért üres előzményekkel indult. Az olvashatatlan fájl itt található: {{file}}",
     "historyUnavailableTitle": "Az előzmények nem érhetők el",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Utasítás eredmény nélkül",
     "instructionGaveNoTextPieces": "A darabok elmentek az utasítással, de a válasz üresen jött vissza.",
     "instructionGaveNoTextNothing": "Nem volt min dolgozni: semmit nem diktált, és egy darab sem ment vele.",
+    "instructionGaveNoTextNotPostProcessed": "Ez a profil nem végez utófeldolgozást, ezért az utasítás nem hajtódott végre. Semmi sem került be; a szöveg darabjai megmaradnak.",
     "instructionGaveNoTextAddPiece": "Ha egy szövegen szeretne dolgozni, jelölje ki, és az utasítás előtt nyomja meg a(z) {{key}} („{{action}}”) billentyűt.",
     "instructionGaveNoTextAddPieceNoKey": "Ha egy szövegen szeretne dolgozni, adjon billentyűparancsot a(z) „{{action}}” műveletnek, majd jelölje ki a szöveget, és az utasítás előtt nyomja meg.",
     "settingsRestoredTitle": "Beállítások visszaállítva mentésből",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} darab ({{size}}) nem megy vele",
     "loadingLocalModel": "Helyi modell betöltése...",
     "collected": {
-      "addedFrom": "Hozzáadva innen: {{app}}: {{chars}} · {{pieces}}",
-      "added": "Hozzáadva: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "A szöveghez innen: {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "A szöveghez: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "A kontextushoz innen: {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "A kontextushoz: {{chars}} · {{pieces}}",
       "removedFrom": "Eltávolítva innen: {{app}}: {{chars}} · maradt {{pieces}}",
       "removed": "Eltávolítva: {{chars}} · maradt {{pieces}}",
       "removedLastFrom": "Eltávolítva innen: {{app}}: {{chars}} · több nincs",

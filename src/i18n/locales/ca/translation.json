@@ -626,8 +626,12 @@
             "description": "Activa o desactiva la tria del perfil segons l'aplicació. Funciona mentre hi hagi aplicacions assignades a un perfil."
           },
           "add_collected_context": {
-            "name": "Afegeix el text seleccionat",
-            "description": "Afegeix com a peça el text seleccionat a l'aplicació en primer pla. Funciona en qualsevol moment, també durant un dictat, que pren les peces que hi ha quan s'acaba el seu enregistrament."
+            "name": "Afegeix al context",
+            "description": "Afegeix el text seleccionat a l'app en primer pla com a peça de context: el model de llenguatge el llegeix al costat del que dictes. Funciona en qualsevol moment, també durant un dictat."
+          },
+          "add_collected_text": {
+            "name": "Afegeix al text",
+            "description": "Afegeix el text seleccionat a l'app en primer pla com a peça del text: el dictat següent l'insereix amb el que dius, i el postprocessament treballa amb tots dos. Amb només la tecla d'instrucció, la instrucció s'hi aplica."
           },
           "remove_newest_collected_context": {
             "name": "Elimina l'última peça",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "instrucció parlada",
           "typedInstruction": "la vostra instrucció",
           "selection": "text seleccionat",
+          "textPieces_zero": "{{count}} peces del text",
+          "textPieces_one": "{{count}} peça del text",
+          "textPieces_two": "{{count}} peces del text",
+          "textPieces_few": "{{count}} peces del text",
+          "textPieces_many": "{{count}} peces del text",
+          "textPieces_other": "{{count}} peces del text",
           "prompts_zero": "{{count}} indicacions",
           "prompts_one": "indicació",
           "prompts_two": "{{count}} indicacions",
@@ -2487,7 +2497,7 @@
       "title": "Peces",
       "description": "Una peça és un text que afegiu des de qualsevol aplicació. Va amb els vostres dictats fins que l'elimineu: amb cada dictat posprocessat la drecera del qual té marcat «Envia les peces», al proveïdor que faci servir el perfil. Les peces no caduquen i es mantenen després de reiniciar.",
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
-      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix el text seleccionat» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
+      "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
       "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
       "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "L'aplicació activa s'executa com a administrador, així que DanyWhere no hi pot enganxar. Pots copiar la transcripció des d'Historial.",
     "postProcessFailedTitle": "Sense postprocessament",
     "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció no ha canviat.",
+    "postProcessFailedPiecesKept": "El postprocessament no ha acabat, així que el text és només el que has dit, sense les peces del text. Es queden recollides per al dictat següent.",
+    "postProcessFailedNothingInserted": "El postprocessament no ha acabat, així que no s'ha inserit res. Les peces del text es queden recollides per al dictat següent.",
     "historySetAsideTitle": "No s'ha pogut llegir l'historial",
     "historySetAside": "DanyWhere no ha pogut llegir el seu historial i n'ha començat un de buit. El fitxer illegible es conserva aquí: {{file}}",
     "historyUnavailableTitle": "Historial no disponible",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instrucció sense resultat",
     "instructionGaveNoTextPieces": "Les peces s'han enviat amb la instrucció, però la resposta ha tornat buida.",
     "instructionGaveNoTextNothing": "No hi havia res per treballar: no s'havia dictat res i no s'ha enviat cap peça.",
+    "instructionGaveNoTextNotPostProcessed": "Aquest perfil no fa postprocessament, així que la instrucció no s'ha dut a terme. No s'ha inserit res; les peces del text es queden recollides.",
     "instructionGaveNoTextAddPiece": "Per treballar un text, seleccioneu-lo i premeu {{key}} («{{action}}») abans de la instrucció.",
     "instructionGaveNoTextAddPieceNoKey": "Per treballar un text, assigneu una drecera a «{{action}}» i, després, seleccioneu el text i premeu-la abans de la instrucció.",
     "settingsRestoredTitle": "Configuració restaurada d'una còpia",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} peces ({{size}}) no s'envien",
     "loadingLocalModel": "S'està carregant el model local...",
     "collected": {
-      "addedFrom": "Afegida des de {{app}}: {{chars}} · {{pieces}}",
-      "added": "Afegida: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Al text des de {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Al text: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Al context des de {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Al context: {{chars}} · {{pieces}}",
       "removedFrom": "Eliminada de {{app}}: {{chars}} · en queden {{pieces}}",
       "removed": "Eliminada: {{chars}} · en queden {{pieces}}",
       "removedLastFrom": "Eliminada de {{app}}: {{chars}} · cap més",

@@ -2128,7 +2128,7 @@ async getDictationInProgress() : Promise<DictationInProgress | null> {
     return await TAURI_INVOKE("get_dictation_in_progress");
 },
 /**
- * Whether "Add Selected Text" can read a selection on this system
+ * Whether the pieces' adding keys can read a selection on this system
  * (`danywhere_core::selection_request::reads_on_request`); where it
  * can't, the settings show the three shortcuts of the pieces switched off
  * and the group "Pieces" says so.
@@ -3298,15 +3298,16 @@ export type CollectedContextNotice = { notice: CollectedNotice }
  */
 export type CollectedNotice = 
 /**
- * A piece of `chars` characters from `app` was added; `pieces` there
- * are now.
+ * A piece of `chars` characters from `app` was added to `role`'s
+ * collection; `pieces` there are in it now.
  */
-{ kind: "added"; app: string | null; chars: number; pieces: number } | 
+{ kind: "added"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
- * The newest piece, of `chars` characters from `app`, was removed;
- * `pieces` are left (0: the collection is empty).
+ * The newest piece, of `chars` characters from `app`, was removed from
+ * `role`'s collection; `pieces` are left in both (0: the collection is
+ * empty).
  */
-{ kind: "removed"; app: string | null; chars: number; pieces: number } | 
+{ kind: "removed"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
  * Every piece was removed, `pieces` of them; the collection is empty.
  */
@@ -5887,6 +5888,21 @@ export type RightPackage =
  */
 "windows_arm64"
 /**
+ * The two collections a piece can be in.
+ */
+export type Role = 
+/**
+ * What is worked on and put in, together with what was spoken
+ * ([`text::dictation_text`]); used up once a result with it is in
+ * ([`ContextCollection::dictation_over`]).
+ */
+"text" | 
+/**
+ * What the language model should know besides; it stays until the
+ * person removes it.
+ */
+"context"
+/**
  * One window, as History's "same window" filter names it.
  */
 export type SameWindow = { app_id: string; title: string }
@@ -7151,6 +7167,13 @@ request?: SentRequest | null;
  * column when `None`, so stacks stored without it read the same.
  */
 server?: StepServer | null; 
+/**
+ * DanyWhere: for an AI step, how many text pieces its request carried
+ * with what was spoken (`context_collection::text`), which History's
+ * line "Sent" names; 0 without them, and left out of the column then,
+ * so stacks stored without it read the same.
+ */
+text_pieces?: number; 
 /**
  * DanyWhere: an AI step History or the redo added later, which says
  * nothing of the dictation's own; false for steps kept before this.

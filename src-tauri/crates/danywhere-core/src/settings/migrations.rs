@@ -351,7 +351,7 @@ pub(super) fn apply_settings_migrations_with(
     }
 
     // DanyWhere: "Copy Last Transcript" gives its factory combination to
-    // "Add Selected Text" of the collected context, once, in every layer
+    // "Add to Context" of the collected context, once, in every layer
     // (`context_keys`), where a selection can be read; after the sides
     // above, so it sees `ctrl+shift+c`.
     if crate::context_keys::migrate(
@@ -363,6 +363,14 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
+    // DanyWhere: whether a layer gave a shortcut of the whole app the keys
+    // "Add to Text" would get, asked before they leave the layers below.
+    let text_keys_taken = crate::context_keys::text_keys_in_layers(
+        settings,
+        facts.platform(),
+        facts.reads_selection(),
+    );
+
     // DanyWhere: the shortcuts of the whole app leave the defaults and the
     // profiles, and "Switch Word List" becomes "Switch Profile" (`app_keys`);
     // after the steps of the shortcuts above, which still see them there.
@@ -370,6 +378,17 @@ pub(super) fn apply_settings_migrations_with(
         settings,
         settings_value,
         &super::default_bindings_on(facts.platform(), facts.reads_selection()),
+    ) {
+        updated = true;
+    }
+
+    // DanyWhere: "Add to Text" comes in once, among the whole app's
+    // shortcuts, after they left the layers above.
+    if crate::context_keys::migrate_add_to_text(
+        settings,
+        facts.platform(),
+        facts.reads_selection(),
+        text_keys_taken,
     ) {
         updated = true;
     }

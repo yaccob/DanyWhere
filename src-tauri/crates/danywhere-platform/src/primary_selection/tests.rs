@@ -1,4 +1,4 @@
-//! "Add Selected Text" against a real X server: another program (`xclip`)
+//! "Add to Context" against a real X server: another program (`xclip`)
 //! selects, DanyWhere reads as a press would
 //! (`primary_selection::on_request`), and the paste's saving reads the same way.
 //!
@@ -20,7 +20,7 @@ use danywhere_core::selection_request::{NoSelection, SelectionAnswer};
 
 use crate::primary_selection::on_request;
 
-/// A press of "Add Selected Text", as the app makes it.
+/// A press of "Add to Context", as the app makes it.
 fn press() -> SelectionAnswer {
     on_request(&[])
 }

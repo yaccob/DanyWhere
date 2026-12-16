@@ -60,9 +60,15 @@ fn clipboard_feedback(app: &AppHandle, values: Option<ProfileValues>, sound: boo
 /// Puts `text` on the clipboard as the person asked for, without waiting:
 /// on the copies' thread, once no paste is under way
 /// (`clipboard_copy::Copies`); with the clipboard sound and the "on the
-/// clipboard" notice if `feedback`, once it is there. `what` names the text
-/// in the log.
-pub fn copy_for_person(app: &AppHandle, text: String, feedback: bool, what: &'static str) {
+/// clipboard" notice if `feedback`, and `written`, once it is there. `what`
+/// names the text in the log.
+fn copy_for_person(
+    app: &AppHandle,
+    text: String,
+    feedback: bool,
+    what: &'static str,
+    written: impl FnOnce(&AppHandle) + Send + 'static,
+) {
     let Some(copies) = app.try_state::<Copies>() else {
         error!("Can't copy {what}: the copies aren't started");
         return;
@@ -71,6 +77,7 @@ pub fn copy_for_person(app: &AppHandle, text: String, feedback: bool, what: &'st
     copies.copy(text, move |copied| match copied {
         Ok(Copied::Written) => {
             info!("Put {what} on the clipboard.");
+            written(&app);
             // The copy may have waited for a paste: a recording that began
             // meanwhile has the overlay and the microphone.
             if feedback && !app.dictation_in_progress() {
@@ -94,16 +101,25 @@ pub fn copy_last_transcript_now(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("copy-last".into())
         .spawn(move || {
-            if let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(&app) {
+            if let Some(last) = crate::last_dictation::latest_dictation(&app) {
+                let (entry, text, pieces_in) = (last.entry, last.text, last.pieces_in);
                 let ended_with = crate::app_ports::dictation_state(&app)
                     .last_dictation()
                     .made_with(entry.id)
                     .map(|made| made.end);
+                // DanyWhere: its text pieces are used up once it is there,
+                // where they stand in it.
+                let entry_id = entry.id;
                 copy_for_person(
                     &app,
                     text_to_copy(text, &get_settings(&app), ended_with.as_ref()),
                     true,
                     "the last transcript",
+                    move |app| {
+                        if pieces_in {
+                            crate::last_dictation::text_went_in(app, entry_id);
+                        }
+                    },
                 );
             }
         });
@@ -131,6 +147,10 @@ pub struct AppPasteLast {
 impl PasteLastPorts for AppPasteLast {
     fn settings(&self) -> AppSettings {
         get_settings(&self.app)
+    }
+
+    fn text_went_in(&self, entry_id: i64) {
+        crate::last_dictation::text_went_in(&self.app, entry_id);
     }
 
     fn dictation_values(&self) -> Option<ProfileValues> {
@@ -212,11 +232,17 @@ pub fn deliver_last_transcript(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("paste-last".into())
         .spawn(move || {
-            let Some((entry, text)) = crate::last_dictation::latest_entry_and_text(&ports.app)
-            else {
+            let Some(last) = crate::last_dictation::latest_dictation(&ports.app) else {
                 return;
             };
-            paste_last(&ports, &entry, text);
+            paste_last(
+                &ports,
+                &last.entry,
+                danywhere_core::history_versions::EntryText {
+                    text: last.text,
+                    pieces_in: last.pieces_in,
+                },
+            );
         });
     if let Err(err) = spawned {
         error!("Failed to start the paste thread: {:?}", err);

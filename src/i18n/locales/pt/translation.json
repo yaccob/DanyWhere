@@ -626,8 +626,12 @@
             "description": "Ativa ou desativa a escolha do perfil por aplicativo. Funciona enquanto houver aplicativos atribuídos a um perfil."
           },
           "add_collected_context": {
-            "name": "Adicionar Texto Selecionado",
-            "description": "Adiciona como peça o texto selecionado no app em primeiro plano. Funciona a qualquer momento, também durante um ditado, que leva as peças existentes quando sua gravação termina."
+            "name": "Adicionar ao Contexto",
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça de contexto: o modelo de linguagem o lê ao lado do que você dita. Funciona a qualquer momento, também durante um ditado."
+          },
+          "add_collected_text": {
+            "name": "Adicionar ao Texto",
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça do texto: o próximo ditado o insere junto com o que você diz, e o pós-processamento trabalha com ambos. Só com a tecla de instrução, a instrução se aplica a ele."
           },
           "remove_newest_collected_context": {
             "name": "Remover a Última Peça",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "instrução falada",
           "typedInstruction": "sua instrução",
           "selection": "texto selecionado",
+          "textPieces_zero": "{{count}} peças do texto",
+          "textPieces_one": "{{count}} peça do texto",
+          "textPieces_two": "{{count}} peças do texto",
+          "textPieces_few": "{{count}} peças do texto",
+          "textPieces_many": "{{count}} peças do texto",
+          "textPieces_other": "{{count}} peças do texto",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2487,7 +2497,7 @@
       "title": "Peças",
       "description": "Uma peça é um texto que você adiciona de qualquer app. Ela vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. As peças nunca expiram e permanecem após reiniciar.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
-      "emptyWithoutKeys": "Ainda não há peças. Adicionar Texto Selecionado não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
+      "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
       "setAside": "Não foi possível ler suas peças, e o arquivo delas foi posto de lado. “Remover tudo” o exclui.",
       "blocked": "Não é possível abrir o arquivo das peças, então nenhuma peça pode ser adicionada agora. “Remover tudo” o exclui.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "O aplicativo ativo está sendo executado como administrador, então o DanyWhere não consegue colar nele. Você pode copiar a transcrição do Histórico.",
     "postProcessFailedTitle": "Sem pós-processamento",
     "postProcessFailed": "O pós-processamento não terminou, então a transcrição não mudou.",
+    "postProcessFailedPiecesKept": "O pós-processamento não terminou, então o texto é só o que você disse, sem as peças do texto. Elas continuam salvas para o próximo ditado.",
+    "postProcessFailedNothingInserted": "O pós-processamento não terminou, então nada foi inserido. As peças do texto continuam salvas para o próximo ditado.",
     "historySetAsideTitle": "Arquivo do histórico ilegível",
     "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi salvo aqui: {{file}}",
     "historyUnavailableTitle": "Histórico indisponível",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoTextPieces": "As peças foram junto com a instrução, mas a resposta voltou vazia.",
     "instructionGaveNoTextNothing": "Não havia nada em que trabalhar: nada foi ditado e nenhuma peça foi junto.",
+    "instructionGaveNoTextNotPostProcessed": "Este perfil não faz pós-processamento, então a instrução não foi executada. Nada foi inserido; as peças do texto continuam salvas.",
     "instructionGaveNoTextAddPiece": "Para trabalhar um texto, selecione-o e pressione {{key}} (“{{action}}”) antes da instrução.",
     "instructionGaveNoTextAddPieceNoKey": "Para trabalhar um texto, atribua um atalho a “{{action}}”, depois selecione o texto e pressione-o antes da instrução.",
     "settingsRestoredTitle": "Configurações restauradas de um backup",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} peças ({{size}}) não vão junto",
     "loadingLocalModel": "Carregando modelo local...",
     "collected": {
-      "addedFrom": "Adicionada de {{app}}: {{chars}} · {{pieces}}",
-      "added": "Adicionada: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Ao texto de {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Ao texto: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Ao contexto de {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Ao contexto: {{chars}} · {{pieces}}",
       "removedFrom": "Removida de {{app}}: {{chars}} · restam {{pieces}}",
       "removed": "Removida: {{chars}} · restam {{pieces}}",
       "removedLastFrom": "Removida de {{app}}: {{chars}} · nenhuma restante",

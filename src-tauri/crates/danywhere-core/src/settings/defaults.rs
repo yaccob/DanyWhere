@@ -594,7 +594,7 @@ pub fn default_bindings_on(
     );
     // DanyWhere: puts the last transcript on the clipboard; during a
     // dictation it ends it onto the clipboard ("End Without Inserting").
-    // Its combination ⌃⇧C went to "Add Selected Text" of the collected
+    // Its combination ⌃⇧C went to "Add to Context" of the collected
     // context (`context_keys`), so it has none out of the box, where a
     // selection can be read; elsewhere it keeps it.
     let copy_last = crate::context_keys::factory_copy_last(platform, reads_selection);

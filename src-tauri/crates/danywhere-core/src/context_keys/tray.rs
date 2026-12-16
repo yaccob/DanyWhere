@@ -3,7 +3,8 @@
 //! (macOS, and Linux where the desktop shows an indicator's label), else in
 //! the tooltip (Windows); nothing at zero. The menu gets one line with the
 //! pieces and the characters, and "Remove Last Piece" and "Remove All
-//! Pieces", greyed out at zero.
+//! Pieces", greyed out at zero. It counts the pieces of both collections,
+//! text and context (`Tallies::all`).
 
 use crate::append_text::KeyPlatform;
 use crate::context_collection::Tally;

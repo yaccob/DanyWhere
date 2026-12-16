@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Tally};
+use crate::context_collection::{CollectionFile, ContextCollection, NewPiece, Role, Tally};
 use crate::events::testing::RecordingSink;
 use crate::events::{CoreEvent, EventSink};
 use crate::profiles::{Profile, DEFAULT_PROFILE_ID};
@@ -43,16 +43,32 @@ fn reading_here() -> SystemFacts {
 const PLATFORMS: [KeyPlatform; 3] = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
 
 #[test]
-fn a_new_installation_has_the_three_shortcuts_and_copy_last_has_none() {
-    for (platform, add, newest) in [
-        (KeyPlatform::Macos, "ctrl+shift+c", "ctrl+shift+backspace"),
-        (KeyPlatform::Windows, "alt+shift+c", "alt+shift+backspace"),
-        (KeyPlatform::Linux, "alt+shift+c", "alt+shift+backspace"),
+fn a_new_installation_has_the_four_shortcuts_and_copy_last_has_none() {
+    for (platform, add, text, newest) in [
+        (
+            KeyPlatform::Macos,
+            "ctrl+shift+c",
+            "ctrl+shift+x",
+            "ctrl+shift+backspace",
+        ),
+        (
+            KeyPlatform::Windows,
+            "alt+shift+c",
+            "alt+shift+x",
+            "alt+shift+backspace",
+        ),
+        (
+            KeyPlatform::Linux,
+            "alt+shift+c",
+            "alt+shift+x",
+            "alt+shift+backspace",
+        ),
     ] {
         let s = get_default_settings_for(&facts_on(platform));
         let at = format!("{platform:?}");
         for (id, keys) in [
             (ADD_BINDING, add),
+            (ADD_TEXT_BINDING, text),
             (REMOVE_NEWEST_BINDING, newest),
             (REMOVE_ALL_BINDING, ""),
             (COPY_LAST_BINDING, ""),
@@ -69,7 +85,7 @@ fn the_factory_combinations_collide_with_nothing_on_any_system() {
         let mut s = get_default_settings_for(&facts_on(platform));
         crate::profiles::ensure_profiles(&mut s);
         let values = crate::app_keys::values_to_check(&s);
-        for id in [ADD_BINDING, REMOVE_NEWEST_BINDING] {
+        for id in [ADD_BINDING, ADD_TEXT_BINDING, REMOVE_NEWEST_BINDING] {
             let keys = values.bindings[id].current_binding.clone();
             assert!(
                 free_in(&keys, &values, &[id]),
@@ -93,6 +109,7 @@ fn the_factory_combinations_collide_with_nothing_on_any_system() {
 fn each_binding_names_its_key() {
     for key in [
         ContextKey::Add,
+        ContextKey::AddToText,
         ContextKey::RemoveNewest,
         ContextKey::RemoveAll,
     ] {
@@ -118,7 +135,12 @@ fn newest_keys() -> String {
 /// combination.
 fn rewind_on(values: &mut ProfileValues, platform: KeyPlatform) {
     let factory = factory_add_keys(platform);
-    for id in [ADD_BINDING, REMOVE_NEWEST_BINDING, REMOVE_ALL_BINDING] {
+    for id in [
+        ADD_BINDING,
+        ADD_TEXT_BINDING,
+        REMOVE_NEWEST_BINDING,
+        REMOVE_ALL_BINDING,
+    ] {
         values.bindings.remove(id);
     }
     let copy = values
@@ -318,7 +340,7 @@ fn an_end_shortcut_on_the_combination_keeps_it_and_add_gets_none() {
     let s = read(stored.clone());
     assert!(s.end_keys.iter().any(|end| end.shortcut == add_keys()));
     // In the profile alone: the end shortcut keeps its keys and its
-    // meaning there, so the whole app's "Add Selected Text" gets none, and
+    // meaning there, so the whole app's "Add to Context" gets none, and
     // "Copy Last Transcript" the profile's own F13 (`app_keys`).
     let stored = old_store(|_| {}, end_on_add_keys);
     let s = read(stored);
@@ -391,6 +413,13 @@ struct FakeHost {
     shown: Mutex<Vec<(CollectedNotice, Duration)>>,
     /// The reader's texts may be old ones (Linux's primary selection).
     old_selections: bool,
+    /// How far the clock moves while a read runs, in milliseconds: a
+    /// browser that builds its selection only once asked.
+    read_advances_ms: i64,
+    /// Told when a read begins, whatever it says.
+    read_began: Mutex<Option<std::sync::mpsc::Sender<()>>>,
+    /// A read holds on until this hears (once), whatever it says.
+    gate: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
 }
 
 impl FakeHost {
@@ -411,6 +440,9 @@ impl FakeHost {
             busy: AtomicBool::new(false),
             shown: Mutex::new(Vec::new()),
             old_selections: false,
+            read_advances_ms: 0,
+            read_began: Mutex::new(None),
+            gate: Mutex::new(None),
         }
     }
 
@@ -431,10 +463,11 @@ impl FakeHost {
             .unwrap_or_default()
     }
 
+    /// Both collections together, as the tray counts them.
     fn tally(&self) -> Tally {
         self.collection
             .as_ref()
-            .map(|c| c.tally())
+            .map(|c| c.tallies().all())
             .unwrap_or_default()
     }
 
@@ -473,6 +506,14 @@ impl ContextKeyHost for FakeHost {
     }
     fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
         self.reads.fetch_add(1, Ordering::SeqCst);
+        if let Some(began) = self.read_began.lock().unwrap().as_ref() {
+            let _ = began.send(());
+        }
+        if let Some(gate) = self.gate.lock().unwrap().take() {
+            let _ = gate.recv_timeout(Duration::from_secs(10));
+        }
+        self.clock
+            .fetch_add(self.read_advances_ms, Ordering::SeqCst);
         if self.waits {
             waiting();
             if let Some(said) = self.wait_said.lock().unwrap().as_ref() {
@@ -536,6 +577,7 @@ fn add_three_remove_one_remove_all() {
         app: app.map(str::to_string),
         chars,
         pieces,
+        role: Role::Context,
     };
     // A press, its notice, the texts after it, the tally and the tray's title.
     type Step<'a> = (
@@ -573,6 +615,7 @@ fn add_three_remove_one_remove_all() {
                 app: Some("Mail".to_string()),
                 chars: 12,
                 pieces: 2,
+                role: Role::Context,
             },
             vec!["Erste Notiz wombatmarker", "Zweite"],
             (2, 30),
@@ -611,7 +654,8 @@ fn removing_the_last_piece_says_it_is_empty_and_an_empty_collection_says_so() {
         CollectedNotice::Removed {
             app: Some("Notes".to_string()),
             chars: 8,
-            pieces: 0
+            pieces: 0,
+            role: Role::Context,
         }
     );
     host.told();
@@ -714,7 +758,8 @@ fn a_press_during_a_dictation_changes_the_collection_and_leaves_the_overlay_alon
         CollectedNotice::Added {
             app: Some("Notes".to_string()),
             chars: 7,
-            pieces: 1
+            pieces: 1,
+            role: Role::Context,
         }
     );
     assert_eq!(host.shown(), Vec::new());
@@ -723,7 +768,7 @@ fn a_press_during_a_dictation_changes_the_collection_and_leaves_the_overlay_alon
 }
 
 #[test]
-fn ten_presses_as_fast_as_possible_give_ten_pieces_in_order() {
+fn ten_presses_one_after_the_other_give_ten_pieces_in_order() {
     let host = Arc::new({
         let mut host = FakeHost::new().answering(
             (1..=10)
@@ -734,10 +779,12 @@ fn ten_presses_as_fast_as_possible_give_ten_pieces_in_order() {
         host
     });
     let keys = ContextKeys::start(host.clone());
+    // Each after the read before it ended: a press during a read of the
+    // same key is that read again.
     for _ in 0..10 {
         keys.press(ContextKey::Add);
+        assert!(keys.flush(Duration::from_secs(10)), "the press ran");
     }
-    assert!(keys.flush(Duration::from_secs(10)), "the presses ran");
     let expected: Vec<String> = (1..=10).map(|n| format!("Stück {n}")).collect();
     assert_eq!(host.texts(), expected);
     let pieces: Vec<u32> = host
@@ -792,7 +839,8 @@ fn a_read_that_waits_for_its_application_says_so_first() {
             CollectedNotice::Added {
                 app: Some("Chrome".to_string()),
                 chars: 5,
-                pieces: 1
+                pieces: 1,
+                role: Role::Context,
             }
         ]
     );
@@ -862,6 +910,7 @@ fn no_notice_or_event_holds_a_text_or_a_window_title() {
     let mut said = Vec::new();
     for key in [
         ContextKey::Add,
+        ContextKey::AddToText,
         ContextKey::RemoveNewest,
         ContextKey::RemoveAll,
     ] {
@@ -1029,4 +1078,440 @@ fn a_desktop_without_a_primary_selection_has_its_own_reason() {
     );
 }
 
+// --- Two collections --------------------------------------------------------
+
+#[test]
+fn add_to_text_and_add_to_context_read_alike_and_say_where_the_piece_went() {
+    let host = FakeHost::new().answering(vec![
+        selected(&format!("Liebe Grüße {}", MARKERS[0]), Some("Mail")),
+        selected("Absatz", Some("Pages")),
+        selected("Noch ein Absatz", None),
+    ]);
+    assert_eq!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::Added {
+            app: Some("Mail".to_string()),
+            chars: 24,
+            pieces: 1,
+            role: Role::Text,
+        }
+    );
+    assert_eq!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::Added {
+            app: Some("Pages".to_string()),
+            chars: 6,
+            pieces: 1,
+            role: Role::Context,
+        }
+    );
+    assert_eq!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::Added {
+            app: None,
+            chars: 15,
+            pieces: 2,
+            role: Role::Text,
+        }
+    );
+    let collection = host.collection.as_ref().unwrap();
+    let roles: Vec<(String, Role)> = collection
+        .pieces()
+        .into_iter()
+        .map(|p| (p.text, p.role))
+        .collect();
+    assert_eq!(
+        roles,
+        vec![
+            (format!("Liebe Grüße {}", MARKERS[0]), Role::Text),
+            ("Absatz".to_string(), Role::Context),
+            ("Noch ein Absatz".to_string(), Role::Text),
+        ]
+    );
+    assert_eq!(host.reads.load(Ordering::SeqCst), 3);
+    // The notices say it in the overlay, never the text.
+    let shown = host.shown();
+    assert_eq!(shown.len(), 3);
+    let json = serde_json::to_string(&shown).unwrap();
+    assert!(!json.contains(MARKERS[0]), "{json}");
+    assert!(json.contains(r#""role":"text""#), "{json}");
+    assert!(json.contains(r#""role":"context""#), "{json}");
+}
+
+#[test]
+fn remove_last_piece_takes_the_newest_of_both_and_says_from_which() {
+    let host = FakeHost::new().answering(vec![
+        selected("Kontext", Some("Notes")),
+        selected("Text", Some("Mail")),
+    ]);
+    press(ContextKey::Add, &host);
+    press(ContextKey::AddToText, &host);
+    host.shown();
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Mail".to_string()),
+            chars: 4,
+            pieces: 1,
+            role: Role::Text,
+        }
+    );
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Notes".to_string()),
+            chars: 7,
+            pieces: 0,
+            role: Role::Context,
+        }
+    );
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Empty
+    );
+}
+
+#[test]
+fn remove_all_counts_the_pieces_of_both() {
+    let host = FakeHost::new().answering(vec![
+        selected("Kontext", Some("Notes")),
+        selected("Text", Some("Mail")),
+    ]);
+    press(ContextKey::Add, &host);
+    press(ContextKey::AddToText, &host);
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 2 }
+    );
+    assert_eq!(host.texts(), Vec::<String>::new());
+}
+
+/// A host whose reads answer `answers`, each read holding on until the
+/// test lets it go: what tells the test that a read began, and what lets
+/// it go.
+fn held_host(
+    answers: Vec<SelectionAnswer>,
+) -> (
+    Arc<FakeHost>,
+    std::sync::mpsc::Receiver<()>,
+    std::sync::mpsc::Sender<()>,
+) {
+    let (began, read_began) = std::sync::mpsc::channel();
+    let (release, released) = std::sync::mpsc::channel();
+    let host = FakeHost::new().answering(answers);
+    *host.read_began.lock().unwrap() = Some(began);
+    *host.gate.lock().unwrap() = Some(released);
+    (Arc::new(host), read_began, release)
+}
+
+#[test]
+fn a_second_press_of_the_same_key_during_a_short_read_joins_it() {
+    for key in [ContextKey::Add, ContextKey::AddToText] {
+        // However short the read: the second press comes while it runs,
+        // which the gate decides, not the machine's load.
+        let (host, read_began, release) = held_host(vec![
+            selected("Seite", Some("Chrome")),
+            selected("Seite", Some("Chrome")),
+        ]);
+        let keys = ContextKeys::start(host.clone());
+        keys.press(key);
+        read_began
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the read began");
+        keys.press(key);
+        release.send(()).unwrap();
+        assert!(keys.flush(Duration::from_secs(10)));
+        assert_eq!(host.texts(), ["Seite"], "{key:?}");
+        assert_eq!(host.reads.load(Ordering::SeqCst), 1, "{key:?}");
+        // Pressed at once, before the read even began: the same request.
+        keys.press(key);
+        keys.press(key);
+        assert!(keys.flush(Duration::from_secs(10)));
+        assert_eq!(host.reads.load(Ordering::SeqCst), 2, "{key:?}");
+    }
+}
+
+#[test]
+fn the_other_adding_key_during_a_read_is_a_request_of_its_own() {
+    let (host, read_began, release) = held_host(vec![
+        selected("Seite", Some("Chrome")),
+        selected("Seite", Some("Chrome")),
+    ]);
+    let keys = ContextKeys::start(host.clone());
+    keys.press(ContextKey::Add);
+    read_began
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the read began");
+    keys.press(ContextKey::AddToText);
+    release.send(()).unwrap();
+    assert!(keys.flush(Duration::from_secs(10)));
+    assert_eq!(host.reads.load(Ordering::SeqCst), 2);
+    let roles: Vec<Role> = host
+        .collection
+        .as_ref()
+        .unwrap()
+        .pieces()
+        .into_iter()
+        .map(|p| p.role)
+        .collect();
+    assert_eq!(roles, vec![Role::Context, Role::Text]);
+}
+
+#[test]
+fn a_piece_is_taken_at_the_press_not_at_the_end_of_its_read() {
+    // A browser that takes five seconds to give its selection.
+    let mut host = FakeHost::new().answering(vec![selected("Seite", Some("Chrome"))]);
+    host.read_advances_ms = 5_000;
+    let host = Arc::new(host);
+    let pressed_at = host.clock.load(Ordering::SeqCst);
+    let keys = ContextKeys::start(host.clone());
+    keys.press(ContextKey::AddToText);
+    assert!(keys.flush(Duration::from_secs(10)));
+    let pieces = host.collection.as_ref().unwrap().pieces();
+    assert_eq!(pieces.len(), 1);
+    assert_eq!(pieces[0].taken_at_ms, pressed_at);
+    // The same when a press runs without the thread.
+    let mut host = FakeHost::new().answering(vec![selected("Absatz", Some("Pages"))]);
+    host.read_advances_ms = 5_000;
+    let pressed_at = host.clock.load(Ordering::SeqCst);
+    press(ContextKey::AddToText, &host);
+    assert_eq!(
+        host.collection.as_ref().unwrap().pieces()[0].taken_at_ms,
+        pressed_at
+    );
+}
+
+#[test]
+fn the_same_old_selection_is_compared_within_the_collection_the_key_fills() {
+    // Linux: the primary selection may be an old one.
+    let host = FakeHost::new().keeping_old_selections().answering(vec![
+        selected("Seite", Some("Chrome")),
+        selected("Seite", Some("Chrome")),
+        selected("Seite", Some("Chrome")),
+    ]);
+    assert!(matches!(
+        press(ContextKey::Add, &host),
+        CollectedNotice::Added {
+            role: Role::Context,
+            ..
+        }
+    ));
+    // Pressed "Add to Context" by mistake, then "Add to Text": it isn't in
+    // the text yet.
+    assert!(matches!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::Added {
+            role: Role::Text,
+            pieces: 1,
+            ..
+        }
+    ));
+    // Again into the text: there already.
+    assert_eq!(
+        press(ContextKey::AddToText, &host),
+        CollectedNotice::NotTaken {
+            reason: NotTaken::AlreadyAdded
+        }
+    );
+}
+
+// --- "Add to Text" for a store from before --------------------------------
+
+/// A store with the pieces' shortcuts but without "Add to Text".
+fn store_before_add_to_text(change: impl FnOnce(&mut AppSettings)) -> serde_json::Value {
+    let mut s = crate::settings::get_default_settings();
+    crate::profiles::ensure_profiles(&mut s);
+    s.bindings.remove(ADD_TEXT_BINDING);
+    change(&mut s);
+    let json = serde_json::to_value(&s).expect("serializes");
+    assert!(json["bindings"].get(ADD_TEXT_BINDING).is_none());
+    json
+}
+
+fn text_keys() -> String {
+    factory_add_text_keys(KeyPlatform::current())
+}
+
+#[test]
+fn a_store_from_before_gets_add_to_text_with_its_combination() {
+    let s = crate::settings::load(&MemoryFile::holding(store_before_add_to_text(|_| {})));
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, text_keys());
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].default_binding, text_keys());
+    // "Add to Context" keeps its keys.
+    assert_eq!(s.bindings[ADD_BINDING].current_binding, add_keys());
+    for values in s
+        .default_values
+        .iter()
+        .chain(s.profiles.iter().map(|p| &p.values))
+    {
+        assert!(!values.bindings.contains_key(ADD_TEXT_BINDING));
+    }
+}
+
+#[test]
+fn a_combination_the_person_uses_stays_theirs_and_add_to_text_gets_none() {
+    // An app's shortcut on it.
+    let stored = store_before_add_to_text(|s| {
+        s.bindings
+            .get_mut(COPY_LAST_BINDING)
+            .unwrap()
+            .current_binding = text_keys();
+    });
+    let s = crate::settings::load(&MemoryFile::holding(stored));
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, "");
+    assert_eq!(s.bindings[COPY_LAST_BINDING].current_binding, text_keys());
+    // A profile's end shortcut on it.
+    let stored = store_before_add_to_text(|s| {
+        let mut values = crate::profiles::default_values(s);
+        let mut end = values.end_keys[0].clone();
+        end.id = "end_1795307930035".to_string();
+        end.shortcut = text_keys();
+        values.end_keys.push(end);
+        let mut work = Profile::new(PROFILE, "Arbeit", values.clone());
+        crate::profile_layers::own_where_different(
+            &mut work,
+            &crate::profiles::default_values(s),
+            "end_keys",
+        );
+        s.profiles.push(work);
+    });
+    let s = crate::settings::load(&MemoryFile::holding(stored));
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, "");
+    let work = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
+    assert!(work
+        .values
+        .end_keys
+        .iter()
+        .any(|end| end.shortcut == text_keys()));
+}
+
+#[test]
+fn a_profile_that_starts_with_the_factory_keys_keeps_them_and_add_to_text_gets_none() {
+    let stored = store_before_add_to_text(|s| {
+        let defaults = crate::profiles::default_values(s);
+        let mut values = defaults.clone();
+        values.start_keys[0].shortcut = text_keys();
+        let mut work = Profile::new(PROFILE, "Work", values);
+        crate::profile_layers::own_where_different(&mut work, &defaults, "start_keys");
+        s.profiles.push(work);
+    });
+    let s = crate::settings::load(&MemoryFile::holding(stored));
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, "");
+    let work = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
+    assert_eq!(work.values.start_keys[0].shortcut, text_keys());
+}
+
+#[test]
+fn a_combination_a_profile_gave_a_whole_app_shortcut_isnt_taken_by_add_to_text() {
+    // From 0.10.1: the profile "Work" pastes the last dictation with the
+    // keys "Add to Text" would get, the defaults with others.
+    let stored = store_before_add_to_text(|s| {
+        // As 0.10.1 kept it: in the defaults too, with the factory's keys.
+        let factory_paste = s.bindings[crate::app_keys::PASTE_LAST_BINDING].clone();
+        if let Some(defaults) = s.default_values.as_mut() {
+            defaults.bindings.insert(
+                crate::app_keys::PASTE_LAST_BINDING.to_string(),
+                factory_paste,
+            );
+        }
+        let defaults = crate::profiles::default_values(s);
+        let mut values = defaults.clone();
+        let mut paste = s.bindings[crate::app_keys::PASTE_LAST_BINDING].clone();
+        paste.current_binding = text_keys();
+        values
+            .bindings
+            .insert(crate::app_keys::PASTE_LAST_BINDING.to_string(), paste);
+        let mut work = Profile::new(PROFILE, "Work", values);
+        crate::profile_layers::own_where_different(&mut work, &defaults, "bindings");
+        s.profiles.push(work);
+    });
+    let profile = stored["profiles"]
+        .as_array()
+        .and_then(|profiles| profiles.iter().find(|p| p["id"] == PROFILE))
+        .expect("the profile is stored");
+    assert_eq!(
+        profile["values"]["bindings"][crate::app_keys::PASTE_LAST_BINDING]["current_binding"],
+        text_keys(),
+        "the store holds the profile's keys"
+    );
+    let s = crate::settings::load(&MemoryFile::holding(stored));
+    // The shortcut of the whole app keeps the defaults' keys, and nobody
+    // gets the profile's.
+    assert_ne!(
+        s.bindings[crate::app_keys::PASTE_LAST_BINDING].current_binding,
+        text_keys()
+    );
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, "");
+}
+
+#[test]
+fn add_to_text_comes_in_once() {
+    let stored = store_before_add_to_text(|_| {});
+    let mut s = crate::settings::load(&MemoryFile::holding(stored));
+    s.bindings
+        .get_mut(ADD_TEXT_BINDING)
+        .unwrap()
+        .current_binding = String::new();
+    let again = serde_json::to_value(&s).unwrap();
+    let s = crate::settings::load(&MemoryFile::holding(again));
+    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, "");
+}
+
+#[test]
+fn a_store_from_before_the_pieces_gets_both_adding_keys() {
+    let stored = old_store(|_| {}, |_| {});
+    assert_eq!(keys_after(&stored, ADD_BINDING), add_keys());
+    assert_eq!(keys_after(&stored, ADD_TEXT_BINDING), text_keys());
+}
+
+#[test]
+fn with_text_pieces_only_remove_all_and_the_tray_count_them() {
+    let host = FakeHost::new().answering(vec![
+        selected("Absatz eins", Some("Pages")),
+        selected("Absatz zwei", Some("Pages")),
+    ]);
+    press(ContextKey::AddToText, &host);
+    press(ContextKey::AddToText, &host);
+    let count = tray_count(host.tally(), KeyPlatform::Macos, &english());
+    assert_eq!(count.title.as_deref(), Some("2"));
+    assert!(count.can_remove, "the menu's items can be chosen");
+    assert_eq!(
+        press(ContextKey::RemoveNewest, &host),
+        CollectedNotice::Removed {
+            app: Some("Pages".to_string()),
+            chars: 11,
+            pieces: 1,
+            role: Role::Text,
+        }
+    );
+    assert_eq!(
+        press(ContextKey::RemoveAll, &host),
+        CollectedNotice::RemovedAll { pieces: 1 }
+    );
+    assert_eq!(press(ContextKey::RemoveAll, &host), CollectedNotice::Empty);
+    assert!(!tray_count(host.tally(), KeyPlatform::Macos, &english()).can_remove);
+}
+
 mod systems;
+
+#[test]
+fn from_0_10_1_a_profiles_whole_app_shortcut_on_the_text_keys_keeps_them_from_add_to_text() {
+    // A store of 0.10.1, without "Add to Context" yet: "Arbeit" pastes the
+    // last dictation with the keys "Add to Text" would get, the defaults
+    // with the factory's.
+    let stored = old_store(
+        |_| {},
+        |work| {
+            work.bindings
+                .get_mut(crate::app_keys::PASTE_LAST_BINDING)
+                .expect("paste last")
+                .current_binding = text_keys();
+        },
+    );
+    let s = read(stored);
+    assert_eq!(keys_in(&s, ADD_TEXT_BINDING), "");
+    assert_ne!(
+        keys_in(&s, crate::app_keys::PASTE_LAST_BINDING),
+        text_keys()
+    );
+}

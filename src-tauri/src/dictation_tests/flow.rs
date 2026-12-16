@@ -70,6 +70,7 @@ fn snapshot_of(
     let mut stored = settings;
     ensure_profiles(&mut stored);
     build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: own
             .map(|(id, values)| danywhere_core::app_profiles::DictationProfile { id, values }),
@@ -2269,6 +2270,7 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
     stored.overlay_style = danywhere_core::settings::OverlayStyle::Live;
     ensure_profiles(&mut stored);
     let snapshot = build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: None,
         end: &post_processing(),
@@ -2342,6 +2344,7 @@ impl EffectRunner for FlowRunner {
 
     fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
         let snapshot = build(SnapshotInputs {
+            recording_began_ms: 0,
             stored: &self.settings,
             own_profile: None,
             end,
@@ -3754,8 +3757,9 @@ mod selection_flow;
 // (`flow/collected_context_flow.rs`).
 mod collected_context_flow;
 
-// DanyWhere: a dictation's language on its way to post-processing
-// (`tests/language_flow.rs`).
+// DanyWhere: text pieces, from the collection to the inserted text.
+mod text_pieces_flow;
+// DanyWhere: a dictation's language on its way to post-processing (`tests/language_flow.rs`).
 mod language_flow;
 
 // DanyWhere: a dictation whose recording broke off before the user ended

@@ -626,8 +626,12 @@
             "description": "Activa o desactiva la elección del perfil según la aplicación. Funciona mientras haya aplicaciones asignadas a un perfil."
           },
           "add_collected_context": {
-            "name": "Añadir texto seleccionado",
-            "description": "Añade como pieza el texto seleccionado en la app en primer plano. Funciona en cualquier momento, también durante un dictado, que toma las piezas que hay cuando termina su grabación."
+            "name": "Añadir al contexto",
+            "description": "Añade el texto seleccionado en la app en primer plano como pieza de contexto: el modelo de lenguaje lo lee junto a lo que dictas. Funciona en cualquier momento, también durante un dictado, que se lleva las piezas que haya cuando termina su grabación."
+          },
+          "add_collected_text": {
+            "name": "Añadir al texto",
+            "description": "Añade el texto seleccionado en la app en primer plano como pieza del texto: el siguiente dictado lo inserta junto con lo que dices, y el post proceso trabaja con ambos. Con solo la tecla de instrucción, la instrucción se aplica a él."
           },
           "remove_newest_collected_context": {
             "name": "Quitar la última pieza",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "instrucción hablada",
           "typedInstruction": "tu instrucción",
           "selection": "texto seleccionado",
+          "textPieces_zero": "{{count}} piezas del texto",
+          "textPieces_one": "{{count}} pieza del texto",
+          "textPieces_two": "{{count}} piezas del texto",
+          "textPieces_few": "{{count}} piezas del texto",
+          "textPieces_many": "{{count}} piezas del texto",
+          "textPieces_other": "{{count}} piezas del texto",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2487,7 +2497,7 @@
       "title": "Piezas",
       "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
-      "emptyWithoutKeys": "Aún no hay piezas. Añadir texto seleccionado no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
+      "emptyWithoutKeys": "Aún no hay piezas. Añadir al contexto no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",
       "setAside": "No se pudieron leer tus piezas y su archivo se apartó. «Quitar todo» lo elimina.",
       "blocked": "No se puede abrir el archivo de las piezas, así que ahora no se puede añadir ninguna pieza. «Quitar todo» lo elimina.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "La aplicación activa se ejecuta como administrador, así que DanyWhere no puede pegar en ella. Puedes copiar la transcripción desde Historial.",
     "postProcessFailedTitle": "Sin post proceso",
     "postProcessFailed": "El post proceso no terminó, así que la transcripción no ha cambiado.",
+    "postProcessFailedPiecesKept": "El post proceso no terminó, así que el texto es solo lo que dijiste, sin las piezas del texto. Siguen guardadas para el siguiente dictado.",
+    "postProcessFailedNothingInserted": "El post proceso no terminó, así que no se insertó nada. Las piezas del texto siguen guardadas para el siguiente dictado.",
     "historySetAsideTitle": "No se pudo leer el historial",
     "historySetAside": "DanyWhere no pudo leer su historial y empezó con uno vacío. El archivo ilegible se conserva aquí: {{file}}",
     "historyUnavailableTitle": "Historial no disponible",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instrucción sin resultado",
     "instructionGaveNoTextPieces": "Las piezas se enviaron con la instrucción, pero la respuesta volvió vacía.",
     "instructionGaveNoTextNothing": "No había nada con qué trabajar: no se dictó nada y no se envió ninguna pieza.",
+    "instructionGaveNoTextNotPostProcessed": "Este perfil no hace post proceso, así que la instrucción no se llevó a cabo. No se insertó nada; las piezas del texto siguen guardadas.",
     "instructionGaveNoTextAddPiece": "Para trabajar un texto, selecciónalo y pulsa {{key}} («{{action}}») antes de la instrucción.",
     "instructionGaveNoTextAddPieceNoKey": "Para trabajar un texto, asigna un atajo a «{{action}}», luego selecciona el texto y púlsalo antes de la instrucción.",
     "settingsRestoredTitle": "Configuración restaurada de una copia",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} piezas ({{size}}) no se envían",
     "loadingLocalModel": "Cargando modelo local...",
     "collected": {
-      "addedFrom": "Añadida desde {{app}}: {{chars}} · {{pieces}}",
-      "added": "Añadida: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Al texto desde {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Al texto: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Al contexto desde {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Al contexto: {{chars}} · {{pieces}}",
       "removedFrom": "Quitada de {{app}}: {{chars}} · quedan {{pieces}}",
       "removed": "Quitada: {{chars}} · quedan {{pieces}}",
       "removedLastFrom": "Quitada de {{app}}: {{chars}} · ninguna más",
@@ -2790,7 +2805,7 @@
       "secretField": "No se añadió nada: el foco está en un campo de contraseña",
       "ownApp": "No se añadió nada: no de DanyWhere mismo",
       "noAccessibility": "No se añadió nada: permite DanyWhere en Accesibilidad",
-      "unavailable": "Añadir texto seleccionado aún no está disponible aquí",
+      "unavailable": "Añadir al contexto aún no está disponible aquí",
       "reading": "Leyendo la selección …",
       "appChanged": "No se añadió nada: otra app pasó al frente",
       "noPrimarySelection": "No se ha leído nada: este escritorio no deja a DanyWhere leer la selección",

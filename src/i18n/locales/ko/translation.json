@@ -626,8 +626,12 @@
             "description": "앱에 따른 프로필 선택을 켜거나 끕니다. 프로필에 앱이 지정되어 있는 동안 작동합니다."
           },
           "add_collected_context": {
-            "name": "선택한 텍스트 추가",
-            "description": "맨 앞 앱에서 선택한 텍스트를 조각으로 추가합니다. 받아쓰기 중에도 언제든 쓸 수 있으며, 받아쓰기는 녹음이 끝날 때 있는 조각을 가져갑니다."
+            "name": "컨텍스트에 추가",
+            "description": "앞에 있는 앱에서 선택한 텍스트를 컨텍스트 조각으로 추가합니다. 언어 모델이 받아쓰는 내용과 함께 읽습니다. 받아쓰기 중에도 언제든 사용할 수 있습니다."
+          },
+          "add_collected_text": {
+            "name": "텍스트에 추가",
+            "description": "앞에 있는 앱에서 선택한 텍스트를 텍스트 조각으로 추가합니다. 다음 받아쓰기가 말한 내용과 함께 넣고, 후처리는 둘 다 다룹니다. 지시 키만 누르면 지시가 이 텍스트에 적용됩니다."
           },
           "remove_newest_collected_context": {
             "name": "마지막 조각 제거",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "음성 지시",
           "typedInstruction": "입력한 지시",
           "selection": "선택한 텍스트",
+          "textPieces_zero": "텍스트 조각 {{count}}개",
+          "textPieces_one": "텍스트 조각 {{count}}개",
+          "textPieces_two": "텍스트 조각 {{count}}개",
+          "textPieces_few": "텍스트 조각 {{count}}개",
+          "textPieces_many": "텍스트 조각 {{count}}개",
+          "textPieces_other": "텍스트 조각 {{count}}개",
           "prompts_zero": "프롬프트 {{count}}개",
           "prompts_one": "프롬프트",
           "prompts_two": "프롬프트 {{count}}개",
@@ -2487,7 +2497,7 @@
       "title": "조각",
       "description": "조각은 아무 앱에서나 추가한 텍스트입니다. 제거할 때까지 받아쓰기와 함께 보내집니다. 단축키에 '조각 보내기'가 선택된 후처리 받아쓰기마다 프로필이 사용하는 제공자에게 보내집니다. 조각은 만료되지 않고 다시 시작한 뒤에도 남습니다.",
       "emptyWithKeys": "아직 조각이 없습니다. 아무 앱에서 텍스트를 선택하고 {{keys}}을(를) 누르면 조각으로 추가됩니다.",
-      "emptyWithoutKeys": "아직 조각이 없습니다. 선택한 텍스트 추가에는 단축키가 없습니다. 애플리케이션 설정 › 일반 › 앱 전체 단축키에서 설정하세요.",
+      "emptyWithoutKeys": "아직 조각이 없습니다. 컨텍스트에 추가에는 단축키가 없습니다. 애플리케이션 설정 › 일반 › 앱 전체 단축키에서 설정하세요.",
       "notOnThisSystem": "이 시스템에서는 조각 추가가 아직 작동하지 않습니다: DanyWhere가 여기서 선택한 텍스트를 읽을 수 없습니다.",
       "setAside": "조각을 읽을 수 없어 해당 파일을 따로 옮겼습니다. '모두 제거'를 누르면 삭제됩니다.",
       "blocked": "조각 파일을 열 수 없어 지금은 조각을 추가할 수 없습니다. '모두 제거'를 누르면 삭제됩니다.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "활성 애플리케이션이 관리자 권한으로 실행 중이어서 DanyWhere가 붙여넣을 수 없습니다. 히스토리에서 받아쓰기 결과를 복사할 수 있습니다.",
     "postProcessFailedTitle": "후처리 없음",
     "postProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과가 그대로입니다.",
+    "postProcessFailedPiecesKept": "후처리가 완료되지 않아 텍스트는 말씀하신 내용뿐이며 텍스트 조각은 들어 있지 않습니다. 조각은 다음 받아쓰기를 위해 남아 있습니다.",
+    "postProcessFailedNothingInserted": "후처리가 완료되지 않아 아무것도 넣지 않았습니다. 텍스트 조각은 다음 받아쓰기를 위해 남아 있습니다.",
     "historySetAsideTitle": "히스토리 파일을 읽을 수 없음",
     "historySetAside": "DanyWhere가 히스토리를 읽지 못해 빈 히스토리로 시작했습니다. 읽을 수 없는 파일은 여기에 보관되어 있습니다: {{file}}",
     "historyUnavailableTitle": "히스토리를 사용할 수 없음",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "지시 결과 없음",
     "instructionGaveNoTextPieces": "조각이 지시와 함께 전송되었지만 응답이 비어 있었습니다.",
     "instructionGaveNoTextNothing": "처리할 내용이 없었습니다. 받아쓴 내용이 없고 함께 보낸 조각도 없습니다.",
+    "instructionGaveNoTextNotPostProcessed": "이 프로필은 후처리를 하지 않으므로 지시가 실행되지 않았습니다. 아무것도 넣지 않았으며 텍스트 조각은 남아 있습니다.",
     "instructionGaveNoTextAddPiece": "텍스트를 처리하려면 텍스트를 선택하고 지시 전에 {{key}}('{{action}}')를 누르세요.",
     "instructionGaveNoTextAddPieceNoKey": "텍스트를 처리하려면 '{{action}}'에 단축키를 지정한 다음, 텍스트를 선택하고 지시 전에 그 단축키를 누르세요.",
     "settingsRestoredTitle": "백업에서 설정 복원됨",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "조각 {{count}}개({{size}})는 보내지 않습니다",
     "loadingLocalModel": "로컬 모델 로딩 중...",
     "collected": {
-      "addedFrom": "{{app}}에서 추가: {{chars}} · {{pieces}}",
-      "added": "추가: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "{{app}}에서 텍스트로: {{chars}} · {{pieces}}",
+      "addedToText": "텍스트로: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "{{app}}에서 컨텍스트로: {{chars}} · {{pieces}}",
+      "addedToContext": "컨텍스트로: {{chars}} · {{pieces}}",
       "removedFrom": "{{app}}에서 제거: {{chars}} · 남음 {{pieces}}",
       "removed": "제거: {{chars}} · 남음 {{pieces}}",
       "removedLastFrom": "{{app}}에서 제거: {{chars}} · 남은 조각 없음",
@@ -2790,7 +2805,7 @@
       "secretField": "추가 안 됨: 비밀번호 입력란에 포커스",
       "ownApp": "추가 안 됨: DanyWhere 자체에서는 불가",
       "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
-      "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다",
+      "unavailable": "컨텍스트에 추가는 여기서 아직 쓸 수 없습니다",
       "reading": "선택 영역을 읽는 중 …",
       "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다",
       "noPrimarySelection": "읽은 내용 없음: 이 데스크톱에서는 DanyWhere가 선택 영역을 읽을 수 없습니다",

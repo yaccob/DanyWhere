@@ -684,3 +684,49 @@ fn a_try_that_fails_keeps_its_own_reason() {
         .and_then(|record| record.server_needed);
     assert_eq!(reason, Some(ServerNeeded::NoServer));
 }
+
+/// DanyWhere: the wand on an entry whose dictation put text pieces in with
+/// what was spoken sends them again, and its step counts them for History's
+/// line "Sent".
+#[test]
+fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    built
+        .history
+        .record_entry_text_pieces(
+            built.entry_id,
+            &danywhere_core::history_entry::EntryTextPieces {
+                pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+                    text: "Der Vertrag läuft bis März.".to_string(),
+                    app: Some("Mail".to_string()),
+                    taken_at_ms: 500,
+                    piece_id: Some("piece_1".to_string()),
+                    recording_offset_ms: None,
+                }],
+                spoken_from_ms: 1_000,
+            },
+        )
+        .expect("kept");
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(
+        *post.given.lock().unwrap(),
+        vec!["Der Vertrag läuft bis März.\n\nhello world"]
+    );
+    let entry = danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id))
+        .expect("read")
+        .expect("the entry");
+    let step = entry
+        .versions
+        .last()
+        .and_then(|version| version.steps.last())
+        .expect("a step");
+    assert_eq!(step.text_pieces, 1);
+}

@@ -626,8 +626,12 @@
             "description": "Mengaktifkan atau menonaktifkan pemilihan profil menurut aplikasi. Berlaku selama ada aplikasi yang ditetapkan ke suatu profil."
           },
           "add_collected_context": {
-            "name": "Tambah Teks Terpilih",
-            "description": "Menambahkan teks yang dipilih di aplikasi paling depan sebagai potongan. Berfungsi kapan saja, juga saat dikte, yang mengambil potongan yang ada ketika rekamannya berakhir."
+            "name": "Tambah ke Konteks",
+            "description": "Menambahkan teks yang dipilih di aplikasi di depan sebagai bagian konteks: model bahasa membacanya di samping yang Anda diktekan. Bisa kapan saja, juga saat dikte."
+          },
+          "add_collected_text": {
+            "name": "Tambah ke Teks",
+            "description": "Menambahkan teks yang dipilih di aplikasi di depan sebagai bagian teks: dikte berikutnya menyisipkannya bersama yang Anda ucapkan, dan pascaproses mengerjakan keduanya. Dengan tombol instruksi saja, instruksi berlaku untuknya."
           },
           "remove_newest_collected_context": {
             "name": "Hapus Potongan Terakhir",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "instruksi lisan",
           "typedInstruction": "instruksi Anda",
           "selection": "teks terpilih",
+          "textPieces_zero": "{{count}} bagian teks",
+          "textPieces_one": "{{count}} bagian teks",
+          "textPieces_two": "{{count}} bagian teks",
+          "textPieces_few": "{{count}} bagian teks",
+          "textPieces_many": "{{count}} bagian teks",
+          "textPieces_other": "{{count}} bagian teks",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2487,7 +2497,7 @@
       "title": "Potongan",
       "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
-      "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
+      "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
       "setAside": "Potongan Anda tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas potongan tidak dapat dibuka, jadi saat ini tidak ada potongan yang dapat ditambahkan. \"Hapus Semua\" menghapusnya.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Aplikasi aktif berjalan sebagai administrator, jadi DanyWhere tidak dapat menempel ke dalamnya. Anda dapat menyalin transkrip dari Riwayat.",
     "postProcessFailedTitle": "Tanpa Pascaproses",
     "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip tidak berubah.",
+    "postProcessFailedPiecesKept": "Pascaproses tidak selesai, jadi teksnya hanya apa yang Anda ucapkan, tanpa bagian teks. Bagian itu tetap terkumpul untuk dikte berikutnya.",
+    "postProcessFailedNothingInserted": "Pascaproses tidak selesai, jadi tidak ada yang disisipkan. Bagian teks tetap terkumpul untuk dikte berikutnya.",
     "historySetAsideTitle": "File Riwayat Tidak Terbaca",
     "historySetAside": "DanyWhere tidak dapat membaca riwayatnya dan mulai dengan riwayat kosong. File yang tidak terbaca disimpan di sini: {{file}}",
     "historyUnavailableTitle": "Riwayat Tidak Tersedia",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Instruksi Tanpa Hasil",
     "instructionGaveNoTextPieces": "Potongan ikut dikirim bersama instruksi, tetapi jawabannya kembali kosong.",
     "instructionGaveNoTextNothing": "Tidak ada yang bisa dikerjakan: tidak ada yang didiktekan, dan tidak ada potongan yang ikut dikirim.",
+    "instructionGaveNoTextNotPostProcessed": "Profil ini tidak melakukan pascaproses, jadi instruksi tidak dijalankan. Tidak ada yang disisipkan; bagian teks tetap terkumpul.",
     "instructionGaveNoTextAddPiece": "Untuk mengerjakan teks, pilih teks itu lalu tekan {{key}} (\"{{action}}\") sebelum instruksi.",
     "instructionGaveNoTextAddPieceNoKey": "Untuk mengerjakan teks, beri \"{{action}}\" sebuah pintasan, lalu pilih teksnya dan tekan pintasan itu sebelum instruksi.",
     "settingsRestoredTitle": "Setelan Dipulihkan dari Cadangan",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} potongan ({{size}}) tidak ikut dikirim",
     "loadingLocalModel": "Memuat model lokal...",
     "collected": {
-      "addedFrom": "Diambil dari {{app}}: {{chars}} · {{pieces}}",
-      "added": "Ditambahkan: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Ke teks dari {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Ke teks: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Ke konteks dari {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Ke konteks: {{chars}} · {{pieces}}",
       "removedFrom": "Dihapus dari {{app}}: {{chars}} · sisa {{pieces}}",
       "removed": "Dihapus: {{chars}} · sisa {{pieces}}",
       "removedLastFrom": "Dihapus dari {{app}}: {{chars}} · habis",

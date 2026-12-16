@@ -618,7 +618,7 @@ mod tests {
     // --- Reading on request ---
 
     /// The core's one answer (`selection_request::reads_on_request`), which
-    /// decides where "Add Selected Text"'s combination goes, is what this
+    /// decides where "Add to Context"'s combination goes, is what this
     /// system's reading does: a system that reads nothing says
     /// `Unavailable` to every request.
     #[test]

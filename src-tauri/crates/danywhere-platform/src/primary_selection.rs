@@ -118,13 +118,13 @@ pub fn is_own(text: &str) -> bool {
     own != 0 && own == hash_of(text)
 }
 
-/// The answer to "Add Selected Text" on Linux: the primary selection, not
+/// The answer to "Add to Context" and "Add to Text" on Linux: the primary selection, not
 /// from an application in `excluded`.
 pub fn on_request(excluded: &[String]) -> SelectionAnswer {
     danywhere_core::selection_request::primary::answer(&PrimaryOnRequest, excluded)
 }
 
-/// "Add Selected Text" on Linux: the core's port over [`read_now`].
+/// "Add to Context" and "Add to Text" on Linux: the core's port over [`read_now`].
 pub struct PrimaryOnRequest;
 
 impl PrimaryPort for PrimaryOnRequest {

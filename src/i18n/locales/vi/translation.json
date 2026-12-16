@@ -626,8 +626,12 @@
             "description": "Bật hoặc tắt việc chọn hồ sơ theo ứng dụng. Có tác dụng khi có ứng dụng được gán cho một hồ sơ."
           },
           "add_collected_context": {
-            "name": "Thêm văn bản đã chọn",
-            "description": "Thêm văn bản đang chọn trong ứng dụng ở phía trước thành một mẩu. Dùng được bất cứ lúc nào, kể cả khi đang đọc chính tả, phiên này lấy các mẩu hiện có khi ghi âm kết thúc."
+            "name": "Thêm vào ngữ cảnh",
+            "description": "Thêm văn bản đã chọn trong ứng dụng phía trước làm một mẩu ngữ cảnh: mô hình ngôn ngữ đọc nó bên cạnh những gì bạn đọc. Dùng được bất cứ lúc nào, cả khi đang đọc chính tả."
+          },
+          "add_collected_text": {
+            "name": "Thêm vào văn bản",
+            "description": "Thêm văn bản đã chọn trong ứng dụng phía trước làm một mẩu của văn bản: lần đọc chính tả tiếp theo chèn nó cùng với những gì bạn nói, và xử lý sau làm việc với cả hai. Chỉ với phím chỉ dẫn, chỉ dẫn áp dụng cho nó."
           },
           "remove_newest_collected_context": {
             "name": "Xóa mẩu mới nhất",
@@ -2102,6 +2106,12 @@
           "spokenInstruction": "hướng dẫn bằng giọng nói",
           "typedInstruction": "hướng dẫn của bạn",
           "selection": "văn bản đã chọn",
+          "textPieces_zero": "{{count}} mẩu văn bản",
+          "textPieces_one": "{{count}} mẩu văn bản",
+          "textPieces_two": "{{count}} mẩu văn bản",
+          "textPieces_few": "{{count}} mẩu văn bản",
+          "textPieces_many": "{{count}} mẩu văn bản",
+          "textPieces_other": "{{count}} mẩu văn bản",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2487,7 +2497,7 @@
       "title": "Các mẩu",
       "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Nó được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
-      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
+      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm vào ngữ cảnh chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
       "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
       "setAside": "Không đọc được các mẩu của bạn và tệp của chúng đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
       "blocked": "Không mở được tệp của các mẩu, nên hiện không thể thêm mẩu nào. “Xóa tất cả” sẽ xóa tệp đó.",
@@ -2590,6 +2600,8 @@
     "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên DanyWhere không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
     "postProcessFailedTitle": "Không qua xử lý sau",
     "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời vẫn giữ nguyên.",
+    "postProcessFailedPiecesKept": "Xử lý sau chưa hoàn tất nên văn bản chỉ là những gì bạn đã nói, không có các mẩu văn bản. Các mẩu vẫn được giữ cho lần đọc chính tả tiếp theo.",
+    "postProcessFailedNothingInserted": "Xử lý sau chưa hoàn tất nên không có gì được chèn. Các mẩu văn bản vẫn được giữ cho lần đọc chính tả tiếp theo.",
     "historySetAsideTitle": "Không đọc được tệp lịch sử",
     "historySetAside": "DanyWhere không đọc được lịch sử của mình nên đã bắt đầu với lịch sử trống. Tệp không đọc được được giữ ở đây: {{file}}",
     "historyUnavailableTitle": "Lịch sử không khả dụng",
@@ -2599,6 +2611,7 @@
     "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
     "instructionGaveNoTextPieces": "Các mẩu đã được gửi kèm hướng dẫn, nhưng câu trả lời trả về trống.",
     "instructionGaveNoTextNothing": "Không có gì để xử lý: không có gì được đọc chính tả và không có mẩu nào được gửi kèm.",
+    "instructionGaveNoTextNotPostProcessed": "Hồ sơ này không xử lý sau nên chỉ dẫn không được thực hiện. Không có gì được chèn; các mẩu văn bản vẫn được giữ.",
     "instructionGaveNoTextAddPiece": "Để xử lý một văn bản, hãy chọn văn bản đó và nhấn {{key}} (“{{action}}”) trước hướng dẫn.",
     "instructionGaveNoTextAddPieceNoKey": "Để xử lý một văn bản, hãy gán phím tắt cho “{{action}}”, rồi chọn văn bản và nhấn phím tắt đó trước hướng dẫn.",
     "settingsRestoredTitle": "Đã khôi phục cài đặt từ bản sao lưu",
@@ -2774,8 +2787,10 @@
     "piecesStay_other": "{{count}} mẩu ({{size}}) không được gửi kèm",
     "loadingLocalModel": "Đang tải mô hình cục bộ...",
     "collected": {
-      "addedFrom": "Đã thêm từ {{app}}: {{chars}} · {{pieces}}",
-      "added": "Đã thêm: {{chars}} · {{pieces}}",
+      "addedToTextFrom": "Vào văn bản từ {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Vào văn bản: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Vào ngữ cảnh từ {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Vào ngữ cảnh: {{chars}} · {{pieces}}",
       "removedFrom": "Đã xóa khỏi {{app}}: {{chars}} · còn {{pieces}}",
       "removed": "Đã xóa: {{chars}} · còn {{pieces}}",
       "removedLastFrom": "Đã xóa khỏi {{app}}: {{chars}} · đã hết",
