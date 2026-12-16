@@ -13,8 +13,8 @@
 #
 # Only the server and what it needs is built (-p), with the features the server asks for: no Tauri. What its program
 # needs at run time, as scripts/ci/server-smoke.sh prints it:
-#   Linux, x64 and ARM (ldd): libssl, libcrypto, libm, libgcc_s and libc. libssl and libcrypto come from the system
-#     for the deb and the rpm, which ask for them, and from the image for the AppImage, over the program's run path.
+#   Linux, x64 and ARM (ldd): libm, libgcc_s and libc. OpenSSL is compiled into it (the native-tls entry of
+#     src-tauri/Cargo.toml), which scripts/ci/linux-system-openssl-check.sh checks in every package.
 #   macOS, Apple silicon (otool -L): system libraries only.
 #   Windows: not looked at. The audit reads no imports; the program lies beside the app's, where the VC++ runtime is.
 #

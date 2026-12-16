@@ -1566,6 +1566,9 @@ mod tests {
         }
     }
 
+    // The helper without memory: a warm-up, a dictation's load.
+    mod memory;
+
     // Several models for the same computers (user, 2026-12-04).
 
     use catalog::testing::{MODEL_A, MODEL_B, TWO};

@@ -65,7 +65,7 @@
     },
     "linux": {
       "deb": {
-        "depends": ["libgtk-layer-shell0", "libssl3t64 | libssl3", "libvulkan1"]
+        "depends": ["libgtk-layer-shell0", "libvulkan1"]
       },
       "rpm": {
         "depends": ["libgtk-layer-shell.so.0()(64bit)"],

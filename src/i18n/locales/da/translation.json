@@ -2517,6 +2517,7 @@
       "notSetUpTitle": "Efterbehandling ikke sat op",
       "rateLimited": "{{provider}} begrænser, hvor meget der må sendes pr. minut; vent lidt, og dikter igen.",
       "localModelMissing": "Modellen på denne computer er ikke downloadet; sæt den op igen under Efterbehandling.",
+      "tooLittleMemory": "Der er ikke nok ledig grafikhukommelse: et andet program bruger den.",
       "serverDidNotPostProcess": "Serveren svarede ikke eller kunne ikke. Teksten forblev, som den blev dikteret, og intet gik til en anden udbyder.",
       "actions": {
         "setUp": "Sæt op",

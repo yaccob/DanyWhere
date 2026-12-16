@@ -1,7 +1,7 @@
 {
   "$comment": "Written by scripts/licenses.ts: what src-tauri/resources/licenses/THIRD-PARTY-NOTICES.txt covers. Don't edit; `bun scripts/licenses.ts --check` and src-tauri/src/license_notices.rs compare it with the app.",
   "notices": {
-    "sha256": "745e395b62b7e141bca1849d369d33ec50c374ea73525e7aea919ab4c23567cf"
+    "sha256": "18b95a31f595e9d8359dcde4a86612f057c063db55363ad09ea2bbf2cca3bcd2"
   },
   "cargo": {
     "targets": [
@@ -3454,6 +3454,11 @@
       "name": "Microsoft Visual C++ Runtime",
       "version": "14.52 (14.52.37029.0 in DanyWhere 0.6.1; the CI's Visual Studio 2026)",
       "license": "Microsoft Software License Terms for Visual Studio, Distributable Code; not open source"
+    },
+    {
+      "name": "OpenSSL",
+      "version": "3.6.3, as in openssl-src 300.6.1+3.6.3",
+      "license": "Apache-2.0"
     },
     {
       "name": "Sharplight (Core, Import.Gguf, Metal, Vulkan, Cpu, Shaders, Hosting, Distributed, AspNetCore)",
