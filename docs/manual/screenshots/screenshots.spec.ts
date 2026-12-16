@@ -168,6 +168,14 @@ const SHOTS: Shot[] = [
       "settings.postProcessing.setup.connected.tryIt",
     ],
   },
+  // The group Pieces with one piece of the text and two of the context
+  // (the chapter "Pieces"): the two lists with their tallies and buttons.
+  {
+    name: "pieces",
+    scene: "pieces",
+    path: [{ key: "sidebar.postProcessing" }],
+    groupTitleKey: "settings.collectedContext.title",
+  },
 ];
 
 /** A comma-separated list from the environment, or none. */

@@ -4,8 +4,23 @@ use crate::context_collection::tests::{assert_no_marker, piece, FakeFile, AT, MA
 use crate::context_collection::{Opened, Removed};
 use crate::events::testing::RecordingSink;
 
+/// The event for a collection with context pieces only.
 fn changed(pieces: u32, chars: u32) -> CoreEvent {
-    CoreEvent::CollectedContextChanged(ContextTally { pieces, chars })
+    changed_both((0, 0), (pieces, chars))
+}
+
+/// The event for `text` and `context` pieces with their characters.
+fn changed_both(text: (u32, u32), context: (u32, u32)) -> CoreEvent {
+    CoreEvent::CollectedContextChanged(CollectionTallies {
+        text: ContextTally {
+            pieces: text.0,
+            chars: text.1,
+        },
+        context: ContextTally {
+            pieces: context.0,
+            chars: context.1,
+        },
+    })
 }
 
 /// Three pieces, a second apart: Mail, Chat, and one without application
@@ -43,7 +58,7 @@ fn assert_quiet(events: &[CoreEvent]) {
 }
 
 #[test]
-fn the_list_has_the_newest_first_with_every_field_and_the_tally() {
+fn the_list_has_each_collection_in_its_order_with_every_field_and_the_tallies() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
     let ids = three(&collection);
@@ -51,14 +66,16 @@ fn the_list_has_the_newest_first_with_every_field_and_the_tally() {
     assert_eq!(
         shown,
         CollectedContext {
-            pieces: vec![
+            text: Vec::new(),
+            context: vec![
                 ListedPiece {
-                    id: ids[2].clone(),
-                    text: "Bare quokkamarker".to_string(),
-                    app_name: None,
-                    window_title: None,
-                    taken_at_ms: AT + 2000,
-                    chars: 17,
+                    id: ids[0].clone(),
+                    text: "The quokkamarker report is due.".to_string(),
+                    app_name: Some("Mail".to_string()),
+                    window_title: Some("Re: pangolinmarker".to_string()),
+                    taken_at_ms: AT,
+                    role: Role::Context,
+                    chars: 31,
                 },
                 ListedPiece {
                     id: ids[1].clone(),
@@ -66,31 +83,40 @@ fn the_list_has_the_newest_first_with_every_field_and_the_tally() {
                     app_name: Some("Chat".to_string()),
                     window_title: Some("Liesel Varga".to_string()),
                     taken_at_ms: AT + 1000,
+                    role: Role::Context,
                     chars: 32,
                 },
                 ListedPiece {
-                    id: ids[0].clone(),
-                    text: "The quokkamarker report is due.".to_string(),
-                    app_name: Some("Mail".to_string()),
-                    window_title: Some("Re: pangolinmarker".to_string()),
-                    taken_at_ms: AT,
-                    chars: 31,
+                    id: ids[2].clone(),
+                    text: "Bare quokkamarker".to_string(),
+                    app_name: None,
+                    window_title: None,
+                    taken_at_ms: AT + 2000,
+                    role: Role::Context,
+                    chars: 17,
                 },
             ],
-            tally: ContextTally {
-                pieces: 3,
-                chars: 80
+            tallies: CollectionTallies {
+                text: ContextTally::default(),
+                context: ContextTally {
+                    pieces: 3,
+                    chars: 80
+                },
             },
             unreadable: None,
         }
     );
     // As the window reads it.
     let json = serde_json::to_value(&shown).unwrap();
-    assert_eq!(json["pieces"][0]["app_name"], serde_json::Value::Null);
-    assert_eq!(json["pieces"][1]["taken_at_ms"], AT + 1000);
+    assert_eq!(json["context"][2]["app_name"], serde_json::Value::Null);
+    assert_eq!(json["context"][1]["taken_at_ms"], AT + 1000);
+    assert_eq!(json["context"][1]["role"], "context");
     assert_eq!(
-        json["tally"],
-        serde_json::json!({ "pieces": 3, "chars": 80 })
+        json["tallies"],
+        serde_json::json!({
+            "text": { "pieces": 0, "chars": 0 },
+            "context": { "pieces": 3, "chars": 80 }
+        })
     );
     assert_eq!(json["unreadable"], serde_json::Value::Null);
     // The Debug output holds neither a text nor a title.
@@ -139,14 +165,14 @@ fn removing_a_piece_that_is_there_tells_the_window_once() {
     assert_eq!(events.take(), vec![changed(2, 48)]);
     assert_eq!(
         shown
-            .pieces
+            .context
             .iter()
             .map(|p| p.id.clone())
             .collect::<Vec<_>>(),
-        vec![ids[2].clone(), ids[0].clone()]
+        vec![ids[0].clone(), ids[2].clone()]
     );
     assert_eq!(
-        shown.tally,
+        shown.tallies.context,
         ContextTally {
             pieces: 2,
             chars: 48
@@ -167,7 +193,7 @@ fn removing_a_piece_that_is_gone_tells_nothing_and_lists_what_is_there() {
     let shown = remove_piece(&collection, &ids[0], &events).unwrap();
     assert_eq!(events.take(), Vec::new());
     assert_eq!(
-        shown.tally,
+        shown.tallies.context,
         ContextTally {
             pieces: 2,
             chars: 49
@@ -176,7 +202,7 @@ fn removing_a_piece_that_is_gone_tells_nothing_and_lists_what_is_there() {
     assert_eq!(shown, listing(Some(&collection)));
     let shown = remove_piece(&collection, "no-such-id", &events).unwrap();
     assert_eq!(events.take(), Vec::new());
-    assert_eq!(shown.pieces.len(), 2);
+    assert_eq!(shown.context.len(), 2);
     assert_eq!(file.state().writes, writes, "nothing written");
 }
 
@@ -281,7 +307,7 @@ fn a_change_that_fails_tells_nothing_and_its_error_holds_no_text() {
         assert_no_marker("the error", &error.to_string());
         assert_no_marker("the error", &format!("{error:?}"));
     }
-    assert_eq!(listing(Some(&collection)).pieces.len(), 3);
+    assert_eq!(listing(Some(&collection)).context.len(), 3);
 }
 
 #[test]
@@ -312,7 +338,7 @@ fn a_file_an_earlier_run_set_aside_is_listed_and_removing_all_removes_it() {
     file.state().set_aside.push(b"quokkamarker".to_vec());
     let (collection, _) = file.load();
     let shown = listing(Some(&collection));
-    assert!(shown.pieces.is_empty());
+    assert!(shown.context.is_empty());
     assert_eq!(shown.unreadable, Some(Unreadable::SetAside));
 
     let events = RecordingSink::default();
@@ -323,29 +349,97 @@ fn a_file_an_earlier_run_set_aside_is_listed_and_removing_all_removes_it() {
 }
 
 #[test]
-fn the_page_and_its_event_show_the_context_only_until_a_card_shows_both() {
-    use crate::context_collection::Role;
+fn the_page_lists_both_collections_and_every_change_tells_both_numbers() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
-    let context = match collection.add(piece("ctx", "Mail", "Inbox"), AT).unwrap() {
+    let sink = RecordingSink::default();
+    let context = match add(&collection, piece("ctx", "Mail", "Inbox"), AT, &sink).unwrap() {
         Added::Piece { piece, .. } => piece.id,
         Added::Blank { .. } => panic!("not added"),
     };
-    collection
-        .add_as(piece("a text piece", "Mail", "Inbox"), Role::Text, AT + 1)
-        .unwrap();
-    let shown = listing(Some(&collection));
-    let ids: Vec<&str> = shown.pieces.iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(ids, [context.as_str()]);
+    let text = match add_as(
+        &collection,
+        piece("a text piece", "Mail", "Inbox"),
+        Role::Text,
+        AT + 1,
+        &sink,
+    )
+    .unwrap()
+    {
+        Added::Piece { piece, .. } => piece.id,
+        Added::Blank { .. } => panic!("not added"),
+    };
     assert_eq!(
-        shown.tally,
-        ContextTally {
-            pieces: 1,
-            chars: 3
+        sink.take(),
+        vec![changed(1, 3), changed_both((1, 12), (1, 3))]
+    );
+    let shown = listing(Some(&collection));
+    let ids = |list: &[ListedPiece]| list.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&shown.text), std::slice::from_ref(&text));
+    assert_eq!(ids(&shown.context), std::slice::from_ref(&context));
+    assert_eq!(shown.text[0].role, Role::Text);
+    assert_eq!(
+        shown.tallies,
+        CollectionTallies {
+            text: ContextTally {
+                pieces: 1,
+                chars: 12
+            },
+            context: ContextTally {
+                pieces: 1,
+                chars: 3
+            },
         }
     );
-    // Adding to the context tells the context's numbers.
+
+    // Each change through here tells both numbers once.
+    let moved = place_piece(&collection, &text, Role::Context, 0, &sink).unwrap();
+    assert_eq!(ids(&moved.context), [text.clone(), context.clone()]);
+    assert!(moved.text.is_empty());
+    assert_eq!(sink.take(), vec![changed(2, 15)]);
+    move_down(&collection, &text, &sink).unwrap();
+    assert_eq!(sink.take(), vec![changed(2, 15)]);
+    move_up(&collection, &text, &sink).unwrap();
+    assert_eq!(sink.take(), vec![changed(2, 15)]);
+    move_to(&collection, &text, Role::Text, &sink).unwrap();
+    assert_eq!(sink.take(), vec![changed_both((1, 12), (1, 3))]);
+    remove_role(&collection, Role::Context, &sink).unwrap();
+    assert_eq!(sink.take(), vec![changed_both((1, 12), (0, 0))]);
+    assert_eq!(
+        ids(&listing(Some(&collection)).text),
+        std::slice::from_ref(&text)
+    );
+    // The newest of both goes, a text piece too.
+    remove_newest(&collection, &sink).unwrap();
+    assert_eq!(sink.take(), vec![changed(0, 0)]);
+
+    // What changes nothing tells nothing.
+    move_up(&collection, "gone", &sink).unwrap();
+    move_to(&collection, "gone", Role::Text, &sink).unwrap();
+    place_piece(&collection, "gone", Role::Text, 0, &sink).unwrap();
+    remove_role(&collection, Role::Text, &sink).unwrap();
+    assert_eq!(sink.take(), Vec::<CoreEvent>::new());
+}
+
+#[test]
+fn with_two_context_pieces_and_one_text_piece_remove_all_removes_three_and_lists_none() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
     let sink = RecordingSink::default();
-    add(&collection, piece("more", "Mail", "Inbox"), AT + 2, &sink).unwrap();
-    assert_eq!(sink.take(), vec![changed(2, 7)]);
+    add(&collection, piece("c1", "Mail", "Inbox"), AT, &sink).unwrap();
+    add(&collection, piece("c2", "Mail", "Inbox"), AT + 1, &sink).unwrap();
+    add_as(
+        &collection,
+        piece("t1", "Mail", "Inbox"),
+        Role::Text,
+        AT + 2,
+        &sink,
+    )
+    .unwrap();
+    sink.take();
+    let shown = listing(Some(&collection));
+    assert_eq!((shown.text.len(), shown.context.len()), (1, 2));
+    let after = remove_all(&collection, &sink).unwrap();
+    assert!(after.text.is_empty() && after.context.is_empty());
+    assert_eq!(sink.take(), vec![changed(0, 0)]);
 }

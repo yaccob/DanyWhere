@@ -49,6 +49,37 @@ impl ContextCollection {
         self.keep_or_undo(&mut state, before, id)
     }
 
+    /// Puts the piece with the id `id` into `role` at `index` among that
+    /// role's pieces (0: first; past the last: last), from the same role or
+    /// the other: what dragging it on the page does. Its place is where it
+    /// would be once it left its old one.
+    pub fn place(&self, id: &str, role: Role, index: usize) -> Result<Moved, CollectionError> {
+        let mut state = self.lock();
+        let Some(from) = state.pieces.iter().position(|piece| piece.id == id) else {
+            return Ok(unmoved(&state));
+        };
+        let mut pieces = state.pieces.clone();
+        let mut piece = pieces.remove(from);
+        piece.role = role;
+        let of_role: Vec<usize> = pieces
+            .iter()
+            .enumerate()
+            .filter(|(_, other)| other.role == role)
+            .map(|(at, _)| at)
+            .collect();
+        let to = match of_role.get(index) {
+            Some(&at) => at,
+            None => of_role.last().map_or(pieces.len(), |&last| last + 1),
+        };
+        pieces.insert(to, piece);
+        if pieces == state.pieces {
+            return Ok(unmoved(&state));
+        }
+        refuse_if_blocked(&state)?;
+        let before = std::mem::replace(&mut state.pieces, pieces);
+        self.keep_or_undo(&mut state, before, id)
+    }
+
     /// Moves the piece with the id `id` one place up within its role, ahead
     /// of the piece of its role before it.
     pub fn move_up(&self, id: &str) -> Result<Moved, CollectionError> {

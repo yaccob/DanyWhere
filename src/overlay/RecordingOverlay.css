@@ -693,6 +693,37 @@
 .sclip.off .sclip-length {
   text-decoration: line-through;
 }
+/* DanyWhere: the collected text pieces (collected_pill.rs), which the
+   dictation puts in: a page with lines, before the paperclip, 14px and 6px
+   after it (TEXT_PIECES in overlayProfile.ts), in the accent colour, so it
+   differs from the paperclip by its shape and its colour. Never crossed
+   out: the text always goes in. */
+.stxt {
+  display: flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  flex: none;
+  color: var(--color-logo-primary);
+}
+.stxt-glyph {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.stxt-count,
+.stxt-length,
+.sprobe.stxt-probe {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.stxt-count {
+  margin-inline-start: 3px;
+}
+.stxt-length {
+  margin-inline-start: 4px;
+}
 /* DanyWhere: the dictation's audio goes to a server (server_sign.rs): a
    cloud, last in the segment: 14px, 6px after it (SERVER in
    overlayProfile.ts); crossed out in the warning's colour while the
