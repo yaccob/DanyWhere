@@ -15,6 +15,7 @@ import { switchTestLanguage } from "@/test/i18n";
 import { setOsType } from "@/test/tauri-mock";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
+import { expectNotSame, expectSame, expectSameList } from "@/test/same";
 
 const TITLE = "Collected Context";
 /** The sentence of an empty collection, with Add Selected Text's
@@ -134,8 +135,8 @@ describe("what the group shows", () => {
     await renderGroup(collection([]));
     expect(screen.getByRole("heading", { name: TITLE })).toBeTruthy();
     expect(visibleText(group())).toContain(EMPTY);
-    expect(rows()).toEqual([]);
-    expect(removeAll()).toBeNull();
+    expectSameList(rows(), []);
+    expectSame(removeAll(), null);
     expect(visibleText(group())).not.toContain("piece");
     expect(rawTextIn()).toEqual([]);
   });
@@ -144,7 +145,7 @@ describe("what the group shows", () => {
     mockCommand("getCollectedContext", () => new Promise(() => {}));
     await renderPage(<CollectedContextSettings />);
     expect(visibleText(group())).not.toContain(EMPTY);
-    expect(rows()).toEqual([]);
+    expectSameList(rows(), []);
   });
 
   test("one piece: its application, title, time, beginning and length", async () => {
@@ -160,7 +161,7 @@ describe("what the group shows", () => {
     expect(row).toContain("48 characters");
     expect(visibleText(group())).toContain("1 piece, 48 characters");
     expect(visibleText(group())).not.toContain(EMPTY);
-    expect(wholeTextOf(MAIL.id)).toBeNull();
+    expectSame(wholeTextOf(MAIL.id), null);
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -236,7 +237,7 @@ describe("what the group shows", () => {
     expect(row).toContain(UNKNOWN_APP);
     expect(row).toContain("Bare words");
     expect(row).not.toContain("null");
-    expect(rowOf(bare.id).querySelector("[data-window-title]")).toBeNull();
+    expectSame(rowOf(bare.id).querySelector("[data-window-title]"), null);
     expect(removerOf(bare.id).getAttribute("aria-label")).toContain(
       UNKNOWN_APP,
     );
@@ -312,10 +313,10 @@ describe("opening a row", () => {
     // Nothing was asked of the backend for it.
     expect(callsOf("getCollectedContext")).toHaveLength(1);
     // The other row stays closed.
-    expect(wholeTextOf(CHAT.id)).toBeNull();
+    expectSame(wholeTextOf(CHAT.id), null);
     await press(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(wholeTextOf(MAIL.id)).toBeNull();
+    expectSame(wholeTextOf(MAIL.id), null);
   });
 
   test("Escape in an open row closes it and leaves the focus on its toggle", async () => {
@@ -327,8 +328,8 @@ describe("opening a row", () => {
       fireEvent.keyDown(whole, { key: "Escape", code: "Escape" });
     });
     await settle();
-    expect(wholeTextOf(MAIL.id)).toBeNull();
-    expect(focused()).toBe(opener(MAIL.id));
+    expectSame(wholeTextOf(MAIL.id), null);
+    expectSame(focused(), opener(MAIL.id));
   });
 
   test("a row stays open while the collection changes elsewhere", async () => {
@@ -375,8 +376,8 @@ describe("removing one piece", () => {
     removerOf(CHAT.id).focus();
     await press(removerOf(CHAT.id));
     expect(callsOf("removeCollectedPiece")).toEqual([[CHAT.id]]);
-    expect(rowOf(CHAT.id)).toBeNull();
-    expect(focused()).toBe(removerOf(MAIL.id));
+    expectSame(rowOf(CHAT.id), null);
+    expectSame(focused(), removerOf(MAIL.id));
     expect(visibleText(group())).toContain("2 pieces, 60 characters");
   });
 
@@ -384,16 +385,16 @@ describe("removing one piece", () => {
     await renderGroup(collection([CHAT, MAIL]));
     await press(opener(MAIL.id));
     await press(removerOf(MAIL.id));
-    expect(rowOf(MAIL.id)).toBeNull();
-    expect(document.querySelector("[data-whole-text]")).toBeNull();
-    expect(focused()).toBe(removerOf(CHAT.id));
+    expectSame(rowOf(MAIL.id), null);
+    expectSame(document.querySelector("[data-whole-text]"), null);
+    expectSame(focused(), removerOf(CHAT.id));
   });
 
   test("after the last piece the focus stays in the group, never at the page's top", async () => {
     await renderGroup(collection([CHAT]));
     await press(removerOf(CHAT.id));
     expect(visibleText(group())).toContain(EMPTY);
-    expect(focused()).not.toBe(document.body);
+    expectNotSame(focused(), document.body);
     expect(group().contains(focused())).toBe(true);
   });
 
@@ -423,13 +424,14 @@ describe("Remove All", () => {
       "Remove all 3 pieces of collected context?",
     );
     // The question's first button has the focus.
-    expect(focused()).toBe(
+    expectSame(
+      focused(),
       within(question).getByRole("button", { name: "Cancel" }),
     );
     await press(within(question).getByRole("button", { name: "Cancel" }));
     expect(callsOf("removeAllCollectedContext")).toEqual([]);
     expect(rows()).toHaveLength(3);
-    expect(focused()).toBe(removeAll());
+    expectSame(focused(), removeAll());
   });
 
   test("one piece is named as one", async () => {
@@ -446,11 +448,11 @@ describe("Remove All", () => {
       fireEvent.keyDown(focused()!, { key: "Escape", code: "Escape" });
     });
     await settle();
-    expect(screen.queryByRole("group", { name: "Remove All" })).toBeNull();
+    expectSame(screen.queryByRole("group", { name: "Remove All" }), null);
     expect(question.isConnected).toBe(false);
     expect(callsOf("removeAllCollectedContext")).toEqual([]);
     expect(rows()).toHaveLength(2);
-    expect(focused()).toBe(removeAll());
+    expectSame(focused(), removeAll());
   });
 
   test("its button removes them all, and the focus stays in the group", async () => {
@@ -459,9 +461,9 @@ describe("Remove All", () => {
     const question = await asks();
     await press(within(question).getByRole("button", { name: "Remove All" }));
     expect(callsOf("removeAllCollectedContext")).toHaveLength(1);
-    expect(rows()).toEqual([]);
+    expectSameList(rows(), []);
     expect(visibleText(group())).toContain(EMPTY);
-    expect(focused()).not.toBe(document.body);
+    expectNotSame(focused(), document.body);
     expect(group().contains(focused())).toBe(true);
   });
 
