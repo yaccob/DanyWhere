@@ -76,6 +76,13 @@ pub struct HistoryEntry {
     /// before, or a file's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictation: Option<crate::dictation_record::DictationRecord>,
+    /// DanyWhere: every server that got the entry's recording, each once,
+    /// as History kept it when a change of the stack would have taken the
+    /// step that said so (`sent_recording::RecordingServer`): it belongs to
+    /// the recording, whatever becomes of the versions. Empty for an entry
+    /// whose stack never changed, whose steps still say it.
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub recording_servers: Vec<crate::sent_recording::RecordingServer>,
 }
 
 /// A selection as History keeps it with its entry, when it went along.

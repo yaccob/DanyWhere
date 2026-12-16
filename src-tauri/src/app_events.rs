@@ -487,6 +487,7 @@ mod tests {
             spoken_instruction_file: None,
             selection: None,
             dictation: None,
+            recording_servers: Vec::new(),
         }
     }
 

@@ -38,7 +38,7 @@ fn setup_conn() -> Connection {
                 post_process_failure TEXT,
                 delivered TEXT,
                 context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT,
-                server_needed TEXT, own_post_process_requested TEXT
+                server_needed TEXT, own_post_process_requested TEXT, recording_servers TEXT
             );",
     )
     .expect("create transcription_history table");
@@ -598,6 +598,7 @@ fn entry_made_by(model: Option<&str>) -> HistoryEntry {
         spoken_instruction_file: None,
         selection: None,
         dictation: None,
+        recording_servers: Vec::new(),
     }
 }
 
@@ -1649,4 +1650,61 @@ fn the_storage_limit_counts_and_removes_the_instruction_audio_with_the_recording
     assert!(entry.recording_removed);
     assert_eq!(entry.spoken_instruction.as_deref(), Some("translate it"));
     assert_eq!(entry.spoken_instruction_file, None);
+}
+
+// ---- The servers that got a recording (`sent_recording_history`) --------
+
+/// What the entry `id` keeps of the servers that got its recording: one,
+/// as a deleted version left it.
+fn kept_server(conn: &Connection, id: i64) {
+    conn.execute(
+        "UPDATE transcription_history SET recording_servers = ?1 WHERE id = ?2",
+        params![r#"[{"name":"trooper-frankfurt","at":1800000000000}]"#, id],
+    )
+    .expect("keep a server");
+}
+
+#[test]
+fn removing_a_recording_keeps_the_servers_that_got_it() {
+    let conn = setup_conn();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("a.opus"), b"audio").unwrap();
+    let a = insert_recording(&conn, 1, "a.opus", false, None);
+    kept_server(&conn, a);
+
+    HistoryManager::remove_recordings_with_conn(&conn, dir.path(), &[a], 99)
+        .expect("remove recording");
+
+    let entry = entry_by_id(&conn, a).expect("entry kept");
+    assert!(entry.recording_removed);
+    assert_eq!(
+        entry
+            .recording_servers
+            .iter()
+            .map(|server| server.name.as_deref())
+            .collect::<Vec<_>>(),
+        vec![Some("trooper-frankfurt")]
+    );
+}
+
+#[test]
+fn deleting_an_entry_takes_the_servers_that_got_its_recording_with_it() {
+    let open = open_history(RecordingStorageLimit::Unlimited);
+    open.recording("a.opus", 1_000);
+    let entry = open.save("a.opus", "gone soon");
+    let conn = open.history.get_connection().expect("connection");
+    kept_server(&conn, entry.id);
+    assert_eq!(open.entry(entry.id).unwrap().recording_servers.len(), 1);
+
+    danywhere_core::runtime::block_on(open.history.delete_entry(entry.id)).expect("delete");
+
+    assert!(open.entry(entry.id).is_none());
+    let rows: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM transcription_history WHERE recording_servers IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )
+        .expect("count");
+    assert_eq!(rows, 0);
 }

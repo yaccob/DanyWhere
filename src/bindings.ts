@@ -3827,7 +3827,15 @@ selection?: EntrySelection | null;
  * failed, and how and where its text went; `None` for an entry from
  * before, or a file's.
  */
-dictation?: DictationRecord | null }
+dictation?: DictationRecord | null; 
+/**
+ * DanyWhere: every server that got the entry's recording, each once,
+ * as History kept it when a change of the stack would have taken the
+ * step that said so (`sent_recording::RecordingServer`): it belongs to
+ * the recording, whatever becomes of the versions. Empty for an entry
+ * whose stack never changed, whose steps still say it.
+ */
+recording_servers?: RecordingServer[] }
 /**
  * What History is searched for. An empty field asks for nothing.
  */
@@ -5337,6 +5345,31 @@ export type RecordingPhase =
  */
 export type RecordingReady = null
 export type RecordingRetentionPeriod = "never" | "preserve_limit" | "days_3" | "weeks_2" | "months_3"
+/**
+ * A server that got an entry's recording, for its text or for the words
+ * it showed while the recording ran, as the entry keeps it apart from its
+ * versions (`HistoryEntry::recording_servers`, the column
+ * `recording_servers`): deleting the version it wrote, transcribing again
+ * with the same text or starting the stack anew takes the step that said
+ * so, and History's line "Sent" still names the server. One per server,
+ * with the first time it got the recording.
+ */
+export type RecordingServer = { 
+/**
+ * The server's name as its operator set it, as the app knew it then;
+ * `None` when no session had told it (and left out of the column).
+ */
+name?: string | null; 
+/**
+ * When it first got the recording, Unix milliseconds; `None` where
+ * that isn't known.
+ */
+at: number | null; 
+/**
+ * Whether it isn't sure that the server got it
+ * (`StepServer::unsure`); sure as soon as one time was.
+ */
+unsure?: boolean }
 export type RecordingStateEvent = { phase: RecordingPhase }
 /**
  * How much space History's recordings may take. Over it, the oldest

@@ -87,7 +87,12 @@ const MADE = "settings.history.madeWith";
 export type SentLineEntry = MadeWithEntry &
   Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation"> &
   Partial<
-    Pick<HistoryEntry, "post_process_requested" | "own_post_process_requested">
+    Pick<
+      HistoryEntry,
+      | "post_process_requested"
+      | "own_post_process_requested"
+      | "recording_servers"
+    >
   >;
 
 export interface SentLineProps {
@@ -444,13 +449,18 @@ export const SentLine: React.FC<SentLineProps> = ({
       recording.server === null
         ? t(`${KEYS}.toServerUnnamed`, { items })
         : t(`${KEYS}.toServer`, { server: recording.server, items });
-    return summary.recordings.length > 1
+    // One the entry keeps apart from its versions has no version
+    // (`HistoryEntry.recording_servers`).
+    return summary.recordings.length > 1 && recording.version !== null
       ? t(`${KEYS}.forVersion`, { number: recording.version + 1, sent: line })
       : line;
   };
 
   const rows = [
     ...summary.recordings.map(recordingLine),
+    ...summary.recordingsMaybe.map((recording) =>
+      t(`${KEYS}.notCertain`, { sent: recordingLine(recording) }),
+    ),
     ...summary.requests.flatMap(requestLines),
     ...summary.failed.flatMap(failedLines),
     ...(summary.unknownWhetherSent ? [t(`${KEYS}.unknownWhetherSent`)] : []),
