@@ -44,9 +44,10 @@ pub fn current_recording_session(app: &AppHandle) -> u64 {
     crate::app_ports::dictation_state(app).sessions().current()
 }
 
-/// DanyWhere: a new recording session begins (`dictation_start`).
-pub(crate) fn begin_recording_session(app: &AppHandle) {
-    crate::app_ports::dictation_state(app).sessions().begin();
+/// DanyWhere: a new recording session begins (`dictation_start`); its
+/// number.
+pub(crate) fn begin_recording_session(app: &AppHandle) -> u64 {
+    crate::app_ports::dictation_state(app).sessions().begin()
 }
 
 // Shortcut Action Trait
