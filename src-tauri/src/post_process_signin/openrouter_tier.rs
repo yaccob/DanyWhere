@@ -33,7 +33,6 @@ use super::completion::{self, OpenRouterState};
 use super::openrouter::{self, KeyInfo};
 use super::{app_side, openrouter_account, token_client};
 use danywhere_core::openrouter_way::OpenRouterWay;
-use danywhere_core::post_process_failure;
 use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_process_setup::{with_defaults, OPENROUTER_PROVIDER_ID};
 use danywhere_core::settings::{AppSettings, PostProcessProvider};
@@ -860,7 +859,7 @@ mod tests {
         error: &str,
         site: &str,
     ) -> FailureReason {
-        let reason = post_process_failure::classify_llm_error(error, true);
+        let reason = danywhere_core::post_process_failure::classify_llm_error(error, true);
         refine_failure_at(
             settings,
             provider_id,

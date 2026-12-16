@@ -255,8 +255,7 @@ mod tests {
             let json = format!(r#"{{"error":{{"message":"{MARK}","code":"bad_audio"}}}}"#);
             let error = text_of(answered(status, "application/json", &json).await)
                 .await
-                .err()
-                .expect("an error");
+                .expect_err("an error");
             let said = format!("{error:?}");
             assert!(!said.contains("Zitronenfalter"), "{status}: {said}");
             assert!(
@@ -267,15 +266,13 @@ mod tests {
             let code = format!(r#"{{"error":{{"message":"x","code":"{MARK}"}}}}"#);
             let error = text_of(answered(status, "application/json", &code).await)
                 .await
-                .err()
-                .expect("an error");
+                .expect_err("an error");
             assert!(!format!("{error:?}").contains("Zitronenfalter"), "{status}");
 
             let html = format!("<html><body>{MARK}</body></html>");
             let error = text_of(answered(status, "text/html", &html).await)
                 .await
-                .err()
-                .expect("an error");
+                .expect_err("an error");
             let said = format!("{error:?}");
             assert!(!said.contains("Zitronenfalter"), "{status}: {said}");
             assert!(said.contains(&status[..3]), "{said}");
