@@ -8,16 +8,17 @@
 //! `SMAppService` login items are attributed to the app bundle itself and
 //! appear under "Open at Login" with the app's name and icon.
 
+use danywhere_core::autostart::{bring_in_line, EntryError, LoginEntry};
 use tauri::AppHandle;
-use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_autostart::{AutoLaunchManager, ManagerExt};
 
 /// Apply the user's autostart preference using the best mechanism for the
 /// current platform.
 ///
 /// Errors are logged rather than returned: the preference is re-applied on
 /// every launch, so a transient failure self-heals and must not block
-/// startup. This mirrors the pre-existing behavior of ignoring
-/// enable()/disable() results.
+/// startup. The log hears of the entry only when it changed or a change
+/// failed (`danywhere_core::autostart::bring_in_line`).
 pub fn apply_autostart(app: &AppHandle, enabled: bool) {
     #[cfg(target_os = "macos")]
     if macos::login_item_api_available() {
@@ -26,19 +27,32 @@ pub fn apply_autostart(app: &AppHandle, enabled: bool) {
         return;
     }
 
-    let manager = app.autolaunch();
-    let result = if enabled {
-        manager.enable()
-    } else {
-        manager.disable()
-    };
-    if let Err(e) = result {
-        log::warn!(
-            "Failed to apply autostart setting (enabled={}): {}",
-            enabled,
-            e
-        );
+    bring_in_line(&PluginEntry(&app.autolaunch()), enabled);
+}
+
+/// The plugin's entry: the registry value under `Run` on Windows, the
+/// `.desktop` file in `~/.config/autostart` on Linux, the launch agent on
+/// macOS before 13. The plugin hands its errors over as text only, so no
+/// error is told apart here; `bring_in_line` asks whether the entry is
+/// still there after a removal failed.
+struct PluginEntry<'a>(&'a AutoLaunchManager);
+
+impl LoginEntry for PluginEntry<'_> {
+    fn is_there(&self) -> Result<bool, EntryError> {
+        self.0.is_enabled().map_err(failed)
     }
+
+    fn add(&self) -> Result<(), EntryError> {
+        self.0.enable().map_err(failed)
+    }
+
+    fn remove(&self) -> Result<(), EntryError> {
+        self.0.disable().map_err(failed)
+    }
+}
+
+fn failed(error: tauri_plugin_autostart::Error) -> EntryError {
+    EntryError::Failed(error.to_string())
 }
 
 #[cfg(target_os = "macos")]

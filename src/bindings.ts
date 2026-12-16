@@ -241,6 +241,19 @@ async getEndKeyInsertions(scope: Scope | null) : Promise<EndKeyInsertionOf[]> {
     return await TAURI_INVOKE("get_end_key_insertions", { scope });
 },
 /**
+ * Puts `text` on the clipboard for the window's copy buttons (History,
+ * the log), as "Copy Last Transcript" does: once no paste is under way,
+ * and as the clipboard that stays (`clipboard_copy`).
+ */
+async copyToClipboard(text: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("copy_to_clipboard", { text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * What the dictation shortcuts' services do when nothing records: start a
  * recording or nothing.
  */

@@ -9,6 +9,7 @@
 //! it.
 
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 
 use crate::collected_pill::CollectedPill;
 use crate::delivery::RecordingHold;
@@ -16,24 +17,39 @@ use crate::dictation_flow::instruction::InstructionSlot;
 use crate::dictation_key_inserts::ClipboardRequest;
 use crate::field_dictation::FieldWait;
 use crate::live_text_end::TextOnScreen;
+use crate::notices::Notice;
 use crate::overlay_look::SessionLook;
 use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
 
+mod overlay_turn;
+pub use overlay_turn::OverlayVoice;
+
 /// Counts the recording sessions, so a late step of an earlier session
-/// (a paste, a hidden overlay) doesn't touch a newer one.
+/// (a paste, a hidden overlay) doesn't touch a newer one: the newest
+/// session has the overlay ([`overlay_turn`]).
 #[derive(Default)]
-pub struct RecordingSessions(AtomicU64);
+pub struct RecordingSessions {
+    current: AtomicU64,
+    /// Held while a session begins and while a dictation looks whether it
+    /// is still the newest and changes the overlay.
+    turn: Mutex<()>,
+    /// An older dictation's notice that waits for the overlay to be free.
+    owed: Mutex<Option<Notice>>,
+}
 
 impl RecordingSessions {
     /// The current recording session.
     pub fn current(&self) -> u64 {
-        self.0.load(Ordering::SeqCst)
+        self.current.load(Ordering::SeqCst)
     }
 
-    /// A new recording session begins; its number.
+    /// A new recording session begins; its number. Waits for an older
+    /// dictation's change of the overlay under way
+    /// ([`RecordingSessions::if_current`]).
     pub fn begin(&self) -> u64 {
-        self.0.fetch_add(1, Ordering::SeqCst) + 1
+        let _turn = self.turn();
+        self.current.fetch_add(1, Ordering::SeqCst) + 1
     }
 }
 
