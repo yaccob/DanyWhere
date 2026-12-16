@@ -1004,6 +1004,14 @@ async changeHoldKeysSetting(holdKeys: EndKey[]) : Promise<Result<null, string>> 
  * `shortcut`: the first start shortcut, the hold and the end shortcut on
  * its keys, in one change (`start_keys::practice_change`).
  */
+async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_practice_keys_setting", { shortcut }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * DanyWhere: what can't work about `combination` just recorded for
  * `binding_id` on this computer (`danywhere_core::key_choice`), asked by
@@ -1020,14 +1028,6 @@ async checkKeyChoice(bindingId: string, combination: string) : Promise<KeyChoice
  */
 async getKeyTestReason(bindingId: string, combination: string) : Promise<KeyTestReason | null> {
     return await TAURI_INVOKE("get_key_test_reason", { bindingId, combination });
-},
-async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("change_practice_keys_setting", { shortcut }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
 },
 /**
  * Stores the active profile's instruction shortcuts (the whole list, as
@@ -1353,7 +1353,9 @@ async getServerState() : Promise<ServerState> {
  * DanyWhere: where a dictation with the selected model is transcribed now
  * (`danywhere_core::dictation_place`), for the main window's footer when
  * it opens; each change after that comes as `DictationPlaceChanged`.
- * `None` while there is nothing to say.
+ * `None` while there is nothing to say. A dictation started in the
+ * window goes into it, so the footer answers with the profile in use
+ * (`danywhere_core::app_profiles::SeenFrom::OwnWindow`).
  */
 async getDictationPlace() : Promise<DictationPlace | null> {
     return await TAURI_INVOKE("get_dictation_place");
@@ -4296,6 +4298,28 @@ export type KeyCheck = { models: string[];
  */
 recommended: string | null }
 /**
+ * Why keys chosen for a shortcut can't work on this computer.
+ */
+export type KeyChoiceProblem = 
+/**
+ * Fn, which the keyboard doesn't report to Windows.
+ */
+"fn_not_reported" | 
+/**
+ * No Ctrl, Alt or ⌘/Win, and the system shortcuts that listen here
+ * would take the key from typing.
+ */
+"needs_modifier_on_system_shortcuts" | 
+/**
+ * No Ctrl, Alt or Win, on Windows and Linux with DanyWhere's own way
+ * of reading the keyboard.
+ */
+"needs_modifier_here" | 
+/**
+ * Another program has registered these keys.
+ */
+"taken_elsewhere"
+/**
  * What to do when the file's key differs from the key stored here for the
  * same provider.
  */
@@ -4312,6 +4336,24 @@ export type KeyConflictChoice =
  * Keep the stored key and import the profile.
  */
 "keep"
+/**
+ * What the overlay says for a moment.
+ */
+export type KeyHint = 
+/**
+ * "Too short – hold to dictate".
+ */
+"too_short" | 
+/**
+ * "DanyWhere can't hear your keys here: this program runs as
+ * administrator."
+ */
+"elevated"
+/**
+ * DanyWhere: what the overlay says for a moment of a press that came to
+ * nothing (`danywhere_core::key_hints`), sent before it shows.
+ */
+export type KeyHintShown = { hint: KeyHint }
 /**
  * The keys that don't reach DanyWhere now, and what helps.
  */
@@ -4337,46 +4379,6 @@ others: string[];
  * The start shortcut that ends the recording meanwhile, inserting only.
  */
 end_with: string | null }
-/**
- * Why keys chosen for a shortcut can't work on this computer.
- */
-export type KeyChoiceProblem = 
-/**
- * Fn, which the keyboard doesn't report to Windows.
- */
-"fn_not_reported" | 
-/**
- * No Ctrl, Alt or ⌘/Win, and the system shortcuts that listen here
- * would take the key from typing.
- */
-"needs_modifier_on_system_shortcuts" | 
-/**
- * No Ctrl, Alt or Win, on Windows and Linux with DanyWhere's own way
- * of reading the keyboard.
- */
-"needs_modifier_here" | 
-/**
- * Another program has registered these keys.
- */
-"taken_elsewhere"
-/**
- * What the overlay says for a moment.
- */
-export type KeyHint = 
-/**
- * "Too short – hold to dictate".
- */
-"too_short" | 
-/**
- * "DanyWhere can't hear your keys here: this program runs as
- * administrator."
- */
-"elevated"
-/**
- * DanyWhere: what the overlay says for a moment of a press that came to
- * nothing (`danywhere_core::key_hints`), sent before it shows.
- */
-export type KeyHintShown = { hint: KeyHint }
 /**
  * What the overlay says now.
  */
@@ -4509,7 +4511,8 @@ export type LanguageStatus =
  */
 export type LeftOutKey = { 
 /**
- * Its list: `start`, `hold`, `end` or `instruction`.
+ * Its list: `start`, `hold`, `end` or `instruction`, or `cancel` for
+ * the cancel shortcut.
  */
 list: string; 
 /**
@@ -4517,7 +4520,7 @@ list: string;
  */
 shortcut: string; 
 /**
- * Its name (empty for a start shortcut, which has none).
+ * Its name (empty for a start shortcut and cancel, which have none).
  */
 name: string; 
 /**
@@ -4872,7 +4875,16 @@ export type NotPostProcessed =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | "no_primary_selection" | "already_added"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | 
+/**
+ * The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
+ */
+"no_primary_selection" | 
+/**
+ * The text is the newest piece already, from a reader whose
+ * selections may be old (`SelectionOnRequest::keeps_old_selections`).
+ */
+"already_added"
 /**
  * A model on this computer with its note.
  */
@@ -5530,7 +5542,8 @@ post_process_providers: PostProcessProvider[]; post_process_api_keys: SecretMap;
 vad_enabled: boolean; long_form_chunking: boolean; 
 /**
  * The shortcuts (`bindings`), entry by binding id: the start shortcuts
- * apply only while this profile does (`shortcut::profile_sync`).
+ * apply only while this profile does (`shortcut::profile_sync`). The
+ * whole app's shortcuts are never here (`app_keys`).
  */
 bindings: Partial<{ [key in string]: ShortcutBinding }>; 
 /**
@@ -6882,22 +6895,6 @@ export type TermsWay = { help: TermsHelp;
  */
 second_try: boolean }
 /**
- * Question 1: where the texts may go.
- */
-export type TextsMayGo = 
-/**
- * Also to free services, which may keep or learn from them.
- */
-"free_services" | 
-/**
- * Only to a service that doesn't keep them.
- */
-"not_kept" | 
-/**
- * Nowhere: only this computer.
- */
-"nowhere"
-/**
  * What the overlay shows of a dictation's text; [`Default`]: it stays on
  * this computer, and nothing shows.
  */
@@ -6933,6 +6930,22 @@ export type TextTo =
  * The server, which hands the job on to the profile's provider.
  */
 { kind: "server_on_to"; server: Recipient; provider: Recipient }
+/**
+ * Question 1: where the texts may go.
+ */
+export type TextsMayGo = 
+/**
+ * Also to free services, which may keep or learn from them.
+ */
+"free_services" | 
+/**
+ * Only to a service that doesn't keep them.
+ */
+"not_kept" | 
+/**
+ * Nowhere: only this computer.
+ */
+"nowhere"
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
  * and `Dark` force one of the two palettes Handy already ships.
