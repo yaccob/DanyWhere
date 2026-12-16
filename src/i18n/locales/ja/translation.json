@@ -329,6 +329,29 @@
       "waitingLine": "DanyWhere のサーバーはまだ承認待ちです。",
       "waitingFinish": "ここで完了してかまいません。音声入力できるようになったら、DanyWhere がお知らせします。"
     },
+    "names": {
+      "say": "では名前を言ってみて：<keys/> を押したまま「私の名前は…」と言ってください",
+      "sayAgain": "もう一度：<keys/> を押したまま名前を言ってください。",
+      "check": "名前は正しく書かれていますか？",
+      "wrote": "DanyWhere の書いた文：「{{text}}」",
+      "right": "はい、合っています",
+      "wrong": "いいえ、正しくは：",
+      "fixLine": "名前はどう書きますか？",
+      "add": "追加",
+      "suggestion": "{{name}} を追加",
+      "promiseRecognition": "これから DanyWhere は正しく書きます。",
+      "promiseCheck": "DanyWhere がテキストを確認するときに正しく書きます。",
+      "rightAgain": "名前が正しくなりました。",
+      "privacy": "用語はこのコンピューターに保存されます。サーバーやプロバイダーが音声入力を書き起こしたり改善したりするときは、用語も送られます。",
+      "more": "ほかの名前と用語",
+      "placeholder": "自分の名前、会社、同僚、顧客、製品、専門用語",
+      "listLabel": "名前と用語",
+      "remove": "{{term}} を削除",
+      "full": "10 個になりました。あとで設定から追加できます。",
+      "again": "もう一度言う",
+      "done": "完了",
+      "skip": "スキップ"
+    },
     "done": {
       "title": "準備完了です",
       "subMac": "DanyWhere はメニューバーにいます。どのアプリでも <keys/> を押したまま、またはタップして話してください。",
@@ -344,7 +367,9 @@
         "model": "音声モデル",
         "shortcut": "ショートカット",
         "changeLanguages": "言語を変更、{{languages}}",
-        "changeModel": "音声モデルを変更、{{model}}"
+        "changeModel": "音声モデルを変更、{{model}}",
+        "terms": "名前と用語",
+        "openTerms": "名前と用語：{{count}}。設定を終えて単語リストを開く"
       }
     },
     "linux": {

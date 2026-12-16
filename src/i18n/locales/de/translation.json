@@ -329,6 +329,29 @@
       "waitingLine": "Der Server von DanyWhere lässt dich noch nicht hinein.",
       "waitingFinish": "Schließ jetzt ab. DanyWhere sagt dir Bescheid, sobald du diktieren kannst."
     },
+    "names": {
+      "say": "Jetzt sag deinen Namen: Halte <keys/> gedrückt und sag „Ich heiße …“",
+      "sayAgain": "Noch einmal: Halte <keys/> gedrückt und sag deinen Namen.",
+      "check": "Ist dein Name richtig geschrieben?",
+      "wrote": "DanyWhere hat geschrieben: „{{text}}“",
+      "right": "Ja, stimmt",
+      "wrong": "Nein, so schreibt man ihn:",
+      "fixLine": "Wie schreibt man deinen Namen?",
+      "add": "Hinzufügen",
+      "suggestion": "{{name}} hinzufügen",
+      "promiseRecognition": "Ab jetzt schreibt DanyWhere sie richtig.",
+      "promiseCheck": "DanyWhere schreibt sie richtig, wenn es deinen Text prüft.",
+      "rightAgain": "Jetzt stimmt dein Name.",
+      "privacy": "Die Begriffe bleiben auf diesem Computer. Schreibt oder verbessert ein Server oder Anbieter dein Diktat, bekommt er sie mit.",
+      "more": "Weitere Namen und Begriffe",
+      "placeholder": "Dein Name, Firma, Kollegen, Kunden, Produkte, Fachwörter",
+      "listLabel": "Namen und Begriffe",
+      "remove": "{{term}} entfernen",
+      "full": "Das sind 10. Weitere kannst du später in den Einstellungen hinzufügen.",
+      "again": "Noch einmal sagen",
+      "done": "Fertig",
+      "skip": "Überspringen"
+    },
     "done": {
       "title": "Alles bereit",
       "subMac": "DanyWhere ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
@@ -344,7 +367,9 @@
         "model": "Sprachmodell",
         "shortcut": "Tastenkürzel",
         "changeLanguages": "Sprachen ändern, {{languages}}",
-        "changeModel": "Sprachmodell ändern, {{model}}"
+        "changeModel": "Sprachmodell ändern, {{model}}",
+        "terms": "Namen und Begriffe",
+        "openTerms": "Namen und Begriffe: {{count}}. Einrichtung beenden und die Wortliste öffnen"
       }
     },
     "linux": {

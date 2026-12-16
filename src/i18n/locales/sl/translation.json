@@ -329,6 +329,29 @@
       "waitingLine": "Strežnik DanyWhere vas še ne spusti noter.",
       "waitingFinish": "Zdaj končajte. DanyWhere vam bo sporočil, ko boste lahko narekovali."
     },
+    "names": {
+      "say": "Zdaj povej svoje ime: drži <keys/> in reci »Ime mi je …«",
+      "sayAgain": "Še enkrat: drži <keys/> in povej svoje ime.",
+      "check": "Je tvoje ime pravilno zapisano?",
+      "wrote": "DanyWhere je zapisal: »{{text}}«",
+      "right": "Da, pravilno je",
+      "wrong": "Ne, piše se:",
+      "fixLine": "Kako se piše tvoje ime?",
+      "add": "Dodaj",
+      "suggestion": "Dodaj {{name}}",
+      "promiseRecognition": "Odslej jih DanyWhere piše pravilno.",
+      "promiseCheck": "DanyWhere jih piše pravilno, ko preverja tvoje besedilo.",
+      "rightAgain": "Zdaj je tvoje ime pravilno.",
+      "privacy": "Izrazi ostanejo na tem računalniku. Ko strežnik ali ponudnik zapiše ali izboljša tvoj narek, jih dobi tudi on.",
+      "more": "Več imen in izrazov",
+      "placeholder": "Tvoje ime, podjetje, sodelavci, stranke, izdelki, strokovni izrazi",
+      "listLabel": "Imena in izrazi",
+      "remove": "Odstrani {{term}}",
+      "full": "To jih je 10. Več jih lahko pozneje dodaš v nastavitvah.",
+      "again": "Povej še enkrat",
+      "done": "Končano",
+      "skip": "Preskoči"
+    },
     "done": {
       "title": "Vse je pripravljeno",
       "subMac": "DanyWhere je zdaj v menijski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
@@ -344,7 +367,9 @@
         "model": "Model za govor",
         "shortcut": "Bližnjica",
         "changeLanguages": "Spremeni jezike, {{languages}}",
-        "changeModel": "Spremeni model za govor, {{model}}"
+        "changeModel": "Spremeni model za govor, {{model}}",
+        "terms": "Imena in izrazi",
+        "openTerms": "Imena in izrazi: {{count}}. Končaj in odpri seznam besed"
       }
     },
     "linux": {

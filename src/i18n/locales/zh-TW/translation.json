@@ -329,6 +329,29 @@
       "waitingLine": "DanyWhere 的伺服器還沒有核准您。",
       "waitingFinish": "現在就可以完成。可以口述時，DanyWhere 會通知您。"
     },
+    "names": {
+      "say": "現在說出你的名字：按住 <keys/>，說「我叫……」",
+      "sayAgain": "再一次：按住 <keys/>，說出你的名字。",
+      "check": "你的名字寫對了嗎？",
+      "wrote": "DanyWhere 寫的是：「{{text}}」",
+      "right": "對，沒錯",
+      "wrong": "不對，應該寫成：",
+      "fixLine": "你的名字怎麼寫？",
+      "add": "新增",
+      "suggestion": "新增 {{name}}",
+      "promiseRecognition": "從現在起，DanyWhere 會把它們寫對。",
+      "promiseCheck": "DanyWhere 在檢查你的文字時會把它們寫對。",
+      "rightAgain": "現在你的名字寫對了。",
+      "privacy": "這些詞語存放在這台電腦上。當伺服器或服務商撰寫或改進你的聽寫時，也會收到它們。",
+      "more": "更多名字和詞語",
+      "placeholder": "你的名字、公司、同事、客戶、產品、專業詞彙",
+      "listLabel": "名字和詞語",
+      "remove": "移除 {{term}}",
+      "full": "已經 10 個了。之後可以在設定中新增更多。",
+      "again": "再說一次",
+      "done": "完成",
+      "skip": "略過"
+    },
     "done": {
       "title": "全部設定完成",
       "subMac": "DanyWhere 現在位於選單列中。在任何應用程式中按住或輕按 <keys/> 即可開口說話。",
@@ -344,7 +367,9 @@
         "model": "語音模型",
         "shortcut": "快捷鍵",
         "changeLanguages": "變更語言，{{languages}}",
-        "changeModel": "變更語音模型，{{model}}"
+        "changeModel": "變更語音模型，{{model}}",
+        "terms": "名字和詞語",
+        "openTerms": "名字和詞語：{{count}}。完成設定並開啟詞語清單"
       }
     },
     "linux": {

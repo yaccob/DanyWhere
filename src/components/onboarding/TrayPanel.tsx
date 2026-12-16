@@ -31,6 +31,12 @@ interface TrayPanelProps {
   onAtLogin: (on: boolean) => void;
   onChangeLanguages: () => void;
   onChangeModel: () => void;
+  /** DanyWhere: how many names and terms the setup put into the word
+   * list; its line shows from one on. */
+  terms?: number;
+  /** DanyWhere: the line with the names and terms: finish and open the
+   * page with the word list. */
+  onOpenTerms?: () => void;
   /** Where the tail meets the icon, from the panel's inline-end edge. */
   tailAt: number;
   style?: React.CSSProperties;
@@ -72,6 +78,8 @@ export const TrayPanel: React.FC<TrayPanelProps> = ({
   onAtLogin,
   onChangeLanguages,
   onChangeModel,
+  terms = 0,
+  onOpenTerms,
   tailAt,
   style,
 }) => {
@@ -138,6 +146,22 @@ export const TrayPanel: React.FC<TrayPanelProps> = ({
         </span>
         <Chevron />
       </button>
+      {terms > 0 && onOpenTerms && (
+        <button
+          type="button"
+          className="try-panel-row"
+          aria-label={t("onboarding.done.panel.openTerms", { count: terms })}
+          onClick={onOpenTerms}
+        >
+          <span className="try-panel-label">
+            {t("onboarding.done.panel.terms")}
+          </span>
+          <span className="try-panel-value">
+            {new Intl.NumberFormat(i18n.language).format(terms)}
+          </span>
+          <Chevron />
+        </button>
+      )}
       <div
         ref={keysRow}
         className="try-panel-keys"

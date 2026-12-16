@@ -329,6 +329,29 @@
       "waitingLine": "Server DanyWhere vás zatím nepouští.",
       "waitingFinish": "Dokončete to teď. DanyWhere vám dá vědět, až budete moct diktovat."
     },
+    "names": {
+      "say": "Teď řekni své jméno: podrž <keys/> a řekni „Jmenuji se …“",
+      "sayAgain": "Ještě jednou: podrž <keys/> a řekni své jméno.",
+      "check": "Je tvé jméno napsané správně?",
+      "wrote": "DanyWhere napsal: „{{text}}“",
+      "right": "Ano, je to správně",
+      "wrong": "Ne, píše se:",
+      "fixLine": "Jak se píše tvé jméno?",
+      "add": "Přidat",
+      "suggestion": "Přidat {{name}}",
+      "promiseRecognition": "Od teď je DanyWhere píše správně.",
+      "promiseCheck": "DanyWhere je píše správně, když kontroluje tvůj text.",
+      "rightAgain": "Teď je tvé jméno správně.",
+      "privacy": "Výrazy zůstávají v tomto počítači. Když tvé diktování píše nebo vylepšuje server či poskytovatel, dostane je také.",
+      "more": "Další jména a výrazy",
+      "placeholder": "Tvé jméno, firma, kolegové, zákazníci, produkty, odborné výrazy",
+      "listLabel": "Jména a výrazy",
+      "remove": "Odebrat {{term}}",
+      "full": "To je 10. Další můžeš přidat později v nastavení.",
+      "again": "Říct znovu",
+      "done": "Hotovo",
+      "skip": "Přeskočit"
+    },
     "done": {
       "title": "Hotovo",
       "subMac": "DanyWhere je teď na řádku nabídek. Podržte nebo klepněte na <keys/> v jakékoli aplikaci a mluvte.",
@@ -344,7 +367,9 @@
         "model": "Model řeči",
         "shortcut": "Zkratka",
         "changeLanguages": "Změnit jazyky, {{languages}}",
-        "changeModel": "Změnit model řeči, {{model}}"
+        "changeModel": "Změnit model řeči, {{model}}",
+        "terms": "Jména a výrazy",
+        "openTerms": "Jména a výrazy: {{count}}. Dokončit a otevřít seznam slov"
       }
     },
     "linux": {

@@ -329,6 +329,29 @@
       "waitingLine": "DanyWhere sunucusu sizi henüz içeri almıyor.",
       "waitingFinish": "Şimdi bitirin. Dikte edebileceğiniz zaman DanyWhere size haber verir."
     },
+    "names": {
+      "say": "Şimdi adını söyle: <keys/> tuşunu basılı tut ve “Benim adım …” de",
+      "sayAgain": "Bir kez daha: <keys/> tuşunu basılı tut ve adını söyle.",
+      "check": "Adın doğru yazılmış mı?",
+      "wrote": "DanyWhere şunu yazdı: “{{text}}”",
+      "right": "Evet, doğru",
+      "wrong": "Hayır, şöyle yazılır:",
+      "fixLine": "Adın nasıl yazılır?",
+      "add": "Ekle",
+      "suggestion": "{{name}} ekle",
+      "promiseRecognition": "Bundan sonra DanyWhere bunları doğru yazar.",
+      "promiseCheck": "DanyWhere metnini kontrol ederken bunları doğru yazar.",
+      "rightAgain": "Artık adın doğru.",
+      "privacy": "Terimler bu bilgisayarda kalır. Bir sunucu veya sağlayıcı dikteni yazarsa ya da iyileştirirse, onları da alır.",
+      "more": "Başka adlar ve terimler",
+      "placeholder": "Adın, şirket, iş arkadaşları, müşteriler, ürünler, özel kelimeler",
+      "listLabel": "Adlar ve terimler",
+      "remove": "{{term}} kaldır",
+      "full": "Bu kadar, 10 oldu. Daha fazlasını sonra ayarlardan ekleyebilirsin.",
+      "again": "Tekrar söyle",
+      "done": "Tamam",
+      "skip": "Atla"
+    },
     "done": {
       "title": "Hazırsınız",
       "subMac": "DanyWhere artık menü çubuğunuzda. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
@@ -344,7 +367,9 @@
         "model": "Konuşma modeli",
         "shortcut": "Kısayol",
         "changeLanguages": "Dilleri değiştir, {{languages}}",
-        "changeModel": "Konuşma modelini değiştir, {{model}}"
+        "changeModel": "Konuşma modelini değiştir, {{model}}",
+        "terms": "Adlar ve terimler",
+        "openTerms": "Adlar ve terimler: {{count}}. Bitir ve kelime listesini aç"
       }
     },
     "linux": {
