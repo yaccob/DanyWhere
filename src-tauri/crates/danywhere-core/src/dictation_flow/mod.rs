@@ -942,7 +942,8 @@ async fn finish_transcribed<P: DictationPorts>(
             // what it was made with.
             Ok(entry) => {
                 saved_entry_id = Some(entry.id);
-                ports.remember(snapshot.made_with(entry.id).with_misheard(names.misheard()));
+                let made = snapshot.made_with(entry.id).with_pause(spoken.pause);
+                ports.remember(made.with_misheard(names.misheard()));
                 if let Err(err) = ports.record_entry_context(
                     entry.id,
                     window.as_ref(),

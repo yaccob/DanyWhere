@@ -157,6 +157,39 @@ fn without_a_detector_the_section_before_the_instruction_is_transcribed_as_befor
     }
 }
 
+/// A section with a voice too short for a dictation beside an instruction
+/// (a few frames) and an instruction in which the detector heard nothing:
+/// there is no instruction, so the section is the dictation and is
+/// transcribed as it always was, its entry and audio kept.
+#[test]
+fn without_an_instruction_heard_a_short_voice_before_the_key_is_the_dictation() {
+    let dir = tempfile::tempdir().unwrap();
+    let collection = collection_with(dir.path(), &[]);
+    let silent = Recording {
+        samples: vec![0.0; 8_000],
+        input_silent: false,
+        speech: false,
+        timeline: Default::default(),
+    };
+    let (ports, _) = instruction_said(
+        collection,
+        section_with_voice(PAUSE, 4),
+        silent,
+        "leise gesagt",
+        "",
+        POLISHED,
+        None,
+    );
+    let entries = ports.entries();
+    assert_eq!(entries.len(), 1, "an entry");
+    assert_eq!(entries[0].transcription_text, "leise gesagt");
+    let samples = danywhere_storage::recording::read_recording_samples(
+        ports.history().recordings_dir().join(&entries[0].file_name),
+    )
+    .expect("its recording");
+    assert!(samples.len() >= PAUSE, "{} samples", samples.len());
+}
+
 // ---- c) an instruction without a text and without a dictation ------------
 
 /// Nothing dictated and nothing collected: the instruction asks the model

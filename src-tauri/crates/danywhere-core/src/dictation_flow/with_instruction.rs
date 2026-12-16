@@ -8,7 +8,7 @@ use std::time::Instant;
 use log::debug;
 
 use super::in_progress::DictationNote;
-use super::ports::DictationPorts;
+use super::ports::{DictationPorts, HeardBefore};
 use super::{
     end_cancelled, end_cancelled_discarding, end_cancelled_once_saved, fail_transcription,
     finish_interrupted, finish_transcribed, finish_without_text, in_progress_from_now, instruction,
@@ -64,11 +64,20 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     }
 
     let dictated = text.recording().clone();
-    // DanyWhere: a pause before the key is no dictation (`HeardBefore`).
-    let heard_before = text.heard();
     let input_silent = dictated.input_silent && said.input_silent;
     let sample_count = dictated.samples.len() + said.samples.len();
     let instruction_heard = said.speech && !said.samples.is_empty();
+    // DanyWhere: a pause before the key is no dictation (`HeardBefore`),
+    // but only beside an instruction: without one, a section the detector
+    // heard a voice in is the dictation, transcribed as it always was,
+    // here once it is clear that no instruction came.
+    let heard_before = match text.heard() {
+        HeardBefore::Pause { .. } if !instruction_heard && dictated.speech => {
+            HeardBefore::NotJudged
+        }
+        heard => heard,
+    };
+    let pause_kept = heard_before != text.heard();
     if !heard_before.is_transcribed() && !instruction_heard {
         debug!("Neither the dictation nor its spoken instruction has speech");
         text.discard();
@@ -96,7 +105,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         &dictated.timeline,
     );
     let mut spoken_parts = None;
-    let transcripts = if snapshot.transcribed_with_end_values || planned.cuts() {
+    let transcripts = if snapshot.transcribed_with_end_values || planned.cuts() || pause_kept {
         // DanyWhere: the profile it ends with transcribes otherwise: the
         // text again with its values, once the model is free; and text
         // pieces collected while it ran cut it into parts, which the text
@@ -221,13 +230,15 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 heard_before.said(&transcription.text),
                 !heard.is_empty(),
             );
-            let spoken_parts = spoken_parts.unwrap_or_else(|| {
+            let mut spoken_parts = spoken_parts.unwrap_or_else(|| {
                 super::spoken_parts::Spoken::whole(
                     &transcription.text,
                     planned.first_from(snapshot.recording_began_ms),
                     planned.places.clone(),
                 )
             });
+            // A redo for another profile doesn't hear the pause again.
+            spoken_parts.pause = matches!(heard_before, HeardBefore::Pause { .. });
             finish_transcribed(
                 ports,
                 snapshot,

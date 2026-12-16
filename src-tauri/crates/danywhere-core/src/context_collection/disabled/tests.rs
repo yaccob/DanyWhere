@@ -397,3 +397,31 @@ fn switching_on_tells_the_window_the_new_numbers() {
     assert_eq!(shown.tallies.text.pieces, 1);
     assert_eq!(events.take().len(), 1);
 }
+
+/// A piece collected before and switched on again while a dictation runs
+/// is no new text: what the dictation took stays, disabled, beside it.
+#[test]
+fn a_piece_switched_on_during_a_dictation_is_no_new_text() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    let older = add(&collection, "older", Role::Text, AT);
+    let used = add(&collection, "used", Role::Text, AT + 5);
+    let first = collection.take_at_end(false);
+    collection
+        .dictation_over(&first.text, Outcome::Inserted)
+        .unwrap();
+    collection.enable(&used).unwrap().expect("switched on");
+    let taken = collection.take_at_end(false);
+    assert_eq!(texts(&taken.text), ["used"]);
+    collection.enable(&older).unwrap().expect("switched on");
+    collection
+        .dictation_over(&taken.text, Outcome::Inserted)
+        .unwrap();
+    assert_eq!(
+        kept(&collection),
+        [
+            ("older".to_string(), Role::Text, false),
+            ("used".to_string(), Role::Text, true)
+        ]
+    );
+}

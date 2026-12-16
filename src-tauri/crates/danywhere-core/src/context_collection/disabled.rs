@@ -187,11 +187,20 @@ fn mark(
         piece.role == Role::Text && !piece.disabled && ids.contains(&piece.id)
     };
     // New text collected since the pieces were taken started a new
-    // collection: they go rather than stay disabled beside it.
-    let newer = state
+    // collection: they go rather than stay disabled beside it. A piece
+    // collected before them and switched on meanwhile is no new text.
+    let taken_last = state
         .pieces
         .iter()
-        .any(|piece| piece.role == Role::Text && !piece.disabled && !ids.contains(&piece.id));
+        .filter(|piece| hit(piece))
+        .map(|piece| piece.taken_at_ms)
+        .max();
+    let newer = state.pieces.iter().any(|piece| {
+        piece.role == Role::Text
+            && !piece.disabled
+            && !ids.contains(&piece.id)
+            && taken_last.is_some_and(|last| piece.taken_at_ms > last)
+    });
     let mut marked = Vec::new();
     if rule.stays_disabled && !newer {
         for piece in state.pieces.iter_mut().filter(|piece| hit(piece)) {

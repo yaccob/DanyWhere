@@ -1,6 +1,7 @@
 //! DanyWhere: where a dictation's text is about to go in, for the log
 //! (`danywhere_core::insertion_place`): the application in front's
-//! identifier and whether a text field has the focus there. Of the focused
+//! identifier and name and whether a text field has the focus there (the
+//! name only to find it on "Excluded Apps"). Of the focused
 //! element only its role is read (macOS), never its value or a title;
 //! nothing of it is stored or sent.
 
@@ -23,9 +24,11 @@ mod platform {
             return InsertionPlace::not_known();
         };
         let app_id = app.bundleIdentifier().map(|id| id.to_string());
+        let app_name = app.localizedName().map(|name| name.to_string());
         let role = crate::selected_text::focused_role_of(app.processIdentifier());
         InsertionPlace {
             app_id,
+            app_name,
             text_field: danywhere_core::insertion_place::text_field_of_role(role.as_deref()),
         }
     }
@@ -40,8 +43,10 @@ mod platform {
     /// focus Windows doesn't say reliably (Chromium, WPF and terminals draw
     /// their own), so it is not known.
     pub fn now() -> InsertionPlace {
+        let (app_id, app_name) = crate::window_capture::frontmost_app().unzip();
         InsertionPlace {
-            app_id: crate::window_capture::frontmost_app().map(|(id, _)| id),
+            app_id,
+            app_name,
             text_field: TextFieldFocus::NotKnown,
         }
     }
@@ -50,14 +55,10 @@ mod platform {
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod platform {
     use super::*;
-    use danywhere_core::insertion_place::TextFieldFocus;
 
     /// Linux names no application in front (`window_capture::frontmost_app`)
     /// and no focused element: neither is known, on X11 and Wayland alike.
     pub fn now() -> InsertionPlace {
-        InsertionPlace {
-            app_id: None,
-            text_field: TextFieldFocus::NotKnown,
-        }
+        InsertionPlace::not_known()
     }
 }

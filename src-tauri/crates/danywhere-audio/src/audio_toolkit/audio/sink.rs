@@ -403,10 +403,18 @@ impl Sink for CaptureSink {
         let voice_from = kept.end.saturating_sub(onset.max(frame)).max(kept.start);
         // Of the prefill, the frames the detector heard before it could
         // judge any (its warm-up) count by their level, as without a
-        // detector: else a short word right at the start, which only the
-        // prefill holds, would count as a pause. The prefill's frames end
-        // with this one, one after the other.
-        let unjudged = self.vad.detector.unjudged_frames();
+        // detector, but only where the first frame it judged was already
+        // voice: else a short word right at the start, which only the
+        // prefill holds, would count as a pause, while the start sound
+        // from a loudspeaker followed by silence would count as a word.
+        // The prefill's frames end with this one, one after the other.
+        let onset_first = (frame_index + 1).checked_sub((kept.end - voice_from).div_ceil(frame));
+        let unjudged =
+            if onset_first.is_some_and(|first| first <= self.vad.detector.unjudged_frames()) {
+                self.vad.detector.unjudged_frames()
+            } else {
+                0
+            };
         let mut from = kept.start;
         while from < voice_from {
             let to = (from + frame).min(voice_from);

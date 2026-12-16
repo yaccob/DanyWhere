@@ -570,6 +570,31 @@ fn a_word_in_the_frames_before_the_detector_judges_counts_as_voice_by_its_level(
     assert_eq!(captured.timeline.voiced_samples(), Some(14 * EARSHOT_FRAME));
 }
 
+/// DanyWhere: a loud sound in the warm-up (the start sound from a
+/// loudspeaker) followed by silence, which the detector judges as such
+/// before it hears a voice, counts as no voice: the warm-up counts by its
+/// level only where its first judged frame is already voice.
+#[test]
+fn a_start_sound_in_the_warm_up_and_then_silence_is_a_pause() {
+    let mut sink = warming_sink(15);
+    // 7 quiet frames, a sound of 3 frames, 10 quiet ones (five of them
+    // judged, more than the onset's four), then a voice for 6 frames.
+    let mut levels = vec![0.000_1; 7];
+    levels.extend([0.5; 3]);
+    levels.extend([0.000_1; 10]);
+    levels.extend([0.5; 6]);
+    feed(&mut sink, &levels);
+    let captured = sink.finish();
+    let frames =
+        |range: std::ops::Range<usize>| range.start * EARSHOT_FRAME..range.end * EARSHOT_FRAME;
+    assert!(
+        !captured.timeline.voice_in(&captured.samples, frames(0..16)),
+        "the sound before the silence"
+    );
+    // The 4 frames of the onset and the 5 voiced after it.
+    assert_eq!(captured.timeline.voiced_samples(), Some(9 * EARSHOT_FRAME));
+}
+
 /// DanyWhere: once the detector judges, a loud frame it called noise
 /// counts as none in the prefill: only the warm-up is judged by its level.
 #[test]

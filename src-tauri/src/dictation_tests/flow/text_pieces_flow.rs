@@ -357,10 +357,31 @@ fn instruction_on(
     answer: &'static str,
     mode: Option<danywhere_core::settings::PostProcessMode>,
 ) -> (FakePorts, Option<String>) {
+    instruction_said(
+        collection,
+        split,
+        tone(8_000),
+        dictated,
+        heard,
+        answer,
+        mode,
+    )
+}
+
+/// [`instruction_on`] with `said` as the instruction's recording.
+fn instruction_said(
+    collection: Arc<ContextCollection>,
+    split: Recording,
+    said: Recording,
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Option<String>) {
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
     let ports = FakePorts::new(Script {
         split: Some(split),
-        recording: Some(tone(8_000)),
+        recording: Some(said),
         transcription: Ok(dictated.to_string()),
         instruction: Ok(heard.to_string()),
         ..Script::default()

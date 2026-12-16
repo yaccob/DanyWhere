@@ -408,12 +408,22 @@ pub struct MadeWith {
     /// its audio for and tells the overlay's ➤ of; `None` where it isn't
     /// known.
     pub session: Option<u64>,
+    /// DanyWhere: whether what came before its spoken instruction's key was
+    /// a pause, not transcribed (`dictation_flow::ports::HeardBefore`): the
+    /// redo doesn't transcribe its recording again by itself, which would
+    /// make a word of the pause; "Transcribe Again" by hand still may.
+    pub pause: bool,
 }
 
 impl MadeWith {
     /// This with `misheard` as what its transcript had ([`Self::misheard`]).
     pub fn with_misheard(self, misheard: bool) -> Self {
         Self { misheard, ..self }
+    }
+
+    /// This with `pause` as what came before its instruction ([`Self::pause`]).
+    pub fn with_pause(self, pause: bool) -> Self {
+        Self { pause, ..self }
     }
 }
 
@@ -610,6 +620,8 @@ struct RedoTarget<'a> {
     misheard: bool,
     /// The dictation's session ([`MadeWith::session`]).
     session: Option<u64>,
+    /// Whether a pause came before its instruction ([`MadeWith::pause`]).
+    pause: bool,
     /// The session whose overlay's ➤ names the profile's provider where it
     /// takes the post-processing over from the server
     /// ([`RedoPorts::post_process`]): the dictation's at its own end;
@@ -680,6 +692,12 @@ fn redo_for_insert(
     let target_post_processes =
         post_processes_in(&settings, &target_values, instruction_key, &target_end);
     let from = with_word_list_check(from, &made, &target_values, target_post_processes);
+    // A pause before the instruction isn't heard again: the redo
+    // post-processes what the entry has (`MadeWith::pause`).
+    let from = match from {
+        RedoFrom::Transcription if made.pause => RedoFrom::PostProcessing,
+        from => from,
+    };
     let plan = plan(from, entry, target_post_processes);
     // The settings the redo runs with: the target profile's values over the
     // stored ones. The overlay's sign asks about the very same run.
@@ -741,6 +759,7 @@ fn redo_for_insert(
         instruction_key,
         misheard: made.misheard,
         session: made.session,
+        pause: made.pause,
         // At a dictation's end its ➤ follows the way back, as on the
         // dictation's ordinary way; outside one no dictation's does.
         way_back: made.session.filter(|_| within == Within::Dictation),
@@ -824,6 +843,7 @@ fn run(
         instruction_key: target.instruction_key,
         misheard,
         session: target.session,
+        pause: target.pause,
     };
     match plan {
         RedoPlan::Keep => (None, None),

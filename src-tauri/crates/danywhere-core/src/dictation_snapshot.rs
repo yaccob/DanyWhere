@@ -106,6 +106,9 @@ impl DictationSnapshot {
             // (`MadeWith::with_misheard`).
             misheard: false,
             session: Some(self.session),
+            // The flow says whether a pause came before its instruction
+            // (`MadeWith::with_pause`).
+            pause: false,
         }
     }
 
