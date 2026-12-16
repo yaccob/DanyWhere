@@ -385,7 +385,25 @@ pub struct Started {
 /// Starts the helper `binary` with `model`, on a free port and with a new
 /// key, and waits until it answers its health path; stops it when it
 /// doesn't within `health_timeout`, or ends before.
+///
+/// Why it failed goes to the log here, as the system said it: the error
+/// holds our own words and the system's, never a person's or a provider's,
+/// and further up it only reaches the log as a length
+/// (`FailureReason::Other`).
 pub async fn start(
+    launcher: &dyn Launcher,
+    binary: &Path,
+    model: &Path,
+    health_timeout: Duration,
+) -> Result<Started, String> {
+    let started = start_unlogged(launcher, binary, model, health_timeout).await;
+    if let Err(error) = &started {
+        log::error!("{error}");
+    }
+    started
+}
+
+async fn start_unlogged(
     launcher: &dyn Launcher,
     binary: &Path,
     model: &Path,
@@ -737,6 +755,71 @@ mod tests {
         .err()
         .expect("it ended");
         assert!(error.contains("ended"), "{error}");
+    }
+
+    /// A launch the system refuses, as a virus scanner refuses one.
+    struct RefusedLauncher;
+
+    impl Launcher for RefusedLauncher {
+        fn launch(&self, _: &LaunchSpec) -> io::Result<Box<dyn Process>> {
+            Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Access is denied. (os error 5)",
+            ))
+        }
+    }
+
+    /// Lines this test's thread logged while `run` ran.
+    async fn logged_during<T>(run: impl std::future::Future<Output = T>) -> (T, Vec<String>) {
+        danywhere_core::log_capture::start();
+        let before = danywhere_core::log_capture::mine().len();
+        let result = run.await;
+        let lines = danywhere_core::log_capture::mine().split_off(before);
+        (result, lines)
+    }
+
+    #[tokio::test]
+    async fn why_the_helper_did_not_start_stands_in_the_log() {
+        let (result, lines) = logged_during(start(
+            &RefusedLauncher,
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        assert!(result.is_err());
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("did not start") && line.contains("Access is denied")),
+            "{lines:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_helper_that_ends_or_never_answers_says_so_in_the_log() {
+        let (_, ended) = logged_during(start(
+            &FakeLauncher::new(Behaviour::Exits),
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        assert!(
+            ended.iter().any(|line| line.contains("ended while it was loading")),
+            "{ended:?}"
+        );
+        let (_, silent) = logged_during(start(
+            &FakeLauncher::new(Behaviour::Hangs),
+            Path::new(HOST),
+            Path::new("/m/a.gguf"),
+            Duration::from_millis(600),
+        ))
+        .await;
+        assert!(
+            silent.iter().any(|line| line.contains("did not answer within")),
+            "{silent:?}"
+        );
     }
 
     #[tokio::test]
