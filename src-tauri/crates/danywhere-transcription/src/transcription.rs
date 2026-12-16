@@ -41,6 +41,7 @@ pub use job::ChunkControl;
 // DanyWhere: a file through the live path without a window (`--stream-file`).
 pub use live::{StreamedFile, FRAME_SAMPLES, RECORDING_PACE};
 pub use loading::LoadingGuard;
+pub use recognition::DictationRuns;
 pub use stream::StreamRouter;
 
 pub(crate) fn panic_payload_message(payload: &(dyn std::any::Any + Send)) -> String {
