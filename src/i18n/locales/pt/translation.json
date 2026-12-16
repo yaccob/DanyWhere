@@ -636,7 +636,9 @@
         "systemShortcuts": "Não ocupado aqui: sem Ctrl, Alt ou ⌘/Win, os atalhos do sistema pelos quais o DanyWhere escuta aqui tirariam esta tecla da digitação. Adicione uma delas.",
         "remedyMac": "Ou dê ao DanyWhere a permissão “Acessibilidade”.",
         "remedyLinux": "Ou escolha “Ler o teclado diretamente” em “Implementação do Teclado”, em Configurações do aplicativo › Acessibilidade.",
-        "notYetHere": "Ainda não ocupado no Windows e no Linux: até que passar um toque breve ao app tenha sido verificado lá, uma tecla sem Ctrl, Alt ou Win/Super se perderia para a digitação. Adicione uma delas."
+        "notYetHere": "Ainda não ocupado no Windows e no Linux: até que passar um toque breve ao app tenha sido verificado lá, uma tecla sem Ctrl, Alt ou Win/Super se perderia para a digitação. Adicione uma delas.",
+        "fnNotReported": "O teclado não informa a tecla Fn ao Windows.",
+        "takenElsewhere": "Outro programa já usa estas teclas."
       },
       "refName": "Atalho de início {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} não usa as listas de palavras por conta própria, e sem pós-processamento elas não têm efeito.",
         "llmCheckTitle": "Verificar nomes com o LLM, também sem pós-processamento",
         "llmCheckDescription": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o provedor de pós-processamento: {{provider}}.",
-        "llmCheckNeedsProvider": "Precisa de um provedor de pós-processamento com um modelo.",
+        "llmCheckDescriptionServer": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o modelo de linguagem de {{server}}.",
+        "llmCheckDescriptionOwnServer": "Só em ditados com uma palavra parecida com uma entrada de uma lista de palavras. O ditado inteiro vai então para o modelo de linguagem do servidor do DanyWhere.",
+        "llmCheckNeedsModel": "Precisa de um provedor de pós-processamento com um modelo, ou de um servidor com um modelo de linguagem que escreve seus ditados.",
         "llmCheckNever": "Não enquanto o pós-processamento estiver definido como “{{mode}}”: nesse caso, nada é enviado a um provedor.",
         "llmCheckNotWith": "Não com {{provider}}: precisa de outro provedor de pós-processamento com um modelo.",
         "setUpPostProcessing": "Configurar o pós-processamento",
@@ -2704,7 +2708,9 @@
       "secretField": "Nada adicionado: campo de senha com foco",
       "ownApp": "Nada adicionado: não do próprio DanyWhere",
       "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
-      "unavailable": "Adicionar texto selecionado ainda não está disponível aqui"
+      "unavailable": "Adicionar texto selecionado ainda não está disponível aqui",
+      "reading": "Lendo a seleção …",
+      "appChanged": "Nada adicionado: outro app veio para a frente"
     },
     "keyLock": {
       "insert": "Inserir",
@@ -2718,6 +2724,10 @@
       "itermMenu": "No menu iTerm2, desative “Secure Keyboard Entry”.",
       "passwordManager": "Desbloqueie {{name}} ou feche a janela dele.",
       "lockScreen": "Bloqueie a tela (⌃⌘Q) e desbloqueie-a com a senha."
+    },
+    "keyHint": {
+      "tooShort": "Curto demais – mantenha pressionado para ditar",
+      "elevated": "Aqui o DanyWhere não ouve suas teclas: este programa roda como administrador."
     }
   },
   "secureInput": {

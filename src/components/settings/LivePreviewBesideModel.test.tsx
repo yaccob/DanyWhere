@@ -25,11 +25,17 @@ import { LivePreviewBesideModel } from "./LivePreviewBesideModel";
 import { DEFAULTS_SCOPE, type Scope } from "@/lib/profileScope";
 import { BYTES_PER_MB } from "@/lib/utils/format";
 import { useModelStore } from "@/stores/modelStore";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import {
+  callsOf,
+  emitEvent,
+  type EventName,
+  mockCommand,
+  ok,
+  type PayloadOf,
+} from "@/test/bindings-mock";
 import { modelInfo, settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
-import { emitTauriEvent } from "@/test/tauri-mock";
 import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
@@ -97,9 +103,12 @@ const speechModels = (preview: Partial<ModelInfo> = {}): ModelInfo[] => [
 ];
 
 /** An event of the backend's downloads, and what it starts. */
-const backendSends = async (event: string, payload: unknown) => {
+const backendSends = async <K extends EventName>(
+  event: K,
+  payload: PayloadOf<K>,
+) => {
   await act(async () => {
-    await emitTauriEvent(event, payload);
+    emitEvent(event, payload);
   });
   await settle();
 };
@@ -129,7 +138,7 @@ const withoutPreviewModel = async (
     arrives: async (next: PreviewUnavailable | null) => {
       models = speechModels({ is_downloaded: true });
       answer = next;
-      await backendSends("model-download-complete", PREVIEW_MODEL);
+      await backendSends("modelDownloadComplete", PREVIEW_MODEL);
     },
   };
 };
@@ -371,7 +380,7 @@ describe("the download of the preview's model, in the row", () => {
     await withoutPreviewModel();
     await renderAdvanced();
     await press(downloadButton()!);
-    await backendSends("model-download-progress", progressAt(42));
+    await backendSends("modelDownloadProgress", progressAt(42));
     expect(visibleText()).toContain("Downloading 42% of 716 MB");
     expectSame(downloadButton(), null);
     expect(rawTextIn()).toEqual([]);
@@ -390,7 +399,7 @@ describe("the download of the preview's model, in the row", () => {
     await withoutPreviewModel();
     await renderAdvanced();
     await press(downloadButton()!);
-    await backendSends("model-verification-started", PREVIEW_MODEL);
+    await backendSends("modelVerificationStarted", PREVIEW_MODEL);
     expect(visibleText()).toContain("Checking the download…");
     expectSame(downloadButton(), null);
   });
@@ -441,7 +450,7 @@ describe("the download of the preview's model, in the row", () => {
     await withoutPreviewModel();
     await renderAdvanced();
     await press(downloadButton()!);
-    await backendSends("model-download-failed", {
+    await backendSends("modelDownloadFailed", {
       model_id: PREVIEW_MODEL,
       error: "connection reset by peer",
     });

@@ -636,7 +636,9 @@
         "systemShortcuts": "Burada atanmadı: Ctrl, Alt veya ⌘/Win olmadan, DanyWhere'in burada dinlediği sistem kısayolları bu tuşu yazmadan alırdı. Bunlardan birini ekleyin.",
         "remedyMac": "Ya da DanyWhere'e “Erişilebilirlik” iznini verin.",
         "remedyLinux": "Ya da Uygulama Ayarları › Erişilebilirlik içinde “Klavye Uygulaması” altında “Klavyeyi Doğrudan Oku” seçeneğini seçin.",
-        "notYetHere": "Windows ve Linux'ta henüz atanmadı: kısa bir dokunuşun uygulamaya iletilmesi orada denetlenene kadar Ctrl, Alt veya Win/Super olmayan bir tuş yazma için kaybolurdu. Bunlardan birini ekleyin."
+        "notYetHere": "Windows ve Linux'ta henüz atanmadı: kısa bir dokunuşun uygulamaya iletilmesi orada denetlenene kadar Ctrl, Alt veya Win/Super olmayan bir tuş yazma için kaybolurdu. Bunlardan birini ekleyin.",
+        "fnNotReported": "Klavye Fn tuşunu Windows'a bildirmez.",
+        "takenElsewhere": "Bu tuşları zaten başka bir program kullanıyor."
       },
       "refName": "Başlatma kısayolu {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} kelime listelerini kendisi kullanmaz ve son işlem olmadan hiçbir etkileri olmaz.",
         "llmCheckTitle": "Adları LLM ile denetle, son işlem olmadan da",
         "llmCheckDescription": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{provider}} sağlayıcısına gider.",
-        "llmCheckNeedsProvider": "Modeli seçilmiş bir son işlem sağlayıcısı gerekir.",
+        "llmCheckDescriptionServer": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman {{server}} sunucusunun dil modeline gider.",
+        "llmCheckDescriptionOwnServer": "Yalnızca bir kelime listesindeki bir girdiye benzeyen bir kelime içeren diktelerde. Diktenin tamamı o zaman DanyWhere sunucusunun dil modeline gider.",
+        "llmCheckNeedsModel": "Modeli seçilmiş bir son işlem sağlayıcısı ya da diktelerinizi yazan, dil modeli olan bir sunucu gerekir.",
         "llmCheckNever": "Son işlem “{{mode}}” olarak ayarlı olduğu sürece olmaz: o zaman hiçbir sağlayıcıya bir şey gönderilmez.",
         "llmCheckNotWith": "{{provider}} ile olmaz: modeli seçilmiş başka bir son işlem sağlayıcısı gerekir.",
         "setUpPostProcessing": "Son işlemi ayarla",
@@ -2704,7 +2708,9 @@
       "secretField": "Eklenmedi: parola alanı odakta",
       "ownApp": "Eklenmedi: DanyWhere'in kendisinden değil",
       "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
-      "unavailable": "Seçili metni ekleme burada henüz yok"
+      "unavailable": "Seçili metni ekleme burada henüz yok",
+      "reading": "Seçim okunuyor …",
+      "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti"
     },
     "keyLock": {
       "insert": "Ekle",
@@ -2718,6 +2724,10 @@
       "itermMenu": "iTerm2 menüsünde “Secure Keyboard Entry” seçeneğini kapatın.",
       "passwordManager": "{{name}} kilidini açın veya penceresini kapatın.",
       "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
+    },
+    "keyHint": {
+      "tooShort": "Çok kısa – dikte için basılı tutun",
+      "elevated": "DanyWhere burada tuşlarınızı duyamıyor: bu program yönetici olarak çalışıyor."
     }
   },
   "secureInput": {

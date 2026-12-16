@@ -1,10 +1,11 @@
-import { listen } from "@tauri-apps/api/event";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
   CollectedNotice,
+  KeyHint,
+  DictationInstruction,
   KeyLockHint,
   Notice,
   ServerSign,
@@ -43,9 +44,9 @@ import type {
   PillLayout,
   ProfileGlyph,
 } from "@/lib/overlayProfile";
-import type { ModelStateEvent } from "@/lib/types/events";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 import { LabelPill } from "./LabelPill";
+import { KeyHintPill, keyHintText } from "./KeyHintPill";
 import { collectedNoticeText } from "./collectedNotice";
 import { InsertButton, KeyLockLines } from "./KeyLockLines";
 import { ReadyNotice } from "./ReadyNotice";
@@ -63,19 +64,11 @@ type OverlayState =
   | "not_ready"
   | "word_list"
   | "profile"
-  | "collected";
+  | "collected"
+  | "key_hint";
 
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
-
-/** DanyWhere: the dictation went on to a spoken instruction
- * (`overlay::DictationInstruction`). */
-interface DictationInstruction {
-  /** The text before it is transcribed: the check mark. */
-  textReady: boolean;
-  /** The instruction as heard, once it is: Live's line under the text. */
-  heard: string | null;
-}
 
 // Number of reactive bars in the waveform (the simple, smoothed style shared by
 // every overlay form). Mic levels arrive as 16 FFT buckets; we take the first N.
@@ -147,6 +140,8 @@ const RecordingOverlay: React.FC = () => {
   const [wordListName, setWordListName] = useState<string | null>(null);
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
+  // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
+  const [keyHint, setKeyHint] = useState<KeyHint | null>(null);
   // DanyWhere: the profile a switch (sidebar, tray, or the shortcut of
   // choosing the profile by application) names, with that switch's state.
   const [noticeProfile, setNoticeProfile] = useState<OverlayProfile | null>(
@@ -217,45 +212,46 @@ const RecordingOverlay: React.FC = () => {
 
   useEffect(() => {
     const setupEventListeners = async () => {
-      const unlistenNotice = await listen<Notice>("overlay-notice", (event) => {
+      const unlistenNotice = await events.overlayNotice.listen((event) => {
         clearTimeout(fadeTimerRef.current);
         setNotice(event.payload);
       });
 
-      const unlistenWordList = await listen<{ name: string | null }>(
-        "overlay-word-list",
-        (event) => setWordListName(event.payload.name),
+      const unlistenWordList = await events.overlayWordList.listen((event) =>
+        setWordListName(event.payload.name),
       );
 
       const unlistenCollected = await events.collectedContextNotice.listen(
         (event) => setCollected(event.payload.notice),
       );
 
-      const unlistenProfile = await listen<OverlayProfile>(
-        "overlay-profile",
-        (event) => setNoticeProfile(event.payload),
+      const unlistenKeyHint = await events.keyHintShown.listen((event) =>
+        setKeyHint(event.payload.hint),
       );
 
-      const unlistenDictationProfile = await listen<OverlayProfile | null>(
-        "overlay-dictation-profile",
-        (event) => setDictationProfile(event.payload),
+      const unlistenProfile = await events.overlayProfile.listen((event) =>
+        setNoticeProfile(event.payload),
       );
 
-      const unlistenDictationContext = await listen<boolean>(
-        "overlay-dictation-context",
-        (event) => setDictationContext(event.payload),
-      );
-
-      const unlistenDictationSelection =
-        await listen<DictationSelection | null>(
-          "overlay-dictation-selection",
-          (event) => setDictationSelection(event.payload),
+      const unlistenDictationProfile =
+        await events.overlayDictationProfile.listen((event) =>
+          setDictationProfile(event.payload),
         );
 
-      const unlistenInstruction = await listen<DictationInstruction | null>(
-        "overlay-dictation-instruction",
-        (event) => setInstruction(event.payload),
-      );
+      const unlistenDictationContext =
+        await events.overlayDictationContext.listen((event) =>
+          setDictationContext(event.payload),
+        );
+
+      const unlistenDictationSelection =
+        await events.overlayDictationSelection.listen((event) =>
+          setDictationSelection(event.payload),
+        );
+
+      const unlistenInstruction =
+        await events.overlayDictationInstruction.listen((event) =>
+          setInstruction(event.payload),
+        );
 
       const unlistenWaitingKeys = await events.waitingKeysChanged.listen(
         (event) => setWaitingKeys(event.payload.keys),
@@ -273,12 +269,11 @@ const RecordingOverlay: React.FC = () => {
         (event) => setServerSign(event.payload.sign),
       );
 
-      const unlistenInsertKeys = await listen<{ keys: string | null }>(
-        "overlay-ready",
-        (event) => setInsertKeys(event.payload.keys),
+      const unlistenInsertKeys = await events.overlayReady.listen((event) =>
+        setInsertKeys(event.payload.keys),
       );
 
-      const unlistenShow = await listen("show-overlay", async (event) => {
+      const unlistenShow = await events.showOverlay.listen(async (event) => {
         const overlayState = event.payload as OverlayState;
         clearTimeout(fadeTimerRef.current);
         if (!isNoticeState(overlayState)) setNotice(null);
@@ -330,7 +325,7 @@ const RecordingOverlay: React.FC = () => {
         setIsVisible(true);
       });
 
-      const unlistenHide = await listen("hide-overlay", () => {
+      const unlistenHide = await events.hideOverlay.listen(() => {
         setIsVisible(false);
         setCaptureReady(false);
         // A notice keeps rendering while it fades. Dropping the transcript here
@@ -343,13 +338,13 @@ const RecordingOverlay: React.FC = () => {
         }, OVERLAY_FADE_MS);
       });
 
-      const unlistenReady = await listen("recording-ready", () => {
+      const unlistenReady = await events.recordingReady.listen(() => {
         readyAtRef.current = Date.now();
         setElapsed(0);
         setCaptureReady(true);
       });
 
-      const unlistenLevel = await listen<number[]>("mic-level", (event) => {
+      const unlistenLevel = await events.micLevel.listen((event) => {
         const newLevels = event.payload as number[];
         // Exponential smoothing across the 16 buckets, then take the first N
         // bars for the shared waveform.
@@ -375,28 +370,22 @@ const RecordingOverlay: React.FC = () => {
       // or failed, so only those end a load. Other events (e.g. `unloaded` from
       // the idle watcher) aren't ordered against an in-flight load and must not
       // clear it.
-      const unlistenModel = await listen<ModelStateEvent>(
-        "model-state-changed",
-        (event) => {
-          const type = event.payload.event_type;
-          if (type === "loading_started") {
-            clearTimeout(modelLoadTimerRef.current);
-            setModelLoading(true);
-            setModelLoadSlow(false);
-            modelLoadTimerRef.current = setTimeout(
-              () => setModelLoadSlow(true),
-              SLOW_MODEL_LOAD_MS,
-            );
-          } else if (
-            type === "loading_completed" ||
-            type === "loading_failed"
-          ) {
-            clearTimeout(modelLoadTimerRef.current);
-            setModelLoading(false);
-            setModelLoadSlow(false);
-          }
-        },
-      );
+      const unlistenModel = await events.modelStateChanged.listen((event) => {
+        const type = event.payload.event_type;
+        if (type === "loading_started") {
+          clearTimeout(modelLoadTimerRef.current);
+          setModelLoading(true);
+          setModelLoadSlow(false);
+          modelLoadTimerRef.current = setTimeout(
+            () => setModelLoadSlow(true),
+            SLOW_MODEL_LOAD_MS,
+          );
+        } else if (type === "loading_completed" || type === "loading_failed") {
+          clearTimeout(modelLoadTimerRef.current);
+          setModelLoading(false);
+          setModelLoadSlow(false);
+        }
+      });
 
       // Every change of the local model's activity or of `request_waits`
       // comes as one event, so the last one says whether a request waits.
@@ -417,6 +406,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenNotice();
         unlistenWordList();
         unlistenCollected();
+        unlistenKeyHint();
         unlistenProfile();
         unlistenDictationProfile();
         unlistenDictationContext();
@@ -1158,6 +1148,19 @@ const RecordingOverlay: React.FC = () => {
             collected ? collectedNoticeText(collected, t, i18n.language) : ""
           }
         />
+      </div>
+    );
+  }
+
+  // ---- DanyWhere: why a press of a shortcut came to nothing: held too
+  // short, or a program run as administrator in front (`key_hints`).
+  if (state === "key_hint") {
+    return (
+      <div
+        dir={direction}
+        className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      >
+        <KeyHintPill label={keyHint ? keyHintText(keyHint, t) : ""} />
       </div>
     );
   }

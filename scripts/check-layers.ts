@@ -31,9 +31,14 @@
 //   - R7: no `AppHandle` under crates/ (test code included); in the app only
 //     in commands/, app_ports/, lib.rs and the files listed as wiring or
 //     adapter.
-//   - R8: global state and untyped events (`.emit(name, payload)`,
-//     `.emit_to`, `.emit_filter`, `Emitter::emit…`) per file, at most a
-//     ceiling each.
+//   - R8: global state per file, at most a ceiling each; no untyped event
+//     anywhere: none sent or listened to by a name typed by hand
+//     (`.emit(name, payload)`, `.emit_to`, `.emit_filter`, `.listen(name,
+//     …)`, `Emitter::emit…`, `Listener::listen…`) in the backend, none in
+//     the windows (`src/`: `listen`, `once`, `emit` of
+//     `@tauri-apps/api/event`, a window's `listen("name", …)`) except
+//     what Tauri itself sends (TAURI_OWN_EVENTS), and every typed event
+//     registered in `collect_events!`.
 //   - R9: no .rs file past 2000 lines, except those listed with a ceiling.
 //
 // The lists are in scripts/check-layers/rules.ts, the reading of Rust (no
@@ -48,6 +53,7 @@
 
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative, resolve, sep } from "path";
+import ts from "typescript";
 
 import {
   ALLOWED_ADAPTER_EDGES,
@@ -410,33 +416,187 @@ export function argumentCount(args: string): number {
   return commas + 1;
 }
 
-/** The lines of blanked, test-free code with an untyped event:
- *  `.emit(name, payload)`, `.emit_to(…)`, `.emit_filter(…)`, and Tauri's
- *  trait called by its name, `Emitter::emit(&app, name, payload)` (also
- *  `tauri::Emitter::…` and `<AppHandle as Emitter<_>>::…`). A typed
- *  event's own `SomeEvent::emit(&event, &app)` names no `Emitter`. */
+/** The lines of blanked, test-free code with an untyped event, sent or
+ *  listened to by a name typed by hand: `.emit(name, payload)`,
+ *  `.emit_to(target, name, payload)`, `.emit_filter(name, payload,
+ *  filter)`, `emit_str`, `emit_str_to` and `emit_str_filter` alike,
+ *  `.listen(name, handler)` (and `listen_any`, `once`, `once_any`), and
+ *  Tauri's traits called by their names,
+ *  `Emitter::emit(&app, name, payload)` and `Listener::listen(&app, name,
+ *  handler)` (also `tauri::Emitter::…` and `<AppHandle as Emitter<_>>::…`).
+ *  A typed event's own `event.emit(&app)`, `event.emit_to(&app, target)`,
+ *  `event.emit_filter(&app, filter)` and `SomeEvent::listen(&app, handler)`
+ *  have one argument less and name no trait. */
 export function untypedEventLines(code: string): number[] {
   const line = lineIndex(code);
   const found: number[] = [];
+  const atLeast: Record<string, number> = {
+    emit: 2,
+    emit_to: 3,
+    emit_filter: 3,
+    emit_str: 2,
+    emit_str_to: 3,
+    emit_str_filter: 3,
+    listen: 2,
+    listen_any: 2,
+    once: 2,
+    once_any: 2,
+  };
   for (const match of code.matchAll(
-    /\.\s*(emit_to|emit_filter|emit)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+    /\.\s*(emit_str_to|emit_str_filter|emit_str|emit_to|emit_filter|emit|listen_any|listen|once_any|once)\b\s*(?:::\s*<(?:[^()]|\(\s*\))*>\s*)?\(/g,
   )) {
-    if (match[1] !== "emit") {
-      found.push(match.index);
-      continue;
-    }
     const open = match.index + match[0].length - 1;
     const close = closingBracket(code, open);
-    if (argumentCount(code.slice(open + 1, close)) >= 2) {
+    if (argumentCount(code.slice(open + 1, close)) >= atLeast[match[1]]) {
       found.push(match.index);
     }
   }
   for (const match of code.matchAll(
-    /\bEmitter\b(?:\s*<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*>?\s*::\s*(?:emit_to|emit_filter|emit)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+    /\b(?:Emitter|Listener)\b(?:\s*<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*>?\s*::\s*(?:emit_str_to|emit_str_filter|emit_str|emit_to|emit_filter|emit|listen_any|listen|once_any|once)\b\s*(?:::\s*<(?:[^()]|\(\s*\))*>\s*)?\(/g,
   )) {
     found.push(match.index);
   }
   return found.sort((a, b) => a - b).map(line);
+}
+
+/** The functions of `@tauri-apps/api/event` that take an event's name. */
+const BY_NAME = new Set(["listen", "once", "emit", "emitTo"]);
+
+/** The lines of a window's TypeScript with an event sent or listened to by
+ *  a name typed by hand: `listen`, `once`, `emit` or `emitTo` of
+ *  `@tauri-apps/api/event` (imported by name, renamed or as a namespace),
+ *  and a method of that name on anything but the bindings' `events.<name>`
+ *  that is handed a string or more than one argument (a window's
+ *  `listen("name", handler)`). An event Tauri or a plugin sends
+ *  (`ownEvents`) may be listened to by its name. Comments and strings
+ *  name nothing; `path` says whether it is TSX. */
+export function untypedWindowEventLines(
+  code: string,
+  ownEvents: Record<string, string>,
+  path = "window.tsx",
+): number[] {
+  const source = ts.createSourceFile(
+    path,
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const named = new Set<string>();
+  const namespaces = new Set<string>();
+  for (const statement of source.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      statement.moduleSpecifier.text !== "@tauri-apps/api/event"
+    ) {
+      continue;
+    }
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings && ts.isNamespaceImport(bindings)) {
+      namespaces.add(bindings.name.text);
+    } else if (bindings) {
+      for (const element of bindings.elements) {
+        const imported = (element.propertyName ?? element.name).text;
+        if (BY_NAME.has(imported)) named.add(element.name.text);
+      }
+    }
+  }
+  const isText = (node: ts.Node | undefined) =>
+    node !== undefined &&
+    (ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateExpression(node));
+  const tauriOwn = (node: ts.Node | undefined) =>
+    node !== undefined &&
+    (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+    Object.hasOwn(ownEvents, node.text);
+  /** `events.x` or `events.x(window)`: the bindings' typed event. */
+  const isTypedEvent = (node: ts.Expression): boolean => {
+    const target = ts.isCallExpression(node) ? node.expression : node;
+    return (
+      ts.isPropertyAccessExpression(target) &&
+      ts.isIdentifier(target.expression) &&
+      target.expression.text === "events"
+    );
+  };
+  const found: number[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const [first] = node.arguments;
+      let untyped = false;
+      if (ts.isIdentifier(callee) && named.has(callee.text)) {
+        untyped = !tauriOwn(first);
+      } else if (
+        ts.isPropertyAccessExpression(callee) &&
+        BY_NAME.has(callee.name.text)
+      ) {
+        if (
+          ts.isIdentifier(callee.expression) &&
+          namespaces.has(callee.expression.text)
+        ) {
+          untyped = !tauriOwn(first);
+        } else if (!isTypedEvent(callee.expression)) {
+          untyped =
+            (isText(first) || node.arguments.length > 1) && !tauriOwn(first);
+        }
+      }
+      if (untyped) {
+        found.push(
+          source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
+/** The app's typed events (a `tauri_specta::Event` derive or impl outside
+ *  test code) that `collect_events!` in `lib.rs` doesn't list, each with
+ *  its file and line: sending one panics ("Event … not found in
+ *  registry!"). */
+export function unregisteredEvents(
+  files: ScannedFile[],
+): { path: string; line: number; name: string }[] {
+  const lib = files.find((f) => f.path.endsWith("src-tauri/src/lib.rs"));
+  const block = lib?.code.match(/collect_events!\s*\[([^\]]*)\]/);
+  const listed = new Set(
+    (block?.[1] ?? "")
+      .split(",")
+      .map((entry) => entry.trim().split("::").pop()?.split("<")[0].trim())
+      .filter((name): name is string => !!name),
+  );
+  const missing: { path: string; line: number; name: string }[] = [];
+  for (const file of files) {
+    if (file.test) continue;
+    const line = lineIndex(file.code);
+    const types: { name: string; at: number }[] = [];
+    for (const match of file.code.matchAll(
+      /#\s*\[\s*derive\s*\(([^\]]*)\)\s*\]((?:\s*#\s*\[[^\]]*\])*)\s*(?:pub(?:\s*\([^)]*\))?\s+)?(?:struct|enum)\s+(\w+)/g,
+    )) {
+      if (!/(?:^|[\s,:])Event\s*(?:,|$)/.test(match[1].trim())) continue;
+      types.push({
+        name: match[3],
+        at: match.index + match[0].length - match[3].length,
+      });
+    }
+    for (const match of file.code.matchAll(
+      /\bimpl\s+(?:tauri_specta\s*::\s*)?Event\s+for\s+(\w+)/g,
+    )) {
+      types.push({
+        name: match[1],
+        at: match.index + match[0].length - match[1].length,
+      });
+    }
+    for (const { name, at } of types) {
+      if (!listed.has(name))
+        missing.push({ path: file.path, line: line(at), name });
+    }
+  }
+  return missing;
 }
 
 // ---------------------------------------------------------------------------
@@ -457,16 +617,19 @@ export function findViolations(
   members: string[],
   app?: CrateInfo,
   rules: Rules = RULES,
+  windows: SourceFile[] = [],
 ): string[] {
-  return checkLayers(crates, members, app, rules).violations;
+  return checkLayers(crates, members, app, rules, windows).violations;
 }
 
-/** findViolations with the lines a run prints besides. */
+/** findViolations with the lines a run prints besides. `windows` are the
+ *  windows' TypeScript files (`src/`), read for untyped events (R8). */
 export function checkLayers(
   crates: CrateInfo[],
   members: string[],
   app?: CrateInfo,
   rules: Rules = RULES,
+  windows: SourceFile[] = [],
 ): CheckResult {
   const violations: string[] = [];
   const notes: string[] = [];
@@ -723,13 +886,6 @@ export function checkLayers(
       entries: rules.globalStateCeilings,
       lines: globalStateLines,
     },
-    {
-      list: "UNTYPED_EVENT_CEILINGS",
-      word: "untyped event",
-      rule: "rule 4",
-      entries: rules.untypedEventCeilings,
-      lines: untypedEventLines,
-    },
   ];
   for (const ceiling of ceilings) {
     const counted = new Map<string, number>();
@@ -772,6 +928,38 @@ export function checkLayers(
           );
         }
       }
+    }
+  }
+
+  // R8: every event between the backend and the windows is typed.
+  const typedRule = where("R8 (rule 4 of the rules for new code)");
+  for (const file of allFiles) {
+    if (file.test) continue;
+    const lines = untypedEventLines(file.code);
+    if (lines.length === 0) continue;
+    report(
+      `${file.path} has ${plural(lines.length, "untyped event")} (${lineList(lines)}); send and listen to a typed event (tauri_specta::Event, src-tauri/src/app_events.rs) instead` +
+        typedRule,
+    );
+  }
+  for (const file of windows) {
+    const lines = untypedWindowEventLines(
+      file.text,
+      rules.tauriOwnEvents,
+      file.path,
+    );
+    if (lines.length === 0) continue;
+    report(
+      `${file.path} has ${plural(lines.length, "untyped event")} (${lineList(lines)}); listen through the bindings' events.<name> instead; only what Tauri itself sends may be named` +
+        where("R8 (rule 4 of the rules for new code)", "TAURI_OWN_EVENTS"),
+    );
+  }
+  if (whole) {
+    for (const { path, line, name } of unregisteredEvents(appFiles)) {
+      report(
+        `${path}:${line} ${name} is a typed event that collect_events! in src-tauri/src/lib.rs doesn't list; sending it panics` +
+          typedRule,
+      );
     }
   }
 
@@ -840,6 +1028,16 @@ function rustFiles(dir: string, skip: Set<string> = new Set()): string[] {
     }
     if (statSync(path).isDirectory()) return rustFiles(path, skip);
     return path.endsWith(".rs") ? [path] : [];
+  });
+}
+
+/** The .ts and .tsx files under `dir`, the windows' code and its tests. */
+function windowFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    if (entry === "node_modules" || entry.startsWith(".")) return [];
+    if (statSync(path).isDirectory()) return windowFiles(path);
+    return /\.tsx?$/.test(entry) ? [path] : [];
   });
 }
 
@@ -939,7 +1137,19 @@ async function main() {
     sources: sourcesOf(rustFiles(backend, new Set([cratesDir]))),
   };
 
-  const { violations, notes } = checkLayers(crates, members, app);
+  const windows = sourcesOf(
+    windowFiles(join(root, "src")).filter(
+      (path) => path !== join(root, "src", "bindings.ts"),
+    ),
+  );
+
+  const { violations, notes } = checkLayers(
+    crates,
+    members,
+    app,
+    RULES,
+    windows,
+  );
   for (const note of notes) console.log(note);
   const names = crates.map((c) => c.name).join(", ");
   if (violations.length > 0) {

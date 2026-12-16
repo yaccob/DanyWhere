@@ -11,7 +11,6 @@ import type { KeyLock, KeyLockHint } from "@/bindings";
 import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, settle } from "@/test/render";
-import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
@@ -26,7 +25,7 @@ const CHROME: KeyLock = {
 
 const show = async (state: string) => {
   await act(async () => {
-    await emitTauriEvent("show-overlay", state);
+    emitEvent("showOverlay", state);
   });
   await settle();
 };

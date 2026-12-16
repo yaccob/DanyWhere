@@ -353,6 +353,17 @@ pub struct AppSettings {
     /// the person chooses a model themselves.
     #[serde(default)]
     pub remove_models_on_server: bool,
+    /// DanyWhere: how often the overlay said that a hold shortcut alone was
+    /// released too soon to dictate (`key_hints::tell_too_short`): the
+    /// first three times, then never again.
+    #[serde(default)]
+    pub too_short_hold_told: u8,
+    /// DanyWhere: the programs, by their file, of which the overlay said
+    /// that DanyWhere can't hear the keys while they are in front, since
+    /// they run as administrator (Windows; `key_hints::ElevatedFront`):
+    /// once for each.
+    #[serde(default)]
+    pub elevated_programs_told: Vec<String>,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,
     #[serde(default = "default_vad_enabled")]

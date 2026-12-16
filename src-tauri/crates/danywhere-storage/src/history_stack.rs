@@ -59,6 +59,13 @@ fn store_stack(
 ) -> Result<()> {
     let (post_processed_text, post_process_prompt) =
         post_processed_columns(entry, versions, post_processed);
+    // DanyWhere: the servers the steps before say got the recording stay
+    // said, whatever the new stack keeps (`sent_recording_history`).
+    crate::sent_recording_history::keep_servers(
+        conn,
+        entry.id,
+        danywhere_core::sent_recording::servers_of(&entry.versions),
+    )?;
     conn.execute(
         "UPDATE transcription_history
          SET versions = ?1,
@@ -205,6 +212,13 @@ pub fn add_transcription_with_conn(
             new.model,
             id
         ],
+    )?;
+    // DanyWhere: the server that got the recording this time, also where
+    // its text equals the top's and adds no version.
+    crate::sent_recording_history::keep_servers(
+        &transaction,
+        id,
+        danywhere_core::sent_recording::server_of(new.server.as_ref(), Some(at)),
     )?;
     // DanyWhere: with a text (`refuse_blank`), why the server didn't write
     // one is over.

@@ -636,7 +636,9 @@
         "systemShortcuts": "Tukaj ni zasedena: brez Ctrl, Alt ali ⌘/Win bi sistemske bližnjice, prek katerih DanyWhere tukaj posluša, to tipko vzele pisanju. Dodajte eno od njih.",
         "remedyMac": "Ali pa DanyWhere dodelite dovoljenje »Dostopnost«.",
         "remedyLinux": "Ali pa izberite »Neposredno branje tipkovnice« pod »Implementacija tipkovnice« v Nastavitve aplikacije › Dostopnost.",
-        "notYetHere": "V sistemih Windows in Linux še ni zasedena: dokler tam ni preverjeno posredovanje kratkega pritiska aplikaciji, bi se tipka brez Ctrl, Alt ali Win/Super izgubila za pisanje. Dodajte eno od njih."
+        "notYetHere": "V sistemih Windows in Linux še ni zasedena: dokler tam ni preverjeno posredovanje kratkega pritiska aplikaciji, bi se tipka brez Ctrl, Alt ali Win/Super izgubila za pisanje. Dodajte eno od njih.",
+        "fnNotReported": "Tipkovnica sistemu Windows ne sporoča tipke Fn.",
+        "takenElsewhere": "Te tipke že uporablja drug program."
       },
       "refName": "Bližnjica za začetek {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} sam ne uporablja seznamov besed, brez naknadne obdelave pa nimajo učinka.",
         "llmCheckTitle": "Preveri imena z modelom LLM, tudi brez naknadne obdelave",
         "llmCheckDescription": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje ponudniku {{provider}}.",
-        "llmCheckNeedsProvider": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom.",
+        "llmCheckDescriptionServer": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje jezikovnemu modelu strežnika {{server}}.",
+        "llmCheckDescriptionOwnServer": "Samo pri narekih z besedo, ki je podobna vnosu na seznamu besed. Celoten narek se nato pošlje jezikovnemu modelu strežnika DanyWhere.",
+        "llmCheckNeedsModel": "Potrebuje ponudnika za naknadno obdelavo z izbranim modelom ali strežnik z jezikovnim modelom, ki zapisuje vaše nareke.",
         "llmCheckNever": "Ni na voljo, dokler je naknadna obdelava nastavljena na »{{mode}}«: takrat se ponudniku ne pošlje nič.",
         "llmCheckNotWith": "Ni na voljo s ponudnikom {{provider}}: potrebuje drugega ponudnika za naknadno obdelavo z izbranim modelom.",
         "setUpPostProcessing": "Nastavi naknadno obdelavo",
@@ -2704,7 +2708,9 @@
       "secretField": "Nič dodano: fokus je v polju za geslo",
       "ownApp": "Nič dodano: ne iz samega DanyWhere",
       "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
-      "unavailable": "Dodajanje izbranega besedila tu še ni na voljo"
+      "unavailable": "Dodajanje izbranega besedila tu še ni na voljo",
+      "reading": "Branje izbora …",
+      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija"
     },
     "keyLock": {
       "insert": "Vstavi",
@@ -2718,6 +2724,10 @@
       "itermMenu": "V meniju iTerm2 izklopite »Secure Keyboard Entry«.",
       "passwordManager": "Odklenite {{name}} ali zaprite njegovo okno.",
       "lockScreen": "Zaklenite zaslon (⌃⌘Q) in ga odklenite z geslom."
+    },
+    "keyHint": {
+      "tooShort": "Prekratko – za narekovanje držite",
+      "elevated": "Tukaj DanyWhere ne sliši vaših tipk: ta program teče kot skrbnik."
     }
   },
   "secureInput": {

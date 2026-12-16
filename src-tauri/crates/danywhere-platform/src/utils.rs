@@ -44,6 +44,38 @@ pub fn elevated_windows_take_keys() -> bool {
     cfg!(target_os = "windows")
 }
 
+/// DanyWhere: whether DanyWhere itself runs as administrator (Windows: at a
+/// high integrity level or above). Then no window in front keeps the keys
+/// from it for running as administrator. Always `false` on other platforms.
+pub fn danywhere_is_elevated() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::System::Threading::GetCurrentProcess;
+
+        // SAFETY: the pseudo-handle from GetCurrentProcess is always valid and
+        // needs no closing.
+        let ours = unsafe { process_integrity_level(GetCurrentProcess()) }.ok();
+        integrity_is_elevated(ours)
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+/// The integrity level of a process run as administrator
+/// (`SECURITY_MANDATORY_HIGH_RID`); the system's is higher still.
+#[cfg(any(test, target_os = "windows"))]
+const HIGH_INTEGRITY: u32 = 0x3000;
+
+/// Whether a process at `level` runs as administrator; an unknown level
+/// counts as not.
+#[cfg(any(test, target_os = "windows"))]
+fn integrity_is_elevated(level: Option<u32>) -> bool {
+    level.is_some_and(|level| level >= HIGH_INTEGRITY)
+}
+
 #[cfg_attr(not(target_os = "windows"), allow(unused_variables))]
 fn foreground_window_blocks_input(logs: bool) -> bool {
     #[cfg(target_os = "windows")]
@@ -329,6 +361,18 @@ mod tests {
         assert!(integrity_blocks_input(Denied, Some(MEDIUM)));
         assert!(!integrity_blocks_input(Unknown, Some(MEDIUM)));
         assert!(!integrity_blocks_input(Level(HIGH), None));
+    }
+
+    #[test]
+    fn danywhere_runs_as_administrator_from_the_high_integrity_level_on() {
+        assert!(!integrity_is_elevated(Some(0x2000)), "medium");
+        assert!(!integrity_is_elevated(Some(0x2100)), "medium plus");
+        assert!(integrity_is_elevated(Some(HIGH_INTEGRITY)));
+        assert!(integrity_is_elevated(Some(0x4000)), "system");
+        assert!(!integrity_is_elevated(None), "unknown");
+        if !cfg!(target_os = "windows") {
+            assert!(!danywhere_is_elevated());
+        }
     }
 
     #[cfg(target_os = "linux")]

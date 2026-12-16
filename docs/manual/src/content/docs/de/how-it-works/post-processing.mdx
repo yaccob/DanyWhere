@@ -137,6 +137,8 @@ Ein Beispiel: Du beantwortest eine Frage zu einem Vertrag. Markiere die Klausel 
 
 Das Hinzufügen liest die Markierung so, wie der markierte Text als Kontext gelesen wird, und geht deshalb vorerst nur auf dem Mac; unter Windows und Linux sagt das Overlay, dass es dort noch nicht geht. Die Bausteine gehen dorthin, wohin das Diktat geht, und ein Diktat ohne Nachbearbeitung schickt keine mit. Bisher hatte **Letzte Transkription kopieren** <kbd>⌃⇧C</kbd>: Die Taste heißt jetzt **Beenden ohne Einfügen** und hat ab Werk keine Kombination; eine, die du selbst gesetzt hast, bleibt.
 
+**Woher keine Bausteine kommen:** aus einer App, die ihre Markierung nicht über die Bedienungshilfen herausgibt, etwa VS Code und Editoren, die wie VS Code gebaut sind (das Overlay sagt **Kein Baustein: die App gibt nichts heraus**), aus Passwortfeldern, aus Apps unter **Ausgenommene Apps** und aus DanyWhere selbst. DanyWhere drückt nie <kbd>⌘C</kbd>, um an eine Markierung zu kommen. Browser wie Safari, Chrome, Edge, Brave und Arc bauen, was sie herausgeben, erst auf, wenn eine App danach fragt: Der erste Druck nach dem Start eines Browsers kann ein paar Sekunden dauern, und das Overlay sagt so lange **Markierung wird gelesen …**; danach nimmt ein Druck den Text sofort. Wechselst du währenddessen in eine andere App, kommt nichts hinzu.
+
 ## Weiter
 
 Ist die Nachbearbeitung eingerichtet, sagst du dem Modell mit einer Anweisungstaste, was es mit einem einzelnen Diktat tun soll, etwa es übersetzen. [Die gesprochene Anweisung](../spoken-instruction/) zeigt, wie.

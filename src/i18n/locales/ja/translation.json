@@ -636,7 +636,9 @@
         "systemShortcuts": "ここでは割り当てられません：Ctrl、Alt、⌘/Win のいずれもないと、DanyWhere がここで使うシステムショートカットがこのキーを入力から奪ってしまいます。いずれかを追加してください。",
         "remedyMac": "または DanyWhere に「アクセシビリティ」の許可を与えてください。",
         "remedyLinux": "または アプリケーション設定 › アクセシビリティ の「キーボード実装」で「キーボードを直接読み取る」を選んでください。",
-        "notYetHere": "Windows と Linux ではまだ割り当てられません：短いタップをアプリへ渡す動作がそこで確認されるまで、Ctrl、Alt、Win/Super のないキーは入力に使えなくなってしまいます。いずれかを追加してください。"
+        "notYetHere": "Windows と Linux ではまだ割り当てられません：短いタップをアプリへ渡す動作がそこで確認されるまで、Ctrl、Alt、Win/Super のないキーは入力に使えなくなってしまいます。いずれかを追加してください。",
+        "fnNotReported": "キーボードは Fn を Windows に伝えません。",
+        "takenElsewhere": "このキーはすでに別のプログラムが使っています。"
       },
       "refName": "開始ショートカット {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} 自体は単語リストを使いません。後処理がなければ効果はありません。",
         "llmCheckTitle": "後処理なしでも LLM で名前を確認",
         "llmCheckDescription": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{provider}} に送られます。",
-        "llmCheckNeedsProvider": "モデルを設定した後処理のプロバイダーが必要です。",
+        "llmCheckDescriptionServer": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が {{server}} の言語モデルに送られます。",
+        "llmCheckDescriptionOwnServer": "単語リストの項目に似た語を含む音声入力のときだけです。その音声入力全体が DanyWhere のサーバーの言語モデルに送られます。",
+        "llmCheckNeedsModel": "モデルを設定した後処理のプロバイダー、または音声入力を文字にする言語モデル付きのサーバーが必要です。",
         "llmCheckNever": "後処理が「{{mode}}」に設定されている間は使えません。その場合、プロバイダーには何も送られません。",
         "llmCheckNotWith": "{{provider}} では使えません。モデルを設定した別の後処理プロバイダーが必要です。",
         "setUpPostProcessing": "後処理を設定",
@@ -2704,7 +2708,9 @@
       "secretField": "追加なし: パスワード欄にフォーカス中",
       "ownApp": "追加なし: DanyWhere 自身からは不可",
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
-      "unavailable": "選択テキストの追加はここではまだ使えません"
+      "unavailable": "選択テキストの追加はここではまだ使えません",
+      "reading": "選択を読み取り中 …",
+      "appChanged": "追加なし: 別のアプリが前面に来ました"
     },
     "keyLock": {
       "insert": "挿入",
@@ -2718,6 +2724,10 @@
       "itermMenu": "iTerm2 メニューで「Secure Keyboard Entry」をオフにしてください。",
       "passwordManager": "{{name}} のロックを解除するか、ウィンドウを閉じてください。",
       "lockScreen": "画面をロックし（⌃⌘Q）、パスワードで解除してください。"
+    },
+    "keyHint": {
+      "tooShort": "短すぎます – 押し続けて音声入力",
+      "elevated": "ここでは DanyWhere はキーを受け取れません：このプログラムは管理者として実行されています。"
     }
   },
   "secureInput": {

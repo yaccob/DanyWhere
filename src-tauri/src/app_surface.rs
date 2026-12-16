@@ -13,7 +13,9 @@ use danywhere_core::notices::Notice;
 use danywhere_core::overlay_look::DictationSelection;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::surface::Surface;
-use danywhere_core::transcription_coordinator::{DictationPhase, TranscriptionCoordinator};
+use danywhere_core::transcription_coordinator::{
+    DictationPhase, PhaseBoard, TranscriptionCoordinator,
+};
 use danywhere_core::tray_state::TrayIconState;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -35,6 +37,14 @@ pub trait SurfaceExt {
 pub(crate) fn phase_now(app: &AppHandle) -> DictationPhase {
     app.try_state::<TranscriptionCoordinator>()
         .map_or(DictationPhase::Idle, |coordinator| coordinator.phase())
+}
+
+/// The coordinator's board, where it publishes the phase; an empty one,
+/// idle, before the coordinator is there.
+pub(crate) fn phase_board(app: &AppHandle) -> PhaseBoard {
+    app.try_state::<TranscriptionCoordinator>()
+        .map(|coordinator| coordinator.phase_board())
+        .unwrap_or_default()
 }
 
 impl Surface for AppSide {
@@ -89,8 +99,13 @@ impl Surface for AppSide {
     fn dismiss_overlay_notice(&self) {
         overlay::dismiss_overlay_notice(&self.0);
     }
-    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>) {
-        overlay::set_dictation_profile(&self.0, settings, profile);
+    fn set_dictation_profile(
+        &self,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: danywhere_core::server_sign::SignRun<'_>,
+    ) {
+        overlay::set_dictation_profile(&self.0, look, profile, run);
     }
     fn set_dictation_context(&self, sends: bool) {
         overlay::set_dictation_context(&self.0, sends);

@@ -636,7 +636,9 @@
         "systemShortcuts": "Not taken here: without Ctrl, Alt or ⌘/Win, the system shortcuts DanyWhere listens through would take this key from typing. Add one of them.",
         "remedyMac": "Or give DanyWhere the “Accessibility” permission.",
         "remedyLinux": "Or choose “Read the keyboard directly” under “Keyboard Implementation” in App Settings › Accessibility.",
-        "notYetHere": "Not taken on Windows and Linux yet: until passing a short tap on to the app has been checked there, a key without Ctrl, Alt or Win/Super would be lost to typing. Add one of them."
+        "notYetHere": "Not taken on Windows and Linux yet: until passing a short tap on to the app has been checked there, a key without Ctrl, Alt or Win/Super would be lost to typing. Add one of them.",
+        "fnNotReported": "The keyboard doesn't report Fn to Windows.",
+        "takenElsewhere": "Another program already uses these keys."
       },
       "refName": "Start shortcut {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} doesn't use word lists itself, and without post-processing they have no effect.",
         "llmCheckTitle": "Check Names with the LLM, Also Without Post-Processing",
         "llmCheckDescription": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to {{provider}}.",
-        "llmCheckNeedsProvider": "Needs a post-processing provider with a model.",
+        "llmCheckDescriptionServer": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of {{server}}.",
+        "llmCheckDescriptionOwnServer": "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of DanyWhere's server.",
+        "llmCheckNeedsModel": "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.",
         "llmCheckNever": "Not while post-processing is set to “{{mode}}”: then nothing goes to a provider.",
         "llmCheckNotWith": "Not with {{provider}}: needs another post-processing provider with a model.",
         "setUpPostProcessing": "Set Up Post-Processing",
@@ -2704,7 +2708,9 @@
       "secretField": "Nothing added: a password field has the focus",
       "ownApp": "Nothing added: not from DanyWhere itself",
       "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
-      "unavailable": "Adding selected text isn't available here yet"
+      "unavailable": "Adding selected text isn't available here yet",
+      "reading": "Reading the selection …",
+      "appChanged": "Nothing added: another app came to the front"
     },
     "keyLock": {
       "insert": "Insert",
@@ -2718,6 +2724,10 @@
       "itermMenu": "In the iTerm2 menu, turn off Secure Keyboard Entry.",
       "passwordManager": "Unlock {{name}} or close its window.",
       "lockScreen": "Lock the screen (⌃⌘Q) and unlock it with your password."
+    },
+    "keyHint": {
+      "tooShort": "Too short – hold to dictate",
+      "elevated": "DanyWhere can't hear your keys here: this program runs as administrator."
     }
   },
   "secureInput": {

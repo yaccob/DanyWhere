@@ -636,7 +636,9 @@
         "systemShortcuts": "Hier niet bezet: zonder Ctrl, Alt of ⌘/Win zouden de systeemsneltoetsen waarmee DanyWhere hier luistert deze toets van het typen afnemen. Voeg er een toe.",
         "remedyMac": "Of geef DanyWhere de toestemming ‘Toegankelijkheid’.",
         "remedyLinux": "Of kies ‘Toetsenbord direct uitlezen’ onder ‘Toetsenbord-implementatie’ in Applicatie-instellingen › Toegankelijkheid.",
-        "notYetHere": "Op Windows en Linux nog niet bezet: zolang het doorgeven van kort tikken aan de app daar niet is gecontroleerd, zou een toets zonder Ctrl, Alt of Win/Super verloren gaan voor het typen. Voeg er een toe."
+        "notYetHere": "Op Windows en Linux nog niet bezet: zolang het doorgeven van kort tikken aan de app daar niet is gecontroleerd, zou een toets zonder Ctrl, Alt of Win/Super verloren gaan voor het typen. Voeg er een toe.",
+        "fnNotReported": "Het toetsenbord meldt Fn niet aan Windows.",
+        "takenElsewhere": "Een ander programma gebruikt deze toetsen al."
       },
       "refName": "Startsneltoets {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} gebruikt woordenlijsten niet zelf, en zonder naverwerking hebben ze geen effect.",
         "llmCheckTitle": "Namen controleren met de LLM, ook zonder naverwerking",
         "llmCheckDescription": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar {{provider}}.",
-        "llmCheckNeedsProvider": "Vereist een aanbieder voor naverwerking met een model.",
+        "llmCheckDescriptionServer": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar het taalmodel van {{server}}.",
+        "llmCheckDescriptionOwnServer": "Alleen in dictaten met een woord dat op een item van een woordenlijst lijkt. Het hele dictaat gaat dan naar het taalmodel van de server van DanyWhere.",
+        "llmCheckNeedsModel": "Vereist een aanbieder voor naverwerking met een model, of een server met een taalmodel die je dictaten uitschrijft.",
         "llmCheckNever": "Niet zolang naverwerking op „{{mode}}” staat: dan gaat er niets naar een aanbieder.",
         "llmCheckNotWith": "Niet met {{provider}}: vereist een andere aanbieder voor naverwerking met een model.",
         "setUpPostProcessing": "Naverwerking instellen",
@@ -2704,7 +2708,9 @@
       "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
       "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
-      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet"
+      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet",
+      "reading": "Selectie wordt gelezen …",
+      "appChanged": "Niets toegevoegd: een andere app kwam naar voren"
     },
     "keyLock": {
       "insert": "Invoegen",
@@ -2718,6 +2724,10 @@
       "itermMenu": "Zet in het menu iTerm2 ‘Secure Keyboard Entry’ uit.",
       "passwordManager": "Ontgrendel {{name}} of sluit het venster ervan.",
       "lockScreen": "Vergrendel het scherm (⌃⌘Q) en ontgrendel het met je wachtwoord."
+    },
+    "keyHint": {
+      "tooShort": "Te kort – ingedrukt houden om te dicteren",
+      "elevated": "Hier hoort DanyWhere je toetsen niet: dit programma draait als administrator."
     }
   },
   "secureInput": {

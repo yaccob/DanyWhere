@@ -4,14 +4,17 @@
 // the text went, which word list is on). Pure, so `overlayProfile.test.ts`
 // can check it.
 
-/** The state of the switch, as `app_profiles::ProfileMode` sends it. */
-export type ProfileMode = "none" | "auto" | "lock";
+import type {
+  DictationSelection,
+  OverlayProfile,
+  ProfileMode,
+} from "@/bindings";
 
-/** A profile as the overlay shows it (`app_profiles::OverlayProfile`). */
-export interface OverlayProfile {
-  name: string;
-  mode: ProfileMode;
-}
+/** The state of the switch (`app_profiles::ProfileMode`), a profile as the
+ * overlay shows it (`app_profiles::OverlayProfile`) and the selected text
+ * as the overlay hears of it (`overlay_look::DictationSelection`), as the
+ * overlay's events carry them. */
+export type { DictationSelection, OverlayProfile, ProfileMode };
 
 export type ProfileGlyph = "window" | "lock" | "dot";
 
@@ -192,15 +195,6 @@ export interface DictationSegment {
 
 // DanyWhere: the text selected when a recording starts
 // (`selected_text.rs`), sent along as context by the same "Send Context".
-
-/** The selected text as the overlay hears of it
- * (`overlay::DictationSelection`). */
-export interface DictationSelection {
-  /** Its length before it was cut to the limit. */
-  chars: number;
-  /** It was longer than the limit, so only its beginning goes along. */
-  truncated: boolean;
-}
 
 /** The selection's glyph: crossed out while it doesn't go along. */
 export type SelectionGlyph = "selection" | "selection-off";
@@ -486,6 +480,32 @@ export function labelPill(labelWidth: number): number {
   const chrome = ROW_PAD + SIDES + LABEL_PAD;
   const content = OVERLAY_WINDOW.notice - BORDER;
   return Math.min(content, Math.max(PILL.rest, chrome + labelWidth));
+}
+
+/** The room one line of a key hint's sentence has in its pill
+ * (`KeyHintPill.tsx`): its window, as wide as the open Live panel's
+ * (`overlay.rs`, `KEY_HINT_STATE`), less the pill's chrome. */
+export const KEY_HINT_LINE_ROOM =
+  OVERLAY_WINDOW.live - BORDER - (ROW_PAD + SIDES + LABEL_PAD);
+
+/** How many lines a key hint's sentence may take. */
+export const KEY_HINT_MAX_LINES = 2;
+
+/**
+ * A key hint's pill (`KeyHintPill.tsx`): as wide as its sentence on one
+ * line where that fits, at least the resting pill; else as wide as its
+ * window, the sentence on two lines.
+ */
+export function keyHintPill(labelWidth: number): {
+  width: number;
+  lines: number;
+} {
+  const chrome = ROW_PAD + SIDES + LABEL_PAD;
+  const content = OVERLAY_WINDOW.live - BORDER;
+  return {
+    width: Math.min(content, Math.max(PILL.rest, chrome + labelWidth)),
+    lines: labelWidth <= KEY_HINT_LINE_ROOM ? 1 : KEY_HINT_MAX_LINES,
+  };
 }
 
 /** The working pill with `segment` after the label. */

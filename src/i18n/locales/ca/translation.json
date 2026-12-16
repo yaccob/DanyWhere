@@ -636,7 +636,9 @@
         "systemShortcuts": "No s'ocupa aquí: sense Ctrl, Alt o ⌘/Win, les dreceres del sistema per les quals DanyWhere escolta aquí traurien aquesta tecla a l'escriptura. Afegeix-ne una.",
         "remedyMac": "O dona a DanyWhere el permís «Accessibilitat».",
         "remedyLinux": "O tria «Llegeix el teclat directament» a «Implementació del teclat», a Configuració de l'aplicació › Accessibilitat.",
-        "notYetHere": "Encara no s'ocupa a Windows i Linux: fins que no s'hi hagi comprovat el pas d'un toc breu a l'app, una tecla sense Ctrl, Alt o Win/Super es perdria per a l'escriptura. Afegeix-ne una."
+        "notYetHere": "Encara no s'ocupa a Windows i Linux: fins que no s'hi hagi comprovat el pas d'un toc breu a l'app, una tecla sense Ctrl, Alt o Win/Super es perdria per a l'escriptura. Afegeix-ne una.",
+        "fnNotReported": "El teclat no comunica la tecla Fn a Windows.",
+        "takenElsewhere": "Un altre programa ja fa servir aquestes tecles."
       },
       "refName": "Drecera d'inici {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} no fa servir les llistes de paraules, i sense postprocessament no tenen cap efecte.",
         "llmCheckTitle": "Comprova els noms amb l'LLM, també sense postprocessament",
         "llmCheckDescription": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores tot el dictat va a {{provider}}.",
-        "llmCheckNeedsProvider": "Cal un proveïdor de postprocessament amb un model.",
+        "llmCheckDescriptionServer": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores tot el dictat va al model de llenguatge de {{server}}.",
+        "llmCheckDescriptionOwnServer": "Només en dictats amb una paraula que s'assembla a una entrada d'una llista de paraules. Aleshores tot el dictat va al model de llenguatge del servidor de DanyWhere.",
+        "llmCheckNeedsModel": "Cal un proveïdor de postprocessament amb un model, o un servidor amb un model de llenguatge que escrigui els teus dictats.",
         "llmCheckNever": "No mentre el posprocessament estigui configurat a «{{mode}}»: llavors no s'envia res a cap proveïdor.",
         "llmCheckNotWith": "No amb {{provider}}: cal un altre proveïdor de postprocessament amb un model.",
         "setUpPostProcessing": "Configura el postprocessament",
@@ -2704,7 +2708,9 @@
       "secretField": "No s'ha afegit res: el focus és en un camp de contrasenya",
       "ownApp": "No s'ha afegit res: no de DanyWhere mateix",
       "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
-      "unavailable": "Afegir text seleccionat encara no és disponible aquí"
+      "unavailable": "Afegir text seleccionat encara no és disponible aquí",
+      "reading": "S'està llegint la selecció …",
+      "appChanged": "No s'ha afegit res: una altra app ha passat al davant"
     },
     "keyLock": {
       "insert": "Insereix",
@@ -2718,6 +2724,10 @@
       "itermMenu": "Al menú iTerm2, desactiva «Secure Keyboard Entry».",
       "passwordManager": "Desbloca {{name}} o tanca'n la finestra.",
       "lockScreen": "Bloca la pantalla (⌃⌘Q) i desbloca-la amb la contrasenya."
+    },
+    "keyHint": {
+      "tooShort": "Massa curt: mantén premut per dictar",
+      "elevated": "Aquí DanyWhere no sent les teves tecles: aquest programa s'executa com a administrador."
     }
   },
   "secureInput": {

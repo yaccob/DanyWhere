@@ -56,7 +56,7 @@ use crate::app_ports::AppSide;
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
 use specta_typescript::{BigIntExportBehavior, Typescript};
-use tauri_specta::{collect_commands, collect_events, Builder};
+use tauri_specta::{collect_commands, collect_events, Builder, Event};
 
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
@@ -65,7 +65,7 @@ use std::sync::Arc;
 use tauri::image::Image;
 
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Listener, Manager};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Builder as LogBuilder, Target, TargetKind};
 
@@ -300,9 +300,6 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
-    // DanyWhere: the overlay's sign of a server, the dictation it is for
-    // and what the overlay was last told (`dictation_place::tell_sign`).
-    app_handle.manage(dictation_place::SignShown::default());
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -433,7 +430,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 let settings = crate::settings_store::get_settings(app);
                 if update_checks::effectively_enabled(&settings) {
                     app_ports::main_window::show_main_window(app);
-                    let _ = app.emit("check-for-updates", ());
+                    let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
             }
             "copy_last_transcript" => {
@@ -548,17 +545,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
     // Refresh tray menu when model state changes
     let app_handle_for_listener = app_handle.clone();
-    app_handle.listen("model-state-changed", move |_| {
+    app_events::ModelStateChanged::listen(app_handle, move |_| {
         tray::update_tray_menu(&app_handle_for_listener);
     });
     // A download or delete can change what the language submenu offers (the
     // language detector arriving makes Auto usable).
-    for event in ["model-download-complete", "model-deleted"] {
-        let app_handle_for_listener = app_handle.clone();
-        app_handle.listen(event, move |_| {
-            tray::update_tray_menu(&app_handle_for_listener);
-        });
-    }
+    let app_handle_for_listener = app_handle.clone();
+    app_events::ModelDownloadComplete::listen(app_handle, move |_| {
+        tray::update_tray_menu(&app_handle_for_listener);
+    });
+    let app_handle_for_listener = app_handle.clone();
+    app_events::ModelDeleted::listen(app_handle, move |_| {
+        tray::update_tray_menu(&app_handle_for_listener);
+    });
 
     // Apply the autostart preference (SMAppService login item on macOS 13+,
     // tauri-plugin-autostart elsewhere)
@@ -713,6 +712,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_start_keys_setting,
             commands::key_lists::change_hold_keys_setting,
             commands::key_lists::change_practice_keys_setting,
+            commands::key_lists::check_key_choice,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
@@ -749,6 +749,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
             commands::transcription_settings::change_word_list_llm_check_setting,
+            commands::transcription_settings::get_word_list_check_asks,
             commands::transcription_settings::change_chinese_script_setting,
             commands::app_settings::change_app_language_setting,
             commands::app_settings::change_update_checks_setting,
@@ -895,9 +896,37 @@ pub fn run(cli_args: CliArgs) {
             app_events::WaitingKeysChanged,
             app_events::DictationInProgressChanged,
             app_events::KeyLockHintChanged,
+            app_events::KeyHintShown,
             app_events::CollectedContextChanged,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
+            app_events::SettingsChanged,
+            app_events::ModelStateChanged,
+            app_events::ModelsUpdated,
+            app_events::ModelDeleted,
+            app_events::ModelDownloadProgress,
+            app_events::ModelVerificationStarted,
+            app_events::ModelVerificationCompleted,
+            app_events::ModelDownloadComplete,
+            app_events::ModelDownloadCancelled,
+            app_events::ModelDownloadFailed,
+            app_events::SecureInputChanged,
+            app_events::ThemeChanged,
+            app_events::UserThemeChanged,
+            app_events::CheckForUpdates,
+            shortcut::handy_keys::HandyKeysEvent,
+            app_events::overlay::ShowOverlay,
+            app_events::overlay::HideOverlay,
+            app_events::overlay::RecordingReady,
+            app_events::overlay::MicLevel,
+            app_events::overlay::OverlayNotice,
+            app_events::overlay::OverlayReady,
+            app_events::overlay::OverlayWordList,
+            app_events::overlay::ProfileSwitchShown,
+            app_events::overlay::OverlayDictationProfile,
+            app_events::overlay::OverlayDictationContext,
+            app_events::overlay::OverlayDictationInstruction,
+            app_events::overlay::OverlayDictationSelection,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -1030,11 +1059,20 @@ pub fn run(cli_args: CliArgs) {
         // DanyWhere: the profile of the dictation in progress, for the
         // app's edges of a dictation (`danywhere_core::app_profiles::CurrentDictation`).
         .manage(danywhere_core::app_profiles::CurrentDictation::default())
-        .manage(danywhere_core::dictation_state::DictationState::default())
+        .manage({
+            // DanyWhere: the person's keyboards, read where DanyWhere's own
+            // modifiers hid the release of a hold (`own_keys::held_back`).
+            let state = danywhere_core::dictation_state::DictationState::default();
+            if let Some(keyboards) = danywhere_platform::keyboards::keyboards() {
+                state.own_keys().read_keyboards_with(keyboards);
+            }
+            state
+        })
         // DanyWhere: the dictation between its recording's end and its
         // History entry, for History's page (`dictation_flow::in_progress`).
         .manage(danywhere_core::dictation_flow::in_progress::InProgressBoard::default())
         .manage(app_ports::key_lock::KeyLockNotices::default())
+        .manage(app_ports::key_hints::KeyHints::default())
         .setup(move |app| {
             // DanyWhere, Linux: the system's facts for the settings' defaults
             // (see the start of `run`), first of all here, where GTK can say
@@ -1408,6 +1446,9 @@ pub fn run(cli_args: CliArgs) {
             {
                 recorder.put_back_at_exit();
             }
+            // DanyWhere: a browser's accessibility flag a press of "Add
+            // Selected Text" switched on goes off again.
+            app_ports::context_keys::put_back_at_exit(app);
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
             danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));

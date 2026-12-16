@@ -80,6 +80,12 @@ impl EffectRunner for AppEffects {
         crate::app_ports::cancel::clean_up(&self.app, crate::app_ports::cancel::CleanUp::Discard);
     }
 
+    /// DanyWhere: the discard was of a hold shortcut alone released too
+    /// soon: the overlay may say so (`app_ports::key_hints`).
+    fn held_too_short(&mut self, _binding_id: &str) {
+        crate::app_ports::key_hints::held_too_short(&self.app);
+    }
+
     /// DanyWhere: a cancel handed in from anywhere (`app_ports::cancel`):
     /// the coordinator found `cancelling`; the clean-up runs here only.
     fn cancel(&mut self, cancelling: &Cancelling) {

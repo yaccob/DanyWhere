@@ -83,6 +83,9 @@ pub struct FakeRedo {
     /// DanyWhere: the provider the word list check asks, through
     /// `word_list_check::check`; out of the box it has no answer.
     pub provider: crate::word_list_check::testing::FakeProvider,
+    /// DanyWhere: the server in use, which the word list check asks where
+    /// `word_list_check::whom` says so; as it comes no session is open.
+    pub server: crate::post_process_place::testing::FakeServer,
     /// DanyWhere: the word replacements each record of an entry's context
     /// stored, in order.
     replacements: Mutex<Vec<Vec<WordReplacement>>>,
@@ -100,6 +103,11 @@ pub struct FakeRedo {
     outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
     /// DanyWhere: the failed requests kept, each with its entry.
     failed_requests: Mutex<Vec<(i64, crate::failed_request::FailedRequest)>>,
+    /// DanyWhere: while transcribing again, the person switches the stored
+    /// settings to these (another profile in use), and the tray looks at
+    /// the overlay's sign.
+    pub switch_while_transcribing: Option<AppSettings>,
+    switched: Mutex<Option<AppSettings>>,
 }
 
 impl FakeRedo {
@@ -122,12 +130,15 @@ impl FakeRedo {
             entry_pieces: Vec::new(),
             heard_takes_vocabulary: false,
             provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
+            server: crate::post_process_place::testing::FakeServer::default(),
             replacements: Mutex::new(Vec::new()),
             misheard: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             pieces: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
+            switch_while_transcribing: None,
+            switched: Mutex::new(None),
             outcomes: Mutex::new(Vec::new()),
             failed_requests: Mutex::new(Vec::new()),
         }
@@ -213,21 +224,33 @@ impl crate::word_list_check::CheckNames for FakeRedo {
     fn check_names<'a>(
         &'a self,
         settings: &'a AppSettings,
+        asker: &'a crate::word_list_check::Asker,
         text: &'a str,
         candidates: &'a [crate::transcript_text::WordListMatch],
     ) -> crate::word_list_check::CheckAnswer<'a> {
-        Box::pin(crate::word_list_check::check(
+        Box::pin(crate::word_list_check::check_by(
             &self.provider,
+            Some(&self.server),
             settings,
+            asker,
             text,
             candidates,
         ))
+    }
+
+    fn server_offer(&self) -> Option<crate::post_process_place::ServerOffer> {
+        use crate::post_process_place::ServerPostProcess;
+        self.server.offer()
     }
 }
 
 impl RedoPorts for FakeRedo {
     fn stored_settings(&self) -> AppSettings {
-        self.settings.clone()
+        self.switched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .unwrap_or_else(|| self.settings.clone())
     }
 
     fn frontmost(&self) -> &dyn FrontmostApp {
@@ -387,6 +410,10 @@ impl RedoPorts for FakeRedo {
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
         self.push(RedoCall::Transcribe(settings.selected_model.clone()));
+        if let Some(switched) = &self.switch_while_transcribing {
+            *self.switched.lock().unwrap_or_else(PoisonError::into_inner) = Some(switched.clone());
+            self.surface.look_at_sign();
+        }
         if self.transcription_fails {
             return Err(crate::sent_recording::RecordingSent::wrap(
                 anyhow::anyhow!("the server ran nothing"),

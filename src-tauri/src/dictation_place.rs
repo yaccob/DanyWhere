@@ -11,15 +11,16 @@
 //! with the event `DictationPlaceChanged`, when the place changed since it
 //! was last told ([`announce`]), and the overlay, with `ServerSignChanged`,
 //! when its sign of a server changed (`danywhere_core::server_sign`,
-//! [`look_at_sign`]); a dictation's start with an overlay tells the overlay
-//! its sign in any case ([`begin_sign`]), one without asks for none
-//! ([`no_sign`]).
+//! [`look_at_sign`]); a run of audio that begins with an overlay (a
+//! dictation's start, its profile changed at its end, a redo for another
+//! profile) tells the overlay its sign in any case, one without asks for
+//! none (`DictationState::dictation_profile`, through [`sign_port`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{Holder, ServerSign};
+use danywhere_core::server_sign::{Holder, ServerSign, SignPort};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
 use danywhere_transcription::model::ModelManager;
@@ -77,87 +78,58 @@ fn ask<T>(
     )
 }
 
-/// The overlay's sign of a server: the settings of the dictation last
-/// started, whose model it is about (a profile may have a model of its
-/// own), and what the overlay was last told; `None` before the first.
-#[derive(Default)]
-pub struct SignShown(Mutex<SignState>);
+/// The sign's port in the app: asked with the link to the server the
+/// settings choose, the model's files and who holds it now; told as
+/// `ServerSignChanged`.
+pub struct AppSign<'a>(&'a AppHandle);
 
-#[derive(Default)]
-struct SignState {
-    dictation: Option<AppSettings>,
-    told: Option<Option<ServerSign>>,
-    /// The dictation last started has an overlay that shows the sign; the
-    /// tray's looks ask nothing for it otherwise.
-    shown: bool,
+/// The overlay's sign of a server as this app asks and tells it, for the
+/// dictation state's run of audio (`DictationState::dictation_profile`).
+pub fn sign_port(app: &AppHandle) -> AppSign<'_> {
+    AppSign(app)
 }
 
-/// A dictation starts with `settings`, its profile's values over the stored
-/// ones (or its profile changed at its end): the overlay hears its sign
-/// (`danywhere_core::server_sign`), whatever it heard before.
-pub fn begin_sign(app: &AppHandle, settings: &AppSettings) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
-    state.dictation = Some(settings.clone());
-    state.told = None;
-    state.shown = true;
-    tell_sign(app, &mut state);
-}
+impl SignPort for AppSign<'_> {
+    fn sign_for(&self, settings: &AppSettings) -> Option<ServerSign> {
+        let app = self.0;
+        let transcription = app.try_state::<Arc<TranscriptionManager>>();
+        let holder = transcription
+            .as_ref()
+            .map_or(Holder::Nobody, |transcription| {
+                transcription.dictation_holder()
+            });
+        let sent = transcription
+            .as_ref()
+            .and_then(|transcription| transcription.audio_sent());
+        ask(app, settings, |link, model, credential| {
+            danywhere_core::server_sign::of(
+                settings,
+                link,
+                model,
+                credential,
+                &holder,
+                sent.as_ref(),
+            )
+        })
+    }
 
-/// A dictation starts without an overlay (its style is "None"): nothing
-/// shows a sign, so nothing asks for one until a dictation with an overlay
-/// starts.
-pub fn no_sign(app: &AppHandle) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
-    *state = SignState::default();
+    fn tell(&self, sign: &Option<ServerSign>) -> bool {
+        let event = ServerSignChanged { sign: sign.clone() };
+        if let Err(e) = event.emit(self.0) {
+            warn!("Failed to send ServerSignChanged: {e}");
+            return false;
+        }
+        true
+    }
 }
 
 /// Something the sign follows may have changed (one of the tray's looks:
 /// the link, the model's load, the settings, a notice): the overlay hears
 /// the sign when it differs from what it was last told.
 pub fn look_at_sign(app: &AppHandle) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
-    if !state.shown {
-        return;
-    }
-    tell_sign(app, &mut state);
-}
-
-/// Asks the sign now and tells the overlay if it changed. Under the lock,
-/// so the last one told is always the newest asked.
-fn tell_sign(app: &AppHandle, state: &mut SignState) {
-    let Some(settings) = state.dictation.as_ref() else {
-        return;
-    };
-    let transcription = app.try_state::<Arc<TranscriptionManager>>();
-    let holder = transcription
-        .as_ref()
-        .map_or(Holder::Nobody, |transcription| {
-            transcription.dictation_holder()
-        });
-    let sent = transcription
-        .as_ref()
-        .and_then(|transcription| transcription.audio_sent());
-    let sign = ask(app, settings, |link, model, credential| {
-        danywhere_core::server_sign::of(settings, link, model, credential, &holder, sent.as_ref())
-    });
-    if state.told.as_ref() == Some(&sign) {
-        return;
-    }
-    let event = ServerSignChanged { sign: sign.clone() };
-    if let Err(e) = event.emit(app) {
-        warn!("Failed to send ServerSignChanged: {e}");
-        return;
-    }
-    state.told = Some(sign);
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .look(&AppSign(app));
 }
 
 /// What the main window was last told, so that it hears only of a change,

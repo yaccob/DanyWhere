@@ -636,7 +636,9 @@
         "systemShortcuts": "여기서는 지정되지 않음: Ctrl, Alt, ⌘/Win이 없으면 DanyWhere가 여기서 듣는 시스템 단축키가 이 키를 입력에서 빼앗습니다. 그중 하나를 추가하세요.",
         "remedyMac": "또는 DanyWhere에 '손쉬운 사용' 권한을 주세요.",
         "remedyLinux": "또는 애플리케이션 설정 › 손쉬운 사용의 '키보드 구현'에서 '키보드 직접 읽기'을(를) 선택하세요.",
-        "notYetHere": "Windows와 Linux에서는 아직 지정되지 않음: 짧은 탭을 앱에 전달하는 기능이 그곳에서 확인될 때까지 Ctrl, Alt, Win/Super가 없는 키는 입력에 쓸 수 없게 됩니다. 그중 하나를 추가하세요."
+        "notYetHere": "Windows와 Linux에서는 아직 지정되지 않음: 짧은 탭을 앱에 전달하는 기능이 그곳에서 확인될 때까지 Ctrl, Alt, Win/Super가 없는 키는 입력에 쓸 수 없게 됩니다. 그중 하나를 추가하세요.",
+        "fnNotReported": "키보드는 Fn을 Windows에 알리지 않습니다.",
+        "takenElsewhere": "다른 프로그램이 이미 이 키를 사용하고 있습니다."
       },
       "refName": "시작 단축키 {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}}은(는) 단어 목록을 직접 사용하지 않으며, 후처리 없이는 효과가 없습니다.",
         "llmCheckTitle": "후처리 없이도 LLM으로 이름 확인",
         "llmCheckDescription": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 받아쓰기 전체가 {{provider}}(으)로 전송됩니다.",
-        "llmCheckNeedsProvider": "모델이 설정된 후처리 제공자가 필요합니다.",
+        "llmCheckDescriptionServer": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 받아쓰기 전체가 {{server}}의 언어 모델로 전송됩니다.",
+        "llmCheckDescriptionOwnServer": "단어 목록의 항목과 비슷한 단어가 있는 받아쓰기에서만 작동합니다. 그러면 받아쓰기 전체가 DanyWhere 서버의 언어 모델로 전송됩니다.",
+        "llmCheckNeedsModel": "모델이 설정된 후처리 제공자나, 받아쓰기를 작성하는 언어 모델이 있는 서버가 필요합니다.",
         "llmCheckNever": "후처리가 ‘{{mode}}’(으)로 설정되어 있는 동안에는 사용할 수 없습니다. 이때는 제공자에게 아무것도 보내지 않습니다.",
         "llmCheckNotWith": "{{provider}}에서는 사용할 수 없습니다. 모델이 설정된 다른 후처리 제공자가 필요합니다.",
         "setUpPostProcessing": "후처리 설정",
@@ -2704,7 +2708,9 @@
       "secretField": "추가 안 됨: 비밀번호 입력란에 포커스",
       "ownApp": "추가 안 됨: DanyWhere 자체에서는 불가",
       "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
-      "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다"
+      "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다",
+      "reading": "선택 영역을 읽는 중 …",
+      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다"
     },
     "keyLock": {
       "insert": "삽입",
@@ -2718,6 +2724,10 @@
       "itermMenu": "iTerm2 메뉴에서 ‘Secure Keyboard Entry’를 끄세요.",
       "passwordManager": "{{name}}의 잠금을 해제하거나 창을 닫으세요.",
       "lockScreen": "화면을 잠그고(⌃⌘Q) 암호로 잠금을 해제하세요."
+    },
+    "keyHint": {
+      "tooShort": "너무 짧음 – 받아쓰려면 길게 누르세요",
+      "elevated": "여기서는 DanyWhere가 키를 들을 수 없습니다: 이 프로그램은 관리자 권한으로 실행 중입니다."
     }
   },
   "secureInput": {

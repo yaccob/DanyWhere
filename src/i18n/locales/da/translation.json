@@ -636,7 +636,9 @@
         "systemShortcuts": "Ikke optaget her: uden Ctrl, Alt eller ⌘/Win ville systemgenvejene, som DanyWhere lytter gennem her, tage tasten fra skrivningen. Tilføj en af dem.",
         "remedyMac": "Eller giv DanyWhere tilladelsen “Hjælpemidler”.",
         "remedyLinux": "Eller vælg “Læs tastaturet direkte” under “Tastaturimplementering” i Programindstillinger › Hjælpemidler.",
-        "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem."
+        "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem.",
+        "fnNotReported": "Tastaturet melder ikke Fn til Windows.",
+        "takenElsewhere": "Et andet program bruger allerede disse taster."
       },
       "refName": "Startgenvej {{shortcut}}",
       "errors": {
@@ -1234,7 +1236,9 @@
         "modelIgnoresNoPostProcess": "{{model}} bruger ikke selv ordlister, og uden efterbehandling har de ingen virkning.",
         "llmCheckTitle": "Kontrollér navne med LLM'en, også uden efterbehandling",
         "llmCheckDescription": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til {{provider}}.",
-        "llmCheckNeedsProvider": "Kræver en udbyder til efterbehandling med en model.",
+        "llmCheckDescriptionServer": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til sprogmodellen på {{server}}.",
+        "llmCheckDescriptionOwnServer": "Kun i dikteringer med et ord, der ligner et punkt på en ordliste. Hele dikteringen sendes så til sprogmodellen på DanyWheres server.",
+        "llmCheckNeedsModel": "Kræver en udbyder til efterbehandling med en model eller en server med en sprogmodel, der skriver dine dikteringer.",
         "llmCheckNever": "Ikke så længe efterbehandling er sat til »{{mode}}«: så sendes intet til en udbyder.",
         "llmCheckNotWith": "Ikke med {{provider}}: kræver en anden udbyder til efterbehandling med en model.",
         "setUpPostProcessing": "Konfigurer efterbehandling",
@@ -2704,7 +2708,9 @@
       "secretField": "Intet tilføjet: et adgangskodefelt har fokus",
       "ownApp": "Intet tilføjet: ikke fra DanyWhere selv",
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
-      "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu"
+      "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu",
+      "reading": "Læser markeringen …",
+      "appChanged": "Intet tilføjet: en anden app kom frem"
     },
     "keyLock": {
       "insert": "Indsæt",
@@ -2718,6 +2724,10 @@
       "itermMenu": "Slå »Secure Keyboard Entry« fra i menuen iTerm2.",
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
+    },
+    "keyHint": {
+      "tooShort": "For kort – hold nede for at diktere",
+      "elevated": "DanyWhere kan ikke høre dine taster her: dette program kører som administrator."
     }
   },
   "secureInput": {
