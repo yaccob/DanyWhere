@@ -161,6 +161,14 @@ pub fn check(settings: &AppSettings, id: &str, shortcut: &str) -> Result<(), Str
     Ok(())
 }
 
+pub fn factory_where_free(_settings: &AppSettings, id: &str) -> String {
+    crate::settings::get_default_settings()
+        .bindings
+        .get(id)
+        .map(|b| b.current_binding.clone())
+        .unwrap_or_default()
+}
+
 /// The defaults (by [`DEFAULT_PROFILE_ID`]) and every profile (by its id),
 /// each with its values.
 fn layers(settings: &AppSettings) -> Vec<(String, ProfileValues)> {

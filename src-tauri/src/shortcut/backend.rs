@@ -606,6 +606,51 @@ mod tests {
         assert!(log.lines().is_empty(), "validating registers nothing");
     }
 
+    #[test]
+    fn a_whole_apps_shortcut_goes_back_to_its_factory_keys_only_where_they_are_free() {
+        use danywhere_core::app_keys::CYCLE_PROFILE_BINDING;
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        let factory = get_default_settings().bindings[CYCLE_PROFILE_BINDING]
+            .current_binding
+            .clone();
+        // "Switch Profile" on keys the system can't register; "Work" starts
+        // with its factory keys.
+        let mut settings = get_default_settings();
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        settings
+            .bindings
+            .get_mut(CYCLE_PROFILE_BINDING)
+            .unwrap()
+            .current_binding = "fn+l".to_string();
+        settings
+            .profiles
+            .push(danywhere_core::profiles::profile_for_test(
+                &settings,
+                "profile_1795300000001",
+                "Work",
+                |values| {
+                    values.start_keys[0].id = "start_1795307930035".to_string();
+                    values.start_keys[0].shortcut = factory.clone();
+                },
+            ));
+        let mut bindings = vec![settings.bindings[CYCLE_PROFILE_BINDING].clone()];
+        let reset = reset_invalid(&backend, &mut bindings, &mut settings);
+        assert_eq!(reset, [CYCLE_PROFILE_BINDING]);
+        assert_eq!(bindings[0].current_binding, "");
+        assert_eq!(settings.bindings[CYCLE_PROFILE_BINDING].current_binding, "");
+        // Free of every layer's keys: the factory's.
+        settings.profiles.clear();
+        settings
+            .bindings
+            .get_mut(CYCLE_PROFILE_BINDING)
+            .unwrap()
+            .current_binding = "fn+l".to_string();
+        let mut bindings = vec![settings.bindings[CYCLE_PROFILE_BINDING].clone()];
+        reset_invalid(&backend, &mut bindings, &mut settings);
+        assert_eq!(bindings[0].current_binding, factory);
+    }
+
     /// The start and hold shortcuts registered with `settings`.
     fn registered_keys(settings: &AppSettings) -> Vec<String> {
         start_bindings(settings, true)

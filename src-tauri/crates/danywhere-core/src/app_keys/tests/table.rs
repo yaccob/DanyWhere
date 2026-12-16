@@ -259,3 +259,82 @@ fn no_dictation_shortcut_changes_its_meaning_and_a_free_key_of_its_own_stays() {
         wrong.join("\n")
     );
 }
+
+/// Two of them, `first` before `second` in [`APP_BINDINGS`]: the defaults
+/// have `first` on [`IN_THE_WAY`], a start shortcut of "Work" in use, and
+/// `second` on `first`'s factory keys, free of every dictation's shortcut.
+fn store_of_two(platform: KeyPlatform, first: &str, second: &str) -> serde_json::Value {
+    let mut s = get_default_settings_for(&facts(platform));
+    profiles::ensure_profiles(&mut s);
+    let factory = s.bindings.clone();
+    let mut defaults = profiles::default_values(&s);
+    defaults.bindings = s.bindings.clone();
+    for id in APP_BINDINGS {
+        defaults.bindings.get_mut(id).unwrap().current_binding = String::new();
+    }
+    defaults.bindings.get_mut(first).unwrap().current_binding = IN_THE_WAY.to_string();
+    defaults.bindings.get_mut(second).unwrap().current_binding =
+        factory[first].current_binding.clone();
+    let mut work_values = defaults.clone();
+    put_dictation_key(&mut work_values, List::Start);
+    let mut work = Profile::new(WORK, "Work", work_values.clone());
+    crate::profile_layers::couple_equal(&mut work, &defaults);
+    s.profiles = vec![work];
+    s.active_profile_id = WORK.to_string();
+    work_values.apply_to(&mut s);
+    s.default_values = Some(defaults.clone());
+    let mut json = serde_json::to_value(&s).expect("serializes");
+    json["default_values"]["bindings"] = serde_json::to_value(&defaults.bindings).unwrap();
+    json["profiles"][0]["values"]["bindings"] =
+        serde_json::to_value(&work_values.bindings).unwrap();
+    json["bindings"] = serde_json::to_value(&work_values.bindings).unwrap();
+    json
+}
+
+#[test]
+fn a_fallback_to_the_factory_keys_never_takes_another_ones_own_keys() {
+    let mut cases = 0;
+    let mut wrong = Vec::new();
+    for platform in PLATFORMS {
+        let factory = get_default_settings_for(&facts(platform)).bindings;
+        for (at, first) in APP_BINDINGS.iter().enumerate() {
+            if factory[*first].current_binding.trim().is_empty() {
+                continue;
+            }
+            for second in &APP_BINDINGS[at + 1..] {
+                cases += 1;
+                let case = format!("{platform:?} {first} then {second}");
+                let s = crate::settings::loaded_for(
+                    &facts(platform),
+                    store_of_two(platform, first, second),
+                );
+                let first_factory = &factory[*first].current_binding;
+                if &s.bindings[*second].current_binding != first_factory {
+                    wrong.push(format!(
+                        "{case}: {second} has {:?}, its own {first_factory:?} expected",
+                        s.bindings[*second].current_binding
+                    ));
+                }
+                let first_keys = &s.bindings[*first].current_binding;
+                if !first_keys.is_empty() {
+                    wrong.push(format!("{case}: {first} has {first_keys:?}, none expected"));
+                }
+                let work = &s.profiles[0].values;
+                if !work
+                    .start_keys
+                    .iter()
+                    .any(|key| key.id == DICTATION_KEY && key.shortcut == IN_THE_WAY)
+                {
+                    wrong.push(format!("{case}: Work lost its start shortcut"));
+                }
+            }
+        }
+    }
+    assert!(cases > 20, "{cases}");
+    assert!(
+        wrong.is_empty(),
+        "{} of {cases} wrong:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
