@@ -1182,6 +1182,22 @@ test("R8: a listener by name counts, a typed event's listen and emit_to don't", 
   );
 });
 
+test("R8: emit_str and its kin send by a name too, a unit type in a turbofish hides nothing", () => {
+  assert.deepEqual(
+    untypedEventLines(
+      [
+        'app.emit_str("x", payload);', // 1
+        'app.emit_str_to("main", "x", payload);', // 2
+        'app.emit_str_filter("x", payload, |t| true);', // 3
+        'Emitter::emit_str(&app, "x", payload);', // 4
+        'app.emit::<()>("x", ());', // 5
+        "ThemeChanged(theme).emit(&app);", // 6
+      ].join("\n"),
+    ),
+    [1, 2, 3, 4, 5],
+  );
+});
+
 const OWN = { "log://log": "test" };
 
 test("R8: the windows' listen and emit by name fail, typed ones and Tauri's own pass", () => {

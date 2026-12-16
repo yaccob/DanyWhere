@@ -419,8 +419,9 @@ export function argumentCount(args: string): number {
 /** The lines of blanked, test-free code with an untyped event, sent or
  *  listened to by a name typed by hand: `.emit(name, payload)`,
  *  `.emit_to(target, name, payload)`, `.emit_filter(name, payload,
- *  filter)`, `.listen(name, handler)` (and `listen_any`, `once`,
- *  `once_any`), and Tauri's traits called by their names,
+ *  filter)`, `emit_str`, `emit_str_to` and `emit_str_filter` alike,
+ *  `.listen(name, handler)` (and `listen_any`, `once`, `once_any`), and
+ *  Tauri's traits called by their names,
  *  `Emitter::emit(&app, name, payload)` and `Listener::listen(&app, name,
  *  handler)` (also `tauri::Emitter::…` and `<AppHandle as Emitter<_>>::…`).
  *  A typed event's own `event.emit(&app)`, `event.emit_to(&app, target)`,
@@ -433,13 +434,16 @@ export function untypedEventLines(code: string): number[] {
     emit: 2,
     emit_to: 3,
     emit_filter: 3,
+    emit_str: 2,
+    emit_str_to: 3,
+    emit_str_filter: 3,
     listen: 2,
     listen_any: 2,
     once: 2,
     once_any: 2,
   };
   for (const match of code.matchAll(
-    /\.\s*(emit_to|emit_filter|emit|listen_any|listen|once_any|once)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+    /\.\s*(emit_str_to|emit_str_filter|emit_str|emit_to|emit_filter|emit|listen_any|listen|once_any|once)\b\s*(?:::\s*<(?:[^()]|\(\s*\))*>\s*)?\(/g,
   )) {
     const open = match.index + match[0].length - 1;
     const close = closingBracket(code, open);
@@ -448,7 +452,7 @@ export function untypedEventLines(code: string): number[] {
     }
   }
   for (const match of code.matchAll(
-    /\b(?:Emitter|Listener)\b(?:\s*<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*>?\s*::\s*(?:emit_to|emit_filter|emit|listen_any|listen|once_any|once)\b\s*(?:::\s*<[^()]*>\s*)?\(/g,
+    /\b(?:Emitter|Listener)\b(?:\s*<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*>?\s*::\s*(?:emit_str_to|emit_str_filter|emit_str|emit_to|emit_filter|emit|listen_any|listen|once_any|once)\b\s*(?:::\s*<(?:[^()]|\(\s*\))*>\s*)?\(/g,
   )) {
     found.push(match.index);
   }
