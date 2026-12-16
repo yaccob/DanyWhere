@@ -15,6 +15,7 @@ use danywhere_core::dictation_context::{
     is_excluded_app, CapturedApp, ContextQuery, EarlierDictations, EntryContextOutcome,
     EntryWindowContext, SamePlace, SentAsContext, WordReplacement,
 };
+use danywhere_core::failed_request::Reached;
 use danywhere_core::history_entry::HistoryEntry;
 
 /// Entries made in `place` between `since` and the query's bound, newest
@@ -170,16 +171,18 @@ fn entries_of(
     Ok(entries)
 }
 
-/// Stores the entry's window, word replacements and context, and marks the
-/// context entries as sent at `now`. Returns the ids it changed besides `id`.
+/// Stores the entry's window, word replacements and context. DanyWhere:
+/// the context entries are marked as sent by the post-processing whose
+/// request took them (`SentAsContext`), surely or maybe, as it went out;
+/// marking them here again would make a request that may have gone out
+/// one that surely did.
 pub fn record_entry_context(
     conn: &Connection,
     id: i64,
     window: Option<&CapturedApp>,
     replacements: &[WordReplacement],
     context_ids: Option<&[i64]>,
-    now: i64,
-) -> Result<Vec<i64>> {
+) -> Result<()> {
     let replacements_json = serde_json::to_string(replacements)?;
     conn.execute(
         "UPDATE transcription_history SET word_replacements = ?1 WHERE id = ?2",
@@ -196,27 +199,40 @@ pub fn record_entry_context(
     // `None`: not asked for this time, so whatever it had stays (a NULL
     // column means it never asked).
     let Some(context_ids) = context_ids else {
-        return Ok(Vec::new());
+        return Ok(());
     };
     conn.execute(
         "UPDATE transcription_history SET context_entry_ids = ?1 WHERE id = ?2",
         params![serde_json::to_string(context_ids)?, id],
     )?;
-    let others: Vec<i64> = context_ids
-        .iter()
-        .copied()
-        .filter(|context_id| *context_id != id)
-        .collect();
-    mark_sent_as_context(conn, &others, now)
+    Ok(())
 }
 
 /// DanyWhere: marks the entries `ids` as sent as context at `now`
 /// (`SentAsContext`). Returns the ids of those there are.
 pub fn mark_sent_as_context(conn: &Connection, ids: &[i64], now: i64) -> Result<Vec<i64>> {
+    mark_in(conn, "sent_as_context", ids, now)
+}
+
+/// DanyWhere: the column that says when an entry last went out as context
+/// of a request that may have reached its server or provider and got no
+/// answer (Unix seconds as text, as `sent_as_context`): a time-out, a
+/// connection lost on the way. Nullable, added beside the others; an older
+/// build doesn't read it, and its `sent_as_context` keeps what it meant.
+pub const MAYBE_SENT_AS_CONTEXT_COLUMN: &str = "sent_as_context_maybe";
+
+/// DanyWhere: marks the entries `ids` as maybe sent as context at `now`
+/// (`SentAsContext` with `Reached::Maybe`). Returns the ids of those there
+/// are.
+pub fn mark_maybe_sent_as_context(conn: &Connection, ids: &[i64], now: i64) -> Result<Vec<i64>> {
+    mark_in(conn, MAYBE_SENT_AS_CONTEXT_COLUMN, ids, now)
+}
+
+fn mark_in(conn: &Connection, column: &str, ids: &[i64], now: i64) -> Result<Vec<i64>> {
     let mut changed = Vec::new();
     for id in ids {
         let updated = conn.execute(
-            "UPDATE transcription_history SET sent_as_context = ?1 WHERE id = ?2",
+            &format!("UPDATE transcription_history SET {column} = ?1 WHERE id = ?2"),
             params![now.to_string(), id],
         )?;
         if updated > 0 && !changed.contains(id) {
@@ -265,6 +281,9 @@ pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entr
         sent_as_context_at: row
             .get::<_, Option<String>>("sent_as_context")?
             .and_then(|at| at.parse().ok()),
+        maybe_sent_as_context_at: row
+            .get::<_, Option<String>>(MAYBE_SENT_AS_CONTEXT_COLUMN)?
+            .and_then(|at| at.parse().ok()),
         word_replacements: json_list("word_replacements")?
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default(),
@@ -277,9 +296,14 @@ pub fn window_context_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entr
 /// DanyWhere: a post-processing's request goes out with the entries as
 /// context: they are marked now, and the frontend hears of each.
 impl SentAsContext for HistoryManager {
-    fn sent_as_context(&self, ids: &[i64]) {
+    fn sent_as_context(&self, ids: &[i64], reached: Reached) {
+        let mark = match reached {
+            Reached::Yes => mark_sent_as_context,
+            Reached::Maybe => mark_maybe_sent_as_context,
+            Reached::No => return,
+        };
         let marked = self.get_connection().and_then(|conn| {
-            let changed = mark_sent_as_context(&conn, ids, chrono::Utc::now().timestamp())?;
+            let changed = mark(&conn, ids, chrono::Utc::now().timestamp())?;
             for id in changed {
                 match HistoryManager::entry_with_conn(&conn, id) {
                     Ok(entry) => self.emit_entry(&entry),
@@ -361,13 +385,10 @@ impl HistoryManager {
         context_ids: Option<&[i64]>,
     ) -> Result<()> {
         let conn = self.get_connection()?;
-        let now = chrono::Utc::now().timestamp();
-        let changed = record_entry_context(&conn, id, window, replacements, context_ids, now)?;
-        for changed_id in std::iter::once(id).chain(changed) {
-            match HistoryManager::entry_with_conn(&conn, changed_id) {
-                Ok(entry) => self.emit_entry(&entry),
-                Err(e) => log::warn!("Could not reload history entry {changed_id}: {e}"),
-            }
+        record_entry_context(&conn, id, window, replacements, context_ids)?;
+        match HistoryManager::entry_with_conn(&conn, id) {
+            Ok(entry) => self.emit_entry(&entry),
+            Err(e) => log::warn!("Could not reload history entry {id}: {e}"),
         }
         Ok(())
     }
@@ -699,23 +720,21 @@ mod tests {
     }
 
     #[test]
-    fn recording_the_context_stores_it_and_marks_the_entries_sent() {
+    fn recording_the_context_stores_it_and_leaves_the_marks_to_the_request() {
         let conn = database();
         let iterm = window("com.googlecode.iterm2", "Release");
         let a = insert(&conn, 100, "eins", Some(&iterm));
         let b = insert(&conn, 110, "zwei", Some(&iterm));
         let current = insert(&conn, 120, "drei", None);
 
-        let changed = record_entry_context(
+        record_entry_context(
             &conn,
             current,
             Some(&iterm.clone().into()),
             &[replacement("Bild", "Build")],
             Some(&[a, b]),
-            1_000,
         )
         .expect("record");
-        assert_eq!(changed, vec![a, b]);
 
         let entry = HistoryManager::entry_with_conn(&conn, current).expect("entry");
         assert_eq!(entry.window_context.window(), Some(iterm.clone()));
@@ -726,8 +745,25 @@ mod tests {
             vec![replacement("Bild", "Build")]
         );
         assert_eq!(entry.window_context.sent_as_context_at, None);
+        // The request that took them marked them as it went out, surely or
+        // maybe; the entry's save doesn't make a maybe a surely.
+        mark_maybe_sent_as_context(&conn, &[a], 900).expect("mark");
+        record_entry_context(&conn, current, None, &[], Some(&[a, b])).expect("again");
         let sent = HistoryManager::entry_with_conn(&conn, a).expect("entry");
-        assert_eq!(sent.window_context.sent_as_context_at, Some(1_000));
+        assert_eq!(sent.window_context.sent_as_context_at, None);
+        assert_eq!(sent.window_context.maybe_sent_as_context_at, Some(900));
+    }
+
+    #[test]
+    fn entries_maybe_sent_as_context_are_marked_apart() {
+        let conn = database();
+        let a = insert(&conn, 100, "eins", None);
+        let changed = mark_maybe_sent_as_context(&conn, &[a, 4_711], 2_000).expect("mark");
+        assert_eq!(changed, vec![a]);
+        mark_sent_as_context(&conn, &[a], 1_500).expect("mark");
+        let entry = HistoryManager::entry_with_conn(&conn, a).expect("entry");
+        assert_eq!(entry.window_context.sent_as_context_at, Some(1_500));
+        assert_eq!(entry.window_context.maybe_sent_as_context_at, Some(2_000));
     }
 
     #[test]
@@ -748,7 +784,7 @@ mod tests {
         let conn = database();
         let iterm = window("com.googlecode.iterm2", "Release");
         let id = insert(&conn, 100, "eins", Some(&iterm));
-        record_entry_context(&conn, id, None, &[], Some(&[]), 1_000).expect("record");
+        record_entry_context(&conn, id, None, &[], Some(&[])).expect("record");
         let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
         assert_eq!(entry.window_context.window(), Some(iterm));
         assert!(entry.window_context.context_entry_ids.is_empty());
@@ -760,10 +796,7 @@ mod tests {
         let conn = database();
         let iterm = window("com.googlecode.iterm2", "Release");
         let id = insert(&conn, 100, "eins", None);
-        let changed =
-            record_entry_context(&conn, id, Some(&iterm.clone().into()), &[], None, 1_000)
-                .expect("record");
-        assert!(changed.is_empty());
+        record_entry_context(&conn, id, Some(&iterm.clone().into()), &[], None).expect("record");
         let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
         assert_eq!(entry.window_context.window(), Some(iterm));
         assert!(!entry.window_context.context_requested);
@@ -864,7 +897,7 @@ mod tests {
     fn an_app_without_a_title_is_stored_with_the_entry() {
         let conn = database();
         let id = insert(&conn, 100, "eins", None);
-        record_entry_context(&conn, id, Some(&signal(None)), &[], None, 1_000).expect("record");
+        record_entry_context(&conn, id, Some(&signal(None)), &[], None).expect("record");
         let entry = HistoryManager::entry_with_conn(&conn, id).expect("entry");
         let window = &entry.window_context;
         assert_eq!(
@@ -880,8 +913,7 @@ mod tests {
     fn entries_of_an_app_without_a_title_are_no_context() {
         let conn = database();
         let earlier = insert(&conn, 100, "eins", None);
-        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None, 1_000)
-            .expect("record");
+        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None).expect("record");
         // A later dictation in Signal: no window for context, so nothing.
         let later = signal(None).window();
         let found = in_window(&conn, &query(later, 200, i64::MAX), 0, &[]).expect("query");
@@ -926,8 +958,7 @@ mod tests {
     fn with_the_app_scope_an_app_without_a_title_gives_candidates() {
         let conn = database();
         let earlier = insert(&conn, 100, "eins", None);
-        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None, 1_000)
-            .expect("record");
+        record_entry_context(&conn, earlier, Some(&signal(None)), &[], None).expect("record");
         let titled = insert(&conn, 110, "zwei", None);
         record_entry_context(
             &conn,
@@ -935,7 +966,6 @@ mod tests {
             Some(&signal(Some("Notiz an mich"))),
             &[],
             None,
-            1_000,
         )
         .expect("record");
 

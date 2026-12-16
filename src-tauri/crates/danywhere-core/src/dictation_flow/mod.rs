@@ -425,6 +425,7 @@ pub async fn finish_dictation<P: DictationPorts>(dictation: Dictation, ports: P)
                         wav_saved,
                         text: String::new(),
                         instruction: None,
+                        server: None,
                         sample_count,
                         stop_time,
                     },
@@ -623,20 +624,46 @@ async fn finish_transcribed<P: DictationPorts>(
         },
     ));
 
+    // DanyWhere: the check's request, which no step keeps.
+    let mut word_check_sent = None;
     let transcription = if checks_words {
         ports.step(FlowStep::PostProcessing);
         ports.overlay(Overlay::Working {
             working: Working::PostProcessing,
             streaming: use_streaming_overlay,
         });
-        let Some((text, replaced)) = crate::word_list_check::settle(
+        // DanyWhere: whether an answer came, for History's line "Sent"
+        // (`word_list_check::request_kept`); the note says that the check
+        // may have gone out before it goes, for an app that ends meanwhile.
+        note.word_check = crate::word_list_check::request_kept(
             &snapshot.settings,
-            &transcription,
-            ports.check_word_list(&snapshot.settings, &transcription, &names.candidates),
-            || ports.cancelled(),
-        )
-        .await
-        else {
+            &names.candidates,
+            false,
+            chrono::Utc::now().timestamp(),
+        );
+        if note.word_check.is_some() {
+            ports.keep_note(&file_name, &note);
+        }
+        let answered = std::sync::atomic::AtomicBool::new(false);
+        let asked = ports.check_word_list(&snapshot.settings, &transcription, &names.candidates);
+        let checked = async {
+            let checked = asked.await;
+            answered.store(checked.is_ok(), std::sync::atomic::Ordering::Release);
+            checked
+        };
+        let settled =
+            crate::word_list_check::settle(&snapshot.settings, &transcription, checked, || {
+                ports.cancelled()
+            })
+            .await;
+        word_check_sent = crate::word_list_check::request_kept(
+            &snapshot.settings,
+            &names.candidates,
+            answered.load(std::sync::atomic::Ordering::Acquire),
+            chrono::Utc::now().timestamp(),
+        );
+        note.word_check = word_check_sent.clone();
+        let Some((text, replaced)) = settled else {
             debug!("Transcription operation cancelled during the word list check");
             end_cancelled_discarding(ports, &file_name);
             return;
@@ -809,15 +836,20 @@ async fn finish_transcribed<P: DictationPorts>(
             instruction,
             // DanyWhere (V6): its profile, its end, and why its
             // post-processing failed, if it did.
-            Some(crate::dictation_record::DictationRecord::of_dictation(
-                &snapshot.settings.profiles,
-                &snapshot.profile_id,
-                &snapshot.end,
-                processed.post_process_failure.as_ref(),
-                // DanyWhere: and whom its request was for, and whether it
-                // reached them (`failed_request`).
-                processed.post_process_sent.as_ref(),
-            )),
+            Some({
+                let mut record = crate::dictation_record::DictationRecord::of_dictation(
+                    &snapshot.settings.profiles,
+                    &snapshot.profile_id,
+                    &snapshot.end,
+                    processed.post_process_failure.as_ref(),
+                    // DanyWhere: and whom its request was for, and whether
+                    // it reached them (`failed_request`).
+                    processed.post_process_sent.as_ref(),
+                );
+                // DanyWhere: and the word lists' check, sent before it.
+                record.failed_requests.splice(0..0, word_check_sent);
+                record
+            }),
         ) {
             // DanyWhere: its window and context, and
             // what it was made with.
@@ -1041,6 +1073,11 @@ struct TranscriptionFailure {
     /// DanyWhere: its spoken instruction, as far as it was heard, and its
     /// audio, so "Transcribe Again" hears both.
     instruction: Option<SpokenInstruction>,
+    /// DanyWhere: what a server had to do with the part that was
+    /// transcribed anyway (the text before a spoken instruction whose own
+    /// transcription failed, or the instruction heard after a text that
+    /// failed): it got that part of the recording too.
+    server: Option<crate::history_versions::StepServer>,
     sample_count: usize,
     stop_time: Instant,
 }
@@ -1071,6 +1108,7 @@ fn fail_transcription<P: DictationPorts>(
     // or a part, for its text or its live words: History's line "Sent"
     // names it (`sent_recording`); the error is read as it was.
     let (err, server) = crate::sent_recording::RecordingSent::split(err);
+    let server = crate::sent_recording::either(server, failure.server.clone());
     // DanyWhere: its row on History's page goes once the entry is there.
     let file_name = failure.file_name.clone();
     // Save the entry, with what was transcribed anyway, so the user can

@@ -84,6 +84,9 @@ const ADDED_COLUMNS: &[&str] = &[
     "delivered",
     "context_outcome",
     "failed_requests",
+    // DanyWhere: when it last may have gone out as context
+    // (`history_context::MAYBE_SENT_AS_CONTEXT_COLUMN`).
+    "sent_as_context_maybe",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -94,7 +97,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
-    failed_requests";
+    failed_requests, sent_as_context_maybe";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {

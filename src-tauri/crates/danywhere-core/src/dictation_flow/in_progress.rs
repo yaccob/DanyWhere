@@ -53,6 +53,18 @@ pub struct DictationNote {
     /// when it was heard as nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instruction: Option<String>,
+    /// Whether a server for speech was in use when the recording ended,
+    /// so that its audio may have gone there (for its text, for the words
+    /// shown while it ran, or in pieces while it was spoken); `None` in a
+    /// note from before this was kept, which can't tell. An entry made from
+    /// the note says so in History's line "Sent" (`failed_request`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_in_use: Option<bool>,
+    /// The word lists' check's request, from before it went out (it may
+    /// have reached its provider) and as it ended
+    /// (`word_list_check::request_kept`); `None` without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub word_check: Option<crate::failed_request::FailedRequest>,
 }
 
 /// The window a dictation ended in, as its note keeps it: the fields of
@@ -101,6 +113,11 @@ impl DictationNote {
             )),
             window: None,
             instruction: None,
+            server_in_use: Some(
+                crate::speech_server::server_in_use(&snapshot.settings).is_some()
+                    || crate::sharplight_server::sharplight_in_use(&snapshot.settings).is_some(),
+            ),
+            word_check: None,
         }
     }
 

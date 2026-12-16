@@ -145,12 +145,37 @@ pub struct ProviderReached {
     pub through_server: bool,
 }
 
-/// A post-processing's request that gave no text: whom it was for and
-/// whether it reached them. Both `None`: nobody was to get it.
+/// What a request kept in the entry's record carried, and what for
+/// ([`FailedRequest::kind`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum RequestKind {
+    /// A post-processing's request that gave no text.
+    #[default]
+    PostProcess,
+    /// The dictation's recording, for its text, which no version's step
+    /// keeps: History transcribed the entry again and got no text, or the
+    /// app ended before the dictation's entry was made. Its server says
+    /// where it went; without one, whether it left isn't known.
+    Recording,
+    /// The transcript, sent to the profile's provider to check the word
+    /// lists' names (`word_list_check`), which no step keeps, whatever
+    /// came of it.
+    WordCheck,
+}
+
+/// A request whose outcome no version's step keeps: whom it was for and
+/// whether it reached them. A post-processing's that gave no text, unless
+/// [`Self::kind`] says otherwise. Both `None`: nobody was to get it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct FailedRequest {
     /// When it ended, in Unix seconds.
     pub at: i64,
+    /// What it carried; a post-processing's request where it is left out,
+    /// as in a record from before this was kept. An older build reads every
+    /// kind as a post-processing's, and so still says that it went out.
+    #[serde(default, skip_serializing_if = "is_post_process")]
+    pub kind: RequestKind,
     /// History ran it again for an entry; otherwise the dictation did.
     #[serde(default, skip_serializing_if = "is_false")]
     pub from_history: bool,
@@ -170,6 +195,7 @@ impl FailedRequest {
     pub fn new(at: i64) -> Self {
         Self {
             at,
+            kind: RequestKind::PostProcess,
             from_history: false,
             server: None,
             provider: None,
@@ -179,13 +205,25 @@ impl FailedRequest {
 
     /// Whether any of it reached anybody, or may have.
     pub fn went_out(&self) -> bool {
-        self.server
+        self.left() != Reached::No
+    }
+
+    /// How far it got out of this computer: to the server, or to a
+    /// provider elsewhere, as far as the furthest. A provider on this
+    /// computer (DanyWhere's local model, Apple Intelligence) keeps what it
+    /// got here, however far the request got to it.
+    pub fn left(&self) -> Reached {
+        let server = self.server.as_ref().map(|server| server.reached);
+        let provider = self
+            .provider
             .as_ref()
-            .is_some_and(|server| server.reached != Reached::No)
-            || self
-                .provider
-                .as_ref()
-                .is_some_and(|provider| provider.reached != Reached::No)
+            .filter(|provider| !runs_on_this_computer(&provider.id))
+            .map(|provider| provider.reached);
+        server
+            .into_iter()
+            .chain(provider)
+            .max()
+            .unwrap_or(Reached::No)
     }
 
     /// What a failure kept before this was says of its request: the
@@ -281,6 +319,20 @@ impl ReachLog {
             (Some(ended), Some(running)) => Some(ended.max(running)),
         }
     }
+}
+
+/// Whether the provider `id` runs on this computer, so that nothing a
+/// request gave it left: DanyWhere's local model and Apple Intelligence
+/// (the window's `runsOnThisComputer`).
+pub fn runs_on_this_computer(id: &str) -> bool {
+    id == crate::settings::LOCAL_MODEL_PROVIDER_ID
+        || id == crate::settings::APPLE_INTELLIGENCE_PROVIDER_ID
+}
+
+/// For serde: a post-processing's request, the kind of a record from
+/// before kinds were kept, is left out.
+fn is_post_process(kind: &RequestKind) -> bool {
+    *kind == RequestKind::PostProcess
 }
 
 /// For serde: a flag that is off is left out.

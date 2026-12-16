@@ -37,6 +37,9 @@ pub(super) fn first_note(snapshot: &DictationSnapshot) -> DictationNote {
         }),
         window: None,
         instruction: None,
+        // No server in the tests' settings: the recording stays here.
+        server_in_use: Some(false),
+        word_check: None,
     }
 }
 
@@ -260,7 +263,40 @@ fn a_word_the_check_replaced_goes_into_the_note_and_the_row() {
     let (before, after) = finished(&ports, snapshot);
     let rows = Rows::of(&ports, before, after);
     let corrected = "DanyWhere zeigt das Bild.";
-    let checked = with_text(&first, corrected);
+    // DanyWhere: the note says that the check's request may have gone out
+    // before it goes, and that it reached the provider once it answered
+    // (`word_list_check::request_kept`), at the times the flow took.
+    let checks: Vec<_> = ports
+        .checkpoints()
+        .iter()
+        .filter_map(|point| point.note.as_ref().and_then(|note| note.word_check.clone()))
+        .collect();
+    let sent = |reached, at| {
+        Some(danywhere_core::failed_request::FailedRequest {
+            kind: danywhere_core::failed_request::RequestKind::WordCheck,
+            provider: Some(danywhere_core::failed_request::ProviderReached {
+                id: "openai".to_string(),
+                model: Some("model".to_string()),
+                reached,
+                through_server: false,
+            }),
+            ..danywhere_core::failed_request::FailedRequest::new(at)
+        })
+    };
+    let out = DictationNote {
+        word_check: sent(
+            danywhere_core::failed_request::Reached::Maybe,
+            checks.first().map_or(0, |check| check.at),
+        ),
+        ..with_text(&first, HEARD)
+    };
+    let checked = DictationNote {
+        word_check: sent(
+            danywhere_core::failed_request::Reached::Yes,
+            checks.last().map_or(0, |check| check.at),
+        ),
+        ..with_text(&first, corrected)
+    };
     use InProgressStage::{PostProcessing, Transcribed, Transcribing};
 
     assert_eq!(
@@ -269,7 +305,7 @@ fn a_word_the_check_replaced_goes_into_the_note_and_the_row() {
             point("recorded", &first, rows.at(Transcribing, None), 0),
             point(
                 "word list check",
-                &with_text(&first, HEARD),
+                &out,
                 rows.at(PostProcessing, Some(HEARD)),
                 0
             ),

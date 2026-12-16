@@ -325,3 +325,166 @@ describe("entries from before", () => {
     expect(visibleText(document.body)).toContain(NOTHING);
   });
 });
+
+// What else the record keeps (`FailedRequest.kind`), and the requests whose
+// answer didn't come.
+describe("what may have gone out, and what nobody knows", () => {
+  const noPostProcessing = (failed: FailedRequest[]) =>
+    lineOf(failed, { post_process_requested: false });
+
+  test("a recording an app that ended left while a server was in use may have reached it", () => {
+    const text = noPostProcessing([
+      failedRequest({ kind: "recording", server: { reached: "maybe" } }),
+    ]);
+    expect(text).toContain(
+      "May have reached the server; no answer came: recording",
+    );
+    expect(text).not.toContain(NOTHING);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a recording an app that ended left without a word on a server: not known", () => {
+    const text = noPostProcessing([failedRequest({ kind: "recording" })]);
+    expect(text).toContain(
+      "The app ended before the entry was made. Whether a server got the recording isn't known.",
+    );
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("History's transcription that gave no text names the server it sent the recording to", () => {
+    const text = noPostProcessing([
+      failedRequest({
+        kind: "recording",
+        from_history: true,
+        server: { name: "trooper-frankfurt", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain(
+      "From History: Sent to the server trooper-frankfurt, without a result: recording",
+    );
+  });
+
+  test("the word lists' check names the provider that got the transcript", () => {
+    const text = noPostProcessing([
+      failedRequest({ kind: "word_check", provider: toAnthropic("yes") }),
+    ]);
+    expect(text).toContain(
+      "Sent to Anthropic (claude-fable-5-2) to check the word lists' names: dictation",
+    );
+    expect(text).not.toContain(NOTHING);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a check without an answer isn't certain", () => {
+    const text = noPostProcessing([
+      failedRequest({ kind: "word_check", provider: toAnthropic("maybe") }),
+    ]);
+    expect(text).toContain(
+      "Not certain, no answer came: Sent to Anthropic (claude-fable-5-2) to check the word lists' names: dictation",
+    );
+  });
+
+  test("a check the model on this computer made sent nothing", () => {
+    const text = noPostProcessing([
+      failedRequest({
+        kind: "word_check",
+        provider: { id: "local", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain(NOTHING);
+  });
+
+  test("a later post-processing of History's with the local model keeps the dictation's unknown", () => {
+    sentLine({
+      dictation: record({ post_process_failure: null, failed_requests: [] }),
+      versions: [
+        transcription,
+        {
+          text: "Übergib das Nachsehen an die Koordinatorin.",
+          steps: [
+            {
+              by: "ai",
+              at: (AT + 60) * 1000,
+              prompt_name: "Korrektur",
+              provider: "local",
+              model: "gemma-4-e4b",
+              added_later: true,
+            },
+          ],
+        },
+      ],
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain(UNKNOWN);
+    expect(text).toContain("stayed on this computer");
+  });
+
+  test("the dictation's own step with the local model says what became of it", () => {
+    sentLine({
+      dictation: record({ post_process_failure: null, failed_requests: [] }),
+      versions: [
+        transcription,
+        {
+          text: "Übergib das Nachsehen an die Koordinatorin.",
+          steps: [
+            {
+              by: "ai",
+              at: (AT + 5) * 1000,
+              prompt_name: "Korrektur",
+              provider: "local",
+              model: "gemma-4-e4b",
+            },
+          ],
+        },
+      ],
+    });
+    expect(visibleText(document.body)).not.toContain(UNKNOWN);
+  });
+
+  test("a job the server took and lost before an answer may have reached it", () => {
+    sentLine({
+      post_process_requested: true,
+      versions: [
+        transcription,
+        {
+          text: "Übergib das Nachsehen an die Koordinatorin.",
+          steps: [
+            {
+              by: "ai",
+              at: (AT + 5) * 1000,
+              prompt_name: "Korrektur",
+              provider: "openai",
+              model: "gpt-5",
+              server: {
+                name: "trooper-frankfurt",
+                part: "unreachable",
+                sent: true,
+                unsure: true,
+                with_key: true,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain(
+      "Not certain, no answer came: Sent to the server trooper-frankfurt:",
+    );
+    expect(text).toContain(
+      "The profile's API key for OpenAI may have gone to the server with it.",
+    );
+    expect(text).toContain("Sent to OpenAI (gpt-5):");
+  });
+
+  test("an entry that may have gone as context says it isn't certain", () => {
+    sentLine({
+      post_process_requested: false,
+      dictation: null,
+      window_context: { ...context(), maybe_sent_as_context_at: AT + 120 },
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain("Not certain, no answer came: Sent as context, ");
+    expect(text).not.toContain(NOTHING);
+  });
+});

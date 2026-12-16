@@ -133,7 +133,10 @@ pub fn store_post_processing_with_conn(
     at: i64,
 ) -> Result<StoredPostProcessing> {
     let entry = HistoryManager::entry_with_conn(conn, id)?;
-    let step = VersionStep::ai(Some(at), &result);
+    // DanyWhere: History's or the redo's, never the dictation's own
+    // post-processing, which the entry was saved with.
+    let mut step = VersionStep::ai(Some(at), &result);
+    step.added_later = true;
     let applied = apply_post_processing(&entry.versions, target, &result.text, step);
     let unchanged = applied.is_none();
     let versions = applied.unwrap_or_else(|| entry.versions.clone());
@@ -681,6 +684,7 @@ mod tests {
                 selection: None,
                 request: None,
                 server: None,
+                added_later: true,
             }]
         );
         assert_eq!(e.post_processed_text.as_deref(), Some("Clean words."));
@@ -806,7 +810,13 @@ mod tests {
         .expect("redo")
         .entry;
         assert_eq!(texts(&redone.versions), vec!["raw", "Again."]);
-        assert_eq!(redone.versions[1].steps, vec![step(Ai, 6)]);
+        assert_eq!(
+            redone.versions[1].steps,
+            vec![VersionStep {
+                added_later: true,
+                ..step(Ai, 6)
+            }]
+        );
         assert_eq!(redone.post_processed_text.as_deref(), Some("Again."));
         assert_eq!(get(&conn, id).versions, redone.versions);
     }

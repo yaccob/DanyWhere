@@ -25,6 +25,23 @@ use danywhere_core::settings::AppSettings;
 // dictation ports were cleaned (`transcription_result`).
 use danywhere_core::transcription_result::Transcription;
 
+/// DanyWhere: what a recording's live side said of a server, once it
+/// ended (`TranscriptionManager::noting_audio_at_server`).
+#[derive(Default)]
+struct LiveSent {
+    /// Its preview ran in a server.
+    previewed_by_server: bool,
+    /// Pieces sent while it was spoken reached a server.
+    while_recording: Option<StepServer>,
+}
+
+impl LiveSent {
+    fn note(&mut self, live: &LiveEnd) {
+        self.previewed_by_server = live.previewed_by_server;
+        self.while_recording = live.sent_while_recording.clone();
+    }
+}
+
 impl TranscriptionManager {
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
     /// a file from the CLI. DanyWhere: with `settings` (here and below:
@@ -45,7 +62,38 @@ impl TranscriptionManager {
         audio: Vec<f32>,
         settings: &AppSettings,
     ) -> Result<Transcription> {
-        self.complete(Instant::now(), audio, LiveEnd::none(), settings)
+        // DanyWhere: one that fails after a server got the audio says so
+        // (`danywhere_core::sent_recording`): a spoken instruction's, a
+        // redo's.
+        self.noting_audio_at_server(|_| {
+            self.complete(Instant::now(), audio, LiveEnd::none(), settings)
+        })
+    }
+
+    /// DanyWhere: `transcribe`, the work of one transcription on this
+    /// thread, keeping what reached a server meanwhile: an error after a
+    /// server got the audio carries it
+    /// (`danywhere_core::sent_recording::RecordingSent`), with what the
+    /// recording's live side said of one (`LiveSent`, which `transcribe`
+    /// fills once it ended it).
+    fn noting_audio_at_server<T>(
+        &self,
+        transcribe: impl FnOnce(&mut LiveSent) -> Result<T>,
+    ) -> Result<T> {
+        self.collect_audio_at_server();
+        let mut live = LiveSent::default();
+        let transcribed = transcribe(&mut live);
+        let at_server = self.audio_at_server();
+        transcribed.map_err(|error| {
+            let at_server =
+                danywhere_core::sent_recording::either(at_server, live.while_recording.take());
+            let at_server = if live.previewed_by_server {
+                StepServer::heard_by_a_server(at_server.or_else(|| self.server_part_here(true)))
+            } else {
+                at_server
+            };
+            RecordingSent::wrap(error, at_server)
+        })
     }
 
     /// Transcribe a finished recording: what its live decode produced, or a
@@ -61,23 +109,13 @@ impl TranscriptionManager {
         settings: &AppSettings,
     ) -> Result<Transcription> {
         let started = Instant::now();
-        self.collect_audio_at_server();
-        let mut previewed_by_server = false;
-        let transcribed = self.finalize_live(samples.len()).and_then(|live| {
-            previewed_by_server = live.previewed_by_server;
+        self.noting_audio_at_server(|sent| {
+            let live = self.finalize_live(samples.len())?;
+            sent.note(&live);
             let showed_words = live.showed_words;
             let transcription = self.complete(started, samples, live, settings)?;
             self.show_final_text(showed_words, &transcription.text);
             Ok(transcription)
-        });
-        let at_server = self.audio_at_server();
-        transcribed.map_err(|error| {
-            let at_server = if previewed_by_server {
-                StepServer::heard_by_a_server(at_server.or_else(|| self.server_part_here(true)))
-            } else {
-                at_server
-            };
-            RecordingSent::wrap(error, at_server)
         })
     }
 
@@ -111,11 +149,16 @@ impl TranscriptionManager {
         settings: &AppSettings,
     ) -> Result<Transcription> {
         let started = Instant::now();
-        let live = self.finalize_live(samples.len())?;
-        let showed_words = live.showed_words;
-        let transcription = self.complete_with(started, samples, live, false, settings)?;
-        self.show_final_text(showed_words, &transcription.text);
-        Ok(transcription)
+        // DanyWhere: as `transcribe_recording`, which a text section's
+        // server is as much a part of.
+        self.noting_audio_at_server(|sent| {
+            let live = self.finalize_live(samples.len())?;
+            sent.note(&live);
+            let showed_words = live.showed_words;
+            let transcription = self.complete_with(started, samples, live, false, settings)?;
+            self.show_final_text(showed_words, &transcription.text);
+            Ok(transcription)
+        })
     }
 
     /// The final text of one transcription, from its live result or else a
@@ -144,6 +187,7 @@ impl TranscriptionManager {
             outcome: live,
             previewed_by_server,
             showed_words: _,
+            sent_while_recording,
         } = live;
         #[cfg(debug_assertions)]
         if danywhere_core::env_vars::env_var("DANYWHERE_FORCE_TRANSCRIPTION_FAILURE").is_some() {
@@ -190,6 +234,17 @@ impl TranscriptionManager {
             StepServer::heard_by_a_server(server)
         } else {
             server
+        };
+        // DanyWhere: and the pieces sent while the recording was spoken: a
+        // server that got one got the recording, whoever wrote the text.
+        let server = match (server, sent_while_recording) {
+            (server, None) => server,
+            (Some(server), Some(spoken)) => Some(StepServer {
+                sent: true,
+                name: server.name.or(spoken.name),
+                ..server
+            }),
+            (None, Some(spoken)) => Some(spoken),
         };
         let (final_result, word_replacements) = finish_text(outcome, settings);
 

@@ -898,6 +898,27 @@ fn transcribe_again(
     if samples.is_empty() {
         anyhow::bail!("the recording has no audio");
     }
+    // DanyWhere: a server that got the recording and gave no text still got
+    // it: History's line "Sent" names it (`sent_recording`).
+    let keep_recording = |server: Option<crate::history_versions::StepServer>| {
+        let at = chrono::Utc::now().timestamp();
+        if let Some(request) = crate::sent_recording::request_of(server, at, false) {
+            if let Err(e) = ports.add_failed_request(entry.id, &request) {
+                warn!(
+                    "Failed to keep where the recording of entry {} went: {e}",
+                    entry.id
+                );
+            }
+        }
+    };
+    let transcribed = match ports.transcribe(samples, settings) {
+        Ok(transcribed) => transcribed,
+        Err(error) => {
+            let (error, server) = crate::sent_recording::RecordingSent::split(error);
+            keep_recording(server);
+            return Err(error);
+        }
+    };
     let Transcription {
         text,
         language,
@@ -905,8 +926,9 @@ fn transcribe_again(
         model_id,
         takes_vocabulary,
         server,
-    } = ports.transcribe(samples, settings)?;
+    } = transcribed;
     if text.trim().is_empty() {
+        keep_recording(server);
         anyhow::bail!("the recording contains no speech for this profile");
     }
     let names = crate::word_list_check::Names::of(settings, &text, takes_vocabulary, post_process);
@@ -915,14 +937,26 @@ fn transcribe_again(
         show(Working::PostProcessing);
     }
     // A redo can't be cancelled: it runs while the text is inserted.
-    let Some(text) = crate::word_list_check::settle_waiting(
+    let mut check_sent = None;
+    let checked = crate::word_list_check::settle_waiting(
         ports,
         settings,
         &names,
         text,
         &mut word_replacements,
         &|| false,
-    ) else {
+        &mut check_sent,
+    );
+    // DanyWhere: the check's request, which no step keeps.
+    if let Some(request) = &check_sent {
+        if let Err(e) = ports.add_failed_request(entry.id, request) {
+            warn!(
+                "Failed to keep where the word list check of entry {} went: {e}",
+                entry.id
+            );
+        }
+    }
+    let Some(text) = checked else {
         anyhow::bail!("the word list check was cancelled");
     };
     let transcription = Transcription {

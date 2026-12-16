@@ -773,6 +773,7 @@ check(
     assert.deepEqual(request.server, {
       name: "trooper-frankfurt",
       role: "own_model",
+      maybe: false,
       withKey: false,
     });
     assert.equal(request.provider, null);
@@ -803,6 +804,7 @@ check(
     assert.deepEqual(request.server, {
       name: "trooper-frankfurt",
       role: "forwarded",
+      maybe: false,
       withKey: false,
     });
     assert.equal(request.provider, "anthropic");
@@ -834,6 +836,7 @@ check(
         {
           name: "trooper-frankfurt",
           role: "provider_instead",
+          maybe: false,
           withKey: false,
         },
         part,
@@ -944,6 +947,7 @@ check("a server whose name isn't known got the request all the same", () => {
   assert.deepEqual(summary.requests[0].server, {
     name: null,
     role: "own_model",
+    maybe: false,
     withKey: false,
   });
   assert.deepEqual(summary.servers, [null]);
@@ -1088,12 +1092,22 @@ check(
 check("the summary carries what the step says of the key", () => {
   assert.deepEqual(
     serverOf(recorded({ server: { ...SERVER_RAN, with_key: true } })),
-    { name: "trooper-frankfurt", role: "forwarded", withKey: true },
+    {
+      name: "trooper-frankfurt",
+      role: "forwarded",
+      maybe: false,
+      withKey: true,
+    },
   );
   for (const said of [undefined, false]) {
     assert.deepEqual(
       serverOf(recorded({ server: { ...SERVER_RAN, with_key: said } })),
-      { name: "trooper-frankfurt", role: "forwarded", withKey: false },
+      {
+        name: "trooper-frankfurt",
+        role: "forwarded",
+        maybe: false,
+        withKey: false,
+      },
     );
   }
 });
@@ -1114,7 +1128,12 @@ check(
       );
       assert.deepEqual(
         server,
-        { name: "trooper-frankfurt", role: "provider_instead", withKey: true },
+        {
+          name: "trooper-frankfurt",
+          role: "provider_instead",
+          maybe: false,
+          withKey: true,
+        },
         part,
       );
       assert.equal(keyWentToServer(server), true, part);

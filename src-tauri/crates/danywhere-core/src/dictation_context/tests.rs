@@ -1441,6 +1441,7 @@ fn an_entry_without_an_outcome_is_stored_and_read_as_before() {
         context_requested: true,
         context_entry_ids: vec![7],
         sent_as_context_at: Some(5),
+        maybe_sent_as_context_at: None,
         word_replacements: Vec::new(),
         context_outcome: None,
     };

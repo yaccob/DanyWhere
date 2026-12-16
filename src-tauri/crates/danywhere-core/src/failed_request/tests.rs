@@ -254,6 +254,7 @@ fn a_failure_kept_before_over_a_server_may_have_reached_it() {
 fn what_is_kept_holds_no_key_no_address_and_no_text() {
     let request = FailedRequest {
         at: 1_795_300_000,
+        kind: RequestKind::PostProcess,
         from_history: true,
         server: Some(ServerReached {
             name: Some("Büro".to_string()),
@@ -281,4 +282,67 @@ fn what_is_kept_holds_no_key_no_address_and_no_text() {
     let bare: FailedRequest = serde_json::from_str(r#"{"at":1}"#).unwrap();
     assert_eq!(bare, FailedRequest::new(1));
     assert!(!bare.went_out());
+}
+
+#[test]
+fn a_provider_on_this_computer_keeps_what_it_got_here() {
+    // The local model answered, and timed out: nothing left this computer,
+    // so the context a request took along didn't either.
+    for (id, reached) in [
+        ("local", Reached::Yes),
+        ("local", Reached::Maybe),
+        ("apple_intelligence", Reached::Yes),
+    ] {
+        let request = FailedRequest {
+            provider: Some(ProviderReached {
+                id: id.to_string(),
+                model: None,
+                reached,
+                through_server: false,
+            }),
+            ..FailedRequest::new(1)
+        };
+        assert_eq!(request.left(), Reached::No, "{id} {reached:?}");
+        assert!(!request.went_out(), "{id} {reached:?}");
+    }
+    // A provider elsewhere, and a server, as far as they got.
+    let elsewhere = FailedRequest {
+        provider: Some(ProviderReached {
+            id: "openai".to_string(),
+            model: None,
+            reached: Reached::Maybe,
+            through_server: false,
+        }),
+        ..FailedRequest::new(1)
+    };
+    assert_eq!(elsewhere.left(), Reached::Maybe);
+    let both = FailedRequest {
+        server: Some(ServerReached {
+            name: None,
+            reached: Reached::Yes,
+            with_key: false,
+        }),
+        ..elsewhere
+    };
+    assert_eq!(both.left(), Reached::Yes);
+}
+
+#[test]
+fn a_kind_other_than_post_processing_is_kept_and_an_older_record_reads_as_one() {
+    for kind in [RequestKind::Recording, RequestKind::WordCheck] {
+        let request = FailedRequest {
+            kind,
+            ..FailedRequest::new(7)
+        };
+        let json = serde_json::to_string(&request).unwrap();
+        assert_eq!(
+            serde_json::from_str::<FailedRequest>(&json).unwrap(),
+            request
+        );
+    }
+    assert_eq!(
+        serde_json::to_string(&FailedRequest::new(7)).unwrap(),
+        r#"{"at":7}"#,
+        "a post-processing's request is written as before"
+    );
 }

@@ -240,7 +240,9 @@ pub trait CheckNames {
 /// `text` after the check of its `names` with `settings` on a thread that
 /// waits ("Transcribe Again", the redo), and what the check replaced added
 /// to `replacements`; `text` itself when `names` asks for no check, and
-/// `None` when `cancelled` said so before the answer came.
+/// `None` when `cancelled` said so before the answer came. DanyWhere:
+/// `sent` gets the check's request as History keeps it
+/// ([`request_kept`]), also when it was cancelled.
 pub fn settle_waiting(
     port: &dyn CheckNames,
     settings: &AppSettings,
@@ -248,16 +250,26 @@ pub fn settle_waiting(
     text: String,
     replacements: &mut Vec<WordReplacement>,
     cancelled: &dyn Fn() -> bool,
+    sent: &mut Option<crate::failed_request::FailedRequest>,
 ) -> Option<String> {
     if !names.checks {
         return Some(text);
     }
-    let (checked, replaced) = crate::runtime::block_on(settle(
+    let answered = std::sync::atomic::AtomicBool::new(false);
+    let asked = port.check_names(settings, &text, &names.candidates);
+    let checked = async {
+        let checked = asked.await;
+        answered.store(checked.is_ok(), std::sync::atomic::Ordering::Release);
+        checked
+    };
+    let settled = crate::runtime::block_on(settle(settings, &text, checked, cancelled));
+    *sent = request_kept(
         settings,
-        &text,
-        port.check_names(settings, &text, &names.candidates),
-        cancelled,
-    ))?;
+        &names.candidates,
+        answered.load(std::sync::atomic::Ordering::Acquire),
+        chrono::Utc::now().timestamp(),
+    );
+    let (checked, replaced) = settled?;
     add_replaced(replacements, replaced);
     Some(checked)
 }
@@ -390,21 +402,7 @@ pub async fn check<A: AskProvider>(
     if candidates.is_empty() {
         return Ok(Vec::new());
     }
-    let provider = settings
-        .active_post_process_provider()
-        .cloned()
-        .ok_or_else(|| "post-processing has no provider".to_string())?;
-    if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-        return Err("the word list check doesn't run with Apple Intelligence".to_string());
-    }
-    let model = settings
-        .post_process_models
-        .get(&provider.id)
-        .cloned()
-        .unwrap_or_default();
-    if crate::post_process_setup::lacks_model(&provider.id, &model) {
-        return Err(format!("provider '{}' has no model", provider.id));
-    }
+    let (provider, model) = asked(settings)?;
     let api_key = settings
         .post_process_api_keys
         .get(&provider.id)
@@ -444,6 +442,65 @@ pub async fn check<A: AskProvider>(
         candidates.len()
     );
     Ok(confirmed)
+}
+
+/// The provider and the model the check of a transcript with `settings`
+/// asks; why it asks nobody otherwise (no provider, Apple Intelligence,
+/// no model). Nothing is sent before this says whom.
+fn asked(settings: &AppSettings) -> Result<(PostProcessProvider, String), String> {
+    let provider = settings
+        .active_post_process_provider()
+        .cloned()
+        .ok_or_else(|| "post-processing has no provider".to_string())?;
+    if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
+        return Err("the word list check doesn't run with Apple Intelligence".to_string());
+    }
+    let model = settings
+        .post_process_models
+        .get(&provider.id)
+        .cloned()
+        .unwrap_or_default();
+    if crate::post_process_setup::lacks_model(&provider.id, &model) {
+        return Err(format!("provider '{}' has no model", provider.id));
+    }
+    Ok((provider, model))
+}
+
+/// DanyWhere: what History keeps of a check of `candidates` with
+/// `settings` that ended as `answered` says (`Ok`: an answer came, which
+/// no version's step keeps), at `at`: the transcript went to the provider
+/// the check asks (`RequestKind::WordCheck`), surely where it answered,
+/// maybe where it didn't (a time-out, a connection that broke, an error
+/// that doesn't say). `None` where nothing was sent: no candidates, a check
+/// that asks nobody, or a provider on this computer, which keeps it here.
+pub fn request_kept(
+    settings: &AppSettings,
+    candidates: &[WordListMatch],
+    answered: bool,
+    at: i64,
+) -> Option<crate::failed_request::FailedRequest> {
+    use crate::failed_request::{FailedRequest, ProviderReached, Reached, RequestKind};
+    if candidates.is_empty() {
+        return None;
+    }
+    let (provider, model) = asked(settings).ok()?;
+    if crate::failed_request::runs_on_this_computer(&provider.id) {
+        return None;
+    }
+    Some(FailedRequest {
+        kind: RequestKind::WordCheck,
+        provider: Some(ProviderReached {
+            id: provider.id,
+            model: Some(model).filter(|model| !model.trim().is_empty()),
+            reached: if answered {
+                Reached::Yes
+            } else {
+                Reached::Maybe
+            },
+            through_server: false,
+        }),
+        ..FailedRequest::new(at)
+    })
 }
 
 /// How long the check of `text` may take: post-processing's limit, which
@@ -1236,6 +1293,7 @@ mod tests {
                 HEARD.to_string(),
                 &mut replacements,
                 &|| false,
+                &mut None,
             );
             assert!(text.is_some());
         }
@@ -1258,6 +1316,7 @@ mod tests {
         let mut replacements = Vec::new();
         let cancelled = std::sync::atomic::AtomicBool::new(false);
         let provider = Asking(FakeProvider::silent());
+        let mut sent = None;
         let started = std::time::Instant::now();
         std::thread::scope(|scope| {
             scope.spawn(|| {
@@ -1272,6 +1331,7 @@ mod tests {
                     HEARD.to_string(),
                     &mut replacements,
                     &|| cancelled.load(std::sync::atomic::Ordering::SeqCst),
+                    &mut sent,
                 ),
                 None
             );
@@ -1279,5 +1339,64 @@ mod tests {
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
         assert!(replacements.is_empty());
         assert_eq!(provider.0.asked().len(), 1);
+        // DanyWhere: the transcript was out when the cancel came: it may
+        // have reached the provider.
+        assert_eq!(
+            sent.and_then(|sent| sent.provider)
+                .map(|provider| provider.reached),
+            Some(crate::failed_request::Reached::Maybe)
+        );
+    }
+
+    #[test]
+    fn the_checks_request_is_kept_as_far_as_it_got() {
+        use super::testing::HEARD;
+        use crate::failed_request::{Reached, RequestKind};
+        let settings = check_settings("http://localhost", true);
+        let names = Names::of(&settings, HEARD, false, false);
+        for (answers, reached) in [
+            (
+                vec![Ok(Some("{\"replace\": [1]}".to_string()))],
+                Reached::Yes,
+            ),
+            (
+                vec![Err("refused".to_string()), Err("refused".to_string())],
+                Reached::Maybe,
+            ),
+        ] {
+            let mut sent = None;
+            settle_waiting(
+                &Asking(FakeProvider::answering(answers)),
+                &settings,
+                &names,
+                HEARD.to_string(),
+                &mut Vec::new(),
+                &|| false,
+                &mut sent,
+            );
+            let sent = sent.expect("a request went out");
+            assert_eq!(sent.kind, RequestKind::WordCheck);
+            assert_eq!(
+                sent.provider.map(|provider| provider.reached),
+                Some(reached)
+            );
+        }
+        // A provider on this computer keeps it here, and nobody asked
+        // keeps nothing.
+        let mut local = settings.clone();
+        let local_id = crate::settings::LOCAL_MODEL_PROVIDER_ID;
+        if local.post_process_provider(local_id).is_none() {
+            let mut provider = local.post_process_providers[0].clone();
+            provider.id = local_id.to_string();
+            local.post_process_providers.push(provider);
+        }
+        local.post_process_provider_id = local_id.to_string();
+        local.post_process_models.insert(
+            crate::settings::LOCAL_MODEL_PROVIDER_ID.to_string(),
+            "gemma-4-e2b".to_string(),
+        );
+        assert!(asked(&local).is_ok(), "the check would ask the local model");
+        assert_eq!(request_kept(&local, &names.candidates, true, 1), None);
+        assert_eq!(request_kept(&settings, &[], true, 1), None);
     }
 }

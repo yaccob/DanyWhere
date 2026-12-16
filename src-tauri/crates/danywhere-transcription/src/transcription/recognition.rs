@@ -138,7 +138,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl TranscriptionManager {
     /// DanyWhere: from now on this thread's runs whose audio reaches a
     /// server are kept ([`Self::audio_at_server`]).
-    pub(super) fn collect_audio_at_server(&self) {
+    pub(crate) fn collect_audio_at_server(&self) {
         lock(&self.sharplight.audio_at_server).insert(thread::current().id(), Vec::new());
     }
 
@@ -154,7 +154,7 @@ impl TranscriptionManager {
     /// DanyWhere: what a server had to do with this thread's runs since
     /// [`Self::collect_audio_at_server`], and the end of that: `None` where
     /// no audio reached one.
-    pub(super) fn audio_at_server(&self) -> Option<StepServer> {
+    pub(crate) fn audio_at_server(&self) -> Option<StepServer> {
         let runs = lock(&self.sharplight.audio_at_server).remove(&thread::current().id())?;
         StepServer::of_runs(runs.into_iter().map(Some))
     }

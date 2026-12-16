@@ -1120,9 +1120,19 @@ fn send_context_sends_the_earlier_dictation_from_the_same_window() {
         vec![entries[0].id]
     );
     assert!(entries[0].window_context.sent_as_context_at.is_some());
-    // ...and told the frontend about both.
+    // ...and told the frontend about both: the earlier one as the request
+    // took it, which the provider answered (`SentAsContext`), the new one
+    // once it is saved.
+    let added = events
+        .iter()
+        .position(|event| *event == Event::HistoryAdded(2))
+        .expect("the new entry");
+    assert!(
+        events[..added].contains(&Event::HistoryUpdated(1)),
+        "{events:?}"
+    );
     assert_eq!(
-        after(&events, &Event::HistoryAdded(2))[..3],
+        after(&events, &Event::HistoryAdded(2))[..2],
         [
             Event::Remember {
                 entry_id: 2,
@@ -1130,7 +1140,6 @@ fn send_context_sends_the_earlier_dictation_from_the_same_window() {
                 end_id: POST_PROCESS_ID.to_string(),
             },
             Event::HistoryUpdated(2),
-            Event::HistoryUpdated(1),
         ]
     );
 }
