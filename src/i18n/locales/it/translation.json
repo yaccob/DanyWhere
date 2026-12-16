@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Istruzione non riuscita – testo pronto",
     "instructionTranscriptionFailed": "Non è stato possibile trascrivere l'istruzione vocale, quindi non è stato inserito nulla. Il testo che la precede è pronto: «Incolla l'ultima trascrizione» lo inserisce, «Copia l'ultima trascrizione» lo mette negli appunti.",
-    "wrongPackageTitle": "Versione per un altro processore"
+    "wrongPackageTitle": "Versione per un altro processore",
+    "keyNotSentTitle": "Testo inserito, tasto non inviato",
+    "keyNotSent": "Il testo è inserito, ma DanyWhere non ha potuto premere il tasto che lo segue, quindi un messaggio potrebbe non essere stato inviato. Premi tu il tasto."
   },
   "notices": {
     "errorOne": "{{n}} errore",

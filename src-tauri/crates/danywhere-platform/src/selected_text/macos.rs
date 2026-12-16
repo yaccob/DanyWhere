@@ -65,6 +65,18 @@ const FLAG_COMMAND: u64 = 0x0010_0000;
 /// `kVK_RightOption`, `kVK_RightControl`, `kVK_Function`); not Caps Lock,
 /// which may stay on.
 const MODIFIER_KEYS: [u16; 9] = [54, 55, 56, 58, 59, 60, 61, 62, 63];
+/// Whether a modifier key is physically held now, one by one, not the
+/// state's flags: those also carry what posted events said, such as the ⌘
+/// of DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key is
+/// still held" seconds after ⌥↩ (2026-11-30). Also asked before DanyWhere's
+/// own keys (`own_keys_out`).
+pub(crate) fn modifier_keys_held() -> bool {
+    MODIFIER_KEYS.iter().any(|&key| {
+        // SAFETY: a plain query of a key's state.
+        unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
+    })
+}
+
 /// `kVK_RightArrow`: the same key in every layout.
 const RIGHT_ARROW: u16 = 124;
 /// `kVK_ANSI_C`, when the layout's key can't be resolved.
@@ -525,14 +537,7 @@ impl SelectionPlatform for MacPlatform {
     }
 
     fn modifiers_held(&self) -> bool {
-        // The modifier keys physically held, one by one, not the state's
-        // flags: those also carry what posted events said, such as the ⌘ of
-        // DanyWhere's own ⌘C or a scripted key, and Dev saw "a modifier key
-        // is still held" seconds after ⌥↩ (2026-11-30).
-        MODIFIER_KEYS.iter().any(|&key| {
-            // SAFETY: a plain query of a key's state.
-            unsafe { CGEventSourceKeyState(SOURCE_HID_SYSTEM, key) }
-        })
+        modifier_keys_held()
     }
 
     fn with_paste_lock(&self, run: &mut dyn FnMut()) -> bool {
@@ -667,6 +672,48 @@ impl super::without_accessibility::FieldPlatform for FieldMac {
             return None;
         }
         crate::input_method::current().selection().ok()
+    }
+}
+
+/// DanyWhere: how long the application in front may take to say which of
+/// its windows has the keyboard focus (`FocusedAxWindow::of`), asked once
+/// before a text goes in and once after a wait before a key of DanyWhere's.
+const FOCUS_TIMEOUT: f32 = 0.1;
+
+/// DanyWhere: the window with the keyboard focus of the application in
+/// front, its `AXFocusedWindow`, as `own_keys` compares it before a key of
+/// DanyWhere's after a wait: two are one window if `CFEqual` says so. A
+/// list of suggestions, a completion list, a tooltip or a palette doesn't
+/// take that focus; a dialog or another window does.
+pub(crate) struct FocusedAxWindow(AxElement);
+
+impl FocusedAxWindow {
+    /// Process `pid`'s focused window; `None` where it doesn't answer
+    /// within [`FOCUS_TIMEOUT`], has none, or DanyWhere may not ask
+    /// (Accessibility). Never DanyWhere's own process, whose answer would
+    /// need the main thread that may be the one asking.
+    pub(crate) fn of(pid: i32) -> Option<Self> {
+        if pid == std::process::id() as i32 {
+            return None;
+        }
+        let app = AxElement::application(pid)?;
+        // SAFETY: a live AXUIElementRef this side owns.
+        unsafe { AXUIElementSetMessagingTimeout(app.raw(), FOCUS_TIMEOUT) };
+        app.element("AXFocusedWindow").map(Self)
+    }
+}
+
+impl danywhere_core::own_keys::SameWindow for FocusedAxWindow {
+    fn same_as(&self, other: &dyn danywhere_core::own_keys::SameWindow) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<FocusedAxWindow>()
+            // SAFETY: two live AXUIElementRefs.
+            .is_some_and(|other| unsafe { CFEqual(self.0.raw(), other.0.raw()) != 0 })
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
     }
 }
 

@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Anweisung gescheitert – Text bereit",
     "instructionTranscriptionFailed": "Die gesprochene Anweisung ließ sich nicht transkribieren, darum wurde nichts eingefügt. Der Text davor liegt bereit: „Letzte Transkription einfügen“ fügt ihn ein, „Letzte Transkription kopieren“ legt ihn in die Zwischenablage.",
-    "wrongPackageTitle": "Version für einen anderen Prozessor"
+    "wrongPackageTitle": "Version für einen anderen Prozessor",
+    "keyNotSentTitle": "Text eingefügt, Taste nicht gesendet",
+    "keyNotSent": "Der Text steht drin, aber DanyWhere konnte die Taste danach nicht drücken, also ist eine Nachricht vielleicht nicht abgeschickt. Drück die Taste selbst."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",

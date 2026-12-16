@@ -112,6 +112,17 @@ scripts/check-windows/check.sh check --target aarch64-pc-windows-msvc -p danywhe
 
 Everything after `check` or `clippy` goes to cargo; without `--target` it compiles for `x86_64-pc-windows-msvc`, as the releases do. The build goes to `src-tauri/target/check-windows` (or `$DANYWHERE_WINDOWS_TARGET_DIR`), so the Linux build isn't rebuilt. The last line is always `== Windows: compiled, not tested: exit <code>`.
 
+### 7. The X11 shortcut test
+
+One test of Tauri's shortcut plugin needs a real X server, so `cargo test` skips it (`#[ignore]`): `shortcut::tauri_impl::tests::on_x11` in `src-tauri/src/shortcut/tauri_impl.rs`. It opens a window with the focus, grabs Enter as a shortcut through global-hotkey and presses Enter through XTest, as Enigo does: the shortcut gets the key while it is registered, the window gets the next key at once after the shortcut was unregistered and let go of, and the shortcut gets it again once registered anew. Linux only. It needs Xvfb, which brings `xkbcomp` along (the package `xvfb` on Debian and Ubuntu, `xorg-x11-server-Xvfb` on Fedora):
+
+```bash
+cd src-tauri
+xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored
+```
+
+On a desktop with X11 the same command without `xvfb-run` runs it on the desktop's own server, whose window in front then loses the focus for a moment.
+
 ## The local model helper (`src-llm-host/`)
 
 DanyWhere's local post-processing model runs in a helper program of its own, `danywhere-llm-host`: a .NET program built on [Sharplight](https://www.nuget.org/packages/Sharplight.Core) that loads one GGUF chat model and answers the app over HTTP on `127.0.0.1`. The release packages for Macs with Apple silicon, Windows and Linux (x64 and ARM64) carry it; Intel Macs have no local model.

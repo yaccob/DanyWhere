@@ -105,10 +105,39 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     fn show_read_selection(&self, session: u64, shown: Option<DictationSelection>);
 
     /// The keys DanyWhere sent itself and hasn't heard back from
-    /// (`danywhere_core::own_keys`): every key [`crate::clipboard::send_keys`]
-    /// sends is written there first, so no shortcut takes it for the
-    /// person's.
+    /// (`danywhere_core::own_keys`): a key [`crate::own_keys_out::send`]
+    /// sends past shortcuts that stepped aside is written there first, so
+    /// no shortcut takes it for the person's if it still comes back.
     fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys>;
+
+    /// How the keys DanyWhere sends reach the application now: by the
+    /// stored shortcut backend on this system, and taken while macOS's
+    /// Secure Input is on. The app also counts the Carbon hot keys
+    /// handy-keys' fallback still holds.
+    fn own_key_reach(&self) -> danywhere_core::own_keys::Reach {
+        danywhere_core::own_keys::Reach::of(
+            danywhere_core::settings_access::read(self).keyboard_implementation,
+            danywhere_core::append_text::KeyPlatform::current(),
+        )
+        .with_carbon_hot_keys(crate::secure_input::is_enabled_now())
+    }
+
+    /// The shortcuts registered now, as they step aside for a key of
+    /// DanyWhere's (`danywhere_core::own_keys::StepAside`). Without the
+    /// app's shortcuts, nothing can.
+    fn step_aside(&self) -> Box<dyn danywhere_core::own_keys::StepAside + '_> {
+        Box::new(danywhere_core::own_keys::CannotStepAside(
+            "no shortcuts to step aside",
+        ))
+    }
+
+    /// What came of DanyWhere's keys after a text: the app tells the person
+    /// of keys that weren't sent.
+    fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
+        if let Err(unsent) = sent {
+            log::warn!("{unsent}");
+        }
+    }
 
     /// Answers a call of one of DanyWhere's services (`insert_service`):
     /// the text to insert, or `None`. `pump` lets the main thread's other
@@ -188,6 +217,9 @@ pub mod testing {
         pub answer: Option<String>,
         /// The keys sent (`PlatformHost::own_keys`).
         pub own_keys: danywhere_core::own_keys::OwnKeys,
+        /// What came of the keys after each text, in order
+        /// (`PlatformHost::own_keys_sent`).
+        pub keys_told: Mutex<Vec<Result<(), danywhere_core::own_keys::Unsent>>>,
     }
 
     impl FakeHost {
@@ -206,6 +238,7 @@ pub mod testing {
                 shown: Mutex::new(Vec::new()),
                 answer: None,
                 own_keys: Default::default(),
+                keys_told: Mutex::new(Vec::new()),
             }
         }
 
@@ -386,6 +419,10 @@ pub mod testing {
 
         fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
             Some(self.own_keys.clone())
+        }
+
+        fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
+            self.keys_told.lock().unwrap().push(sent.clone());
         }
 
         #[cfg(target_os = "macos")]

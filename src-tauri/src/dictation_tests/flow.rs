@@ -2879,6 +2879,8 @@ fn with_accessibility_an_added_source_inserts_and_the_append_keys_follow() {
             [
                 vec![
                     Event::RedoLookedAt(1),
+                    // The place the keys go to, taken before the text.
+                    Event::KeyWindow,
                     // The text with its space, then Enter.
                     im_insert("hello "),
                     Event::PressKeys(vec![AppendKey::Enter]),
@@ -3147,15 +3149,19 @@ fn an_insertion_the_input_method_may_have_done_is_not_done_again() {
             &ports,
             snapshot_with(pasting_with_keys(access, r"\s{Enter}")),
         );
+        // With Accessibility the place for the keys is asked before the
+        // text, and goes unused.
+        let place = if access == Access::With {
+            vec![Event::KeyWindow]
+        } else {
+            Vec::new()
+        };
         assert_eq!(
             after(&ports.take_events(), &Event::SpawnPaste),
             [
-                vec![
-                    Event::RedoLookedAt(1),
-                    im_insert("hello "),
-                    Event::ClearNotice,
-                    im(ImCall::End),
-                ],
+                vec![Event::RedoLookedAt(1)],
+                place,
+                vec![im_insert("hello "), Event::ClearNotice, im(ImCall::End),],
                 inserted_finish(),
             ]
             .concat(),

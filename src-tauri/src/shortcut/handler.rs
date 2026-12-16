@@ -3,7 +3,7 @@
 //! This module contains the common logic for handling shortcut events,
 //! used by both the Tauri and handy-keys implementations.
 
-use log::{debug, warn};
+use log::warn;
 use std::sync::Arc;
 use std::time::Instant;
 use tauri::{AppHandle, Manager};
@@ -11,7 +11,7 @@ use tauri::{AppHandle, Manager};
 use crate::actions::ACTION_MAP;
 use crate::settings_store::get_settings;
 use danywhere_audio::recorder::AudioRecordingManager;
-use danywhere_core::own_keys::Edge;
+use danywhere_core::own_keys::{Edge, Heard};
 use danywhere_core::transcription_coordinator::TranscriptionCoordinator;
 
 /// Handle a shortcut event from either implementation.
@@ -140,15 +140,19 @@ pub fn handle_tap_through_event(
 }
 
 /// DanyWhere: whether `edge` of `binding_id`'s `hotkey_string` is a key
-/// DanyWhere sent itself and has now heard back (`own_keys`).
+/// DanyWhere sent itself and has now heard back (`own_keys`): a shortcut
+/// took it from the application after all, which the person is told.
 fn sent_by_danywhere(app: &AppHandle, binding_id: &str, hotkey_string: &str, edge: Edge) -> bool {
-    let own = crate::app_ports::dictation_state(app).own_keys().is_own(
-        hotkey_string,
-        edge,
-        std::time::Instant::now(),
-    );
-    if own {
-        debug!("'{binding_id}' ({hotkey_string}, {edge:?}): a key DanyWhere sent itself; ignored");
+    let state = crate::app_ports::dictation_state(app);
+    match state
+        .own_keys()
+        .heard(hotkey_string, edge, std::time::Instant::now())
+    {
+        Heard::Persons => false,
+        Heard::Own => true,
+        Heard::OwnTaken(key) => {
+            crate::app_ports::own_keys::taken(app, key, binding_id);
+            true
+        }
     }
-    own
 }

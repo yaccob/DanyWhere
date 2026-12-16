@@ -142,6 +142,48 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
     }
 }
 
+/// DanyWhere: takes Escape off for the moment of a key of DanyWhere's it
+/// would hear (`own_keys`, the cancel shortcut set to Enter or Tab), while
+/// it is registered; [`put_back_cancel`] registers it again if a recording
+/// still asks for it. Whether it was there to take off. Linux registers no
+/// cancel shortcut.
+pub(crate) fn take_off_cancel(
+    app: &AppHandle,
+    key: danywhere_core::append_text::AppendKey,
+) -> Result<bool, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = (app, key);
+        Ok(false)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        let mut registered = CANCEL_REGISTERED.lock().unwrap_or_else(|e| e.into_inner());
+        if !*registered {
+            return Ok(false);
+        }
+        let settings = crate::settings_store::get_settings(app);
+        let Some(cancel) = settings.bindings.get("cancel") else {
+            return Ok(false);
+        };
+        if !danywhere_core::own_keys::heard_by(&cancel.current_binding, key) {
+            return Ok(false);
+        }
+        backend::for_implementation(app, settings.keyboard_implementation)
+            .unregister(cancel)
+            .map_err(|err| format!("cancel: {err}"))?;
+        *registered = false;
+        Ok(true)
+    }
+}
+
+/// DanyWhere: Escape as the recording wants it now, after
+/// [`take_off_cancel`].
+pub(crate) fn put_back_cancel(app: &AppHandle) {
+    reconcile_cancel_shortcut(app);
+}
+
 /// Register a shortcut using the appropriate implementation
 pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
     backend::active(app).register(&binding)
@@ -149,7 +191,10 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
 
 /// Unregister a shortcut using the appropriate implementation
 pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
-    backend::active(app).unregister(&binding)
+    let backend = backend::active(app);
+    backend.unregister(&binding)?;
+    backend.let_go(&binding);
+    Ok(())
 }
 
 // ============================================================================

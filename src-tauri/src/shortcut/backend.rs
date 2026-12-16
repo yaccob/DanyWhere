@@ -21,8 +21,14 @@ pub(crate) trait ShortcutBackend: Send + Sync {
     fn implementation(&self) -> KeyboardImplementation;
     /// Registers `binding.current_binding` for `binding.id`.
     fn register(&self, binding: &ShortcutBinding) -> Result<(), String>;
-    /// Unregisters `binding`.
+    /// Unregisters `binding`. Where the system may still hold the key a
+    /// moment after (X11), [`ShortcutBackend::let_go`] after the last of
+    /// several makes it let go of them all.
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String>;
+    /// DanyWhere: makes the system let go of the keys of every shortcut
+    /// unregistered before, `last` being the last of them, before it
+    /// returns; nothing where unregistering already does (the default).
+    fn let_go(&self, _last: &ShortcutBinding) {}
     /// Whether this backend can register the key combination `raw`; the
     /// backend's own rule (`validate_shortcut_for_implementation`).
     fn validate(&self, raw: &str) -> Result<(), String> {
@@ -104,7 +110,8 @@ pub(crate) fn register_all(
 }
 
 /// Unregisters each of `bindings` with `backend`, in order, and goes on
-/// after a refusal; `on_failure` logs it.
+/// after a refusal; `on_failure` logs it. Then has the system let go of
+/// them all at once ([`ShortcutBackend::let_go`]).
 pub(crate) fn unregister_all(
     backend: &dyn ShortcutBackend,
     bindings: &[ShortcutBinding],
@@ -114,6 +121,9 @@ pub(crate) fn unregister_all(
         if let Err(err) = backend.unregister(binding) {
             on_failure(binding, &err);
         }
+    }
+    if let Some(last) = bindings.last() {
+        backend.let_go(last);
     }
 }
 
@@ -253,13 +263,25 @@ pub(crate) mod fake {
                 .push(line.into());
         }
 
+        /// The registrations and unregistrations, in order.
         pub fn lines(&self) -> Vec<String> {
+            self.all()
+                .into_iter()
+                .filter(|line| !line.starts_with(LET_GO))
+                .collect()
+        }
+
+        /// Every call, [`ShortcutBackend::let_go`] too.
+        pub fn all(&self) -> Vec<String> {
             self.0
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .clone()
         }
     }
+
+    /// How a [`ShortcutBackend::let_go`] begins in the log.
+    const LET_GO: &str = "let go";
 
     pub(crate) fn name(implementation: KeyboardImplementation) -> &'static str {
         match implementation {
@@ -332,6 +354,14 @@ pub(crate) mod fake {
                 return Err(format!("{} refused", binding.id));
             }
             Ok(())
+        }
+
+        fn let_go(&self, last: &ShortcutBinding) {
+            self.log.push(format!(
+                "{LET_GO} ({}): after {}",
+                name(self.implementation),
+                last.id
+            ));
         }
 
         fn validate(&self, raw: &str) -> Result<(), String> {
@@ -408,6 +438,31 @@ mod tests {
             vec![(bindings[0].clone(), "transcribe refused".to_string())]
         );
         assert_eq!(logged, ["transcribe: transcribe refused"]);
+    }
+
+    #[test]
+    fn several_unregistered_together_are_let_go_of_once_after_the_last() {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        let bindings = [
+            binding("end_key:send", "enter"),
+            binding("end_key:insert", "tab"),
+            binding("end_key:copy", "ctrl+enter"),
+            binding("cancel", "escape"),
+        ];
+        unregister_all(&backend, &bindings, |_, _| {});
+        assert_eq!(
+            log.all(),
+            [
+                "tauri: unregister end_key:send enter",
+                "tauri: unregister end_key:insert tab",
+                "tauri: unregister end_key:copy ctrl+enter",
+                "tauri: unregister cancel escape",
+                "let go (tauri): after cancel",
+            ]
+        );
+        unregister_all(&backend, &[], |_, _| {});
+        assert_eq!(log.all().len(), 5, "nothing to let go of");
     }
 
     #[test]

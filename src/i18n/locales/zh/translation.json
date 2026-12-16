@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "指令失败 – 文本已就绪",
     "instructionTranscriptionFailed": "无法转录语音指令，因此没有插入任何内容。指令之前的文本已就绪：“粘贴最近的转录”可将其插入，“复制最近的转录”可将其放入剪贴板。",
-    "wrongPackageTitle": "适用于其他处理器的版本"
+    "wrongPackageTitle": "适用于其他处理器的版本",
+    "keyNotSentTitle": "文本已插入，按键未发送",
+    "keyNotSent": "文本已插入，但 DanyWhere 无法按下其后的按键，因此消息可能未发送。请自己按下该键。"
   },
   "notices": {
     "errorOne": "{{n}} 个错误",

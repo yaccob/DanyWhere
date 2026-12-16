@@ -227,6 +227,13 @@ handy-recorder = { version = "0.1.1", features = ["test-backend"] }
 # resumable HTTP downloader; normal builds keep the leaner feature set.
 tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread"] }
 
+# DanyWhere: the test against a real X server that a shortcut Tauri's plugin
+# took off lets the next key through at once (`shortcut::tauri_impl`): the
+# plugin's own global-hotkey, and XTest to press a key there.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+global-hotkey = "0.8"
+x11rb = { version = "0.13.2", features = ["xtest"] }
+
 [profile.release]
 lto = true
 codegen-units = 1

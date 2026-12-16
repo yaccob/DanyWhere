@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instruktion misslyckad – text klar",
     "instructionTranscriptionFailed": "Den talade instruktionen kunde inte transkriberas, så inget infogades. Texten före den är klar: Klistra in senaste transkriptionen infogar den, Kopiera senaste transkriptionen lägger den i urklipp.",
-    "wrongPackageTitle": "Version för en annan processor"
+    "wrongPackageTitle": "Version för en annan processor",
+    "keyNotSentTitle": "Text infogad, tangent inte skickad",
+    "keyNotSent": "Texten är infogad, men DanyWhere kunde inte trycka på tangenten efter den, så ett meddelande kanske inte har skickats. Tryck på tangenten själv."
   },
   "notices": {
     "errorOne": "{{n}} fel",

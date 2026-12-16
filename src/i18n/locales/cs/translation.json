@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Pokyn selhal – text je připraven",
     "instructionTranscriptionFailed": "Mluvený pokyn se nepodařilo přepsat, proto se nic nevložilo. Text před ním je připraven: „Vložit poslední přepis“ ho vloží, „Zkopírovat poslední přepis“ ho uloží do schránky.",
-    "wrongPackageTitle": "Verze pro jiný procesor"
+    "wrongPackageTitle": "Verze pro jiný procesor",
+    "keyNotSentTitle": "Text vložen, klávesa neodeslána",
+    "keyNotSent": "Text je vložen, ale DanyWhere nemohl stisknout klávesu, která po něm následuje, takže zpráva možná nebyla odeslána. Stiskněte klávesu sami."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

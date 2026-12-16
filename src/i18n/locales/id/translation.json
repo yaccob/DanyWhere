@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instruksi Gagal – Teks Siap",
     "instructionTranscriptionFailed": "Instruksi lisan tidak dapat ditranskripsi, jadi tidak ada yang disisipkan. Teks sebelumnya sudah siap: Tempel transkripsi terakhir menyisipkannya, Salin transkripsi terakhir menaruhnya di papan klip.",
-    "wrongPackageTitle": "Versi untuk Prosesor Lain"
+    "wrongPackageTitle": "Versi untuk Prosesor Lain",
+    "keyNotSentTitle": "Teks Dimasukkan, Tombol Tidak Dikirim",
+    "keyNotSent": "Teks sudah masuk, tetapi DanyWhere tidak dapat menekan tombol setelahnya, jadi pesan mungkin belum terkirim. Tekan tombol itu sendiri."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

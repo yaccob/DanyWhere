@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instrukcja nieudana – tekst gotowy",
     "instructionTranscriptionFailed": "Nie udało się transkrybować instrukcji głosowej, więc nic nie zostało wstawione. Tekst przed nią jest gotowy: „Wklej ostatnią transkrypcję” go wstawia, „Kopiuj ostatnią transkrypcję” umieszcza go w schowku.",
-    "wrongPackageTitle": "Wersja dla innego procesora"
+    "wrongPackageTitle": "Wersja dla innego procesora",
+    "keyNotSentTitle": "Tekst wstawiony, klawisz niewysłany",
+    "keyNotSent": "Tekst jest wstawiony, ale DanyWhere nie mógł nacisnąć klawisza po nim, więc wiadomość mogła nie zostać wysłana. Naciśnij klawisz samodzielnie."
   },
   "notices": {
     "errorOne": "{{n}} błąd",
