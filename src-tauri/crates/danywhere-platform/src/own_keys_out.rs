@@ -7,10 +7,11 @@
 //!   in `dwExtraInfo` on Windows. A marked key goes out through an Enigo of
 //!   its own that sets it, so the paste chord and typed text keep Enigo's
 //!   usual mark. Linux has no mark.
-//! - The window in front ([`front_window`]), so a key goes only where the
-//!   text went: macOS the application's id with its frontmost window's
-//!   frame, Windows the foreground window's handle, X11
-//!   `_NET_ACTIVE_WINDOW`; Wayland doesn't say.
+//! - The window in front ([`front_window`]), taken by the caller right
+//!   before the text goes in and compared before each key, so a key goes
+//!   only where the text went: macOS the application's process with its
+//!   frontmost window's number, Windows the foreground window's handle,
+//!   X11 `_NET_ACTIVE_WINDOW`; Wayland doesn't say.
 //! - The way each key takes is asked of the host for each key, once it
 //!   waited for the modifier keys (`PlatformHost::own_key_reach`).
 //! - The modifier keys held now ([`modifiers_held`]): macOS asks the HID
@@ -43,13 +44,14 @@ use crate::platform_host::{Host, PlatformHost};
 pub const HANDY_KEYS_PASS_MARK: u32 = 0x484B_5454;
 
 /// Sends `keys` after a dictation's text, as `host`'s reach lets them pass
-/// the shortcuts (`own_keys`), and tells `host` what came of it. Call from
-/// a worker thread, never the main thread.
-pub fn send(host: &Host, keys: &[AppendKey]) -> Result<(), Unsent> {
+/// the shortcuts (`own_keys`), only into `window`, the one [`front_window`]
+/// named right before the text went in, and tells `host` what came of it.
+/// Call from a worker thread, never the main thread.
+pub fn send(host: &Host, keys: &[AppendKey], window: Option<FrontWindow>) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
     let mut sender = WorkerKeys { host, mark: None };
     let mut aside = host.step_aside();
-    let sent = own.send(keys, &mut sender, aside.as_mut(), Pace::WORKER);
+    let sent = own.send(keys, window, &mut sender, aside.as_mut(), Pace::WORKER);
     host.own_keys_sent(&sent);
     sent
 }
@@ -61,11 +63,12 @@ pub fn send_on_main_thread(
     enigo: &mut Enigo,
     host: &dyn PlatformHost,
     keys: &[AppendKey],
+    window: Option<FrontWindow>,
 ) -> Result<(), Unsent> {
     let own: OwnKeys = host.own_keys().unwrap_or_default();
     let mut sender = MainKeys { host, plain: enigo };
     let mut aside = CannotStepAside("the shortcuts can't step aside from the main thread");
-    let sent = own.send(keys, &mut sender, &mut aside, Pace::MAIN_THREAD);
+    let sent = own.send(keys, window, &mut sender, &mut aside, Pace::MAIN_THREAD);
     host.own_keys_sent(&sent);
     sent
 }
