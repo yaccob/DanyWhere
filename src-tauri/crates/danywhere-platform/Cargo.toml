@@ -85,8 +85,9 @@ arboard = { version = "3.6.1", default-features = false }
 # `clipboard_snapshot`: the whole clipboard saved and offered back, on X11
 # as the selection's owner (the same x11rb arboard uses), on Wayland through
 # the data-control protocol (the same wl-clipboard-rs the clipboard plugin
-# uses).
-x11rb = "0.13.2"
+# uses). The primary selection is read with the same link, and its owner's
+# process asked through the X-Resource extension (`res`).
+x11rb = { version = "0.13.2", features = ["res"] }
 wl-clipboard-rs = "0.9.3"
 # `webkit_renderer` compares the linked WebKitGTK version against the release
 # that introduced damage-based compositing.

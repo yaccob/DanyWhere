@@ -1,0 +1,185 @@
+//! DanyWhere: the text pieces as a dictation puts them in.
+//!
+//! A dictation takes the text pieces there are when its recording ends
+//! ([`ContextCollection::text_pieces`]), makes its text of them and of what
+//! was spoken ([`dictation_text`]) and, once it is over, tells the
+//! collection how it ended ([`ContextCollection::dictation_over`]): the
+//! pieces it took go once a result with them was inserted or copied, and
+//! only those; after a cancel, an error or a post-processing without a
+//! result they stay. Context pieces never go that way.
+
+use super::{
+    chars_of, nothing, refuse_if_blocked, tallies_of, CollectedPiece, CollectionError,
+    ContextCollection, Removed, Role,
+};
+
+/// A part of what was spoken, with the moment it began.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SpokenPart {
+    /// The part's text, as the transcription gave it.
+    pub text: String,
+    /// When it began (for the one part of a dictation: the recording's
+    /// start), in milliseconds since the Unix epoch, as a piece's
+    /// `taken_at_ms`.
+    pub from_ms: i64,
+}
+
+/// Without the text.
+impl std::fmt::Debug for SpokenPart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SpokenPart")
+            .field("text_chars", &chars_of(&self.text))
+            .field("from_ms", &self.from_ms)
+            .finish()
+    }
+}
+
+/// The text pieces a dictation took, in their order.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct TextPieces {
+    pieces: Vec<CollectedPiece>,
+}
+
+/// Without the texts.
+impl std::fmt::Debug for TextPieces {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.pieces.iter()).finish()
+    }
+}
+
+impl TextPieces {
+    /// Whether there are none.
+    pub fn is_empty(&self) -> bool {
+        self.pieces.is_empty()
+    }
+
+    /// The pieces, in their order.
+    pub fn pieces(&self) -> &[CollectedPiece] {
+        &self.pieces
+    }
+
+    /// The dictation's text of these pieces and `spoken` ([`dictation_text`]).
+    pub fn text_with(&self, spoken: &[SpokenPart]) -> String {
+        dictation_text(&self.pieces, spoken)
+    }
+}
+
+/// How a dictation that took text pieces ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// A result with the pieces is in the application.
+    Inserted,
+    /// A result with the pieces is on the clipboard.
+    Copied,
+    /// The person cancelled it, at whatever step.
+    Cancelled,
+    /// It failed, at whatever step: no text, nothing inserted.
+    Failed,
+    /// Post-processing gave no result, whatever went in instead.
+    PostProcessingWithoutResult,
+}
+
+/// What stands between two parts of a dictation's text.
+pub const BETWEEN_PARTS: &str = "\n\n";
+
+/// The text of a dictation: `pieces` (text pieces, in their collection's
+/// order) and the parts of what was spoken (in their order, each with the
+/// moment it began), in the order of the time of collecting. A piece
+/// collected before the first part began comes before it, one collected
+/// while a part was spoken after it and before the next part; pieces in
+/// the same span keep the collection's order, which the person may have
+/// changed.
+///
+/// Between two parts stands an empty line ([`BETWEEN_PARTS`]); white space
+/// at the ends of each goes, inside it stays, and a part left empty is
+/// left out. Without pieces, one spoken part comes out exactly as it came.
+pub fn dictation_text(pieces: &[CollectedPiece], spoken: &[SpokenPart]) -> String {
+    if pieces.is_empty() {
+        if let [part] = spoken {
+            return part.text.clone();
+        }
+    }
+    // The span a piece falls into: 0 before the first part, i after the
+    // i-th part began.
+    let span_of = |piece: &CollectedPiece| {
+        spoken
+            .iter()
+            .take_while(|part| part.from_ms <= piece.taken_at_ms)
+            .count()
+    };
+    let mut parts: Vec<&str> = Vec::with_capacity(pieces.len() + spoken.len());
+    for span in 0..=spoken.len() {
+        if span > 0 {
+            parts.push(&spoken[span - 1].text);
+        }
+        parts.extend(
+            pieces
+                .iter()
+                .filter(|piece| span_of(piece) == span)
+                .map(|piece| piece.text.as_str()),
+        );
+    }
+    parts
+        .into_iter()
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(BETWEEN_PARTS)
+}
+
+impl Outcome {
+    /// Whether a result with the pieces went in, so that they are used up.
+    pub fn uses_up(self) -> bool {
+        matches!(self, Self::Inserted | Self::Copied)
+    }
+}
+
+impl ContextCollection {
+    /// The text pieces there are now, in their order: what a dictation
+    /// takes when its recording ends.
+    pub fn text_pieces(&self) -> TextPieces {
+        TextPieces {
+            pieces: self
+                .lock()
+                .pieces
+                .iter()
+                .filter(|piece| piece.role == Role::Text)
+                .cloned()
+                .collect(),
+        }
+    }
+
+    /// Tells the collection how a dictation that took `taken` ended: where
+    /// a result with them went in ([`Outcome::uses_up`]), the pieces it
+    /// took go, those that are still text pieces; one collected meanwhile,
+    /// moved to the context or removed stays as it is. Otherwise nothing
+    /// changes. What went is what to tell the person.
+    pub fn dictation_over(
+        &self,
+        taken: &TextPieces,
+        outcome: Outcome,
+    ) -> Result<Removed, CollectionError> {
+        let mut state = self.lock();
+        let used = |piece: &CollectedPiece| {
+            piece.role == Role::Text && taken.pieces.iter().any(|took| took.id == piece.id)
+        };
+        if !outcome.uses_up() || !state.pieces.iter().any(used) {
+            return Ok(nothing(&state));
+        }
+        refuse_if_blocked(&state)?;
+        let before = std::mem::take(&mut state.pieces);
+        let (removed, kept): (Vec<_>, Vec<_>) = before.iter().cloned().partition(used);
+        state.pieces = kept;
+        if let Err(error) = self.store(&state) {
+            state.pieces = before;
+            return Err(error);
+        }
+        Ok(Removed::Pieces {
+            removed: removed.iter().map(CollectedPiece::summary).collect(),
+            left: tallies_of(&state.pieces),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

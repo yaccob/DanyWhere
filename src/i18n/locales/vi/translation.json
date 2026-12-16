@@ -2789,7 +2789,9 @@
       "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
       "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây",
       "reading": "Đang đọc vùng chọn …",
-      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước"
+      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước",
+      "noPrimarySelection": "Không đọc được gì: màn hình nền này không cho DanyWhere đọc vùng chọn",
+      "alreadyAdded": "Không thêm lại: văn bản này đã là mẩu mới nhất"
     },
     "keyLock": {
       "insert": "Chèn",

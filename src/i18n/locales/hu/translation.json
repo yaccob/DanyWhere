@@ -2789,7 +2789,9 @@
       "noAccessibility": "Nem lett hozzáadva semmi: engedélyezd a DanyWhere-t a Kisegítő lehetőségeknél",
       "unavailable": "A kijelölt szöveg hozzáadása itt még nem érhető el",
       "reading": "A kijelölés olvasása …",
-      "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe"
+      "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe",
+      "noPrimarySelection": "Semmi sem olvasható: ez az asztali környezet nem engedi, hogy a DanyWhere olvassa a kijelölést",
+      "alreadyAdded": "Nem lett újra hozzáadva: ez a szöveg már a legújabb darab"
     },
     "keyLock": {
       "insert": "Beszúrás",

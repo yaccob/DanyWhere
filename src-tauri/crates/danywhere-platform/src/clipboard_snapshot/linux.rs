@@ -20,9 +20,10 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::OnceLock;
 
-use super::bounded::read_within;
+use super::bounded::{read_within, Budget};
 use super::linux_targets::{dictation_offers, offers_of, Way};
 use super::{ClipboardSnapshot, LIMITS};
+use danywhere_core::selection_request::primary::PrimaryRead;
 
 mod wayland;
 mod x11;
@@ -121,6 +122,19 @@ pub fn change_count() -> Option<i64> {
         Way::TextOrImage => return None,
     };
     i64::try_from(offer).ok()
+}
+
+/// The primary selection's text within `budget`, with its owner as far as
+/// the session tells: on Wayland through the data-control protocol
+/// (`wayland::primary`), else on X11 (`x11::primary`).
+pub fn primary(budget: &mut Budget) -> PrimaryRead {
+    if crate::utils::is_wayland() {
+        wayland::primary(budget)
+    } else if std::env::var_os("DISPLAY").is_some_and(|d| !d.is_empty()) {
+        x11::primary::read(budget)
+    } else {
+        PrimaryRead::NoDisplay
+    }
 }
 
 /// Whether nobody holds the clipboard; an error on the way of text and

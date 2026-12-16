@@ -2789,7 +2789,9 @@
       "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
       "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다",
       "reading": "선택 영역을 읽는 중 …",
-      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다"
+      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다",
+      "noPrimarySelection": "읽은 내용 없음: 이 데스크톱에서는 DanyWhere가 선택 영역을 읽을 수 없습니다",
+      "alreadyAdded": "다시 추가하지 않음: 이 텍스트는 이미 가장 최근 조각입니다"
     },
     "keyLock": {
       "insert": "삽입",

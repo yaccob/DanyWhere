@@ -2789,7 +2789,9 @@
       "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
       "unavailable": "Dodajanje izbranega besedila tu še ni na voljo",
       "reading": "Branje izbora …",
-      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija"
+      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija",
+      "noPrimarySelection": "Nič prebrano: to namizje DanyWhere ne pusti brati izbire",
+      "alreadyAdded": "Ni ponovno dodano: to besedilo je že najnovejši del"
     },
     "keyLock": {
       "insert": "Vstavi",

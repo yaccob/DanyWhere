@@ -2789,7 +2789,9 @@
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
       "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne",
       "reading": "Odczytywanie zaznaczenia …",
-      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan"
+      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan",
+      "noPrimarySelection": "Nic nie odczytano: ten pulpit nie pozwala DanyWhere odczytać zaznaczenia",
+      "alreadyAdded": "Nie dodano ponownie: ten tekst jest już najnowszym fragmentem"
     },
     "keyLock": {
       "insert": "Wstaw",

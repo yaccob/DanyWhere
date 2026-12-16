@@ -2789,7 +2789,9 @@
       "noAccessibility": "No s'ha afegit res: permeteu DanyWhere a Accessibilitat",
       "unavailable": "Afegir text seleccionat encara no és disponible aquí",
       "reading": "S'està llegint la selecció …",
-      "appChanged": "No s'ha afegit res: una altra app ha passat al davant"
+      "appChanged": "No s'ha afegit res: una altra app ha passat al davant",
+      "noPrimarySelection": "No s'ha llegit res: aquest escriptori no deixa que DanyWhere llegeixi la selecció",
+      "alreadyAdded": "No s'ha tornat a afegir: aquest text ja és la peça més recent"
     },
     "keyLock": {
       "insert": "Insereix",
