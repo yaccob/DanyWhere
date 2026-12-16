@@ -1940,15 +1940,19 @@ mod tests {
         );
     }
 
+    /// DanyWhere: every request has the fixed form of `llm_request`, which
+    /// depends on the dictation; the prompt editor names its parts in its
+    /// tip and shows no frame, so it can't show one that isn't sent.
     #[test]
-    fn the_editor_shows_the_frame_that_is_sent_in_english() {
+    fn the_editor_shows_no_frame_of_its_own() {
         let translation: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../src/i18n/locales/en/translation.json"
         ))
         .unwrap();
-        assert_eq!(
-            translation["settings"]["postProcessing"]["prompts"]["frame"]["text"],
-            FRAME_TEXT
-        );
+        let frame = &translation["settings"]["postProcessing"]["prompts"]["frame"];
+        assert!(frame["text"].is_null(), "{frame}");
+        assert!(frame["label"].is_null(), "{frame}");
+        let tip = frame["tip"].as_str().unwrap_or_default();
+        assert!(!tip.contains("<transcript>"), "{tip}");
     }
 }
