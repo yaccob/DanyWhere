@@ -553,7 +553,9 @@ describe("Post-Processing on the Server: what the group says", () => {
   test("its description is behind the info button beside its title", async () => {
     await renderGroup(connected([GEMMA]));
     expect(visibleText()).not.toContain(ABOUT);
-    const info = screen.getByRole("button", { name: "More information" });
+    const info = screen.getByRole("button", {
+      name: `More information ${TITLE}`,
+    });
     await act(async () => {
       fireEvent.pointerDown(info);
     });
@@ -570,7 +572,9 @@ describe("Post-Processing on the Server: what the group says", () => {
     // And that is what the info button shows.
     await renderGroup(connected([GEMMA]));
     const info = screen.getByRole("button", {
-      name: i18n.t("common.moreInformation"),
+      name: `${i18n.t("common.moreInformation")} ${i18n.t(
+        "settings.advanced.serverPostProcessing.title",
+      )}`,
     });
     await act(async () => {
       fireEvent.pointerDown(info);
@@ -895,7 +899,7 @@ describe("Post-Processing on the Server: on the page Server", () => {
     const heading = screen.getByRole("heading", { name: TITLE });
     const info = within(heading.parentElement as HTMLElement).getByRole(
       "button",
-      { name: "More information" },
+      { name: `More information ${TITLE}` },
     );
     await act(async () => {
       fireEvent.pointerDown(info);

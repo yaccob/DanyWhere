@@ -13,7 +13,7 @@ import { EndKeysSettings } from "./EndKeysSettings";
 import { callsOf } from "@/test/bindings-mock";
 import { endKey, settingsWith } from "@/test/fixtures";
 import { press, pressKeys, renderPage } from "@/test/render";
-import { rawTextIn } from "@/test/visible";
+import { rawTextIn, rowToggles } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
 const SEND_COLLECTED = "Send Pieces";
@@ -26,8 +26,7 @@ const KINDS: EndKeysKind[] = ["end", "hold", "instruction"];
 const box = (name: string) =>
   screen.getByRole("checkbox", { name }) as HTMLInputElement;
 
-const openFirstRow = () =>
-  press(document.querySelectorAll("li button[aria-expanded]")[0]);
+const openFirstRow = () => press(rowToggles()[0]);
 
 /** The editor of one list with `entry`, and the lists it hands on. */
 const renderEditor = async (

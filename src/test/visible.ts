@@ -136,3 +136,19 @@ export const rawTextIn = (root: Node = document.body): string[] => {
   }
   return found;
 };
+
+/** Whether `element` is an info button (`InfoTooltip`): a button described
+ * by its tooltip all the time, which a query for a row's own button with
+ * `aria-expanded` leaves out. */
+export const isInfoButton = (element: Element): boolean => {
+  const described = element.getAttribute("aria-describedby");
+  if (!described || described.includes(" ")) return false;
+  return document.getElementById(described)?.getAttribute("role") === "tooltip";
+};
+
+/** The buttons of the list rows under `root` that open and close a row,
+ * without the info buttons beside them. */
+export const rowToggles = (root: ParentNode = document): HTMLElement[] =>
+  Array.from(
+    root.querySelectorAll<HTMLElement>("li button[aria-expanded]"),
+  ).filter((button) => !isInfoButton(button));
