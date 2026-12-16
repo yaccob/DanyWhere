@@ -27,28 +27,11 @@ use danywhere_core::profiles::ProfileValues;
 use danywhere_core::settings::AppSettings;
 use danywhere_core::sound_type::SoundType;
 
-/// Puts `text` on the clipboard with the clipboard sound and, if `notice`,
-/// the "on the clipboard" notice, both as the stored settings with `values`
-/// in them say (`app_profiles::with_values`); without `values` the sound
-/// follows the dictation in progress, if any (`app_profiles::CurrentDictation`).
-/// Waits for a paste under way (`clipboard_copy::copy_now`): call from a
-/// worker thread.
-fn put_on_clipboard_with(
-    app: &AppHandle,
-    text: String,
-    values: Option<ProfileValues>,
-    sound: bool,
-    notice: bool,
-) -> Result<(), String> {
-    let host = crate::app_ports::platform::host(app);
-    if copy_now(&*host, &text)? == Copied::Written {
-        clipboard_feedback(app, values, sound, notice);
-    }
-    Ok(())
-}
-
-/// The clipboard sound and, if `notice`, the "on the clipboard" notice
-/// once a text is on the clipboard (see [`put_on_clipboard_with`]).
+/// The clipboard sound if `sound` and the "on the clipboard" notice if
+/// `notice` once a text is on the clipboard, both as the stored settings
+/// with `values` in them say (`app_profiles::with_values`); without
+/// `values` the sound follows the dictation in progress, if any
+/// (`app_profiles::CurrentDictation`).
 fn clipboard_feedback(app: &AppHandle, values: Option<ProfileValues>, sound: bool, notice: bool) {
     let stored = get_settings(app);
     let settings = danywhere_core::app_profiles::with_values(&stored, values.as_ref());
@@ -87,11 +70,16 @@ pub fn copy_for_person(app: &AppHandle, text: String, feedback: bool, what: &'st
     copies.copy(text, move |copied| match copied {
         Ok(Copied::Written) => {
             info!("Put {what} on the clipboard.");
-            if feedback {
+            // The copy may have waited for a paste: a recording that began
+            // meanwhile has the overlay and the microphone.
+            if feedback && !app.dictation_in_progress() {
                 clipboard_feedback(&app, None, true, true);
             }
         }
         Ok(Copied::NothingToCopy) => info!("{what} is empty; the clipboard stays as it is."),
+        Ok(Copied::Superseded) => {
+            info!("Something newer was copied; {what} wasn't put on the clipboard.")
+        }
         Err(err) => error!("Failed to put {what} on the clipboard: {err}"),
     });
 }
@@ -154,14 +142,14 @@ impl PasteLastPorts for AppPasteLast {
         )
     }
 
-    fn put_on_clipboard(
-        &self,
-        text: String,
-        values: Option<ProfileValues>,
-        sound: bool,
-        notice: bool,
-    ) -> Result<(), String> {
-        put_on_clipboard_with(&self.app, text, values, sound, notice)
+    fn put_on_clipboard(&self, text: String) -> Result<bool, String> {
+        // On the thread "paste-last": waits for a paste under way.
+        let host = crate::app_ports::platform::host(&self.app);
+        Ok(copy_now(&host, &text)? == Copied::Written)
+    }
+
+    fn clipboard_feedback(&self, values: Option<ProfileValues>, sound: bool, notice: bool) {
+        clipboard_feedback(&self.app, values, sound, notice);
     }
 
     fn dictating(&self) -> bool {

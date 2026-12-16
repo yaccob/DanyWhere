@@ -488,3 +488,195 @@ describe("what may have gone out, and what nobody knows", () => {
     expect(text).not.toContain(NOTHING);
   });
 });
+
+// DanyWhere: History's wand, a transcription again with post-processing, a
+// file's transcription and the redo for another application's profile set
+// the mark `post_process_requested`, which said whether the dictation
+// itself asked for post-processing; an entry that never asked anybody then
+// said that nobody knew whether it was sent. The entry keeps the
+// dictation's own ask (`own_post_process_requested`) once the mark changes.
+describe("post-processing asked for later, not by the dictation", () => {
+  const later = (provider: string, model: string): HistoryVersion => ({
+    text: "Übergib das Nachsehen an die Koordinatorin.",
+    steps: [
+      {
+        by: "ai",
+        at: (AT + 60) * 1000,
+        prompt_name: "Korrektur",
+        provider,
+        model,
+        added_later: true,
+      },
+    ],
+  });
+  const local = later("local", "gemma-4-e4b");
+
+  const ways: [string, Partial<SentLineEntry>][] = [
+    [
+      "History's wand",
+      {
+        dictation: record({ post_process_failure: null }),
+        versions: [transcription, local],
+      },
+    ],
+    [
+      "a transcription again with post-processing",
+      {
+        dictation: record({ post_process_failure: null }),
+        versions: [
+          transcription,
+          {
+            text: "Übergib das Nachsehen bitte an die Koordinatorin!",
+            steps: [
+              {
+                by: "transcription",
+                at: (AT + 50) * 1000,
+                prompt_name: null,
+                added_later: true,
+              },
+            ],
+          },
+          local,
+        ],
+      },
+    ],
+    ["a file's transcription", { dictation: undefined, versions: [local] }],
+    [
+      "the redo for another application's profile",
+      {
+        dictation: record({ post_process_failure: null }),
+        versions: [transcription, later("apple_intelligence", "")],
+      },
+    ],
+  ];
+  for (const [way, fields] of ways) {
+    test(`${way} on this computer: it stayed here, and that is known`, () => {
+      sentLine({
+        ...fields,
+        post_process_requested: true,
+        own_post_process_requested: false,
+      });
+      const text = visibleText(document.body);
+      expect(text).toContain("stayed on this computer");
+      expect(text).not.toContain(UNKNOWN);
+      expect(text).not.toContain("May have");
+    });
+  }
+
+  test("0.9.0's own request not known stays not known after a later local success", () => {
+    sentLine({
+      dictation: undefined,
+      versions: [transcription, local],
+      post_process_requested: true,
+      own_post_process_requested: true,
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain(UNKNOWN);
+    expect(text).not.toContain(NOTHING);
+  });
+});
+
+// DanyWhere: the redo for another application's profile takes the place
+// of the dictation's own post-processing; what is known of its sending
+// stays (`VersionStep.replaced`), so the line doesn't turn a known "sent
+// to Anthropic" into "nothing" or "not known".
+describe("the redo in place of the dictation's own post-processing", () => {
+  test("still names whom the dictation's own request went to", () => {
+    sentLine({
+      dictation: record({ post_process_failure: null }),
+      post_process_requested: true,
+      own_post_process_requested: true,
+      versions: [
+        transcription,
+        {
+          text: "Übergib das Nachsehen an die Koordinatorin.",
+          steps: [
+            {
+              by: "ai",
+              at: (AT + 60) * 1000,
+              prompt_name: "Korrektur",
+              provider: "local",
+              model: "gemma-4-e4b",
+              added_later: true,
+              replaced: {
+                by: "ai",
+                at: (AT + 5) * 1000,
+                prompt_name: "Korrektur",
+                provider: "anthropic",
+                model: "claude-fable-5-2",
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain("Anthropic");
+    expect(text).toContain("Sent to");
+    expect(text).not.toContain(NOTHING);
+    expect(text).not.toContain(UNKNOWN);
+  });
+});
+
+// DanyWhere: the redo for another application's profile that transcribes
+// again starts the stack anew (`update_transcription`); it keeps the
+// dictation's own ask and its own step without texts, on the redo's AI
+// step or, where that gave no text, on the new transcription.
+describe("the redo that transcribes again", () => {
+  const anew = (replaced: boolean): HistoryVersion => ({
+    text: "Übergib das Nachsehen bitte an die Koordinatorin!",
+    steps: [
+      {
+        by: "transcription",
+        at: (AT + 50) * 1000,
+        prompt_name: null,
+        ...(replaced
+          ? {
+              replaced: {
+                by: "ai",
+                at: (AT + 5) * 1000,
+                prompt_name: "Korrektur",
+                provider: "anthropic",
+                model: "claude-fable-5-2",
+              },
+            }
+          : {}),
+      },
+    ],
+  });
+
+  test("of a dictation that never asked, with no text from History's try here, says nothing went", () => {
+    sentLine({
+      dictation: record({
+        post_process_failure: null,
+        failed_requests: [
+          failedRequest({
+            provider: { id: "local", model: "gemma-4-e4b", reached: "no" },
+            from_history: true,
+          }),
+        ],
+      }),
+      versions: [anew(false)],
+      post_process_requested: true,
+      own_post_process_requested: false,
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain(NOTHING);
+    expect(text).not.toContain(UNKNOWN);
+  });
+
+  test("of a dictation whose own request went to Anthropic still names it", () => {
+    sentLine({
+      dictation: record({ post_process_failure: null }),
+      versions: [anew(true)],
+      post_process_requested: true,
+      own_post_process_requested: true,
+    });
+    const text = visibleText(document.body);
+    expect(text).toContain("Sent to");
+    expect(text).toContain("Anthropic");
+    expect(text).not.toContain(NOTHING);
+    expect(text).not.toContain(UNKNOWN);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});

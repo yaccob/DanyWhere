@@ -50,10 +50,7 @@ pub const WARM_UP_LIMIT: Duration = Duration::from_secs(60);
 /// again: the model is unavailable now. Nothing of the job was asked.
 pub const UNAVAILABLE: JobError = (JobFailure::Unavailable, None);
 
-/// How every line begins that the helper writes itself (`src-llm-host/`):
-/// its Sharplight and its storage, what it serves and where, and why it
-/// couldn't load its model.
-pub const OWN_LINE: &str = "danywhere-llm-host: ";
+pub use danywhere_llm::helper::{own_line, OWN_LINE};
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -302,12 +299,6 @@ pub(crate) fn llm_hosts_on(
         )));
     }
     Ok(hosts)
-}
-
-/// What a line of the helper's output says for the server's log; `None`
-/// for a line that isn't the helper's own ([`OWN_LINE`]).
-pub fn own_line(line: &str) -> Option<&str> {
-    line.strip_prefix(OWN_LINE)
 }
 
 /// The variables of a helper that is given no storage of its own: what

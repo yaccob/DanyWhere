@@ -3281,7 +3281,15 @@ delivered?: RecordedDelivery | null;
  * "Sent" names them. A failure kept before this was reads as what its
  * reason tells (`FailedRequest::inferred`, by the storage).
  */
-failed_requests?: FailedRequest[] }
+failed_requests?: FailedRequest[]; 
+/**
+ * DanyWhere: why the server didn't write the text of a dictation whose
+ * speech model has no files here, as its notice said when it ended
+ * (`server_dictation::why_not_written`), so that History says it after
+ * the notice is gone; dropped once the entry is transcribed. A kind
+ * this build doesn't know reads as [`ServerNeeded::Unknown`].
+ */
+server_needed?: ServerNeeded | null }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS
@@ -3609,7 +3617,15 @@ export type HistoryBoxKind =
  * Every other entry.
  */
 "other"
-export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
+export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; /**
+ * DanyWhere: whether the dictation, or the file's transcription,
+ * itself asked for post-processing, kept once History's wand, a
+ * transcription again or the redo changed `post_process_requested`
+ * (which then says whether the entry counts as post-processed); `None`
+ * while nothing changed it, or where it was changed before this was
+ * kept: then `post_process_requested` is all there is to go by.
+ */
+own_post_process_requested?: boolean | null; 
 /**
  * The name of the file this entry was transcribed from; `None` for a
  * dictation.
@@ -6247,7 +6263,11 @@ server?: StepServer | null;
  * own, and for every step stored before this was kept. Left out of
  * the column when false.
  */
-added_later?: boolean }
+added_later?: boolean; 
+/**
+ * DanyWhere: the dictation's own AI step it took the place of (`replaced`).
+ */
+replaced?: VersionStep | null }
 /**
  * DanyWhere: how many keys typed during the dictation in progress wait for
  * its text ("Forward typed keys", `danywhere_core::typed_keys::Forwarding`);
