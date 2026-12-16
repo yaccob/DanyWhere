@@ -12,7 +12,8 @@ The way "update" (the default), as the updater goes:
 
 1. installs 0.9.10 with /S, as a person did who has it;
 2. says which of the old files (the list in src-tauri/nsis/old-files.nsh) 0.9.10 left in the program's folder: every
-   one its package for this processor holds (src-tauri/nsis/released-files.json) must be there, or nothing is tested;
+   one its package for this processor holds (src-tauri/nsis/released-files.json) must be there, and at least one must
+   be, or nothing is tested;
 3. installs the new package over it with /S /UPDATE;
 4. looks for the old files again: none may be left.
 
@@ -179,6 +180,12 @@ def check(system, old, new, paths, expected, commit, way="update", between=None,
     if missing:
         say(f"old files {installed} should have left and didn't: {', '.join(missing)}")
         failed.append("old files missing before")
+    # Nothing there whatever was expected (the list of the old package may be empty for this processor): the update
+    # deletes nothing, and "none left" afterwards proves nothing. The way "uninstall-first" checks the same once its
+    # uninstaller has run.
+    if way == "update" and not before:
+        say("no old files in the folder before the update: it has nothing to delete, so the check proves nothing")
+        failed.append("nothing to delete")
 
     if way == "update":
         code = system.run([new, "/S", "/UPDATE"], limits.install)

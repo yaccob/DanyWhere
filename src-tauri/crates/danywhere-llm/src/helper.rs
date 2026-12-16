@@ -948,13 +948,12 @@ mod tests {
     fn reading_helper(dir: &Path) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let path = dir.join("danywhere-llm-host");
-        std::fs::write(
+        danywhere_core::test_program::write(
             &path,
             "#!/bin/sh\n\
              printf '%s\\n' \"$SHARPLIGHT_HOME\" \"$@\" > \"$SHARPLIGHT_HOME/../seen\"\n\
              cat > /dev/null\n",
-        )
-        .unwrap();
+        );
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
     }
@@ -1020,7 +1019,7 @@ mod tests {
             sharplight_home: dir.path().join("sharplight"),
         };
         let binary = dir.path().join("danywhere-llm-host");
-        std::fs::write(
+        danywhere_core::test_program::write(
             &binary,
             "#!/bin/sh\n\
              echo 'danywhere-llm-host: serving on 127.0.0.1' >&2\n\
@@ -1028,8 +1027,7 @@ mod tests {
              echo 'Microsoft.AspNetCore: Zitronenfalter tanzen'\n\
              echo 'danywhere-llm-host: cannot serve m.gguf: Access is denied' >&2\n\
              cat > /dev/null\n",
-        )
-        .unwrap();
+        );
         std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
         let mut process = launcher.launch(&LaunchSpec { binary, ..spec() }).unwrap();
         let read = || std::fs::read_to_string(launcher.log_file()).unwrap_or_default();
@@ -1091,7 +1089,7 @@ mod tests {
             sharplight_home: dir.path().join("sharplight"),
         };
         let binary = dir.path().join("danywhere-llm-host");
-        std::fs::write(&binary, "#!/bin/sh\nexit 134\n").unwrap();
+        danywhere_core::test_program::write(&binary, "#!/bin/sh\nexit 134\n");
         std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
         let (result, lines) = logged_during(start(
             &launcher,
@@ -1153,16 +1151,12 @@ mod tests {
             sharplight_home: dir.path().join("sharplight"),
         };
         let binary = dir.path().join("danywhere-llm-host");
-        std::fs::write(
-            &binary,
-            format!(
+        danywhere_core::test_program::write(&binary, &format!(
                 "#!/bin/sh\n\
                  echo 'warn: Sharplight: {said}' >&2\n\
                  echo \"danywhere-llm-host: cannot serve /Users/Kapuzinerkresse/m.gguf: {said}\" >&2\n\
                  exit 1\n"
-            ),
-        )
-        .unwrap();
+            ));
         std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
         start(
             &launcher,
@@ -1267,19 +1261,32 @@ mod tests {
     /// closes, never naming a port.
     #[cfg(unix)]
     fn recording_helper(dir: &Path) -> PathBuf {
+        recording_helper_then(dir, "cat > /dev/null")
+    }
+
+    /// The same stand-in, ending once it has written what it got: a start
+    /// returns as soon as it has ended, without waiting for its time limit.
+    #[cfg(unix)]
+    fn recording_helper_that_ends(dir: &Path) -> PathBuf {
+        recording_helper_then(dir, "exit 1")
+    }
+
+    #[cfg(unix)]
+    fn recording_helper_then(dir: &Path, then: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let path = dir.join("danywhere-llm-host");
-        std::fs::write(
+        danywhere_core::test_program::write(
             &path,
-            "#!/bin/sh\n\
-             here=\"$SHARPLIGHT_HOME/..\"\n\
-             env > \"$here/env.part\" && mv \"$here/env.part\" \"$here/env\"\n\
-             printf '%s\\n' \"$@\" > \"$here/args.part\" && mv \"$here/args.part\" \"$here/args\"\n\
-             IFS= read -r key\n\
-             printf '%s' \"$key\" > \"$here/key.part\" && mv \"$here/key.part\" \"$here/key\"\n\
-             cat > /dev/null\n",
-        )
-        .unwrap();
+            &format!(
+                "#!/bin/sh\n\
+                 here=\"$SHARPLIGHT_HOME/..\"\n\
+                 env > \"$here/env.part\" && mv \"$here/env.part\" \"$here/env\"\n\
+                 printf '%s\\n' \"$@\" > \"$here/args.part\" && mv \"$here/args.part\" \"$here/args\"\n\
+                 IFS= read -r key\n\
+                 printf '%s' \"$key\" > \"$here/key.part\" && mv \"$here/key.part\" \"$here/key\"\n\
+                 {then}\n"
+            ),
+        );
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
     }
@@ -1296,14 +1303,18 @@ mod tests {
             log_dir: dir.path().join("logs"),
             sharplight_home: dir.path().join("sharplight"),
         };
-        let binary = recording_helper(dir.path());
-        let _ = start(
+        let binary = recording_helper_that_ends(dir.path());
+        let error = start(
             &launcher,
             &binary,
             Path::new("/m/a.gguf"),
-            Duration::from_millis(1500),
+            Duration::from_secs(30),
         )
-        .await;
+        .await
+        .err()
+        .expect("it ended without naming a port");
+        // An error of its start (one Linux refused, say) would say so here.
+        assert!(error.contains("ended while it was loading"), "{error}");
         let read = |name: &str| std::fs::read_to_string(dir.path().join(name));
         let args = read("args").expect("the helper ran");
         let args: Vec<&str> = args.lines().collect();
@@ -1425,14 +1436,16 @@ mod tests {
             log_dir: dir.path().join("logs"),
             sharplight_home: dir.path().join("sharplight"),
         };
-        let binary = recording_helper(dir.path());
-        let (_, lines) = logged_during(start(
+        let binary = recording_helper_that_ends(dir.path());
+        let (result, lines) = logged_during(start(
             &launcher,
             &binary,
             Path::new("/m/a.gguf"),
-            Duration::from_millis(800),
+            Duration::from_secs(30),
         ))
         .await;
+        let error = result.err().expect("it ended without naming a port");
+        assert!(error.contains("ended while it was loading"), "{error}");
         let key = std::fs::read_to_string(dir.path().join("key")).expect("a key was handed over");
         assert!(!key.is_empty());
         assert!(!lines.is_empty());
