@@ -16,14 +16,11 @@ use external_script::paste_via_external_script;
 use crate::utils::is_wayland;
 
 #[cfg(target_os = "linux")]
-mod linux_tools;
+pub(crate) mod linux_tools;
 #[cfg(target_os = "linux")]
 pub use linux_tools::get_available_typing_tools;
 #[cfg(target_os = "linux")]
-use linux_tools::{
-    is_wl_copy_available, try_direct_typing_linux, try_send_key_combo_linux,
-    write_clipboard_via_wl_copy,
-};
+use linux_tools::{is_wl_copy_available, try_direct_typing_linux, write_clipboard_via_wl_copy};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
@@ -261,18 +258,12 @@ fn paste_via_clipboard(
     )
 }
 
-/// Sends the paste key combination: with a Linux-native tool where one
-/// works, else with Enigo.
+/// Sends the paste key combination: on Linux through the first of the
+/// host's ways that takes it (`PlatformHost::key_ways`,
+/// `linux_tools::key_ways`), the tools first and Enigo last; elsewhere
+/// with Enigo.
 fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String> {
-    #[cfg(target_os = "linux")]
-    let key_combo_sent = try_send_key_combo_linux(paste_method);
-
-    #[cfg(not(target_os = "linux"))]
-    let key_combo_sent = false;
-
-    // Fall back to enigo if no native tool handled it
-    if !key_combo_sent {
-        let paste_method = *paste_method;
+    let enigo = |paste_method: PasteMethod| {
         with_enigo(host, move |enigo| match paste_method {
             // The legacy path cannot detect a mistimed chord, so it keeps the
             // conservative 100ms modifier hold.
@@ -280,10 +271,22 @@ fn send_paste_keys(host: &Host, paste_method: &PasteMethod) -> Result<(), String
             PasteMethod::CtrlShiftV => input::send_paste_ctrl_shift_v(enigo, 100),
             PasteMethod::ShiftInsert => input::send_paste_shift_insert(enigo, 100),
             _ => Err("Invalid paste method for clipboard paste".into()),
-        })?;
+        })
+    };
+
+    #[cfg(target_os = "linux")]
+    {
+        use danywhere_core::own_keys::KeyWay;
+        let chord = linux_tools::Chord::paste(paste_method);
+        linux_tools::send_through(&host.key_ways(), |way| match way {
+            KeyWay::Enigo => enigo(*paste_method),
+            tool => linux_tools::send_chord_via(tool, chord.clone()?, true),
+        })
+        .map(|_| ())
     }
 
-    Ok(())
+    #[cfg(not(target_os = "linux"))]
+    enigo(*paste_method)
 }
 
 /// [`paste_via_clipboard`] with the paste keys sent by `send_paste_keys`

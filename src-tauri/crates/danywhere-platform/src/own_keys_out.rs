@@ -1,5 +1,6 @@
 //! DanyWhere: the keys DanyWhere sends itself after a dictation's text, as
-//! they leave through Enigo: the core's [`KeySender`]
+//! they leave through Enigo, and on Linux through the paste keys' tools
+//! first: the core's [`KeySender`]
 //! (`danywhere_core::own_keys`, which decides how each key goes out).
 //!
 //! - The mark: handy-keys lets an event pass unjudged that carries the
@@ -16,8 +17,13 @@
 //!   compared with `CFEqual`; the application alone where it doesn't
 //!   answer in time), Windows the foreground window's handle, X11
 //!   `_NET_ACTIVE_WINDOW`; Wayland doesn't say.
-//! - The way each key takes is asked of the host for each key, once it
-//!   waited for the modifier keys (`PlatformHost::own_key_reach`).
+//! - The way each key takes past the shortcuts is asked of the host for
+//!   each key, once it waited for the modifier keys
+//!   (`PlatformHost::own_key_reach`), with the ways it may leave by
+//!   ([`own_key_ways`]): Enigo on macOS and Windows; on Linux the paste
+//!   keys' ways, the tools wtype, dotool, ydotool and xdotool as the
+//!   desktop has them and Enigo last (`clipboard::linux_tools::key_ways`),
+//!   each handing over to the next where it fails.
 //! - The modifier keys held now ([`modifiers_held`]): macOS asks the HID
 //!   system's state key by key, Windows `GetAsyncKeyState`, X11 the
 //!   keyboard's map against its modifier mapping; Wayland can't be asked
@@ -35,7 +41,8 @@ use std::time::Duration;
 
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::own_keys::{
-    FrontWindow, KeySender, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut, Unsent, Why,
+    FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut, Unsent,
+    Why,
 };
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
@@ -56,7 +63,11 @@ pub const HANDY_KEYS_PASS_MARK: u32 = 0x484B_5454;
 /// thread.
 pub fn send(host: &Host, keys: &[AppendKey], place: Place) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
-    let mut sender = WorkerKeys { host, mark: None };
+    let mut sender = WorkerKeys {
+        host,
+        mark: None,
+        ways: host.key_ways(),
+    };
     let mut aside = host.step_aside();
     let sent = own.send(keys, place, &mut sender, aside.as_mut(), Pace::WORKER);
     host.own_keys_sent(&sent);
@@ -109,16 +120,62 @@ pub fn not_sent(host: &dyn PlatformHost, keys: &[AppendKey], why: Why) {
     }));
 }
 
+/// The ways DanyWhere's own keys may leave by now, in their order: on
+/// Linux the paste keys' ([`ways_on`]), elsewhere Enigo.
+pub(crate) fn own_key_ways() -> Vec<KeyWay> {
+    #[cfg(target_os = "linux")]
+    {
+        ways_on(
+            crate::clipboard::linux_tools::Desktop::now(),
+            crate::tool_lookup::is_installed,
+        )
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        vec![KeyWay::Enigo]
+    }
+}
+
+/// The ways DanyWhere's own keys take on `desktop` with the tools
+/// `installed` names: the paste keys' list.
+#[cfg(target_os = "linux")]
+fn ways_on(
+    desktop: crate::clipboard::linux_tools::Desktop,
+    installed: impl Fn(&str) -> bool,
+) -> Vec<KeyWay> {
+    crate::clipboard::linux_tools::key_ways(desktop, installed)
+}
+
+/// Presses `key` through the first of `ways` that takes it: a tool through
+/// `tool` with the key as that tool writes it, Enigo through `enigo`; a way
+/// that fails hands over to the next. Every way's error where none took it.
+#[cfg(target_os = "linux")]
+fn press_through(
+    ways: &[KeyWay],
+    key: AppendKey,
+    mut tool: impl FnMut(KeyWay, crate::clipboard::linux_tools::Chord) -> Result<(), String>,
+    mut enigo: impl FnMut(AppendKey) -> Result<(), String>,
+) -> Result<(), String> {
+    let chord = crate::clipboard::linux_tools::Chord::of(key);
+    crate::clipboard::linux_tools::send_through(ways, |way| match way {
+        KeyWay::Enigo => enigo(key),
+        tool_way => tool(tool_way, chord),
+    })
+    .map(|_| ())
+}
+
 /// The keys from a worker thread: each press on the main thread.
 struct WorkerKeys<'a> {
     host: &'a Host,
     /// Whether an Enigo with the mark can be made, once asked.
     mark: Option<bool>,
+    /// The ways a key may leave by (`PlatformHost::key_ways`).
+    ways: Vec<KeyWay>,
 }
 
 impl KeySender for WorkerKeys<'_> {
     fn reach(&mut self) -> Reach {
-        self.host.own_key_reach()
+        self.host.own_key_reach(&self.ways)
     }
 
     fn front_window(&mut self) -> Option<FrontWindow> {
@@ -137,15 +194,30 @@ impl KeySender for WorkerKeys<'_> {
     }
 
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String> {
-        crate::clipboard::with_enigo(self.host, move |plain| {
-            if marked {
-                let mut enigo = Enigo::new(&marked_settings())
-                    .map_err(|e| format!("No Enigo with the mark: {e}"))?;
-                press(&mut enigo, key)
-            } else {
-                press(plain, key)
-            }
-        })
+        #[cfg(target_os = "linux")]
+        {
+            // No mark on Linux (`MARKS`).
+            let _ = marked;
+            let host = self.host;
+            press_through(
+                &self.ways,
+                key,
+                |way, chord| crate::clipboard::linux_tools::send_chord_via(way, chord, false),
+                |key| crate::clipboard::with_enigo(host, move |plain| press(plain, key)),
+            )
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            crate::clipboard::with_enigo(self.host, move |plain| {
+                if marked {
+                    let mut enigo = Enigo::new(&marked_settings())
+                        .map_err(|e| format!("No Enigo with the mark: {e}"))?;
+                    press(&mut enigo, key)
+                } else {
+                    press(plain, key)
+                }
+            })
+        }
     }
 
     fn modifiers_held(&mut self) -> bool {
@@ -168,8 +240,10 @@ struct MainKeys<'a> {
 }
 
 impl KeySender for MainKeys<'_> {
+    /// Only Enigo, the one in hand: the main thread sends only for the
+    /// receipt-sequenced paste of macOS and Windows.
     fn reach(&mut self) -> Reach {
-        self.host.own_key_reach()
+        self.host.own_key_reach(&[KeyWay::Enigo])
     }
 
     fn front_window(&mut self) -> Option<FrontWindow> {
@@ -498,7 +572,7 @@ mod tests {
             settings.keyboard_implementation = implementation;
             let host = FakeHost::with_settings(&settings);
             assert_eq!(
-                host.own_key_reach(),
+                host.own_key_reach(&[KeyWay::Enigo]),
                 Reach::of(implementation, KeyPlatform::current())
                     .with_carbon_hot_keys(crate::secure_input::is_enabled_now()),
                 "{implementation:?}"
@@ -664,5 +738,256 @@ mod tests {
             .take_off(AppendKey::Enter)
             .unwrap_err();
         assert!(error.contains("can't be told"), "{error}");
+    }
+
+    /// The keys after a text on Linux: the paste keys' ways, through stand-ins
+    /// for the tools and Enigo.
+    #[cfg(target_os = "linux")]
+    mod linux_ways {
+        use super::super::{press_through, ways_on};
+        use crate::clipboard::linux_tools::{key_ways, Chord, Desktop};
+        use danywhere_core::append_text::AppendKey;
+        use danywhere_core::own_keys::{
+            CannotStepAside, FrontWindow, KeySender, KeyWay, OwnKeys, Pace, Place, Reach, Why,
+        };
+        use std::time::Duration;
+        use KeyWay::{Dotool, Enigo, Wtype, Xdotool, Ydotool};
+
+        /// Sway and Hyprland: wlroots, with the virtual-keyboard protocol.
+        const SWAY: Desktop = Desktop {
+            wayland: true,
+            kde: false,
+            gnome: false,
+        };
+        const GNOME: Desktop = Desktop {
+            wayland: true,
+            kde: false,
+            gnome: true,
+        };
+        const KDE: Desktop = Desktop {
+            wayland: true,
+            kde: true,
+            gnome: false,
+        };
+        const X11: Desktop = Desktop {
+            wayland: false,
+            kde: false,
+            gnome: false,
+        };
+        const TOOLS: [&str; 4] = ["wtype", "dotool", "ydotool", "xdotool"];
+
+        fn every_tool(_: &str) -> bool {
+            true
+        }
+
+        /// What the stand-ins were asked, in order: a tool with its chord,
+        /// or Enigo with its key.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        enum Asked {
+            Tool(KeyWay, Chord),
+            Enigo(AppendKey),
+        }
+
+        /// Presses `key` through `ways` with stand-ins that refuse the ways
+        /// in `failing`: what was asked, and the result.
+        fn press_with(
+            ways: &[KeyWay],
+            key: AppendKey,
+            failing: &[KeyWay],
+        ) -> (Vec<Asked>, Result<(), String>) {
+            let asked = std::cell::RefCell::new(Vec::new());
+            let result = press_through(
+                ways,
+                key,
+                |way, chord| {
+                    asked.borrow_mut().push(Asked::Tool(way, chord));
+                    if failing.contains(&way) {
+                        Err(format!("{way:?} refused"))
+                    } else {
+                        Ok(())
+                    }
+                },
+                |key| {
+                    asked.borrow_mut().push(Asked::Enigo(key));
+                    if failing.contains(&Enigo) {
+                        Err("no X display".to_string())
+                    } else {
+                        Ok(())
+                    }
+                },
+            );
+            (asked.into_inner(), result)
+        }
+
+        #[test]
+        fn the_keys_after_the_text_take_the_paste_keys_ways_on_every_desktop() {
+            let installed_sets: [&[&str]; 6] = [
+                &TOOLS,
+                &[],
+                &["ydotool"],
+                &["wtype"],
+                &["xdotool"],
+                &["dotool", "wtype"],
+            ];
+            for desktop in [SWAY, GNOME, KDE, X11] {
+                for installed in installed_sets {
+                    let installed = |tool: &str| installed.contains(&tool);
+                    assert_eq!(
+                        ways_on(desktop, installed),
+                        key_ways(desktop, installed),
+                        "{desktop:?}"
+                    );
+                }
+            }
+        }
+
+        #[test]
+        fn each_desktop_sends_the_key_with_the_tool_it_needs() {
+            let enter = Chord::of(AppendKey::Enter);
+            for (desktop, first) in [
+                (SWAY, Wtype),
+                (GNOME, Dotool),
+                (KDE, Dotool),
+                (X11, Xdotool),
+            ] {
+                let (asked, result) =
+                    press_with(&ways_on(desktop, every_tool), AppendKey::Enter, &[]);
+                assert_eq!(result, Ok(()), "{desktop:?}");
+                assert_eq!(asked, [Asked::Tool(first, enter)], "{desktop:?}");
+            }
+            // Only ydotool installed, under Wayland as under X11.
+            for desktop in [SWAY, GNOME, X11] {
+                let (asked, _) = press_with(
+                    &ways_on(desktop, |tool| tool == "ydotool"),
+                    AppendKey::ShiftEnter,
+                    &[],
+                );
+                assert_eq!(
+                    asked,
+                    [Asked::Tool(Ydotool, Chord::of(AppendKey::ShiftEnter))],
+                    "{desktop:?}"
+                );
+            }
+        }
+
+        #[test]
+        fn a_failing_tool_hands_the_key_to_the_next_way() {
+            let tab = Chord::of(AppendKey::Tab);
+            let (asked, result) = press_with(&ways_on(SWAY, every_tool), AppendKey::Tab, &[Wtype]);
+            assert_eq!(result, Ok(()));
+            assert_eq!(asked, [Asked::Tool(Wtype, tab), Asked::Tool(Dotool, tab)]);
+
+            let (asked, result) = press_with(
+                &ways_on(GNOME, every_tool),
+                AppendKey::Tab,
+                &[Dotool, Ydotool],
+            );
+            assert_eq!(result, Ok(()));
+            assert_eq!(
+                asked,
+                [
+                    Asked::Tool(Dotool, tab),
+                    Asked::Tool(Ydotool, tab),
+                    Asked::Enigo(AppendKey::Tab)
+                ]
+            );
+        }
+
+        /// X11 without a tool, or under Wayland for XWayland's windows
+        /// without one: Enigo, as before.
+        #[test]
+        fn without_a_tool_the_key_goes_through_enigo_as_before() {
+            for desktop in [SWAY, GNOME, KDE, X11] {
+                let (asked, result) =
+                    press_with(&ways_on(desktop, |_| false), AppendKey::Enter, &[]);
+                assert_eq!(result, Ok(()));
+                assert_eq!(asked, [Asked::Enigo(AppendKey::Enter)], "{desktop:?}");
+            }
+        }
+
+        /// The sender of [`OwnKeys::send`] with the ways and their
+        /// stand-ins, as `WorkerKeys` sends on Linux.
+        struct StandIns {
+            ways: Vec<KeyWay>,
+            failing: Vec<KeyWay>,
+            asked: Vec<Asked>,
+        }
+
+        impl KeySender for StandIns {
+            fn reach(&mut self) -> Reach {
+                Reach::Unheard
+            }
+            fn front_window(&mut self) -> Option<FrontWindow> {
+                None
+            }
+            fn can_mark(&mut self) -> bool {
+                false
+            }
+            fn press(&mut self, key: AppendKey, _marked: bool) -> Result<(), String> {
+                let (asked, result) = press_with(&self.ways, key, &self.failing);
+                self.asked.extend(asked);
+                result
+            }
+            fn modifiers_held(&mut self) -> bool {
+                false
+            }
+            fn held_modifiers_join(&mut self) -> bool {
+                true
+            }
+            fn pause(&mut self, _time: Duration) {}
+        }
+
+        #[test]
+        fn with_no_way_left_the_key_isnt_sent_and_says_so() {
+            let ways = ways_on(SWAY, every_tool);
+            let mut sender = StandIns {
+                failing: ways.clone(),
+                ways,
+                asked: Vec::new(),
+            };
+            let keys = [AppendKey::Enter, AppendKey::Tab];
+            let unsent = OwnKeys::new()
+                .send(
+                    &keys,
+                    Place::default(),
+                    &mut sender,
+                    &mut CannotStepAside("none"),
+                    Pace::WORKER,
+                )
+                .unwrap_err();
+            assert_eq!(unsent.keys, keys);
+            let Why::Failed(error) = &unsent.why else {
+                panic!("{:?}", unsent.why);
+            };
+            for way in ["Wtype", "Dotool", "Ydotool", "Enigo"] {
+                assert!(error.contains(way), "{error}");
+            }
+            // The Tab after the Enter wasn't tried.
+            assert!(!sender.asked.contains(&Asked::Enigo(AppendKey::Tab)));
+        }
+
+        #[test]
+        fn a_handy_keys_shortcut_hears_a_key_that_may_go_through_uinput() {
+            use crate::platform_host::testing::FakeHost;
+            use crate::platform_host::PlatformHost;
+            use danywhere_core::settings::{get_default_settings, KeyboardImplementation};
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+            let host = FakeHost::with_settings(&settings);
+            assert_eq!(
+                host.own_key_reach(&ways_on(GNOME, every_tool)),
+                Reach::Taken,
+                "dotool and ydotool: uinput devices, which handy-keys reads"
+            );
+            assert_eq!(
+                host.own_key_reach(&ways_on(SWAY, |tool| tool == "wtype")),
+                Reach::Unheard,
+                "wtype and Enigo go to the display server"
+            );
+            assert_eq!(
+                host.own_key_reach(&ways_on(X11, |tool| tool == "xdotool")),
+                Reach::Unheard
+            );
+        }
     }
 }
