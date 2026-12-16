@@ -31,23 +31,26 @@ pub const SERVER_ONLY: &str = "/server_only";
 
 /// Why the server in use can't take a dictation whose model has no files
 /// on this computer. Its [`id`](Self::id) is the notice's detail, which the
-/// frontend says in words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// frontend says in words. The tray's and the footer's line name the same
+/// reason (`dictation_place`), serialized as that id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
 pub enum ServerNeeded {
     /// The settings use no server.
     NoServer,
     /// A Sharplight server, and nobody is signed in to it, and no key is
     /// pasted.
     NotSignedIn,
-    /// Signed in, and the server hasn't unlocked the person yet.
+    /// Signed in, and the server doesn't let the person in: not yet, or no
+    /// longer.
     NotUnlocked,
     /// The sign-in has ended.
     SignInExpired,
-    /// The server refuses the key or the sign-in the app asks with: a
-    /// DanyWhere server's access key, a pasted key, a sign-in the server's
-    /// set-up can't take.
+    /// The server refuses the key the app asks with: a DanyWhere server's
+    /// access key, or a pasted key.
     KeyRefused,
-    /// The server isn't reached.
+    /// The server isn't reached, or something in between answers in its
+    /// place.
     Unreachable,
     /// The server is busy.
     Busy,
@@ -188,9 +191,11 @@ pub fn why(blocked: Blocked, credential: ServerCredential) -> ServerNeeded {
             ServerCredential::Nothing => ServerNeeded::NotSignedIn,
             ServerCredential::NotUnlocked => ServerNeeded::NotUnlocked,
             ServerCredential::Expired => ServerNeeded::SignInExpired,
-            ServerCredential::AccessKey
-            | ServerCredential::PastedKey
-            | ServerCredential::SignedIn => ServerNeeded::KeyRefused,
+            ServerCredential::AccessKey | ServerCredential::PastedKey => ServerNeeded::KeyRefused,
+            // The sign-in gave a token and the server refused it: the server
+            // doesn't let this account in, yet or any more. It is no key of
+            // the person's to check.
+            ServerCredential::SignedIn => ServerNeeded::NotUnlocked,
         },
     }
 }
@@ -205,8 +210,17 @@ pub fn without_files(
     if model_id.is_empty() {
         return without_model(link, credential).map(Err);
     }
-    takes_without_files(link, model_id)
-        .map(|takes| takes.map_err(|blocked| why(blocked, credential)))
+    let takes = takes_without_files(link, model_id)?;
+    // The server answers and offers the model, and still refused the
+    // dictation's last piece: why, as the link keeps it
+    // (`ServerLink::last_down`).
+    let refused = link
+        .filter(|link| link.offer().is_some())
+        .and_then(|link| link.last_down());
+    Some(match (takes, refused) {
+        (Ok(()), Some(down)) => Err(why(Blocked::Down(down), credential)),
+        (takes, _) => takes.map_err(|blocked| why(blocked, credential)),
+    })
 }
 
 /// Why the server behind `link` writes nothing for a dictation with no
@@ -389,7 +403,9 @@ mod tests {
         assert_eq!(why(refused, Nothing), ServerNeeded::NotSignedIn);
         assert_eq!(why(refused, NotUnlocked), ServerNeeded::NotUnlocked);
         assert_eq!(why(refused, Expired), ServerNeeded::SignInExpired);
-        for credential in [AccessKey, PastedKey, SignedIn] {
+        // A token the server refuses: not let in (any more), not a key.
+        assert_eq!(why(refused, SignedIn), ServerNeeded::NotUnlocked);
+        for credential in [AccessKey, PastedKey] {
             assert_eq!(
                 why(refused, credential),
                 ServerNeeded::KeyRefused,
@@ -422,6 +438,54 @@ mod tests {
             );
             assert_eq!(said(Blocked::NotOffered), ServerNeeded::NotOffered);
         }
+    }
+
+    #[test]
+    fn without_files_names_why_the_server_refused_the_last_piece() {
+        use ServerCredential::*;
+        let link = FakeLink::default();
+        link.connected(vec![offered(ULTRA, false, true)]);
+        assert_eq!(
+            without_files(Some(&link), PastedKey, app_id(ULTRA)),
+            Some(Ok(()))
+        );
+        for (refused, credential, reason) in [
+            (ServerDown::Busy, PastedKey, ServerNeeded::Busy),
+            (ServerDown::Unreachable, SignedIn, ServerNeeded::Unreachable),
+            (
+                ServerDown::Unauthorized,
+                SignedIn,
+                ServerNeeded::NotUnlocked,
+            ),
+            (
+                ServerDown::Unauthorized,
+                Expired,
+                ServerNeeded::SignInExpired,
+            ),
+        ] {
+            link.piece_refused(Some(refused));
+            assert_eq!(
+                without_files(Some(&link), credential, app_id(ULTRA)),
+                Some(Err(reason)),
+                "{refused:?}"
+            );
+            // The next dictation still tries the server.
+            assert_eq!(
+                takes_without_files(Some(&link), app_id(ULTRA)),
+                Some(Ok(()))
+            );
+        }
+        // A model the server doesn't offer stays what it is.
+        assert_eq!(
+            without_files(Some(&link), PastedKey, app_id(PREVIEW)),
+            Some(Err(ServerNeeded::NotOffered))
+        );
+        // A piece that went through since: nothing to say.
+        link.piece_refused(None);
+        assert_eq!(
+            without_files(Some(&link), PastedKey, app_id(ULTRA)),
+            Some(Ok(()))
+        );
     }
 
     #[test]

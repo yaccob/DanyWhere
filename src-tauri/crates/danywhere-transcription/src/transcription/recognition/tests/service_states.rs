@@ -1,0 +1,643 @@
+//! DanyWhere: each way DanyWhere's service (a Sharplight server) can't take
+//! a dictation, against the stub server, on a computer with the dictation's
+//! model and on one without: what becomes of the dictation, and which
+//! reason the person reads (`server_dictation::ServerNeeded`), in the
+//! dictation's notice and in the tray's and the footer's line
+//! (`dictation_place`) alike.
+//!
+//! The states:
+//!
+//! 1. the sign-in has run out and can't be renewed;
+//! 2. signed in, and not let in yet;
+//! 3. an account that was let in and no longer is (the server refuses its
+//!    token);
+//! 4. the server is busy (429 or 503, with and without `Retry-After`);
+//! 5. the server doesn't answer (a refused connection, a name that doesn't
+//!    resolve, a connection that hangs);
+//! 6. something in between answers in the server's place (an HTML page with
+//!    200, a redirect to one, a block page with 403, a TLS handshake that
+//!    fails);
+//! 7. the server offers no model for the dictation;
+//! 8. any of them after the dictation's start found the server answering.
+//!
+//! A computer with the model's files transcribes itself; one without keeps
+//! the recording for History (`ServerNeededForModel`, which the dictation's
+//! end saves with its recording). The rhythm is five times faster than the
+//! app's, so the hanging connection costs a second, not five.
+
+use super::*;
+use crate::sharplight_client::stub::{Answer, Stub};
+use crate::sharplight_client::{
+    keep_offer_in, BearerFault, BearerFuture, BearerSource, Rhythm, SharplightClient,
+    SharplightTarget, MODELS_LIMIT,
+};
+use danywhere_core::dictation_place::{self, DictationPlace, SelectedModel};
+use danywhere_core::server_choice::ChosenServer;
+use danywhere_core::server_dictation::{
+    self, ServerCredential, ServerNeeded, ServerNeededForModel,
+};
+use danywhere_core::sharplight_server::ServerKind;
+use danywhere_core::speech_server::ServerLink;
+
+/// The test key; no key of a person's.
+const KEY: &str = "sl_test_key";
+
+fn rhythm() -> Rhythm {
+    Rhythm {
+        models_limit: MODELS_LIMIT / 5,
+        ..Rhythm::APP.faster(5)
+    }
+}
+
+/// Room for a busy machine.
+const ROOM: Duration = Duration::from_secs(1);
+
+const LISTED: [(&str, Option<&str>); 2] = [
+    ("parakeet-ultra", Some("task")),
+    ("nemotron-3.5-asr-streaming-0.6b", None),
+];
+
+const MODELS: &str = r#"{"object":"list","data":[
+    {"id":"parakeet-ultra","object":"model","sharplight":{"kind":"task"}},
+    {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model"}]}"#;
+
+/// A list that names only the live model: nothing writes a dictation.
+const LIVE_ONLY: &str = r#"{"object":"list","data":[
+    {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model"}]}"#;
+
+const REFUSED: &str = r#"{"error":{"message":"invalid token","code":"invalid_api_key"}}"#;
+const BUSY: &str = r#"{"error":{"message":"busy","code":"rate_limit_exceeded"}}"#;
+
+/// A sign-in that gives `token`, or why it gives none.
+struct SignIn(Result<&'static str, BearerFault>);
+
+impl BearerSource for SignIn {
+    fn identity(&self) -> String {
+        "a test's sign-in".to_string()
+    }
+
+    fn bearer(&self) -> BearerFuture<'_> {
+        let answer = self.0.map(str::to_string);
+        Box::pin(async move { answer })
+    }
+}
+
+/// Where the server is.
+#[derive(Clone, Copy)]
+enum Where {
+    /// The stub, over HTTP.
+    Stub,
+    /// The stub's port over HTTPS: the TLS handshake fails, as with a
+    /// certificate that isn't valid.
+    StubOverTls,
+    /// A port nobody listens on.
+    Refuses,
+    /// A name that doesn't resolve.
+    NoSuchName,
+}
+
+/// One state: the server, what the app asks with, and what the person is
+/// to read.
+struct State {
+    name: &'static str,
+    at: Where,
+    /// The model list's answers in order, the last one again after them.
+    models: Vec<Answer>,
+    /// The pieces' answers.
+    pieces: Vec<Answer>,
+    /// Other paths' answers (a redirect's target).
+    others: Vec<(&'static str, Answer)>,
+    /// A sign-in, else the pasted key.
+    sign_in: Option<Result<&'static str, BearerFault>>,
+    /// What the app's sign-in says of itself then (`credential_of`).
+    credential: ServerCredential,
+    /// The reason the person reads.
+    reason: ServerNeeded,
+}
+
+impl State {
+    fn new(name: &'static str, models: Vec<Answer>, reason: ServerNeeded) -> Self {
+        Self {
+            name,
+            at: Where::Stub,
+            models,
+            pieces: vec![Answer::json(200, r#"{"text":"from the server"}"#)],
+            others: Vec::new(),
+            sign_in: None,
+            credential: ServerCredential::PastedKey,
+            reason,
+        }
+    }
+
+    fn signed_in(
+        mut self,
+        token: Result<&'static str, BearerFault>,
+        credential: ServerCredential,
+    ) -> Self {
+        self.sign_in = Some(token);
+        self.credential = credential;
+        self
+    }
+
+    fn pieces(mut self, pieces: Vec<Answer>) -> Self {
+        self.pieces = pieces;
+        self
+    }
+
+    fn at(mut self, at: Where) -> Self {
+        self.at = at;
+        self
+    }
+
+    fn other(mut self, path: &'static str, answer: Answer) -> Self {
+        self.others.push((path, answer));
+        self
+    }
+}
+
+/// A link that kept the server's offer from the run before (connected at
+/// once, nothing asked) beside a manager whose dictation's model is
+/// Parakeet Ultra, its files here unless `missing`.
+struct Rig {
+    test: Setup,
+    client: SharplightClient,
+    notices: Arc<RecordingNotices>,
+    /// What [`Rig::server_did_not_transcribe`] took from `notices`.
+    seen: std::sync::Mutex<Vec<Option<String>>>,
+    _stub: Option<Stub>,
+    _dir: tempfile::TempDir,
+}
+
+fn rig(state: &State, missing: bool) -> Rig {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("sharplight-offer.json");
+    let stub = Stub::start();
+    stub.answer("/v1/models", state.models.clone());
+    stub.answer("/v1/audio/transcriptions", state.pieces.clone());
+    for (path, answer) in &state.others {
+        stub.answer(path, vec![answer.clone()]);
+    }
+    let address = match state.at {
+        Where::Stub => stub.base(),
+        Where::StubOverTls => stub.base().replacen("http://", "https://", 1),
+        Where::Refuses => {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = format!("http://{}/v1", listener.local_addr().unwrap());
+            drop(listener);
+            address
+        }
+        Where::NoSuchName => "http://server.invalid/v1".to_string(),
+    };
+    let target = match state.sign_in {
+        Some(token) => SharplightTarget::signed_in(&address, Arc::new(SignIn(token))),
+        None => SharplightTarget::from_settings(&address, KEY),
+    }
+    .unwrap();
+    keep_offer_in(&file, &target, &LISTED);
+    let client = SharplightClient::start_keeping_with(rhythm(), &file);
+    client.set_target(Some(target));
+    assert!(wait_until(|| client.offer().is_some()), "the kept offer");
+    let chosen = ChosenServer::new(vec![(
+        Arc::new(client.runs()) as Arc<dyn RunEngine>,
+        Arc::new(client.clone()) as Arc<dyn ServerLink>,
+    )]);
+    let missing: &[&str] = if missing { &[ULTRA] } else { &[] };
+    let credential = state.credential;
+    let recognition = chosen
+        .recognition()
+        .with_credential(Arc::new(move || credential));
+    let (test, fakes) = setup_on_missing(
+        settings(),
+        Some(Arc::new(recognition)),
+        Journal::default(),
+        missing,
+    );
+    Rig {
+        test,
+        client,
+        notices: fakes.notices,
+        seen: std::sync::Mutex::default(),
+        _stub: Some(stub),
+        _dir: dir,
+    }
+}
+
+impl Rig {
+    /// A dictation of `speaking` as the app runs one; gives up after
+    /// `bound` and some room from the recording's end.
+    fn dictate(&self, model: &str, speaking: Duration, bound: Duration) -> anyhow::Result<String> {
+        let started = Instant::now();
+        self.client.before_use();
+        self.test.manager.initiate_model_load(model, false);
+        std::thread::sleep(speaking.saturating_sub(started.elapsed()));
+        let (done, text) = std::sync::mpsc::channel();
+        let manager = self.test.manager.clone();
+        let mut settings = self.test.settings.clone();
+        settings.selected_model = model.to_string();
+        let samples = (speaking.as_secs_f64() * SECOND as f64) as usize;
+        std::thread::spawn(move || {
+            let _ = done.send(manager.transcribe(vec![0.0; samples], &settings));
+        });
+        text.recv_timeout(bound + ROOM)
+            .unwrap_or_else(|_| panic!("the dictation lost more than {bound:?} and {ROOM:?}"))
+    }
+
+    /// The settings as the app has them: DanyWhere's service in use.
+    fn app_settings(&self) -> AppSettings {
+        let mut settings = self.test.settings.clone();
+        settings.server_kind = ServerKind::Sharplight;
+        settings
+    }
+
+    /// The tray's and the footer's line for `model`, with or without its
+    /// files here.
+    fn place(&self, state: &State, model: &str, files_here: bool) -> Option<DictationPlace> {
+        dictation_place::of(
+            &self.app_settings(),
+            Some(&self.client),
+            &SelectedModel {
+                id: model,
+                name: "Parakeet Ultra",
+                files_here,
+            },
+            state.credential,
+        )
+    }
+
+    /// The details of every notice that the server didn't transcribe,
+    /// raised so far, in order.
+    fn server_did_not_transcribe(&self) -> Vec<Option<String>> {
+        let mut seen = self.seen.lock().unwrap();
+        seen.extend(
+            self.notices
+                .take()
+                .into_iter()
+                .filter_map(|call| match call {
+                    NoticeCall::Raise(notice) | NoticeCall::RaiseWithoutOverlay(notice)
+                        if notice.code == NoticeCode::ServerDidNotTranscribe =>
+                    {
+                        Some(notice.detail)
+                    }
+                    _ => None,
+                }),
+        );
+        seen.clone()
+    }
+}
+
+/// How long a dictation speaks: past the start's ask, which a hanging
+/// server lets run its whole limit.
+fn speaking() -> Duration {
+    rhythm().models_limit + Duration::from_millis(300)
+}
+
+/// The longest a dictation may take after its recording's end: a busy
+/// server's wait and the piece asked once more.
+fn bound() -> Duration {
+    Duration::from_secs(3)
+}
+
+/// `state` on a computer without the model's files: the dictation keeps
+/// its recording for History, and both the notice and the line say the
+/// state's reason.
+fn without_files(state: State) {
+    let rig = rig(&state, true);
+    let model = id(ULTRA);
+
+    let result = rig.dictate(&model, speaking(), bound());
+
+    let error = result.expect_err(state.name);
+    assert!(
+        error.downcast_ref::<ServerNeededForModel>().is_some(),
+        "{}: the recording waits for History, not '{error}'",
+        state.name
+    );
+    assert_eq!(
+        server_dictation::without_files(Some(&rig.client), state.credential, &model),
+        Some(Err(state.reason)),
+        "{}: the notice's reason",
+        state.name
+    );
+    assert_eq!(
+        rig.place(&state, &model, false),
+        Some(DictationPlace::WaitsInHistory {
+            reason: state.reason
+        }),
+        "{}: the tray's and the footer's line",
+        state.name
+    );
+}
+
+/// `state` on a computer with the model's files: this computer writes the
+/// text, says so, and the line says the state's reason.
+fn with_files(state: State) {
+    let rig = rig(&state, false);
+    let model = id(ULTRA);
+
+    let result = rig.dictate(&model, speaking(), bound());
+
+    assert_eq!(
+        result.map_err(|error| error.to_string()).as_deref(),
+        Ok(RecordingRuns::TEXT),
+        "{}: this computer writes the text",
+        state.name
+    );
+    // The notice names the state's reason, as the line does: it is raised
+    // once the link's ask after a failed piece has answered.
+    let reason = Some(state.reason.id().to_string());
+    wait_until(|| rig.server_did_not_transcribe().last() == Some(&reason));
+    let raised = rig.server_did_not_transcribe();
+    assert!(
+        !raised.is_empty(),
+        "{}: a notice says that the server didn't",
+        state.name
+    );
+    assert_eq!(
+        raised.last(),
+        Some(&reason),
+        "{}: the notice's reason, of {raised:?}",
+        state.name
+    );
+    // The line follows the link, whose ask after a failed piece may still
+    // be under way when the text is there.
+    let expected = Some(DictationPlace::LocalServerDown {
+        model: "Parakeet Ultra".to_string(),
+        reason: state.reason,
+    });
+    wait_until(|| rig.place(&state, &model, true) == expected);
+    assert_eq!(
+        rig.place(&state, &model, true),
+        expected,
+        "{}: the tray's and the footer's line",
+        state.name
+    );
+}
+
+fn both(state: impl Fn() -> State) {
+    without_files(state());
+    with_files(state());
+}
+
+// 1. The sign-in has run out and can't be renewed.
+
+fn sign_in_ended() -> State {
+    State::new(
+        "sign-in ended",
+        vec![Answer::json(200, MODELS)],
+        ServerNeeded::SignInExpired,
+    )
+    .signed_in(Err(BearerFault::Expired), ServerCredential::Expired)
+}
+
+#[test]
+fn state_1_a_sign_in_that_ended_says_sign_in_again() {
+    both(sign_in_ended);
+}
+
+// 2. Signed in, not let in yet.
+
+fn not_let_in_yet() -> State {
+    State::new(
+        "not let in",
+        vec![Answer::json(200, MODELS)],
+        ServerNeeded::NotUnlocked,
+    )
+    .signed_in(Err(BearerFault::NotUnlocked), ServerCredential::NotUnlocked)
+}
+
+#[test]
+fn state_2_a_person_not_let_in_yet_hears_so() {
+    both(not_let_in_yet);
+}
+
+// 3. Let in once, and no longer: the server refuses the token.
+
+fn no_longer_let_in() -> State {
+    State::new(
+        "no longer let in",
+        vec![Answer::json(401, REFUSED)],
+        ServerNeeded::NotUnlocked,
+    )
+    .signed_in(Ok("token"), ServerCredential::SignedIn)
+    .pieces(vec![Answer::json(401, REFUSED)])
+}
+
+#[test]
+fn state_3_an_account_no_longer_let_in_is_not_told_of_an_access_key() {
+    both(no_longer_let_in);
+}
+
+// 4. Busy.
+
+fn busy(status: u16, retry_after: Option<&str>) -> State {
+    let answer = |status| {
+        let answer = Answer::json(status, BUSY);
+        match retry_after {
+            Some(seconds) => answer.with_header("Retry-After", seconds),
+            None => answer,
+        }
+    };
+    State::new("busy", vec![answer(status)], ServerNeeded::Busy).pieces(vec![answer(status)])
+}
+
+#[test]
+fn state_4_a_busy_server_says_busy_with_429_and_503() {
+    for (status, retry_after) in [(429, None), (429, Some("1")), (503, None), (503, Some("1"))] {
+        both(|| busy(status, retry_after));
+    }
+}
+
+// 5. The server doesn't answer.
+
+#[test]
+fn state_5_a_server_that_isnt_reached_says_so() {
+    let unreachable = |at| {
+        State::new(
+            "unreachable",
+            vec![Answer::json(200, MODELS)],
+            ServerNeeded::Unreachable,
+        )
+        .at(at)
+    };
+    both(|| unreachable(Where::Refuses));
+    both(|| unreachable(Where::NoSuchName));
+    // A connection that hangs: the start's ask gives up after its limit.
+    let never = Duration::from_secs(600);
+    both(|| {
+        State::new(
+            "hangs",
+            vec![Answer::json(200, MODELS).after(never)],
+            ServerNeeded::Unreachable,
+        )
+        .pieces(vec![Answer::json(200, r#"{"text":"late"}"#).after(never)])
+    });
+}
+
+// 6. Something in between answers in the server's place.
+
+#[test]
+fn state_6_something_in_between_is_neither_an_empty_list_nor_a_sign_out() {
+    let between = |name, models: Answer| {
+        State::new(name, vec![models], ServerNeeded::Unreachable)
+            .pieces(vec![Answer::html(200)])
+            .signed_in(Ok("token"), ServerCredential::SignedIn)
+    };
+    both(|| between("a sign-in page", Answer::html(200)));
+    both(|| between("a block page", Answer::html(403)));
+    both(|| between("network sign-in required", Answer::html(511)));
+    both(|| {
+        between(
+            "a redirect",
+            Answer::json(302, "").with_header("Location", "/portal"),
+        )
+        .other("/portal", Answer::html(200))
+    });
+    both(|| {
+        State::new(
+            "TLS",
+            vec![Answer::json(200, MODELS)],
+            ServerNeeded::Unreachable,
+        )
+        .at(Where::StubOverTls)
+    });
+}
+
+// 7. No model for the dictation.
+
+#[test]
+fn state_7_a_server_without_a_model_for_the_dictation_says_so() {
+    // The model chosen isn't offered: the recording waits.
+    let state = State::new(
+        "not offered",
+        vec![Answer::json(200, LIVE_ONLY)],
+        ServerNeeded::NotOffered,
+    )
+    .pieces(vec![Answer::json(
+        404,
+        r#"{"error":{"message":"no such model","code":"model_not_found"}}"#,
+    )]);
+    let rig = rig(&state, true);
+    let model = id(ULTRA);
+    let error = rig
+        .dictate(&model, speaking(), bound())
+        .expect_err("nothing writes it");
+    assert!(error.downcast_ref::<ServerNeededForModel>().is_some());
+    assert_eq!(
+        server_dictation::without_files(Some(&rig.client), state.credential, &model),
+        Some(Err(ServerNeeded::NotOffered))
+    );
+    // On the server's way no model is chosen while the server writes none
+    // of the person's languages: the line says so, as the notice does.
+    assert_eq!(
+        server_dictation::without_files(Some(&rig.client), state.credential, ""),
+        Some(Err(ServerNeeded::NoModelForLanguages))
+    );
+    assert_eq!(
+        rig.place(&state, "", false),
+        Some(DictationPlace::WaitsInHistory {
+            reason: ServerNeeded::NoModelForLanguages
+        })
+    );
+    // With the files here, this computer writes it, and nothing warns.
+    let rig = rig_with_files(&state);
+    assert_eq!(
+        rig.dictate(&model, speaking(), bound())
+            .map_err(|error| error.to_string())
+            .as_deref(),
+        Ok(RecordingRuns::TEXT)
+    );
+    assert!(matches!(
+        rig.place(&state, &model, true),
+        Some(DictationPlace::Local { .. })
+    ));
+}
+
+fn rig_with_files(state: &State) -> Rig {
+    rig(state, false)
+}
+
+// 8. Any of them once the dictation's start found the server answering:
+// the start's ask gets the list, the pieces and every ask after them don't.
+
+#[test]
+fn state_8_a_failure_after_the_start_says_the_same_as_before_it() {
+    let after_start = |name, later: Answer, piece: Answer, reason| {
+        State::new(name, vec![Answer::json(200, MODELS), later], reason).pieces(vec![piece])
+    };
+    both(|| {
+        after_start(
+            "refused after the start",
+            Answer::json(401, REFUSED),
+            Answer::json(401, REFUSED),
+            ServerNeeded::NotUnlocked,
+        )
+        .signed_in(Ok("token"), ServerCredential::SignedIn)
+    });
+    both(|| {
+        after_start(
+            "busy after the start",
+            Answer::json(503, BUSY),
+            Answer::json(503, BUSY),
+            ServerNeeded::Busy,
+        )
+    });
+    both(|| {
+        after_start(
+            "something in between after the start",
+            Answer::html(200),
+            Answer::html(200),
+            ServerNeeded::Unreachable,
+        )
+    });
+}
+
+// 4 and 6 in the pieces alone: the model list answers, and only the
+// dictation's pieces are refused (a limit on transcriptions, a full queue,
+// a page in between for the uploads). The link's ask after the piece finds
+// the server answering; the reason is the piece's all the same.
+
+#[test]
+fn state_4_a_server_busy_with_pieces_alone_says_busy() {
+    for (status, retry_after) in [(429, None), (429, Some("1")), (503, None)] {
+        both(|| {
+            let answer = Answer::json(status, BUSY);
+            let answer = match retry_after {
+                Some(seconds) => answer.with_header("Retry-After", seconds),
+                None => answer,
+            };
+            State::new(
+                "busy with pieces alone",
+                vec![Answer::json(200, MODELS)],
+                ServerNeeded::Busy,
+            )
+            .pieces(vec![answer])
+        });
+    }
+}
+
+#[test]
+fn state_6_a_page_in_between_for_pieces_alone_says_not_reached() {
+    for status in [200, 500] {
+        both(|| {
+            State::new(
+                "a page in between for pieces alone",
+                vec![Answer::json(200, MODELS)],
+                ServerNeeded::Unreachable,
+            )
+            .pieces(vec![Answer::html(status)])
+        });
+    }
+}
+
+#[test]
+fn state_3_a_token_refused_for_pieces_alone_says_not_let_in() {
+    both(|| {
+        State::new(
+            "a token refused for pieces alone",
+            vec![Answer::json(200, MODELS)],
+            ServerNeeded::NotUnlocked,
+        )
+        .signed_in(Ok("token"), ServerCredential::SignedIn)
+        .pieces(vec![Answer::json(401, REFUSED)])
+    });
+}

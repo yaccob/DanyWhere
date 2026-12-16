@@ -26,7 +26,8 @@
 //!   busy, gets the audio with the request it answers: the cloud stays.
 //! - **A server that can't take the model and no files here** show the
 //!   cloud crossed out: the recording waits in History. Its words are the
-//!   tray's for that place.
+//!   tray's for that place, with the same reason
+//!   (`server_dictation::ServerNeeded`).
 //! - **What went out stays said** ([`AudioSent`]): once audio of the
 //!   dictation went to a server (its live preview ran there, a run or a
 //!   piece reached it), a dictation this computer takes over shows
@@ -44,7 +45,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::dictation_place::{own_service, DictationPlace, SelectedModel};
-use crate::server_dictation::ServerCredential;
+use crate::server_dictation::{ServerCredential, ServerNeeded};
 use crate::settings::AppSettings;
 use crate::sharplight_server::ServerKind;
 use crate::speech_server::{ServerDown, ServerLink};
@@ -81,19 +82,6 @@ impl Holder {
     }
 }
 
-/// Why a server that is to transcribe can't take the recording now, which
-/// then waits in History.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "snake_case")]
-pub enum ServerAway {
-    /// No session with the server is open.
-    NotConnected,
-    /// Nobody is signed in to it, or the sign-in has ended.
-    SignedOut,
-    /// The person is signed in and not unlocked yet.
-    NotUnlocked,
-}
-
 /// The overlay's sign for a dictation whose audio goes to a server; `None`
 /// (no sign) while this computer transcribes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -103,10 +91,11 @@ pub enum ServerSign {
     DanywhereServer,
     /// Another server transcribes it; its name.
     Server { name: String },
-    /// The server is to transcribe it and can't now, and the model's files
+    /// The server is to transcribe it and can't now, for `reason`, as the
+    /// tray's line and a dictation's notice name it, and the model's files
     /// aren't here: the recording waits in History. `sent`: part of its
     /// audio went to the server before.
-    Waiting { why: ServerAway, sent: bool },
+    Waiting { reason: ServerNeeded, sent: bool },
     /// Part of the dictation's audio went to the server `to` (its live
     /// preview, a piece, a run that failed), and this computer transcribes
     /// it now: once audio went out, the overlay says so until the dictation
@@ -163,7 +152,9 @@ pub fn of(
                 }
             },
         }),
-        Some(ServerSign::Waiting { why, .. }) => Some(ServerSign::Waiting { why, sent: true }),
+        Some(ServerSign::Waiting { reason, .. }) => {
+            Some(ServerSign::Waiting { reason, sent: true })
+        }
         shown => shown,
     }
 }
@@ -178,7 +169,7 @@ fn goes_to(
     holder: &Holder,
 ) -> Option<ServerSign> {
     let place = crate::dictation_place::of(settings, link, model, credential);
-    let waiting = place.as_ref().and_then(away);
+    let waiting = place.as_ref().and_then(waits_for);
     // A holder of another model (the previous dictation's, where a profile
     // has a model of its own) says nothing of this one: its load is still
     // to come, and the place's rule says where it goes. Nor does a server
@@ -195,15 +186,28 @@ fn goes_to(
     match holder {
         Holder::Here { .. } => None,
         Holder::Nobody | Holder::Loading => match place? {
+            // The load goes to the server, and its run would hand it
+            // nothing: this computer runs the model whose files are here.
+            DictationPlace::DanywhereServer | DictationPlace::Server { .. }
+                if model.files_here && !reaches_server(settings, link, credential) =>
+            {
+                None
+            }
             DictationPlace::DanywhereServer => Some(ServerSign::DanywhereServer),
             DictationPlace::Server { name } => Some(ServerSign::Server { name }),
-            _ => waiting.map(|why| ServerSign::Waiting { why, sent: false }),
+            _ => waiting.map(|reason| ServerSign::Waiting {
+                reason,
+                sent: false,
+            }),
         },
         Holder::Server {
             name, runs_here, ..
         } => {
-            if let Some(why) = waiting {
-                return Some(ServerSign::Waiting { why, sent: false });
+            if let Some(reason) = waiting {
+                return Some(ServerSign::Waiting {
+                    reason,
+                    sent: false,
+                });
             }
             if *runs_here && !reaches_server(settings, link, credential) {
                 // This computer runs the audio, and none of it goes out.
@@ -249,11 +253,9 @@ fn reaches_server(
 }
 
 /// Why the recording waits in History at `place`; `None` where it doesn't.
-fn away(place: &DictationPlace) -> Option<ServerAway> {
+fn waits_for(place: &DictationPlace) -> Option<ServerNeeded> {
     match place {
-        DictationPlace::ServerNotConnectedNoFiles => Some(ServerAway::NotConnected),
-        DictationPlace::SignedOutNoFiles => Some(ServerAway::SignedOut),
-        DictationPlace::NotUnlockedNoFiles => Some(ServerAway::NotUnlocked),
+        DictationPlace::WaitsInHistory { reason } => Some(*reason),
         _ => None,
     }
 }
@@ -428,7 +430,7 @@ mod tests {
     {
         let link = unreachable();
         let waiting = Some(ServerSign::Waiting {
-            why: ServerAway::NotConnected,
+            reason: ServerNeeded::Unreachable,
             sent: false,
         });
         assert_eq!(sign(&other_server(), &link, false, server(false)), waiting);
@@ -440,10 +442,10 @@ mod tests {
         let link = FakeLink::default();
         link.down_for(ServerDown::Unauthorized);
         let settings = sharplight_at("https://api.danywhere.net/v1");
-        for (credential, why) in [
-            (ServerCredential::Nothing, ServerAway::SignedOut),
-            (ServerCredential::Expired, ServerAway::SignedOut),
-            (ServerCredential::NotUnlocked, ServerAway::NotUnlocked),
+        for (credential, reason) in [
+            (ServerCredential::Nothing, ServerNeeded::NotSignedIn),
+            (ServerCredential::Expired, ServerNeeded::SignInExpired),
+            (ServerCredential::NotUnlocked, ServerNeeded::NotUnlocked),
         ] {
             assert_eq!(
                 of(
@@ -454,7 +456,10 @@ mod tests {
                     &Holder::Nobody,
                     None
                 ),
-                Some(ServerSign::Waiting { why, sent: false }),
+                Some(ServerSign::Waiting {
+                    reason,
+                    sent: false
+                }),
                 "{credential:?}"
             );
         }
@@ -466,7 +471,7 @@ mod tests {
         assert_eq!(
             sign(&other_server(), &link, false, server(false)),
             Some(ServerSign::Waiting {
-                why: ServerAway::NotConnected,
+                reason: ServerNeeded::Unreachable,
                 sent: false
             })
         );
@@ -590,6 +595,43 @@ mod tests {
         );
     }
 
+    /// A sign-in that has run its time while the link still names the
+    /// server's offer (the link hasn't asked since): the load goes to the
+    /// server, but its run asks for a token first, gets none and sends
+    /// nothing, and this computer runs the model whose files are here. No
+    /// cloud then, whoever holds the model yet; without the files the
+    /// server is still the only place, and its line says why.
+    #[test]
+    fn server_sign_is_none_while_a_load_goes_to_a_server_whose_sign_in_has_run_out() {
+        let settings = signed_in_at_own_service();
+        for holder in [Holder::Nobody, Holder::Loading] {
+            assert_eq!(
+                sign_after(
+                    &settings,
+                    Some(&serving()),
+                    true,
+                    holder.clone(),
+                    ServerCredential::Expired,
+                    None
+                ),
+                None,
+                "{holder:?}"
+            );
+            // Still signed in: the cloud from the first moment.
+            assert_eq!(
+                sign_after(
+                    &settings,
+                    Some(&serving()),
+                    true,
+                    holder,
+                    ServerCredential::SignedIn,
+                    None
+                ),
+                Some(ServerSign::DanywhereServer)
+            );
+        }
+    }
+
     /// The server went away in the middle of a dictation whose audio had
     /// gone out (its preview, a piece, a run the server failed): this
     /// computer runs it now, and the cloud stays, saying that part was
@@ -673,7 +715,7 @@ mod tests {
                 Some(&sent)
             ),
             Some(ServerSign::Waiting {
-                why: ServerAway::NotConnected,
+                reason: ServerNeeded::Unreachable,
                 sent: true
             })
         );
@@ -721,7 +763,7 @@ mod tests {
                 None
             ),
             Some(ServerSign::Waiting {
-                why: ServerAway::SignedOut,
+                reason: ServerNeeded::SignInExpired,
                 sent: false
             })
         );

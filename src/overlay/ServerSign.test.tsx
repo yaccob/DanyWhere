@@ -46,7 +46,7 @@ const ANOTHER: ServerSign = { kind: "server", name: "api.example.net" };
 const OWN: ServerSign = { kind: "danywhere_server" };
 const WAITING: ServerSign = {
   kind: "waiting",
-  why: "not_connected",
+  reason: "unreachable",
   sent: false,
 };
 
@@ -102,15 +102,19 @@ describe("the sign of the server a dictation goes to", () => {
     await told(WAITING);
     expect(cloud()!.classList.contains("off")).toBe(true);
     expect(cloud()!.getAttribute("aria-label")).toBe(
-      "⚠ Server not connected: dictations wait in History",
+      "⚠ Server can't be reached: dictations wait in History",
     );
-    await told({ kind: "waiting", why: "signed_out", sent: false });
+    await told({ kind: "waiting", reason: "sign_in_expired", sent: false });
     expect(cloud()!.getAttribute("title")).toBe(
-      "⚠ Signed out of the server: dictations wait in History",
+      "⚠ Server sign-in expired: dictations wait in History",
     );
-    await told({ kind: "waiting", why: "not_unlocked", sent: false });
+    await told({ kind: "waiting", reason: "not_unlocked", sent: false });
     expect(cloud()!.getAttribute("title")).toBe(
-      "⚠ Not unlocked on the server yet: dictations wait in History",
+      "⚠ Not let in by the server: dictations wait in History",
+    );
+    await told({ kind: "waiting", reason: "busy", sent: false });
+    expect(cloud()!.getAttribute("title")).toBe(
+      "⚠ Server busy: dictations wait in History",
     );
     await told(ANOTHER);
     expect(cloud()!.classList.contains("off")).toBe(false);
@@ -232,10 +236,10 @@ describe("what went to the server stays said", () => {
   });
 
   test("a crossed-out cloud says that part went out", async () => {
-    await recording({ kind: "waiting", why: "not_connected", sent: true });
+    await recording({ kind: "waiting", reason: "unreachable", sent: true });
     expect(cloud()!.classList.contains("off")).toBe(true);
     expect(cloud()!.getAttribute("title")).toBe(
-      "⚠ Server not connected: dictations wait in History. Part of it went to the server already",
+      "⚠ Server can't be reached: dictations wait in History. Part of it went to the server already",
     );
   });
 

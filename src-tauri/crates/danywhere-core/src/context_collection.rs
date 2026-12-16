@@ -179,16 +179,17 @@ pub enum CollectionError {
     Blocked(String),
 }
 
+/// The settings window shows this text after its notice's title, so it
+/// names the collection as the window does: "pieces".
 impl std::fmt::Display for CollectionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NotWritten(reason) => {
-                write!(f, "the collected context can't be written: {reason}")
+                write!(f, "the pieces can't be written: {reason}")
             }
-            Self::Blocked(reason) => write!(
-                f,
-                "the collected context isn't written in this run: {reason}"
-            ),
+            Self::Blocked(reason) => {
+                write!(f, "the pieces aren't written in this run: {reason}")
+            }
         }
     }
 }
