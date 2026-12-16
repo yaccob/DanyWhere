@@ -11,25 +11,26 @@
 //! - a stretch of a text of one word up to the term's words and one more,
 //!   and at least up to three words, sounds nearly like it: at most a
 //!   quarter of an edit per letter of the longer of the two, after the
-//!   coarse fold of their sounds ([`sound`]);
-//! - the app's own search for similar words finds it
-//!   (`transcript_text::word_list_candidates` at the word list check's
-//!   threshold).
+//!   coarse fold of their sounds ([`sound`]). The parts of a word joined
+//!   by a hyphen, a slash or a dash count as words of their own.
+//!
+//! The app's own search for similar words (`word_list_candidates`) has no
+//! say: it finds terms only remotely alike ("Bildo" for "build"), which the
+//! measurement left out.
 //!
 //! A term in a script that the fold leaves empty (Cyrillic, Greek, Hebrew,
-//! Arabic …) is compared by its letters instead
-//! (`transcript_text::letters::key`), with the same distance; one in a
-//! script without spaces between words (Chinese, Japanese, Thai …), which
-//! can't be compared word by word, always goes along, as every term did
-//! before. The rule and its distance were measured with the cases in
+//! Arabic …) or in two scripts ("Яндекс Go") is compared by its letters
+//! instead (`transcript_text::letters::key`), with the same distance; one
+//! in a script without spaces between words (Chinese, Japanese, Thai …),
+//! which can't be compared word by word, always goes along, as every term
+//! did before, and so does a Latin term where a text has words of another
+//! script, in which a Latin name may stand as it was heard. The rule and its distance were measured with the cases in
 //! `llm_request/known_terms_cases.json` and
 //! `llm_request/known_terms_cases_unseen.json` (user, 2026-12-16).
 
 use std::collections::HashSet;
 
 use crate::transcript_text::letters::{self, Fold};
-use crate::transcript_text::word_list_candidates;
-use crate::word_list_check::CANDIDATE_THRESHOLD;
 
 /// The fold of sounds, in its order: each is replaced everywhere before
 /// the next, and doubled letters become one at the end (user, 2026-12-16,
@@ -86,15 +87,57 @@ pub fn sound(key: &str) -> String {
     out
 }
 
-/// Whether `a` and `b` are at most [`NEAR`] edits per letter of the longer
-/// apart (Levenshtein).
-fn near<T: PartialEq + Copy>(a: &[T], b: &[T]) -> bool {
-    let longer = a.len().max(b.len());
-    if longer == 0 {
-        return true;
+/// A spelling with the count of its letters, in [`BUCKETS`] buckets: two
+/// spellings whose counts differ by more than an edit allows are not
+/// compared letter by letter ([`Spelling::within`]).
+struct Spelling<T> {
+    letters: Vec<T>,
+    counts: [u16; BUCKETS],
+    /// How many words of a text it stands for; 1 for a term.
+    words: usize,
+}
+
+/// How many buckets [`Spelling`] counts its letters in.
+const BUCKETS: usize = 32;
+
+impl<T: PartialEq + Copy + Into<u32>> Spelling<T> {
+    fn new(letters: Vec<T>, words: usize) -> Self {
+        let mut counts = [0u16; BUCKETS];
+        for letter in &letters {
+            let bucket = (*letter).into() as usize % BUCKETS;
+            counts[bucket] = counts[bucket].saturating_add(1);
+        }
+        Spelling {
+            letters,
+            counts,
+            words,
+        }
     }
-    let most = (NEAR * longer as f64).floor() as usize;
-    within(a, b, most)
+
+    /// Whether the Levenshtein distance of `self` and `other` is at most
+    /// `most`. A letter more of a bucket in one takes an edit at least, so
+    /// counts further apart than `most` decide without the distance.
+    fn within(&self, other: &Self, most: usize) -> bool {
+        if self.letters.len().abs_diff(other.letters.len()) > most {
+            return false;
+        }
+        let (mut more, mut fewer) = (0usize, 0usize);
+        for (a, b) in self.counts.iter().zip(&other.counts) {
+            if a > b {
+                more += usize::from(a - b);
+            } else {
+                fewer += usize::from(b - a);
+            }
+        }
+        more.max(fewer) <= most && within(&self.letters, &other.letters, most)
+    }
+
+    /// Whether `self` and `other` are at most [`NEAR`] edits per letter of
+    /// the longer apart.
+    fn near(&self, other: &Self) -> bool {
+        let longer = self.letters.len().max(other.letters.len());
+        self.within(other, (NEAR * longer as f64).floor() as usize)
+    }
 }
 
 /// Whether the Levenshtein distance of `a` and `b` is at most `most`,
@@ -104,7 +147,17 @@ fn within<T: PartialEq + Copy>(a: &[T], b: &[T], most: usize) -> bool {
         return false;
     }
     let beyond = most + 1;
-    let mut row: Vec<usize> = (0..=b.len()).map(|j| j.min(beyond)).collect();
+    let mut on_stack = [0usize; 64];
+    let mut on_heap = Vec::new();
+    let row: &mut [usize] = if b.len() < on_stack.len() {
+        &mut on_stack[..=b.len()]
+    } else {
+        on_heap.resize(b.len() + 1, 0);
+        &mut on_heap
+    };
+    for (j, cell) in row.iter_mut().enumerate() {
+        *cell = j.min(beyond);
+    }
     for (i, x) in a.iter().enumerate() {
         let from = (i + 1).saturating_sub(most).max(1);
         let to = (i + 1 + most).min(b.len());
@@ -136,64 +189,86 @@ fn within<T: PartialEq + Copy>(a: &[T], b: &[T], most: usize) -> bool {
     row[b.len()] <= most
 }
 
-/// The stretches of the texts, each spelling once.
+/// The stretches of the texts, each spelling once, by their length.
 #[derive(Default)]
 struct Stretches {
-    /// By sound ([`sound`]), as bytes, with the stretch's number of words.
-    sounds: Vec<(Vec<u8>, usize)>,
-    /// By letters (`letters::key`), with the stretch's number of words.
-    letters: Vec<(Vec<char>, usize)>,
+    /// By sound ([`sound`]), as bytes.
+    sounds: Vec<Spelling<u8>>,
+    /// By letters (`letters::key`).
+    letters: Vec<Spelling<char>>,
 }
 
 impl Stretches {
-    /// Every stretch of one to `longest` words of `texts`, never across
-    /// two texts nor across a word of a script without spaces.
-    fn of(texts: &[&str], longest: usize) -> Self {
-        let mut seen_sounds = HashSet::new();
-        let mut seen_letters = HashSet::new();
-        let mut stretches = Stretches::default();
-        for text in texts {
-            let keys: Vec<Option<String>> = text
-                .split_whitespace()
-                .filter(|word| word.chars().any(char::is_alphanumeric))
-                .map(|word| letters::key(word, Fold::Plain))
-                .collect();
+    /// Every stretch of one to `longest` words of the texts whose words
+    /// have the keys `texts` ([`word_keys`]), never across
+    /// two texts nor across a word of a script without spaces; by sound
+    /// where `by_sound`, by letters where `by_letters`. A spelling that
+    /// stands for several stretches keeps the fewest words.
+    fn of(texts: &[Vec<Option<String>>], longest: usize, by_sound: bool, by_letters: bool) -> Self {
+        let mut joined_keys: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for keys in texts {
             for start in 0..keys.len() {
                 let mut joined = String::new();
                 for (offset, key) in keys[start..].iter().take(longest).enumerate() {
                     let Some(key) = key else { break };
                     joined.push_str(key);
-                    let words = offset + 1;
-                    let by_sound = sound(&joined);
-                    if !by_sound.is_empty() && seen_sounds.insert((by_sound.clone(), words)) {
-                        stretches.sounds.push((by_sound.into_bytes(), words));
-                    }
-                    if seen_letters.insert((joined.clone(), words)) {
-                        stretches.letters.push((joined.chars().collect(), words));
+                    match joined_keys.get_mut(&joined) {
+                        Some(words) => *words = (*words).min(offset + 1),
+                        None => {
+                            joined_keys.insert(joined.clone(), offset + 1);
+                        }
                     }
                 }
             }
         }
-        stretches.sounds.sort_by_key(|(spelling, _)| spelling.len());
+        let mut stretches = Stretches::default();
+        let mut sounds: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        for (joined, words) in joined_keys {
+            if by_sound {
+                let folded = sound(&joined);
+                if !folded.is_empty() {
+                    let least = sounds.entry(folded).or_insert(words);
+                    *least = (*least).min(words);
+                }
+            }
+            if by_letters {
+                stretches
+                    .letters
+                    .push(Spelling::new(joined.chars().collect(), words));
+            }
+        }
+        stretches.sounds = sounds
+            .into_iter()
+            .map(|(folded, words)| Spelling::new(folded.into_bytes(), words))
+            .collect();
+        stretches
+            .sounds
+            .sort_by_key(|spelling| spelling.letters.len());
         stretches
             .letters
-            .sort_by_key(|(spelling, _)| spelling.len());
+            .sort_by_key(|spelling| spelling.letters.len());
         stretches
     }
 }
 
 /// Whether one of `stretches` of at most `words` words is near `term`;
 /// `stretches` sorted by their length.
-fn near_one<T: PartialEq + Copy>(term: &[T], stretches: &[(Vec<T>, usize)], words: usize) -> bool {
+fn near_one<T: PartialEq + Copy + Into<u32>>(
+    term: &Spelling<T>,
+    stretches: &[Spelling<T>],
+    words: usize,
+) -> bool {
     // A spelling shorter than three quarters of the term's, or longer than
     // four thirds of it, is more than a quarter of the longer apart.
-    let shortest = term.len() - term.len() / 4;
-    let longest = term.len() * 4 / 3 + 1;
-    let from = stretches.partition_point(|(spelling, _)| spelling.len() < shortest);
+    let length = term.letters.len();
+    let shortest = length - length / 4;
+    let longest = length * 4 / 3 + 1;
+    let from = stretches.partition_point(|spelling| spelling.letters.len() < shortest);
     stretches[from..]
         .iter()
-        .take_while(|(spelling, _)| spelling.len() <= longest)
-        .any(|(spelling, stretch_words)| *stretch_words <= words && near(term, spelling))
+        .take_while(|spelling| spelling.letters.len() <= longest)
+        .any(|spelling| spelling.words <= words && term.near(spelling))
 }
 
 /// Whether `c` belongs to a script whose words have no key
@@ -202,46 +277,98 @@ fn without_spaces(c: char) -> bool {
     c.is_alphanumeric() && letters::key(c.encode_utf8(&mut [0; 4]), Fold::Plain).is_none()
 }
 
-/// Whether `text`, in lower case, holds `term`, in any case, not as a part
-/// of a longer word.
-fn stands_in(text: &str, term: &str) -> bool {
-    let term = term.trim().to_lowercase();
-    if term.is_empty() {
-        return false;
+/// A text in lower case with its words: the runs of letters and digits
+/// of a script with spaces between words.
+struct Lowered {
+    text: String,
+    words: HashSet<String>,
+}
+
+impl Lowered {
+    fn of(text: &str) -> Self {
+        let text = text.to_lowercase();
+        let words = text
+            .split(|c: char| !c.is_alphanumeric() || without_spaces(c))
+            .filter(|word| !word.is_empty())
+            .map(str::to_string)
+            .collect();
+        Lowered { text, words }
     }
-    let apart = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric() || without_spaces(c));
-    text.match_indices(&term).any(|(at, _)| {
-        apart(text[..at].chars().next_back()) && apart(text[at + term.len()..].chars().next())
-    })
+
+    /// Whether the text holds `term`, in lower case, not as a part of a
+    /// longer word. A term that begins with a word holds it whole where it
+    /// stands, so a word the text doesn't have decides without a search.
+    fn holds(&self, term: &str) -> bool {
+        let term = term.trim();
+        if term.is_empty() {
+            return false;
+        }
+        let first = term
+            .split(|c: char| !c.is_alphanumeric() || without_spaces(c))
+            .next()
+            .unwrap_or("");
+        if !first.is_empty() && !self.words.contains(first) {
+            return false;
+        }
+        let text = self.text.as_str();
+        let apart = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric() || without_spaces(c));
+        text.match_indices(term).any(|(at, _)| {
+            apart(text[..at].chars().next_back()) && apart(text[at + term.len()..].chars().next())
+        })
+    }
 }
 
 /// How a term is compared with the texts.
 enum Compared {
     /// By its sound ([`sound`]).
-    Sound(Vec<u8>),
+    Sound(Spelling<u8>),
     /// By its letters, where the fold of sounds leaves nothing.
-    Letters(Vec<char>),
+    Letters(Spelling<char>),
     /// Not at all: it goes along.
     Always,
 }
 
+/// How `term` is compared: by its sound where its key
+/// (`letters::key`) is of Latin letters with one at least, by its letters
+/// where it holds another script's ("Яндекс Go") or only digits, and not
+/// at all in a script without spaces between words.
 fn compared(term: &str) -> Compared {
     match letters::key(term, Fold::Plain) {
         None => Compared::Always,
         Some(key) => {
             let by_sound = sound(&key);
-            if by_sound.is_empty() {
-                Compared::Letters(key.chars().collect())
+            if key.is_ascii() && !by_sound.is_empty() {
+                Compared::Sound(Spelling::new(by_sound.into_bytes(), 1))
             } else {
-                Compared::Sound(by_sound.into_bytes())
+                Compared::Letters(Spelling::new(key.chars().collect(), 1))
             }
         }
     }
 }
 
+/// Whether `c` joins the parts of one word that also count alone:
+/// "Felmora-Rechnung", "Ein/Aus", "Velmora–Bericht".
+fn joins_parts(c: char) -> bool {
+    matches!(
+        c,
+        '-' | '/' | '\u{2010}' | '\u{2011}' | '\u{2013}' | '\u{2014}'
+    )
+}
+
+/// The keys of the words of `text` (`letters::key` with `Fold::Plain`),
+/// split at white space and where [`joins_parts`]; words of punctuation
+/// only are left out, and one of a script that can't be searched is
+/// `None`.
+fn word_keys(text: &str) -> Vec<Option<String>> {
+    text.split(|c: char| c.is_whitespace() || joins_parts(c))
+        .filter(|word| word.chars().any(char::is_alphanumeric))
+        .map(|word| letters::key(word, Fold::Plain))
+        .collect()
+}
+
 /// How many words `term` has.
 fn words_of(term: &str) -> usize {
-    term.split_whitespace()
+    term.split(|c: char| c.is_whitespace() || joins_parts(c))
         .filter(|word| word.chars().any(char::is_alphanumeric))
         .count()
         .max(1)
@@ -258,28 +385,41 @@ pub fn chosen(terms: &[String], texts: &[&str]) -> Vec<String> {
         .map(|term| (words_of(term) + 1).max(LEAST_LONGEST_STRETCH))
         .max()
         .unwrap_or(0);
-    let stretches = Stretches::of(texts, longest);
+    let compared: Vec<Compared> = terms.iter().map(|term| compared(term)).collect();
+    let words: Vec<Vec<Option<String>>> = texts.iter().map(|text| word_keys(text)).collect();
+    // A text with words of another script, where a Latin name may stand
+    // as it was heard ("Дэниуэр" for "DanyWhere"), takes every Latin term
+    // along, as before the choice.
+    let other_script = words
+        .iter()
+        .flatten()
+        .any(|key| key.as_ref().is_none_or(|key| !key.is_ascii()));
+    let stretches = Stretches::of(
+        &words,
+        longest,
+        compared.iter().any(|way| matches!(way, Compared::Sound(_))),
+        compared
+            .iter()
+            .any(|way| matches!(way, Compared::Letters(_))),
+    );
     let mut goes: Vec<bool> = terms
         .iter()
-        .map(|term| {
+        .zip(&compared)
+        .map(|(term, way)| {
             let words = (words_of(term) + 1).max(LEAST_LONGEST_STRETCH);
-            match compared(term) {
+            match way {
                 Compared::Always => true,
-                Compared::Sound(spelling) => near_one(&spelling, &stretches.sounds, words),
-                Compared::Letters(spelling) => near_one(&spelling, &stretches.letters, words),
+                Compared::Sound(_) if other_script => true,
+                Compared::Sound(spelling) => near_one(spelling, &stretches.sounds, words),
+                Compared::Letters(spelling) => near_one(spelling, &stretches.letters, words),
             }
         })
         .collect();
-    let lowered: Vec<String> = texts.iter().map(|text| text.to_lowercase()).collect();
+    let lowered: Vec<Lowered> = texts.iter().map(|text| Lowered::of(text)).collect();
     for (term, goes) in terms.iter().zip(goes.iter_mut()) {
         if !*goes {
-            *goes = lowered.iter().any(|text| stands_in(text, term));
-        }
-    }
-    if goes.iter().any(|goes| !goes) {
-        let found = found_by_the_search(terms, texts);
-        for (term, goes) in terms.iter().zip(goes.iter_mut()) {
-            *goes = *goes || found.contains(term);
+            let term = term.to_lowercase();
+            *goes = lowered.iter().any(|text| text.holds(&term));
         }
     }
     terms
@@ -288,148 +428,6 @@ pub fn chosen(terms: &[String], texts: &[&str]) -> Vec<String> {
         .filter(|(_, goes)| *goes)
         .map(|(term, _)| term.clone())
         .collect()
-}
-
-/// The terms `word_list_candidates` finds in `texts` with all of
-/// `terms`. It compares every stretch of up to three words with every
-/// term, which takes too long for a long list, so it gets only the terms
-/// that could be a match of some stretch at all ([`could_match`]): one that
-/// can't never is any stretch's best match, so leaving it out changes
-/// nothing of what the search finds.
-fn found_by_the_search(terms: &[String], texts: &[&str]) -> HashSet<String> {
-    let mut found = HashSet::new();
-    for text in texts {
-        let grams = Grams::of(text);
-        let possible: Vec<String> = terms
-            .iter()
-            .filter(|term| could_match(term, &grams))
-            .cloned()
-            .collect();
-        if possible.is_empty() {
-            continue;
-        }
-        found.extend(
-            word_list_candidates(text, &possible, CANDIDATE_THRESHOLD)
-                .into_iter()
-                .map(|found| found.term),
-        );
-    }
-    found
-}
-
-/// The stretches the search compares (`transcript_text::build_ngram`):
-/// one to three words, their letters folded and joined, here also across
-/// punctuation, which the search doesn't cross; each spelling once.
-struct Grams {
-    /// By their length in letters.
-    by_length: Vec<Vec<char>>,
-    /// The Soundex codes of those of ASCII letters only, each with the
-    /// lengths of the spellings that have it.
-    codes: std::collections::HashMap<[u8; 4], Vec<usize>>,
-}
-
-impl Grams {
-    fn of(text: &str) -> Self {
-        let words: Vec<&str> = text.split_whitespace().collect();
-        let mut seen = HashSet::new();
-        let mut grams = Grams {
-            by_length: Vec::new(),
-            codes: std::collections::HashMap::new(),
-        };
-        for start in 0..words.len() {
-            let mut joined = String::new();
-            for word in words[start..].iter().take(3) {
-                if word.chars().any(char::is_alphanumeric) {
-                    let Some(key) = letters::key(word, Fold::Plain) else {
-                        break;
-                    };
-                    joined.push_str(&key);
-                }
-                if joined.is_empty() || !seen.insert(joined.clone()) {
-                    continue;
-                }
-                let spelling: Vec<char> = joined.chars().collect();
-                if let Some(code) = soundex_code(&joined) {
-                    grams.codes.entry(code).or_default().push(spelling.len());
-                }
-                grams.by_length.push(spelling);
-            }
-        }
-        grams.by_length.sort_by_key(Vec::len);
-        grams
-    }
-}
-
-/// The share of letters a stretch and a term may differ in and still be
-/// a match of the search without the boost for their sound
-/// (`word_list_check::CANDIDATE_THRESHOLD`).
-const SEARCH_SHARE: f64 = CANDIDATE_THRESHOLD;
-
-/// Whether the lengths `a` and `b` pass the search's first test
-/// (`transcript_text::find_best_match`): at most a quarter of the longer
-/// apart, and at least two letters.
-fn lengths_pass(a: usize, b: usize) -> bool {
-    a.abs_diff(b) as f64 <= (a.max(b) as f64 * 0.25).max(2.0)
-}
-
-/// Whether `term` could be a match of one of `grams` for the search: a
-/// key of it (`letters::keys`, and with "and" for "&", as the search makes
-/// them) passes the lengths' test with a stretch and either has its
-/// Soundex code or is less than [`SEARCH_SHARE`] of the longer apart. The
-/// search asks more of a match than this, never less.
-fn could_match(term: &str, grams: &Grams) -> bool {
-    let mut keys = letters::keys(term);
-    if term.contains('&') {
-        keys.extend(letters::keys(&term.replace('&', " and ")));
-    }
-    keys.iter().any(|key| {
-        let key: Vec<char> = key.chars().collect();
-        let text: String = key.iter().collect();
-        let by_code = soundex_code(&text).is_some_and(|code| {
-            grams.codes.get(&code).is_some_and(|lengths| {
-                lengths
-                    .iter()
-                    .any(|length| lengths_pass(*length, key.len()))
-            })
-        });
-        by_code
-            || grams.by_length.iter().any(|gram| {
-                lengths_pass(gram.len(), key.len()) && {
-                    let most = (SEARCH_SHARE * gram.len().max(key.len()) as f64).floor() as usize;
-                    within(&key, gram, most)
-                }
-            })
-    })
-}
-
-/// The Soundex code `natural::phonetics::soundex` compares, for a key of
-/// ASCII letters only (as the search boosts only such pairs), else `None`.
-fn soundex_code(key: &str) -> Option<[u8; 4]> {
-    let bytes = key.as_bytes();
-    if bytes.is_empty() || !bytes.iter().all(u8::is_ascii_alphabetic) {
-        return None;
-    }
-    let digit = |c: u8| match c {
-        b'b' | b'f' | b'p' | b'v' => b'1',
-        b'c' | b'g' | b'j' | b'k' | b'q' | b's' | b'x' | b'z' => b'2',
-        b'd' | b't' => b'3',
-        b'l' => b'4',
-        b'm' | b'n' => b'5',
-        b'r' => b'6',
-        b'h' | b'w' => b'9',
-        _ => b'0',
-    };
-    let mut coded: Vec<u8> = std::iter::once(bytes[0])
-        .chain(bytes[1..].iter().map(|c| digit(*c)))
-        .filter(|c| *c != b'9')
-        .collect();
-    coded.dedup();
-    coded.retain(|c| *c != b'0');
-    let mut code = [b'0'; 4];
-    for (place, c) in code.iter_mut().zip(coded) {
-        *place = c;
-    }
-    Some(code)
 }
 
 #[cfg(test)]

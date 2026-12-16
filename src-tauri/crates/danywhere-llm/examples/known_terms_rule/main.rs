@@ -48,9 +48,10 @@
 //! the terms near the text, with which Shivon (Siobhan), Niev (Niamh) and
 //! Parlay (Parlo) were no longer mended in that measurement, too far from
 //! their terms; a misheard name that stays shows when read, a right name
-//! exchanged goes out unnoticed. The app's choice as built takes Siobhan
-//! and Parlo along after all, since its search for similar words finds
-//! them (`danywhere-core/src/known_terms_choice/table.json`).
+//! exchanged goes out unnoticed. The app's choice as built takes the same
+//! terms as measured: none of Siobhan, Niamh and Parlo, and a term in 8 of
+//! the 35 cases with a right name to keep
+//! (`danywhere-core/src/known_terms_choice/table.json`).
 
 mod cases;
 mod http;

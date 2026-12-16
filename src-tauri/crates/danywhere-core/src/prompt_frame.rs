@@ -297,16 +297,6 @@ pub fn framed_message_as(
     format!("{system}\n\n{message}")
 }
 
-/// DanyWhere: the instructions with the word lists in effect after them as
-/// known terms (word lists stage 1), the same terms in the same order as a
-/// speech model with vocabulary gets.
-pub fn with_known_terms(instructions: &str, settings: &crate::settings::AppSettings) -> String {
-    append_known_terms(
-        instructions,
-        &crate::word_lists::merged_vocabulary(settings),
-    )
-}
-
 /// The tag around the known terms.
 const KNOWN_TERMS_TAG: &str = "known_terms";
 
@@ -947,25 +937,6 @@ mod tests {
         assert_eq!(
             text.to_lowercase().matches("<known_terms>").count(),
             1,
-            "{text}"
-        );
-    }
-
-    #[test]
-    fn the_known_terms_are_the_word_lists_in_effect_in_their_order() {
-        let settings = crate::settings::AppSettings {
-            custom_words: terms(&["Sayuri", "Jira"]),
-            word_lists: vec![crate::word_lists::WordList {
-                id: "work".to_string(),
-                name: "Work".to_string(),
-                words: terms(&["Confluence"]),
-            }],
-            active_word_list_id: Some("work".to_string()),
-            ..Default::default()
-        };
-        let text = with_known_terms("Fix it.", &settings);
-        assert!(
-            text.ends_with("\nConfluence\nSayuri\nJira\n</known_terms>"),
             "{text}"
         );
     }

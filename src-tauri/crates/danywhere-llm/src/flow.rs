@@ -560,22 +560,36 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
 /// on every way: those near its text, its text pieces or the spoken
 /// instruction (`known_terms_choice`), so that a right name that only looks
 /// a little like an entry never meets that entry; none, and no section,
-/// where nothing is near one.
-fn terms_for<M: Model>(
+/// where nothing is near one. The choice runs on a thread for blocking
+/// work, so that a cancel or the time limit end the wait for a long text
+/// and a long list at once; without a runtime it runs here.
+async fn terms_for<M: Model>(
     request: &Request<'_>,
     spoken_instruction: Option<&str>,
     model: &M,
 ) -> Vec<String> {
-    if model.every_term() {
+    if model.every_term() || request.known_terms.is_empty() {
         return request.known_terms.to_vec();
     }
-    let parts = parts_of(request);
-    let texts: Vec<&str> = parts
+    let texts: Vec<String> = parts_of(request)
         .iter()
-        .map(|part| part.text)
-        .chain(spoken_instruction)
+        .map(|part| part.text.to_string())
+        .chain(spoken_instruction.map(str::to_string))
         .collect();
-    known_terms_choice::chosen(request.known_terms, &texts)
+    let terms = request.known_terms.to_vec();
+    let choose = move || {
+        let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
+        known_terms_choice::chosen(&terms, &texts)
+    };
+    match tokio::runtime::Handle::try_current() {
+        Ok(runtime) => match runtime.spawn_blocking(choose).await {
+            Ok(chosen) => chosen,
+            // The choice ended without an answer: every term, as before
+            // there was one.
+            Err(_) => request.known_terms.to_vec(),
+        },
+        Err(_) => choose(),
+    }
 }
 
 /// The pieces of context `request` carries: the collected ones, and the
@@ -609,7 +623,7 @@ async fn asked_in_the_form<M: Model>(
 ) -> Result<Answered, FailureReason> {
     let context = request.context;
     let provider_id = model.provider_id();
-    let terms = terms_for(request, spoken_instruction, model);
+    let terms = terms_for(request, spoken_instruction, model).await;
     let parts = parts_of(request);
     let pieces = pieces_of(request);
     let contents = llm_request::Contents {
@@ -846,7 +860,7 @@ async fn asked_in_its_own_form<M: Model>(
     let transcription = request.text;
     let context = request.context;
     let provider_id = model.provider_id();
-    let terms = terms_for(request, spoken_instruction, model);
+    let terms = terms_for(request, spoken_instruction, model).await;
     let prompt = prompt_frame::append_known_terms(request.instructions, &terms);
     let selection = context.and_then(ContextBlock::request_selection);
     let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());

@@ -145,14 +145,58 @@ fn hebrew_is_compared_by_its_letters() {
 #[test]
 fn japanese_has_no_words_to_compare_and_goes_along_as_before() {
     let list = terms(&["さくら", "DanyWhere"]);
+    // Text without spaces between words may hold a Latin name as it was
+    // heard, so the Latin terms go along too.
     assert_eq!(
         chosen(&list, &["明日の会議は十時からです。"]),
-        terms(&["さくら"])
+        terms(&["さくら", "DanyWhere"])
     );
     assert_eq!(
         chosen(&list, &["Nothing like any of them."]),
         terms(&["さくら"])
     );
+}
+
+#[test]
+fn a_latin_term_goes_along_where_a_text_has_another_script() {
+    let list = terms(&["DanyWhere", "Velmora"]);
+    assert_eq!(
+        chosen(&list, &["Я диктую в Дэниуэр каждый день."]),
+        terms(&["DanyWhere", "Velmora"])
+    );
+    assert_eq!(
+        chosen(&list, &["ダニーウェアで書きます"]),
+        terms(&["DanyWhere", "Velmora"])
+    );
+    assert_eq!(
+        chosen(&list, &["I dictate in Danny Wear every day."]),
+        terms(&["DanyWhere"])
+    );
+}
+
+#[test]
+fn a_term_in_two_scripts_is_compared_by_its_letters() {
+    let list = terms(&["Яндекс Go"]);
+    assert_eq!(
+        chosen(&list, &["Я вызвал такси через Яндекс Го вчера."]),
+        terms(&["Яндекс Go"])
+    );
+    assert_eq!(
+        chosen(&list, &["Я вызвал такси вчера вечером."]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn the_parts_of_a_joined_word_count_alone() {
+    let list = terms(&["Velmora"]);
+    for text in [
+        "Die Felmora-Rechnung ist da.",
+        "Schick es an Felmora/Einkauf.",
+        "Der Bericht von Felmora\u{2013}Nord liegt vor.",
+    ] {
+        assert_eq!(chosen(&list, &[text]), terms(&["Velmora"]), "{text}");
+    }
 }
 
 /// A case of `llm_request/known_terms_cases.json` or
@@ -170,7 +214,7 @@ struct Cases {
     cases: Vec<Case>,
 }
 
-/// What `known_terms_choice_table.json` says of one case.
+/// What `table.json` says of one case.
 #[derive(Deserialize)]
 struct Row {
     id: String,
@@ -209,18 +253,27 @@ fn the_measured_cases_take_the_terms_the_table_names() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// A text of about 400 words and 500 terms: the choice may cost a
-/// dictation no noticeable time. Measured in a release build, as the app
-/// runs it: `cargo test -p danywhere-core --release --lib
-/// known_terms_choice -- --ignored --nocapture`.
-#[test]
-#[ignore = "a time measurement, meaningful in a release build only"]
-fn a_long_text_and_500_terms_take_less_than_5_ms() {
-    let sentence = "Gestern habe ich mit Annika Brenner über die Rechnung von Best Sign \
-        gesprochen, und wir planen das Treffen in Bad Tölz für den nächsten Monat, \
-        sofern die Lieferung aus Oxford rechtzeitig ankommt und niemand krank wird. ";
-    let text = sentence.repeat(12);
-    assert!(text.split_whitespace().count() > 350);
+/// A text of 430 mostly different words and 500 made-up terms.
+fn a_long_text_and_500_terms() -> (String, Vec<String>) {
+    // Words of two to four syllables in a fixed random order, so that
+    // hardly a word comes twice.
+    let parts = [
+        "ge", "ster", "ha", "be", "rech", "nung", "lie", "fe", "rung", "mo", "nat", "tref", "fen",
+        "pla", "nen", "zeit", "wo", "che", "ar", "beit",
+    ];
+    let mut seed: u64 = 0x2026_1216;
+    let mut next = |below: usize| {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (seed >> 33) as usize % below
+    };
+    let words: Vec<String> = (0..430)
+        .map(|_| (0..2 + next(3)).map(|_| parts[next(parts.len())]).collect())
+        .collect();
+    let text = words.join(" ");
+    let distinct: HashSet<&String> = words.iter().collect();
+    assert!(distinct.len() > 350);
     let syllables = [
         "ka", "lo", "ve", "mi", "tra", "su", "nor", "bel", "ix", "an",
     ];
@@ -242,6 +295,17 @@ fn a_long_text_and_500_terms_take_less_than_5_ms() {
             }
         })
         .collect();
+    (text, list)
+}
+
+/// A text of 430 words and 500 terms: the choice may cost a
+/// dictation no noticeable time. Measured in a release build, as the app
+/// runs it: `cargo test -p danywhere-core --release --lib
+/// known_terms_choice -- --ignored --nocapture`.
+#[test]
+#[ignore = "a time measurement, meaningful in a release build only"]
+fn a_long_text_and_500_terms_take_less_than_5_ms() {
+    let (text, list) = a_long_text_and_500_terms();
     let mut fastest = Duration::MAX;
     for _ in 0..20 {
         let began = Instant::now();
@@ -251,45 +315,4 @@ fn a_long_text_and_500_terms_take_less_than_5_ms() {
     }
     println!("fastest of 20: {fastest:?}");
     assert!(fastest < Duration::from_millis(5), "{fastest:?}");
-}
-
-#[test]
-fn the_soundex_code_is_the_one_the_search_compares() {
-    let words = [
-        "robert", "rupert", "rubin", "ashcraft", "tymczak", "pfister", "honeyman", "petli",
-        "bestsign", "shivon", "siobhan", "a", "ab", "lee", "pf", "hw",
-    ];
-    for a in words {
-        for b in words {
-            assert_eq!(
-                soundex_code(a) == soundex_code(b),
-                natural::phonetics::soundex(a, b),
-                "{a} {b}"
-            );
-        }
-    }
-    assert_eq!(soundex_code("müller"), None);
-    assert_eq!(soundex_code(""), None);
-}
-
-#[test]
-fn the_search_finds_with_the_possible_terms_what_it_finds_with_all() {
-    let mut cases = Vec::new();
-    for file in [
-        include_str!("../llm_request/known_terms_cases.json"),
-        include_str!("../llm_request/known_terms_cases_unseen.json"),
-    ] {
-        let read: Cases = serde_json::from_str(file).expect("cases to read");
-        cases.extend(read.cases);
-    }
-    let every_term: Vec<String> = cases.iter().flat_map(|case| case.terms.clone()).collect();
-    for case in &cases {
-        for list in [&case.terms, &every_term] {
-            let all: HashSet<String> = word_list_candidates(&case.text, list, CANDIDATE_THRESHOLD)
-                .into_iter()
-                .map(|found| found.term)
-                .collect();
-            assert_eq!(found_by_the_search(list, &[&case.text]), all, "{}", case.id);
-        }
-    }
 }

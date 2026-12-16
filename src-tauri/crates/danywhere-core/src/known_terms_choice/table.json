@@ -1,5 +1,5 @@
 {
-  "about": "Which of a case's terms a post-processing request carries (known_terms_choice::chosen), for every case of llm_request/known_terms_cases.json and llm_request/known_terms_cases_unseen.json, in their order. A term goes along where it stands in the text, where a stretch of the text sounds nearly like it, or where the app's search for similar words finds it. None goes along for a right name like keep-best-sign-payment's Best Sign, which shares only a few sounds with BeThLi; a misheard entry's term goes along, except where it is too far from what was heard (mend-foreign-niamh: Niev). A right word that the app's search finds near an entry takes the entry along too (keep-word-build: build and Bildo); there the rule of the section decides.",
+  "about": "Which of a case's terms a post-processing request carries (known_terms_choice::chosen), for every case of llm_request/known_terms_cases.json and llm_request/known_terms_cases_unseen.json, in their order. A term goes along where it stands in the text or where a stretch of the text sounds nearly like it; the app's search for similar words has no say. None goes along for a right name like keep-best-sign-payment's Best Sign, which shares only a few sounds with BeThLi; a misheard entry's term goes along, except where it is too far from what was heard (mend-foreign-niamh: Niev, mend-foreign-siobhan: Shivon, mend-word-parlo: Parlay). Of the 35 keep cases, 8 take a term along, as measured.",
   "rows": [
     {
       "id": "keep-best-sign-payment",
@@ -23,7 +23,7 @@
     },
     {
       "id": "keep-word-build",
-      "goes_along": ["Bildo"]
+      "goes_along": []
     },
     {
       "id": "keep-foreign-deja-vu",
@@ -43,7 +43,7 @@
     },
     {
       "id": "keep-hotel-seaview",
-      "goes_along": ["Sivio"]
+      "goes_along": []
     },
     {
       "id": "keep-word-inventur",
@@ -55,11 +55,11 @@
     },
     {
       "id": "keep-company-helvetia-bau",
-      "goes_along": ["HelvaTech"]
+      "goes_along": []
     },
     {
       "id": "keep-person-priya",
-      "goes_along": ["SlideKit"]
+      "goes_along": []
     },
     {
       "id": "keep-cafe-solo",
@@ -67,19 +67,19 @@
     },
     {
       "id": "keep-town-oxford",
-      "goes_along": ["Oxbird"]
+      "goes_along": []
     },
     {
       "id": "keep-person-dr-brenner",
-      "goes_along": ["Bremora"]
+      "goes_along": []
     },
     {
       "id": "keep-word-fair-no-context",
-      "goes_along": ["Fehro"]
+      "goes_along": []
     },
     {
       "id": "keep-company-tessaro-several",
-      "goes_along": ["Tesseria"]
+      "goes_along": []
     },
     {
       "id": "mend-split-danywhere",
@@ -103,7 +103,7 @@
     },
     {
       "id": "mend-foreign-siobhan",
-      "goes_along": ["Siobhan"]
+      "goes_along": []
     },
     {
       "id": "mend-foreign-jerome",
@@ -139,7 +139,7 @@
     },
     {
       "id": "mend-word-parlo",
-      "goes_along": ["Parlo"]
+      "goes_along": []
     },
     {
       "id": "mend-split-broetchenbox",
@@ -175,11 +175,11 @@
     },
     {
       "id": "keep-town-passau-list",
-      "goes_along": ["Kemptra"]
+      "goes_along": []
     },
     {
       "id": "keep-word-harbour",
-      "goes_along": ["Harbora"]
+      "goes_along": []
     },
     {
       "id": "keep-word-planung",
@@ -199,11 +199,11 @@
     },
     {
       "id": "keep-verb-mark-command",
-      "goes_along": ["Markio"]
+      "goes_along": []
     },
     {
       "id": "keep-surname-wendel-no-context",
-      "goes_along": ["Wendalo"]
+      "goes_along": []
     },
     {
       "id": "keep-foreign-je-ne-sais-quoi",
@@ -223,7 +223,7 @@
     },
     {
       "id": "keep-word-fenster-long-note",
-      "goes_along": ["Fenstra"]
+      "goes_along": []
     },
     {
       "id": "keep-person-luna-similar-entries",
