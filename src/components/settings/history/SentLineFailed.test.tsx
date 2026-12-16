@@ -680,3 +680,110 @@ describe("the redo that transcribes again", () => {
     expect(rawTextIn(document.body)).toEqual([]);
   });
 });
+
+// The word lists' check over the language model of a server: what the
+// person reads names the server, by the words a post-processing over a
+// server uses; one handed on names the provider behind it and the key
+// that went along. The line said "nothing" for a check over the server.
+describe("the line Sent after a check of the word lists' names over a server", () => {
+  const checkOf = (failed: FailedRequest[]) =>
+    lineOf(failed, {
+      post_process_requested: false,
+      dictation: record({
+        post_process_failure: null,
+        failed_requests: failed,
+      }),
+    });
+
+  test("the server's own model checked the names", () => {
+    const text = checkOf([
+      failedRequest({
+        kind: "word_check",
+        server: { name: "api.danywhere.net", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain(
+      "Sent to the server api.danywhere.net to check the word lists' names: dictation",
+    );
+    expect(text).not.toContain(NOTHING);
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+
+  test("a server without a name, and one that may have got it", () => {
+    const text = checkOf([
+      failedRequest({ kind: "word_check", server: { reached: "maybe" } }),
+    ]);
+    expect(text).toContain(
+      "Not certain, no answer came: Sent to the server to check the word lists' names: dictation",
+    );
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("handed on to a provider: the server, the provider and the key", () => {
+    const text = checkOf([
+      failedRequest({
+        kind: "word_check",
+        server: { name: "trooper-frankfurt", reached: "yes", with_key: true },
+        provider: {
+          id: "openai",
+          model: "gpt-5",
+          reached: "yes",
+          through_server: true,
+        },
+      }),
+    ]);
+    expect(text).toContain(
+      "Sent to the server trooper-frankfurt to check the word lists' names: dictation",
+    );
+    expect(text).toContain("The server passed it on to OpenAI (gpt-5).");
+    expect(text).toContain(
+      "The profile's API key for OpenAI went to the server with it.",
+    );
+    expect(text).not.toContain(NOTHING);
+  });
+
+  test("a job the server refused reached no provider, but the key went to the server", () => {
+    const text = checkOf([
+      failedRequest({
+        kind: "word_check",
+        server: { name: "trooper-frankfurt", reached: "yes", with_key: true },
+        provider: {
+          id: "openai",
+          model: "gpt-5",
+          reached: "no",
+          through_server: true,
+        },
+      }),
+    ]);
+    expect(text).toContain(
+      "Sent to the server trooper-frankfurt to check the word lists' names: dictation",
+    );
+    expect(text).not.toContain("passed it on");
+    expect(text).toContain(
+      "The profile's API key for OpenAI went to the server with it.",
+    );
+  });
+
+  test("a check that never reached the server sent nothing", () => {
+    const text = checkOf([
+      failedRequest({
+        kind: "word_check",
+        server: { name: "api.danywhere.net", reached: "no" },
+      }),
+    ]);
+    expect(text).toContain(NOTHING);
+  });
+
+  test("in German too", () => {
+    switchTestLanguage("de");
+    const text = checkOf([
+      failedRequest({
+        kind: "word_check",
+        server: { name: "api.danywhere.net", reached: "yes" },
+      }),
+    ]);
+    expect(text).toContain("api.danywhere.net");
+    expect(text).not.toContain("Gesendet: nichts");
+    expect(rawTextIn(document.body)).toEqual([]);
+  });
+});

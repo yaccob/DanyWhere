@@ -33,21 +33,33 @@ pub struct ServerSide {
     /// What the server post-processes with now; `None` while no session
     /// with it is open, or without a server.
     pub offer: Option<ServerOffer>,
-    /// The server got the transcript's audio: it transcribed it, or its
-    /// part (`StepServer::sent`).
+    /// The server wrote the whole transcript. A server that got only a
+    /// part of the audio (a piece of a long dictation this computer wrote
+    /// the rest of, or the live preview alone) never had the text, and
+    /// doesn't count.
     pub heard_there: bool,
 }
 
 impl ServerSide {
     /// The server as it offers `offer` now, for a transcript whose
-    /// transcription says `server` of it.
+    /// transcription says `server` of it: it heard the transcript only
+    /// where it wrote every piece of it (`ServerPart::Ran`, which
+    /// `StepServer::of_runs` gives only then).
     pub fn of(offer: Option<ServerOffer>, server: Option<&StepServer>) -> Self {
         Self {
             offer,
-            heard_there: server.is_some_and(|server| {
-                server.sent || server.part == crate::history_versions::ServerPart::Ran
-            }),
+            heard_there: server
+                .is_some_and(|server| server.part == crate::history_versions::ServerPart::Ran),
         }
+    }
+
+    /// What the server offers now, where it says it knows the check
+    /// (`server_protocol::NAME_CHECK`): a DanyWhere server of an older
+    /// build doesn't, and would refuse the job only after it got the text.
+    fn checking_offer(&self) -> Option<&ServerOffer> {
+        self.offer
+            .as_ref()
+            .filter(|offer| offer.post_process.knows(crate::server_protocol::NAME_CHECK))
     }
 }
 
@@ -76,8 +88,15 @@ pub enum CheckAsks {
     /// The profile's provider, by its id in the settings.
     Provider { provider_id: String },
     /// The server in use, by its name; `own_service`: DanyWhere's own
-    /// (`dictation_place::own_service`), which the page names as such.
-    Server { name: String, own_service: bool },
+    /// (`dictation_place::own_service`), which the page names as such;
+    /// `provider_id`: the profile's provider the server hands the
+    /// dictation on to, with the profile's key, by its id in the settings;
+    /// `None` for a model of the server's own.
+    Server {
+        name: String,
+        own_service: bool,
+        provider_id: Option<String>,
+    },
     /// The scope never post-processes: nothing goes to a model.
     Never,
     /// The scope's provider can't take the request (Apple Intelligence),
@@ -93,9 +112,13 @@ impl From<&Whom> for CheckAsks {
             Whom::Asks(Asker::Provider) => Self::Provider {
                 provider_id: String::new(),
             },
-            Whom::Asks(Asker::Server { name, .. }) => Self::Server {
+            Whom::Asks(Asker::Server { name, model }) => Self::Server {
                 name: name.clone(),
                 own_service: false,
+                provider_id: match model {
+                    JobModel::Own { .. } => None,
+                    JobModel::Forwarded { provider, .. } => Some(provider.clone()),
+                },
             },
             Whom::Never => Self::Never,
             Whom::Unsupported { provider_id } => Self::Unsupported {
@@ -114,9 +137,12 @@ impl CheckAsks {
             Self::Provider { .. } => Self::Provider {
                 provider_id: settings.post_process_provider_id.clone(),
             },
-            Self::Server { name, .. } => Self::Server {
+            Self::Server {
+                name, provider_id, ..
+            } => Self::Server {
                 name,
                 own_service: crate::dictation_place::own_service(settings),
+                provider_id,
             },
             other => other,
         }
@@ -125,51 +151,66 @@ impl CheckAsks {
 
 /// Whom the check of a transcript with `settings` asks, whether the
 /// switch is on or not, by one rule for every way there and the page Word
-/// Lists (user, 2026-12-15, on 134):
+/// Lists (user, 2026-12-15: somebody new on DanyWhere's service has no
+/// provider of their own, and the service's language model checks the
+/// names):
 ///
 /// 1. Nobody where the profile never post-processes.
 /// 2. The server that would post-process the dictation
-///    (`post_process_place::place_for`), where it got the audio already or
-///    the person chose it for post-processing (`server_post_processing_chosen`,
-///    or handing on to the profile's provider, which only the person sets):
-///    a dictation transcribed here goes to a server the app chose by
-///    itself for nothing that wasn't post-processed.
+///    (`post_process_place::place_for`), where it wrote the whole
+///    transcript already or the person chose it for post-processing
+///    (`server_post_process_choice::chosen_by_person`, or handing on to the
+///    profile's provider, which only the person sets): a dictation
+///    transcribed here, all or in part, goes to a server the app chose by
+///    itself for nothing that wasn't post-processed. Only a server that
+///    says it knows the check (`ServerSide::checking_offer`); an older
+///    one leaves it to the provider by 3.
 /// 3. The profile's provider, asked from here, where it is ready
 ///    (`post_process_setup::post_process_ready`) and isn't Apple
-///    Intelligence; not where the server was to post-process and can't
-///    and the person keeps the text then (`ServerFallback::KeepText`),
-///    which lets nothing go to another provider.
-/// 4. The server that transcribed it, with the model it post-processes
-///    with as it comes (`server_post_process_choice::preferred_model`).
+///    Intelligence; not where the server was to post-process the
+///    dictation (by 2.) and can't, or can't take the check (an older
+///    build), and the person keeps the text then
+///    (`ServerFallback::KeepText`), which lets nothing go to another
+///    provider. A server the app chose by itself that is out of reach
+///    leaves the check where it would go with the server there: to the
+///    provider.
+/// 4. The server that wrote the transcript, with the model it
+///    post-processes with as it comes
+///    (`server_post_process_choice::preferred_model`).
 pub fn whom(settings: &AppSettings, server: &ServerSide) -> Whom {
     if !settings.post_process_mode.allows() {
         return Whom::Never;
     }
     let offer = server.offer.as_ref();
+    let checking = server.checking_offer();
     let place =
         crate::post_process_place::place_for(settings, offer.map(|offer| &offer.post_process));
-    let chosen = settings.server_post_processing_chosen
+    let chosen = crate::server_post_process_choice::chosen_by_person(settings)
         || settings.server_post_processing == ServerPostProcessing::Forward;
+    let server_was_to = server.heard_there || chosen;
     let mut provider_allowed = true;
     match place {
-        Place::Server(model) if server.heard_there || chosen => {
+        Place::Server(model) if server_was_to && checking.is_some() => {
             return Whom::Asks(Asker::Server {
                 name: offer.map(|offer| offer.server.clone()).unwrap_or_default(),
                 model,
             });
         }
-        Place::NoServer(_) => {
+        // A server that was to post-process and can't take the check (an
+        // older build) is as one out of reach: the person's fallback says
+        // whether the provider may have the text.
+        Place::Server(_) | Place::NoServer(_) if server_was_to => {
             provider_allowed =
                 settings.server_post_processing_fallback == ServerFallback::ProfileProvider;
         }
-        Place::Server(_) | Place::Here => {}
+        Place::Server(_) | Place::NoServer(_) | Place::Here => {}
     }
     let provider = provider_state(settings);
     if provider_allowed && provider.is_none() {
         return Whom::Asks(Asker::Provider);
     }
     if server.heard_there {
-        if let Some(offer) = offer {
+        if let Some(offer) = checking {
             if let Some(id) =
                 crate::server_post_process_choice::preferred_model(&offer.post_process)
             {

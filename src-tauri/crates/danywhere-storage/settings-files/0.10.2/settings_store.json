@@ -1535,6 +1535,24 @@
       "id": "Example server_post_processing model id 1",
       "kind": "model"
     },
+    "server_post_processing_choices": [
+      {
+        "address": "Example server_post_processing_choices * address 1",
+        "kind": "sharplight",
+        "value": {
+          "id": "Example server_post_processing_choices * value model id 1",
+          "kind": "model"
+        }
+      },
+      {
+        "address": "https://sharplight.example.invalid/v1",
+        "kind": "sharplight",
+        "value": {
+          "id": "Example server_post_processing model id 1",
+          "kind": "model"
+        }
+      }
+    ],
     "server_post_processing_chosen": true,
     "server_post_processing_fallback": "profile_provider",
     "settings_schema_version": 4,

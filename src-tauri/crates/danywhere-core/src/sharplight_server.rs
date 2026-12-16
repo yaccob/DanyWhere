@@ -360,6 +360,9 @@ pub fn post_process_offer_of(listed: &[ListedModel]) -> PostProcessOffer {
                 id: name.to_string(),
             })
             .collect(),
+        // The app itself builds every request to a Sharplight server
+        // (`sharplight_post_process`): it knows whatever a job requires.
+        knows: PostProcessOffer::known_requirements(),
         ..PostProcessOffer::default()
     }
 }

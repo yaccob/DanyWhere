@@ -40,6 +40,7 @@ fn service() -> CheckAsks {
     CheckAsks::Server {
         name: "api.danywhere.net".to_string(),
         own_service: true,
+        provider_id: None,
     }
 }
 
