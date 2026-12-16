@@ -54,9 +54,41 @@ pub(crate) enum Behaviour {
     Hangs,
 }
 
+/// A gate a stand-in waits at while it is closed: open out of the box.
+#[derive(Clone)]
+pub(crate) struct Gate(Arc<(Mutex<bool>, std::sync::Condvar)>);
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self(Arc::new((Mutex::new(true), std::sync::Condvar::new())))
+    }
+}
+
+impl Gate {
+    pub(crate) fn close(&self) {
+        *self.0 .0.lock().unwrap() = false;
+    }
+    pub(crate) fn open(&self) {
+        *self.0 .0.lock().unwrap() = true;
+        self.0 .1.notify_all();
+    }
+    pub(crate) fn is_open(&self) -> bool {
+        *self.0 .0.lock().unwrap()
+    }
+    /// Blocks the thread until the gate is open.
+    fn pass(&self) {
+        let (open, opened) = &*self.0;
+        let mut open = open.lock().unwrap();
+        while !*open {
+            open = opened.wait(open).unwrap();
+        }
+    }
+}
+
 pub(crate) struct FakeProcess {
     alive: Arc<AtomicBool>,
     task: Option<tokio::task::JoinHandle<()>>,
+    stop_gate: Gate,
 }
 
 impl Process for FakeProcess {
@@ -64,6 +96,8 @@ impl Process for FakeProcess {
         self.alive.load(Ordering::SeqCst)
     }
     fn stop(&mut self) {
+        // A helper that takes its time to end (it frees its memory).
+        self.stop_gate.pass();
         self.alive.store(false, Ordering::SeqCst);
         if let Some(task) = self.task.take() {
             task.abort();
@@ -81,6 +115,10 @@ pub(crate) struct FakeLauncher {
     /// "launch" for each launch, shared with a preparation's stand-in
     /// to see the order of things.
     pub(crate) events: Arc<Mutex<Vec<String>>>,
+    /// While closed, a stop waits (the helper ends slowly).
+    pub(crate) stop_gate: Gate,
+    /// While closed, the health path answers 503 (the model loads).
+    pub(crate) load_gate: Gate,
 }
 
 impl FakeLauncher {
@@ -92,6 +130,8 @@ impl FakeLauncher {
             alive: Arc::new(Mutex::new(Vec::new())),
             paths: Arc::new(Mutex::new(Vec::new())),
             events: Arc::new(Mutex::new(Vec::new())),
+            stop_gate: Gate::default(),
+            load_gate: Gate::default(),
         }
     }
 }
@@ -100,6 +140,7 @@ async fn serve_health(
     listener: TcpListener,
     mut unavailable: usize,
     paths: Arc<Mutex<Vec<String>>>,
+    loaded: Gate,
 ) {
     loop {
         let Ok((mut stream, _)) = listener.accept().await else {
@@ -111,7 +152,9 @@ async fn serve_health(
         if let Some(path) = request.split_whitespace().nth(1) {
             paths.lock().unwrap().push(path.to_string());
         }
-        let response = if unavailable > 0 {
+        let response = if !loaded.is_open() {
+            "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+        } else if unavailable > 0 {
             unavailable -= 1;
             "HTTP/1.1 503 Service Unavailable\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
         } else {
@@ -138,6 +181,7 @@ impl Launcher for FakeLauncher {
                     listener,
                     unavailable,
                     self.paths.clone(),
+                    self.load_gate.clone(),
                 )))
             }
             Behaviour::Exits => {
@@ -146,6 +190,10 @@ impl Launcher for FakeLauncher {
             }
             Behaviour::Hangs => None,
         };
-        Ok(Box::new(FakeProcess { alive, task }))
+        Ok(Box::new(FakeProcess {
+            alive,
+            task,
+            stop_gate: self.stop_gate.clone(),
+        }))
     }
 }
