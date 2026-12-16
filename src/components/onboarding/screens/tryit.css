@@ -646,13 +646,16 @@ button.try-panel-row:focus-visible {
 /* Its controls under the line, as wide as the bubble may grow. */
 .try-names {
   margin-top: 10px;
-  width: min(380px, 100%);
   animation: try-say-fade 220ms ease;
+}
+/* Wider than the other lines, so the exercise stays low enough for the
+   window's smallest size; the glove keeps its corner. */
+.try-bubble[data-names] .try-eased-inner {
+  max-width: 460px;
 }
 .try-bubble[data-names="fix"] .try-names,
 .try-bubble[data-names="terms"] .try-names {
-  width: 380px;
-  max-width: 100%;
+  width: 424px;
 }
 .try-names-tools {
   display: flex;
@@ -704,8 +707,8 @@ button.try-panel-row:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
-  /* Ten chips at the window's smallest size: a few lines, then a scroll. */
-  max-height: 64px;
+  /* Ten chips at the window's smallest size: two lines, then a scroll. */
+  max-height: 54px;
   overflow-y: auto;
 }
 .try-names-chip {

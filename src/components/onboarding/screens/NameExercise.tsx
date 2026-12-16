@@ -194,13 +194,17 @@ export const NameTools: React.FC<NameToolsProps> = ({
       const full = terms.length >= MAX_SETUP_TERMS;
       return (
         <div className="try-names-tools">
-          <TermField
-            label={t("onboarding.names.more")}
-            placeholder={t("onboarding.names.placeholder")}
-            button={t("onboarding.names.add")}
-            disabled={full}
-            onTerms={onAdd}
-          />
+          {/* Full: the note says so in the field's place. */}
+          {full ? (
+            <p className="try-names-note">{t("onboarding.names.full")}</p>
+          ) : (
+            <TermField
+              label={t("onboarding.names.more")}
+              placeholder={t("onboarding.names.placeholder")}
+              button={t("onboarding.names.add")}
+              onTerms={onAdd}
+            />
+          )}
           {(terms.length > 0 || offered) && (
             <ul
               className="try-names-chips"
@@ -226,9 +230,6 @@ export const NameTools: React.FC<NameToolsProps> = ({
                 </li>
               )}
             </ul>
-          )}
-          {full && (
-            <p className="try-names-note">{t("onboarding.names.full")}</p>
           )}
           <div className="try-names-buttons">
             {offersAgain(way, names) && (

@@ -73,10 +73,16 @@ type Say =
 
 /**
  * Animates to its content's size. Wrapped text is narrowed as far as it goes
- * without adding a line.
+ * without adding a line; DanyWhere: not with `wide`, whose fields would
+ * shrink without ever adding one (the names exercise).
  */
-const EasedSize: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const EasedSize: React.FC<{ children: React.ReactNode; wide?: boolean }> = ({
+  children,
+  wide = false,
+}) => {
   const inner = useRef<HTMLDivElement>(null);
+  const keepWide = useRef(wide);
+  keepWide.current = wide;
   const [size, setSize] = useState<{ width: number; height: number }>();
   useLayoutEffect(() => {
     const el = inner.current;
@@ -87,7 +93,7 @@ const EasedSize: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       // offsetWidth rounds down, so +1 guarantees no wrap. Layout sizes, not
       // getBoundingClientRect, so the transition's scale can't skew them.
       let fits = el.offsetWidth + 1;
-      let wraps = 0;
+      let wraps = keepWide.current ? fits - 1 : 0;
       while (fits - wraps > 1) {
         const mid = Math.floor((fits + wraps) / 2);
         el.style.width = `${mid}px`;
@@ -851,7 +857,7 @@ export const TryIt: React.FC<TryItProps> = ({
                 data-shape={say.shape}
                 data-names={say.tools ? names.stage : undefined}
               >
-                <EasedSize>
+                <EasedSize wide={!!say.tools}>
                   <div
                     className="try-say"
                     data-dim={(e.phase === "typing" && !e.waiting) || undefined}
