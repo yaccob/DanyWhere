@@ -84,16 +84,24 @@
 //! The release of a press that was DanyWhere's own is its own too, and so
 //! is a held-down report in between.
 //!
-//! A key's modifiers go out with it, and where the shortcuts hear the way
-//! they take (dotool and ydotool under handy-keys on Linux, X11's grab), a
+//! A key's modifiers go out with it, and where the shortcuts hear them
+//! alone ([`Reach::modifiers_heard`]: dotool and ydotool under handy-keys
+//! on Linux, which keeps one state of the modifiers for every keyboard), a
 //! shortcut on them hears them as the person's: the Ctrl of a Ctrl+Enter
 //! would start a recording on Ctrl alone, and its release end a hold the
-//! person began for the next dictation. So while a key is out
-//! ([`OwnKeys::sending`]), or the paste's keys ([`OwnKeys::modifiers_going`]),
-//! until [`RETURN_WITHIN`] after it, a press of a shortcut that needs one of
-//! its modifiers and the release of any shortcut with a modifier are
-//! DanyWhere's ([`OwnKeys::heard`]); the shortcut on the key itself follows
-//! the ledger as above.
+//! person began for the next dictation. Tauri's shortcuts need a key
+//! besides their modifiers and never hear ours alone. So while such a key
+//! is out ([`OwnKeys::sending_heard`]), or the paste's keys
+//! ([`OwnKeys::modifiers_going`]), until [`RETURN_WITHIN`] after it, a
+//! press of a shortcut that needs one of its modifiers is DanyWhere's, and
+//! so is its release; the release of any other shortcut with a modifier is
+//! held back until the person's keyboard no longer holds it, since
+//! handy-keys forgets a shortcut it reported released and reports nothing
+//! when the person really lets go ([`OwnKeys::heard_then`], [`held_back`]).
+//! Where the keyboard can't be read, the hold ends once the keys are out:
+//! a hold the person still holds ends early rather than a recording going
+//! on that they believe over. The shortcut on the key itself follows the
+//! ledger as above.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -103,9 +111,12 @@ use crate::key_combo::{Hotkey, Key, Modifiers};
 use crate::notices::{self, NoticeSource, NoticeStoreHost};
 use crate::settings::KeyboardImplementation;
 
+mod held_back;
 mod send;
 mod way;
 mod window;
+
+pub use held_back::{HeldKeys, Keyboards, Release};
 
 pub use send::{
     CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside, Unsent, Why,
@@ -201,6 +212,15 @@ struct Ledger {
     /// A notice of a key that wasn't sent waits for the overlay, which a
     /// recording had when it was raised.
     owed: bool,
+    /// The releases of the person's shortcuts our modifiers hid, until
+    /// the person let go ([`held_back`]).
+    held_back: Vec<held_back::HeldBack>,
+    /// The person's keyboards, read for those releases.
+    keyboards: Option<Arc<dyn Keyboards>>,
+    /// Whether a thread looks after the releases held back.
+    watching: bool,
+    /// Tests hand on the releases held back themselves.
+    by_hand: bool,
 }
 
 /// Where the notice of a key that wasn't sent shows now.
@@ -240,8 +260,83 @@ impl Ledger {
             .retain(|waiting| !waiting.went_out.is_some_and(gone));
         self.modifiers_out
             .retain(|out| !out.went_out.is_some_and(gone));
-        self.down
-            .retain(|(_, since)| at.saturating_duration_since(*since) <= HELD_DOWN_AT_MOST);
+        // A press dropped for our modifiers is ours until they are all out,
+        // however long a tool takes: its release is ours too.
+        if self.modifiers_out.is_empty() {
+            self.down
+                .retain(|(_, since)| at.saturating_duration_since(*since) <= HELD_DOWN_AT_MOST);
+        }
+    }
+}
+
+impl Ledger {
+    /// What [`OwnKeys::heard_with`] decides, under the ledger's lock: what
+    /// `edge` is, and whether a thread has to look after a release held
+    /// back now. Releases due before it go into `due`.
+    fn hear(
+        &mut self,
+        bound: Hotkey,
+        edge: Edge,
+        at: Instant,
+        release: Option<Release>,
+        held: Option<&HeldKeys>,
+        due: &mut Vec<Release>,
+    ) -> (Heard, bool) {
+        self.forget_before(at);
+        let ours = self
+            .modifiers_out
+            .iter()
+            .fold(Modifiers::empty(), |all, out| all | out.modifiers);
+        let on_a_key_out = self.modifiers_out.iter().any(|out| {
+            out.key
+                .is_some_and(|key| heard_as(&bound, &combination_of(key)))
+        });
+        if !ours.is_empty() && !on_a_key_out {
+            match edge {
+                Edge::Down | Edge::Held if bound.modifiers.intersects(ours) => {
+                    if edge == Edge::Down {
+                        self.down.push((bound, at));
+                    }
+                    return (Heard::Own, false);
+                }
+                Edge::Up if !bound.modifiers.is_empty() => {
+                    if let Some(index) = self.down.iter().position(|(down, _)| *down == bound) {
+                        self.down.remove(index);
+                        return (Heard::Own, false);
+                    }
+                    let watch = self.hold_back(bound, release);
+                    return (Heard::Own, watch);
+                }
+                _ => {}
+            }
+        }
+        if edge == Edge::Down && self.press_after_held_back(&bound, held, due) {
+            return (Heard::Own, false);
+        }
+        let heard = match edge {
+            Edge::Down => {
+                let Some(index) = self
+                    .waiting
+                    .iter()
+                    .position(|waiting| heard_as(&bound, &combination_of(waiting.key)))
+                else {
+                    return (Heard::Persons, false);
+                };
+                let waiting = self.waiting.remove(index);
+                self.down.push((bound, at));
+                Heard::OwnTaken(waiting.key)
+            }
+            Edge::Held if self.down.iter().any(|(down, _)| *down == bound) => Heard::Own,
+            Edge::Held => Heard::Persons,
+            Edge::Up => match self.down.iter().position(|(down, _)| *down == bound) {
+                Some(index) => {
+                    self.down.remove(index);
+                    Heard::Own
+                }
+                None => Heard::Persons,
+            },
+        };
+        (heard, false)
     }
 }
 
@@ -263,16 +358,37 @@ impl OwnKeys {
         Self::default()
     }
 
+    /// A ledger whose releases held back a test hands on itself
+    /// ([`OwnKeys::releases_due`]), with no thread of its own.
+    #[cfg(test)]
+    fn by_hand() -> Self {
+        let keys = Self::default();
+        keys.ledger().by_hand = true;
+        keys
+    }
+
     fn ledger(&self) -> std::sync::MutexGuard<'_, Ledger> {
         self.0
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// DanyWhere is about to send `key`, which a shortcut may take; its
-    /// modifiers count as DanyWhere's while it is out
-    /// ([`OwnKeys::modifiers_going`]).
+    /// DanyWhere is about to send `key`, which a shortcut may take, by a
+    /// way on which no shortcut hears its modifiers alone (see
+    /// [`Reach::modifiers_heard`]).
     pub fn sending(&self, key: AppendKey) -> Outgoing {
+        self.outgoing(key, false)
+    }
+
+    /// DanyWhere is about to send `key`, which a shortcut may take, by a
+    /// way on which the shortcuts hear its modifiers as the person's
+    /// ([`Reach::modifiers_heard`]): they count as DanyWhere's while it is
+    /// out ([`OwnKeys::modifiers_going`]).
+    pub fn sending_heard(&self, key: AppendKey) -> Outgoing {
+        self.outgoing(key, true)
+    }
+
+    fn outgoing(&self, key: AppendKey, modifiers_heard: bool) -> Outgoing {
         let mut ledger = self.ledger();
         ledger.next += 1;
         let id = ledger.next;
@@ -281,7 +397,9 @@ impl OwnKeys {
             key,
             went_out: None,
         });
-        push_modifiers(&mut ledger, id, combination_of(key).modifiers, Some(key));
+        if modifiers_heard {
+            push_modifiers(&mut ledger, id, combination_of(key).modifiers, Some(key));
+        }
         Outgoing {
             keys: self.clone(),
             id,
@@ -290,12 +408,11 @@ impl OwnKeys {
     }
 
     /// DanyWhere is about to press and release `modifiers` around a key
-    /// that no shortcut is to take, such as the paste's Ctrl+V: a shortcut
-    /// that hears them may hear them as the person's where they go through
-    /// an input device that the shortcuts' backend reads (dotool and
-    /// ydotool under handy-keys on Linux). Until [`RETURN_WITHIN`] after
-    /// the returned [`Outgoing`] went out, what they can set off counts as
-    /// DanyWhere's ([`OwnKeys::heard`]).
+    /// that no shortcut is to take, such as the paste's Ctrl+V, by a way on
+    /// which the shortcuts hear them as the person's (dotool and ydotool
+    /// under handy-keys on Linux, [`Reach::modifiers_heard`]). Until
+    /// [`RETURN_WITHIN`] after the returned [`Outgoing`] went out, what
+    /// they can set off counts as DanyWhere's ([`OwnKeys::heard`]).
     pub fn modifiers_going(&self, modifiers: Modifiers) -> Outgoing {
         let mut ledger = self.ledger();
         ledger.next += 1;
@@ -310,64 +427,73 @@ impl OwnKeys {
 
     /// What `edge` of a shortcut with `combination` (as its backend names
     /// it) at `at` is: the person's, or a key DanyWhere sent itself, which
-    /// was taken from the application and is dropped.
-    ///
-    /// While modifiers of DanyWhere's are out ([`OwnKeys::sending`],
-    /// [`OwnKeys::modifiers_going`]), they count as DanyWhere's for every
-    /// shortcut but the one on the key itself, which the rest of the
-    /// ledger answers: a press or a held-down report of a shortcut that
-    /// needs one of them (a start shortcut on Ctrl alone hearing the Ctrl
-    /// of a Ctrl+Enter), and the release of any shortcut with a modifier,
-    /// since pressing or releasing ours changes what such a shortcut
-    /// matches (a hold the person began on Ctrl for the next dictation,
-    /// whose Ctrl the backend sees go up with ours). A press of the
-    /// person's in that moment counts as DanyWhere's.
+    /// was taken from the application and is dropped. A release held back
+    /// ([`OwnKeys::heard_then`]) is dropped for good here.
     pub fn heard(&self, combination: &str, edge: Edge, at: Instant) -> Heard {
+        self.heard_with(combination, edge, at, None)
+    }
+
+    /// [`OwnKeys::heard`], with `release` to hand on a release of the
+    /// person's that DanyWhere's modifiers hid, once the person let go.
+    ///
+    /// While modifiers of DanyWhere's are out by a way the shortcuts hear
+    /// ([`OwnKeys::sending_heard`], [`OwnKeys::modifiers_going`]), they
+    /// count as DanyWhere's for every shortcut but the one on the key
+    /// itself, which the rest of the ledger answers: a press or a held-down
+    /// report of a shortcut that needs one of them (a start shortcut on
+    /// Ctrl alone hearing the Ctrl of a Ctrl+Enter) is dropped, and so is
+    /// its release, whenever it comes. A press of the person's in that
+    /// moment counts as DanyWhere's. The release of any other shortcut
+    /// with a modifier is held back ([`held_back`]): pressing or releasing
+    /// ours changes what handy-keys' one state of the modifiers matches (a
+    /// hold the person began on Ctrl for the next dictation, whose Ctrl it
+    /// sees go up with ours). It is handed on with `release` once the
+    /// person's keyboard no longer holds the combination, or, where it
+    /// can't be read, once our modifiers are out and [`RETURN_WITHIN`]
+    /// over; until then it counts as DanyWhere's. A press of the same
+    /// shortcut meanwhile hands it on first, unless the keyboard still
+    /// holds the combination: then handy-keys matched the person's hold
+    /// again, and the press goes nowhere.
+    pub fn heard_then(
+        &self,
+        combination: &str,
+        edge: Edge,
+        at: Instant,
+        release: Release,
+    ) -> Heard {
+        self.heard_with(combination, edge, at, Some(release))
+    }
+
+    fn heard_with(
+        &self,
+        combination: &str,
+        edge: Edge,
+        at: Instant,
+        release: Option<Release>,
+    ) -> Heard {
         let Ok(bound) = combination.parse::<Hotkey>() else {
             return Heard::Persons;
         };
-        let mut ledger = self.ledger();
-        ledger.forget_before(at);
-        let ours = ledger
-            .modifiers_out
-            .iter()
-            .fold(Modifiers::empty(), |all, out| all | out.modifiers);
-        let on_a_key_out = ledger.modifiers_out.iter().any(|out| {
-            out.key
-                .is_some_and(|key| heard_as(&bound, &combination_of(key)))
-        });
-        if !ours.is_empty() && !on_a_key_out {
-            let set_off = match edge {
-                Edge::Down | Edge::Held => bound.modifiers.intersects(ours),
-                Edge::Up => !bound.modifiers.is_empty(),
-            };
-            if set_off {
-                return Heard::Own;
-            }
+        let pressed_after_held_back = edge == Edge::Down
+            && self
+                .ledger()
+                .held_back
+                .iter()
+                .any(|back| back.combination == bound);
+        let held = pressed_after_held_back.then(|| self.keys_held()).flatten();
+        let mut due = Vec::new();
+        let (heard, watch) = {
+            let mut ledger = self.ledger();
+            ledger.hear(bound, edge, at, release, held.as_ref(), &mut due)
+        };
+        if watch {
+            self.watch();
         }
-        match edge {
-            Edge::Down => {
-                let Some(index) = ledger
-                    .waiting
-                    .iter()
-                    .position(|waiting| heard_as(&bound, &combination_of(waiting.key)))
-                else {
-                    return Heard::Persons;
-                };
-                let waiting = ledger.waiting.remove(index);
-                ledger.down.push((bound, at));
-                Heard::OwnTaken(waiting.key)
-            }
-            Edge::Held if ledger.down.iter().any(|(down, _)| *down == bound) => Heard::Own,
-            Edge::Held => Heard::Persons,
-            Edge::Up => match ledger.down.iter().position(|(down, _)| *down == bound) {
-                Some(index) => {
-                    ledger.down.remove(index);
-                    Heard::Own
-                }
-                None => Heard::Persons,
-            },
+        // Before the press that follows: the person let go first.
+        for release in due {
+            release();
         }
+        heard
     }
 
     /// A key wasn't sent, or a shortcut took it: where its notice shows
@@ -494,5 +620,7 @@ pub fn combination_of(key: AppendKey) -> Hotkey {
     }
 }
 
+#[cfg(test)]
+mod hold_tests;
 #[cfg(test)]
 mod tests;
