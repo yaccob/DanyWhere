@@ -2,11 +2,11 @@
 //! which keeps every line with the thread that logged it, so a test can
 //! say what its own log never holds.
 
-use log::{LevelFilter, Log, Metadata, Record};
+use log::{Level, LevelFilter, Log, Metadata, Record};
 use std::sync::{Mutex, Once, PoisonError};
 use std::thread::ThreadId;
 
-static LINES: Mutex<Vec<(ThreadId, String)>> = Mutex::new(Vec::new());
+static LINES: Mutex<Vec<(ThreadId, Level, String)>> = Mutex::new(Vec::new());
 
 struct Capture;
 
@@ -16,10 +16,11 @@ impl Log for Capture {
     }
 
     fn log(&self, record: &Record) {
-        LINES
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push((std::thread::current().id(), record.args().to_string()));
+        LINES.lock().unwrap_or_else(PoisonError::into_inner).push((
+            std::thread::current().id(),
+            record.level(),
+            record.args().to_string(),
+        ));
     }
 
     fn flush(&self) {}
@@ -39,12 +40,20 @@ pub fn start() {
 
 /// The lines this thread logged.
 pub fn mine() -> Vec<String> {
+    mine_with_level()
+        .into_iter()
+        .map(|(_, line)| line)
+        .collect()
+}
+
+/// The lines this thread logged, each with its level.
+pub fn mine_with_level() -> Vec<(Level, String)> {
     let me = std::thread::current().id();
     LINES
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .iter()
-        .filter(|(thread, _)| *thread == me)
-        .map(|(_, line)| line.clone())
+        .filter(|(thread, _, _)| *thread == me)
+        .map(|(_, level, line)| (*level, line.clone()))
         .collect()
 }
