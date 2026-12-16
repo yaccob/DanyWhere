@@ -290,7 +290,8 @@ pub struct ServerSignChanged {
 /// DanyWhere: a notice on the overlay is over and gives the running
 /// recording's overlay back (`danywhere_core::dictation_state::notice_return`):
 /// the overlay shows it as the recording left it, its time, words and signs,
-/// and resets nothing as for a new recording. Only the overlay listens.
+/// a Live panel at work with that work, and resets nothing as for a new
+/// recording. Only the overlay listens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct OverlayGivenBack {
     /// The Live panel, else the pill.

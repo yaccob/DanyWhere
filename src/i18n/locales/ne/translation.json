@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "सुरु र अन्त्य सर्टकटहरू",
       "defaultsAndProfiles": "आधारभूत सेटिङहरू र प्रोफाइलहरू",
       "postProcessingSetup": "पोस्ट-प्रोसेसिङ सेट गर्ने",
-      "danywhereServer": "DanyWhere सर्भर"
+      "danywhereServer": "DanyWhere सर्भर",
+      "history": "हिस्ट्री",
+      "speechModels": "वाक् मोडेलहरू र शब्द सूचीहरू",
+      "wordLists": "शब्द सूचीहरू",
+      "prompts": "प्रम्प्टहरू"
     },
     "unavailable": "DanyWhere को यो बिल्डमा पुस्तिका समावेश छैन।"
   },

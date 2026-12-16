@@ -1,7 +1,9 @@
 # The helper's command line, as DanyWhere uses it
 
 Each file holds the arguments DanyWhere starts `danywhere-llm-host` with for one of its four uses, one argument per line, built
-from the fixed test values of DanyWhere's own tests (paths, port and key are made up):
+from the fixed test values of DanyWhere's own tests (the paths are made up). None of them holds a key or a port the app chose:
+serving takes port 0 and names the port it took on standard output, and reads its key as the first line of standard input
+(`../StandardInputTests.cs`, `../ReadinessTests.cs`).
 
 | File                 | DanyWhere builds it in                                                    | Checked by                                         |
 | -------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |

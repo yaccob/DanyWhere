@@ -7,7 +7,7 @@ internal sealed record HostArguments
 {
     public const string Usage = """
         Usage:
-          danywhere-llm-host --model <file.gguf> --listen http://127.0.0.1:<port> --api-key <key>
+          danywhere-llm-host --model <file.gguf> --listen http://127.0.0.1:0 < key
                              [--ctx 8192] [--slots 2] [--kv-tokens 8192] [--kv-type q8_0]
                              [--idle-timeout 1800] [--provider auto|metal|vulkan|cpu] [--cpu-offload on|off]
                              [--exit-on-stdin-eof]
@@ -18,17 +18,19 @@ internal sealed record HostArguments
           danywhere-llm-host --recommend --models-dir <folder> [--candidates <json>] [--provider …]
           danywhere-llm-host --version
 
-        Serving: loads the model, then listens; GET /health/live answering 200 means ready. OpenAI API at /v1/chat/completions
-        (Bearer key required), Prometheus counters at /metrics. --idle-timeout unloads the model after that many idle seconds
+        Serving: reads the API key as the first line of stdin (never an argument: every account can read those; an empty or missing
+        line exits 2), loads the model, then listens. With port 0 it takes a free port and names it on stdout in exactly one line,
+        "danywhere-llm-host port <port>", once it listens. GET /danywhere/ready answers 200 only with the key as bearer token, which
+        means ready. OpenAI API at /v1/chat/completions (Bearer key required), Prometheus counters at /metrics. --idle-timeout unloads the model after that many idle seconds
         (0: never); the next request loads it again. --exit-on-stdin-eof exits when standard input closes (the parent is gone).
         Storage (compiled kernels, logs): $SHARPLIGHT_HOME, else a per-user folder of this helper.
         --cpu-offload on lets a model too large for the GPU's free memory run its remaining layers on the CPU (slower) instead of
         failing to load; default on, except on macOS, where the GPU shares the system's memory and offloading would gain nothing.
-        Exit codes: 0 stopped (or stdin closed), 1 the model could not be loaded or served, 2 invalid command line.
+        Exit codes: 0 stopped (or stdin closed), 1 the model could not be loaded or served, 2 invalid command line or no key.
 
         --prepare loads the model exactly as serving does (same options, same device), so that the kernels it compiles are kept
-        (in the storage, and in the GPU driver's cache of this program), then unloads it and exits. It opens no port; --listen,
-        --api-key and --idle-timeout are accepted and ignored. Run it in the background after the model's download, after an
+        (in the storage, and in the GPU driver's cache of this program), then unloads it and exits. It opens no port and reads no key;
+        --listen and --idle-timeout are accepted and ignored. Run it in the background after the model's download, after an
         update of this helper and after an OS update: serving then loads without compiling. SIGTERM, SIGINT and, with
         --exit-on-stdin-eof, a closed stdin end it at once (an interrupted compilation leaves no partial cache entry). Every line
         on stderr starts with "prepare: "; stdout gets exactly one JSON line, at the end:
@@ -61,7 +63,6 @@ internal sealed record HostArguments
 
     public string Model { get; private init; } = "";
     public string? Listen { get; private init; }
-    public string? ApiKey { get; private init; }
     public int Context { get; private init; } = 8192;
     public int Slots { get; private init; } = 2;
     public long KvTokens { get; private init; } = 8192;
@@ -107,7 +108,6 @@ internal sealed record HostArguments
             {
                 "--model" => parsed with { Model = Value(args, ref i) },
                 "--listen" => parsed with { Listen = Value(args, ref i) },
-                "--api-key" => parsed with { ApiKey = Value(args, ref i) },
                 "--ctx" => parsed with { Context = (int)Number(args, ref i, 256, 1 << 20) },
                 "--slots" => parsed with { Slots = (int)Number(args, ref i, 1, 64) },
                 "--kv-tokens" => parsed with { KvTokens = Number(args, ref i, 0, 1L << 24) },
@@ -153,9 +153,9 @@ internal sealed record HostArguments
             throw new ArgumentException($"model file not found: {parsed.Model}");
         }
 
-        if (!parsed.PlanFit && !parsed.Prepare && (string.IsNullOrEmpty(parsed.Listen) || string.IsNullOrEmpty(parsed.ApiKey)))
+        if (!parsed.PlanFit && !parsed.Prepare && string.IsNullOrEmpty(parsed.Listen))
         {
-            throw new ArgumentException("--listen and --api-key are required to serve");
+            throw new ArgumentException("--listen is required to serve");
         }
 
         return parsed;

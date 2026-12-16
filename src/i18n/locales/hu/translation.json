@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Indító- és záróbillentyűk",
       "defaultsAndProfiles": "Alapbeállítások és profilok",
       "postProcessingSetup": "Az utófeldolgozás beállítása",
-      "danywhereServer": "DanyWhere szerver"
+      "danywhereServer": "DanyWhere szerver",
+      "history": "Előzmények",
+      "speechModels": "Beszédmodellek és szólisták",
+      "wordLists": "Szólisták",
+      "prompts": "Promptok"
     },
     "unavailable": "A DanyWhere ezen kiadása nem tartalmaz kézikönyvet."
   },

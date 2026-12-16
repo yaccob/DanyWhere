@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Dreceres d'inici i de final",
       "defaultsAndProfiles": "Configuració bàsica i perfils",
       "postProcessingSetup": "Configurar el postprocessament",
-      "danywhereServer": "Un servidor DanyWhere"
+      "danywhereServer": "Un servidor DanyWhere",
+      "history": "Historial",
+      "speechModels": "Models de veu i llistes de paraules",
+      "wordLists": "Llistes de paraules",
+      "prompts": "Indicacions"
     },
     "unavailable": "Aquesta compilació de DanyWhere no inclou el manual."
   },
