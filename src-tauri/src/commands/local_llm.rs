@@ -38,7 +38,7 @@ pub fn start_background(app: &AppHandle, recording: Arc<AudioRecordingManager>) 
     background.tell(Event::ProfileNow(prewarm::local_warmup(&now)));
     app.manage(background);
     send_activity(app);
-    local_llm::unload_when_idle(move || recorded.is_recording());
+    local_llm::count_recordings(move || recorded.is_recording());
 }
 
 /// Tells the frontend what the local model is doing and which model that

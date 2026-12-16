@@ -210,7 +210,11 @@ impl TranscriptionManager {
     /// counts as use under it ([`Self::initiate_model_load`]): a dictation
     /// that starts before the decision calls it off, and one that starts
     /// after it finds the model unloaded and loads it again at once, behind
-    /// this unload, while the person speaks.
+    /// this unload, while the person speaks. The models beside it (the
+    /// language identifier's and the preview's) are let go after the lock,
+    /// since the preview waits for its helper's end, which no dictation's
+    /// start may wait for; and only where no use began meanwhile, so a
+    /// dictation that started keeps its preview.
     fn unload_if_idle(&self, now_ms: u64) {
         let settings = self.stored_settings();
         let timeout = settings.model_unload_timeout;
@@ -225,7 +229,7 @@ impl TranscriptionManager {
             return;
         };
         let unload_start = std::time::Instant::now();
-        let letting_go = {
+        let (letting_go, last) = {
             let is_loading = self
                 .is_loading
                 .lock()
@@ -251,8 +255,11 @@ impl TranscriptionManager {
                 idle_ms / 1000,
                 limit_seconds
             );
-            self.begin_unload()
+            (self.unload_dictation_model(), last)
         };
+        if self.last_activity.load(Ordering::Relaxed) == last {
+            self.unload_beside();
+        }
         letting_go.wait();
         info!(
             "Model unloaded due to inactivity (took {}ms)",

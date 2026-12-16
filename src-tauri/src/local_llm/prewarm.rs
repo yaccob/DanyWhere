@@ -2,7 +2,7 @@
 //! question 6 of `qa/2026-12-01_0914_sharplight-einbinden.md`): its
 //! preparation (`super::prepare`) when due, and an earlier warm-up (W2).
 //!
-//! The warm-up at a recording's start (W1, `model_warmup::start`) stays. W2
+//! The warm-up at a recording's start (W1, `model_warmup::start_through`) stays. W2
 //! warms the local model up as well:
 //! - at the app's start, [`Timing::start_delay`] later so the start doesn't
 //!   suffer, and after a preparation that was due;
