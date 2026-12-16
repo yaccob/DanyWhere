@@ -43,10 +43,8 @@ use crate::text_selection::{
 use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
 use ports::RecordingFault;
-// DanyWhere: the spoken instruction (its cut, its state, its building
-// blocks); the coordinator cuts with `begin_instruction` when an
-// instruction shortcut is pressed (strand Z2). Some blocks serve only the
-// tests so far (`split_dictation`, `key_of_pending`, `is_ready`).
+// DanyWhere: the spoken instruction, cut by `begin_instruction`; some
+// blocks serve only the tests (`split_dictation`, `key_of_pending`, …).
 #[allow(dead_code)]
 pub mod instruction;
 // DanyWhere: a dictation between the end of its recording and its entry.
@@ -103,14 +101,10 @@ pub struct Dictation {
 /// What the user sees and hears right when the recording of `snapshot`'s
 /// dictation stops, before it is finished in the background.
 pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
-    // Stop should give immediate visual feedback. Live streaming can keep
-    // the larger panel, but it still switches from listening to a working
-    // spinner while the stream finalizes. Non-streaming paths use the
-    // compact transcribing pill (None no-ops in show_*).
-    // DanyWhere: the dictation's profile's style; the snapshot read
-    // whether a stream runs before it is finalized, so every later
-    // working state targets the same overlay that was shown for this
-    // transcription.
+    // Immediate feedback: the Live panel turns to a working spinner, other
+    // paths show the compact pill. DanyWhere: the snapshot read whether a
+    // stream runs before it is finalized, so every later working state
+    // targets the overlay shown for this transcription.
     ports.overlay(Overlay::Working {
         working: Working::Transcribing,
         streaming: snapshot.use_streaming_overlay,
