@@ -64,6 +64,8 @@ fn a_new_installation_gives_the_combination_to_add_only_where_a_selection_can_be
         let at = format!("{platform:?} reads={reads}");
         let mut s = get_default_settings_for(&facts(platform, reads));
         crate::profiles::ensure_profiles(&mut s);
+        let copy_name = &s.bindings[COPY_LAST_BINDING].name;
+        assert_eq!(copy_name, "End Without Inserting", "{at}");
         let [copy, add, newest] = factory_three(platform, reads);
         for (id, keys) in [
             (COPY_LAST_BINDING, copy),

@@ -73,7 +73,7 @@ pub(super) fn loaded_with(
             }
 
             // Merge in any bindings added since this store was written.
-            for (key, value) in default_bindings_on(facts.platform()) {
+            for (key, value) in default_bindings_on(facts.platform(), facts.reads_selection()) {
                 if let std::collections::hash_map::Entry::Vacant(entry) =
                     settings.bindings.entry(key)
                 {
@@ -330,8 +330,14 @@ pub(super) fn apply_settings_migrations_with(
 
     // DanyWhere: "Copy Last Transcript" gives its factory combination to
     // "Add Selected Text" of the collected context, once, in every layer
-    // (`context_keys`); after the sides above, so it sees `ctrl+shift+c`.
-    if crate::context_keys::migrate(settings, settings_value, facts.platform()) {
+    // (`context_keys`), where a selection can be read; after the sides
+    // above, so it sees `ctrl+shift+c`.
+    if crate::context_keys::migrate(
+        settings,
+        settings_value,
+        facts.platform(),
+        facts.reads_selection(),
+    ) {
         updated = true;
     }
 

@@ -12,3 +12,11 @@ export const APP_BINDINGS = [
   "remove_newest_collected_context",
   "remove_all_collected_context",
 ] as const;
+
+/** The shortcuts of the pieces (`danywhere_core::context_keys`), which do
+ * nothing where no selection can be read on request. */
+export const PIECE_BINDINGS: readonly string[] = [
+  "add_collected_context",
+  "remove_newest_collected_context",
+  "remove_all_collected_context",
+];
