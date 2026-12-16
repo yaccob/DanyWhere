@@ -218,10 +218,12 @@ pub fn modifiers_held() -> bool {
 }
 
 /// The window in front, named so that two names are equal only for the
-/// same window: macOS the application's id with its frontmost window's
-/// frame (the window list gives no id without Screen Recording), Windows
-/// the foreground window's handle, Linux on X11 `_NET_ACTIVE_WINDOW`.
-/// `None` where the system doesn't say: Wayland, no window in front.
+/// same window: macOS the frontmost application's process with its
+/// frontmost window's number (`kCGWindowNumber`, which the window list
+/// gives without Screen Recording; DanyWhere's own windows count too),
+/// Windows the foreground window's handle, Linux on X11
+/// `_NET_ACTIVE_WINDOW`. `None` where the system doesn't say: Wayland, no
+/// window in front.
 pub fn front_window() -> Option<FrontWindow> {
     platform::front_window().map(FrontWindow)
 }
@@ -233,12 +235,7 @@ mod platform {
     }
 
     pub fn front_window() -> Option<String> {
-        let (id, _) = crate::window_capture::frontmost_app()?;
-        let frame = crate::window_capture::frontmost_window_frame()?;
-        Some(format!(
-            "{id} {},{} {}x{}",
-            frame.x, frame.y, frame.width, frame.height
-        ))
+        crate::window_capture::frontmost_window_name()
     }
 }
 
