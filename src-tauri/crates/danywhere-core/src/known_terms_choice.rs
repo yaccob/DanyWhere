@@ -93,6 +93,8 @@ pub fn sound(key: &str) -> String {
 struct Spelling<T> {
     letters: Vec<T>,
     counts: [u16; BUCKETS],
+    /// The buckets that hold a letter, one bit each.
+    mask: u32,
     /// How many words of a text it stands for; 1 for a term.
     words: usize,
 }
@@ -103,13 +105,16 @@ const BUCKETS: usize = 32;
 impl<T: PartialEq + Copy + Into<u32>> Spelling<T> {
     fn new(letters: Vec<T>, words: usize) -> Self {
         let mut counts = [0u16; BUCKETS];
+        let mut mask = 0u32;
         for letter in &letters {
             let bucket = (*letter).into() as usize % BUCKETS;
             counts[bucket] = counts[bucket].saturating_add(1);
+            mask |= 1 << bucket;
         }
         Spelling {
             letters,
             counts,
+            mask,
             words,
         }
     }
@@ -121,15 +126,19 @@ impl<T: PartialEq + Copy + Into<u32>> Spelling<T> {
         if self.letters.len().abs_diff(other.letters.len()) > most {
             return false;
         }
-        let (mut more, mut fewer) = (0usize, 0usize);
-        for (a, b) in self.counts.iter().zip(&other.counts) {
-            if a > b {
-                more += usize::from(a - b);
-            } else {
-                fewer += usize::from(b - a);
-            }
+        // A bucket only one of the two holds takes an edit at least: the
+        // cheapest bound, before the counts.
+        let only_here = (self.mask & !other.mask).count_ones() as usize;
+        let only_there = (other.mask & !self.mask).count_ones() as usize;
+        if only_here.max(only_there) > most {
+            return false;
         }
-        more.max(fewer) <= most && within(&self.letters, &other.letters, most)
+        let (mut more, mut fewer) = (0u32, 0u32);
+        for (a, b) in self.counts.iter().zip(&other.counts) {
+            more += u32::from(a.saturating_sub(*b));
+            fewer += u32::from(b.saturating_sub(*a));
+        }
+        more.max(fewer) as usize <= most && within(&self.letters, &other.letters, most)
     }
 
     /// Whether `self` and `other` are at most [`NEAR`] edits per letter of
