@@ -1402,6 +1402,9 @@
           "active": "Bật",
           "activeFor": "Bật: {{name}}",
           "move": "Di chuyển “{{name}}”: kéo, hoặc nhấn ↑ hay ↓",
+          "place": "Vị trí của “{{name}}”",
+          "placeTip": "Nhập vị trí rồi nhấn Enter để chuyển prompt đến đó",
+          "movedTo": "“{{name}}” giờ ở vị trí {{place}}.",
           "edit": "Sửa “{{name}}”",
           "empty": "Chưa có câu lệnh nào.",
           "noActive": "Hồ sơ này không bật câu lệnh nào, nên bước hậu xử lý không có gì để làm. Hãy đánh dấu Bật cho ít nhất một câu lệnh.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Chỉ các mục có hướng dẫn",
         "invalidPattern": "Không phải biểu thức chính quy hợp lệ",
         "noMatches": "Không có mục nào khớp với tìm kiếm.",
+        "found_zero": "{{count}} mục",
+        "found_one": "{{count}} mục",
+        "found_two": "{{count}} mục",
+        "found_few": "{{count}} mục",
+        "found_many": "{{count}} mục",
+        "found_other": "{{count}} mục",
         "clear": "Xóa"
       },
       "versions": {

@@ -1402,6 +1402,9 @@
           "active": "Actief",
           "activeFor": "Actief: {{name}}",
           "move": "‘{{name}}’ verplaatsen: sleep hem, of druk op ↑ of ↓",
+          "place": "Plaats van ‘{{name}}’",
+          "placeTip": "Typ een plaats en druk op Enter om de prompt daarheen te verplaatsen",
+          "movedTo": "‘{{name}}’ staat nu op plaats {{place}}.",
           "edit": "‘{{name}}’ bewerken",
           "empty": "Nog geen prompts.",
           "noActive": "In dit profiel is geen prompt actief, dus de nabewerking heeft niets te doen. Vink bij minstens één Actief aan.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Alleen items met een instructie",
         "invalidPattern": "Geen geldige reguliere expressie",
         "noMatches": "Geen items komen overeen met de zoekopdracht.",
+        "found_zero": "{{count}} items",
+        "found_one": "{{count}} item",
+        "found_two": "{{count}} items",
+        "found_few": "{{count}} items",
+        "found_many": "{{count}} items",
+        "found_other": "{{count}} items",
         "clear": "Wissen"
       },
       "versions": {

@@ -1402,6 +1402,9 @@
           "active": "Aktiv",
           "activeFor": "Aktiv: {{name}}",
           "move": "Flytta ”{{name}}”: dra den eller tryck på ↑ eller ↓",
+          "place": "Plats för ”{{name}}”",
+          "placeTip": "Skriv en plats och tryck på Retur för att flytta prompten dit",
+          "movedTo": "”{{name}}” är nu på plats {{place}}.",
           "edit": "Redigera ”{{name}}”",
           "empty": "Inga prompter ännu.",
           "noActive": "Ingen prompt är aktiv i den här profilen, så efterbearbetningen har inget att göra. Markera Aktiv för minst en.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Endast poster med en instruktion",
         "invalidPattern": "Inte ett giltigt reguljärt uttryck",
         "noMatches": "Inga poster matchar sökningen.",
+        "found_zero": "{{count}} poster",
+        "found_one": "{{count}} post",
+        "found_two": "{{count}} poster",
+        "found_few": "{{count}} poster",
+        "found_many": "{{count}} poster",
+        "found_other": "{{count}} poster",
         "clear": "Rensa"
       },
       "versions": {
