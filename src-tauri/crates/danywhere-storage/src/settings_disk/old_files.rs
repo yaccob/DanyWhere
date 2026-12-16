@@ -501,6 +501,86 @@ fn what_the_app_writes_after_an_old_file_reads_the_same_again() {
     }
 }
 
+/// The shortcut lists of a layer of `settings` (the flat values, the
+/// defaults' or a profile's), by their JSON.
+const KEY_LISTS: [&str; 4] = ["start_keys", "hold_keys", "end_keys", "instruction_keys"];
+
+/// Every layer's shortcut lists in `settings`, by the layer's path, each
+/// entry with only the fields of the entry at the same place in `like`
+/// (a field a later version added isn't the installation's).
+fn key_lists(settings: &Value, like: &Value) -> BTreeMap<String, Value> {
+    let mut layers = vec![(String::new(), settings, like)];
+    if !settings["default_values"].is_null() {
+        layers.push((
+            "/default_values".to_string(),
+            &settings["default_values"],
+            &like["default_values"],
+        ));
+    }
+    if let Some(profiles) = settings["profiles"].as_array() {
+        for (i, profile) in profiles.iter().enumerate() {
+            layers.push((
+                format!("/profiles/{i}/values"),
+                &profile["values"],
+                &like["profiles"][i]["values"],
+            ));
+        }
+    }
+    let mut out = BTreeMap::new();
+    for (layer, values, like) in layers {
+        for list in KEY_LISTS {
+            let entries: Vec<Value> = values[list]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .enumerate()
+                .map(|(i, entry)| match like[list][i].as_object() {
+                    Some(fields) => Value::Object(
+                        entry
+                            .as_object()
+                            .unwrap()
+                            .iter()
+                            .filter(|(field, _)| fields.contains_key(*field))
+                            .map(|(field, value)| (field.clone(), value.clone()))
+                            .collect(),
+                    ),
+                    None => entry,
+                })
+                .collect();
+            out.insert(format!("{layer}/{list}"), Value::from(entries));
+        }
+    }
+    out
+}
+
+/// An installation of every version that never changed its shortcuts (the
+/// version's `defaults.json`) keeps its start, hold, end and instruction
+/// shortcuts as they were, in every layer, after a new installation got a
+/// simpler workflow (user, 2026-12-16); so does one that changed them (the
+/// version's file).
+#[test]
+fn an_older_installation_keeps_its_shortcuts() {
+    on_linux();
+    for file in old_files() {
+        for name in ["defaults.json", FILE_NAME] {
+            let at = format!("{} {name}", file.version);
+            let old = file.json(name)["settings"].clone();
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join(FILE_NAME);
+            std::fs::copy(file.dir.join(name), &path).unwrap();
+            let (disk, _) = open(&path);
+            disk.finish().unwrap();
+            let opened = disk.read().unwrap();
+            assert_eq!(
+                key_lists(&opened, &old),
+                key_lists(&old, &old),
+                "{at}: its shortcuts changed"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_settings_model_is_the_newest_files() {
     let files = old_files();

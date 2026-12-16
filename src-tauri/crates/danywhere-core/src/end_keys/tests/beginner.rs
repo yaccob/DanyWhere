@@ -211,3 +211,72 @@ fn without_a_setup_pressing_says_it_once_and_an_instruction_always() {
         assert!(snapshot(&settings, pressed, &start).post_process);
     }
 }
+
+/// An installation from before on `platform` that never changed its keys,
+/// as it stored them: the factory settings of then, with variant b's end
+/// and hold shortcuts in the flat values, the defaults and a profile that
+/// follows them, and without the field the simple workflow added.
+fn stored_before(platform: KeyPlatform) -> serde_json::Value {
+    let mut settings = new_installation(platform);
+    settings.end_keys = variant_b_end_keys_on(platform, &FactoryEndNames::for_locale("en"));
+    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(platform);
+    let values = ProfileValues::from_settings(&settings);
+    settings.default_values = Some(values.clone());
+    settings.profiles = vec![crate::profiles::Profile::new(
+        "profile_1795300000001",
+        "Mail",
+        values,
+    )];
+    let mut stored = serde_json::to_value(&settings).unwrap();
+    stored.as_object_mut().unwrap().remove("not_set_up_told");
+    stored
+}
+
+#[test]
+fn an_installation_from_before_keeps_its_keys_and_what_they_do() {
+    for platform in SYSTEMS {
+        let stored = stored_before(platform);
+        let facts = SystemFacts {
+            platform: Some(platform),
+            ..SystemFacts::default()
+        };
+        let mut settings = crate::settings::loaded_for(&facts, stored.clone());
+        let lists = |values: &ProfileValues| {
+            (
+                values.start_keys.clone(),
+                values.hold_keys.clone(),
+                values.end_keys.clone(),
+                values.instruction_keys.clone(),
+            )
+        };
+        let before: AppSettings = serde_json::from_value(stored).unwrap();
+        let kept = lists(&ProfileValues::from_settings(&before));
+        assert_eq!(
+            lists(&ProfileValues::from_settings(&settings)),
+            kept,
+            "{platform:?}: in use"
+        );
+        assert_eq!(
+            lists(settings.default_values.as_ref().unwrap()),
+            kept,
+            "{platform:?}: the defaults"
+        );
+        assert_eq!(
+            lists(&settings.profiles[0].values),
+            kept,
+            "{platform:?}: a profile"
+        );
+        assert!(!settings.not_set_up_told);
+        // What they do: neither a press nor a release of the start
+        // combination post-processes, without post-processing set up nor
+        // after the notice was told, and nothing is told.
+        for told in [false, true] {
+            settings.not_set_up_told = told;
+            for (end, binding) in press_and_hold(&settings, platform) {
+                let made = snapshot(&settings, end.clone(), &binding);
+                assert!(!made.post_process, "{platform:?}: {end:?}");
+                assert_ne!(made.end.id, PRESS_ID, "{platform:?}");
+            }
+        }
+    }
+}
