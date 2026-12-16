@@ -665,6 +665,7 @@ fn transcribing_again_for_a_profile_set_to_never_sends_nothing() {
                 transcription: "hallo".to_string(),
                 post_processed: None,
                 post_process_requested: false,
+                text_pieces: 0,
             },
             RedoCall::RecordContext {
                 entry_id: e.id,

@@ -35,7 +35,7 @@ use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
 
 /// A stopped recording.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Recording {
     pub samples: Vec<f32>,
     /// The microphone sent only digital silence (muted, or the wrong
@@ -46,6 +46,11 @@ pub struct Recording {
     /// spoken instruction without speech isn't transcribed: Whisper makes a
     /// sentence up from silence, and the model would follow it.
     pub speech: bool,
+    /// DanyWhere: when how many of its samples were kept, so that a text
+    /// piece pressed while it ran finds its place in them
+    /// (`piece_cuts`); empty where nothing noted it, and a piece then
+    /// goes behind what was spoken.
+    pub timeline: crate::piece_cuts::Timeline,
 }
 
 /// DanyWhere: how a recording failed before the user ended it, so what it
@@ -112,8 +117,33 @@ pub trait Transcribe {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription>;
+    /// DanyWhere: transcribes the parts of a recording cut for the text
+    /// pieces collected while it ran (`piece_cuts`), in their order,
+    /// each in a run of its own and never from the live decode, which ends
+    /// unused; `settings` and `load_end_model` as for
+    /// [`transcribe`](Self::transcribe). One that fails fails them all.
+    /// The model stays loaded afterwards, whatever "Unload Model" says: the
+    /// caller lets go of it ([`release_model`](Self::release_model)) once
+    /// it is done, after a spoken instruction too. Out of the box each part
+    /// is run as a spoken instruction is.
+    fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Vec<Transcription>> {
+        self.cancel_stream();
+        parts
+            .into_iter()
+            .enumerate()
+            .map(|(index, part)| {
+                self.transcribe_instruction(part, settings, load_end_model && index == 0)
+            })
+            .collect()
+    }
     /// DanyWhere: the dictation is done with the speech model (both sections
-    /// of a cut recording are transcribed, or one wasn't needed): unloads it
+    /// of a cut recording are transcribed, or one wasn't needed, or the
+    /// parts of a recording cut for its text pieces): unloads it
     /// if it unloads right after use, as [`transcribe`](Self::transcribe)
     /// does after a dictation without a cut
     /// (`TranscriptionManager::maybe_unload_immediately`).

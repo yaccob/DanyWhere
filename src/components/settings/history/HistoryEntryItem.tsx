@@ -56,6 +56,7 @@ import { Highlighted } from "./HistorySearchBar";
 // DanyWhere: the text in a box that scrolls and can be resized.
 import { HistoryTextBox } from "./HistoryTextBox";
 import { SpokenInstructionLine } from "./SpokenInstructionLine";
+import { TextPartsLine } from "./TextPartsLine";
 import { MadeWithLine } from "./MadeWithLine";
 // DanyWhere (V2, V7): what of the entry left this computer.
 import { SentLine } from "./SentLine";
@@ -1028,6 +1029,9 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
             {hasTranscription && !retrying && (
               <MadeWithLine entry={entry} shown={shown} />
             )}
+            {/* DanyWhere: the parts its text was made of, each with where
+                it came from, where its dictation had text pieces. */}
+            {!retrying && <TextPartsLine parts={entry.text_parts} />}
             {/* DanyWhere: the instruction spoken for its post-processing,
                 with its audio (F6). */}
             {!retrying && (

@@ -353,6 +353,11 @@ pub struct ContextQuery {
     /// (`collected_context`): a dictation's, taken when its recording ended,
     /// or those its History entry keeps, for a redo; empty: none.
     pub pieces: Vec<crate::collected_context::ContextPiece>,
+    /// DanyWhere: the parts of the dictation's text, each by itself, where
+    /// it has text pieces (`context_collection::dictation_parts`): what was
+    /// spoken and each piece, in their order, for the request to the
+    /// language model; empty: the text is one spoken part.
+    pub text_parts: Vec<crate::context_collection::TextPart>,
 }
 
 /// Why a [`ContextQuery`] names no app.
@@ -419,6 +424,7 @@ impl ContextQuery {
             selection: None,
             dictation_language: None,
             pieces: Vec::new(),
+            text_parts: Vec::new(),
         }
     }
 
@@ -446,6 +452,12 @@ impl ContextQuery {
     /// go along whether or not earlier dictations do.
     pub fn with_pieces(self, pieces: Vec<crate::collected_context::ContextPiece>) -> Self {
         Self { pieces, ..self }
+    }
+
+    /// DanyWhere: this query with `text_parts` as the parts of the
+    /// dictation's text ([`ContextQuery::text_parts`]).
+    pub fn with_text_parts(self, text_parts: Vec<crate::context_collection::TextPart>) -> Self {
+        Self { text_parts, ..self }
     }
 
     /// This query with `misheard` as the dictation's possibly misheard
@@ -493,6 +505,7 @@ impl ContextQuery {
             selection: None,
             dictation_language: entry.language.clone(),
             pieces: Vec::new(),
+            text_parts: Vec::new(),
         }
     }
 }
@@ -749,7 +762,7 @@ pub fn prompt_with_context(prompt: &str, block: Option<&str>) -> String {
 }
 
 /// The context for one post-processing, in the two forms its paths need.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ContextBlock {
     /// For a system prompt, with the transcript as the user's message: the
     /// prompt's `<transcript>` tags are empty there, so the block doesn't
@@ -784,6 +797,10 @@ pub struct ContextBlock {
     /// explanation after `system` or `legacy`, which don't hold it. Empty
     /// without any; set by `collected_context::with_pieces`.
     pub pieces: Vec<crate::collected_context::ContextPiece>,
+    /// DanyWhere: the parts of the dictation's text, each by itself
+    /// ([`ContextQuery::text_parts`]): a request carries them as its parts
+    /// in place of the one text. Empty: the text is one spoken part.
+    pub text_parts: Vec<crate::context_collection::TextPart>,
 }
 
 impl ContextBlock {
@@ -1030,6 +1047,7 @@ fn earlier_block(
         earlier: texts.to_vec(),
         word_replacements: replacements.to_vec(),
         pieces: Vec::new(),
+        text_parts: Vec::new(),
     })
 }
 
@@ -1117,6 +1135,7 @@ fn with_selection_of(
         earlier,
         word_replacements,
         pieces: Vec::new(),
+        text_parts: Vec::new(),
     })
 }
 

@@ -447,8 +447,9 @@ pub trait PasteLastPorts {
 pub fn paste_last<P: PasteLastPorts>(
     ports: &P,
     entry: &HistoryEntry,
-    text: String,
+    latest: crate::history_versions::EntryText,
 ) -> PasteLastOutcome {
+    let crate::history_versions::EntryText { text, pieces_in } = latest;
     let stored = ports.settings();
     // DanyWhere: without Accessibility nothing is pasted, whatever the
     // values say (C3), so the application in front isn't looked at and
@@ -458,18 +459,27 @@ pub fn paste_last<P: PasteLastPorts>(
     } else {
         None
     };
-    let (text, values, append_text, post_process_failed) = match insert {
-        Some(insert) => (
-            insert.text.unwrap_or(text),
-            Some(insert.values),
-            insert.end.append_text,
-            insert.post_process_failure.is_some(),
-        ),
+    // DanyWhere: whether the entry's text pieces stand in the text that
+    // goes: a redo puts them in unless its post-processing failed, the
+    // entry's own text where they stand in it (`EntryText::pieces_in`).
+    let (text, values, append_text, post_process_failed, pieces_go) = match insert {
+        Some(insert) => {
+            let failed = insert.post_process_failure.is_some();
+            let pieces_go = !failed && (insert.text.is_some() || pieces_in);
+            (
+                insert.text.unwrap_or(text),
+                Some(insert.values),
+                insert.end.append_text,
+                failed,
+                pieces_go,
+            )
+        }
         None => (
             text,
             ports.dictation_values(),
             append_of_last(&stored, ports.ended_with(entry.id).as_ref()),
             false,
+            pieces_in,
         ),
     };
     // DanyWhere: decided with the values the text goes with, as a dictation
@@ -494,7 +504,7 @@ pub fn paste_last<P: PasteLastPorts>(
                     // its microphone are busy: no notice and no sound then,
                     // asked once the copy is there, which may have waited.
                     // DanyWhere: its text pieces are on the clipboard with it.
-                    if on_clipboard && !post_process_failed {
+                    if on_clipboard && pieces_go {
                         ports.text_went_in(entry.id);
                     }
                     if on_clipboard {
@@ -514,9 +524,9 @@ pub fn paste_last<P: PasteLastPorts>(
         }
         Delivery::Paste => {
             let outcome = paste_last_into(ports, &settings, text, values, &append_text);
-            // DanyWhere: its text pieces went in with it, unless a redo's
-            // post-processing failed and what was spoken went in alone.
-            if matches!(outcome, PasteLastOutcome::Pasted) && !post_process_failed {
+            // DanyWhere: its text pieces went in with it, where they stand
+            // in it (`pieces_go`).
+            if matches!(outcome, PasteLastOutcome::Pasted) && pieces_go {
                 ports.text_went_in(entry.id);
             }
             outcome

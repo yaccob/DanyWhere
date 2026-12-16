@@ -79,6 +79,8 @@ pub fn search_entries(
         }
         entries.push(HistoryManager::map_entry_row(row)?);
     }
+    // DanyWhere: each with the parts of its text, where it had text pieces.
+    crate::text_piece_history::show_text_parts(conn, &mut entries);
     Ok(PaginatedHistory { entries, has_more })
 }
 

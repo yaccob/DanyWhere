@@ -897,3 +897,43 @@ fn the_page_names_the_provider_a_server_hands_the_dictation_on_to() {
     let page = serde_json::to_value(CheckAsks::of(&own, &own_side)).expect("the page's value");
     assert_eq!(page.get("provider_id"), Some(&serde_json::Value::Null));
 }
+
+// ---- A transcript heard in parts ("Transcribe Again", the redo) ------------
+
+/// A transcript heard in the parts its text pieces cut it into: the names
+/// the check confirms in the whole are replaced in each part as `apply`
+/// replaces them, a word at a time, never inside another word, and the
+/// transcript is the checked parts.
+#[test]
+fn a_transcript_heard_in_parts_has_the_confirmed_names_replaced_in_each_part() {
+    let settings = service_settings();
+    let names = Names::of(&settings, HEARD, false, false, &heard_there(true));
+    let checker = FakeChecker::new(FakeProvider::answering(Vec::new()), FakeServer::default());
+    checker
+        .server
+        .connected(SERVICE, service_offer(true).post_process);
+    checker.server.answers(server_answer(FIRST_CONFIRMED));
+    let mut parts = vec![
+        crate::context_collection::SpokenPart {
+            text: "Deniware zeigt".to_string(),
+            from_ms: 1_000,
+        },
+        crate::context_collection::SpokenPart {
+            text: "das Bild. Deniwares".to_string(),
+            from_ms: 4_000,
+        },
+    ];
+    let text = settle_waiting_in_parts(
+        &checker,
+        &settings,
+        &names,
+        HEARD.to_string(),
+        &mut parts,
+        &mut Vec::new(),
+        &|| false,
+        &mut None,
+    );
+    let texts: Vec<&str> = parts.iter().map(|part| part.text.as_str()).collect();
+    assert_eq!(texts, ["DanyWhere zeigt", "das Bild. Deniwares"]);
+    assert_eq!(text.as_deref(), Some("DanyWhere zeigt das Bild. Deniwares"));
+}

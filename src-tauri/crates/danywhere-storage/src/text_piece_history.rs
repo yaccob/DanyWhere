@@ -6,8 +6,8 @@
 //! dictation had.
 //!
 //! Each piece keeps its id in the collection, so that putting the entry's
-//! text in later uses it up there, and where in the recording its key was
-//! pressed (`EntryTextPiece`). One table beside the entries, made where it
+//! text in later uses it up there, and where it stands in the recording
+//! and in the transcript (`EntryTextPiece`). One table beside the entries, made where it
 //! is missing when History opens (and given the columns an earlier build of
 //! it lacked), without a migration of the entries and without raising the
 //! database's `user_version`, so a released build that doesn't know it
@@ -19,7 +19,7 @@ use anyhow::Result;
 use rusqlite::{params, Connection};
 
 use crate::history::HistoryManager;
-use danywhere_core::history_entry::{EntryTextPiece, EntryTextPieces};
+use danywhere_core::history_entry::{EntryTextPiece, EntryTextPieces, HistoryEntry};
 
 /// The table and the trigger that keeps it in step.
 const SCHEMA: &str = "
@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS entry_text_pieces (
     taken_at_ms INTEGER NOT NULL,
     spoken_from_ms INTEGER NOT NULL,
     piece_id TEXT,
-    recording_offset_ms INTEGER,
+    recording_place INTEGER,
+    text_place INTEGER,
+    text_checksum INTEGER,
     PRIMARY KEY (entry_id, position)
 );
 CREATE TRIGGER IF NOT EXISTS entry_text_pieces_go_with_their_entry
@@ -43,7 +45,12 @@ END;
 
 /// The columns a table made by an earlier build of this one lacks, with
 /// their types: added where missing, read as `NULL` in its rows.
-const LATER_COLUMNS: [(&str, &str); 2] = [("piece_id", "TEXT"), ("recording_offset_ms", "INTEGER")];
+const LATER_COLUMNS: [(&str, &str); 4] = [
+    ("piece_id", "TEXT"),
+    ("recording_place", "INTEGER"),
+    ("text_place", "INTEGER"),
+    ("text_checksum", "INTEGER"),
+];
 
 /// Creates the table and its trigger where they are missing, and adds the
 /// columns a table from before lacks.
@@ -82,8 +89,8 @@ pub fn record_entry_text_pieces(
             tx.execute(
                 "INSERT INTO entry_text_pieces
                      (entry_id, position, text, app, taken_at_ms, spoken_from_ms,
-                      piece_id, recording_offset_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                      piece_id, recording_place, text_place, text_checksum)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 params![
                     id,
                     position as i64,
@@ -92,7 +99,9 @@ pub fn record_entry_text_pieces(
                     piece.taken_at_ms,
                     pieces.spoken_from_ms,
                     piece.piece_id,
-                    piece.recording_offset_ms
+                    piece.recording_place,
+                    piece.text_place,
+                    piece.text_checksum
                 ],
             )?;
         }
@@ -104,7 +113,8 @@ pub fn record_entry_text_pieces(
 /// The text pieces entry `id` keeps, in their order.
 pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> {
     let mut stmt = conn.prepare(
-        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_offset_ms
+        "SELECT text, app, taken_at_ms, spoken_from_ms, piece_id, recording_place, text_place,
+                text_checksum
          FROM entry_text_pieces WHERE entry_id = ?1 ORDER BY position",
     )?;
     let mut spoken_from_ms = 0;
@@ -116,7 +126,9 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
                     app: row.get(1)?,
                     taken_at_ms: row.get(2)?,
                     piece_id: row.get(4)?,
-                    recording_offset_ms: row.get(5)?,
+                    recording_place: row.get(5)?,
+                    text_place: row.get(6)?,
+                    text_checksum: row.get(7)?,
                 },
                 row.get::<_, i64>(3)?,
             ))
@@ -134,21 +146,72 @@ pub fn entry_text_pieces(conn: &Connection, id: i64) -> Result<EntryTextPieces> 
     })
 }
 
+/// Fills each of `entries` with the parts of its text, where its dictation
+/// had text pieces (`HistoryEntry::text_parts`), for the window. One that
+/// can't be read shows none; the log says why, without a text.
+pub fn show_text_parts(conn: &Connection, entries: &mut [HistoryEntry]) {
+    for entry in entries.iter_mut() {
+        match entry_text_pieces(conn, entry.id) {
+            Ok(pieces) => entry.text_parts = pieces.shown_parts(&entry.transcription_text),
+            Err(error) => log::warn!(
+                "Can't read the text pieces of history entry {}: {error}",
+                entry.id
+            ),
+        }
+    }
+}
+
 impl HistoryManager {
-    /// See [`record_entry_text_pieces`]; none keeps nothing and asks
-    /// nothing of the database.
+    /// See [`record_entry_text_pieces`], and tells the window of the entry
+    /// with its parts; none keeps nothing and asks nothing of the database.
     pub fn record_entry_text_pieces(&self, id: i64, pieces: &EntryTextPieces) -> Result<()> {
         if pieces.is_empty() {
             return Ok(());
         }
         let mut conn = self.get_connection()?;
-        record_entry_text_pieces(&mut conn, id, pieces)
+        record_entry_text_pieces(&mut conn, id, pieces)?;
+        // The window shows the entry's parts once they are there.
+        match HistoryManager::entry_with_conn(&conn, id) {
+            Ok(entry) => self.emit_entry(&entry),
+            Err(e) => log::warn!("Failed to read history entry {id} after its text pieces: {e}"),
+        }
+        Ok(())
     }
 
     /// See [`entry_text_pieces`].
     pub fn entry_text_pieces(&self, id: i64) -> Result<EntryTextPieces> {
         let conn = self.get_connection()?;
         entry_text_pieces(&conn, id)
+    }
+
+    /// DanyWhere: entry `id`'s top version, where post-processing made it,
+    /// says that its request carried `count` text pieces
+    /// (`VersionStep::text_pieces`), for History's line "Sent": the
+    /// redo's transcription again stores its result through
+    /// `update_transcription`, which derives the stack from the columns
+    /// alone. A top without an AI step stays as it is. Tells the frontend.
+    pub fn count_text_pieces_on_top(&self, id: i64, count: usize) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let mut entry = Self::entry_with_conn(&conn, id)?;
+        let step = entry.versions.last_mut().and_then(|top| {
+            top.steps
+                .iter_mut()
+                .rev()
+                .find(|step| step.by == danywhere_core::history_versions::VersionAuthor::Ai)
+        });
+        let Some(step) = step else {
+            return Ok(entry);
+        };
+        step.text_pieces = u32::try_from(count).unwrap_or(u32::MAX);
+        conn.execute(
+            "UPDATE transcription_history SET versions = ?1 WHERE id = ?2",
+            params![
+                danywhere_core::history_versions::stored_json(&entry.versions)?,
+                id
+            ],
+        )?;
+        self.emit_entry(&entry);
+        Ok(entry)
     }
 
     /// [`Self::entry_text_pieces`], or none when they can't be read; the

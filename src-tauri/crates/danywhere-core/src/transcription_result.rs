@@ -26,3 +26,35 @@ pub struct Transcription {
     /// set, and when there was no audio to run.
     pub server: Option<crate::history_versions::StepServer>,
 }
+
+impl Transcription {
+    /// DanyWhere: the runs of a recording cut into `parts` for its text
+    /// pieces (`piece_cuts`) as one transcription: the text is what
+    /// was spoken, the parts' texts joined with a space, as one dictation
+    /// (History's transcript); the language and the model of the first run
+    /// that names one, the word lists' replacements of all, whether every
+    /// run took the word lists, and what a server had to do with any of
+    /// them.
+    pub fn of_parts(parts: &[crate::context_collection::SpokenPart], runs: Vec<Self>) -> Self {
+        let text = crate::context_collection::spoken_text(parts);
+        let takes_vocabulary = !runs.is_empty() && runs.iter().all(|run| run.takes_vocabulary);
+        let mut language = None;
+        let mut model_id = None;
+        let mut word_replacements = Vec::new();
+        let mut servers = Vec::new();
+        for run in runs {
+            language = language.or(run.language);
+            model_id = model_id.or(run.model_id);
+            word_replacements.extend(run.word_replacements);
+            servers.push(run.server);
+        }
+        Self {
+            text,
+            language,
+            word_replacements,
+            model_id,
+            takes_vocabulary,
+            server: crate::history_versions::StepServer::of_runs(servers),
+        }
+    }
+}

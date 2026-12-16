@@ -18,9 +18,9 @@ import { expectSame } from "@/test/same";
 
 const SEND_COLLECTED = "Send Pieces";
 const SEND_CONTEXT = "Send Context";
-// The box sends the context; the text pieces go in with every dictation.
+// The box sends the context; the text pieces go in with the next dictation.
 const HINT =
-  "Your context pieces go along. It counts only when the dictation is post-processed. Text pieces go in with every dictation, ticked or not.";
+  "Your context pieces go along. It counts only when the dictation is post-processed. Text pieces go in with the next dictation, ticked or not.";
 
 const KINDS: EndKeysKind[] = ["end", "hold", "instruction"];
 

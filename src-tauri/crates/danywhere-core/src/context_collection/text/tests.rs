@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use crate::context_collection::tests::{assert_no_marker, piece, FakeFile, AT};
 use crate::context_collection::{
-    dictation_text, Added, CollectedPiece, ContextCollection, Outcome, Removed, Role, SpokenPart,
-    Tally, TextPieces,
+    dictation_parts, dictation_text, join_parts, Added, CollectedPiece, ContextCollection, Outcome,
+    PartKind, Removed, Role, SpokenPart, Tally, TextPart, TextPieces,
 };
 
 /// When the recording of these tests starts, and when it ends.
@@ -80,11 +80,12 @@ fn a_piece_collected_during_the_recording_comes_after_what_was_spoken() {
         dictation_text(&pieces, &spoken("See you on Friday.")),
         "See you on Friday.\n\nKind regards, Wiebke"
     );
-    // Collected in the very moment the recording started: after it too.
+    // Collected in the very moment the recording started, before anything
+    // was spoken: before it.
     let at_start = [text_piece("Kind regards, Wiebke", START)];
     assert_eq!(
         dictation_text(&at_start, &spoken("See you on Friday.")),
-        "See you on Friday.\n\nKind regards, Wiebke"
+        "Kind regards, Wiebke\n\nSee you on Friday."
     );
 }
 
@@ -97,8 +98,8 @@ fn pieces_before_and_during_go_around_what_was_spoken_in_their_order() {
         text_piece("five", START + 2),
     ];
     assert_eq!(
-        dictation_text(&pieces, &spoken("three")),
-        "one\n\ntwo\n\nthree\n\nfour\n\nfive"
+        dictation_text(&pieces, &spoken("three.")),
+        "one\n\ntwo\n\nthree.\n\nfour\n\nfive"
     );
 }
 
@@ -161,6 +162,179 @@ fn within_the_same_span_the_collections_order_counts_not_the_time() {
     assert_eq!(
         dictation_text(&pieces, &spoken("spoken")),
         "later\n\nearlier\n\nspoken"
+    );
+}
+
+// ---- what stands between two parts ------------------------------------------
+
+fn at_parts(said: &[(&str, i64)]) -> Vec<SpokenPart> {
+    said.iter()
+        .map(|(text, from_ms)| SpokenPart {
+            text: (*text).to_string(),
+            from_ms: *from_ms,
+        })
+        .collect()
+}
+
+#[test]
+fn a_short_piece_in_the_middle_of_a_sentence_stays_in_that_sentence() {
+    let said = at_parts(&[
+        ("Ich schicke dir", START),
+        ("morgen früh zurück.", START + 4_000),
+    ]);
+    let pieces = [text_piece("den Vertrag vom 3. März", START + 4_000)];
+    assert_eq!(
+        dictation_text(&pieces, &said),
+        "Ich schicke dir den Vertrag vom 3. März morgen früh zurück."
+    );
+}
+
+#[test]
+fn a_piece_after_a_closed_sentence_stands_between_empty_lines() {
+    for end in [
+        ".", "!", "?", ":", ";", "。", "！", "？", "؟", "।", ".\"", "?»", "。」",
+    ] {
+        let said = at_parts(&[
+            (&format!("Hier ist der Absatz{end}"), START),
+            ("Was meinst du?", START + 4_000),
+        ]);
+        let pieces = [text_piece("Der Vertrag läuft bis März", START + 4_000)];
+        assert_eq!(
+            dictation_text(&pieces, &said),
+            format!("Hier ist der Absatz{end}\n\nDer Vertrag läuft bis März\n\nWas meinst du?"),
+            "{end:?}"
+        );
+    }
+}
+
+#[test]
+fn a_part_that_breaks_off_with_an_ellipsis_or_opens_with_a_spanish_mark_is_still_open() {
+    // "..." and "…" where the model's run broke off at the cut; "¡" and
+    // "¿" open a sentence.
+    for end in ["...", "…", "…\"", " ¿", " ¡"] {
+        let said = at_parts(&[
+            (&format!("Ich schicke dir{end}"), START),
+            ("morgen zurück.", START + 4_000),
+        ]);
+        let pieces = [text_piece("den Vertrag", START + 4_000)];
+        assert_eq!(
+            dictation_text(&pieces, &said),
+            format!(
+                "Ich schicke dir{} den Vertrag morgen zurück.",
+                end.trim_end()
+            ),
+            "{end:?}"
+        );
+    }
+}
+
+#[test]
+fn a_long_piece_or_one_with_a_line_break_is_a_passage_also_in_a_sentence() {
+    let said = at_parts(&[("Lies bitte", START), ("und sag mir was.", START + 4_000)]);
+    let long = "Wort ".repeat(60);
+    for piece in [long.trim(), "Zeile eins\nZeile zwei"] {
+        let pieces = [text_piece(piece, START + 4_000)];
+        assert_eq!(
+            dictation_text(&pieces, &said),
+            format!("Lies bitte\n\n{piece}\n\nund sag mir was."),
+        );
+    }
+}
+
+#[test]
+fn two_short_pieces_in_a_row_in_a_sentence_both_stay_in_it() {
+    let said = at_parts(&[("Grüße an", START), ("von mir.", START + 6_000)]);
+    let pieces = [
+        text_piece("Wiebke", START + 4_000),
+        text_piece("und Jakob", START + 6_000),
+    ];
+    assert_eq!(
+        dictation_text(&pieces, &said),
+        "Grüße an Wiebke und Jakob von mir."
+    );
+}
+
+#[test]
+fn a_short_piece_at_the_very_end_of_an_open_sentence_ends_it() {
+    let pieces = [text_piece("Jakob Schmidt", START + 3_000)];
+    assert_eq!(
+        dictation_text(&pieces, &spoken("Mein Name ist")),
+        "Mein Name ist Jakob Schmidt"
+    );
+}
+
+#[test]
+fn a_piece_before_anything_was_spoken_opens_no_sentence() {
+    let pieces = [text_piece("Liebe Frau Okafor", START)];
+    assert_eq!(
+        dictation_text(&pieces, &spoken("danke für den Bericht")),
+        "Liebe Frau Okafor\n\ndanke für den Bericht"
+    );
+}
+
+#[test]
+fn the_parts_say_what_each_is_in_their_order() {
+    let said = at_parts(&[("Erstens", START), ("zweitens.", START + 4_000)]);
+    let pieces = [
+        text_piece(" vorher ", AT),
+        text_piece("mitten", START + 4_000),
+    ];
+    let parts = dictation_parts(&pieces, &said);
+    assert_eq!(
+        parts,
+        vec![
+            TextPart {
+                kind: PartKind::Piece { app: None },
+                text: "vorher".to_string()
+            },
+            TextPart {
+                kind: PartKind::Spoken,
+                text: "Erstens".to_string()
+            },
+            TextPart {
+                kind: PartKind::Piece { app: None },
+                text: "mitten".to_string()
+            },
+            TextPart {
+                kind: PartKind::Spoken,
+                text: "zweitens.".to_string()
+            },
+        ]
+    );
+    assert_eq!(join_parts(&parts), "vorher\n\nErstens mitten zweitens.");
+}
+
+#[test]
+fn a_model_s_parts_are_joined_by_the_same_rule() {
+    // What a language model gives back, one entry per part.
+    let parts = [
+        TextPart {
+            kind: PartKind::Spoken,
+            text: "I'm sending you".to_string(),
+        },
+        TextPart {
+            kind: PartKind::Piece {
+                app: Some("Mail".to_string()),
+            },
+            text: "the contract of 3 March".to_string(),
+        },
+        TextPart {
+            kind: PartKind::Spoken,
+            text: "tomorrow.".to_string(),
+        },
+        TextPart {
+            kind: PartKind::Spoken,
+            text: "  ".to_string(),
+        },
+    ];
+    assert_eq!(
+        join_parts(&parts),
+        "I'm sending you the contract of 3 March tomorrow."
+    );
+    let json = serde_json::to_string(&parts[1]).expect("json");
+    assert_eq!(
+        json,
+        r#"{"kind":"piece","app":"Mail","text":"the contract of 3 March"}"#
     );
 }
 

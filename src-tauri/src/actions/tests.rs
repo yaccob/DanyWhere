@@ -240,6 +240,7 @@ fn run_post_process_with(
 
 fn marker_block() -> danywhere_core::dictation_context::ContextBlock {
     danywhere_core::dictation_context::ContextBlock {
+        text_parts: Vec::new(),
         system: "SYSTEM-MARKER".to_string(),
         legacy: "LEGACY-MARKER".to_string(),
         entry_ids: vec![1],
@@ -1553,6 +1554,7 @@ fn selection_block(
 ) -> danywhere_core::dictation_context::ContextBlock {
     let explanation = danywhere_core::prompt_frame::selected_text_block(used).to_string();
     danywhere_core::dictation_context::ContextBlock {
+        text_parts: Vec::new(),
         system: explanation.clone(),
         legacy: explanation,
         entry_ids: Vec::new(),
@@ -2610,6 +2612,7 @@ fn export_spoken_instruction_probe_requests() {
             let (system, legacy) =
                 danywhere_core::dictation_context::blocks_for_prompt(&texts, &[], &instructions);
             danywhere_core::dictation_context::ContextBlock {
+                text_parts: Vec::new(),
                 system,
                 legacy,
                 entry_ids: Vec::new(),

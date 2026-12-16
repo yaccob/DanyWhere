@@ -520,7 +520,7 @@ fn read(content: &str, parts: &[Part<'_>], commanded: bool) -> Result<String, Ma
 
 #[test]
 fn an_answer_is_its_entries_joined_with_an_empty_line() {
-    let three = [spoken("a"), spoken("b"), spoken("c")];
+    let three = [spoken("alpha."), spoken("beta."), spoken("gamma.")];
     assert_eq!(
         read(r#"{"parts":["A.","B.","C."]}"#, &three, false),
         Ok("A.\n\nB.\n\nC.".to_string())
@@ -562,7 +562,7 @@ fn a_list_in_a_code_fence_is_the_list() {
 #[test]
 fn an_answer_that_could_lose_text_is_refused() {
     let one = [spoken("hallo")];
-    let three = [spoken("a"), spoken("b"), spoken("c")];
+    let three = [spoken("alpha"), spoken("beta"), spoken("gamma")];
     assert_eq!(read("Hallo.", &one, false), Err(Malformed::NoList));
     assert_eq!(
         read(r#"{"transcription":"Hallo."}"#, &one, false),
@@ -607,7 +607,7 @@ fn an_answer_that_could_lose_text_is_refused() {
         Err(Malformed::Empty)
     );
     assert_eq!(
-        read(r#"{"parts":["Alles", ""]}"#, &three, true),
+        read(r#"{"parts":["Alles", "", "C"]}"#, &three, true),
         Err(Malformed::EmptyEntry { at: 1 })
     );
 }
@@ -639,3 +639,52 @@ fn the_settings_make_the_id_once_and_keep_it() {
     // fallback.
     assert_eq!(id_of(&crate::settings::AppSettings::default()), FALLBACK_ID);
 }
+
+/// A passage selected in Mail.
+fn selected(text: &str) -> Part<'_> {
+    Part {
+        kind: PartKind::Selected { app: Some("Mail") },
+        text,
+    }
+}
+
+#[test]
+fn two_equal_entries_where_the_parts_differ_lost_a_part() {
+    let parts = [
+        spoken("frau burger hat mir gerade geschrieben"),
+        selected("Können wir das Treffen auf Donnerstag um zehn verschieben?"),
+        spoken("bei mir geht das"),
+    ];
+    for commanded in [false, true] {
+        for answer in [
+            r#"{"parts":["Frau Burger hat geschrieben.","Frau Burger hat geschrieben.","Bei mir geht das."]}"#,
+            r#"{"parts":["Frau Burger hat geschrieben.","Bei mir geht das.","Bei mir geht das."]}"#,
+            r#"{"parts":["Bei mir geht das.","Können wir?"," Bei mir geht das. "]}"#,
+        ] {
+            assert!(
+                read_answer(answer, &parts, commanded).is_err(),
+                "{answer} with an instruction: {commanded}"
+            );
+        }
+    }
+    // Parts that are equal themselves may come back equal.
+    let same = [selected("Ja."), spoken("ja")];
+    assert_eq!(
+        read_answer(r#"{"parts":["Ja.","Ja."]}"#, &same, false),
+        Ok("Ja.\n\nJa.".to_string())
+    );
+    // An instruction's one entry for several parts stands as it is.
+    assert_eq!(
+        read_answer(r#"{"parts":["All of it."]}"#, &parts, true),
+        Ok("All of it.".to_string())
+    );
+    // An instruction's two entries for three parts are neither one entry
+    // nor one per part.
+    assert_eq!(
+        read_answer(r#"{"parts":["Hi.","Hi."]}"#, &parts, true),
+        Err(Malformed::WrongCount { got: 2, parts: 3 })
+    );
+}
+
+#[path = "tests/answer_parts.rs"]
+mod answer_parts;

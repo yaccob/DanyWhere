@@ -36,6 +36,13 @@ enum StreamCmd {
         samples: usize,
     },
     Cancel,
+    /// DanyWhere: end the live decode without its result, as `Cancel`
+    /// does, and reply with what a server got of the pieces sent while the
+    /// recording was spoken (a recording cut for its text pieces,
+    /// `TranscriptionManager::end_live_unused`).
+    Abandon {
+        reply: mpsc::Sender<Option<StepServer>>,
+    },
 }
 
 pub(super) type StreamFinalizeReply = Result<Option<RunOutcome>, EngineError>;
@@ -317,6 +324,11 @@ impl TranscriptionManager {
                 }
                 // Dropping the session resets the worker's stream.
                 StreamCmd::Cancel => return,
+                StreamCmd::Abandon { reply } => {
+                    drop(session);
+                    let _ = reply.send(self.audio_at_server());
+                    return;
+                }
             }
         }
         // The channel closed without finalize/cancel; dropping the session
@@ -367,6 +379,37 @@ impl TranscriptionManager {
             // DanyWhere: a cancel; what a server got of it no longer counts.
             Ok((Err(e), _)) => Err(e.into()),
             Err(_) => Ok(ended(None, None)),
+        }
+    }
+
+    /// DanyWhere: ends the recording's live decode without its result, for
+    /// a recording whose parts are each run by themselves (its text pieces
+    /// cut it, `TranscriptionManager::transcribe_parts`): as
+    /// [`cancel_stream`](Self::cancel_stream), but what a server got for its
+    /// preview and of the pieces sent while it was spoken still counts, for
+    /// History's line "Sent". Waits for the chunk decoding now, as a
+    /// finalize does.
+    pub(super) fn end_live_unused(&self) -> LiveEnd {
+        let showed_words = self.is_streaming();
+        let route = self.router.take();
+        let previewed_by_server = self
+            .router
+            .take_preview()
+            .is_some_and(|preview| preview.through_server());
+        let mut sent_while_recording = None;
+        if let Some(route) = route {
+            route.cancelled.store(true, Ordering::Release);
+            let (reply, answer) = mpsc::channel();
+            if route.tx.send(StreamCmd::Abandon { reply }).is_ok() {
+                sent_while_recording = answer.recv().ok().flatten();
+            }
+        }
+        self.stream_active.store(false, Ordering::Release);
+        LiveEnd {
+            outcome: None,
+            previewed_by_server,
+            showed_words,
+            sent_while_recording,
         }
     }
 
@@ -460,6 +503,10 @@ fn drain_until_finalize(rx: mpsc::Receiver<StreamCmd>) {
                 break;
             }
             StreamCmd::Cancel => break,
+            StreamCmd::Abandon { reply } => {
+                let _ = reply.send(None);
+                break;
+            }
         }
     }
 }
