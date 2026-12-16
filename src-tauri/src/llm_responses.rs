@@ -1134,8 +1134,7 @@ mod tests {
         assert_eq!(result, Ok(TEXT.to_string()));
     }
 
-    /// Review of #82's first round: a DNS, certificate or proxy fault of the
-    /// plan's request leaves its causes in the log, without the address's
+    /// A DNS, certificate or proxy fault of the plan's request leaves its causes in the log, without the address's
     /// path and query.
     #[tokio::test]
     async fn a_request_that_doesn_t_get_through_logs_its_causes() {

@@ -126,7 +126,9 @@ pub fn error_without_words(error: &str) -> String {
 
 /// `output`, what a program printed after it was given `given` (a typing
 /// tool given the dictation), as a log line may hold it: its first line
-/// where that line holds none of `given`'s words, whatever their case, else
+/// where that line holds none of `given`'s words, whatever their case, and
+/// no two neighbouring letters outside ASCII that stand side by side in
+/// `given` too (a part of a Chinese or Japanese sentence), else
 /// [`words_left_out`] of the whole output. A program that repeats what it
 /// was given shows nothing of it; one that complains in its own words
 /// keeps its complaint.
@@ -134,10 +136,28 @@ pub fn line_without_words(output: &str, given: &str) -> String {
     let output = output.trim();
     let first = output.lines().next().unwrap_or_default().trim();
     let given_words: std::collections::HashSet<String> = words_of(given).collect();
-    if first.is_empty() || words_of(first).any(|word| given_words.contains(&word)) {
+    let given_pairs: std::collections::HashSet<(char, char)> = wide_pairs_of(given).collect();
+    if first.is_empty()
+        || words_of(first).any(|word| given_words.contains(&word))
+        || wide_pairs_of(first).any(|pair| given_pairs.contains(&pair))
+    {
         return words_left_out(output).to_string();
     }
     first.to_string()
+}
+
+/// `text`'s neighbouring letters outside ASCII, lowercase, two by two: in
+/// scripts without spaces (Chinese, Japanese) a whole sentence is one word,
+/// so a line that repeats part of it shares such a pair with it.
+fn wide_pairs_of(text: &str) -> impl Iterator<Item = (char, char)> + '_ {
+    words_of(text).flat_map(|word| {
+        let chars: Vec<char> = word.chars().collect();
+        chars
+            .windows(2)
+            .filter(|pair| !pair[0].is_ascii() && !pair[1].is_ascii())
+            .map(|pair| (pair[0], pair[1]))
+            .collect::<Vec<_>>()
+    })
 }
 
 /// `text`'s words, lowercase: its runs of letters and digits.
@@ -348,6 +368,28 @@ mod tests {
         assert_eq!(
             line_without_words("error 42", "um 42 Uhr"),
             "[8 characters left out]"
+        );
+    }
+
+    #[test]
+    fn a_line_that_repeats_part_of_a_text_without_spaces_is_left_out() {
+        // Chinese and Japanese have no spaces: the whole dictation is one
+        // "word", and a tool that repeats part of it would pass the word rule.
+        assert_eq!(
+            line_without_words("can't type 我爱你", "我爱你中国"),
+            "[14 characters left out]"
+        );
+        assert_eq!(
+            line_without_words("入力できません: 東京", "今日は東京へ行きます"),
+            "[11 characters left out]"
+        );
+        // One shared character is no repetition: a tool's own message in the
+        // same script stays.
+        assert_eq!(line_without_words("错误 42", "我爱你中国错"), "错误 42");
+        // Two letters of a Latin word shared are no repetition either.
+        assert_eq!(
+            line_without_words("cannot open display", "Zitronenfalter"),
+            "cannot open display"
         );
     }
 

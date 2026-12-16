@@ -727,8 +727,7 @@ mod tests {
         assert!(!launcher.pid_file().exists());
     }
 
-    /// Review of #82's first round: the helper's file in the log folder,
-    /// which people send, holds the helper's own lines only, as the
+    /// The helper's file in the log folder, which people send, holds the helper's own lines only, as the
     /// server's log does: what Sharplight and its web server write could
     /// repeat a request.
     #[cfg(unix)]
