@@ -1954,6 +1954,11 @@
         "leftTo": "Elhagyta ezt a számítógépet: {{providers}}",
         "leftToServer": "Elhagyta ezt a számítógépet: a(z) {{server}} szerverre",
         "leftToServerUnnamed": "Elhagyta ezt a számítógépet: a szerverre",
+        "mayHaveLeft": "Lehet, hogy elhagyta ezt a számítógépet",
+        "mayHaveLeftTo": "Lehet, hogy elhagyta ezt a számítógépet: {{providers}}",
+        "mayHaveLeftToServer": "Lehet, hogy elhagyta ezt a számítógépet: a(z) {{server}} szerverre",
+        "mayHaveLeftToServerUnnamed": "Lehet, hogy elhagyta ezt a számítógépet: a szerverre",
+        "unknownWhetherLeft": "Nem tudni, elhagyta-e ezt a számítógépet",
         "deleteKeepsText": "Későbbi diktálások kontextusaként elküldve: a szövege megmarad azok mentett kéréseiben.",
         "item": {
           "dictation": "diktálás",

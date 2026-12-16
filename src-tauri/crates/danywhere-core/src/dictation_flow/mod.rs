@@ -1067,6 +1067,10 @@ fn fail_transcription<P: DictationPorts>(
     }
 
     error!("Transcription failed: {}", err);
+    // DanyWhere: a server that got the recording all the same, all of it
+    // or a part, for its text or its live words: History's line "Sent"
+    // names it (`sent_recording`); the error is read as it was.
+    let (err, server) = crate::sent_recording::RecordingSent::split(err);
     // DanyWhere: its row on History's page goes once the entry is there.
     let file_name = failure.file_name.clone();
     // Save the entry, with what was transcribed anyway, so the user can
@@ -1082,15 +1086,25 @@ fn fail_transcription<P: DictationPorts>(
             failure.text,
             snapshot.post_process,
             None,
-            Default::default(),
+            crate::history_entry::TranscribedWith {
+                server,
+                ..Default::default()
+            },
             failure.instruction,
-            // DanyWhere (V6): its profile and its end.
+            // DanyWhere (V6): its profile and its end, and, where
+            // post-processing was asked for, that it never began: nobody
+            // got a request (`failed_request`).
             Some(crate::dictation_record::DictationRecord::of_dictation(
                 &snapshot.settings.profiles,
                 &snapshot.profile_id,
                 &snapshot.end,
                 None,
-                None,
+                snapshot
+                    .post_process
+                    .then(|| {
+                        crate::failed_request::FailedRequest::new(chrono::Utc::now().timestamp())
+                    })
+                    .as_ref(),
             )),
         ) {
             Ok(entry) => {

@@ -1954,6 +1954,11 @@
         "leftTo": "Salió de este ordenador: a {{providers}}",
         "leftToServer": "Salió de este ordenador: al servidor {{server}}",
         "leftToServerUnnamed": "Salió de este ordenador: al servidor",
+        "mayHaveLeft": "Puede que haya salido de este ordenador",
+        "mayHaveLeftTo": "Puede que haya salido de este ordenador: a {{providers}}",
+        "mayHaveLeftToServer": "Puede que haya salido de este ordenador: al servidor {{server}}",
+        "mayHaveLeftToServerUnnamed": "Puede que haya salido de este ordenador: al servidor",
+        "unknownWhetherLeft": "No se sabe si salió de este ordenador",
         "deleteKeepsText": "Enviado como contexto de dictados posteriores: su texto se queda en sus solicitudes guardadas.",
         "item": {
           "dictation": "dictado",

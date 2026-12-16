@@ -1954,6 +1954,11 @@
         "leftTo": "Keluar dari komputer ini: ke {{providers}}",
         "leftToServer": "Keluar dari komputer ini: ke server {{server}}",
         "leftToServerUnnamed": "Keluar dari komputer ini: ke server",
+        "mayHaveLeft": "Mungkin keluar dari komputer ini",
+        "mayHaveLeftTo": "Mungkin keluar dari komputer ini: ke {{providers}}",
+        "mayHaveLeftToServer": "Mungkin keluar dari komputer ini: ke server {{server}}",
+        "mayHaveLeftToServerUnnamed": "Mungkin keluar dari komputer ini: ke server",
+        "unknownWhetherLeft": "Tidak diketahui apakah keluar dari komputer ini",
         "deleteKeepsText": "Terkirim sebagai konteks dikte berikutnya: teksnya tetap ada di permintaan tersimpan dikte tersebut.",
         "item": {
           "dictation": "dikte",

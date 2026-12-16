@@ -1954,6 +1954,11 @@
         "leftTo": "이 컴퓨터를 떠남: {{providers}}에 보냄",
         "leftToServer": "이 컴퓨터를 떠남: 서버 {{server}}에 보냄",
         "leftToServerUnnamed": "이 컴퓨터를 떠남: 서버에 보냄",
+        "mayHaveLeft": "이 컴퓨터를 떠났을 수 있음",
+        "mayHaveLeftTo": "이 컴퓨터를 떠났을 수 있음: {{providers}}에 보냄",
+        "mayHaveLeftToServer": "이 컴퓨터를 떠났을 수 있음: 서버 {{server}}에 보냄",
+        "mayHaveLeftToServerUnnamed": "이 컴퓨터를 떠났을 수 있음: 서버에 보냄",
+        "unknownWhetherLeft": "이 컴퓨터를 떠났는지 알 수 없음",
         "deleteKeepsText": "이후 받아쓰기의 컨텍스트로 전송됨: 이 텍스트는 해당 받아쓰기의 저장된 요청에 남습니다.",
         "item": {
           "dictation": "받아쓰기",

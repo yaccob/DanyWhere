@@ -1954,6 +1954,11 @@
         "leftTo": "Lämnade den här datorn: till {{providers}}",
         "leftToServer": "Lämnade den här datorn: till servern {{server}}",
         "leftToServerUnnamed": "Lämnade den här datorn: till servern",
+        "mayHaveLeft": "Kan ha lämnat den här datorn",
+        "mayHaveLeftTo": "Kan ha lämnat den här datorn: till {{providers}}",
+        "mayHaveLeftToServer": "Kan ha lämnat den här datorn: till servern {{server}}",
+        "mayHaveLeftToServerUnnamed": "Kan ha lämnat den här datorn: till servern",
+        "unknownWhetherLeft": "Det är inte känt om det lämnade den här datorn",
         "deleteKeepsText": "Skickad som kontext till senare dikteringar: texten finns kvar i deras sparade förfrågningar.",
         "item": {
           "dictation": "diktering",

@@ -1954,6 +1954,11 @@
         "leftTo": "Đã rời khỏi máy tính này: đến {{providers}}",
         "leftToServer": "Đã rời khỏi máy tính này: đến máy chủ {{server}}",
         "leftToServerUnnamed": "Đã rời khỏi máy tính này: đến máy chủ",
+        "mayHaveLeft": "Có thể đã rời khỏi máy tính này",
+        "mayHaveLeftTo": "Có thể đã rời khỏi máy tính này: đến {{providers}}",
+        "mayHaveLeftToServer": "Có thể đã rời khỏi máy tính này: đến máy chủ {{server}}",
+        "mayHaveLeftToServerUnnamed": "Có thể đã rời khỏi máy tính này: đến máy chủ",
+        "unknownWhetherLeft": "Không rõ đã rời khỏi máy tính này hay chưa",
         "deleteKeepsText": "Đã gửi làm ngữ cảnh cho các lần đọc chính tả sau: văn bản của nó vẫn nằm trong các yêu cầu đã lưu của chúng.",
         "item": {
           "dictation": "nội dung đọc chính tả",

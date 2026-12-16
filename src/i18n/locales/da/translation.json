@@ -1954,6 +1954,11 @@
         "leftTo": "Forlod denne computer: til {{providers}}",
         "leftToServer": "Forlod denne computer: til serveren {{server}}",
         "leftToServerUnnamed": "Forlod denne computer: til serveren",
+        "mayHaveLeft": "Forlod måske denne computer",
+        "mayHaveLeftTo": "Forlod måske denne computer: til {{providers}}",
+        "mayHaveLeftToServer": "Forlod måske denne computer: til serveren {{server}}",
+        "mayHaveLeftToServerUnnamed": "Forlod måske denne computer: til serveren",
+        "unknownWhetherLeft": "Det vides ikke, om det forlod denne computer",
         "deleteKeepsText": "Sendt som kontekst til senere dikteringer: teksten bliver i deres gemte forespørgsler.",
         "item": {
           "dictation": "diktering",

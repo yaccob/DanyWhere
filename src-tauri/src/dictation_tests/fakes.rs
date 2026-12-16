@@ -806,7 +806,12 @@ impl Transcribe for FakePorts {
                 takes_vocabulary: script.takes_vocabulary,
                 server: script.server.clone(),
             }),
-            Err(error) => Err(anyhow::anyhow!(error.clone())),
+            // DanyWhere: with the server that got the recording, where the
+            // script names one (`sent_recording`).
+            Err(error) => Err(danywhere_core::sent_recording::RecordingSent::wrap(
+                anyhow::anyhow!(error.clone()),
+                script.server.clone(),
+            )),
         }
     }
 

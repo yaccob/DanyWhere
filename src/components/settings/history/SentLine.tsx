@@ -405,8 +405,7 @@ export const SentLine: React.FC<SentLineProps> = ({
           }),
         ]),
   ];
-  const Icon =
-    summary.leftComputer || summary.unknownWhetherSent ? CloudUpload : Laptop;
+  const Icon = summary.wentOut === "no" ? Laptop : CloudUpload;
 
   // DanyWhere (user, 2026-12-08, "C 15: a", and his "c" on how far it
   // reaches): the one place that says what the button under the line is

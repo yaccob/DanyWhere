@@ -100,9 +100,17 @@ impl FailureReason {
     /// request before it went (the setup's check, `post_process_setup`,
     /// kept it as this reason too) or come back as a 401 to a request
     /// without one; the reason alone can't tell, so it may have gone.
-    pub fn reached_as_kept_before(&self) -> Reached {
+    /// `server_was_set`: a server was set when the entry was made (its
+    /// steps name one). A job the server got kept the reason its own try
+    /// gave: a provider it couldn't reach, or a model of its own it
+    /// couldn't start, reads as a connection this computer never made, so
+    /// over a server it may have gone too.
+    pub fn reached_as_kept_before(&self, server_was_set: bool) -> Reached {
         match self {
             FailureReason::NoApiKey => Reached::Maybe,
+            FailureReason::Unreachable | FailureReason::LocalModelMissing if server_was_set => {
+                Reached::Maybe
+            }
             other => other.reached(),
         }
     }
@@ -184,10 +192,11 @@ impl FailedRequest {
     /// notice's `detail` (`PostProcessFailure::notice_detail`; `"{}"` for a
     /// reason not known) of a post-processing that ended at `at`. Its
     /// provider by the detail's `providerId`, how far it got by its reason
-    /// ([`FailureReason::reached_as_kept_before`]); a reason this build doesn't know, or
-    /// none, may have reached it. A server's part isn't in the detail:
-    /// where the server didn't post-process, it may have got it.
-    pub fn inferred(detail: &str, at: i64) -> Self {
+    /// ([`FailureReason::reached_as_kept_before`], with `server_was_set`: a
+    /// server was set when the entry was made); a reason this build doesn't
+    /// know, or none, may have reached it. A server's part isn't in the
+    /// detail: where the server didn't post-process, it may have got it.
+    pub fn inferred(detail: &str, at: i64, server_was_set: bool) -> Self {
         let fields: serde_json::Map<String, serde_json::Value> = serde_json::from_str(detail)
             .ok()
             .and_then(|value: serde_json::Value| value.as_object().cloned())
@@ -204,7 +213,7 @@ impl FailedRequest {
             .as_deref()
             .and_then(FailureReason::named)
             .unwrap_or(FailureReason::Unknown);
-        let reached = reason.reached_as_kept_before();
+        let reached = reason.reached_as_kept_before(server_was_set);
         let mut request = Self {
             inferred: true,
             ..Self::new(at)

@@ -87,6 +87,8 @@ const sentLine = (fields: Partial<SentLineEntry> = {}) =>
   );
 
 const NOTHING = "Sent: nothing. Everything stayed on this computer.";
+const UNKNOWN =
+  "Post-processing gave no result. Whether the dictation was sent for it isn't known.";
 
 const lineOf = (
   failed: FailedRequest[],
@@ -270,6 +272,52 @@ describe("entries from before", () => {
     expect(text).toContain(
       "Post-processing gave no result. Whether the dictation was sent for it isn't known.",
     );
+  });
+
+  test("restored after the app ended while its request was out: not known", () => {
+    // The note kept the profile and the end, and nothing of the request.
+    sentLine({ dictation: record({ post_process_failure: null }) });
+    const text = visibleText(document.body);
+    expect(text).not.toContain(NOTHING);
+    expect(text).toContain(UNKNOWN);
+  });
+
+  test("0.10.1: failed only when transcribed again, no reason kept: not known", () => {
+    sentLine({
+      dictation: record({ post_process_failure: null, failed_requests: [] }),
+    });
+    expect(visibleText(document.body)).toContain(UNKNOWN);
+    expect(visibleText(document.body)).not.toContain(NOTHING);
+  });
+
+  test("0.9.0: a later try of History's that sent nothing keeps it unknown", () => {
+    sentLine({
+      dictation: {
+        profile: null,
+        end: null,
+        post_process_failure: null,
+        delivered: null,
+        failed_requests: [
+          failedRequest({
+            from_history: true,
+            provider: toAnthropic("no"),
+          }),
+        ],
+      },
+    });
+    expect(visibleText(document.body)).toContain(UNKNOWN);
+    expect(visibleText(document.body)).not.toContain(NOTHING);
+  });
+
+  test("a dictation whose post-processing asked nobody says nothing went", () => {
+    sentLine({
+      dictation: record({
+        post_process_failure: null,
+        failed_requests: [failedRequest()],
+      }),
+    });
+    expect(visibleText(document.body)).toContain(NOTHING);
+    expect(visibleText(document.body)).not.toContain(UNKNOWN);
   });
 
   test("0.9.0: no record and no post-processing asked for: nothing", () => {

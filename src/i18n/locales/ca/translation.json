@@ -1954,6 +1954,11 @@
         "leftTo": "Ha sortit d'aquest ordinador: cap a {{providers}}",
         "leftToServer": "Ha sortit d'aquest ordinador: cap al servidor {{server}}",
         "leftToServerUnnamed": "Ha sortit d'aquest ordinador: cap al servidor",
+        "mayHaveLeft": "Potser ha sortit d'aquest ordinador",
+        "mayHaveLeftTo": "Potser ha sortit d'aquest ordinador: cap a {{providers}}",
+        "mayHaveLeftToServer": "Potser ha sortit d'aquest ordinador: cap al servidor {{server}}",
+        "mayHaveLeftToServerUnnamed": "Potser ha sortit d'aquest ordinador: cap al servidor",
+        "unknownWhetherLeft": "No se sap si ha sortit d'aquest ordinador",
         "deleteKeepsText": "Enviat com a context de dictats posteriors: el seu text es queda a les seves sol·licituds desades.",
         "item": {
           "dictation": "dictat",

@@ -1954,6 +1954,11 @@
         "leftTo": "A quitté cet ordinateur : vers {{providers}}",
         "leftToServer": "A quitté cet ordinateur : vers le serveur {{server}}",
         "leftToServerUnnamed": "A quitté cet ordinateur : vers le serveur",
+        "mayHaveLeft": "A peut-être quitté cet ordinateur",
+        "mayHaveLeftTo": "A peut-être quitté cet ordinateur : vers {{providers}}",
+        "mayHaveLeftToServer": "A peut-être quitté cet ordinateur : vers le serveur {{server}}",
+        "mayHaveLeftToServerUnnamed": "A peut-être quitté cet ordinateur : vers le serveur",
+        "unknownWhetherLeft": "On ne sait pas s'il a quitté cet ordinateur",
         "deleteKeepsText": "Envoyée comme contexte de dictées ultérieures : son texte reste dans leurs requêtes enregistrées.",
         "item": {
           "dictation": "dictée",

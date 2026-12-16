@@ -61,7 +61,7 @@ import { MadeWithLine } from "./MadeWithLine";
 import { SentLine } from "./SentLine";
 import { computePlace, placed, transcriptStep } from "./computePlace";
 import {
-  phraseList,
+  cloudTooltip,
   providerLabel,
   sentSummary,
   wentOutAsContext,
@@ -438,29 +438,15 @@ export const HistoryEntryItem: React.FC<HistoryEntryItemProps> = ({
   );
   // DanyWhere (user, 2026-12-08): each DanyWhere server that got its
   // recording has a line of its own, before the one that names the
-  // providers its requests went to.
-  const sentLines = [
-    ...sent.servers.map((server) =>
-      server === null
-        ? t("settings.history.sent.leftToServerUnnamed")
-        : t("settings.history.sent.leftToServer", { server }),
-    ),
-    ...(sent.destinations.length > 0
-      ? [
-          t("settings.history.sent.leftTo", {
-            providers: phraseList(
-              i18n.language,
-              sent.destinations.map((id) => providerLabel(providers, id, t)),
-            ),
-          }),
-        ]
-      : []),
-  ];
-  const sentBadge = !sent.leftComputer
-    ? null
-    : sentLines.length > 0
-      ? sentLines.join("\n")
-      : t("settings.history.sent.left");
+  // providers its requests went to; what may have gone, and an entry of
+  // which nobody can tell, say so in words of their own (`cloudTooltip`,
+  // by the same value as the line "Sent").
+  const sentBadge = cloudTooltip(
+    sent,
+    t,
+    (id) => providerLabel(providers, id, t),
+    i18n.language,
+  );
   const sourceHighlights = useMemo(
     () => (sourceLabel ? matchRanges(sourceLabel, titleHighlight) : []),
     [sourceLabel, titleHighlight],

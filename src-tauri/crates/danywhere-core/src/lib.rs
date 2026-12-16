@@ -132,6 +132,9 @@ pub mod runtime;
 pub mod selected_model;
 pub mod selection_request;
 pub mod send_context;
+// DanyWhere: a failed transcription's error with what a server got of its
+// recording.
+pub mod sent_recording;
 // DanyWhere: the server the settings choose, a DanyWhere or a Sharplight
 // server, behind the ports that ask a server.
 pub mod server_choice;

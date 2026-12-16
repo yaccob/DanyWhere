@@ -19,6 +19,7 @@ use danywhere_core::decode_policy::{batch_decode, BatchDecode, PieceLimits};
 // DanyWhere: what a DanyWhere server had to do with a transcription.
 use danywhere_core::history_versions::StepServer;
 use danywhere_core::recognition::RunAhead;
+use danywhere_core::sent_recording::RecordingSent;
 use danywhere_core::settings::AppSettings;
 // DanyWhere: a finished transcription, a value of the core since the
 // dictation ports were cleaned (`transcription_result`).
@@ -49,17 +50,35 @@ impl TranscriptionManager {
 
     /// Transcribe a finished recording: what its live decode produced, or a
     /// batch run of the whole recording when there is no live result.
+    ///
+    /// DanyWhere: one that fails after a server got its recording, all of
+    /// it or a part, for its text or for the words it showed while the
+    /// recording ran, says so in its error
+    /// (`danywhere_core::sent_recording::RecordingSent`), for History.
     pub fn transcribe_recording(
         &self,
         samples: Vec<f32>,
         settings: &AppSettings,
     ) -> Result<Transcription> {
         let started = Instant::now();
-        let live = self.finalize_live(samples.len())?;
-        let showed_words = live.showed_words;
-        let transcription = self.complete(started, samples, live, settings)?;
-        self.show_final_text(showed_words, &transcription.text);
-        Ok(transcription)
+        self.collect_audio_at_server();
+        let mut previewed_by_server = false;
+        let transcribed = self.finalize_live(samples.len()).and_then(|live| {
+            previewed_by_server = live.previewed_by_server;
+            let showed_words = live.showed_words;
+            let transcription = self.complete(started, samples, live, settings)?;
+            self.show_final_text(showed_words, &transcription.text);
+            Ok(transcription)
+        });
+        let at_server = self.audio_at_server();
+        transcribed.map_err(|error| {
+            let at_server = if previewed_by_server {
+                StepServer::heard_by_a_server(at_server.or_else(|| self.server_part_here(true)))
+            } else {
+                at_server
+            };
+            RecordingSent::wrap(error, at_server)
+        })
     }
 
     /// DanyWhere: the recording's final text as the live overlay's last

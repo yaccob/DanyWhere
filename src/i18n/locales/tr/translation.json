@@ -1954,6 +1954,11 @@
         "leftTo": "Bu bilgisayardan çıktı: {{providers}}",
         "leftToServer": "Bu bilgisayardan çıktı: {{server}} sunucusuna",
         "leftToServerUnnamed": "Bu bilgisayardan çıktı: sunucusuna",
+        "mayHaveLeft": "Bu bilgisayardan çıkmış olabilir",
+        "mayHaveLeftTo": "Bu bilgisayardan çıkmış olabilir: {{providers}}",
+        "mayHaveLeftToServer": "Bu bilgisayardan çıkmış olabilir: {{server}} sunucusuna",
+        "mayHaveLeftToServerUnnamed": "Bu bilgisayardan çıkmış olabilir: sunucusuna",
+        "unknownWhetherLeft": "Bu bilgisayardan çıkıp çıkmadığı bilinmiyor",
         "deleteKeepsText": "Daha sonraki diktelerin bağlamı olarak gönderildi: metni onların kayıtlı isteklerinde kalır.",
         "item": {
           "dictation": "dikte",

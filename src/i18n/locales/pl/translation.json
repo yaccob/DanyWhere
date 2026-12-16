@@ -1954,6 +1954,11 @@
         "leftTo": "Opuściło ten komputer: do {{providers}}",
         "leftToServer": "Opuściło ten komputer: do serwera {{server}}",
         "leftToServerUnnamed": "Opuściło ten komputer: do serwera",
+        "mayHaveLeft": "Mogło opuścić ten komputer",
+        "mayHaveLeftTo": "Mogło opuścić ten komputer: do {{providers}}",
+        "mayHaveLeftToServer": "Mogło opuścić ten komputer: do serwera {{server}}",
+        "mayHaveLeftToServerUnnamed": "Mogło opuścić ten komputer: do serwera",
+        "unknownWhetherLeft": "Nie wiadomo, czy opuściło ten komputer",
         "deleteKeepsText": "Wysłane jako kontekst późniejszych dyktowań: jego tekst zostaje w ich zapisanych żądaniach.",
         "item": {
           "dictation": "dyktowanie",

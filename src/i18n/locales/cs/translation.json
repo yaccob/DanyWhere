@@ -1954,6 +1954,11 @@
         "leftTo": "Opustilo tento počítač: poskytovateli {{providers}}",
         "leftToServer": "Opustilo tento počítač: na server {{server}}",
         "leftToServerUnnamed": "Opustilo tento počítač: na server",
+        "mayHaveLeft": "Možná opustilo tento počítač",
+        "mayHaveLeftTo": "Možná opustilo tento počítač: poskytovateli {{providers}}",
+        "mayHaveLeftToServer": "Možná opustilo tento počítač: na server {{server}}",
+        "mayHaveLeftToServerUnnamed": "Možná opustilo tento počítač: na server",
+        "unknownWhetherLeft": "Není známo, zda opustilo tento počítač",
         "deleteKeepsText": "Odesláno jako kontext pozdějších diktátů: jeho text zůstává v jejich uložených požadavcích.",
         "item": {
           "dictation": "diktát",

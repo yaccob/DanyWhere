@@ -24,10 +24,19 @@
 // every one that went out or may have, so that it never says "nothing"
 // where a provider or a server got the dictation. An entry from before
 // that was kept reads as what its failure's reason tells (the storage
-// does that); one from before records were kept at all (0.9.0) whose
-// post-processing gave nothing can't tell, and the line says so instead
-// of "nothing" (`unknownWhetherSent`).
+// does that). One whose post-processing was asked for and left neither a
+// step, nor a reason, nor a request of its own dictation can't tell: from
+// before records were kept (0.9.0), up to 0.10.1 one whose post-processing
+// failed only when it was transcribed again, or one the app made again
+// after it ended while the request was out. The line says so instead of
+// "nothing" (`unknownWhetherSent`), and so does History's later try that
+// sent nothing: what was unknown stays unknown.
+//
+// Whether anything went out is one value (`SentSummary.wentOut`: yes,
+// maybe, not known, no), which the line's sign and the cloud of a closed
+// row both follow (`cloudTooltip`).
 import type {
+  DictationRecord,
   FailedRequest,
   HistoryEntry,
   Reached,
@@ -199,6 +208,13 @@ export const failedSendWentOut = (send: FailedSend): boolean =>
   (send.server !== null && send.server.reached !== "no") ||
   (!send.local && send.reached !== "no");
 
+/** DanyWhere: whether anything of the entry left this computer: surely
+ * ("yes": a recording, a request that reached its server or provider, the
+ * entry as context); perhaps ("maybe": a request without an answer, and
+ * nothing surely); nobody can tell ("unknown": `unknownWhetherSent`, and
+ * nothing that went or may have); or nothing did ("no"). */
+export type WentOut = "yes" | "maybe" | "unknown" | "no";
+
 export interface SentSummary {
   /** DanyWhere: every recording a DanyWhere server got, in version order.
    * A server counts as outside this computer wherever it runs: the app
@@ -224,11 +240,21 @@ export interface SentSummary {
   /** When it last went out as context (seconds), for an entry none of
    * whose later dictations is loaded; null otherwise. */
   contextFallbackAt: number | null;
-  /** Anything of the entry left this computer. */
+  /** Anything of the entry left this computer, or may have:
+   * `wentOut` is "yes" or "maybe". */
   leftComputer: boolean;
-  /** The providers outside this computer it went to, each once, first
-   * use first. */
+  /** DanyWhere: whether anything of it left this computer, the one value
+   * the line and the cloud take their words from. */
+  wentOut: WentOut;
+  /** The providers outside this computer it surely went to, each once,
+   * first use first. */
   destinations: string[];
+  /** DanyWhere: the providers outside this computer a request without an
+   * answer may have reached, and none it surely went to. */
+  maybeDestinations: string[];
+  /** DanyWhere: the servers of `servers` that may have got a request
+   * without an answer, and nothing surely. */
+  maybeServers: (string | null)[];
 }
 
 export type SentEntry = Pick<
@@ -397,61 +423,140 @@ export const sentSummary = (
   const failed = (entry.dictation?.failed_requests ?? [])
     .map(failedSend)
     .filter(failedSendWentOut);
-  // An entry without a record (0.9.0) whose post-processing gave nothing:
-  // nobody can tell whether its request went out.
+  // Post-processing asked for, no step, and nothing kept of the
+  // dictation's own request (a reason, or a request History didn't send):
+  // nobody can tell whether it went out.
   const unknownWhetherSent =
     entry.post_process_requested === true &&
-    (entry.dictation ?? null) === null &&
-    requests.length === 0;
+    requests.length === 0 &&
+    !ownRequestKept(entry.dictation ?? null);
 
   const sentAt = entry.window_context?.sent_as_context_at ?? null;
   const contextFallbackAt = asContext.length === 0 ? sentAt : null;
 
-  const destinations: string[] = [];
-  for (const provider of [
-    ...requests.map((r) => (r.local ? null : r.provider)),
-    ...failed.map((f) => (f.local || f.reached === "no" ? null : f.provider)),
-    ...asContext.map((g) => (g.local ? null : g.provider)),
-  ]) {
-    if (provider !== null && !destinations.includes(provider)) {
-      destinations.push(provider);
-    }
-  }
+  const once = <T>(items: T[]): T[] =>
+    items.filter((item, index) => items.indexOf(item) === index);
+  const providerOf = (send: FailedSend, reached: Reached): string[] =>
+    !send.local && send.reached === reached && send.provider !== null
+      ? [send.provider]
+      : [];
+  const serverOf = (send: FailedSend, reached: Reached): (string | null)[] =>
+    send.server !== null && send.server.reached === reached
+      ? [send.server.name]
+      : [];
 
-  const servers: (string | null)[] = [];
-  for (const server of [
+  const destinations = once(
+    [
+      ...requests.map((r) => (r.local ? null : r.provider)),
+      ...failed.flatMap((send) => providerOf(send, "yes")),
+      ...asContext.map((g) => (g.local ? null : g.provider)),
+    ].filter((provider): provider is string => provider !== null),
+  );
+  const maybeDestinations = once(
+    failed.flatMap((send) => providerOf(send, "maybe")),
+  ).filter((provider) => !destinations.includes(provider));
+
+  const servers = once([
     ...recordings.map((recording) => recording.server),
     ...requests.flatMap((request) =>
       request.server === null ? [] : [request.server.name],
     ),
-    ...failed.flatMap((send) =>
-      send.server === null || send.server.reached === "no"
-        ? []
-        : [send.server.name],
-    ),
+    ...failed.flatMap((send) => serverOf(send, "yes")),
     ...asContext.flatMap((group) =>
       group.server === null ? [] : [group.server.name],
     ),
-  ]) {
-    if (!servers.includes(server)) servers.push(server);
-  }
+  ]);
+  const maybeServers = once(
+    failed.flatMap((send) => serverOf(send, "maybe")),
+  ).filter((server) => !servers.includes(server));
+
+  const surely =
+    recordings.length > 0 ||
+    requests.some((r) => !r.local || r.server !== null) ||
+    failed.some(
+      (send) =>
+        send.server?.reached === "yes" ||
+        (!send.local && send.reached === "yes"),
+    ) ||
+    asContext.some((g) => !g.local || g.server !== null) ||
+    contextFallbackAt !== null;
+  const wentOut: WentOut = surely
+    ? "yes"
+    : failed.length > 0
+      ? "maybe"
+      : unknownWhetherSent
+        ? "unknown"
+        : "no";
 
   return {
     recordings,
-    servers,
+    servers: [...servers, ...maybeServers],
     requests,
     failed,
     unknownWhetherSent,
     asContext,
     contextFallbackAt,
-    leftComputer:
-      recordings.length > 0 ||
-      requests.some((r) => !r.local || r.server !== null) ||
-      failed.length > 0 ||
-      asContext.some((g) => !g.local || g.server !== null) ||
-      contextFallbackAt !== null,
+    leftComputer: wentOut === "yes" || wentOut === "maybe",
+    wentOut,
     destinations,
+    maybeDestinations,
+    maybeServers,
   };
+};
+
+/** DanyWhere: whether `record` keeps what became of its dictation's own
+ * post-processing: a reason it failed, or a request of the dictation's
+ * (History's own tries say nothing of it). */
+const ownRequestKept = (record: DictationRecord | null): boolean =>
+  record !== null &&
+  ((record.post_process_failure ?? null) !== null ||
+    (record.failed_requests ?? []).some(
+      (request) => request.from_history !== true,
+    ));
+
+/** DanyWhere: the tooltip of the cloud in a closed row: one line for each
+ * server and for the providers, surely or perhaps, in `wentOut`'s words;
+ * null where nothing went out ("no"). `label` names a provider by its id. */
+export const cloudTooltip = (
+  summary: SentSummary,
+  t: Translate,
+  label: (id: string) => string,
+  language: string,
+): string | null => {
+  const KEYS = "settings.history.sent";
+  const serverLine = (server: string | null, maybe: boolean): string => {
+    const key = maybe ? "mayHaveLeftToServer" : "leftToServer";
+    return server === null
+      ? t(`${KEYS}.${key}Unnamed`)
+      : t(`${KEYS}.${key}`, { server });
+  };
+  const providersLine = (ids: string[], maybe: boolean): string[] =>
+    ids.length === 0
+      ? []
+      : [
+          t(`${KEYS}.${maybe ? "mayHaveLeftTo" : "leftTo"}`, {
+            providers: phraseList(language, ids.map(label)),
+          }),
+        ];
+  const surely = summary.servers.filter(
+    (server) => !summary.maybeServers.includes(server),
+  );
+  const lines = [
+    ...surely.map((server) => serverLine(server, false)),
+    ...summary.maybeServers.map((server) => serverLine(server, true)),
+    ...providersLine(summary.destinations, false),
+    ...providersLine(summary.maybeDestinations, true),
+  ];
+  switch (summary.wentOut) {
+    case "no":
+      return null;
+    case "unknown":
+      return t(`${KEYS}.unknownWhetherLeft`);
+    case "maybe":
+      return lines.length > 0 ? lines.join("\n") : t(`${KEYS}.mayHaveLeft`);
+    case "yes":
+      return lines.length > 0 ? lines.join("\n") : t(`${KEYS}.left`);
+  }
 };
 
 /** For every entry id, the entries of `entries` that took it as context,

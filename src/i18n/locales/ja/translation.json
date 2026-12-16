@@ -1954,6 +1954,11 @@
         "leftTo": "このコンピュータから送信されました：{{providers}} へ",
         "leftToServer": "このコンピュータから送信されました：サーバー {{server}} へ",
         "leftToServerUnnamed": "このコンピュータから送信されました：サーバーへ",
+        "mayHaveLeft": "このコンピュータから送信された可能性があります",
+        "mayHaveLeftTo": "このコンピュータから送信された可能性があります：{{providers}} へ",
+        "mayHaveLeftToServer": "このコンピュータから送信された可能性があります：サーバー {{server}} へ",
+        "mayHaveLeftToServerUnnamed": "このコンピュータから送信された可能性があります：サーバーへ",
+        "unknownWhetherLeft": "このコンピュータから送信されたかどうかは不明です",
         "deleteKeepsText": "後の音声入力のコンテキストとして送信済み：そのテキストは、それらの保存されたリクエストに残ります。",
         "item": {
           "dictation": "音声入力",

@@ -1954,6 +1954,11 @@
         "leftTo": "יצא מהמחשב הזה: אל {{providers}}",
         "leftToServer": "יצא מהמחשב הזה: אל שרת {{server}}",
         "leftToServerUnnamed": "יצא מהמחשב הזה: אל השרת",
+        "mayHaveLeft": "ייתכן שיצא מהמחשב הזה",
+        "mayHaveLeftTo": "ייתכן שיצא מהמחשב הזה: אל {{providers}}",
+        "mayHaveLeftToServer": "ייתכן שיצא מהמחשב הזה: אל שרת {{server}}",
+        "mayHaveLeftToServerUnnamed": "ייתכן שיצא מהמחשב הזה: אל השרת",
+        "unknownWhetherLeft": "לא ידוע אם יצא מהמחשב הזה",
         "deleteKeepsText": "נשלחה כהקשר של הכתבות מאוחרות יותר: הטקסט שלה נשאר בבקשות השמורות שלהן.",
         "item": {
           "dictation": "הכתבה",

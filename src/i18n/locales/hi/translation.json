@@ -1954,6 +1954,11 @@
         "leftTo": "इस कंप्यूटर से बाहर गया: {{providers}} को",
         "leftToServer": "इस कंप्यूटर से बाहर गया: सर्वर {{server}} को",
         "leftToServerUnnamed": "इस कंप्यूटर से बाहर गया: सर्वर को",
+        "mayHaveLeft": "शायद इस कंप्यूटर से बाहर गया",
+        "mayHaveLeftTo": "शायद इस कंप्यूटर से बाहर गया: {{providers}} को",
+        "mayHaveLeftToServer": "शायद इस कंप्यूटर से बाहर गया: सर्वर {{server}} को",
+        "mayHaveLeftToServerUnnamed": "शायद इस कंप्यूटर से बाहर गया: सर्वर को",
+        "unknownWhetherLeft": "पता नहीं कि यह इस कंप्यूटर से बाहर गया या नहीं",
         "deleteKeepsText": "बाद के डिक्टेशन के संदर्भ के रूप में भेजा गया: इसका टेक्स्ट उनके सहेजे गए अनुरोधों में रहता है।",
         "item": {
           "dictation": "डिक्टेशन",

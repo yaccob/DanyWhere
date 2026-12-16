@@ -1954,6 +1954,11 @@
         "leftTo": "غادر هذا الكمبيوتر: إلى {{providers}}",
         "leftToServer": "غادر هذا الكمبيوتر: إلى خادم {{server}}",
         "leftToServerUnnamed": "غادر هذا الكمبيوتر: إلى الخادم",
+        "mayHaveLeft": "ربما غادر هذا الكمبيوتر",
+        "mayHaveLeftTo": "ربما غادر هذا الكمبيوتر: إلى {{providers}}",
+        "mayHaveLeftToServer": "ربما غادر هذا الكمبيوتر: إلى خادم {{server}}",
+        "mayHaveLeftToServerUnnamed": "ربما غادر هذا الكمبيوتر: إلى الخادم",
+        "unknownWhetherLeft": "لا يُعرف إن كان قد غادر هذا الكمبيوتر",
         "deleteKeepsText": "أُرسل كسياق لإملاءات لاحقة: يبقى نصه في طلباتها المحفوظة.",
         "item": {
           "dictation": "الإملاء",

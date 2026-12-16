@@ -51,15 +51,17 @@
 //!   of the helper never cut into each other: an unload asked for during a
 //!   run waits for it instead of ending its process.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
-use std::thread;
+use std::thread::{self, ThreadId};
 use std::time::Duration;
 
 use crate::cancels::CancelMark;
 use crate::engine_types::{Decoded, EngineError, LoadSpec, LoadedInfo, RunOptions};
 use danywhere_core::decode_policy::{piece_limits, PieceLimits, PieceModel};
 use danywhere_core::helper_rescue::run_limit;
+use danywhere_core::history_versions::StepServer;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::recognition::{Engine, LoadRequest, RunAhead};
 use helper::{request_of, MAX_RUN_SAMPLES};
@@ -121,10 +123,41 @@ pub(super) struct SharplightSide {
     /// helper alone when a load came since it was asked for: that load
     /// brought a model of its own.
     loads: AtomicU64,
+    /// DanyWhere: for each thread that transcribes a dictation's recording
+    /// now ([`TranscriptionManager::transcribe_recording`]), what a server
+    /// had to do with each of its runs whose audio reached it, so that one
+    /// that ends without a text still says the server got the recording
+    /// (`danywhere_core::sent_recording`). Only those threads collect.
+    audio_at_server: Mutex<HashMap<ThreadId, Vec<StepServer>>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl TranscriptionManager {
+    /// DanyWhere: from now on this thread's runs whose audio reaches a
+    /// server are kept ([`Self::audio_at_server`]).
+    pub(super) fn collect_audio_at_server(&self) {
+        lock(&self.sharplight.audio_at_server).insert(thread::current().id(), Vec::new());
+    }
+
+    /// DanyWhere: a run of this thread's whose audio reached a server, with
+    /// what the server had to do with it.
+    pub(super) fn audio_reached_server(&self, part: StepServer) {
+        if let Some(runs) = lock(&self.sharplight.audio_at_server).get_mut(&thread::current().id())
+        {
+            runs.push(part);
+        }
+    }
+
+    /// DanyWhere: what a server had to do with this thread's runs since
+    /// [`Self::collect_audio_at_server`], and the end of that: `None` where
+    /// no audio reached one.
+    pub(super) fn audio_at_server(&self) -> Option<StepServer> {
+        let runs = lock(&self.sharplight.audio_at_server).remove(&thread::current().id())?;
+        StepServer::of_runs(runs.into_iter().map(Some))
+    }
 }
 
 /// An unload under way ([`TranscriptionManager::let_go`]). The model reads

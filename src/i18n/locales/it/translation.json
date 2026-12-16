@@ -1954,6 +1954,11 @@
         "leftTo": "Ha lasciato questo computer: verso {{providers}}",
         "leftToServer": "Ha lasciato questo computer: verso il server {{server}}",
         "leftToServerUnnamed": "Ha lasciato questo computer: verso il server",
+        "mayHaveLeft": "Forse ha lasciato questo computer",
+        "mayHaveLeftTo": "Forse ha lasciato questo computer: verso {{providers}}",
+        "mayHaveLeftToServer": "Forse ha lasciato questo computer: verso il server {{server}}",
+        "mayHaveLeftToServerUnnamed": "Forse ha lasciato questo computer: verso il server",
+        "unknownWhetherLeft": "Non si sa se abbia lasciato questo computer",
         "deleteKeepsText": "Inviata come contesto di dettature successive: il suo testo resta nelle loro richieste salvate.",
         "item": {
           "dictation": "dettatura",

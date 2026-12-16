@@ -1954,6 +1954,11 @@
         "leftTo": "Hat diesen Computer verlassen: an {{providers}}",
         "leftToServer": "Hat diesen Computer verlassen: an den Server {{server}}",
         "leftToServerUnnamed": "Hat diesen Computer verlassen: an den Server",
+        "mayHaveLeft": "Hat diesen Computer vielleicht verlassen",
+        "mayHaveLeftTo": "Hat diesen Computer vielleicht verlassen: an {{providers}}",
+        "mayHaveLeftToServer": "Hat diesen Computer vielleicht verlassen: an den Server {{server}}",
+        "mayHaveLeftToServerUnnamed": "Hat diesen Computer vielleicht verlassen: an den Server",
+        "unknownWhetherLeft": "Ob es diesen Computer verlassen hat, ist nicht bekannt",
         "deleteKeepsText": "Als Kontext späterer Diktate gesendet: Sein Text bleibt in deren gespeicherten Anfragen.",
         "item": {
           "dictation": "Diktat",

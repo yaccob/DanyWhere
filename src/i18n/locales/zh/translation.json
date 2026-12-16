@@ -1954,6 +1954,11 @@
         "leftTo": "已离开此电脑：发送给 {{providers}}",
         "leftToServer": "已离开此电脑：发送给服务器 {{server}}",
         "leftToServerUnnamed": "已离开此电脑：发送给服务器",
+        "mayHaveLeft": "可能已离开此电脑",
+        "mayHaveLeftTo": "可能已离开此电脑：发送给 {{providers}}",
+        "mayHaveLeftToServer": "可能已离开此电脑：发送给服务器 {{server}}",
+        "mayHaveLeftToServerUnnamed": "可能已离开此电脑：发送给服务器",
+        "unknownWhetherLeft": "不知道是否已离开此电脑",
         "deleteKeepsText": "已作为之后听写的上下文发送：其文本仍保留在这些听写已保存的请求中。",
         "item": {
           "dictation": "听写",

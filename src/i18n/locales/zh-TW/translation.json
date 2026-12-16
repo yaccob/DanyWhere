@@ -1954,6 +1954,11 @@
         "leftTo": "已離開這台電腦：傳送給 {{providers}}",
         "leftToServer": "已離開這台電腦：傳送給伺服器 {{server}}",
         "leftToServerUnnamed": "已離開這台電腦：傳送給伺服器",
+        "mayHaveLeft": "可能已離開這台電腦",
+        "mayHaveLeftTo": "可能已離開這台電腦：傳送給 {{providers}}",
+        "mayHaveLeftToServer": "可能已離開這台電腦：傳送給伺服器 {{server}}",
+        "mayHaveLeftToServerUnnamed": "可能已離開這台電腦：傳送給伺服器",
+        "unknownWhetherLeft": "不知道是否已離開這台電腦",
         "deleteKeepsText": "已作為之後聽寫的上下文傳送：其文字仍保留在這些聽寫已儲存的請求中。",
         "item": {
           "dictation": "聽寫",

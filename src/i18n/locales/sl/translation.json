@@ -1954,6 +1954,11 @@
         "leftTo": "Zapustilo je ta računalnik: ponudniku {{providers}}",
         "leftToServer": "Zapustilo je ta računalnik: na strežnik {{server}}",
         "leftToServerUnnamed": "Zapustilo je ta računalnik: na strežnik",
+        "mayHaveLeft": "Morda je zapustilo ta računalnik",
+        "mayHaveLeftTo": "Morda je zapustilo ta računalnik: ponudniku {{providers}}",
+        "mayHaveLeftToServer": "Morda je zapustilo ta računalnik: na strežnik {{server}}",
+        "mayHaveLeftToServerUnnamed": "Morda je zapustilo ta računalnik: na strežnik",
+        "unknownWhetherLeft": "Ni znano, ali je zapustilo ta računalnik",
         "deleteKeepsText": "Poslano kot kontekst poznejših narekov: njegovo besedilo ostane v njihovih shranjenih zahtevah.",
         "item": {
           "dictation": "narek",
