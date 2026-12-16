@@ -83,6 +83,7 @@ const ADDED_COLUMNS: &[&str] = &[
     "post_process_failure",
     "delivered",
     "context_outcome",
+    "failed_requests",
 ];
 
 /// Every column a [`HistoryEntry`] is read from.
@@ -92,7 +93,8 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     post_processed_from_correction, window_app_id, window_app_name, window_title, \
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
-    dictation_profile, dictation_end, post_process_failure, delivered, context_outcome";
+    dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
+    failed_requests";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -1419,7 +1421,7 @@ mod tests {
                 dictation_end TEXT,
                 post_process_failure TEXT,
                 delivered TEXT,
-                context_outcome TEXT
+                context_outcome TEXT, failed_requests TEXT
             );",
         )
         .expect("create transcription_history table");

@@ -46,6 +46,8 @@ pub mod env_vars;
 pub mod events;
 // DanyWhere: the factory prompt's translations, as data.
 pub mod factory_prompts;
+// DanyWhere: where the request of a failed post-processing went.
+pub mod failed_request;
 #[cfg(test)]
 pub mod fake_app;
 // DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).

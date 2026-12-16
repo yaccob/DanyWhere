@@ -814,6 +814,9 @@ async fn finish_transcribed<P: DictationPorts>(
                 &snapshot.profile_id,
                 &snapshot.end,
                 processed.post_process_failure.as_ref(),
+                // DanyWhere: and whom its request was for, and whether it
+                // reached them (`failed_request`).
+                processed.post_process_sent.as_ref(),
             )),
         ) {
             // DanyWhere: its window and context, and
@@ -1086,6 +1089,7 @@ fn fail_transcription<P: DictationPorts>(
                 &snapshot.settings.profiles,
                 &snapshot.profile_id,
                 &snapshot.end,
+                None,
                 None,
             )),
         ) {

@@ -23,6 +23,7 @@ use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome};
 use danywhere_core::entry_app_profile::{AppProfileRun, NotRun};
 use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
+use danywhere_core::failed_request::FailedRequest;
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_versions::{
     NewTranscription, PostProcessTarget, PostProcessed, VersionError,
@@ -1003,6 +1004,9 @@ impl TranscriptionJobManager {
             && instruction
                 .as_deref()
                 .is_some_and(|instruction| !instruction.trim().is_empty());
+        // DanyWhere: whom a request whose text isn't kept went to
+        // (`failed_request`).
+        keep_request_without_result(&hm, entry.id, &processed, cancelled);
         // Post-processing can take a while; a cancel during it still wins.
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
@@ -1136,6 +1140,9 @@ impl TranscriptionJobManager {
             prompts,
             request.as_deref(),
         );
+        // DanyWhere: whom a request whose text isn't kept went to
+        // (`failed_request`).
+        keep_request_without_result(hm, entry.id, &processed, cancelled);
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
@@ -1182,6 +1189,39 @@ impl TranscriptionJobManager {
             unchanged,
             profile: run.map(|run| run.profile_name.clone()),
         })
+    }
+}
+
+/// DanyWhere: keeps in entry `id`'s failed requests whom History's
+/// post-processing `processed` sent its request to where its text isn't
+/// kept: it gave none, or the job was `cancelled` while it ran, so that
+/// History's line "Sent" names them (`failed_request`). A request that
+/// reached nobody is kept too: the entry then says that nothing went.
+fn keep_request_without_result(
+    hm: &HistoryManager,
+    id: i64,
+    processed: &ProcessedTranscription,
+    cancelled: &AtomicBool,
+) {
+    let request = if cancelled.load(Ordering::Acquire) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| {
+                i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
+            });
+        processed.request_not_kept(now)
+    } else {
+        processed.failed_request().cloned()
+    };
+    let Some(request) = request else {
+        return;
+    };
+    let request = FailedRequest {
+        from_history: true,
+        ..request
+    };
+    if let Err(e) = hm.add_failed_request(id, &request) {
+        warn!("Failed to keep where the failed post-processing of entry {id} went: {e}");
     }
 }
 

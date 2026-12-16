@@ -97,6 +97,7 @@ impl DictationNote {
                 &snapshot.profile_id,
                 &snapshot.end,
                 None,
+                None,
             )),
             window: None,
             instruction: None,

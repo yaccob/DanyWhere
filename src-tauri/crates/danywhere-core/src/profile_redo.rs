@@ -515,6 +515,14 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     /// Marks the entry's selection as sent
     /// (`HistoryManager::mark_selection_sent`).
     fn mark_selection_sent(&self, entry_id: i64) -> anyhow::Result<()>;
+    /// DanyWhere: adds the request of a post-processing that gave no text
+    /// to the entry's failed requests, for History's line "Sent"
+    /// (`HistoryManager::add_failed_request`).
+    fn add_failed_request(
+        &self,
+        entry_id: i64,
+        request: &crate::failed_request::FailedRequest,
+    ) -> anyhow::Result<()>;
     /// DanyWhere: the collected context's pieces entry `entry_id` keeps,
     /// those that went along with its dictation, in their order
     /// (`HistoryManager::entry_pieces`); none when it keeps none or they
@@ -798,6 +806,9 @@ fn post_process_again(
         instruction,
     );
     let processed = ports.post_process(settings, transcription, true, &query, request.as_deref());
+    // DanyWhere: whom a request that gave no text went to, for History's
+    // line "Sent" (`failed_request`).
+    keep_failed_request(ports, entry.id, &processed);
     let Some(text) = processed.post_processed_text else {
         return Err(processed
             .post_process_failure
@@ -844,6 +855,17 @@ fn post_process_again(
         }
     }
     Ok(text)
+}
+
+/// DanyWhere: keeps the request of `processed`, a post-processing of entry
+/// `entry_id` that gave no text, in its failed requests, as the dictation's
+/// own (`failed_request`).
+fn keep_failed_request(ports: &dyn RedoPorts, entry_id: i64, processed: &ProcessedTranscription) {
+    if let Some(request) = processed.failed_request() {
+        if let Err(e) = ports.add_failed_request(entry_id, request) {
+            warn!("Failed to keep where the failed post-processing of entry {entry_id} went: {e}");
+        }
+    }
 }
 
 /// What transcribing an entry again for another profile gave.
@@ -954,6 +976,7 @@ fn transcribe_again(
         &query,
         request.as_deref(),
     );
+    keep_failed_request(ports, entry.id, &processed);
     ports.update_transcription(
         entry.id,
         transcription.text,

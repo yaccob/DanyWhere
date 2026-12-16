@@ -781,6 +781,7 @@ mod tests {
                 }),
                 post_process_failure: None,
                 delivered: None,
+                failed_requests: Vec::new(),
             }),
             window: None,
             instruction: None,

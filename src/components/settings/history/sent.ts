@@ -16,7 +16,24 @@
 // request the server handed on carried the profile's API key to the server,
 // as did one the server was to hand on and didn't get done, which a step
 // says since the user's "102: a" (`keyWentToServer`).
-import type { HistoryEntry, SentRequest, VersionStep } from "@/bindings";
+//
+// A post-processing that gave no text has no step: its request is kept in
+// the entry's record (`DictationRecord.failed_requests`, the backend's
+// `failed_request`), with whom it was for and whether it reached them,
+// surely ("yes"), maybe (no answer came) or not ("no"). The line names
+// every one that went out or may have, so that it never says "nothing"
+// where a provider or a server got the dictation. An entry from before
+// that was kept reads as what its failure's reason tells (the storage
+// does that); one from before records were kept at all (0.9.0) whose
+// post-processing gave nothing can't tell, and the line says so instead
+// of "nothing" (`unknownWhetherSent`).
+import type {
+  FailedRequest,
+  HistoryEntry,
+  Reached,
+  SentRequest,
+  VersionStep,
+} from "@/bindings";
 import { providerName, type Translate } from "@/lib/displayNames";
 import { APPLE_INTELLIGENCE_PROVIDER_ID } from "@/lib/providerLocation";
 import { serverName, serverRole, type ServerRole } from "./computePlace";
@@ -156,6 +173,32 @@ export interface RecordingSend {
   atSeconds: number | null;
 }
 
+/** DanyWhere: a post-processing's request that gave no text
+ * (`FailedRequest`), as the line says it. */
+export interface FailedSend {
+  /** The provider it was for: asked from this computer, or by the server
+   * it was handed to (`throughServer`); null where none was (a model of
+   * the server's own) or its id isn't known. */
+  provider: string | null;
+  model: string | null;
+  /** The provider runs on this computer: nothing sent to it left. */
+  local: boolean;
+  /** How far it got to the provider; "no" without one. */
+  reached: Reached;
+  throughServer: boolean;
+  /** The server that was to run it; null where none was. */
+  server: { name: string | null; reached: Reached; withKey: boolean } | null;
+  /** History post-processed the entry again; else its dictation did. */
+  fromHistory: boolean;
+  atSeconds: number;
+}
+
+/** Whether `send` got anything of the entry out of this computer, or may
+ * have: to a server, or to a provider elsewhere. */
+export const failedSendWentOut = (send: FailedSend): boolean =>
+  (send.server !== null && send.server.reached !== "no") ||
+  (!send.local && send.reached !== "no");
+
 export interface SentSummary {
   /** DanyWhere: every recording a DanyWhere server got, in version order.
    * A server counts as outside this computer wherever it runs: the app
@@ -168,6 +211,13 @@ export interface SentSummary {
   servers: (string | null)[];
   /** Every AI step of every version, in version order. */
   requests: SentRequestOfStep[];
+  /** DanyWhere: the requests of post-processings that gave no text and
+   * got something out, or may have (`failedSendWentOut`), oldest first. */
+  failed: FailedSend[];
+  /** DanyWhere: the entry is from before records were kept (0.9.0): its
+   * post-processing was asked for and gave nothing, and whether its
+   * request went out isn't known. */
+  unknownWhetherSent: boolean;
   /** By the way it went (provider and DanyWhere server), the group with
    * the oldest dictation first. */
   asContext: ContextSend[];
@@ -184,7 +234,29 @@ export interface SentSummary {
 export type SentEntry = Pick<
   HistoryEntry,
   "id" | "versions" | "spoken_instruction" | "window_context"
->;
+> &
+  Partial<Pick<HistoryEntry, "dictation" | "post_process_requested">>;
+
+/** DanyWhere: `request` as the line says it. */
+const failedSend = (request: FailedRequest): FailedSend => {
+  const provider = filled(request.provider?.id);
+  return {
+    provider,
+    model: filled(request.provider?.model),
+    local: runsOnThisComputer(provider),
+    reached: request.provider?.reached ?? "no",
+    throughServer: request.provider?.through_server === true,
+    server: request.server
+      ? {
+          name: filled(request.server.name),
+          reached: request.server.reached,
+          withKey: request.server.with_key === true,
+        }
+      : null,
+    fromHistory: request.from_history === true,
+    atSeconds: request.at,
+  };
+};
 
 /** A later entry that may have taken this one as context. */
 export type ContextUser = Pick<
@@ -320,12 +392,25 @@ export const sentSummary = (
   }
   const asContext = [...groups.values()];
 
+  // DanyWhere: the requests that gave no text, where they got something
+  // out or may have.
+  const failed = (entry.dictation?.failed_requests ?? [])
+    .map(failedSend)
+    .filter(failedSendWentOut);
+  // An entry without a record (0.9.0) whose post-processing gave nothing:
+  // nobody can tell whether its request went out.
+  const unknownWhetherSent =
+    entry.post_process_requested === true &&
+    (entry.dictation ?? null) === null &&
+    requests.length === 0;
+
   const sentAt = entry.window_context?.sent_as_context_at ?? null;
   const contextFallbackAt = asContext.length === 0 ? sentAt : null;
 
   const destinations: string[] = [];
   for (const provider of [
     ...requests.map((r) => (r.local ? null : r.provider)),
+    ...failed.map((f) => (f.local || f.reached === "no" ? null : f.provider)),
     ...asContext.map((g) => (g.local ? null : g.provider)),
   ]) {
     if (provider !== null && !destinations.includes(provider)) {
@@ -339,6 +424,11 @@ export const sentSummary = (
     ...requests.flatMap((request) =>
       request.server === null ? [] : [request.server.name],
     ),
+    ...failed.flatMap((send) =>
+      send.server === null || send.server.reached === "no"
+        ? []
+        : [send.server.name],
+    ),
     ...asContext.flatMap((group) =>
       group.server === null ? [] : [group.server.name],
     ),
@@ -350,11 +440,14 @@ export const sentSummary = (
     recordings,
     servers,
     requests,
+    failed,
+    unknownWhetherSent,
     asContext,
     contextFallbackAt,
     leftComputer:
       recordings.length > 0 ||
       requests.some((r) => !r.local || r.server !== null) ||
+      failed.length > 0 ||
       asContext.some((g) => !g.local || g.server !== null) ||
       contextFallbackAt !== null,
     destinations,

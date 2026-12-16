@@ -113,6 +113,7 @@ impl JobPostProcessing for Post {
             post_process_prompt: text.as_ref().map(|_| "Fix it.".to_string()),
             post_process_prompt_name: text.as_ref().map(|_| "Fix".to_string()),
             post_process_details: Default::default(),
+            post_process_sent: None,
             post_process_failure: None,
             post_process_effort_refused_by: None,
             post_process_server_fallback: false,
