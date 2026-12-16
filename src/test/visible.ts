@@ -138,6 +138,8 @@ const BINDING_IDS = [
   "add_collected_context",
   "add_collected_text",
   "remove_newest_collected_context",
+  "clear_collected_text",
+  "clear_collected_context",
   "remove_all_collected_context",
   "cycle_profile",
   "toggle_profile_auto",

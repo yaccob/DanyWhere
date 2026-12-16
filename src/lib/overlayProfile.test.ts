@@ -1309,12 +1309,8 @@ const cases: Array<[string, () => void]> = [
     },
   ],
   [
-    "every width with every other sign: the text's number shows and the pill fits, or its label is cut to the least it keeps",
+    "every width with every other sign: the text's number shows and the pill fits its window",
     () => {
-      const within = (
-        l: { width: number; labelMax?: number },
-        window: number,
-      ) => fits(l.width, window) || l.labelMax === LABEL_KEPT;
       for (let name = 0; name <= 600; name += 25) {
         for (const [count, length] of [
           [7, 7],
@@ -1346,8 +1342,12 @@ const cases: Array<[string, () => void]> = [
                   [instructionPill(60, name, s, true), OVERLAY_WINDOW.live],
                 ] as const;
                 for (const [l, window] of pills) {
-                  const what = `${name} ${count} ${!!pieces} ${named} ${server}`;
-                  assert.ok(within(l, window), what);
+                  const what = `${name} ${count} ${!!pieces} ${named} ${server} ${window}`;
+                  // The width itself, not a label cut to the least it
+                  // keeps: the signs give way in their order as for the
+                  // cloud, and the page with its number stays.
+                  assert.ok(fits(l.width, window), `${what}: ${l.width}`);
+                  assert.ok(!(l.gaveWay ?? []).includes("text"), what);
                 }
               }
             }

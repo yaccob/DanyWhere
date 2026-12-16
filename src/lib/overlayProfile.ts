@@ -119,9 +119,10 @@ export type GivenWay =
   | "text";
 
 /**
- * The order in which the signs give way to the cloud once the pieces'
- * length, the selection's count, the profile's name and the label are cut
- * as far as they go: the keys that wait, the selection's glyph, the speech
+ * The order in which the signs give way to the cloud, and to the text
+ * pieces' page, once the pieces' lengths, the selection's count, the
+ * profile's name, the paperclip's number and the label are cut as far as
+ * they go: the keys that wait, the selection's glyph, the speech
  * bubble, the profile (its glyph and what is left of its name), the
  * paperclip with its number, ➤ for the text; the cloud goes last of all,
  * since it says where the person's voice goes. The ✕ and the level never
@@ -569,7 +570,9 @@ function withCloud(
   content: number,
   pill: (s: DictationSegment) => PillLayout,
 ): PillLayout {
-  if (!s.server && !hasText(s)) return pill(s);
+  // The text pieces' page, whose number never gives way, makes the others
+  // give way in the same order where the pill wouldn't fit its window.
+  if (!s.server && !hasText(s) && !hasTextPieces(s)) return pill(s);
   let kept = s;
   let shown = pill(kept);
   const gone: GivenWay[] = [];

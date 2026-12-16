@@ -351,6 +351,7 @@ export const CollectedContextSettings: React.FC = () => {
   const emptySentence = useEmptySentence();
   const readsSelection = useSelectionOnRequest() !== false;
   const requested = useCollectedPieceRequest((s) => s.piece);
+  const asked = useCollectedPieceRequest((s) => s.pending);
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Which question is open: Remove All, or a collection's clearing. */
@@ -381,18 +382,23 @@ export const CollectedContextSettings: React.FC = () => {
   const unreadable = shown?.unreadable ?? null;
   const anything = total > 0 || unreadable !== null;
 
-  // The tray's "Look at It …": the piece opens and comes into view once it
-  // is listed.
+  // The tray's lines: the group comes into view, and for "Look at It …"
+  // the piece opens once it is listed.
   useEffect(() => {
-    if (requested === null || shown === null) return;
-    const listed = [...shown.text, ...shown.context].some(
-      (piece) => piece.id === requested,
-    );
+    if (!asked || shown === null) return;
     useCollectedPieceRequest.getState().taken();
-    if (!listed) return;
-    setOpenId(requested);
-    setFocusPiece({ id: requested, control: "button[aria-expanded]" });
-  }, [requested, shown]);
+    const listed =
+      requested !== null &&
+      [...shown.text, ...shown.context].some((piece) => piece.id === requested);
+    if (listed) {
+      setOpenId(requested);
+      setFocusPiece({ id: requested, control: "button[aria-expanded]" });
+      return;
+    }
+    const group = groupRef.current;
+    group?.scrollIntoView?.({ block: "start" });
+    group?.focus();
+  }, [asked, requested, shown]);
 
   // After a move, the focus stays on the moved piece's control that moved
   // it, once the piece shows in its new place.
@@ -423,6 +429,8 @@ export const CollectedContextSettings: React.FC = () => {
     setBusy(false);
     if (result.status === "error") {
       failed("settings.collectedContext.removeFailed", result.error);
+      // Back to its remove, which was disabled while it ran.
+      setFocusNext(row.querySelector<HTMLElement>("[data-remove]"));
       return;
     }
     setShown(result.data);
@@ -446,6 +454,8 @@ export const CollectedContextSettings: React.FC = () => {
     setBusy(false);
     if (result.status === "error") {
       failed("settings.collectedContext.moveFailed", result.error);
+      // The control was disabled while it ran, which took its focus.
+      setFocusPiece({ id: piece.id, control });
       return;
     }
     setShown(result.data);

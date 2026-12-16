@@ -688,6 +688,23 @@ describe("the two collections", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("the group's info tells how a text piece goes, apart from the context", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    const info = screen.getByRole("button", {
+      name: "More information Pieces",
+    });
+    const said = (info.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(said).toContain(
+      "A piece in the context goes along with your dictations until you remove it",
+    );
+    expect(said).toContain(
+      "A piece in the text goes in once, with the next dictation, whichever shortcut ends it, post-processed or not.",
+    );
+  });
+
   test("a screen reader hears each piece's collection and place", async () => {
     await renderGroup(collection([LETTER, MAIL, ANSWER, CHAT]));
     expect(opener(ANSWER.id).textContent).toStartWith("Text, piece 2 of 2:");
@@ -848,6 +865,44 @@ describe("the two collections", () => {
     expect(wholeTextOf(MAIL.id)!.textContent).toBe(MAIL.text);
     expectSame(focused(), opener(MAIL.id));
     expect(useCollectedPieceRequest.getState().piece === null).toBe(true);
+  });
+
+  test("a move that fails says so and leaves the focus where it was", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    // A browser takes the focus off a button that is disabled while the
+    // move runs; happy-dom doesn't, so the answer does it here.
+    mockCommand("placeCollectedPiece", async () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      return err("the pieces can't be written: disk full");
+    });
+    moverOf(LETTER.id).focus();
+    await press(moverOf(LETTER.id));
+    expect(raisedNotices()).toEqual([
+      "Piece Not Moved | the pieces can't be written: disk full",
+    ]);
+    expect(idsIn("text")).toEqual([LETTER.id]);
+    expectSame(focused(), moverOf(LETTER.id));
+    // And with the keyboard on the grip.
+    gripOf(LETTER.id).focus();
+    await arrow(gripOf(LETTER.id), "ArrowDown");
+    expectSame(focused(), gripOf(LETTER.id));
+  });
+
+  test("the tray's line of a collection brings the group into view, without a piece", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    let scrolled = 0;
+    group().scrollIntoView = () => {
+      scrolled += 1;
+    };
+    await act(async () => {
+      useCollectedPieceRequest.getState().request("");
+    });
+    await settle();
+    expect(scrolled).toBe(1);
+    expectSame(focused(), group());
+    expect(useCollectedPieceRequest.getState().pending).toBe(false);
+    // No row opened.
+    expectSame(document.querySelector("[data-whole-text]"), null);
   });
 
   test("in German", async () => {
