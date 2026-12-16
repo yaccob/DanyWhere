@@ -29,6 +29,15 @@ pub const SMALLEST_GAP: Duration = Duration::from_millis(20);
 /// last chunk that came late says nothing about lost audio.
 pub const HELD_FOR: Duration = Duration::from_millis(300);
 
+/// Rises of the lateness this close beside the largest of them are one
+/// gap, at the largest, as long as all of them together: where the
+/// delivery thread woke late (macOS held it back by up to 200 ms), the
+/// chunks just before a loss came late together and the lateness rose
+/// once for them and once at the loss, and a delivery thread that wakes a
+/// little later from some moment on adds a small rise beside it. Two
+/// losses this close are told as one.
+pub const JOINED_WITHIN: Duration = Duration::from_millis(250);
+
 /// Audio missing in a recording.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ArrivalGap {
@@ -92,20 +101,45 @@ impl Arrivals {
             lowest = lowest.min(arrival.lateness_us);
             lowest_from[i] = lowest;
         }
-        let smallest = SMALLEST_GAP.as_micros() as i64;
         let held_for = HELD_FOR.as_micros() as i64;
+        let joined_within = JOINED_WITHIN.as_micros() as i64;
         let total = self.micros_of(self.received);
-        let mut gaps = Vec::new();
+        let mut rises: Vec<(i64, i64)> = Vec::new(); // (place, size)
         for i in 0..n - 1 {
             let rise = lowest_from[i + 1] - lowest_from[i];
             let after = self.micros_of(self.arrivals[i].received);
-            if rise >= smallest && total - after >= held_for {
+            if rise > 0 && total - after >= held_for {
+                rises.push((after, rise));
+            }
+        }
+        // The largest rise left takes in every other rise left within
+        // `JOINED_WITHIN` on either side of it, so a tiny rise never decides
+        // where a gap begins and a slow drift never adds up.
+        let mut by_size: Vec<usize> = (0..rises.len()).collect();
+        by_size.sort_by_key(|&i| std::cmp::Reverse(rises[i].1));
+        let mut taken = vec![false; rises.len()];
+        let smallest = SMALLEST_GAP.as_micros() as i64;
+        let mut gaps = Vec::new();
+        for center in by_size {
+            if taken[center] {
+                continue;
+            }
+            let place = rises[center].0;
+            let mut sum = 0;
+            for (i, &(other, rise)) in rises.iter().enumerate() {
+                if !taken[i] && (other - place).abs() <= joined_within {
+                    taken[i] = true;
+                    sum += rise;
+                }
+            }
+            if sum >= smallest {
                 gaps.push(ArrivalGap {
-                    after: Duration::from_micros(after.max(0) as u64),
-                    missing: Duration::from_micros(rise as u64),
+                    after: Duration::from_micros(place.max(0) as u64),
+                    missing: Duration::from_micros(sum as u64),
                 });
             }
         }
+        gaps.sort_by_key(|gap| gap.after);
         gaps
     }
 
@@ -167,6 +201,57 @@ mod tests {
             }
         });
         assert_eq!(told(&arrivals), vec![(3000, 250)]);
+    }
+
+    #[test]
+    fn chunks_handed_over_late_right_before_a_loss_make_one_gap() {
+        // The delivery thread woke late (macOS, timer coalescing): the
+        // chunks of the last 120 ms before the loss came together at
+        // 3.05 s, then 250 ms are missing. The lateness rises twice, at
+        // the late batch and at the loss: one gap, where the audio ends.
+        let arrivals = arrivals(200, |end| {
+            if end <= 2880 {
+                end as f64 + 15.0
+            } else if end <= 3000 {
+                3050.0 + 15.0
+            } else {
+                end as f64 + 15.0 + 250.0
+            }
+        });
+        assert_eq!(told(&arrivals), vec![(3000, 250)]);
+    }
+
+    #[test]
+    fn a_jitter_rise_before_a_late_batch_and_a_loss_keeps_them_one_gap() {
+        // 2 ms of jitter for good after 2.7 s, then the late batch of the
+        // last 120 ms before the loss and the loss of 250 ms after 3 s
+        // (macOS, with the crate's other tests running beside it).
+        let arrivals = arrivals(200, |end| {
+            let jitter = if end > 2700 { 2.0 } else { 0.0 };
+            if end <= 2880 {
+                end as f64 + 15.0 + jitter
+            } else if end <= 3000 {
+                3050.0 + 15.0 + jitter
+            } else {
+                end as f64 + 15.0 + jitter + 250.0
+            }
+        });
+        // One gap, at the loss; the jitter 300 ms before it stays apart
+        // and is too small to be told by itself.
+        assert_eq!(told(&arrivals), vec![(3000, 250)]);
+    }
+
+    #[test]
+    fn a_small_rise_soon_after_a_loss_joins_it_without_moving_it() {
+        // 250 ms missing after 3 s; 90 ms later the deliveries settle 5 ms
+        // later still (a delivery thread that wakes later from then on).
+        let arrivals = arrivals(200, |end| {
+            end as f64
+                + 15.0
+                + if end > 3000 { 250.0 } else { 0.0 }
+                + if end > 3090 { 5.0 } else { 0.0 }
+        });
+        assert_eq!(told(&arrivals), vec![(3000, 255)]);
     }
 
     #[test]
@@ -249,10 +334,13 @@ mod tests {
 
     #[test]
     fn a_device_slower_than_its_rate_drifts_without_a_gap() {
-        // 300 ppm slow over 60 s: 18 ms later at the end, little by little,
+        // 300 and 1000 ppm slow over 60 s: 18 and 60 ms later at the end,
+        // little by little,
         // with a few milliseconds of jitter.
-        let arrivals = arrivals(2000, |end| end as f64 * 1.0003 + 10.0 + (end % 5) as f64);
-        assert_eq!(told(&arrivals), vec![]);
+        for slower in [1.0003, 1.001] {
+            let arrivals = arrivals(2000, |end| end as f64 * slower + 10.0 + (end % 5) as f64);
+            assert_eq!(told(&arrivals), vec![], "{slower}");
+        }
     }
 
     #[test]
