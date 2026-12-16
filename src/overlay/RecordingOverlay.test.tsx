@@ -524,15 +524,13 @@ describe("the collected context's notice", () => {
   test("the last piece removed: empty", async () => {
     await collected({ kind: "removed", app: "Mail", chars: 1234, pieces: 0 });
     expect(visibleText()).toBe(
-      "Removed from Mail: 1,234 characters · Collected context is empty",
+      "Removed from Mail: 1,234 characters · none left",
     );
   });
 
   test("all removed, and nothing to remove", async () => {
     await collected({ kind: "removed_all", pieces: 12 });
-    expect(visibleText()).toBe(
-      "Removed 12 pieces · Collected context is empty",
-    );
+    expect(visibleText()).toBe("Removed 12 pieces · none left");
   });
 
   test("every reason for nothing taken has its own sentence", async () => {
@@ -566,7 +564,9 @@ describe("the collected context's notice", () => {
   test("in German", async () => {
     await switchTestLanguage("de");
     await collected({ kind: "added", app: "Notizen", chars: 245, pieces: 3 });
-    expect(visibleText()).toBe("Abgelegt aus Notizen: 245 Zeichen · 3 Texte");
+    expect(visibleText()).toBe(
+      "Baustein aus Notizen: 245 Zeichen · 3 Bausteine",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
@@ -614,7 +614,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "Collected context (2 pieces, 1.2K characters) goes along",
+      "2 pieces (1.2K characters) go along",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -625,7 +625,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.classList.contains("off")).toBe(true);
     expect(clip()!.textContent).toBe("1· 5");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "Collected context (1 piece, 5 characters) doesn't go along",
+      "1 piece (5 characters) doesn't go along",
     );
   });
 
@@ -633,11 +633,11 @@ describe("the collected context in a dictation's pill", () => {
     await recording(false, null);
     await pieces({ pieces: 3, chars: 1, goes: false });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "Collected context (3 pieces, 1 character) doesn't go along",
+      "3 pieces (1 character) don't go along",
     );
     await pieces({ pieces: 1, chars: 2, goes: true });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "Collected context (1 piece, 2 characters) goes along",
+      "1 piece (2 characters) goes along",
     );
   });
 
@@ -734,7 +734,7 @@ describe("the collected context in a dictation's pill", () => {
     await pieces({ pieces: 2, chars: 1234, goes: false });
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1234");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "Kontextablage (2 Texte, 1234 Zeichen) geht nicht mit",
+      "2 Bausteine (1234 Zeichen) gehen nicht mit",
     );
   });
 
@@ -748,7 +748,7 @@ describe("the collected context in a dictation's pill", () => {
     expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "السياق المجمّع (2 نصان، 1.2\u00a0ألف حرفًا) يُرسل",
+      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا)",
     );
     expect(rawTextIn()).toEqual([]);
   });

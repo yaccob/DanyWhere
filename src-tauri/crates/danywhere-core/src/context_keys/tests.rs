@@ -762,14 +762,14 @@ fn the_tray_shows_the_number_beside_the_icon_or_in_the_tooltip_and_nothing_at_ze
             TrayCount {
                 title: None,
                 tooltip: None,
-                line: "Collected context is empty".to_string(),
+                line: "No pieces yet".to_string(),
                 can_remove: false,
             },
             "{platform:?}"
         );
     }
     for (pieces, chars) in [(1, 7), (12, 1_234), (100, 250_000)] {
-        let line = format!("Collected context: pieces {pieces}, characters {chars}");
+        let line = format!("Pieces: {pieces} · {chars} characters");
         assert_eq!(
             tray_count(tally(pieces, chars), KeyPlatform::Macos, &strings),
             TrayCount {
@@ -792,7 +792,7 @@ fn the_tray_shows_the_number_beside_the_icon_or_in_the_tooltip_and_nothing_at_ze
             tray_count(tally(pieces, chars), KeyPlatform::Windows, &strings),
             TrayCount {
                 title: None,
-                tooltip: Some(format!("Collected context: {pieces}")),
+                tooltip: Some(format!("Pieces: {pieces}")),
                 line,
                 can_remove: true,
             }
