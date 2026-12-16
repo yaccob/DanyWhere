@@ -38,6 +38,10 @@ tokio = { workspace = true, features = ["time", "rt"] }
 getrandom = { workspace = true }
 libc = "0.2"
 
+# OpenSSL built in on Linux (the workspace's entry says why).
+[target.'cfg(target_os = "linux")'.dependencies]
+native-tls = { workspace = true }
+
 [dev-dependencies]
 danywhere-core = { path = "../danywhere-core", features = ["test-support"] }
 # A folder for the helper's storage and log in its tests.
@@ -46,3 +50,8 @@ tempfile = { workspace = true }
 # its time over an answer, for the flow's time limit; a paused clock
 # ("test-util") for the waits of a provider that never answers.
 tokio = { workspace = true, features = ["macros", "net", "io-util", "sync", "time", "rt-multi-thread", "test-util"] }
+
+# tests/own_openssl.rs: a certificate of the test's own for its HTTPS
+# server, and that server's TLS, with the same OpenSSL the client has.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+openssl = "0.10"

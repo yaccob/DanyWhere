@@ -23,8 +23,8 @@ serde_json = { workspace = true }
 specta = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "net", "io-util"] }
 # The session with a DanyWhere server (`server_client`): a WebSocket over any
-# stream of bytes. For `wss://` it encrypts with the system's TLS, which
-# reqwest brings already; nothing new to link on any system.
+# stream of bytes. For `wss://` it encrypts with the TLS reqwest brings
+# already: the system's on macOS and Windows, OpenSSL built in on Linux.
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake", "native-tls"] }
 # The History's timestamps of the background jobs.
 chrono = "0.4"
@@ -38,6 +38,10 @@ futures-util = { version = "0.3", features = ["sink"] }
 sha2 = "0.10"
 # The helper's processes (signals) and the glibc allocator's tuning (memory).
 libc = "0.2"
+
+# OpenSSL built in on Linux (the workspace's entry says why).
+[target.'cfg(target_os = "linux")'.dependencies]
+native-tls = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 # Whether the x64 build runs emulated on Windows ARM64
