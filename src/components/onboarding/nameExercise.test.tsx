@@ -671,6 +671,79 @@ describe("keyboard and screen reader", () => {
   });
 });
 
+describe("the focus goes on to what comes next", () => {
+  test("at the tenth term, from the field that goes, to Done", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    await enter(
+      "More names and terms",
+      "Ada, Ben, Cleo, Dov, Ema, Finn, Gus, Hal, Ida",
+    );
+    expect(chips().length).toBe(9);
+    await enter("More names and terms", "Jun");
+
+    expect(chips().length).toBe(MAX_SETUP_TERMS);
+    expect(visibleText()).toContain("That's 10.");
+    expect(focused() === button("Done")).toBe(true);
+  });
+
+  test("ten terms as the first entry, while the bubble changes, go on to Done", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    await enter(
+      "More names and terms",
+      "Ada, Ben, Cleo, Dov, Ema, Finn, Gus, Hal, Ida, Jun",
+    );
+
+    expect(chips().length).toBe(MAX_SETUP_TERMS);
+    expect(focused() === button("Done")).toBe(true);
+  });
+
+  test("the grey name taken under “More names” hands it to Done", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    await enter("More names and terms", "Eilert");
+    const grey = button("Add Sayuri Okonkwo");
+    grey.focus();
+    await press(grey);
+
+    expect(chips()).toEqual(["Eilert", "Sayuri Okonkwo"]);
+    noButton("Add Sayuri Okonkwo");
+    expect(focused() === button("Done")).toBe(true);
+  });
+
+  test("with a second try offered, the grey name hands it to “Say it again”", async () => {
+    bothDone();
+    await renderAt("try", RECOGNITION);
+    await toFix();
+    await enter("No, it's spelled:", "Okonkwo");
+    const grey = button("Add Sayuri Okonkwo");
+    grey.focus();
+    await press(grey);
+
+    noButton("Add Sayuri Okonkwo");
+    expect(focused() === button("Say it again")).toBe(true);
+  });
+
+  test("a term that isn't the tenth leaves it in the field", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    await enter("More names and terms", "Eilert");
+    expect(
+      focused() ===
+        screen.getByRole("textbox", { name: "More names and terms" }),
+    ).toBe(true);
+  });
+});
+
 describe("skip and go on", () => {
   for (const outcome of ["silent", "empty"] as const) {
     test(`Skip is there after a take that was ${outcome}`, async () => {
@@ -747,6 +820,54 @@ describe("the end of the setup", () => {
     }
     expect(useOnboardingStore.getState().step).toBe("done");
   });
+
+  /** All set as a person sees it: its title, the overview and Back. */
+  const allSetShows = () => {
+    const seen = visibleText();
+    expect(seen).toContain("You're all set");
+    expect(seen).not.toContain("Give it a try!");
+    expect(seen).not.toMatch(SAY);
+    for (const line of [
+      "Languages",
+      "Speech model",
+      "Start DanyWhere when I log in",
+    ])
+      expect(seen).toContain(line);
+    button("Back");
+    button("Done");
+  };
+
+  for (const [end, lessMotion] of [
+    ["Skip", true],
+    ["Skip", false],
+    ["Done", true],
+    ["Done", false],
+  ] as const) {
+    test(`after the late question's ${end}${lessMotion ? ", with less motion," : ""} All set shows its overview`, async () => {
+      useOnboardingStore.getState().set({ lessons: { hold: true, tap: true } });
+      await renderAt("postProcessSetup", CHECK);
+      await press(button("Later"));
+      expect(visibleText()).toMatch(SAY);
+      if (end === "Done") {
+        await take("My name is Sayuri Okonkwo.");
+        await press(button("Yes, that's right"));
+      }
+
+      const restore = lessMotion ? askForLessMotion() : () => {};
+      try {
+        await press(button(end));
+        // The glove's flight into the tray, where motion is wanted.
+        for (let wait = 0; wait < 4; wait++)
+          await act(async () => {
+            await new Promise((done) => setTimeout(done, 300));
+          });
+        await settle();
+      } finally {
+        restore();
+      }
+      allSetShows();
+    });
+  }
 
   test("an exercise that is over doesn't come again after the provider's step", async () => {
     useOnboardingStore.getState().set({
