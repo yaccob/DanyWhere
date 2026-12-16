@@ -678,6 +678,48 @@ impl super::without_accessibility::FieldPlatform for FieldMac {
     }
 }
 
+/// DanyWhere: how long the application in front may take to say which of
+/// its windows has the keyboard focus (`FocusedAxWindow::of`), asked once
+/// before a text goes in and once after a wait before a key of DanyWhere's.
+const FOCUS_TIMEOUT: f32 = 0.1;
+
+/// DanyWhere: the window with the keyboard focus of the application in
+/// front, its `AXFocusedWindow`, as `own_keys` compares it before a key of
+/// DanyWhere's after a wait: two are one window if `CFEqual` says so. A
+/// list of suggestions, a completion list, a tooltip or a palette doesn't
+/// take that focus; a dialog or another window does.
+pub(crate) struct FocusedAxWindow(AxElement);
+
+impl FocusedAxWindow {
+    /// Process `pid`'s focused window; `None` where it doesn't answer
+    /// within [`FOCUS_TIMEOUT`], has none, or DanyWhere may not ask
+    /// (Accessibility). Never DanyWhere's own process, whose answer would
+    /// need the main thread that may be the one asking.
+    pub(crate) fn of(pid: i32) -> Option<Self> {
+        if pid == std::process::id() as i32 {
+            return None;
+        }
+        let app = AxElement::application(pid)?;
+        // SAFETY: a live AXUIElementRef this side owns.
+        unsafe { AXUIElementSetMessagingTimeout(app.raw(), FOCUS_TIMEOUT) };
+        app.element("AXFocusedWindow").map(Self)
+    }
+}
+
+impl danywhere_core::own_keys::SameWindow for FocusedAxWindow {
+    fn same_as(&self, other: &dyn danywhere_core::own_keys::SameWindow) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<FocusedAxWindow>()
+            // SAFETY: two live AXUIElementRefs.
+            .is_some_and(|other| unsafe { CFEqual(self.0.raw(), other.0.raw()) != 0 })
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! The ownership of CF objects, without Accessibility: no app is asked

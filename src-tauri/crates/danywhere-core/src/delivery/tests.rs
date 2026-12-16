@@ -3,8 +3,8 @@ use super::{
     delivery_for, dictation_notice, dictation_target, dictation_target_with,
     dictation_waits_for_user, goes_into_app_in_front, insertion, inserts_through_input_method,
     overlay_after, overlay_after_dictation, paste_last, plays_waiting_sound, sound_after_dictation,
-    text_to_copy, Delivery, DictationEnd, DictationNotice, DictationTarget, InputSourceHold,
-    Insertion, InsertionContext, PasteLastOutcome, PasteLastPorts,
+    text_to_copy, Delivery, DictationEnd, DictationNotice, DictationTarget, FrontWindow,
+    InputSourceHold, Insertion, InsertionContext, PasteLastOutcome, PasteLastPorts,
 };
 use crate::accessibility_choice::testing::{with_choice, with_system_trusted, STATES};
 use crate::append_text::AppendKey;
@@ -640,6 +640,8 @@ enum Did {
     },
     /// A call of DanyWhere's input method.
     InputMethod(ImCall),
+    /// Asked for the place the text is about to go into.
+    KeyWindow,
     /// Sent the "Append" value's key presses.
     Keys(Vec<AppendKey>),
 }
@@ -770,7 +772,13 @@ impl PasteLastPorts for FakePasteLast {
         ))
     }
 
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
+    fn key_window(&self) -> Option<FrontWindow> {
+        self.did.lock().unwrap().push(Did::KeyWindow);
+        Some(FrontWindow::named("the application in front"))
+    }
+
+    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String> {
+        assert!(window.is_some(), "the keys get the place");
         self.did.lock().unwrap().push(Did::Keys(keys));
         Ok(())
     }
@@ -1669,10 +1677,12 @@ fn paste_last_through_the_input_method_sends_the_append_keys_after_it() {
         ports.did(),
         vec![
             begun(),
+            Did::KeyWindow,
             insert("Hallo "),
             Did::Keys(vec![AppendKey::Enter]),
             im(ImCall::End)
-        ]
+        ],
+        "the place the keys go to is taken before the text goes in"
     );
 }
 
@@ -1686,7 +1696,8 @@ fn paste_last_inserts_nothing_more_when_the_input_method_may_have_inserted_it() 
     assert_eq!(paste_last_with(&ports), PasteLastOutcome::Pasted);
     assert_eq!(
         ports.did(),
-        vec![begun(), insert("Hallo "), im(ImCall::End)]
+        vec![begun(), Did::KeyWindow, insert("Hallo "), im(ImCall::End)],
+        "the place, asked before the text, goes unused"
     );
 }
 
@@ -1731,6 +1742,8 @@ fn paste_last_pastes_as_before_when_the_input_method_cannot_insert() {
             ports.did(),
             vec![
                 begun(),
+                // Asked before the text; the paste takes its own.
+                Did::KeyWindow,
                 insert("Hallo "),
                 Did::Pasted {
                     text: "Hallo".to_string(),

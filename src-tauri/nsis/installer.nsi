@@ -1,6 +1,7 @@
 ; Custom NSIS template for Handy with portable mode support.
 ; Based on tauri-apps/tauri@tauri-v2.9.1 crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi
 ; Portable changes are marked with "; --- PORTABLE MODE ---" comments.
+; DanyWhere's other changes are marked with "; DanyWhere:" comments.
 ;
 ; When upgrading Tauri, diff this file against the new upstream template and
 ; merge changes while preserving the portable sections.
@@ -731,6 +732,13 @@ Section Install
 
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
+  ; DanyWhere: files of earlier packages that this one doesn't bring
+  ; (old-files.nsh), only where a DanyWhere was in the folder before, so that
+  ; an install into a folder of someone else's keeps what lies there.
+  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro DANYWHERE_DELETE_OLD_FILES
+  ${EndIf}
+
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
 
@@ -882,6 +890,10 @@ Section Uninstall
   !endif
 
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+
+  ; DanyWhere: files of earlier packages that this one doesn't bring
+  ; (old-files.nsh), before the folders are removed below.
+  !insertmacro DANYWHERE_DELETE_OLD_FILES
 
   ; Delete the app directory and its content from disk
   ; Copy main executable
