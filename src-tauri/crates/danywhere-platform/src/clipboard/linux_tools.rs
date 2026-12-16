@@ -1609,7 +1609,8 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
                 "xdotool",
                 &format!("[ \"$1\" = type ] && {HANG}\nexit 0"),
             );
-            let typers: [(&str, fn(&Tools, &str) -> Result<(), String>); 5] = [
+            type Typer = fn(&Tools, &str) -> Result<(), String>;
+            let typers: [(&str, Typer); 5] = [
                 ("wtype", type_with_wtype),
                 ("kwtype", type_with_kwtype),
                 ("dotool", type_with_dotool),

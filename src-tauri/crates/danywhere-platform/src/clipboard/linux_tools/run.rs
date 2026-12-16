@@ -112,7 +112,7 @@ pub(crate) fn run(command: &mut Command, input: Option<&[u8]>, limit: Duration) 
         None => {
             let _ = child.kill();
             let _ = child.wait();
-            let unread = kept.as_ref().map(|kept| unread_bytes(kept));
+            let unread = kept.as_ref().map(unread_bytes);
             // Nobody reads any more: a writer still waiting fails now. Its
             // thread and the readers aren't waited for, since something the
             // tool started may still hold their pipes.
