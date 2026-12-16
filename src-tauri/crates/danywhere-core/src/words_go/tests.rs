@@ -657,3 +657,157 @@ fn words_go_what_the_server_does_with_the_text_by_the_setting() {
         })
     );
 }
+
+mod line {
+    use super::*;
+
+    fn local() -> DictationPlace {
+        DictationPlace::Local {
+            model: "Parakeet Ultra".to_string(),
+        }
+    }
+
+    fn named(name: &str) -> LineRecipient {
+        LineRecipient::Named {
+            name: name.to_string(),
+        }
+    }
+
+    fn other_server() -> Recipient {
+        Recipient::Server {
+            name: "trooper-frankfurt".to_string(),
+        }
+    }
+
+    #[test]
+    fn words_go_the_line_names_whom_the_text_goes_to() {
+        let cases: Vec<(&str, DictationPlace, TextGoes, Vec<LineRecipient>)> = vec![
+            ("all here", local(), stays(), vec![]),
+            (
+                "speech here, text to OpenAI",
+                local(),
+                from_here(openai_recipient()),
+                vec![named("OpenAI")],
+            ),
+            (
+                "speech here, the names' check at OpenAI",
+                local(),
+                checks(openai_recipient()),
+                vec![named("OpenAI")],
+            ),
+            (
+                "post-processing and the check at OpenAI: once",
+                local(),
+                TextGoes {
+                    post_processing: Some(TextTo::Provider {
+                        provider: openai_recipient(),
+                    }),
+                    name_check: Some(openai_recipient()),
+                },
+                vec![named("OpenAI")],
+            ),
+            (
+                "speech and text at the service: one name",
+                DictationPlace::DanywhereServer,
+                post_processing(TextTo::Server { server: service() }),
+                vec![],
+            ),
+            (
+                "speech and text at another server: one name",
+                DictationPlace::Server {
+                    name: "trooper-frankfurt".to_string(),
+                },
+                post_processing(TextTo::Server {
+                    server: other_server(),
+                }),
+                vec![],
+            ),
+            (
+                "speech at the service, text to OpenAI from here",
+                DictationPlace::DanywhereServer,
+                from_here(openai_recipient()),
+                vec![named("OpenAI")],
+            ),
+            (
+                "speech at the service, which hands the text on",
+                DictationPlace::DanywhereServer,
+                post_processing(TextTo::ServerOnTo {
+                    server: service(),
+                    provider: openai_recipient(),
+                }),
+                vec![named("OpenAI")],
+            ),
+            (
+                "speech here, text to the service",
+                local(),
+                post_processing(TextTo::Server { server: service() }),
+                vec![LineRecipient::DanywhereService],
+            ),
+            (
+                "speech here, the service hands the text on",
+                local(),
+                post_processing(TextTo::ServerOnTo {
+                    server: service(),
+                    provider: openai_recipient(),
+                }),
+                vec![LineRecipient::ViaDanywhereService {
+                    provider: "OpenAI".to_string(),
+                }],
+            ),
+            (
+                "the server down, speech here, another server hands it on",
+                DictationPlace::LocalServerDown {
+                    model: "Parakeet Ultra".to_string(),
+                    reason: crate::server_dictation::ServerNeeded::Unreachable,
+                },
+                post_processing(TextTo::ServerOnTo {
+                    server: other_server(),
+                    provider: openai_recipient(),
+                }),
+                vec![LineRecipient::ViaServer {
+                    provider: "OpenAI".to_string(),
+                    server: "trooper-frankfurt".to_string(),
+                }],
+            ),
+            (
+                "the service's model, the check at OpenAI: two",
+                local(),
+                TextGoes {
+                    post_processing: Some(TextTo::Server { server: service() }),
+                    name_check: Some(openai_recipient()),
+                },
+                vec![LineRecipient::DanywhereService, named("OpenAI")],
+            ),
+            (
+                "an address of one's own, by its host",
+                local(),
+                from_here(Recipient::OwnAddress {
+                    host: "llm.example.org".to_string(),
+                }),
+                vec![named("llm.example.org")],
+            ),
+            (
+                "the recordings wait, the text will go to OpenAI",
+                DictationPlace::NoServerNoFiles {
+                    model: "Parakeet Ultra".to_string(),
+                },
+                from_here(openai_recipient()),
+                vec![named("OpenAI")],
+            ),
+        ];
+        let mut failed = Vec::new();
+        for (name, place, text, expected) in &cases {
+            let actual = line_recipients(place, text);
+            if &actual != expected {
+                failed.push(format!("{name}: expected {expected:?}, actual {actual:?}"));
+            }
+        }
+        assert!(
+            failed.is_empty(),
+            "{} of {} cases failed:\n{}",
+            failed.len(),
+            cases.len(),
+            failed.join("\n")
+        );
+    }
+}

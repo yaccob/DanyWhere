@@ -63,6 +63,31 @@ pub fn change_post_process_model_setting(
     Ok(())
 }
 
+/// DanyWhere: whom post-processing with the provider `provider_id` sends a
+/// dictation's text to (`danywhere_core::words_go::provider_recipient`),
+/// for the sentence below the choice of the provider; `None` where it stays
+/// on this computer, or no such provider exists.
+#[tauri::command]
+#[specta::specta]
+pub fn get_post_process_recipient(
+    app: AppHandle,
+    provider_id: String,
+) -> Option<danywhere_core::words_go::Recipient> {
+    crate::settings_store::get_settings(&app)
+        .post_process_provider(&provider_id)
+        .and_then(danywhere_core::words_go::provider_recipient)
+}
+
+/// DanyWhere: what the server in use does with a dictation's text for
+/// post-processing by the settings (`danywhere_core::words_go::server_post_processing`),
+/// for the sentence of the page Server's group; `None` where it does
+/// nothing with it.
+#[tauri::command]
+#[specta::specta]
+pub fn get_server_text_hands(app: AppHandle) -> Option<danywhere_core::words_go::ServerHands> {
+    danywhere_core::words_go::server_post_processing(&crate::settings_store::get_settings(&app))
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn set_post_process_provider(app: AppHandle, provider_id: String) -> Result<(), String> {

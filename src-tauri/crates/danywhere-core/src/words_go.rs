@@ -44,6 +44,7 @@ pub use seats::{seat_of, Seat, SERVICE_COUNTRY};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::dictation_place::DictationPlace;
 use crate::post_process_job::JobModel;
 use crate::post_process_place::{
     place_for, stays_here, Place, ServerFallback, ServerOffer, ServerPostProcessing,
@@ -299,3 +300,91 @@ pub enum ServerTextTo {
 
 #[cfg(test)]
 mod tests;
+
+/// Whom the line of the tray and the footer names as getting the text,
+/// beside where the speech goes (`dictation_place`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LineRecipient {
+    /// By this name: a provider's shown name, the host of an address of
+    /// one's own, another server's name.
+    Named { name: String },
+    /// DanyWhere's own service.
+    DanywhereService,
+    /// The provider of this name, to whom DanyWhere's own service hands the
+    /// text on.
+    ViaDanywhereService { provider: String },
+    /// The provider of this name, to whom the server `server` hands the
+    /// text on.
+    ViaServer { provider: String, server: String },
+}
+
+/// Whom the one line about a dictation names as getting its text, after
+/// where its speech goes (`place`): nobody where the text stays here, so
+/// the line is what it was; the server once where speech and text go to
+/// it ("Both to the same server: one name"), and a provider it hands the
+/// text on to by the provider's name alone; each recipient once.
+pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecipient> {
+    // Only one server is in use at a time: where the speech goes to a
+    // server, a text for "the server" goes to that same one.
+    let speech_at_server = matches!(
+        place,
+        DictationPlace::DanywhereServer | DictationPlace::Server { .. }
+    );
+    let mut named = Vec::new();
+    if let Some(to) = &text.post_processing {
+        match to {
+            TextTo::Provider { provider } => named.push(line_name(provider)),
+            TextTo::Server { server } => {
+                if !speech_at_server {
+                    named.push(line_name(server));
+                }
+            }
+            TextTo::ServerOnTo { server, provider } => {
+                let provider_name = match line_name(provider) {
+                    LineRecipient::Named { name } => name,
+                    // A provider is always named.
+                    _ => String::new(),
+                };
+                named.push(match (speech_at_server, server) {
+                    (true, _) => LineRecipient::Named {
+                        name: provider_name,
+                    },
+                    (false, Recipient::DanywhereService { .. }) => {
+                        LineRecipient::ViaDanywhereService {
+                            provider: provider_name,
+                        }
+                    }
+                    (false, server) => LineRecipient::ViaServer {
+                        provider: provider_name,
+                        server: match line_name(server) {
+                            LineRecipient::Named { name } => name,
+                            _ => String::new(),
+                        },
+                    },
+                });
+            }
+        }
+    }
+    if let Some(provider) = &text.name_check {
+        named.push(line_name(provider));
+    }
+    let mut once = Vec::new();
+    for recipient in named {
+        if !once.contains(&recipient) {
+            once.push(recipient);
+        }
+    }
+    once
+}
+
+/// How the line names `recipient`.
+fn line_name(recipient: &Recipient) -> LineRecipient {
+    match recipient {
+        Recipient::Provider { name, .. } | Recipient::Server { name } => LineRecipient::Named {
+            name: name.clone(),
+        },
+        Recipient::OwnAddress { host } => LineRecipient::Named { name: host.clone() },
+        Recipient::DanywhereService { .. } => LineRecipient::DanywhereService,
+    }
+}
