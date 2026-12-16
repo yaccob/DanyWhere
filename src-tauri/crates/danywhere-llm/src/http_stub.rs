@@ -32,6 +32,11 @@ pub struct Reply {
     pub body: String,
     /// How long the stub takes over the answer.
     pub after: Duration,
+    /// More headers of the answer, such as `retry-after`.
+    pub headers: Vec<(String, String)>,
+    /// The connection is closed after half of the body, which its
+    /// `Content-Length` still announces whole.
+    pub broken_off: bool,
 }
 
 impl Reply {
@@ -41,6 +46,8 @@ impl Reply {
             status,
             body: body.into(),
             after: Duration::ZERO,
+            headers: Vec::new(),
+            broken_off: false,
         }
     }
 
@@ -69,6 +76,18 @@ impl Reply {
             "stop_reason": "end_turn",
         });
         Self::status(200, body.to_string())
+    }
+
+    /// This answer with the header `name` set to `value`.
+    pub fn with_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.to_string(), value.to_string()));
+        self
+    }
+
+    /// This answer, broken off after half of its body.
+    pub fn broken_off(mut self) -> Self {
+        self.broken_off = true;
+        self
     }
 
     /// This answer, `after` so long.
@@ -122,6 +141,8 @@ struct Shared {
     asked: Mutex<Vec<Asked>>,
     /// The requests whose asker went away before their answer.
     abandoned: AtomicUsize,
+    /// The connections taken, whatever came over them.
+    connections: AtomicUsize,
 }
 
 /// What stubs answer and what they were asked. Several stubs may share one:
@@ -158,6 +179,12 @@ impl Exchange {
     pub fn abandoned(&self) -> usize {
         self.0.abandoned.load(Ordering::SeqCst)
     }
+
+    /// How many connections the stubs took, a request read over them or
+    /// not.
+    pub fn connections(&self) -> usize {
+        self.0.connections.load(Ordering::SeqCst)
+    }
 }
 
 /// The stub: it listens on `127.0.0.1` until it is dropped.
@@ -168,6 +195,15 @@ pub struct HttpStub {
     accepting: Option<thread::JoinHandle<()>>,
 }
 
+/// What a stub does with a connection it took.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Manner {
+    /// Reads a request and answers it.
+    Answers,
+    /// Reads nothing and says nothing, until the stub goes.
+    Silent,
+}
+
 impl HttpStub {
     /// A stub on a free port, with an exchange of its own.
     pub fn start() -> Self {
@@ -176,6 +212,18 @@ impl HttpStub {
 
     /// A stub on `port` (0: a free one) that answers from `exchange`.
     pub fn on(port: u16, exchange: Exchange) -> io::Result<Self> {
+        Self::serving(port, exchange, Manner::Answers)
+    }
+
+    /// A stub on a free port that takes every connection and says nothing
+    /// over it, neither an answer nor TLS's part of a handshake, until it is
+    /// dropped: a provider that takes the connection and never answers.
+    /// [`Exchange::connections`] counts them.
+    pub fn silent() -> Self {
+        Self::serving(0, Exchange::default(), Manner::Silent).expect("a free port on this computer")
+    }
+
+    fn serving(port: u16, exchange: Exchange, manner: Manner) -> io::Result<Self> {
         let listener = TcpListener::bind(("127.0.0.1", port))?;
         let address = listener.local_addr()?;
         listener.set_nonblocking(true)?;
@@ -184,7 +232,7 @@ impl HttpStub {
             let (exchange, stopped) = (exchange.clone(), Arc::clone(&stopped));
             thread::Builder::new()
                 .name("http-stub".to_string())
-                .spawn(move || accept(&listener, &exchange, &stopped))?
+                .spawn(move || accept(&listener, &exchange, &stopped, manner))?
         };
         Ok(Self {
             address,
@@ -201,6 +249,12 @@ impl HttpStub {
     /// `http://127.0.0.1:<port>`.
     pub fn url(&self) -> String {
         format!("http://{}", self.address)
+    }
+
+    /// `https://127.0.0.1:<port>/v1`, as a provider's base URL whose
+    /// connection begins with TLS's handshake (for [`HttpStub::silent`]).
+    pub fn https_base_url(&self) -> String {
+        format!("https://{}/v1", self.address)
     }
 
     /// `http://127.0.0.1:<port>/v1`, as a provider's base URL.
@@ -225,20 +279,32 @@ impl Drop for HttpStub {
 
 /// Takes connections until the stub is stopped, each on a thread of its
 /// own: an answer that takes its time holds up no other.
-fn accept(listener: &TcpListener, exchange: &Exchange, stopped: &Arc<AtomicBool>) {
+fn accept(listener: &TcpListener, exchange: &Exchange, stopped: &Arc<AtomicBool>, manner: Manner) {
     while !stopped.load(Ordering::SeqCst) {
         match listener.accept() {
             Ok((stream, _)) => {
+                exchange.0.connections.fetch_add(1, Ordering::SeqCst);
                 let (exchange, stopped) = (exchange.clone(), Arc::clone(stopped));
                 let _ = thread::Builder::new()
                     .name("http-stub-connection".to_string())
-                    .spawn(move || {
-                        let _ = serve(stream, &exchange, &stopped);
+                    .spawn(move || match manner {
+                        Manner::Answers => {
+                            let _ = serve(stream, &exchange, &stopped);
+                        }
+                        Manner::Silent => keep_silent(stream, &stopped),
                     });
             }
             Err(_) => thread::sleep(POLL),
         }
     }
+}
+
+/// Holds `stream` open without a word until the stub is stopped.
+fn keep_silent(stream: TcpStream, stopped: &AtomicBool) {
+    while !stopped.load(Ordering::SeqCst) {
+        thread::sleep(POLL);
+    }
+    drop(stream);
 }
 
 /// Reads one request from `stream` and answers it.
@@ -317,13 +383,27 @@ fn serve(stream: TcpStream, exchange: &Exchange, stopped: &AtomicBool) -> io::Re
         stream.set_nonblocking(false)?;
     }
     let mut stream = stream;
+    let headers: String = reply
+        .headers
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}\r\n"))
+        .collect();
+    // Half of the body, cut where a character begins.
+    let body = if reply.broken_off {
+        let mut half = reply.body.len() / 2;
+        while !reply.body.is_char_boundary(half) {
+            half -= 1;
+        }
+        &reply.body[..half]
+    } else {
+        reply.body.as_str()
+    };
     write!(
         stream,
-        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{headers}Connection: close\r\n\r\n{body}",
         reply.status,
         reason(reply.status),
         reply.body.len(),
-        reply.body
     )?;
     stream.flush()
 }

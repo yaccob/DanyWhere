@@ -1050,14 +1050,15 @@ mod tests {
         stub.exchange().reply(Reply::status(500, echo.clone()));
         stub.exchange().reply(Reply::status(500, echo.clone()));
         assert_eq!(run(), Err((JobFailure::Status, Some(500))));
-        // And it says the same where an answer should be.
-        stub.exchange().reply(Reply::status(200, echo.clone()));
+        // And it says the same where an answer should be, to the request
+        // with the schema: an answer that can't be read is not asked again
+        // as one message (`flow::asks_again`).
         stub.exchange().reply(Reply::status(200, echo));
         assert_eq!(run(), Err((JobFailure::Other, None)));
 
         // The provider did get all of it, with the key …
         let asked = stub.exchange().asked();
-        assert_eq!(asked.len(), 6, "{asked:?}");
+        assert_eq!(asked.len(), 5, "{asked:?}");
         for word in IN_A_JOB {
             assert!(asked[0].body.contains(word), "{word} was not sent");
         }
