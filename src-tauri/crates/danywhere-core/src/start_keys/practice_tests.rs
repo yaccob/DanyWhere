@@ -294,3 +294,49 @@ fn keys_that_can_t_work_here_are_refused_and_the_old_ones_stay() {
         Ok(())
     );
 }
+
+/// The system as asked before the settings' lock: every question noted.
+struct Asked(std::cell::RefCell<Vec<String>>, &'static [&'static str]);
+
+impl crate::key_choice::KeysTaken for Asked {
+    fn taken_elsewhere(&self, combination: &str) -> bool {
+        self.0.borrow_mut().push(combination.to_string());
+        self.1.contains(&combination)
+    }
+}
+
+/// The practised keys are asked of the system before the lock only where
+/// the rule asks it: keys a rule turns down, the space bar alone, are never
+/// registered for a moment; keys another program has are refused through
+/// that answer under the lock.
+#[test]
+fn the_system_is_asked_before_the_lock_only_where_the_rule_asks_it() {
+    use KeyPlatform::{Linux, Windows};
+    let tauri = crate::settings::KeyboardImplementation::Tauri;
+    for (platform, keys, asked) in [
+        (Linux, "space", false),
+        (Linux, " space ", false),
+        (Windows, CHOSEN, false),
+        (Linux, CHOSEN, true),
+    ] {
+        let mut settings = factory_on(platform);
+        settings.keyboard_implementation = tauri;
+        let system = Asked(Default::default(), &[CHOSEN]);
+        let answer = practice_keys_asked(&settings, keys, platform, &system);
+        let questions = system.0.borrow().clone();
+        assert_eq!(questions.len(), usize::from(asked), "{platform:?} {keys:?}");
+        let chosen = practice_choice(&mut settings, keys, platform, &answer);
+        if asked {
+            assert_eq!(chosen, Err("key-choice:taken_elsewhere".to_string()));
+        }
+    }
+    // Without a start or hold shortcut there is nothing to practise, and
+    // nobody is asked.
+    let mut settings = factory_on(Linux);
+    settings.keyboard_implementation = tauri;
+    settings.start_keys.clear();
+    settings.hold_keys.clear();
+    let system = Asked(Default::default(), &[]);
+    let _ = practice_keys_asked(&settings, CHOSEN, Linux, &system);
+    assert!(system.0.borrow().is_empty());
+}

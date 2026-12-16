@@ -104,6 +104,41 @@ pub fn practice_change(
     Ok(())
 }
 
+/// The system's answer about `shortcut` as the practised keys, asked
+/// before the settings' lock is taken (`key_choice::AskedBefore`), only
+/// where [`practice_choice`]'s rule would ask it.
+pub fn practice_keys_asked(
+    settings: &AppSettings,
+    shortcut: &str,
+    platform: KeyPlatform,
+    system: &dyn crate::key_choice::KeysTaken,
+) -> crate::key_choice::AskedBefore {
+    let shortcut = shortcut.trim();
+    let binding = practised_binding(settings).unwrap_or_default();
+    crate::key_choice::AskedBefore::where_the_rule_asks(
+        &binding,
+        shortcut,
+        platform,
+        if binding.is_empty() {
+            crate::settings::KeyboardImplementation::None
+        } else {
+            settings.keyboard_implementation
+        },
+        system,
+    )
+}
+
+/// The binding whose keys are practised: the first start shortcut's, else
+/// the first hold shortcut's.
+fn practised_binding(settings: &AppSettings) -> Option<String> {
+    let values = ProfileValues::from_settings(settings);
+    match (values.start_keys.first(), values.hold_keys.first()) {
+        (Some(start), _) => Some(start_binding_id(&start.id)),
+        (None, Some(hold)) => Some(hold_binding_id(&hold.id)),
+        (None, None) => None,
+    }
+}
+
 /// [`practice_change`] for keys the person just chose in the onboarding:
 /// keys that can't work on this computer (`key_choice::problem`, asked of
 /// `system`) are refused with their [`key_choice::refusal`], and what was
@@ -115,11 +150,8 @@ pub fn practice_choice(
     platform: KeyPlatform,
     system: &dyn crate::key_choice::KeysTaken,
 ) -> Result<(), String> {
-    let values = ProfileValues::from_settings(settings);
-    let binding = match (values.start_keys.first(), values.hold_keys.first()) {
-        (Some(start), _) => start_binding_id(&start.id),
-        (None, Some(hold)) => hold_binding_id(&hold.id),
-        (None, None) => return Ok(()),
+    let Some(binding) = practised_binding(settings) else {
+        return Ok(());
     };
     let shortcut = shortcut.trim();
     if let Some(problem) = crate::key_choice::problem(
