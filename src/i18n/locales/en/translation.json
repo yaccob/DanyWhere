@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Context: no pieces",
     "removeNewestPiece": "Remove Last Piece",
     "collectedTextTally": "Text: {{pieces}} · {{chars}} characters",
-    "collectedTextDisabledTally": "Text, disabled: {{pieces}} · {{chars}} characters",
+    "collectedTextDisabledTally": "Text pieces disabled: {{pieces}} · {{chars}} characters",
     "collectedTextEmpty": "Text: no pieces",
     "collectedTooltip": "Text: {{text}} · Context: {{context}}",
     "collectedMore": "{{count}} more …",
@@ -60,7 +60,7 @@
     "clearText": "Clear Text",
     "clearContext": "Clear Context",
     "pieceInText": "Text: {{piece}}",
-    "pieceInTextDisabled": "Text, disabled: {{piece}}",
+    "pieceInTextDisabled": "Text piece disabled: {{piece}}",
     "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {

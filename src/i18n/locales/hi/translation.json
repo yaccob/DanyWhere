@@ -47,7 +47,7 @@
     "collectedContextEmpty": "संदर्भ: कोई टुकड़ा नहीं",
     "removeNewestPiece": "आखिरी टुकड़ा हटाएं",
     "collectedTextTally": "टेक्स्ट: {{pieces}} · {{chars}} अक्षर",
-    "collectedTextDisabledTally": "टेक्स्ट, निष्क्रिय: {{pieces}} · {{chars}} अक्षर",
+    "collectedTextDisabledTally": "टेक्स्ट के टुकड़े निष्क्रिय: {{pieces}} · {{chars}} अक्षर",
     "collectedTextEmpty": "टेक्स्ट: कोई टुकड़ा नहीं",
     "collectedTooltip": "टेक्स्ट: {{text}} · संदर्भ: {{context}}",
     "collectedMore": "{{count}} और …",
@@ -60,7 +60,7 @@
     "clearText": "टेक्स्ट खाली करें",
     "clearContext": "संदर्भ खाली करें",
     "pieceInText": "टेक्स्ट: {{piece}}",
-    "pieceInTextDisabled": "टेक्स्ट, निष्क्रिय: {{piece}}",
+    "pieceInTextDisabled": "टेक्स्ट का टुकड़ा निष्क्रिय: {{piece}}",
     "pieceInContext": "संदर्भ: {{piece}}"
   },
   "sidebar": {

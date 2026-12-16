@@ -47,7 +47,7 @@
     "collectedContextEmpty": "السياق: لا توجد قطع",
     "removeNewestPiece": "إزالة آخر قطعة",
     "collectedTextTally": "النص: {{pieces}} · {{chars}} حرفًا",
-    "collectedTextDisabledTally": "النص، معطّل: {{pieces}} · {{chars}} حرفًا",
+    "collectedTextDisabledTally": "قطع النص معطّلة: {{pieces}} · {{chars}} حرفًا",
     "collectedTextEmpty": "النص: لا توجد قطع",
     "collectedTooltip": "النص: {{text}} · السياق: {{context}}",
     "collectedMore": "{{count}} أخرى …",
@@ -60,7 +60,7 @@
     "clearText": "إفراغ النص",
     "clearContext": "إفراغ السياق",
     "pieceInText": "النص: {{piece}}",
-    "pieceInTextDisabled": "النص، معطّل: {{piece}}",
+    "pieceInTextDisabled": "قطعة نص معطّلة: {{piece}}",
     "pieceInContext": "السياق: {{piece}}"
   },
   "sidebar": {

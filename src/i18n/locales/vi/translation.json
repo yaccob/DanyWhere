@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Ngữ cảnh: không có mẩu nào",
     "removeNewestPiece": "Xóa mẩu mới nhất",
     "collectedTextTally": "Văn bản: {{pieces}} · {{chars}} ký tự",
-    "collectedTextDisabledTally": "Văn bản, đã tắt: {{pieces}} · {{chars}} ký tự",
+    "collectedTextDisabledTally": "Mẩu văn bản đã tắt: {{pieces}} · {{chars}} ký tự",
     "collectedTextEmpty": "Văn bản: không có mẩu nào",
     "collectedTooltip": "Văn bản: {{text}} · Ngữ cảnh: {{context}}",
     "collectedMore": "Thêm {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Dọn văn bản",
     "clearContext": "Dọn ngữ cảnh",
     "pieceInText": "Văn bản: {{piece}}",
-    "pieceInTextDisabled": "Văn bản, đã tắt: {{piece}}",
+    "pieceInTextDisabled": "Mẩu văn bản đã tắt: {{piece}}",
     "pieceInContext": "Ngữ cảnh: {{piece}}"
   },
   "sidebar": {

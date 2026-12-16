@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontext: keine Bausteine",
     "removeNewestPiece": "Letzten Baustein entfernen",
     "collectedTextTally": "Text: {{pieces}} · {{chars}} Zeichen",
-    "collectedTextDisabledTally": "Text, deaktiviert: {{pieces}} · {{chars}} Zeichen",
+    "collectedTextDisabledTally": "Textbausteine deaktiviert: {{pieces}} · {{chars}} Zeichen",
     "collectedTextEmpty": "Text: keine Bausteine",
     "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
     "collectedMore": "{{count}} weitere …",
@@ -60,7 +60,7 @@
     "clearText": "Text leeren",
     "clearContext": "Kontext leeren",
     "pieceInText": "Text: {{piece}}",
-    "pieceInTextDisabled": "Text, deaktiviert: {{piece}}",
+    "pieceInTextDisabled": "Textbaustein deaktiviert: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}"
   },
   "sidebar": {

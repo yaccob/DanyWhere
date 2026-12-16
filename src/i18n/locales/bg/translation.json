@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Контекст: няма парчета",
     "removeNewestPiece": "Премахни последното парче",
     "collectedTextTally": "Текст: {{pieces}} · {{chars}} знака",
-    "collectedTextDisabledTally": "Текст, деактивиран: {{pieces}} · {{chars}} знака",
+    "collectedTextDisabledTally": "Текстови парчета, деактивирани: {{pieces}} · {{chars}} знака",
     "collectedTextEmpty": "Текст: няма парчета",
     "collectedTooltip": "Текст: {{text}} · Контекст: {{context}}",
     "collectedMore": "Още {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Изчисти текста",
     "clearContext": "Изчисти контекста",
     "pieceInText": "Текст: {{piece}}",
-    "pieceInTextDisabled": "Текст, деактивиран: {{piece}}",
+    "pieceInTextDisabled": "Текстово парче, деактивирано: {{piece}}",
     "pieceInContext": "Контекст: {{piece}}"
   },
   "sidebar": {

@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Context: cap peça",
     "removeNewestPiece": "Elimina l'última peça",
     "collectedTextTally": "Text: {{pieces}} · {{chars}} caràcters",
-    "collectedTextDisabledTally": "Text, desactivat: {{pieces}} · {{chars}} caràcters",
+    "collectedTextDisabledTally": "Peces de text desactivades: {{pieces}} · {{chars}} caràcters",
     "collectedTextEmpty": "Text: cap peça",
     "collectedTooltip": "Text: {{text}} · Context: {{context}}",
     "collectedMore": "{{count}} més …",
@@ -60,7 +60,7 @@
     "clearText": "Buida el text",
     "clearContext": "Buida el context",
     "pieceInText": "Text: {{piece}}",
-    "pieceInTextDisabled": "Text, desactivat: {{piece}}",
+    "pieceInTextDisabled": "Peça de text desactivada: {{piece}}",
     "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {

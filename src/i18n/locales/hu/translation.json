@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontextus: nincs darab",
     "removeNewestPiece": "Az utolsó darab eltávolítása",
     "collectedTextTally": "Szöveg: {{pieces}} · {{chars}} karakter",
-    "collectedTextDisabledTally": "Szöveg, kikapcsolva: {{pieces}} · {{chars}} karakter",
+    "collectedTextDisabledTally": "Szövegdarabok kikapcsolva: {{pieces}} · {{chars}} karakter",
     "collectedTextEmpty": "Szöveg: nincs darab",
     "collectedTooltip": "Szöveg: {{text}} · Kontextus: {{context}}",
     "collectedMore": "Még {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Szöveg ürítése",
     "clearContext": "Kontextus ürítése",
     "pieceInText": "Szöveg: {{piece}}",
-    "pieceInTextDisabled": "Szöveg, kikapcsolva: {{piece}}",
+    "pieceInTextDisabled": "Szövegdarab kikapcsolva: {{piece}}",
     "pieceInContext": "Kontextus: {{piece}}"
   },
   "sidebar": {

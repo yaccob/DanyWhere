@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Bağlam: parça yok",
     "removeNewestPiece": "Son Parçayı Kaldır",
     "collectedTextTally": "Metin: {{pieces}} · {{chars}} karakter",
-    "collectedTextDisabledTally": "Metin, devre dışı: {{pieces}} · {{chars}} karakter",
+    "collectedTextDisabledTally": "Metin parçaları devre dışı: {{pieces}} · {{chars}} karakter",
     "collectedTextEmpty": "Metin: parça yok",
     "collectedTooltip": "Metin: {{text}} · Bağlam: {{context}}",
     "collectedMore": "{{count}} tane daha …",
@@ -60,7 +60,7 @@
     "clearText": "Metni Temizle",
     "clearContext": "Bağlamı Temizle",
     "pieceInText": "Metin: {{piece}}",
-    "pieceInTextDisabled": "Metin, devre dışı: {{piece}}",
+    "pieceInTextDisabled": "Metin parçası devre dışı: {{piece}}",
     "pieceInContext": "Bağlam: {{piece}}"
   },
   "sidebar": {

@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontext: inga bitar",
     "removeNewestPiece": "Ta bort senaste biten",
     "collectedTextTally": "Text: {{pieces}} · {{chars}} tecken",
-    "collectedTextDisabledTally": "Text, inaktiverad: {{pieces}} · {{chars}} tecken",
+    "collectedTextDisabledTally": "Textbitar inaktiverade: {{pieces}} · {{chars}} tecken",
     "collectedTextEmpty": "Text: inga bitar",
     "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
     "collectedMore": "{{count}} till …",
@@ -60,7 +60,7 @@
     "clearText": "Töm text",
     "clearContext": "Töm kontext",
     "pieceInText": "Text: {{piece}}",
-    "pieceInTextDisabled": "Text, inaktiverad: {{piece}}",
+    "pieceInTextDisabled": "Textbit inaktiverad: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}"
   },
   "sidebar": {

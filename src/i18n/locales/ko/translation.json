@@ -47,7 +47,7 @@
     "collectedContextEmpty": "컨텍스트: 조각 없음",
     "removeNewestPiece": "마지막 조각 제거",
     "collectedTextTally": "텍스트: {{pieces}} · {{chars}}자",
-    "collectedTextDisabledTally": "텍스트(비활성화됨): {{pieces}} · {{chars}}자",
+    "collectedTextDisabledTally": "텍스트 조각(비활성화됨): {{pieces}} · {{chars}}자",
     "collectedTextEmpty": "텍스트: 조각 없음",
     "collectedTooltip": "텍스트: {{text}} · 컨텍스트: {{context}}",
     "collectedMore": "{{count}}개 더 …",
@@ -60,7 +60,7 @@
     "clearText": "텍스트 비우기",
     "clearContext": "컨텍스트 비우기",
     "pieceInText": "텍스트: {{piece}}",
-    "pieceInTextDisabled": "텍스트(비활성화됨): {{piece}}",
+    "pieceInTextDisabled": "텍스트 조각(비활성화됨): {{piece}}",
     "pieceInContext": "컨텍스트: {{piece}}"
   },
   "sidebar": {

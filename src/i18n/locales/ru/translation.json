@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Контекст: нет кусочков",
     "removeNewestPiece": "Удалить последний кусочек",
     "collectedTextTally": "Текст: {{pieces}} · символов: {{chars}}",
-    "collectedTextDisabledTally": "Текст, отключён: {{pieces}} · символов: {{chars}}",
+    "collectedTextDisabledTally": "Кусочки текста отключены: {{pieces}} · символов: {{chars}}",
     "collectedTextEmpty": "Текст: нет кусочков",
     "collectedTooltip": "Текст: {{text}} · Контекст: {{context}}",
     "collectedMore": "Ещё {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Очистить текст",
     "clearContext": "Очистить контекст",
     "pieceInText": "Текст: {{piece}}",
-    "pieceInTextDisabled": "Текст, отключён: {{piece}}",
+    "pieceInTextDisabled": "Кусочек текста отключён: {{piece}}",
     "pieceInContext": "Контекст: {{piece}}"
   },
   "sidebar": {

@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Context: geen stukjes",
     "removeNewestPiece": "Laatste stukje verwijderen",
     "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tekens",
-    "collectedTextDisabledTally": "Tekst, uitgeschakeld: {{pieces}} · {{chars}} tekens",
+    "collectedTextDisabledTally": "Tekststukjes uitgeschakeld: {{pieces}} · {{chars}} tekens",
     "collectedTextEmpty": "Tekst: geen stukjes",
     "collectedTooltip": "Tekst: {{text}} · Context: {{context}}",
     "collectedMore": "Nog {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Tekst leegmaken",
     "clearContext": "Context leegmaken",
     "pieceInText": "Tekst: {{piece}}",
-    "pieceInTextDisabled": "Tekst, uitgeschakeld: {{piece}}",
+    "pieceInTextDisabled": "Tekststukje uitgeschakeld: {{piece}}",
     "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {

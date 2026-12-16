@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Konteks: tidak ada potongan",
     "removeNewestPiece": "Hapus Potongan Terakhir",
     "collectedTextTally": "Teks: {{pieces}} · {{chars}} karakter",
-    "collectedTextDisabledTally": "Teks, nonaktif: {{pieces}} · {{chars}} karakter",
+    "collectedTextDisabledTally": "Potongan teks nonaktif: {{pieces}} · {{chars}} karakter",
     "collectedTextEmpty": "Teks: tidak ada potongan",
     "collectedTooltip": "Teks: {{text}} · Konteks: {{context}}",
     "collectedMore": "{{count}} lagi …",
@@ -60,7 +60,7 @@
     "clearText": "Kosongkan Teks",
     "clearContext": "Kosongkan Konteks",
     "pieceInText": "Teks: {{piece}}",
-    "pieceInTextDisabled": "Teks, nonaktif: {{piece}}",
+    "pieceInTextDisabled": "Potongan teks nonaktif: {{piece}}",
     "pieceInContext": "Konteks: {{piece}}"
   },
   "sidebar": {

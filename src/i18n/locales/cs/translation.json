@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontext: žádné kousky",
     "removeNewestPiece": "Odebrat poslední kousek",
     "collectedTextTally": "Text: {{pieces}} · znaků: {{chars}}",
-    "collectedTextDisabledTally": "Text, vypnuto: {{pieces}} · znaků: {{chars}}",
+    "collectedTextDisabledTally": "Kousky textu vypnuty: {{pieces}} · znaků: {{chars}}",
     "collectedTextEmpty": "Text: žádné kousky",
     "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
     "collectedMore": "Další: {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Vyprázdnit text",
     "clearContext": "Vyprázdnit kontext",
     "pieceInText": "Text: {{piece}}",
-    "pieceInTextDisabled": "Text, vypnuto: {{piece}}",
+    "pieceInTextDisabled": "Kousek textu vypnut: {{piece}}",
     "pieceInContext": "Kontext: {{piece}}"
   },
   "sidebar": {

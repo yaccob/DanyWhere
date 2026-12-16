@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontekst: ni koščkov",
     "removeNewestPiece": "Odstrani zadnji košček",
     "collectedTextTally": "Besedilo: {{pieces}} · znakov: {{chars}}",
-    "collectedTextDisabledTally": "Besedilo, onemogočeno: {{pieces}} · znakov: {{chars}}",
+    "collectedTextDisabledTally": "Koščki besedila onemogočeni: {{pieces}} · znakov: {{chars}}",
     "collectedTextEmpty": "Besedilo: ni koščkov",
     "collectedTooltip": "Besedilo: {{text}} · Kontekst: {{context}}",
     "collectedMore": "Še {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Izprazni besedilo",
     "clearContext": "Izprazni kontekst",
     "pieceInText": "Besedilo: {{piece}}",
-    "pieceInTextDisabled": "Besedilo, onemogočeno: {{piece}}",
+    "pieceInTextDisabled": "Košček besedila onemogočen: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {

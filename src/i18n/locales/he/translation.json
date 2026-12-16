@@ -47,7 +47,7 @@
     "collectedContextEmpty": "הקשר: אין פיסות",
     "removeNewestPiece": "הסרת הפיסה האחרונה",
     "collectedTextTally": "טקסט: {{pieces}} · {{chars}} תווים",
-    "collectedTextDisabledTally": "טקסט, מושבת: {{pieces}} · {{chars}} תווים",
+    "collectedTextDisabledTally": "פיסות טקסט מושבתות: {{pieces}} · {{chars}} תווים",
     "collectedTextEmpty": "טקסט: אין פיסות",
     "collectedTooltip": "טקסט: {{text}} · הקשר: {{context}}",
     "collectedMore": "עוד {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "ריקון הטקסט",
     "clearContext": "ריקון ההקשר",
     "pieceInText": "טקסט: {{piece}}",
-    "pieceInTextDisabled": "טקסט, מושבת: {{piece}}",
+    "pieceInTextDisabled": "פיסת טקסט מושבתת: {{piece}}",
     "pieceInContext": "הקשר: {{piece}}"
   },
   "sidebar": {

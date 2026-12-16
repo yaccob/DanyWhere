@@ -47,7 +47,7 @@
     "collectedContextEmpty": "コンテキスト: ピースなし",
     "removeNewestPiece": "最後のピースを削除",
     "collectedTextTally": "テキスト: {{pieces}} · {{chars}} 文字",
-    "collectedTextDisabledTally": "テキスト（無効）: {{pieces}} · {{chars}} 文字",
+    "collectedTextDisabledTally": "テキストのピース（無効）: {{pieces}} · {{chars}} 文字",
     "collectedTextEmpty": "テキスト: ピースなし",
     "collectedTooltip": "テキスト: {{text}} · コンテキスト: {{context}}",
     "collectedMore": "ほか {{count}} 個 …",
@@ -60,7 +60,7 @@
     "clearText": "テキストを空にする",
     "clearContext": "コンテキストを空にする",
     "pieceInText": "テキスト: {{piece}}",
-    "pieceInTextDisabled": "テキスト（無効）: {{piece}}",
+    "pieceInTextDisabled": "テキストのピース（無効）: {{piece}}",
     "pieceInContext": "コンテキスト: {{piece}}"
   },
   "sidebar": {

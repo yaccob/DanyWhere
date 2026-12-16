@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontekst: brak kawałków",
     "removeNewestPiece": "Usuń ostatni kawałek",
     "collectedTextTally": "Tekst: {{pieces}} · znaków: {{chars}}",
-    "collectedTextDisabledTally": "Tekst, wyłączony: {{pieces}} · znaków: {{chars}}",
+    "collectedTextDisabledTally": "Kawałki tekstu wyłączone: {{pieces}} · znaków: {{chars}}",
     "collectedTextEmpty": "Tekst: brak kawałków",
     "collectedTooltip": "Tekst: {{text}} · Kontekst: {{context}}",
     "collectedMore": "Jeszcze {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Wyczyść tekst",
     "clearContext": "Wyczyść kontekst",
     "pieceInText": "Tekst: {{piece}}",
-    "pieceInTextDisabled": "Tekst, wyłączony: {{piece}}",
+    "pieceInTextDisabled": "Kawałek tekstu wyłączony: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {

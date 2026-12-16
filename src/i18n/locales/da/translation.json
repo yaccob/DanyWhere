@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Kontekst: ingen brikker",
     "removeNewestPiece": "Fjern seneste brik",
     "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tegn",
-    "collectedTextDisabledTally": "Tekst, deaktiveret: {{pieces}} · {{chars}} tegn",
+    "collectedTextDisabledTally": "Tekstbrikker deaktiveret: {{pieces}} · {{chars}} tegn",
     "collectedTextEmpty": "Tekst: ingen brikker",
     "collectedTooltip": "Tekst: {{text}} · Kontekst: {{context}}",
     "collectedMore": "{{count}} mere …",
@@ -60,7 +60,7 @@
     "clearText": "Ryd tekst",
     "clearContext": "Ryd kontekst",
     "pieceInText": "Tekst: {{piece}}",
-    "pieceInTextDisabled": "Tekst, deaktiveret: {{piece}}",
+    "pieceInTextDisabled": "Tekstbrik deaktiveret: {{piece}}",
     "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {

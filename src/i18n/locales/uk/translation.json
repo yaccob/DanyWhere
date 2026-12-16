@@ -47,7 +47,7 @@
     "collectedContextEmpty": "Контекст: немає шматочків",
     "removeNewestPiece": "Вилучити останній шматочок",
     "collectedTextTally": "Текст: {{pieces}} · символів: {{chars}}",
-    "collectedTextDisabledTally": "Текст, вимкнено: {{pieces}} · символів: {{chars}}",
+    "collectedTextDisabledTally": "Шматочки тексту вимкнено: {{pieces}} · символів: {{chars}}",
     "collectedTextEmpty": "Текст: немає шматочків",
     "collectedTooltip": "Текст: {{text}} · Контекст: {{context}}",
     "collectedMore": "Ще {{count}} …",
@@ -60,7 +60,7 @@
     "clearText": "Очистити текст",
     "clearContext": "Очистити контекст",
     "pieceInText": "Текст: {{piece}}",
-    "pieceInTextDisabled": "Текст, вимкнено: {{piece}}",
+    "pieceInTextDisabled": "Шматочок тексту вимкнено: {{piece}}",
     "pieceInContext": "Контекст: {{piece}}"
   },
   "sidebar": {

@@ -47,7 +47,7 @@
     "collectedContextEmpty": "上下文：沒有片段",
     "removeNewestPiece": "移除最後一個片段",
     "collectedTextTally": "文字：{{pieces}} · {{chars}} 個字元",
-    "collectedTextDisabledTally": "文字（已停用）：{{pieces}} · {{chars}} 個字元",
+    "collectedTextDisabledTally": "文字片段（已停用）：{{pieces}} · {{chars}} 個字元",
     "collectedTextEmpty": "文字：沒有片段",
     "collectedTooltip": "文字：{{text}} · 上下文：{{context}}",
     "collectedMore": "還有 {{count}} 個 …",
@@ -60,7 +60,7 @@
     "clearText": "清空文字",
     "clearContext": "清空上下文",
     "pieceInText": "文字：{{piece}}",
-    "pieceInTextDisabled": "文字（已停用）：{{piece}}",
+    "pieceInTextDisabled": "文字片段（已停用）：{{piece}}",
     "pieceInContext": "上下文：{{piece}}"
   },
   "sidebar": {
