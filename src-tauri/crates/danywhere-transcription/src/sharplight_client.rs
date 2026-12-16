@@ -100,6 +100,8 @@ use crate::server_client::{Down, Hello, LinkState, ServerState};
 mod known;
 mod live;
 #[cfg(test)]
+mod answer_tests;
+#[cfg(test)]
 mod reason_tests;
 mod spoken;
 #[cfg(test)]

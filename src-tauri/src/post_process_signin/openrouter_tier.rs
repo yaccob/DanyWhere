@@ -33,7 +33,6 @@ use super::completion::{self, OpenRouterState};
 use super::openrouter::{self, KeyInfo};
 use super::{app_side, openrouter_account, token_client};
 use danywhere_core::openrouter_way::OpenRouterWay;
-use danywhere_core::post_process_failure;
 use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_process_setup::{with_defaults, OPENROUTER_PROVIDER_ID};
 use danywhere_core::settings::{AppSettings, PostProcessProvider};
@@ -292,7 +291,7 @@ pub async fn refine_failure_at(
     if let Some(unread) = &refined.unread {
         log::warn!(
             "Cannot read OpenRouter's free requests left: {}",
-            post_process_failure::redact_secrets(unread)
+            danywhere_core::log_without_words::error_without_words(unread)
         );
     } else if refined.reason != reason {
         log::info!(
@@ -405,12 +404,15 @@ fn check_now(app: &AppHandle) {
                     openrouter::PAID_MODEL
                 ),
                 Ok(()) => {}
-                Err(error) => log::warn!("Cannot switch to OpenRouter's paid model: {error}"),
+                Err(error) => log::warn!(
+                    "Cannot switch to OpenRouter's paid model: {}",
+                    danywhere_core::log_without_words::error_without_words(&error)
+                ),
             }
         }
         Err(error) => log::warn!(
             "Asking OpenRouter about the tier failed: {}",
-            post_process_failure::redact_secrets(&error)
+            danywhere_core::log_without_words::error_without_words(&error)
         ),
     }
 }
@@ -857,7 +859,7 @@ mod tests {
         error: &str,
         site: &str,
     ) -> FailureReason {
-        let reason = post_process_failure::classify_llm_error(error, true);
+        let reason = danywhere_core::post_process_failure::classify_llm_error(error, true);
         refine_failure_at(
             settings,
             provider_id,

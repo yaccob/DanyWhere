@@ -17,6 +17,9 @@ mod through_server;
 // DanyWhere: the context a request took counts as sent as the request
 // goes out (`actions/tests/context_sent.rs`).
 mod context_sent;
+// DanyWhere: a provider's error answer stays out of the log
+// (`actions/tests/log_without_words.rs`).
+mod log_without_words;
 
 impl PostProcessOutcome {
     /// The text of a post-processing that was done; `None` for any

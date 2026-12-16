@@ -184,7 +184,10 @@ pub fn apply(
             (text, replaced)
         }
         Err(e) => {
-            warn!("The word list check failed, keeping the transcript as heard: {e}");
+            warn!(
+                "The word list check failed, keeping the transcript as heard: {}",
+                crate::log_without_words::error_without_words(&e)
+            );
             (text.to_string(), Vec::new())
         }
     }
@@ -487,7 +490,8 @@ async fn ask<A: AskProvider>(
             Err(e) => warn!(
                 "The word list check with structured output failed for provider '{}': {}; \
                  asking in one message",
-                provider.id, e
+                provider.id,
+                crate::log_without_words::error_without_words(&e)
             ),
         }
     }

@@ -72,7 +72,11 @@ pub const TRUNCATED_ERROR_PREFIX: &str = "Response was truncated";
 
 /// Why a post-processing failed. See the module's table for when each one
 /// is used.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Its `Debug` leaves the words of [`FailureReason::Other`] out
+/// (`log_without_words`): log lines name a reason with `{reason:?}`, and
+/// the raw error may repeat what was dictated.
+#[derive(Clone, PartialEq, Eq)]
 pub enum FailureReason {
     /// The setup was never finished, and post-processing can't run (review
     /// of 2026-11-27, M7).
@@ -131,6 +135,49 @@ pub enum FailureReason {
     Other(String),
     /// No detail: the notice says what it said before this was built.
     Unknown,
+}
+
+impl std::fmt::Debug for FailureReason {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = match self {
+            Self::NotSetUp => "NotSetUp",
+            Self::NoProvider => "NoProvider",
+            Self::NoModel => "NoModel",
+            Self::NoPrompt => "NoPrompt",
+            Self::NoApiKey => "NoApiKey",
+            Self::NoSignIn => "NoSignIn",
+            Self::KeyRefused => "KeyRefused",
+            Self::NoCredit => "NoCredit",
+            Self::FreeDailyLimit => "FreeDailyLimit",
+            Self::KeyLimit => "KeyLimit",
+            Self::FreeBusy => "FreeBusy",
+            Self::PlanLimit => "PlanLimit",
+            Self::PlanNotEligible => "PlanNotEligible",
+            Self::SignInExpired => "SignInExpired",
+            Self::RateLimited => "RateLimited",
+            Self::ModelNotFound => "ModelNotFound",
+            Self::Unreachable => "Unreachable",
+            Self::Timeout => "Timeout",
+            Self::Status(status) => return write!(formatter, "Status({status})"),
+            Self::EmptyReply => "EmptyReply",
+            Self::Truncated => "Truncated",
+            Self::ImplausibleReply => "ImplausibleReply",
+            Self::TooLongForLocalModel => "TooLongForLocalModel",
+            Self::Unavailable => "Unavailable",
+            Self::LocalModelMissing => "LocalModelMissing",
+            Self::ServerDidNotPostProcess => "ServerDidNotPostProcess",
+            Self::ProfileGone => "ProfileGone",
+            Self::Other(error) => {
+                return write!(
+                    formatter,
+                    "Other({})",
+                    crate::log_without_words::error_without_words(error)
+                )
+            }
+            Self::Unknown => "Unknown",
+        };
+        formatter.write_str(name)
+    }
 }
 
 /// The longest raw error a notice carries, in characters.
@@ -1309,6 +1356,28 @@ mod tests {
     fn detail_of(failure: &PostProcessFailure) -> Value {
         let detail = failure.notice_detail().expect("a detail");
         serde_json::from_str(&detail).expect("the detail is JSON")
+    }
+
+    /// DanyWhere: a raw error the window shows (the local model's 500 with
+    /// its message, a failed stream) may repeat what was dictated: the
+    /// notice keeps it, a log line naming the reason with `{:?}` doesn't.
+    #[test]
+    fn a_raw_error_stays_in_the_notice_and_out_of_the_log() {
+        let said = "Die Zitronenfalter tanzen um Mitternacht";
+        let error = format!(
+            r#"{STATUS_ERROR_PREFIX}500 Internal Server Error: {{"error":{{"message":"{said}"}}}}"#
+        );
+        let reason =
+            classify_provider_error(crate::settings::LOCAL_MODEL_PROVIDER_ID, &error, true);
+        let failure = PostProcessFailure::new(&custom_settings("model"), reason.clone());
+        assert!(detail_of(&failure)["error"]
+            .as_str()
+            .is_some_and(|error| error.contains(said)));
+        let logged = format!("{reason:?} {failure:?}");
+        assert!(!logged.contains("Zitronenfalter"), "{logged}");
+        assert!(logged.contains("Other("), "{logged}");
+        assert_eq!(format!("{:?}", FailureReason::Status(429)), "Status(429)");
+        assert_eq!(format!("{:?}", FailureReason::RateLimited), "RateLimited");
     }
 
     #[test]

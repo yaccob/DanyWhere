@@ -2295,6 +2295,16 @@ async reportUpdateAvailable(version: string | null) : Promise<void> {
     await TAURI_INVOKE("report_update_available", { version });
 },
 /**
+ * DanyWhere: the update file named an installer for the portable version
+ * at an address that isn't one of DanyWhere's releases, and the button
+ * opens the releases page instead (`isOwnReleaseUrl` in
+ * `src/components/update-checker/portableInstaller.ts`). The log says so
+ * without the address: whoever changed the file chose it.
+ */
+async reportUpdateAddressNotOurs() : Promise<void> {
+    await TAURI_INVOKE("report_update_address_not_ours");
+},
+/**
  * At startup: raises the warning, or clears it. The frontend calls this
  * once its notices listen, so the warning also pops up in the window; after
  * a dismissal it comes back at the next start while a prompt still has old

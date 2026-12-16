@@ -219,16 +219,16 @@ impl OwnModel for LlmHost {
         // helper writes it into what it reads: without it the start read
         // now would not be the start of that request.
         let schema = prompt_frame::transcription_output_schema();
-        // As a job's requests: whatever the helper answers stays out of
-        // the log.
-        let sending = client::without_providers_words_in_the_log(client::send_warmup_with_schema(
+        // Whatever the helper answers stays out of the log, as everywhere
+        // (`danywhere_core::log_without_words`).
+        let sending = client::send_warmup_with_schema(
             &provider,
             &endpoint.api_key,
             &self.id,
             Some(&system),
             Some(&schema),
             WARM_UP_LIMIT,
-        ));
+        );
         match self.runtime.block_on(unless_cancelled(cancelled, sending)) {
             None => Err(CANCELLED),
             Some(Ok(())) => Ok(()),

@@ -77,9 +77,13 @@ pub mod live_text_end;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
-// The one logger of the core's tests.
-#[cfg(test)]
-mod log_capture;
+// The one logger of the core's tests, and of other crates' tests that
+// say what their log never holds.
+#[cfg(any(test, feature = "test-support"))]
+pub mod log_capture;
+// DanyWhere: what a log line says of a text from outside or of a person's:
+// its length and a known code, never its words (2026-12-16).
+pub mod log_without_words;
 // DanyWhere: the local models for post-processing as data (catalog file,
 // measurements) and the rule that ranks them (2026-12-04).
 pub mod local_models;
