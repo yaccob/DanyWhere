@@ -383,8 +383,8 @@
     },
     "done": {
       "title": "Wszystko gotowe",
-      "subMac": "DanyWhere jest teraz na pasku menu. Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
-      "subTray": "DanyWhere jest teraz w zasobniku systemowym. Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
+      "subMac": "DanyWhere jest teraz na pasku menu. W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby tekst został poprawiony, albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
+      "subTray": "DanyWhere jest teraz w zasobniku systemowym. W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby tekst został poprawiony, albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
       "hint": "Możesz to później zmienić w Ustawieniach",
       "highFiveLabel": "Piątka",
       "atLogin": "Uruchamiaj DanyWhere po zalogowaniu",
@@ -802,6 +802,7 @@
         "shiftEnter": "Wyślij Shift+Enter"
       },
       "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
+      "notSetUp": "Przetwarzanie końcowe nie jest jeszcze skonfigurowane: skrót kończący z zaznaczonym „Przetwórz” wstawia tekst tak, jak został usłyszany, a powiadomienie proponuje konfigurację.",
       "linuxNotTaken": "Nie działa w systemie Linux: ta kombinacja nie jest zajęta podczas nagrywania i nie ma jej żaden skrót rozpoczynający ani przytrzymywany.",
       "errors": {
         "save": "Nie udało się zapisać skrótów kończących: {{error}}",

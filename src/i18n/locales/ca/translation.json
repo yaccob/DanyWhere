@@ -383,8 +383,8 @@
     },
     "done": {
       "title": "Tot a punt",
-      "subMac": "El DanyWhere ja és a la barra de menús. Manteniu premut o toqueu <keys/> a qualsevol aplicació per parlar.",
-      "subTray": "El DanyWhere ja és a la safata del sistema. Manteniu premut o toqueu <keys/> a qualsevol aplicació per parlar.",
+      "subMac": "El DanyWhere ja és a la barra de menús. A qualsevol aplicació, toqueu <keys/>, parleu i torneu a tocar per millorar el text, o manteniu-lo premut mentre parleu per inserir les paraules tal com són.",
+      "subTray": "El DanyWhere ja és a la safata del sistema. A qualsevol aplicació, toqueu <keys/>, parleu i torneu a tocar per millorar el text, o manteniu-lo premut mentre parleu per inserir les paraules tal com són.",
       "hint": "Podeu canviar-ho més tard a la configuració",
       "highFiveLabel": "Xoqueu-la",
       "atLogin": "Inicia el DanyWhere quan entri a la sessió",
@@ -802,6 +802,7 @@
         "shiftEnter": "Envia Maj+Enter"
       },
       "linuxNoShortcuts": "A Linux, les combinacions de les dreceres de final no s'ocupen mentre es grava. Allà una gravació acaba quan es deixa anar una drecera de pulsació llarga, o quan es torna a tocar una drecera d'inici la combinació de la qual té una drecera de final.",
+      "notSetUp": "Encara no s'ha configurat el postprocessament: una drecera de final amb «Posprocessa» marcat insereix el text tal com s'ha sentit, i un avís us ofereix configurar-lo.",
       "linuxNotTaken": "No funciona a Linux: aquesta combinació no s'ocupa durant una gravació i cap drecera d'inici o de pulsació llarga la té.",
       "errors": {
         "save": "No s'han pogut desar les dreceres de final: {{error}}",

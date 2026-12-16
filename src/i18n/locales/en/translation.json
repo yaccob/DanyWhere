@@ -383,8 +383,8 @@
     },
     "done": {
       "title": "You're all set",
-      "subMac": "DanyWhere's in your menu bar now. Hold or tap <keys/> in any app to talk.",
-      "subTray": "DanyWhere's in your system tray now. Hold or tap <keys/> in any app to talk.",
+      "subMac": "DanyWhere's in your menu bar now. In any app, tap <keys/>, talk and tap again to have your text improved, or hold it while you talk to insert your words as they are.",
+      "subTray": "DanyWhere's in your system tray now. In any app, tap <keys/>, talk and tap again to have your text improved, or hold it while you talk to insert your words as they are.",
       "hint": "You can change these later in Settings",
       "highFiveLabel": "High five",
       "atLogin": "Start DanyWhere when I log in",
@@ -802,6 +802,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "On Linux, the combinations of end shortcuts aren't taken while recording. A recording ends there when a hold shortcut is released, or when a start shortcut is tapped again whose combination an end shortcut has.",
+      "notSetUp": "Nothing is set up for post-processing yet: an end shortcut with Post-process ticked inserts the text as heard, and a notice offers to set it up.",
       "linuxNotTaken": "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
       "errors": {
         "save": "Couldn't save the end shortcuts: {{error}}",

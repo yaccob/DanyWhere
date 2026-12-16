@@ -383,8 +383,8 @@
     },
     "done": {
       "title": "Hazırsınız",
-      "subMac": "DanyWhere artık menü çubuğunuzda. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
-      "subTray": "DanyWhere artık sistem tepsinizde. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
+      "subMac": "DanyWhere artık menü çubuğunuzda. Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve metninizin iyileştirilmesi için yeniden dokunun; ya da konuşurken basılı tutun, sözleriniz olduğu gibi eklensin.",
+      "subTray": "DanyWhere artık sistem tepsinizde. Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve metninizin iyileştirilmesi için yeniden dokunun; ya da konuşurken basılı tutun, sözleriniz olduğu gibi eklensin.",
       "hint": "Bunları daha sonra Ayarlar'dan değiştirebilirsiniz",
       "highFiveLabel": "Çak bir beşlik",
       "atLogin": "Oturum açtığımda DanyWhere'yi başlat",
@@ -802,6 +802,7 @@
         "shiftEnter": "Shift+Enter gönder"
       },
       "linuxNoShortcuts": "Linux'ta bitirme kısayollarının tuş kombinasyonları kayıt sırasında kullanılmaz. Orada kayıt, bir basılı tutma kısayolu bırakıldığında ya da tuş kombinasyonu bir bitirme kısayolunda da bulunan bir başlatma kısayoluna yeniden dokunulduğunda biter.",
+      "notSetUp": "Son işleme henüz ayarlanmadı: “Son işle” işaretli bir bitiş kısayolu metni duyulduğu gibi ekler ve bir bildirim bunu ayarlamayı önerir.",
       "linuxNotTaken": "Linux'ta çalışmaz: bu kombinasyon kayıt sırasında kullanılmaz ve hiçbir başlatma veya basılı tutma kısayolunda yoktur.",
       "errors": {
         "save": "Bitirme kısayolları kaydedilemedi: {{error}}",

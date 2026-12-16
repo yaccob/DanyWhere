@@ -1367,3 +1367,38 @@ describe("End Shortcuts: the card's description", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// A new installation's end post-processes (2026-12-16): without a setup,
+// the card says what a dictation that ends with such an end does.
+describe("End Shortcuts with Post-process ticked, nothing set up", () => {
+  const NOT_SET_UP =
+    "Nothing is set up for post-processing yet: an end shortcut with Post-process ticked inserts the text as heard, and a notice offers to set it up.";
+  const PRESS = endKey("press", "ctrl+space", { post_processes: true });
+  const READY = {
+    post_process_provider_id: "openai",
+    post_process_providers: [
+      { id: "openai", label: "OpenAI", base_url: "https://api.openai.com/v1" },
+    ],
+    post_process_models: { openai: "gpt-5-mini" },
+    post_process_api_keys: { openai: "sk-test" },
+  };
+
+  test("the card says what such an end does until it is set up", async () => {
+    await renderEnds([PRESS]);
+    expect(visibleText()).toContain(NOT_SET_UP);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("set up, without such an end, or with Never, nothing of it", async () => {
+    const cases: [EndKey[], SettingsSpec][] = [
+      [[PRESS], { defaults: READY }],
+      [[PLAIN], {}],
+      [[PRESS], { defaults: { post_process_mode: "never" } }],
+    ];
+    for (const [ends, spec] of cases) {
+      await renderEnds(ends, DEFAULTS_SCOPE, spec);
+      expect(visibleText()).not.toContain(NOT_SET_UP);
+      cleanup();
+    }
+  });
+});

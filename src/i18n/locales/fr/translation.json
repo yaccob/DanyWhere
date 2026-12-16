@@ -383,8 +383,8 @@
     },
     "done": {
       "title": "Tout est prêt",
-      "subMac": "DanyWhere est maintenant dans votre barre des menus. Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
-      "subTray": "DanyWhere est maintenant dans votre zone de notification. Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
+      "subMac": "DanyWhere est maintenant dans votre barre des menus. Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau pour que votre texte soit amélioré, ou maintenez-le pendant que vous parlez pour insérer vos mots tels quels.",
+      "subTray": "DanyWhere est maintenant dans votre zone de notification. Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau pour que votre texte soit amélioré, ou maintenez-le pendant que vous parlez pour insérer vos mots tels quels.",
       "hint": "Vous pourrez modifier tout cela plus tard dans les Paramètres",
       "highFiveLabel": "Tope là",
       "atLogin": "Lancer DanyWhere à l'ouverture de ma session",
@@ -802,6 +802,7 @@
         "shiftEnter": "Envoyer Maj+Entrée"
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
+      "notSetUp": "Le post-traitement n'est pas encore configuré : un raccourci de fin avec « Post-traiter » coché insère le texte tel qu'il a été entendu, et une notification propose de le configurer.",
       "linuxNotTaken": "Ne fonctionne pas sous Linux : cette combinaison n'est pas prise pendant un enregistrement, et aucun raccourci de début ou de maintien ne l'a.",
       "errors": {
         "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",

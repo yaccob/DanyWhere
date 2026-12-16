@@ -18,6 +18,10 @@ import { EndKeysEditor } from "./EndKeysEditor";
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
 import { useKeyListSave } from "./useKeyListSave";
 import { useCardDescription, useRowProblems } from "./keyRows";
+import {
+  instructionKeysNote,
+  useScopeReadiness,
+} from "../instruction-keys/InstructionKeysSettings";
 
 interface EndKeysSettingsProps {
   /** Rows below the list, e.g. the cancel shortcut. */
@@ -37,12 +41,18 @@ interface EndKeysSettingsProps {
  * post-processes any more. Each end is a compact row that opens to its
  * editor, and the card says one sentence with the rest behind an info
  * button (sidecar qa 2026-12-02_2350_einstellungen-struktur-vorschlaege,
- * V2).
+ * V2). Where an end has Post-process ticked (a new installation's one end
+ * since 2026-12-16) and post-processing isn't set up for the scope, the
+ * card says what such an end does then, as Instruction Shortcuts does.
  */
 export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
   const { t } = useTranslation();
-  const { getSetting } = useSettings();
+  const { settings, getSetting } = useSettings();
   const endKeys = getSetting("end_keys") ?? [];
+  const readiness = useScopeReadiness();
+  const notSetUp =
+    endKeys.some((end) => end.post_processes) &&
+    instructionKeysNote(settings, readiness) === "notSetUp";
   const startKeys = getSetting("start_keys") ?? [];
   const holdKeys = getSetting("hold_keys") ?? [];
   const isLinux = type() === "linux";
@@ -96,6 +106,11 @@ export const EndKeysSettings: React.FC<EndKeysSettingsProps> = ({ after }) => {
       {isLinux && (
         <p className="px-4 py-2 text-xs text-ink-3">
           {t("settings.endKeys.linuxNoShortcuts")}
+        </p>
+      )}
+      {notSetUp && (
+        <p className="px-4 py-2 text-xs text-ink-3">
+          {t("settings.endKeys.notSetUp")}
         </p>
       )}
       <ScopedSetting field="end_keys">
