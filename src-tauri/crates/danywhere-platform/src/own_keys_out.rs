@@ -228,7 +228,7 @@ pub fn modifiers_held() -> bool {
 /// `_NET_ACTIVE_WINDOW`. `None` where the system doesn't say: Wayland, no
 /// window in front.
 pub fn front_window() -> Option<FrontWindow> {
-    platform::front_window().map(FrontWindow)
+    platform::front_window().map(FrontWindow::named)
 }
 
 #[cfg(target_os = "macos")]
