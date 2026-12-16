@@ -59,6 +59,7 @@ const MODELS: &str = r#"{"object":"list","data":[
     {"id":"nemotron-3.5-asr-streaming-0.6b","object":"model"}]}"#;
 
 /// How a server is away, or isn't.
+#[derive(Clone, Copy, Debug)]
 enum Server {
     /// Nobody listens at its address: the connection is refused.
     Refuses,
@@ -664,4 +665,49 @@ fn a_minute_in_three_parts_takes_at_most_one_round_trip_more_than_the_whole() {
         parts_took <= whole_took + round_trip + ROOM,
         "whole {whole_took:?}, parts {parts_took:?}"
     );
+}
+
+/// The same minute, cut twice, where the server refuses the connection or
+/// takes it and never answers, as the first dictation after the start: the
+/// three parts lose no more than the whole minute does (the bound of this
+/// file), since the first part that finds the server away takes the model
+/// back to this computer for the others.
+#[test]
+fn a_minute_in_three_parts_loses_no_more_than_the_whole_to_a_server_away() {
+    for server in [Server::Refuses, Server::NeverAnswers] {
+        let minute = vec![0.0f32; 60 * SECOND];
+        let mut took = Vec::new();
+        for in_parts in [false, true] {
+            let (with, _stub) = started_after_a_kept_offer(server, false);
+            with.client.before_use();
+            with.test.manager.initiate_model_load(&id(ULTRA), false);
+            let started = Instant::now();
+            let heard = if in_parts {
+                with.test
+                    .manager
+                    .transcribe_parts(
+                        minute.chunks(20 * SECOND).map(<[f32]>::to_vec).collect(),
+                        &with.test.settings,
+                    )
+                    .map(|parts| parts.len())
+            } else {
+                with.test
+                    .manager
+                    .transcribe_recording(minute.clone(), &with.test.settings)
+                    .map(|_| 1)
+            };
+            took.push(started.elapsed());
+            assert!(heard.is_ok(), "{server:?} {in_parts}: {heard:?}");
+        }
+        eprintln!(
+            "60 s, {server:?}, first dictation: whole {:?}, three parts {:?}",
+            took[0], took[1]
+        );
+        assert!(
+            took[1] <= took[0] + ROOM,
+            "{server:?}: whole {:?}, parts {:?}",
+            took[0],
+            took[1]
+        );
+    }
 }
