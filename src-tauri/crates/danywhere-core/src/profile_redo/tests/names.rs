@@ -293,7 +293,7 @@ fn the_redo_gives_the_text_every_way_gives() {
         let target = values_of(&ports.settings, "mail").expect("mail");
         let made = ports.made_with(e.id).expect("the last dictation");
         assert_eq!(
-            post_processes_in(&target, false, &end_in(&target, &made.end)),
+            post_processes_in(&ports.settings, &target, false, &end_in(&target, &made.end)),
             case.post_processed(),
             "{}",
             case.name
