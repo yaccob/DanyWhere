@@ -329,6 +329,29 @@
       "waitingLine": "Server DanyWhere belum mengizinkan Anda masuk.",
       "waitingFinish": "Selesaikan sekarang. DanyWhere akan memberi tahu Anda saat Anda bisa mendikte."
     },
+    "names": {
+      "say": "Sekarang sebutkan namamu: tahan <keys/> dan katakan “Nama saya …”",
+      "sayAgain": "Sekali lagi: tahan <keys/> dan sebutkan namamu.",
+      "check": "Apakah namamu ditulis dengan benar?",
+      "wrote": "DanyWhere menulis: “{{text}}”",
+      "right": "Ya, benar",
+      "wrong": "Tidak, ditulis begini:",
+      "fixLine": "Bagaimana namamu ditulis?",
+      "add": "Tambah",
+      "suggestion": "Tambah {{name}}",
+      "promiseRecognition": "Mulai sekarang DanyWhere menulisnya dengan benar.",
+      "promiseCheck": "DanyWhere menulisnya dengan benar saat memeriksa teksmu.",
+      "rightAgain": "Sekarang namamu sudah benar.",
+      "privacy": "Istilah tetap di komputer ini. Saat server atau penyedia menulis atau memperbaiki diktemu, mereka juga menerimanya.",
+      "more": "Nama dan istilah lain",
+      "placeholder": "Namamu, perusahaan, rekan kerja, pelanggan, produk, istilah khusus",
+      "listLabel": "Nama dan istilah",
+      "remove": "Hapus {{term}}",
+      "full": "Sudah 10. Kamu bisa menambah lagi nanti di pengaturan.",
+      "again": "Ucapkan lagi",
+      "done": "Selesai",
+      "skip": "Lewati"
+    },
     "done": {
       "title": "Semua siap",
       "subMac": "DanyWhere kini ada di bilah menu Anda. Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
@@ -344,7 +367,9 @@
         "model": "Model ucapan",
         "shortcut": "Pintasan",
         "changeLanguages": "Ubah bahasa, {{languages}}",
-        "changeModel": "Ubah model ucapan, {{model}}"
+        "changeModel": "Ubah model ucapan, {{model}}",
+        "terms": "Nama dan istilah",
+        "openTerms": "Nama dan istilah: {{count}}. Selesaikan dan buka daftar kata"
       }
     },
     "linux": {

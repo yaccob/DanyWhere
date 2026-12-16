@@ -329,6 +329,29 @@
       "waitingLine": "Le serveur de DanyWhere ne vous donne pas encore accès.",
       "waitingFinish": "Terminez maintenant. DanyWhere vous préviendra quand vous pourrez dicter."
     },
+    "names": {
+      "say": "Maintenant, dis ton nom : maintiens <keys/> et dis « Je m’appelle … »",
+      "sayAgain": "Encore une fois : maintiens <keys/> et dis ton nom.",
+      "check": "Ton nom est-il bien écrit ?",
+      "wrote": "DanyWhere a écrit : « {{text}} »",
+      "right": "Oui, c’est juste",
+      "wrong": "Non, il s’écrit :",
+      "fixLine": "Comment s’écrit ton nom ?",
+      "add": "Ajouter",
+      "suggestion": "Ajouter {{name}}",
+      "promiseRecognition": "Désormais, DanyWhere les écrit correctement.",
+      "promiseCheck": "DanyWhere les écrit correctement quand il vérifie ton texte.",
+      "rightAgain": "Maintenant, ton nom est juste.",
+      "privacy": "Les termes restent sur cet ordinateur. Quand un serveur ou un fournisseur écrit ou améliore ta dictée, il les reçoit aussi.",
+      "more": "Autres noms et termes",
+      "placeholder": "Ton nom, entreprise, collègues, clients, produits, termes techniques",
+      "listLabel": "Noms et termes",
+      "remove": "Retirer {{term}}",
+      "full": "Ça fait 10. Tu pourras en ajouter d’autres plus tard dans les réglages.",
+      "again": "Le redire",
+      "done": "Terminé",
+      "skip": "Passer"
+    },
     "done": {
       "title": "Tout est prêt",
       "subMac": "DanyWhere est maintenant dans votre barre des menus. Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
@@ -344,7 +367,9 @@
         "model": "Modèle vocal",
         "shortcut": "Raccourci",
         "changeLanguages": "Modifier les langues, {{languages}}",
-        "changeModel": "Modifier le modèle vocal, {{model}}"
+        "changeModel": "Modifier le modèle vocal, {{model}}",
+        "terms": "Noms et termes",
+        "openTerms": "Noms et termes : {{count}}. Terminer et ouvrir la liste de mots"
       }
     },
     "linux": {

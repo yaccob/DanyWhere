@@ -603,6 +603,32 @@ async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * What the setup may promise for names and terms now, and whether it
+ * asks for them at all.
+ */
+async getFirstTermsWay() : Promise<TermsWay> {
+    return await TAURI_INVOKE("get_first_terms_way");
+},
+/**
+ * The account's full name as the setup suggests it in grey; `None`
+ * without one. Never logged.
+ */
+async getAccountNameSuggestion() : Promise<string | null> {
+    return await TAURI_INVOKE("get_account_name_suggestion");
+},
+/**
+ * Puts the setup's `terms` into the defaults' word list in place of
+ * `ours`, the terms it put there before; returns those it has there now.
+ */
+async saveFirstTerms(ours: string[], terms: string[]) : Promise<Result<string[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_first_terms", { ours, terms }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async addWordList(name: string) : Promise<Result<WordList, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("add_word_list", { name }) };
@@ -6466,6 +6492,35 @@ export type StreamWorkKind = "transcribing" | "polishing"
  * Question 2: the subscription the user already has.
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
+/**
+ * What helps a term of the word list in a dictation as it would go now.
+ */
+export type TermsHelp = 
+/**
+ * The speech model takes the word list while it recognizes (Whisper):
+ * "From now on DanyWhere spells them right."
+ */
+"recognition" | 
+/**
+ * The word list check or post-processing corrects a term the model
+ * wrote wrong: "DanyWhere spells them right when it checks your
+ * text."
+ */
+"check" | 
+/**
+ * Nothing does: the setup doesn't ask.
+ */
+"nothing"
+/**
+ * What the setup's names exercise does on this computer now.
+ */
+export type TermsWay = { help: TermsHelp; 
+/**
+ * A second take of the name is offered: only where it will show the
+ * term spelled right, which recognition with the word list does
+ * itself; a check corrects only what sounds close enough.
+ */
+second_try: boolean }
 /**
  * Question 1: where the texts may go.
  */

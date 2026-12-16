@@ -4,7 +4,8 @@
 //! title of the application in front, Accessibility and Secure Input, and
 //! what the operating system says about its languages, its memory and the
 //! hosts its proxy settings exempt; and the user's transcription hook, run
-//! as a process (`transcription_hook`).
+//! as a process (`transcription_hook`); and the account's full name, which
+//! the first setup suggests (`account_name`).
 //!
 //! The backend has three layers: the core (`danywhere-core`), the adapters
 //! (this crate among them) and the app. This crate depends on the core and on
@@ -17,6 +18,7 @@
 //! feature on through their dev-dependency.
 
 pub mod accessibility;
+pub mod account_name;
 pub mod clipboard;
 pub mod clipboard_copy;
 pub mod clipboard_probe;

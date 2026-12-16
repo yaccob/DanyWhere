@@ -642,6 +642,142 @@ button.try-panel-row:focus-visible {
   cursor: pointer;
 }
 
+/* ---------- DanyWhere: the names exercise (NameExercise.tsx) ---------- */
+/* Its controls under the line, as wide as the bubble may grow. */
+.try-names {
+  margin-top: 10px;
+  animation: try-say-fade 220ms ease;
+}
+/* Wider than the other lines, so the exercise stays low enough for the
+   window's smallest size; the glove keeps its corner. */
+.try-bubble[data-names] .try-eased-inner {
+  max-width: 460px;
+}
+.try-bubble[data-names="fix"] .try-names,
+.try-bubble[data-names="terms"] .try-names {
+  width: 424px;
+}
+.try-names-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.try-names-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.try-names-skip {
+  margin-inline-start: auto;
+}
+.try-names-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--color-text);
+}
+.try-names-row {
+  display: flex;
+  gap: 6px;
+}
+.try-names-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 8px;
+  background: var(--color-background);
+  font: inherit;
+  font-size: var(--text-small);
+  color: var(--color-text);
+}
+.try-names-input::placeholder {
+  color: var(--color-ink-3);
+}
+.try-names-input:focus-visible {
+  outline: 2px solid var(--color-logo-primary);
+  outline-offset: 1px;
+}
+.try-names-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Ten chips at the window's smallest size: two lines, then a scroll. */
+  max-height: 54px;
+  overflow-y: auto;
+}
+.try-names-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 1px 3px 1px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-logo-primary) 18%, transparent);
+  font-size: var(--text-small);
+  color: var(--color-text);
+}
+.try-names-chip > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[dir="rtl"] .try-names-chip {
+  padding: 1px 9px 1px 3px;
+}
+.try-names-remove {
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.try-names-remove:hover,
+.try-names-remove:focus-visible {
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+  color: var(--color-text);
+  outline: none;
+}
+/* The account's name: grey and dashed until pressed. */
+.try-names-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 9px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 999px;
+  background: none;
+  font-size: var(--text-small);
+  color: var(--color-ink-3);
+  cursor: pointer;
+}
+.try-names-suggestion:hover,
+.try-names-suggestion:focus-visible {
+  border-color: var(--color-logo-primary);
+  color: var(--color-text);
+  outline: none;
+}
+.try-names-tools > .try-names-suggestion {
+  align-self: flex-start;
+}
+.try-names-note {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-ink-2);
+}
+/* The page ends above the taller bubble, so the name stays in sight. */
+.try-screen:has(.try-bubble[data-names]) .try-note-page {
+  margin-bottom: 0;
+}
+
 /* Infinite loops would strobe under the global 1ms rule: stop them. */
 @media (prefers-reduced-motion: reduce) {
   .try-eased,
@@ -654,6 +790,7 @@ button.try-panel-row:focus-visible {
   }
   .try-say-main,
   .try-say-sub,
+  .try-names,
   .try-after > *,
   .try-tip,
   .try-glove .try-pose,

@@ -329,6 +329,29 @@
       "waitingLine": "DanyWheres server släpper inte in dig än.",
       "waitingFinish": "Slutför nu. DanyWhere säger till när du kan diktera."
     },
+    "names": {
+      "say": "Säg nu ditt namn: håll ned <keys/> och säg ”Jag heter …”",
+      "sayAgain": "En gång till: håll ned <keys/> och säg ditt namn.",
+      "check": "Är ditt namn rätt stavat?",
+      "wrote": "DanyWhere skrev: ”{{text}}”",
+      "right": "Ja, det stämmer",
+      "wrong": "Nej, det stavas:",
+      "fixLine": "Hur stavas ditt namn?",
+      "add": "Lägg till",
+      "suggestion": "Lägg till {{name}}",
+      "promiseRecognition": "Från och med nu stavar DanyWhere dem rätt.",
+      "promiseCheck": "DanyWhere stavar dem rätt när det kontrollerar din text.",
+      "rightAgain": "Nu stämmer ditt namn.",
+      "privacy": "Termerna stannar på den här datorn. När en server eller leverantör skriver eller förbättrar din diktering får den dem också.",
+      "more": "Fler namn och termer",
+      "placeholder": "Ditt namn, företag, kolleger, kunder, produkter, facktermer",
+      "listLabel": "Namn och termer",
+      "remove": "Ta bort {{term}}",
+      "full": "Det är 10. Du kan lägga till fler senare i inställningarna.",
+      "again": "Säg det igen",
+      "done": "Klar",
+      "skip": "Hoppa över"
+    },
     "done": {
       "title": "Nu är allt klart",
       "subMac": "DanyWhere finns nu i menyraden. Håll in eller tryck kort på <keys/> i valfri app för att tala.",
@@ -344,7 +367,9 @@
         "model": "Talmodell",
         "shortcut": "Genväg",
         "changeLanguages": "Ändra språk, {{languages}}",
-        "changeModel": "Ändra talmodell, {{model}}"
+        "changeModel": "Ändra talmodell, {{model}}",
+        "terms": "Namn och termer",
+        "openTerms": "Namn och termer: {{count}}. Slutför och öppna ordlistan"
       }
     },
     "linux": {

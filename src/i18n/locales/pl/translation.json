@@ -329,6 +329,29 @@
       "waitingLine": "Serwer DanyWhere jeszcze Cię nie wpuszcza.",
       "waitingFinish": "Zakończ teraz. DanyWhere da Ci znać, gdy będziesz mógł dyktować."
     },
+    "names": {
+      "say": "Teraz powiedz swoje imię: przytrzymaj <keys/> i powiedz „Nazywam się …”",
+      "sayAgain": "Jeszcze raz: przytrzymaj <keys/> i powiedz swoje imię.",
+      "check": "Czy twoje imię jest dobrze zapisane?",
+      "wrote": "DanyWhere zapisał: „{{text}}”",
+      "right": "Tak, zgadza się",
+      "wrong": "Nie, pisze się:",
+      "fixLine": "Jak pisze się twoje imię?",
+      "add": "Dodaj",
+      "suggestion": "Dodaj {{name}}",
+      "promiseRecognition": "Od teraz DanyWhere zapisuje je poprawnie.",
+      "promiseCheck": "DanyWhere zapisuje je poprawnie, gdy sprawdza twój tekst.",
+      "rightAgain": "Teraz twoje imię jest dobrze.",
+      "privacy": "Terminy zostają na tym komputerze. Gdy serwer lub dostawca zapisuje lub poprawia twoje dyktowanie, też je dostaje.",
+      "more": "Więcej nazw i terminów",
+      "placeholder": "Twoje imię, firma, współpracownicy, klienci, produkty, terminy fachowe",
+      "listLabel": "Nazwy i terminy",
+      "remove": "Usuń {{term}}",
+      "full": "To już 10. Więcej możesz dodać później w ustawieniach.",
+      "again": "Powiedz jeszcze raz",
+      "done": "Gotowe",
+      "skip": "Pomiń"
+    },
     "done": {
       "title": "Wszystko gotowe",
       "subMac": "DanyWhere jest teraz na pasku menu. Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
@@ -344,7 +367,9 @@
         "model": "Model mowy",
         "shortcut": "Skrót",
         "changeLanguages": "Zmień języki, {{languages}}",
-        "changeModel": "Zmień model mowy, {{model}}"
+        "changeModel": "Zmień model mowy, {{model}}",
+        "terms": "Nazwy i terminy",
+        "openTerms": "Nazwy i terminy: {{count}}. Zakończ i otwórz listę słów"
       }
     },
     "linux": {
