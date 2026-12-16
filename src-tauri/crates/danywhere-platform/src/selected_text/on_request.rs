@@ -197,6 +197,21 @@ mod tests {
         reset: RefCell<Vec<i32>>,
         hang_front: Cell<bool>,
         asked_secure: Cell<bool>,
+        /// The time the fake has waited (`pause` moves it on).
+        clock: Cell<Duration>,
+        /// After the tree was asked for, how long until the focused
+        /// element exists; `None`: at once.
+        tree_after: Cell<Option<Duration>>,
+        /// When the tree was asked for.
+        asked_at: Cell<Option<Duration>>,
+        /// The selected text answers empty until this time.
+        text_from: Cell<Duration>,
+        /// Another application comes to the front at this time.
+        other_front: RefCell<Option<(Duration, FrontApp)>>,
+        /// The processes whose focused element was asked for.
+        focus_asked: RefCell<Vec<i32>>,
+        /// The elements whose selected text was asked for.
+        text_asked: RefCell<Vec<u32>>,
     }
 
     impl Fake {
@@ -236,17 +251,31 @@ mod tests {
             if self.hang_front.get() {
                 std::thread::sleep(Duration::from_secs(30));
             }
+            if let Some((at, other)) = self.other_front.borrow().clone() {
+                if self.clock.get() >= at {
+                    return Some(other);
+                }
+            }
             self.front.borrow().clone()
         }
         fn secure_input(&self) -> bool {
             self.asked_secure.set(true);
             self.secure_input.get()
         }
-        fn focused_element(&self, _: i32) -> Option<El> {
+        fn focused_element(&self, pid: i32) -> Option<El> {
+            self.focus_asked.borrow_mut().push(pid);
+            if let (Some(after), Some(asked)) = (self.tree_after.get(), self.asked_at.get()) {
+                if self.clock.get() < asked + after {
+                    return None;
+                }
+            }
             self.focus.borrow().map(El)
         }
         fn ask_for_tree(&self, pid: i32, enhanced: bool) {
             self.asked.borrow_mut().push((pid, enhanced));
+            if self.asked_at.get().is_none() {
+                self.asked_at.set(Some(self.clock.get()));
+            }
             let after = *self.focus_after_asking.borrow();
             if let Some(id) = after {
                 *self.focus.borrow_mut() = Some(id);
@@ -265,7 +294,13 @@ mod tests {
             self.nodes.borrow().get(&e.0)?.parent.map(El)
         }
         fn selected_text(&self, e: &El) -> Option<String> {
-            self.nodes.borrow().get(&e.0)?.selected.clone()
+            self.text_asked.borrow_mut().push(e.0);
+            let selected = self.nodes.borrow().get(&e.0)?.selected.clone()?;
+            Some(if self.clock.get() < self.text_from.get() {
+                String::new()
+            } else {
+                selected
+            })
         }
         fn marker_text(&self, e: &El) -> Option<String> {
             self.nodes.borrow().get(&e.0)?.markers.clone()
@@ -322,7 +357,9 @@ mod tests {
             self.forbidden.set(self.forbidden.get() + 1);
             true
         }
-        fn pause(&self, _: Duration) {}
+        fn pause(&self, duration: Duration) {
+            self.clock.set(self.clock.get() + duration);
+        }
         fn window_title(&self, _: i32) -> Option<String> {
             self.title.borrow().clone()
         }
@@ -640,5 +677,96 @@ mod tests {
         );
         assert_eq!(text_of(answer).text, "quick");
         assert!(started.elapsed() < ANSWER_LIMIT);
+    }
+
+    // --- A tree or a selection that comes late (browsers) ----------------
+
+    const SECOND: Duration = Duration::from_secs(1);
+
+    /// Chrome, whose tree exists `after` the first ask, with `text`
+    /// selected.
+    fn late_chrome(after: Option<Duration>, text: &str) -> Fake {
+        let fake = Fake::app("com.google.Chrome", 9).with(
+            1,
+            Node {
+                selected: Some(text.into()),
+                ..Node::default()
+            },
+        );
+        *fake.focus_after_asking.borrow_mut() = Some(1);
+        match after {
+            Some(after) => fake.tree_after.set(Some(after)),
+            // Never: no focused element at all.
+            None => *fake.focus_after_asking.borrow_mut() = None,
+        }
+        fake
+    }
+
+    #[test]
+    fn a_tree_that_comes_late_is_waited_for_at_the_first_press() {
+        for millis in [300, 1000, 2000, 4000] {
+            let fake = late_chrome(Some(Duration::from_millis(millis)), "page text");
+            assert_eq!(
+                read(&fake),
+                SelectionAnswer::Text(NewPiece {
+                    text: "page text".into(),
+                    app_name: Some("Chrome".into()),
+                    app_id: Some("com.google.Chrome".into()),
+                    window_title: None,
+                }),
+                "tree after {millis} ms"
+            );
+            assert_eq!(*fake.asked.borrow(), vec![(9, true)], "{millis} ms");
+            assert_eq!(*fake.reset.borrow(), vec![9], "{millis} ms: flag back off");
+        }
+    }
+
+    #[test]
+    fn a_tree_that_never_comes_ends_within_the_limit_with_the_flag_back_off() {
+        let fake = late_chrome(None, "page text");
+        assert_eq!(read(&fake), none(NoSelection::NotGivenAway));
+        assert_eq!(*fake.reset.borrow(), vec![9]);
+        assert!(fake.clock.get() <= ANSWER_LIMIT, "{:?}", fake.clock.get());
+    }
+
+    #[test]
+    fn an_empty_answer_of_a_first_ask_is_asked_again_until_the_text_comes() {
+        let fake = Fake::app("com.apple.Safari", 7).selecting("fresh page");
+        fake.text_from.set(Duration::from_millis(400));
+        assert_eq!(text_of(read(&fake)).text, "fresh page");
+        assert!(fake.clock.get() < SECOND, "{:?}", fake.clock.get());
+    }
+
+    #[test]
+    fn an_empty_answer_that_stays_says_nothing_selected_within_a_second() {
+        let fake = Fake::app("com.apple.Safari", 7).selecting("");
+        assert_eq!(read(&fake), none(NoSelection::NothingSelected));
+        assert!(fake.clock.get() <= SECOND, "{:?}", fake.clock.get());
+    }
+
+    #[test]
+    fn nothing_of_an_application_that_came_to_the_front_meanwhile_is_taken() {
+        let fake = late_chrome(Some(SECOND), "chrome text");
+        *fake.other_front.borrow_mut() = Some((
+            Duration::from_millis(500),
+            FrontApp {
+                id: "com.apple.TextEdit".into(),
+                name: "TextEdit".into(),
+                pid: 12,
+            },
+        ));
+        let answer = read(&fake);
+        assert!(!matches!(answer, SelectionAnswer::Text(_)), "{answer:?}");
+        assert!(!fake.focus_asked.borrow().contains(&12));
+        assert_eq!(*fake.reset.borrow(), vec![9], "the flag back off");
+    }
+
+    #[test]
+    fn a_password_field_whose_tree_comes_late_is_not_read() {
+        let fake = late_chrome(Some(SECOND), "hunter2");
+        fake.nodes.borrow_mut().get_mut(&1).unwrap().role = Some("AXSecureTextField");
+        assert_eq!(read(&fake), none(NoSelection::SecretField));
+        assert!(fake.text_asked.borrow().is_empty());
+        assert_eq!(*fake.reset.borrow(), vec![9]);
     }
 }
