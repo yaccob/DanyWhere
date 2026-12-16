@@ -441,15 +441,18 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                       "settings.postProcessing.prompts.library.runsAlone",
                     )}
                     showOnPress
+                    explains
                   >
-                    <span
-                      tabIndex={0}
+                    {/* A button that only explains, as an info button
+                        does: named by its word, described by its text. */}
+                    <button
+                      type="button"
                       className="shrink-0 cursor-help rounded-full bg-warning-wash px-2 py-0.5 text-xs font-medium text-warning focus:outline-none focus-visible:ring-1 focus-visible:ring-warning"
                     >
                       {t(
                         "settings.postProcessing.prompts.library.runsAloneBadge",
                       )}
-                    </span>
+                    </button>
                   </Tooltip>
                 )}
                 <button
