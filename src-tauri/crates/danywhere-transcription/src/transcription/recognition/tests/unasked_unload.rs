@@ -257,7 +257,11 @@ fn an_idle_unload_due_while_the_preview_runs_waits_for_the_dictations_end() {
     assert_eq!(it.preview.unloads(), 0);
 
     assert_eq!(it.recording_ends(), RecordingRuns::TEXT);
-    assert_eq!(it.preview.running(), 0, "the preview ended with the recording");
+    assert_eq!(
+        it.preview.running(),
+        0,
+        "the preview ended with the recording"
+    );
     it.test.manager.unload_if_idle(now + 20_000);
     assert_eq!(it.preview.unloads(), 0, "not while the text is delivered");
 
@@ -299,7 +303,9 @@ fn a_recording_that_never_ends_keeps_the_model_for_a_limited_time() {
     assert_eq!(it.preview.unloads(), 0, "still owed");
     it.test.manager.unload_if_idle(now + OWED_AT_MOST_MS);
     assert_eq!(it.preview.unloads(), 1, "owed no longer");
-    it.test.manager.unload_if_idle(now + OWED_AT_MOST_MS + 10_000);
+    it.test
+        .manager
+        .unload_if_idle(now + OWED_AT_MOST_MS + 10_000);
     assert_eq!(it.preview.unloads(), 1);
 }
 
@@ -312,9 +318,14 @@ fn an_immediate_unload_waits_for_the_recording_that_runs() {
     let it = previewed_with(ModelUnloadTimeout::Immediately);
     it.start_dictation();
 
-    it.test.manager.maybe_unload_immediately("another transcription");
+    it.test
+        .manager
+        .maybe_unload_immediately("another transcription");
     assert_eq!(it.preview.cut(), 0, "the preview went on");
-    assert!(it.test.manager.is_model_loaded(), "the recording's model stays");
+    assert!(
+        it.test.manager.is_model_loaded(),
+        "the recording's model stays"
+    );
 
     it.test.manager.cancel_stream();
     it.surface.set_phase(TrayIconState::Idle);

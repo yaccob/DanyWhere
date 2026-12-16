@@ -134,6 +134,9 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
+    /// DanyWhere: an unload nobody asked for that a recording put off, and
+    /// the gate of the preview's begin and unload (`unasked_unload`).
+    owed: Arc<Mutex<Option<unasked_unload::Owed>>>,
 }
 
 impl TranscriptionManager {
@@ -164,6 +167,7 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
+            owed: Arc::default(),
         };
 
         // DanyWhere: a server the link finds unreachable for a dictation
@@ -217,8 +221,11 @@ impl TranscriptionManager {
     /// language identifier's and the preview's) are let go after the lock,
     /// since the preview waits for its helper's end, which no dictation's
     /// start may wait for; and only where no use began meanwhile, so a
-    /// dictation that started keeps its preview.
+    /// dictation that started keeps its preview: their unload is then owed
+    /// until that dictation is over (`unasked_unload`), and each look first
+    /// makes up for one owed.
     fn unload_if_idle(&self, now_ms: u64) {
+        self.make_up_for_owed_unload(now_ms);
         let settings = self.stored_settings();
         let timeout = settings.model_unload_timeout;
 
@@ -243,7 +250,7 @@ impl TranscriptionManager {
             }
             // While recording or transcribing a file, keep the idle
             // timer fresh so the model is never unloaded mid-session.
-            if (self.host.is_recording)() || self.job_active() {
+            if self.recording_under_way() || self.job_active() {
                 self.touch_activity();
                 return;
             }
@@ -260,9 +267,10 @@ impl TranscriptionManager {
             );
             (self.unload_dictation_model(), last)
         };
-        if self.last_activity.load(Ordering::Relaxed) == last {
-            self.unload_beside();
-        }
+        self.unload_beside_unless(
+            || self.last_activity.load(Ordering::Relaxed) != last || self.recording_under_way(),
+            now_ms,
+        );
         letting_go.wait();
         info!(
             "Model unloaded due to inactivity (took {}ms)",

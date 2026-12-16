@@ -94,6 +94,10 @@ impl TranscriptionManager {
         };
         let engine = self.host.preview.as_ref()?;
         let events = Arc::clone(&self.events);
+        // DanyWhere: begun through the gate an unload of the preview's model
+        // takes (`unasked_unload`): one under way is waited for, and the
+        // model loaded again; one that comes after sees this recording.
+        let gate = self.owed_unload();
         let stream = engine.begin(
             language,
             Box::new(move |committed: &str, tentative: &str| {
@@ -101,6 +105,7 @@ impl TranscriptionManager {
                 emit_stream_text(events.as_ref(), committed, tentative, true);
             }),
         );
+        drop(gate);
         if stream.is_some() {
             info!(
                 "Live preview: the preview's model shows this dictation's words \
