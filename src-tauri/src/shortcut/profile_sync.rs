@@ -451,7 +451,23 @@ pub fn take_off(
 /// the settings are now.
 pub fn put_back(app: &AppHandle) {
     following_lock().put_back();
-    sync_now(app);
+    once_more_if_failed(|| sync_now(app));
+}
+
+/// DanyWhere: runs `sync` once more at once when it left a shortcut
+/// unregistered, so a registration that failed in the moment of a key of
+/// DanyWhere's doesn't stay off until the next pass. What still failed.
+fn once_more_if_failed(mut sync: impl FnMut() -> Vec<(String, String)>) -> Vec<(String, String)> {
+    let failed = sync();
+    if failed.is_empty() {
+        return failed;
+    }
+    log::warn!("Shortcuts not back after a key of DanyWhere's, trying again: {failed:?}");
+    let still = sync();
+    if !still.is_empty() {
+        log::error!("Shortcuts still not back after a key of DanyWhere's: {still:?}");
+    }
+    still
 }
 
 /// While a shortcut is recorded in the settings, nothing is registered.
@@ -1250,6 +1266,35 @@ mod tests {
     }
 
     const B: [(&str, &str); 2] = [("transcribe", "ctrl+space"), ("end_key:send", "enter")];
+
+    #[test]
+    fn a_shortcut_that_didnt_come_back_is_registered_again_at_once() {
+        let mut passes = 0;
+        let still = once_more_if_failed(|| {
+            passes += 1;
+            if passes == 1 {
+                vec![("end_key:send".to_string(), "busy".to_string())]
+            } else {
+                Vec::new()
+            }
+        });
+        assert_eq!((passes, still), (2, Vec::new()));
+
+        let mut passes = 0;
+        once_more_if_failed(|| {
+            passes += 1;
+            Vec::new()
+        });
+        assert_eq!(passes, 1, "nothing failed, nothing again");
+
+        let mut passes = 0;
+        let still = once_more_if_failed(|| {
+            passes += 1;
+            vec![("end_key:send".to_string(), "busy".to_string())]
+        });
+        assert_eq!(passes, 2, "once more, not forever");
+        assert_eq!(still.len(), 1);
+    }
 
     #[test]
     fn only_the_shortcuts_on_the_key_step_aside_and_no_pass_brings_them_back_meanwhile() {

@@ -1,7 +1,8 @@
 //! DanyWhere: the app's side of DanyWhere's own keys after a dictation's
 //! text (`danywhere_core::own_keys`): how they reach the application now,
 //! the shortcuts stepping aside for them, and the notice for a key that
-//! wasn't sent or that a shortcut took.
+//! wasn't sent or that a shortcut took, which a recording that has the
+//! overlay leaves for the overlay's next free moment.
 
 use std::sync::Arc;
 
@@ -10,7 +11,7 @@ use tauri::{AppHandle, Manager};
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::append_text::{AppendKey, KeyPlatform};
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource};
-use danywhere_core::own_keys::{Reach, StepAside, Unsent};
+use danywhere_core::own_keys::{OwnKeys, Reach, StepAside, Tell, Unsent};
 
 use super::AppSide;
 
@@ -76,7 +77,12 @@ impl StepAside for ShortcutsAside {
 /// told (`KeyNotSent`), and keys that went out end that notice.
 pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
     match sent {
-        Ok(()) => notices::clear(&AppSide::of(app), NoticeSource::Keys),
+        Ok(()) => {
+            if let Some(own) = own_keys(app) {
+                own.told();
+            }
+            notices::clear(&AppSide::of(app), NoticeSource::Keys);
+        }
         Err(unsent) => {
             log::warn!("{unsent}");
             tell_not_sent(app);
@@ -91,16 +97,50 @@ pub fn taken(app: &AppHandle, key: AppendKey, binding_id: &str) {
     tell_not_sent(app);
 }
 
-/// Raises `KeyNotSent`; on the overlay only while no recording has it.
+/// The overlay was hidden: a `KeyNotSent` that a recording kept from it
+/// shows there now, while no recording runs and the person hasn't
+/// dismissed it.
+pub fn overlay_hidden(app: &AppHandle) {
+    let Some(own) = own_keys(app) else {
+        return;
+    };
+    if !own.overlay_free(recording(app)) {
+        return;
+    }
+    let side = AppSide::of(app);
+    let still = notices::active(danywhere_core::notices::NoticeStoreHost::notice_store(
+        &side,
+    ))
+    .into_iter()
+    .find(|notice| notice.source == NoticeSource::Keys);
+    if let Some(notice) = still {
+        crate::overlay::show_overlay_notice(app, &notice);
+    }
+}
+
+/// Raises `KeyNotSent`: on the overlay unless a recording or a dictation's
+/// session has it, and then on the overlay once it is free
+/// ([`overlay_hidden`]).
 fn tell_not_sent(app: &AppHandle) {
     let side = AppSide::of(app);
     let notice = Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys);
-    let recording = app
-        .try_state::<Arc<AudioRecordingManager>>()
-        .is_some_and(|recorder| recorder.is_recording());
-    if recording {
-        notices::raise_without_overlay(&side, notice);
-    } else {
-        notices::raise(&side, notice);
+    let taken = recording(app) || crate::overlay::is_session_showing();
+    let tell = match own_keys(app) {
+        Some(own) => own.not_sent(taken),
+        None => Tell::WithoutOverlay,
+    };
+    match tell {
+        Tell::OnOverlay => notices::raise(&side, notice),
+        Tell::WithoutOverlay => notices::raise_without_overlay(&side, notice),
     }
+}
+
+fn recording(app: &AppHandle) -> bool {
+    app.try_state::<Arc<AudioRecordingManager>>()
+        .is_some_and(|recorder| recorder.is_recording())
+}
+
+fn own_keys(app: &AppHandle) -> Option<OwnKeys> {
+    app.try_state::<danywhere_core::dictation_state::DictationState>()
+        .map(|state| state.own_keys().clone())
 }

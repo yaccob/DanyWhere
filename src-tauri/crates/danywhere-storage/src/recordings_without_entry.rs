@@ -19,6 +19,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use danywhere_core::dictation_flow::in_progress::DictationNote;
+use danywhere_core::dictation_record::DictationRecord;
 use danywhere_core::history_entry::HistoryEntry;
 use log::{info, warn};
 
@@ -389,8 +390,24 @@ fn entry_for(file_name: String, time: i64, note: &DictationNote) -> HistoryEntry
         spoken_instruction: note.instruction.clone(),
         spoken_instruction_file: None,
         selection: None,
-        dictation: note.record.clone().filter(|record| !record.is_empty()),
+        dictation: record_of(note, time),
     }
+}
+
+/// DanyWhere: the record a `note` kept, at `time`. A dictation cut off
+/// before its text was recognized, or heard as nothing and without an
+/// instruction, never began its post-processing: nobody got a request
+/// (`failed_request`), so History's line "Sent" says nothing went. One cut
+/// off later may have sent it, and its record says nothing of that: the
+/// line says it isn't known.
+fn record_of(note: &DictationNote, time: i64) -> Option<DictationRecord> {
+    let mut record = note.record.clone().unwrap_or_default();
+    if note.post_process_requested && note.text.is_none() && note.instruction.is_none() {
+        record
+            .failed_requests
+            .push(danywhere_core::failed_request::FailedRequest::new(time));
+    }
+    (!record.is_empty()).then_some(record)
 }
 
 #[cfg(test)]
@@ -760,6 +777,7 @@ mod tests {
 
     use danywhere_core::dictation_flow::in_progress::{DictationNote, NoteWindow};
     use danywhere_core::dictation_record::{DictationRecord, RecordedEnd};
+    use danywhere_core::failed_request::FailedRequest;
     use danywhere_core::history_versions::StepProfile;
 
     /// What a dictation's note holds once the recording ended: its profile
@@ -856,7 +874,19 @@ mod tests {
                 "{stage}"
             );
             assert!(entry.post_process_requested, "{stage}");
-            assert_eq!(entry.dictation, note.record, "{stage}");
+            // A dictation cut off before it was recognized, or heard as
+            // nothing without an instruction, never began its
+            // post-processing: its record says nobody got a request. One
+            // cut off later may have sent it, and says nothing of it.
+            let expected = if note.text.is_none() && note.instruction.is_none() {
+                note.record.clone().map(|record| DictationRecord {
+                    failed_requests: vec![FailedRequest::new(entry.timestamp)],
+                    ..record
+                })
+            } else {
+                note.record.clone()
+            };
+            assert_eq!(entry.dictation, expected, "{stage}");
             assert_eq!(
                 (
                     entry.window_context.window_app_id.clone(),

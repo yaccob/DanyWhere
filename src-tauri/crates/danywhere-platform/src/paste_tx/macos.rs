@@ -26,6 +26,7 @@ use super::{evaluate, send_chord, TxState, WaitDecision};
 use crate::clipboard::{restore_clipboard, save_clipboard, SavedClipboard};
 use crate::platform_host::Host;
 use danywhere_core::append_text::AppendKey;
+use danywhere_core::own_keys::Why;
 use danywhere_core::settings::{ClipboardHandling, PasteMethod};
 
 /// Concealment marker types declared alongside the text so that well-behaved
@@ -133,24 +134,37 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
 
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
-    if !p.append_keys.is_empty() && receipt_seen {
+    // DanyWhere: a key that isn't sent is told (`own_keys_out::not_sent`).
+    if !p.append_keys.is_empty() && !receipt_seen {
+        crate::own_keys_out::not_sent(&**host, &p.append_keys, Why::PasteUnconfirmed);
+    } else if !p.append_keys.is_empty() {
         // DanyWhere: on the main thread, where no shortcut can step aside
         // (`own_keys_out::send_on_main_thread`).
         match enigo {
             Some(e) => {
                 let _ = crate::own_keys_out::send_on_main_thread(e, &**host, &p.append_keys);
             }
-            None => {
-                if let Some(enigo_state) = host.enigo() {
-                    if let Ok(mut e) = enigo_state.0.lock() {
+            None => match host.enigo() {
+                Some(enigo_state) => match enigo_state.0.lock() {
+                    Ok(mut e) => {
                         let _ = crate::own_keys_out::send_on_main_thread(
                             &mut e,
                             &**host,
                             &p.append_keys,
                         );
                     }
-                }
-            }
+                    Err(_) => crate::own_keys_out::not_sent(
+                        &**host,
+                        &p.append_keys,
+                        Why::Failed("input state unusable".into()),
+                    ),
+                },
+                None => crate::own_keys_out::not_sent(
+                    &**host,
+                    &p.append_keys,
+                    Why::Failed("Enigo state not initialized".into()),
+                ),
+            },
         }
     }
 
