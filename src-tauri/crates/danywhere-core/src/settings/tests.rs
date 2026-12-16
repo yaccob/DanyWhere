@@ -84,10 +84,7 @@ fn the_platform_defaults_follow_the_facts_on_every_system() {
         );
         assert_eq!(
             settings.end_keys,
-            crate::end_keys::factory_end_keys_on(
-                platform,
-                &crate::end_keys::FactoryEndNames::for_locale("en")
-            ),
+            crate::end_keys::factory_end_keys_on(platform),
             "{at}"
         );
     }
@@ -578,7 +575,7 @@ fn a_store_of_0_5_0_takes_variant_b_in_every_layer() {
         );
         assert_eq!(
             values.hold_keys,
-            crate::start_keys::factory_hold_keys_on(mac),
+            crate::start_keys::variant_b_hold_keys_on(mac),
             "{layer}"
         );
         assert_eq!(

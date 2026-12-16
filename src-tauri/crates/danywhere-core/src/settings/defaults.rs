@@ -643,15 +643,11 @@ pub fn default_bindings_on(
 pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
     let platform = facts.platform();
     let bindings = default_bindings_on(platform, facts.reads_selection());
-    // DanyWhere: this system's factory ends (on macOS the six of variant b,
-    // ↩ sending and ⌥↩ a paragraph, named in the new installation's
-    // language; elsewhere the two unnamed ones with the factory start and
-    // hold combinations).
+    // DanyWhere: this system's factory end (since 2026-12-16 one, on the
+    // start combination, which post-processes; until then on macOS the six
+    // of variant b, `end_keys::variant_b_end_keys_on`).
     let app_language = app_language_from(facts);
-    let end_keys = crate::end_keys::factory_end_keys_on(
-        platform,
-        &crate::end_keys::FactoryEndNames::for_locale(&app_language),
-    );
+    let end_keys = crate::end_keys::factory_end_keys_on(platform);
     AppSettings {
         settings_schema_version: default_settings_schema_version(),
         bindings,
@@ -749,6 +745,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         remove_models_on_server: false,
         post_process_request_id: String::new(),
         too_short_hold_told: 0,
+        not_set_up_told: false,
         elevated_programs_told: Vec::new(),
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),

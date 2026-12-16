@@ -14,6 +14,18 @@ fn factory_on(platform: KeyPlatform) -> AppSettings {
     })
 }
 
+/// The settings of an installation from before 2026-12-16 on `platform`
+/// that never changed its keys: the end and hold shortcuts of variant b.
+fn variant_b_on(platform: KeyPlatform) -> AppSettings {
+    let mut settings = factory_on(platform);
+    settings.end_keys = crate::end_keys::variant_b_end_keys_on(
+        platform,
+        &crate::end_keys::FactoryEndNames::default(),
+    );
+    settings.hold_keys = variant_b_hold_keys_on(platform);
+    settings
+}
+
 /// The start, hold, end and instruction shortcuts of `settings` as (id,
 /// combination), list by list.
 fn lists(settings: &AppSettings) -> [Vec<(String, String)>; 4] {
@@ -44,13 +56,15 @@ fn replaced(list: &[(String, String)], from: &str, to: &str) -> Vec<(String, Str
         .collect()
 }
 
-/// Factory settings, another shortcut chosen: the start shortcut, the hold
-/// shortcut on its keys and the end shortcut on its keys hold the new one;
-/// every other entry stays.
+/// Factory settings, and those of variant b, another shortcut chosen: the
+/// start shortcut, the hold shortcut on its keys and the end shortcut on
+/// its keys hold the new one; every other entry stays.
 #[test]
 fn the_factory_end_on_the_start_keys_takes_the_chosen_keys_on_every_system() {
-    for platform in SYSTEMS {
-        let mut settings = factory_on(platform);
+    let both = SYSTEMS
+        .into_iter()
+        .flat_map(|platform| [(platform, factory_on(platform)), (platform, variant_b_on(platform))]);
+    for (platform, mut settings) in both {
         let [starts, holds, ends, instructions] = lists(&settings);
         let (old, _) = factory_combinations_on(platform);
 
@@ -123,7 +137,7 @@ fn keys_another_shortcut_has_are_refused_and_nothing_changes() {
         (mac, mac_binding.0, format!("conflict:{}", mac_binding.1)),
     ];
     for (platform, keys, conflict) in cases {
-        let mut settings = factory_on(platform);
+        let mut settings = variant_b_on(platform);
         let before = lists(&settings);
         assert_eq!(
             practice_change(&mut settings, &keys, platform),
@@ -139,7 +153,7 @@ fn keys_another_shortcut_has_are_refused_and_nothing_changes() {
 #[test]
 fn keys_that_overlap_another_end_are_refused_too() {
     let mac = KeyPlatform::Macos;
-    let mut settings = factory_on(mac);
+    let mut settings = variant_b_on(mac);
     let before = lists(&settings);
     assert_eq!(
         practice_change(&mut settings, "shift_left+return", mac),

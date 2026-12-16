@@ -374,6 +374,12 @@ pub struct AppSettings {
     /// first three times, then never again.
     #[serde(default)]
     pub too_short_hold_told: u8,
+    /// DanyWhere: whether a dictation said that post-processing isn't set
+    /// up (`not_set_up_notice`): from then on a dictation that asks for it
+    /// only through its end's box goes in as dictated without saying so
+    /// again; one with an instruction still says it.
+    #[serde(default)]
+    pub not_set_up_told: bool,
     /// DanyWhere: the programs, by their file, of which the overlay said
     /// that DanyWhere can't hear the keys while they are in front, since
     /// they run as administrator (Windows; `key_hints::ElevatedFront`):

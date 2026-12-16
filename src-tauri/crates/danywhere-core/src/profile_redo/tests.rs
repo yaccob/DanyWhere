@@ -1079,11 +1079,14 @@ fn a_dictation_ended_by_holding_takes_the_targets_hold_shortcut() {
 }
 
 /// An entry from before hold shortcuts (`held:<start binding>`) ends as
-/// the target's first, or second, hold shortcut.
+/// the target's first, or second, hold shortcut (variant b's two; a new
+/// installation has one since 2026-12-16).
 #[test]
 fn an_older_entry_ended_by_holding_takes_the_targets_hold_shortcut_alike() {
     let settings = settings_with_mail();
-    let target = default_values(&settings);
+    let mut target = default_values(&settings);
+    target.hold_keys =
+        crate::start_keys::variant_b_hold_keys_on(crate::settings::system_platform());
     let old = |id: &str| crate::end_keys::EndKey {
         id: id.to_string(),
         ..Default::default()

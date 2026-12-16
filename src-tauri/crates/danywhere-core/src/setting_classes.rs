@@ -159,6 +159,8 @@ pub const INTERNAL: &[&str] = &[
     "openrouter_connection",
     // This computer's id in the requests to a language model (`llm_request`).
     "post_process_request_id",
+    // A dictation said that post-processing isn't set up (`not_set_up_notice`).
+    "not_set_up_told",
 ];
 
 /// Fields only a migration reads: the storage limit replaced the first two,

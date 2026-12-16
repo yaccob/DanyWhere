@@ -1761,6 +1761,12 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
                 server_fell_back,
                 effort_refused_by.as_deref(),
             );
+            if post_process_failure
+                .as_ref()
+                .is_some_and(|failure| crate::not_set_up_notice::tells(&failure.reason))
+            {
+                ports.not_set_up_told();
+            }
             (TranscriptionOutcome::Typed, notice)
         }
         Ok(Delivered::AsBefore(PasteOutcome::Blocked)) => (
