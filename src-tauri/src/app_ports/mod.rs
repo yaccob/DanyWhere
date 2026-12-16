@@ -12,6 +12,7 @@ pub(crate) mod dictation_start;
 // The answers to DanyWhere's services, which exist on macOS only.
 #[cfg(target_os = "macos")]
 pub(crate) mod insert_service;
+pub(crate) mod key_hints;
 pub(crate) mod key_lock;
 pub(crate) mod main_window;
 pub(crate) mod package_fit;

@@ -9,6 +9,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { type OSType, spaceDoesNotClick } from "@/lib/utils/keyboard";
 import { usePracticeShortcut } from "../usePracticeShortcut";
+import { KeyChoiceRefusal } from "../../shared/KeyChoiceRefusal";
 import { prefersReducedMotion } from "@/lib/utils/motion";
 import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 import { Button } from "../../ui/Button";
@@ -489,7 +490,7 @@ export const Demo: React.FC<DemoProps> = ({
   // The loop stops while new keys go in, and starts over after. DanyWhere:
   // the keys are the first start shortcut's, which out of the box the
   // first hold shortcut has too (qa 2026-11-26_1810).
-  const { shortcut, capture } = usePracticeShortcut(os, {
+  const { shortcut, capture, problem } = usePracticeShortcut(os, {
     onDone: () => play("hold"),
     preview,
   });
@@ -593,6 +594,11 @@ export const Demo: React.FC<DemoProps> = ({
             )}
           </span>
         </button>
+        {/* DanyWhere: what can't work about these keys here (`key_choice`). */}
+        <KeyChoiceRefusal
+          refusal={capture.partial ? null : problem}
+          className="mx-auto mt-3 max-w-[46ch] justify-center text-center"
+        />
       </ScreenMain>
     </OnboardingShell>
   );

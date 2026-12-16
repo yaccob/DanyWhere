@@ -934,6 +934,14 @@ async changePracticeKeysSetting(shortcut: string) : Promise<Result<null, string>
 }
 },
 /**
+ * DanyWhere: what can't work about `combination` just recorded for
+ * `binding_id` on this computer (`danywhere_core::key_choice`), asked by
+ * the field before it keeps the keys, in the setup and in the settings.
+ */
+async checkKeyChoice(bindingId: string, combination: string) : Promise<KeyChoiceProblem | null> {
+    return await TAURI_INVOKE("check_key_choice", { bindingId, combination });
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -2429,6 +2437,7 @@ fieldDictation: FieldDictation,
 handyKeysEvent: HandyKeysEvent,
 hideOverlay: HideOverlay,
 historyUpdatePayload: HistoryUpdatePayload,
+keyHintShown: KeyHintShown,
 keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
 micLevel: MicLevel,
@@ -2478,6 +2487,7 @@ fieldDictation: "field-dictation",
 handyKeysEvent: "handy-keys-event",
 hideOverlay: "hide-overlay",
 historyUpdatePayload: "history-update-payload",
+keyHintShown: "key-hint-shown",
 keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
 micLevel: "mic-level",
@@ -2806,7 +2816,20 @@ server_only_offer_seen?: boolean;
  * dictates with the server's model, and this is cleared then, or when
  * the person chooses a model themselves.
  */
-remove_models_on_server?: boolean; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
+remove_models_on_server?: boolean; 
+/**
+ * DanyWhere: how often the overlay said that a hold shortcut alone was
+ * released too soon to dictate (`key_hints::tell_too_short`): the
+ * first three times, then never again.
+ */
+too_short_hold_told?: number; 
+/**
+ * DanyWhere: the programs, by their file, of which the overlay said
+ * that DanyWhere can't hear the keys while they are in front, since
+ * they run as administrator (Windows; `key_hints::ElevatedFront`):
+ * once for each.
+ */
+elevated_programs_told?: string[]; extra_recording_buffer_ms?: number; vad_enabled?: boolean; 
 /**
  * Decode long audio in chunks cut at pauses, for models whose accuracy
  * degrades on long audio. Independent of `vad_enabled`, which only
@@ -4073,6 +4096,28 @@ export type KeyCheck = { models: string[];
  */
 recommended: string | null }
 /**
+ * Why keys chosen for a shortcut can't work on this computer.
+ */
+export type KeyChoiceProblem = 
+/**
+ * Fn, which the keyboard doesn't report to Windows.
+ */
+"fn_not_reported" | 
+/**
+ * No Ctrl, Alt or ⌘/Win, and the system shortcuts that listen here
+ * would take the key from typing.
+ */
+"needs_modifier_on_system_shortcuts" | 
+/**
+ * No Ctrl, Alt or Win, on Windows and Linux with DanyWhere's own way
+ * of reading the keyboard.
+ */
+"needs_modifier_here" | 
+/**
+ * Another program has registered these keys.
+ */
+"taken_elsewhere"
+/**
  * What to do when the file's key differs from the key stored here for the
  * same provider.
  */
@@ -4089,6 +4134,24 @@ export type KeyConflictChoice =
  * Keep the stored key and import the profile.
  */
 "keep"
+/**
+ * What the overlay says for a moment.
+ */
+export type KeyHint = 
+/**
+ * "Too short – hold to dictate".
+ */
+"too_short" | 
+/**
+ * "DanyWhere can't hear your keys here: this program runs as
+ * administrator."
+ */
+"elevated"
+/**
+ * DanyWhere: what the overlay says for a moment of a press that came to
+ * nothing (`danywhere_core::key_hints`), sent before it shows.
+ */
+export type KeyHintShown = { hint: KeyHint }
 /**
  * The keys that don't reach DanyWhere now, and what helps.
  */

@@ -636,7 +636,9 @@
         "systemShortcuts": "Burada atanmadı: Ctrl, Alt veya ⌘/Win olmadan, DanyWhere'in burada dinlediği sistem kısayolları bu tuşu yazmadan alırdı. Bunlardan birini ekleyin.",
         "remedyMac": "Ya da DanyWhere'e “Erişilebilirlik” iznini verin.",
         "remedyLinux": "Ya da Uygulama Ayarları › Erişilebilirlik içinde “Klavye Uygulaması” altında “Klavyeyi Doğrudan Oku” seçeneğini seçin.",
-        "notYetHere": "Windows ve Linux'ta henüz atanmadı: kısa bir dokunuşun uygulamaya iletilmesi orada denetlenene kadar Ctrl, Alt veya Win/Super olmayan bir tuş yazma için kaybolurdu. Bunlardan birini ekleyin."
+        "notYetHere": "Windows ve Linux'ta henüz atanmadı: kısa bir dokunuşun uygulamaya iletilmesi orada denetlenene kadar Ctrl, Alt veya Win/Super olmayan bir tuş yazma için kaybolurdu. Bunlardan birini ekleyin.",
+        "fnNotReported": "Klavye Fn tuşunu Windows'a bildirmez.",
+        "takenElsewhere": "Bu tuşları zaten başka bir program kullanıyor."
       },
       "refName": "Başlatma kısayolu {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "iTerm2 menüsünde “Secure Keyboard Entry” seçeneğini kapatın.",
       "passwordManager": "{{name}} kilidini açın veya penceresini kapatın.",
       "lockScreen": "Ekranı kilitleyin (⌃⌘Q) ve parolanızla açın."
+    },
+    "keyHint": {
+      "tooShort": "Çok kısa – dikte için basılı tutun",
+      "elevated": "DanyWhere burada tuşlarınızı duyamıyor: bu program yönetici olarak çalışıyor."
     }
   },
   "secureInput": {

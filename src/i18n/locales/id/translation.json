@@ -636,7 +636,9 @@
         "systemShortcuts": "Tidak dipakai di sini: tanpa Ctrl, Alt, atau ⌘/Win, pintasan sistem yang dipakai DanyWhere untuk mendengar di sini akan mengambil tombol ini dari pengetikan. Tambahkan salah satunya.",
         "remedyMac": "Atau beri DanyWhere izin “Aksesibilitas”.",
         "remedyLinux": "Atau pilih “Baca Keyboard Langsung” di “Implementasi Keyboard”, di Pengaturan Aplikasi › Aksesibilitas.",
-        "notYetHere": "Belum dipakai di Windows dan Linux: sampai penerusan ketukan singkat ke aplikasi diperiksa di sana, tombol tanpa Ctrl, Alt, atau Win/Super akan hilang untuk pengetikan. Tambahkan salah satunya."
+        "notYetHere": "Belum dipakai di Windows dan Linux: sampai penerusan ketukan singkat ke aplikasi diperiksa di sana, tombol tanpa Ctrl, Alt, atau Win/Super akan hilang untuk pengetikan. Tambahkan salah satunya.",
+        "fnNotReported": "Keyboard tidak melaporkan Fn ke Windows.",
+        "takenElsewhere": "Program lain sudah memakai tombol ini."
       },
       "refName": "Pintasan mulai {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "Di menu iTerm2, matikan “Secure Keyboard Entry”.",
       "passwordManager": "Buka kunci {{name}} atau tutup jendelanya.",
       "lockScreen": "Kunci layar (⌃⌘Q) dan buka dengan kata sandi Anda."
+    },
+    "keyHint": {
+      "tooShort": "Terlalu singkat – tahan untuk mendikte",
+      "elevated": "DanyWhere tak bisa mendengar tombol di sini: program ini berjalan sebagai administrator."
     }
   },
   "secureInput": {

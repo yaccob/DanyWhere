@@ -95,6 +95,10 @@ pub const APP_SETTINGS: &[(&str, AppPage)] = &[
     ("recording_storage_limit", AppPage::Storage),
     ("model_unload_timeout", AppPage::Storage),
     ("accessibility_skipped", AppPage::Accessibility),
+    // DanyWhere: what the overlay said of shortcuts that did nothing
+    // (`key_hints`); no control of their own.
+    ("too_short_hold_told", AppPage::Accessibility),
+    ("elevated_programs_told", AppPage::Accessibility),
     ("keyboard_implementation", AppPage::Accessibility),
     ("dictation_key_inserts", AppPage::Accessibility),
     ("dictation_service_when_idle", AppPage::Accessibility),

@@ -513,7 +513,9 @@ pub fn resume(app: &AppHandle) -> Vec<(String, String)> {
     sync_now(app)
 }
 
-/// Watches which application comes to the front and re-registers then.
+/// Watches which application comes to the front and re-registers then,
+/// and on Windows looks once whether it runs as administrator
+/// (`app_ports::key_hints::front_changed`).
 /// macOS: `NSWorkspaceDidActivateApplicationNotification`, delivered on
 /// the main thread, which only wakes a worker. Windows: the foreground
 /// application, looked at every `FRONT_APP_POLL`. Elsewhere none: the
@@ -532,6 +534,10 @@ pub fn start_observer(app: &AppHandle) {
                 // Several activations in a row need one pass.
                 while woken.try_recv().is_ok() {}
                 sync_now(&worker_app);
+                // DanyWhere: on Windows, a program run as administrator in
+                // front is told of once (`key_hints`); asked only here, once
+                // per change of the application in front.
+                crate::app_ports::key_hints::front_changed(&worker_app);
             }
         });
     if let Err(err) = spawned {

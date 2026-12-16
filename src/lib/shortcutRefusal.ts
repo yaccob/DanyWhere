@@ -1,3 +1,4 @@
+import { keyChoiceRefusal, keyChoiceText } from "./keyChoice";
 import { keyRefusal, parseKeyRef, type KeyRef } from "./startKeys";
 
 export type Translate = (
@@ -45,7 +46,11 @@ export const shortcutRefusalText = (
   error: string,
   t: Translate,
   label?: KeyRefLabel,
+  os = "",
 ): string | null => {
+  // DanyWhere: keys that can't work on this computer (`key_choice`).
+  const choice = keyChoiceRefusal(error);
+  if (choice) return keyChoiceText(choice, t, os);
   const refusal = keyRefusal(error);
   if (refusal) {
     if (!refusal.ref) return t(refusal.key);

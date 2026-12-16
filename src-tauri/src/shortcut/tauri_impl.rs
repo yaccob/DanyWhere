@@ -164,6 +164,41 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
     Ok(())
 }
 
+/// DanyWhere: the system's shortcuts as the core asks whether another
+/// program has keys (`danywhere_core::key_choice::KeysTaken`): registering
+/// them through the plugin fails then on Linux (an X11 grab, which
+/// global-hotkey reports as already registered). macOS doesn't say: Carbon
+/// lets several programs register the same keys. Asked while the field
+/// records keys, when DanyWhere's own shortcuts are suspended;
+/// a combination DanyWhere holds itself counts as free, and one the plugin
+/// can't read is left to the rules that read it.
+pub(crate) struct SystemKeys<'a>(pub(crate) &'a AppHandle);
+
+impl danywhere_core::key_choice::KeysTaken for SystemKeys<'_> {
+    fn taken_elsewhere(&self, combination: &str) -> bool {
+        let Ok(shortcut) = accelerator(combination).parse::<Shortcut>() else {
+            return false;
+        };
+        let shortcuts = self.0.global_shortcut();
+        if shortcuts.is_registered(shortcut) {
+            return false;
+        }
+        match shortcuts.register(shortcut) {
+            Ok(()) => {
+                if let Err(e) = shortcuts.unregister(shortcut) {
+                    warn!("Couldn't let go of '{combination}' after trying it: {e}");
+                }
+                let_go(|| shortcuts.unregister(shortcut));
+                false
+            }
+            Err(e) => {
+                debug!("'{combination}' can't be registered, another program has it: {e}");
+                true
+            }
+        }
+    }
+}
+
 /// DanyWhere: on X11 the plugin's global-hotkey ungrabs a key with an
 /// `UngrabKey` that waits in its connection's write buffer, since x11rb
 /// sends what it buffered only when a request waits for its answer; until

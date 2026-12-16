@@ -6,6 +6,7 @@ import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
 import { useOsType } from "../../hooks/useOsType";
 import { useShortcutCapture } from "../../hooks/useShortcutCapture";
+import { KeyChoiceRefusal } from "../shared/KeyChoiceRefusal";
 import { usePressAway } from "../../hooks/usePressAway";
 
 interface ShortcutInputProps {
@@ -39,7 +40,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   // Whether the field had the keyboard focus when its capture began; a
   // press elsewhere ends the capture without taking it back.
   const refocus = useRef(false);
-  const { capturing, partial, start, cancel } = useShortcutCapture(
+  const { capturing, partial, refusal, start, cancel } = useShortcutCapture(
     shortcutId,
     osType,
     {
@@ -174,6 +175,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
               : t("settings.general.shortcut.pressKeys")
             : currentKeys}
         </button>
+        <KeyChoiceRefusal refusal={capturing && !partial ? refusal : null} />
         <FactoryResetButton
           setting={translatedName}
           onClick={() => resetBinding(shortcutId)}

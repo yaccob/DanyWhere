@@ -636,7 +636,9 @@
         "systemShortcuts": "Non pris ici : sans Ctrl, Alt ou ⌘/Win, les raccourcis système par lesquels DanyWhere écoute ici retireraient cette touche à la saisie. Ajoutez-en une.",
         "remedyMac": "Ou accordez à DanyWhere l'autorisation « Accessibilité ».",
         "remedyLinux": "Ou choisissez « Lire le clavier directement » sous « Gestion du clavier » dans Paramètres de l'application › Accessibilité.",
-        "notYetHere": "Pas encore pris sous Windows et Linux : tant que la transmission d'un appui bref à l'app n'y a pas été vérifiée, une touche sans Ctrl, Alt ou Win/Super serait perdue pour la saisie. Ajoutez-en une."
+        "notYetHere": "Pas encore pris sous Windows et Linux : tant que la transmission d'un appui bref à l'app n'y a pas été vérifiée, une touche sans Ctrl, Alt ou Win/Super serait perdue pour la saisie. Ajoutez-en une.",
+        "fnNotReported": "Le clavier ne signale pas la touche Fn à Windows.",
+        "takenElsewhere": "Un autre programme utilise déjà ces touches."
       },
       "refName": "Raccourci de début {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "Dans le menu iTerm2, désactivez « Secure Keyboard Entry ».",
       "passwordManager": "Déverrouillez {{name}} ou fermez sa fenêtre.",
       "lockScreen": "Verrouillez l'écran (⌃⌘Q) et déverrouillez-le avec le mot de passe."
+    },
+    "keyHint": {
+      "tooShort": "Trop court – maintenez pour dicter",
+      "elevated": "Ici, DanyWhere n'entend pas vos touches : ce programme s'exécute en tant qu'administrateur."
     }
   },
   "secureInput": {

@@ -636,7 +636,9 @@
         "systemShortcuts": "Ikke optaget her: uden Ctrl, Alt eller ⌘/Win ville systemgenvejene, som DanyWhere lytter gennem her, tage tasten fra skrivningen. Tilføj en af dem.",
         "remedyMac": "Eller giv DanyWhere tilladelsen “Hjælpemidler”.",
         "remedyLinux": "Eller vælg “Læs tastaturet direkte” under “Tastaturimplementering” i Programindstillinger › Hjælpemidler.",
-        "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem."
+        "notYetHere": "Endnu ikke optaget på Windows og Linux: indtil det er kontrolleret der, at et kort tryk sendes videre til appen, ville en tast uden Ctrl, Alt eller Win/Super gå tabt for skrivningen. Tilføj en af dem.",
+        "fnNotReported": "Tastaturet melder ikke Fn til Windows.",
+        "takenElsewhere": "Et andet program bruger allerede disse taster."
       },
       "refName": "Startgenvej {{shortcut}}",
       "errors": {
@@ -2720,6 +2722,10 @@
       "itermMenu": "Slå »Secure Keyboard Entry« fra i menuen iTerm2.",
       "passwordManager": "Lås {{name}} op, eller luk vinduet.",
       "lockScreen": "Lås skærmen (⌃⌘Q), og lås den op med din adgangskode."
+    },
+    "keyHint": {
+      "tooShort": "For kort – hold nede for at diktere",
+      "elevated": "DanyWhere kan ikke høre dine taster her: dette program kører som administrator."
     }
   },
   "secureInput": {
