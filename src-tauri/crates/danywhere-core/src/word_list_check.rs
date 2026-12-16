@@ -8,11 +8,26 @@
 //! nothing by itself: what it finds are candidates.
 //!
 //! When the user switched the check on and the dictation isn't
-//! post-processed, a small request to the post-processing provider decides
-//! from the sentence, per candidate, whether the speaker meant the term;
-//! only confirmed candidates are replaced. A post-processed dictation gets
-//! its candidates as a hint in the `<known_terms>` block instead
+//! post-processed, a small request to a language model decides from the
+//! sentence, per candidate, whether the speaker meant the term; only
+//! confirmed candidates are replaced. A post-processed dictation gets its
+//! candidates as a hint in the `<known_terms>` block instead
 //! (`prompt_frame`), switch or not.
+//!
+//! Whom it asks, [`whom`] decides, and the page Word Lists shows the same
+//! answer: the model that would post-process the dictation
+//! (`post_process_place`), else the server that transcribed it, which got
+//! its audio already. A server is asked over the way its post-processing
+//! takes there (`ServerPostProcess`), with a job that carries the
+//! transcript and the candidates only (`post_process_job::NameCheck`). A
+//! dictation transcribed on this computer goes to a server for the check
+//! only where the person chose that server for post-processing.
+//!
+//! The check never costs a dictation its text: it has post-processing's
+//! time limit (`llm_timeouts::post_process_timeout_for`, 60 s as it comes),
+//! waits for no session with a server, and where the model can't be asked,
+//! takes too long or answers without its numbers, the text goes on as it
+//! was heard.
 //!
 //! The rule is [`Names`], and every way to a transcript of a dictation
 //! follows it: the dictation itself (`dictation_flow`), "Transcribe Again"
@@ -20,12 +35,12 @@
 //! for another application's profile (`profile_redo`). A transcribed file
 //! gets neither the check nor the hint.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
-use log::{debug, info, warn};
+use log::{info, warn};
 
 use crate::dictation_context::WordReplacement;
 use crate::failed_request::{ReachLog, Reached};
+use crate::post_process_job::{Job, JobMisheard, JobModel, NameCheck};
+use crate::post_process_place::{ServerJobError, ServerOffer, ServerPostProcess};
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::transcript_text::{word_list_candidates, WordListMatch};
 
@@ -43,9 +58,8 @@ pub const SYSTEM_PROMPT: &str = "You check a dictation that a speech recognizer 
 /// The field of the answer that lists the confirmed candidates' numbers.
 const REPLACE_FIELD: &str = "replace";
 
-/// Logged once per run of the app: the check doesn't run with Apple
-/// Intelligence.
-static APPLE_INTELLIGENCE_LOGGED: AtomicBool = AtomicBool::new(false);
+mod whom;
+pub use whom::{asker, whom, Asker, CheckAsks, ServerSide, Whom};
 
 /// The words of `text` that resemble a term of the word lists in effect
 /// (`word_lists::merged_vocabulary`), after a speech model that did not take
@@ -66,54 +80,11 @@ pub fn candidates(
     word_list_candidates(text, &terms, CANDIDATE_THRESHOLD)
 }
 
-/// Whether a dictation with `settings` gets the check: the switch is on,
-/// the dictation is not post-processed (`post_process`; post-processing
-/// gets the candidates as a hint instead), its profile may post-process
-/// (not "never", where nothing goes to a provider; variant b, 2026-11-26),
-/// and post-processing can run: a provider, its model and its access
-/// (`post_process_setup::post_process_ready`; review of 2026-11-27, N6:
-/// before it is set up nothing leaves the computer). Not with Apple
-/// Intelligence for now.
-pub fn wanted(settings: &AppSettings, post_process: bool) -> bool {
-    if !settings.word_list_llm_check || post_process || !settings.post_process_mode.allows() {
-        return false;
-    }
-    let Some(provider) = settings.active_post_process_provider() else {
-        debug!("No word list check: post-processing has no provider");
-        return false;
-    };
-    if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-        if !APPLE_INTELLIGENCE_LOGGED.swap(true, Ordering::Relaxed) {
-            info!(
-                "No word list check with Apple Intelligence for now: it is asked through its own \
-                 interface, not a chat request"
-            );
-        }
-        return false;
-    }
-    // A blank id for DanyWhere's own model stands for the suggested one
-    // (`post_process_setup::lacks_model`).
-    let model = settings
-        .post_process_models
-        .get(&provider.id)
-        .map(String::as_str)
-        .unwrap_or_default();
-    if crate::post_process_setup::lacks_model(&provider.id, model) {
-        debug!(
-            "No word list check: provider '{}' has no model",
-            provider.id
-        );
-        return false;
-    }
-    let readiness = crate::post_process_setup::post_process_ready(settings);
-    if readiness != crate::post_process_setup::Readiness::Ready {
-        debug!(
-            "No word list check: provider '{}' is not set up ({readiness:?})",
-            provider.id
-        );
-        return false;
-    }
-    true
+/// Switches the check on, for the first setup once the person entered a
+/// term there: from then on a dictation's words that sound like a term are
+/// checked ([`whom`] says by whom). Call it inside `update_settings`.
+pub fn switch_on(settings: &mut AppSettings) {
+    settings.word_list_llm_check = true;
 }
 
 /// What the word lists' names in a transcript get on its way to a text,
@@ -127,24 +98,46 @@ pub struct Names {
     /// ([`candidates`]); a post-processing gets them as its hint
     /// (`ContextQuery::with_misheard`).
     pub candidates: Vec<WordListMatch>,
-    /// Whether the provider is asked about them ([`wanted`]) before
-    /// anything else happens to the text.
-    pub checks: bool,
+    /// Who is asked about them ([`asker`]) before anything else happens
+    /// to the text; `None`: nobody.
+    pub asks: Option<Asker>,
 }
 
 impl Names {
     /// The names of `text` as heard by a speech model that took the word
     /// lists as vocabulary or not (`takes_vocabulary`), in a transcript
-    /// that is post-processed or not (`post_process`), with `settings`.
+    /// that is post-processed or not (`post_process`), with `settings` and
+    /// the `server` in use.
     pub fn of(
         settings: &AppSettings,
         text: &str,
         takes_vocabulary: bool,
         post_process: bool,
+        server: &ServerSide,
     ) -> Self {
         let candidates = candidates(settings, text, takes_vocabulary);
-        let checks = !candidates.is_empty() && wanted(settings, post_process);
-        Self { candidates, checks }
+        let asks = if candidates.is_empty() {
+            None
+        } else {
+            asker(settings, post_process, server)
+        };
+        Self { candidates, asks }
+    }
+
+    /// Whether somebody is asked about the candidates.
+    pub fn checks(&self) -> bool {
+        self.asks.is_some()
+    }
+
+    /// What History keeps of this check with `settings`, its request got
+    /// as far as `reached`, at `at` ([`request_kept`]).
+    pub fn request_kept(
+        &self,
+        settings: &AppSettings,
+        reached: Reached,
+        at: i64,
+    ) -> Option<crate::failed_request::FailedRequest> {
+        request_kept(settings, self.asks.as_ref()?, &self.candidates, reached, at)
     }
 
     /// No check and no hint: a transcribed file's.
@@ -256,17 +249,25 @@ pub fn reached_by(checked: &Result<Vec<WordListMatch>, CheckFailed>) -> Reached 
 }
 
 /// The check as the ways without a dictation ask it ("Transcribe Again",
-/// the redo): in the app [`check`] with the provider of `settings`, in
-/// tests a fake.
+/// the redo): in the app [`check_by`] with the provider of `settings` and
+/// the server in use, in tests a fake.
 pub trait CheckNames {
-    /// Which of `candidates` the post-processing provider of `settings`
-    /// confirms as meant in the sentence `text` ([`check`]).
+    /// Which of `candidates` `asker` confirms as meant in the sentence
+    /// `text` ([`check_by`]).
     fn check_names<'a>(
         &'a self,
         settings: &'a AppSettings,
+        asker: &'a Asker,
         text: &'a str,
         candidates: &'a [WordListMatch],
     ) -> CheckAnswer<'a>;
+
+    /// What the server in use post-processes with now, for [`whom`]; `None`
+    /// without a server or a session with it. Cheap: every transcript with
+    /// a candidate asks.
+    fn server_offer(&self) -> Option<ServerOffer> {
+        None
+    }
 }
 
 /// `text` after the check of its `names` with `settings` on a thread that
@@ -284,11 +285,11 @@ pub fn settle_waiting(
     cancelled: &dyn Fn() -> bool,
     sent: &mut Option<crate::failed_request::FailedRequest>,
 ) -> Option<String> {
-    if !names.checks {
+    let Some(asker) = &names.asks else {
         return Some(text);
-    }
+    };
     let reached = std::sync::Mutex::new(Reached::Maybe);
-    let asked = port.check_names(settings, &text, &names.candidates);
+    let asked = port.check_names(settings, asker, &text, &names.candidates);
     let checked = async {
         let checked = asked.await;
         *reached
@@ -297,9 +298,8 @@ pub fn settle_waiting(
         checked
     };
     let settled = crate::runtime::block_on(settle(settings, &text, checked, cancelled));
-    *sent = request_kept(
+    *sent = names.request_kept(
         settings,
-        &names.candidates,
         reached
             .into_inner()
             .unwrap_or_else(std::sync::PoisonError::into_inner),
@@ -487,6 +487,129 @@ pub async fn check<A: AskProvider>(
     Ok(confirmed)
 }
 
+/// Asks `asker` which `candidates` the sentence `text` means: the
+/// profile's provider through `provider_port` ([`check`]), or the server
+/// in use through `server` ([`check_on_server`]; `None`: the app has no
+/// link, and nothing goes out).
+pub async fn check_by<A: AskProvider>(
+    provider_port: &A,
+    server: Option<&dyn ServerPostProcess>,
+    settings: &AppSettings,
+    asker: &Asker,
+    text: &str,
+    candidates: &[WordListMatch],
+) -> Result<Vec<WordListMatch>, CheckFailed> {
+    match asker {
+        Asker::Provider => check(provider_port, settings, text, candidates).await,
+        Asker::Server { model, .. } => match server {
+            Some(server) => {
+                check_on_server(
+                    server,
+                    model.clone(),
+                    time_limit(settings, text),
+                    text,
+                    candidates,
+                )
+                .await
+            }
+            None => Err(CheckFailed::new("no link to the server", Reached::No)),
+        },
+    }
+}
+
+/// Asks the server's `model` which `candidates` the sentence `text` means,
+/// with a job that carries the two alone (`post_process_job::NameCheck`),
+/// `limit` at most: the server is given the limit, and the check stops
+/// waiting at it too. The confirmed ones, in the order of `candidates`; an
+/// error with how far the job got when the server didn't run it, failed
+/// it, took too long or answered without the numbers. Logs counts only.
+pub async fn check_on_server(
+    server: &dyn ServerPostProcess,
+    model: JobModel,
+    limit: std::time::Duration,
+    text: &str,
+    candidates: &[WordListMatch],
+) -> Result<Vec<WordListMatch>, CheckFailed> {
+    if candidates.is_empty() {
+        return Ok(Vec::new());
+    }
+    let job = Job {
+        text: text.to_string(),
+        name_check: Some(NameCheck {
+            candidates: candidates
+                .iter()
+                .map(|candidate| JobMisheard {
+                    heard: candidate.heard.clone(),
+                    term: candidate.term.clone(),
+                })
+                .collect(),
+        }),
+        time_limit_ms: u64::try_from(limit.as_millis()).unwrap_or(u64::MAX),
+        ..Job::default()
+    };
+    info!(
+        "Checking {} word list candidate(s) with the server's model ({})",
+        candidates.len(),
+        match &model {
+            JobModel::Own { id } => id.clone(),
+            JobModel::Forwarded {
+                provider, model, ..
+            } => format!("{provider}, {model}"),
+        }
+    );
+    let answer = match tokio::time::timeout(limit, server.run(model, job, limit)).await {
+        Ok(answer) => answer,
+        Err(_) => {
+            return Err(CheckFailed::new(
+                format!("no answer from the server within {limit:?}"),
+                Reached::Maybe,
+            ))
+        }
+    };
+    let done = answer.map_err(|error| {
+        CheckFailed::new(
+            format!("the server gave no answer ({})", server_error_kind(&error)),
+            server_reached(&error),
+        )
+    })?;
+    let mut numbers = confirmed_numbers(&done.text, candidates.len())
+        .map_err(|error| CheckFailed::new(error, Reached::Yes))?;
+    numbers.sort_unstable();
+    let confirmed: Vec<WordListMatch> = numbers
+        .into_iter()
+        .map(|number| candidates[number - 1].clone())
+        .collect();
+    info!(
+        "The word list check confirmed {} of {} candidate(s)",
+        confirmed.len(),
+        candidates.len()
+    );
+    Ok(confirmed)
+}
+
+/// How far a job that ended in `error` got to the server: an answer of any
+/// kind reached it; one not sent didn't; one lost after a session took it,
+/// or one that ran out of time, may have.
+fn server_reached(error: &ServerJobError) -> Reached {
+    match error {
+        ServerJobError::Refused(_) | ServerJobError::Failed(_) => Reached::Yes,
+        ServerJobError::NotSent(_) | ServerJobError::Lost { sent: false } => Reached::No,
+        ServerJobError::Lost { sent: true } | ServerJobError::TimedOut => Reached::Maybe,
+    }
+}
+
+/// What kind of failure `error` is, for the log: without a word of the
+/// server's.
+fn server_error_kind(error: &ServerJobError) -> String {
+    match error {
+        ServerJobError::Refused(code) => format!("refused: {code:?}"),
+        ServerJobError::NotSent(code) => format!("not sent: {code:?}"),
+        ServerJobError::Lost { sent } => format!("lost, sent: {sent}"),
+        ServerJobError::Failed(reason) => format!("failed: {reason:?}"),
+        ServerJobError::TimedOut => "timed out".to_string(),
+    }
+}
+
 /// The provider and the model the check of a transcript with `settings`
 /// asks; why it asks nobody otherwise (no provider, Apple Intelligence,
 /// no model). Nothing is sent before this says whom.
@@ -509,23 +632,48 @@ fn asked(settings: &AppSettings) -> Result<(PostProcessProvider, String), String
     Ok((provider, model))
 }
 
-/// DanyWhere: what History keeps of a check of `candidates` with
-/// `settings` whose request got as far as `reached` ([`reached_by`]; no
-/// version's step keeps it), at `at`: the transcript went to the provider
-/// the check asks (`RequestKind::WordCheck`), surely where it answered,
-/// maybe where it didn't (a time-out, a connection that broke, an error
-/// that doesn't say), not where no connection was made. `None` where
-/// nothing was begun: no candidates, a check that asks nobody, or a
-/// provider on this computer, which keeps it here.
+/// DanyWhere: what History keeps of a check of `candidates` by `asker`
+/// with `settings` whose request got as far as `reached` ([`reached_by`];
+/// no version's step keeps it), at `at`: the transcript went to the
+/// provider or the server the check asks (`RequestKind::WordCheck`), surely
+/// where it answered, maybe where it didn't (a time-out, a connection that
+/// broke, an error that doesn't say), not where no connection was made. A
+/// server that was to hand it on to the profile's provider got the key
+/// along. `None` where nothing was begun: no candidates, a check that asks
+/// nobody, or a provider on this computer, which keeps it here.
 pub fn request_kept(
     settings: &AppSettings,
+    asker: &Asker,
     candidates: &[WordListMatch],
     reached: Reached,
     at: i64,
 ) -> Option<crate::failed_request::FailedRequest> {
-    use crate::failed_request::{FailedRequest, ProviderReached, RequestKind};
+    use crate::failed_request::{FailedRequest, ProviderReached, RequestKind, ServerReached};
     if candidates.is_empty() {
         return None;
+    }
+    if let Asker::Server { name, model } = asker {
+        let forwarded = match model {
+            JobModel::Forwarded {
+                provider, model, ..
+            } => Some(ProviderReached {
+                id: provider.clone(),
+                model: Some(model.clone()).filter(|model| !model.trim().is_empty()),
+                reached,
+                through_server: true,
+            }),
+            JobModel::Own { .. } => None,
+        };
+        return Some(FailedRequest {
+            kind: RequestKind::WordCheck,
+            server: Some(ServerReached {
+                name: Some(name.clone()).filter(|name| !name.trim().is_empty()),
+                reached,
+                with_key: forwarded.is_some(),
+            }),
+            provider: forwarded,
+            ..FailedRequest::new(at)
+        });
     }
     let (provider, model) = asked(settings).ok()?;
     if crate::failed_request::runs_on_this_computer(&provider.id) {
@@ -636,277 +784,21 @@ struct Asked<'a> {
 
 /// An [`AskProvider`] for tests, and the settings the tests check with.
 #[cfg(any(test, feature = "test-support"))]
-pub mod testing {
-    use std::sync::{Mutex, PoisonError};
-
-    use super::{AskProvider, CheckRequest};
-    use crate::settings::{get_default_settings, AppSettings, PostProcessMode};
-    use crate::transcript_text::WordListMatch;
-
-    pub fn pair(heard: &str, term: &str) -> WordListMatch {
-        WordListMatch {
-            heard: heard.to_string(),
-            term: term.to_string(),
-        }
-    }
-
-    pub fn words(list: &[&str]) -> Vec<String> {
-        list.iter().map(|word| word.to_string()).collect()
-    }
-
-    /// Settings that check with the default provider at `base_url`, with
-    /// the model "model", structured output as `structured` says, the
-    /// switch on and "DanyWhere" and "Build" in the global word list.
-    pub fn check_settings(base_url: &str, structured: bool) -> AppSettings {
-        let mut settings = get_default_settings();
-        settings.word_list_llm_check = true;
-        settings.custom_words = words(&["DanyWhere", "Build"]);
-        let provider = settings
-            .post_process_providers
-            .iter_mut()
-            .find(|provider| provider.id == settings.post_process_provider_id)
-            .expect("the default provider exists");
-        provider.base_url = base_url.to_string();
-        provider.supports_structured_output = structured;
-        let provider_id = provider.id.clone();
-        settings
-            .post_process_models
-            .insert(provider_id.clone(), "model".to_string());
-        settings
-            .post_process_api_keys
-            .insert(provider_id, "test-key".to_string());
-        settings
-    }
-
-    /// What a model without vocabulary heard for "DanyWhere zeigt das
-    /// Build.": "DanyWhere" as "Deniware", and the right word "Bild",
-    /// which sounds like "Build". With [`check_settings`]' lists the
-    /// candidates are these two, in this order.
-    pub const HEARD: &str = "Deniware zeigt das Bild.";
-
-    /// The hint a post-processing of [`HEARD`] with [`check_settings`]'
-    /// lists gets, word for word as a dictation's request has it.
-    pub const HEARD_HINT: &str = "Possibly misheard in this dictation:\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</known_terms>";
-
-    /// The provider confirms the first candidate and refuses the second.
-    pub const FIRST_CONFIRMED: &str = "{\"replace\": [1]}";
-
-    /// One case of the table every way to a transcript runs through: the
-    /// dictation, "Transcribe Again" and the redo for another
-    /// application's profile ([`way_cases`]).
-    #[derive(Debug, Clone)]
-    pub struct WayCase {
-        pub name: &'static str,
-        /// What the speech model wrote.
-        pub heard: &'static str,
-        /// The global word list.
-        pub lists: &'static [&'static str],
-        /// The switch for the check (`word_list_llm_check`).
-        pub switch: bool,
-        /// The profile's post-processing mode; only `Always`
-        /// post-processes a dictation without an instruction key.
-        pub mode: PostProcessMode,
-        /// The speech model took the word lists as vocabulary (Whisper).
-        pub takes_vocabulary: bool,
-        /// The provider's one answer to the check; `None`: it fails.
-        pub answer: Option<&'static str>,
-        /// The transcript every way has to give.
-        pub text: &'static str,
-        /// Whether the provider is asked.
-        pub asked: bool,
-    }
-
-    impl WayCase {
-        /// Whether the transcript is post-processed.
-        pub fn post_processed(&self) -> bool {
-            self.mode == PostProcessMode::Always
-        }
-
-        /// The settings of the case, [`check_settings`] at `base_url`
-        /// with structured output.
-        pub fn settings(&self, base_url: &str) -> AppSettings {
-            let mut settings = check_settings(base_url, true);
-            settings.custom_words = words(self.lists);
-            settings.word_list_llm_check = self.switch;
-            settings.post_process_mode = self.mode;
-            settings
-        }
-
-        /// The provider's answers, as a [`FakeProvider`] gives them.
-        pub fn answers(&self) -> Vec<Result<Option<String>, String>> {
-            vec![self
-                .answer
-                .map(|answer| Some(answer.to_string()))
-                .ok_or_else(|| "the provider can't be reached".to_string())]
-        }
-    }
-
-    /// The table of cases (text, lists, switch, mode, model) every way to
-    /// a transcript has to treat alike.
-    pub fn way_cases() -> Vec<WayCase> {
-        let base = WayCase {
-            name: "one confirmed, one refused",
-            heard: HEARD,
-            lists: &["DanyWhere", "Build"],
-            switch: true,
-            mode: PostProcessMode::WithInstructionKey,
-            takes_vocabulary: false,
-            answer: Some(FIRST_CONFIRMED),
-            text: "DanyWhere zeigt das Bild.",
-            asked: true,
-        };
-        vec![
-            base.clone(),
-            WayCase {
-                name: "both confirmed",
-                answer: Some("{\"replace\": [2, 1]}"),
-                text: "DanyWhere zeigt das Build.",
-                ..base.clone()
-            },
-            WayCase {
-                name: "none confirmed",
-                answer: Some("{\"replace\": []}"),
-                text: HEARD,
-                ..base.clone()
-            },
-            WayCase {
-                name: "the switch off",
-                switch: false,
-                text: HEARD,
-                asked: false,
-                ..base.clone()
-            },
-            WayCase {
-                name: "post-processing never",
-                mode: PostProcessMode::Never,
-                text: HEARD,
-                asked: false,
-                ..base.clone()
-            },
-            WayCase {
-                name: "post-processed",
-                mode: PostProcessMode::Always,
-                text: HEARD,
-                asked: false,
-                ..base.clone()
-            },
-            WayCase {
-                name: "a model with vocabulary",
-                takes_vocabulary: true,
-                text: HEARD,
-                asked: false,
-                ..base.clone()
-            },
-            WayCase {
-                name: "no word list",
-                lists: &[],
-                text: HEARD,
-                asked: false,
-                ..base.clone()
-            },
-            WayCase {
-                name: "no candidate",
-                heard: "Das zeigt ein Foto.",
-                text: "Das zeigt ein Foto.",
-                asked: false,
-                ..base.clone()
-            },
-            WayCase {
-                name: "the provider fails",
-                answer: None,
-                text: HEARD,
-                ..base
-            },
-        ]
-    }
-
-    /// A request as a [`FakeProvider`] keeps it.
-    #[derive(Debug, Clone, PartialEq)]
-    pub struct Asked {
-        pub provider_id: String,
-        pub model: String,
-        pub api_key: String,
-        pub system: Option<String>,
-        pub schema: bool,
-        pub user: String,
-        pub skip_reasoning: bool,
-    }
-
-    /// A provider that gives its answers in order (then an error) and keeps
-    /// every request.
-    pub struct FakeProvider {
-        answers: Mutex<Vec<Result<Option<String>, String>>>,
-        asked: Mutex<Vec<Asked>>,
-        /// It never answers.
-        silent: bool,
-    }
-
-    impl FakeProvider {
-        pub fn answering(answers: Vec<Result<Option<String>, String>>) -> Self {
-            Self {
-                answers: Mutex::new(answers),
-                asked: Mutex::new(Vec::new()),
-                silent: false,
-            }
-        }
-
-        /// A provider that takes every request and never answers.
-        pub fn silent() -> Self {
-            Self {
-                silent: true,
-                ..Self::answering(Vec::new())
-            }
-        }
-
-        /// The requests, in order.
-        pub fn asked(&self) -> Vec<Asked> {
-            self.asked
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .clone()
-        }
-    }
-
-    impl AskProvider for FakeProvider {
-        fn ask(
-            &self,
-            _settings: &AppSettings,
-            request: CheckRequest<'_>,
-        ) -> impl std::future::Future<Output = Result<Option<String>, String>> + Send {
-            self.asked
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(Asked {
-                    provider_id: request.provider.id.clone(),
-                    model: request.model.to_string(),
-                    api_key: request.api_key.to_string(),
-                    system: request.system.map(str::to_string),
-                    schema: request.schema.is_some(),
-                    user: request.user,
-                    skip_reasoning: request.skip_reasoning,
-                });
-            let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
-            let answer = if answers.is_empty() {
-                Err("no answer left".to_string())
-            } else {
-                answers.remove(0)
-            };
-            let silent = self.silent;
-            async move {
-                if silent {
-                    std::future::pending::<()>().await;
-                }
-                answer
-            }
-        }
-    }
-}
+pub mod testing;
 
 #[cfg(test)]
 mod tests {
     use super::testing::{check_settings, pair, words, Asked, FakeProvider};
     use super::*;
     use crate::settings::APPLE_INTELLIGENCE_PROVIDER_ID;
+
+    mod over_a_server;
+
+    /// The rule as it was before a server could be asked: a dictation
+    /// without a server gets the check of its provider.
+    fn wanted(settings: &AppSettings, post_process: bool) -> bool {
+        asker(settings, post_process, &ServerSide::default()) == Some(Asker::Provider)
+    }
 
     // ---- Candidates --------------------------------------------------------
 
@@ -1307,10 +1199,11 @@ mod tests {
         fn check_names<'a>(
             &'a self,
             settings: &'a AppSettings,
+            asker: &'a Asker,
             text: &'a str,
             candidates: &'a [WordListMatch],
         ) -> CheckAnswer<'a> {
-            Box::pin(check(&self.0, settings, text, candidates))
+            Box::pin(check_by(&self.0, None, settings, asker, text, candidates))
         }
     }
 
@@ -1318,21 +1211,27 @@ mod tests {
     fn names_check_only_where_a_candidate_is_and_the_check_is_wanted() {
         use super::testing::HEARD;
         let settings = check_settings("http://localhost", true);
-        let names = Names::of(&settings, HEARD, false, false);
+        let names = Names::of(&settings, HEARD, false, false, &ServerSide::default());
         assert_eq!(
             names,
             Names {
                 candidates: vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")],
-                checks: true,
+                asks: Some(Asker::Provider),
             }
         );
         assert!(names.misheard());
         // Post-processed: the hint, no check.
-        assert!(!Names::of(&settings, HEARD, false, true).checks);
-        assert!(Names::of(&settings, HEARD, false, true).misheard());
+        assert!(!Names::of(&settings, HEARD, false, true, &ServerSide::default()).checks());
+        assert!(Names::of(&settings, HEARD, false, true, &ServerSide::default()).misheard());
         // A model with vocabulary, or nothing that resembles a term.
-        assert_eq!(Names::of(&settings, HEARD, true, false), Names::none());
-        assert_eq!(Names::of(&settings, "hello", false, false), Names::none());
+        assert_eq!(
+            Names::of(&settings, HEARD, true, false, &ServerSide::default()),
+            Names::none()
+        );
+        assert_eq!(
+            Names::of(&settings, "hello", false, false, &ServerSide::default()),
+            Names::none()
+        );
     }
 
     /// Criterion: no line of the log holds a word of a transcript or a
@@ -1342,7 +1241,7 @@ mod tests {
         use super::testing::HEARD;
         crate::log_capture::start();
         let settings = check_settings("http://localhost", true);
-        let names = Names::of(&settings, HEARD, false, false);
+        let names = Names::of(&settings, HEARD, false, false, &ServerSide::default());
         let answers: Vec<Vec<Result<Option<String>, String>>> = vec![
             vec![Ok(Some("{\"replace\": [1]}".to_string()))],
             vec![Ok(Some("{\"replace\": []}".to_string()))],
@@ -1379,7 +1278,7 @@ mod tests {
     fn a_cancel_before_the_answer_leaves_no_text() {
         use super::testing::HEARD;
         let settings = check_settings("http://localhost", true);
-        let names = Names::of(&settings, HEARD, false, false);
+        let names = Names::of(&settings, HEARD, false, false, &ServerSide::default());
         let mut replacements = Vec::new();
         let cancelled = std::sync::atomic::AtomicBool::new(false);
         let provider = Asking(FakeProvider::silent());
@@ -1427,7 +1326,7 @@ mod tests {
         use super::testing::HEARD;
         use crate::failed_request::{Reached, RequestKind};
         let settings = check_settings("http://localhost", true);
-        let names = Names::of(&settings, HEARD, false, false);
+        let names = Names::of(&settings, HEARD, false, false, &ServerSide::default());
         for (answers, reached) in [
             (
                 vec![Ok(Some("{\"replace\": [1]}".to_string()))],
@@ -1488,9 +1387,12 @@ mod tests {
         );
         assert!(asked(&local).is_ok(), "the check would ask the local model");
         assert_eq!(
-            request_kept(&local, &names.candidates, Reached::Yes, 1),
+            request_kept(&local, &Asker::Provider, &names.candidates, Reached::Yes, 1),
             None
         );
-        assert_eq!(request_kept(&settings, &[], Reached::Yes, 1), None);
+        assert_eq!(
+            request_kept(&settings, &Asker::Provider, &[], Reached::Yes, 1),
+            None
+        );
     }
 }

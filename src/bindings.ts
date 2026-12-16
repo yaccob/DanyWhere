@@ -1317,6 +1317,14 @@ async changeWordListLlmCheckSetting(enabled: boolean) : Promise<Result<null, str
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: whom the word list check asks in `scope` now, as a dictation
+ * there would have it asked (`danywhere_core::word_list_check::whom`), for
+ * the page Word Lists; whether the switch is on or not.
+ */
+async getWordListCheckAsks(scope: Scope) : Promise<CheckAsks> {
+    return await TAURI_INVOKE("get_word_list_check_asks", { scope });
+},
 async changeChineseScriptSetting(script: ChineseScript) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_chinese_script_setting", { script }) };
@@ -3069,6 +3077,33 @@ language: string;
  * Whether it is written right to left.
  */
 rtl: boolean }
+/**
+ * [`Whom`] as the page Word Lists shows it: never a key, and a server by
+ * its name.
+ */
+export type CheckAsks = 
+/**
+ * The profile's provider, by its id in the settings.
+ */
+{ kind: "provider"; provider_id: string } | 
+/**
+ * The server in use, by its name; `own_service`: DanyWhere's own
+ * (`dictation_place::own_service`), which the page names as such.
+ */
+{ kind: "server"; name: string; own_service: boolean } | 
+/**
+ * The scope never post-processes: nothing goes to a model.
+ */
+{ kind: "never" } | 
+/**
+ * The scope's provider can't take the request (Apple Intelligence),
+ * and no server may be asked.
+ */
+{ kind: "unsupported"; provider_id: string } | 
+/**
+ * Nobody is set up who may be asked.
+ */
+{ kind: "missing" }
 /**
  * The tray's "Check for Updates": the main window checks now
  * (`UpdateChecker.tsx`).

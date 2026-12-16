@@ -26,7 +26,9 @@
 //! ([`required_by`], [`unmet`]): a server that doesn't know one of them
 //! refuses the job rather than leave something out. The first such value
 //! is the way a job's request takes at OpenRouter ([`OPENROUTER_WAY`]),
-//! the second the collected context a job carries ([`COLLECTED_CONTEXT`]).
+//! the second the collected context a job carries ([`COLLECTED_CONTEXT`]),
+//! the third a job that checks the word lists' names instead of
+//! post-processing ([`NAME_CHECK`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -141,7 +143,14 @@ pub enum ErrorCode {
 /// `requires` ([`required_by`]). A reader skips the fields it doesn't know,
 /// so this is what keeps an older server from running a job without a
 /// value it must not leave out.
-pub const REQUIREMENTS: [&str; 2] = [OPENROUTER_WAY, COLLECTED_CONTEXT];
+pub const REQUIREMENTS: [&str; 3] = [OPENROUTER_WAY, COLLECTED_CONTEXT, NAME_CHECK];
+
+/// The requirement of a job that checks the word lists' names
+/// (`Job::name_check`, `word_list_check`): a server that knows it asks its
+/// model the check's question and answers with the model's words. A server
+/// that skipped it would post-process the transcript instead, and its
+/// answer would read as no check.
+pub const NAME_CHECK: &str = "name_check";
 
 /// The requirement of a job that carries collected context
 /// (`JobContext::pieces`): a server that knows the pieces and puts them
@@ -170,6 +179,9 @@ pub fn required_by(job: &Job) -> Vec<String> {
         .is_some_and(|context| !context.pieces.is_empty());
     if carries_pieces {
         requires.push(COLLECTED_CONTEXT.to_string());
+    }
+    if job.name_check.is_some() {
+        requires.push(NAME_CHECK.to_string());
     }
     requires
 }

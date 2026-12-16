@@ -392,6 +392,8 @@ pub mod testing {
         answers: VecDeque<Result<JobDone, ServerJobError>>,
         ran: Vec<(JobModel, Job, Duration)>,
         warmed: Vec<(JobModel, Job)>,
+        /// It takes every job and never answers.
+        silent: bool,
     }
 
     /// A server that a test opens and loses, and that answers what the test
@@ -447,6 +449,11 @@ pub mod testing {
         pub fn warmed(&self) -> Vec<(JobModel, Job)> {
             self.known().warmed.clone()
         }
+
+        /// From now on it takes every job and never answers.
+        pub fn silent(&self) {
+            self.known().silent = true;
+        }
     }
 
     impl ServerPostProcess for FakeServer {
@@ -475,17 +482,24 @@ pub mod testing {
             job: Job,
             limit: Duration,
         ) -> Pin<Box<dyn Future<Output = Result<JobDone, ServerJobError>> + Send + '_>> {
-            let answer = {
+            let (answer, silent) = {
                 let mut known = self.known();
                 known.ran.push((model, job, limit));
+                let silent = known.silent;
                 // A job nobody scripted an answer for is handed over, and
                 // its session ends before the answer.
-                known
+                let answer = known
                     .answers
                     .pop_front()
-                    .unwrap_or(Err(ServerJobError::Lost { sent: true }))
+                    .unwrap_or(Err(ServerJobError::Lost { sent: true }));
+                (answer, silent)
             };
-            Box::pin(async move { answer })
+            Box::pin(async move {
+                if silent {
+                    std::future::pending::<()>().await;
+                }
+                answer
+            })
         }
 
         fn warm(&self, model: JobModel, job: Job) {

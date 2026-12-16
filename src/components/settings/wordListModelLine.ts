@@ -54,8 +54,10 @@ export const wordListModelLine = (
   return { key: LINE_KEYS[state], model: model.name, state };
 };
 
-/** Whether the LLM check of the word lists (`word_list_llm_check`) can
- * ask an LLM in a scope, and which provider it asks. */
+/** Whether the scope's post-processing provider is ready for the word
+ * lists' terms, and which it is. Whom the LLM check of the word lists
+ * (`word_list_llm_check`) asks, a provider or a server, the backend's rule
+ * says (`get_word_list_check_asks`, `WordListModelHint`). */
 export type WordListCheckSetup =
   | { kind: "ready"; provider: PostProcessProvider }
   /** Apple Intelligence is chosen; it can't take the request. */
@@ -73,8 +75,9 @@ type CheckSettings = Pick<
   | "post_process_mode"
 >;
 
-/** The backend's rule (`word_list_check::wanted`): post-processing has a
- * provider chosen with a model set, and it isn't Apple Intelligence.
+/** The provider's half of the backend's rule (`word_list_check::whom`):
+ * post-processing has a provider chosen with a model set, and it isn't
+ * Apple Intelligence.
  * Neither an instruction shortcut nor a prompt matters: the check is for
  * dictations that aren't post-processed. With post-processing set to
  * "never" nothing goes to a provider, the check neither (qa
@@ -100,8 +103,8 @@ export const wordListCheckSetup = (
  * for every scope without any provider and gets the terms with each
  * dictation (`serverModelInUse`; `known_terms` in the backend's
  * `actions/on_server.rs`), unless the scope's mode is "never". The LLM
- * check itself asks the scope's provider and never a server: for its
- * switch only `wordListCheckSetup` counts. */
+ * check's switch follows the backend's rule instead
+ * (`get_word_list_check_asks`), which may name a server. */
 export const postProcessingGetsWordLists = (
   settings: (Partial<CheckSettings> & ServerModelSettings) | null | undefined,
 ): boolean =>

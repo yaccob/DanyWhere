@@ -34,6 +34,7 @@ use log::{debug, error, info, warn};
 
 mod logged;
 mod memory_retry;
+mod name_check;
 pub use logged::{reached_by, Logged};
 pub use memory_retry::MEMORY_PAUSE;
 
@@ -731,8 +732,15 @@ impl JobValues {
     }
 }
 
-/// Post-processes `job` with `model`: [`run`] of the job's values.
+/// Post-processes `job` with `model`: [`run`] of the job's values; a job
+/// that checks the word lists' names (`Job::name_check`) gets the check's
+/// question instead, and its text is the model's answer.
 pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
+    // DanyWhere: a job that checks the word lists' names asks the check's
+    // question instead (`name_check`).
+    if let Some(check) = &job.name_check {
+        return name_check::run(job, check, model).await;
+    }
     let values = JobValues::of(job);
     run(&values.request(job), model).await
 }
@@ -1592,6 +1600,7 @@ mod tests {
             effort: None,
             openrouter_way: None,
             time_limit_ms: 0,
+            name_check: None,
         }
     }
 

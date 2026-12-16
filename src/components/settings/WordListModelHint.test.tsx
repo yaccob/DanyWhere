@@ -5,15 +5,18 @@
 // vocabulary the page offers the LLM check (`word_list_llm_check`), which
 // needs a post-processing provider with a model, a button to Whisper Large
 // v3 Turbo, which takes them, and without a provider a way to set one up.
+// Whom the check asks the backend's rule says (`get_word_list_check_asks`):
+// the scope's provider, or the language model of the server in use (user,
+// 2026-12-15, on 134); each test answers for it.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import React, { useState } from "react";
-import type { ModelInfo } from "@/bindings";
+import type { CheckAsks, ModelInfo } from "@/bindings";
 import type { NavLocation } from "@/lib/navigation";
 import { SettingsPage } from "../SettingsPage";
 import { useModelStore } from "@/stores/modelStore";
 import { usePostProcessSetupStore } from "@/stores/postProcessSetupStore";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, mockCommand, ok } from "@/test/bindings-mock";
 import { modelInfo, settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
@@ -56,7 +59,27 @@ const LINE_NO_EFFECT =
 const SWITCH = "Check Names with the LLM, Also Without Post-Processing";
 const SWITCH_ABOUT =
   "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to OpenAI.";
-const NEEDS_PROVIDER = "Needs a post-processing provider with a model.";
+const NEEDS_PROVIDER =
+  "Needs a post-processing provider with a model, or a server with a language model that transcribes your dictations.";
+const ABOUT_OWN_SERVER =
+  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of DanyWhere's server.";
+const ABOUT_OFFICE =
+  "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to the language model of Office.";
+
+/** What the backend's rule answers: the provider, a server, or why
+ * nobody. */
+const ASKS_OPENAI: CheckAsks = { kind: "provider", provider_id: "openai" };
+const ASKS_SERVICE: CheckAsks = {
+  kind: "server",
+  name: "api.danywhere.net",
+  own_service: true,
+};
+const ASKS_OFFICE: CheckAsks = {
+  kind: "server",
+  name: "Office",
+  own_service: false,
+};
+const ASKS_NOBODY: CheckAsks = { kind: "missing" };
 const NOT_WHILE_NEVER =
   "Not while post-processing is set to “Never”: then nothing goes to a provider.";
 const NOT_WITH_APPLE =
@@ -97,8 +120,10 @@ const openAdvanced = async (
   spec: SettingsSpec,
   models: ModelInfo[] = [CANARY, TURBO],
   start: NavLocation = DEFAULTS_ADVANCED,
+  asks: CheckAsks = ASKS_NOBODY,
 ) => {
   useModelStore.setState({ models, initialized: true });
+  mockCommand("getWordListCheckAsks", () => asks);
   mockCommand("getAvailableModels", () => ok(models));
   await renderPage(<Window start={start} />, {
     settings: settingsWith(spec),
@@ -141,7 +166,12 @@ describe("the line under the word lists' heading", () => {
   });
 
   test("without vocabulary, with a provider: post-processing, the switch, Whisper", async () => {
-    await openAdvanced({ defaults: { selected_model: CANARY.id, ...READY } });
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+    );
 
     const text = visibleText();
     expect(text).toContain(LINE_WITH_LLM);
@@ -170,14 +200,19 @@ describe("the line under the word lists' heading", () => {
   });
 
   test("neither an instruction shortcut nor a prompt makes a provider ready", async () => {
-    await openAdvanced({
-      defaults: {
-        selected_model: CANARY.id,
-        ...READY,
-        post_process_mode: "with_instruction_key",
-        post_process_prompt_order: [],
+    await openAdvanced(
+      {
+        defaults: {
+          selected_model: CANARY.id,
+          ...READY,
+          post_process_mode: "with_instruction_key",
+          post_process_prompt_order: [],
+        },
       },
-    });
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+    );
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
     expect(llmSwitch()?.disabled).toBe(false);
@@ -188,13 +223,18 @@ describe("the line under the word lists' heading", () => {
   // says the lists have no effect, the switch why it can't run, and Set Up
   // Post-Processing leads out of "never".
   test("with post-processing Never: no effect, the switch says why, set-up offered", async () => {
-    await openAdvanced({
-      defaults: {
-        selected_model: CANARY.id,
-        ...READY,
-        post_process_mode: "never",
+    await openAdvanced(
+      {
+        defaults: {
+          selected_model: CANARY.id,
+          ...READY,
+          post_process_mode: "never",
+        },
       },
-    });
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      { kind: "never" },
+    );
 
     const text = visibleText();
     expect(text).toContain(LINE_NO_EFFECT);
@@ -206,14 +246,19 @@ describe("the line under the word lists' heading", () => {
   });
 
   test("Apple Intelligence: the switch says why it can't", async () => {
-    await openAdvanced({
-      defaults: {
-        selected_model: CANARY.id,
-        ...READY,
-        post_process_provider_id: APPLE.id,
-        post_process_models: { apple_intelligence: "apple-intelligence" },
+    await openAdvanced(
+      {
+        defaults: {
+          selected_model: CANARY.id,
+          ...READY,
+          post_process_provider_id: APPLE.id,
+          post_process_models: { apple_intelligence: "apple-intelligence" },
+        },
       },
-    });
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      { kind: "unsupported", provider_id: APPLE.id },
+    );
 
     const text = visibleText();
     expect(text).toContain(LINE_NO_EFFECT);
@@ -238,9 +283,18 @@ describe("the line under the word lists' heading", () => {
       [CANARY, TURBO],
       WORK_ADVANCED,
     );
+    mockCommand("getWordListCheckAsks", (scope) =>
+      scope.kind === "profile" && scope.id === WORK ? ASKS_OPENAI : ASKS_NOBODY,
+    );
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", { place: null });
+    });
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
     expect(llmSwitch()?.disabled).toBe(false);
+    expect(callsOf("getWordListCheckAsks").at(-1)).toEqual([
+      { kind: "profile", id: WORK },
+    ]);
   });
 });
 
@@ -248,8 +302,8 @@ describe("the line under the word lists' heading", () => {
 // of its own chosen, the server post-processes for every profile and gets
 // the word lists' terms with each dictation, also where the profile has no
 // provider. The line then says what it says with post-processing set up.
-// The LLM check asks the profile's provider itself and never a server, so
-// its switch stays as it is.
+// Whom the LLM check asks the backend's rule says; where it names nobody,
+// the switch stays off limits.
 describe("the line with a model of the DanyWhere server's own", () => {
   const SERVER = {
     server_address: "wss://server.example:8443",
@@ -275,7 +329,7 @@ describe("the line with a model of the DanyWhere server's own", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("the switch of the LLM check still needs the profile's provider", async () => {
+  test("the switch of the LLM check needs whom the backend names", async () => {
     await openAdvanced({
       defaults: { selected_model: CANARY.id, ...NOT_READY },
       app: SERVER_MODEL,
@@ -337,9 +391,84 @@ describe("the line with a model of the DanyWhere server's own", () => {
   });
 });
 
+// User, 2026-12-15, on 134: the check asks the language model of the server
+// that transcribes the dictation (or post-processes it), where the backend's
+// rule names it.
+describe("the check over the server's language model", () => {
+  test("DanyWhere's service: the switch is on offer and names its server", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...NOT_READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_SERVICE,
+    );
+
+    const text = visibleText();
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(text).toContain(ABOUT_OWN_SERVER);
+    expect(text).not.toContain(NEEDS_PROVIDER);
+    expect(text).not.toContain("api.danywhere.net");
+    expect(rawTextIn()).toEqual([]);
+    expect(callsOf("getWordListCheckAsks").at(-1)).toEqual([
+      { kind: "defaults" },
+    ]);
+  });
+
+  test("another server by its name", async () => {
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...NOT_READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OFFICE,
+    );
+
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(visibleText()).toContain(ABOUT_OFFICE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("asks again when the place of a dictation changes", async () => {
+    await openAdvanced({
+      defaults: { selected_model: CANARY.id, ...NOT_READY },
+    });
+    expect(llmSwitch()?.disabled).toBe(true);
+
+    // Signed in meanwhile: the service transcribes now.
+    mockCommand("getWordListCheckAsks", () => ASKS_SERVICE);
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: { kind: "danywhere_server" },
+      });
+    });
+
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(visibleText()).toContain(ABOUT_OWN_SERVER);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...NOT_READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_SERVICE,
+    );
+
+    expect(visibleText()).toContain(
+      "Nur bei Diktaten mit einem Wort, das einem Eintrag einer Wortliste ähnelt. Das ganze Diktat geht dann an das Sprachmodell des Servers von DanyWhere.",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
 describe("the switch", () => {
   test("writes the defaults' value on the defaults' page", async () => {
-    await openAdvanced({ defaults: { selected_model: CANARY.id, ...READY } });
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      ASKS_OPENAI,
+    );
 
     await pressShown(llmSwitch());
 
@@ -357,6 +486,7 @@ describe("the switch", () => {
       },
       [CANARY, TURBO],
       WORK_ADVANCED,
+      ASKS_OPENAI,
     );
 
     await pressShown(llmSwitch());
@@ -498,7 +628,7 @@ describe("in German", () => {
       "Namen mit dem LLM prüfen, auch ohne Nachbearbeitung",
     );
     expect(text).toContain(
-      "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell.",
+      "Braucht einen Anbieter für die Nachbearbeitung mit einem Modell oder einen Server mit Sprachmodell, der deine Diktate schreibt.",
     );
     expect(button("Nachbearbeitung einrichten")).not.toBeNull();
     expect(button("Zu Whisper Large v3 Turbo wechseln")).not.toBeNull();

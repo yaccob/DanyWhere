@@ -258,6 +258,8 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
         effort,
         openrouter_way,
         time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
+        // A post-processing, not a check of the names.
+        name_check: None,
     }
 }
 

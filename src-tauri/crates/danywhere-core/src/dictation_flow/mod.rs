@@ -592,7 +592,7 @@ async fn finish_transcribed<P: DictationPorts>(
 
     // DanyWhere: words that resemble a word list's term,
     // after a model that didn't take the lists: checked
-    // with the post-processing provider when the user
+    // with the post-processing provider or the server in use when the user
     // wants it, else a hint for post-processing
     // (`word_list_check`). A dictation with a spoken instruction
     // post-processes unless its profile never does, so the hint goes along.
@@ -601,8 +601,9 @@ async fn finish_transcribed<P: DictationPorts>(
         &transcription,
         takes_vocabulary,
         snapshot.post_process,
+        &crate::word_list_check::ServerSide::of(ports.check_server_offer(), server.as_ref()),
     );
-    let checks_words = names.checks;
+    let checks_words = names.checks();
 
     // DanyWhere: the text and the spoken instruction are kept in the note
     // next to the recording until the entry is saved, so the app ending
@@ -632,7 +633,7 @@ async fn finish_transcribed<P: DictationPorts>(
 
     // DanyWhere: the check's request, which no step keeps.
     let mut word_check_sent = None;
-    let transcription = if checks_words {
+    let transcription = if let Some(asker) = names.asks.clone() {
         ports.step(FlowStep::PostProcessing);
         ports.overlay(Overlay::Working {
             working: Working::PostProcessing,
@@ -641,9 +642,8 @@ async fn finish_transcribed<P: DictationPorts>(
         // DanyWhere: whether an answer came, for History's line "Sent"
         // (`word_list_check::request_kept`); the note says that the check
         // may have gone out before it goes, for an app that ends meanwhile.
-        note.word_check = crate::word_list_check::request_kept(
+        note.word_check = names.request_kept(
             &snapshot.settings,
-            &names.candidates,
             crate::failed_request::Reached::Maybe,
             chrono::Utc::now().timestamp(),
         );
@@ -651,7 +651,12 @@ async fn finish_transcribed<P: DictationPorts>(
             ports.keep_note(&file_name, &note);
         }
         let reached = std::sync::Mutex::new(crate::failed_request::Reached::Maybe);
-        let asked = ports.check_word_list(&snapshot.settings, &transcription, &names.candidates);
+        let asked = ports.check_word_list(
+            &snapshot.settings,
+            &asker,
+            &transcription,
+            &names.candidates,
+        );
         let checked = async {
             let checked = asked.await;
             *reached
@@ -665,9 +670,8 @@ async fn finish_transcribed<P: DictationPorts>(
                 ports.cancelled()
             })
             .await;
-        word_check_sent = crate::word_list_check::request_kept(
+        word_check_sent = names.request_kept(
             &snapshot.settings,
-            &names.candidates,
             reached
                 .into_inner()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),

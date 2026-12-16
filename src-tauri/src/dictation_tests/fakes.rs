@@ -1009,11 +1009,14 @@ impl PostProcess for FakePorts {
 impl CheckWordList for FakePorts {
     /// Confirms the candidates whose heard words the script names; or,
     /// where the script gives the provider's answers
-    /// (`Script::check_answers`), asks a made-up provider with them through
-    /// `word_list_check::check`.
+    /// (`Script::check_answers`) or the check asks the server, asks a
+    /// made-up provider with them and the script's server
+    /// (`Script::server_port`, else `Script::server_session`) through
+    /// `word_list_check::check_by`.
     fn check_word_list(
         &self,
         settings: &AppSettings,
+        asker: &danywhere_core::word_list_check::Asker,
         text: &str,
         candidates: &[WordListMatch],
     ) -> impl std::future::Future<
@@ -1022,11 +1025,14 @@ impl CheckWordList for FakePorts {
         self.record(Event::CheckWordList(candidates.to_vec()));
         self.checkpoint("word list check");
         let pend = self.cancel_if(CancelAt::WordListCheck);
+        let at_server = matches!(asker, danywhere_core::word_list_check::Asker::Server { .. });
         let provider = self
             .script()
             .check_answers
             .clone()
+            .or_else(|| at_server.then(Vec::new))
             .map(danywhere_core::word_list_check::testing::FakeProvider::answering);
+        let server = self.check_server();
         // A script's error is one without an answer: it may have reached
         // the provider.
         let answer = self
@@ -1046,20 +1052,50 @@ impl CheckWordList for FakePorts {
                     danywhere_core::failed_request::Reached::Maybe,
                 )
             });
-        let (settings, text, candidates) =
-            (settings.clone(), text.to_string(), candidates.to_vec());
+        let (settings, asker, text, candidates) = (
+            settings.clone(),
+            asker.clone(),
+            text.to_string(),
+            candidates.to_vec(),
+        );
         async move {
             if pend {
                 std::future::pending::<()>().await;
             }
             match provider {
                 Some(provider) => {
-                    danywhere_core::word_list_check::check(&provider, &settings, &text, &candidates)
-                        .await
+                    danywhere_core::word_list_check::check_by(
+                        &provider,
+                        server.as_deref(),
+                        &settings,
+                        &asker,
+                        &text,
+                        &candidates,
+                    )
+                    .await
                 }
                 None => answer,
             }
         }
+    }
+
+    fn check_server_offer(&self) -> Option<danywhere_core::post_process_place::ServerOffer> {
+        self.check_server()?.offer()
+    }
+}
+
+impl FakePorts {
+    /// DanyWhere: the server the word list check asks, as the post-processing
+    /// asks it: the script's port, else its session.
+    fn check_server(
+        &self,
+    ) -> Option<Arc<dyn danywhere_core::post_process_place::ServerPostProcess>> {
+        let script = self.script();
+        script.server_port.clone().or_else(|| {
+            script.server_session.clone().map(|session| {
+                Arc::new(session) as Arc<dyn danywhere_core::post_process_place::ServerPostProcess>
+            })
+        })
     }
 }
 
