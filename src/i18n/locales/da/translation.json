@@ -312,6 +312,7 @@
       "placeholder": "Ny note",
       "hold": "Hold <keys/> nede, og tal.",
       "tapNext": "Tryk nu kort på <keys/> én gang, og tal.",
+      "tapOnceMore": "Én gang til: tryk på dit skrivebords genvej, tal, og tryk på den igen.",
       "letGo": "Slip <keys/>, når du er færdig.",
       "tapAgain": "Tryk kort på <keys/> igen, når du er færdig.",
       "watch": "Se på noten.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Nu til den håndfri måde.",
       "doneTap": "Highfive! Det var at trykke kort.",
       "doneTapNext": "Prøv nu at holde dem nede, mens du taler.",
+      "doneTapOnlyNext": "Her er det kort tryk, der gælder. Én gang til, så er du færdig.",
       "giveFive": "Du fik det til! Highfive",
       "highFive": "Highfive",
       "slowLine": "{{name}} brugte {{wait}} på denne computer. <faster>Prøv en hurtigere model</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Ankommet: holdt i {{time}}",
-      "overlayOff": "Overlayet er slået fra, så der vises intet ved skærmkanten, mens du dikterer. Slå det til under Indstillinger › Avanceret › Overlay.",
+      "overlayOff": "Overlayet er slået fra, så der vises intet ved skærmkanten, mens du dikterer. Slå det til under {{path}}.",
       "unheard": "Dine taster nåede hertil i vinduet, men ikke til DanyWhere.",
       "wontArrive": "Disse taster når ikke frem til DanyWhere.",
       "chooseOther": "Vælg andre taster",
@@ -365,6 +367,8 @@
       "suggestion": "Tilføj {{name}}",
       "promiseRecognition": "Fra nu af staver DanyWhere dem rigtigt.",
       "promiseCheck": "DanyWhere staver dem rigtigt, når det tjekker din tekst.",
+      "nameRight": "Godt. Er der andre navne eller ord, som DanyWhere skal kende?",
+      "notFound": "DanyWhere kan ikke lede efter {{terms}}: kinesisk, japansk og thai har ikke mellemrum mellem ordene.",
       "rightAgain": "Nu er dit navn rigtigt.",
       "privacy": "Ordene bliver på denne computer. Når en server eller udbyder skriver eller forbedrer din diktat, får den dem også.",
       "more": "Flere navne og ord",
@@ -393,7 +397,12 @@
         "changeLanguages": "Skift sprog, {{languages}}",
         "changeModel": "Skift talemodel, {{model}}",
         "terms": "Navne og ord",
-        "openTerms": "Navne og ord: {{count}}. Afslut og åbn ordlisten"
+        "termsRecognition": "{{count}}, stavet rigtigt af talemodellen",
+        "termsCheck": "{{count}}, rettet, når din tekst tjekkes",
+        "termsNothing": "{{count}}, ingen hjælp med denne talemodel",
+        "openTermsRecognition": "Navne og ord: {{count}}, stavet rigtigt af talemodellen. Afslut og åbn ordlisten",
+        "openTermsCheck": "Navne og ord: {{count}}, rettet, når din tekst tjekkes. Afslut og åbn ordlisten",
+        "openTermsNothing": "Navne og ord: {{count}}, ingen hjælp med denne talemodel. Afslut og åbn ordlisten"
       }
     },
     "linux": {

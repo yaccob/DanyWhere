@@ -312,6 +312,7 @@
       "placeholder": "Ny anteckning",
       "hold": "Håll in <keys/> och tala.",
       "tapNext": "Tryck nu kort på <keys/> en gång och tala sedan.",
+      "tapOnceMore": "En gång till: tryck på ditt skrivbords kortkommando, tala och tryck på det igen.",
       "letGo": "Släpp <keys/> när du är klar.",
       "tapAgain": "Tryck kort på <keys/> igen när du är klar.",
       "watch": "Titta på anteckningen.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Nu till det handsfree-sättet.",
       "doneTap": "Klappa till! Så fungerar det att trycka kort.",
       "doneTapNext": "Prova nu att hålla in dem medan du talar.",
+      "doneTapOnlyNext": "Här är det tryck som gäller. En gång till, sedan är du klar.",
       "giveFive": "Du klarade det! Ge mig en femma",
       "highFive": "Femman",
       "slowLine": "{{name}} tog {{wait}} på den här datorn. <faster>Prova en snabbare modell</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Kom fram: hölls i {{time}}",
-      "overlayOff": "Overlayen är avstängd, så inget visas vid skärmkanten när du dikterar. Slå på den under Inställningar › Avancerat › Overlay.",
+      "overlayOff": "Overlayen är avstängd, så inget visas vid skärmkanten när du dikterar. Slå på den under {{path}}.",
       "unheard": "Dina tangenter kom fram hit till fönstret, men inte till DanyWhere.",
       "wontArrive": "De här tangenterna når inte fram till DanyWhere.",
       "chooseOther": "Välj andra tangenter",
@@ -365,6 +367,8 @@
       "suggestion": "Lägg till {{name}}",
       "promiseRecognition": "Från och med nu stavar DanyWhere dem rätt.",
       "promiseCheck": "DanyWhere stavar dem rätt när det kontrollerar din text.",
+      "nameRight": "Bra. Finns det fler namn eller termer som DanyWhere ska känna till?",
+      "notFound": "DanyWhere kan inte söka efter {{terms}}: kinesiska, japanska och thai har inga mellanrum mellan orden.",
       "rightAgain": "Nu stämmer ditt namn.",
       "privacy": "Termerna stannar på den här datorn. När en server eller leverantör skriver eller förbättrar din diktering får den dem också.",
       "more": "Fler namn och termer",
@@ -393,7 +397,12 @@
         "changeLanguages": "Ändra språk, {{languages}}",
         "changeModel": "Ändra talmodell, {{model}}",
         "terms": "Namn och termer",
-        "openTerms": "Namn och termer: {{count}}. Slutför och öppna ordlistan"
+        "termsRecognition": "{{count}}, rätt stavade av talmodellen",
+        "termsCheck": "{{count}}, rättas när din text kontrolleras",
+        "termsNothing": "{{count}}, ingen hjälp med den här talmodellen",
+        "openTermsRecognition": "Namn och termer: {{count}}, rätt stavade av talmodellen. Slutför och öppna ordlistan",
+        "openTermsCheck": "Namn och termer: {{count}}, rättas när din text kontrolleras. Slutför och öppna ordlistan",
+        "openTermsNothing": "Namn och termer: {{count}}, ingen hjälp med den här talmodellen. Slutför och öppna ordlistan"
       }
     },
     "linux": {

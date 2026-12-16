@@ -312,6 +312,7 @@
       "placeholder": "Nieuwe notitie",
       "hold": "Houd <keys/> ingedrukt en praat.",
       "tapNext": "Tik nu één keer op <keys/> en praat dan.",
+      "tapOnceMore": "Nog een keer: tik op de sneltoets van je desktop, praat en tik er weer op.",
       "letGo": "Laat <keys/> los als je klaar bent.",
       "tapAgain": "Tik nogmaals op <keys/> als je klaar bent.",
       "watch": "Kijk naar de notitie.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Nu de handsfree manier.",
       "doneTap": "Top! Dat was tikken.",
       "doneTapNext": "Probeer ze nu ingedrukt te houden terwijl je praat.",
+      "doneTapOnlyNext": "Hier werkt tikken. Nog één keer, dan ben je klaar.",
       "giveFive": "Gelukt! Geef me een high five",
       "highFive": "High five",
       "slowLine": "{{name}} deed er {{wait}} over op deze computer. <faster>Probeer een sneller model</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Aangekomen: {{time}} vastgehouden",
-      "overlayOff": "De overlay staat uit, dus tijdens het dicteren verschijnt er niets aan de rand van het scherm. Zet hem aan via Instellingen › Geavanceerd › Overlay.",
+      "overlayOff": "De overlay staat uit, dus tijdens het dicteren verschijnt er niets aan de rand van het scherm. Zet hem aan via {{path}}.",
       "unheard": "Je toetsen kwamen hier in het venster aan, maar niet bij DanyWhere.",
       "wontArrive": "Deze toetsen komen niet bij DanyWhere aan.",
       "chooseOther": "Andere toetsen kiezen",
@@ -365,6 +367,8 @@
       "suggestion": "{{name}} toevoegen",
       "promiseRecognition": "Vanaf nu schrijft DanyWhere ze goed.",
       "promiseCheck": "DanyWhere schrijft ze goed wanneer het je tekst controleert.",
+      "nameRight": "Goed. Zijn er nog andere namen of termen die DanyWhere moet kennen?",
+      "notFound": "DanyWhere kan niet naar {{terms}} zoeken: Chinees, Japans en Thai zetten geen spaties tussen woorden.",
       "rightAgain": "Nu klopt je naam.",
       "privacy": "De termen blijven op deze computer. Als een server of aanbieder je dictaat schrijft of verbetert, krijgt die ze ook.",
       "more": "Meer namen en termen",
@@ -393,7 +397,12 @@
         "changeLanguages": "Talen wijzigen, {{languages}}",
         "changeModel": "Spraakmodel wijzigen, {{model}}",
         "terms": "Namen en termen",
-        "openTerms": "Namen en termen: {{count}}. Afronden en de woordenlijst openen"
+        "termsRecognition": "{{count}}, goed geschreven door het spraakmodel",
+        "termsCheck": "{{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd",
+        "termsNothing": "{{count}}, geen hulp met dit spraakmodel",
+        "openTermsRecognition": "Namen en termen: {{count}}, goed geschreven door het spraakmodel. Afronden en de woordenlijst openen",
+        "openTermsCheck": "Namen en termen: {{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd. Afronden en de woordenlijst openen",
+        "openTermsNothing": "Namen en termen: {{count}}, geen hulp met dit spraakmodel. Afronden en de woordenlijst openen"
       }
     },
     "linux": {

@@ -312,6 +312,7 @@
       "placeholder": "Nuova nota",
       "hold": "Tieni premuto <keys/> e parla.",
       "tapNext": "Ora tocca <keys/> una volta, poi parla.",
+      "tapOnceMore": "Ancora una volta: tocca la scorciatoia del tuo desktop, parla e toccala di nuovo.",
       "letGo": "Rilascia <keys/> quando hai finito.",
       "tapAgain": "Tocca di nuovo <keys/> quando hai finito.",
       "watch": "Guarda la nota.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Ora, la modalità a mani libere.",
       "doneTap": "Batti il cinque! Questo era toccare.",
       "doneTapNext": "Ora prova a tenerli premuti mentre parli.",
+      "doneTapOnlyNext": "Qui si tocca. Ancora una volta e hai finito.",
       "giveFive": "Ce l'hai fatta! Batti il cinque",
       "highFive": "Batti il cinque",
       "slowLine": "{{name}} ha impiegato {{wait}} su questo computer. <faster>Prova un modello più veloce</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Arrivato: tenuto per {{time}}",
-      "overlayOff": "L'overlay è disattivato, quindi mentre detti non appare nulla al bordo dello schermo. Attivalo in Impostazioni › Avanzate › Overlay.",
+      "overlayOff": "L'overlay è disattivato, quindi mentre detti non appare nulla al bordo dello schermo. Attivalo in {{path}}.",
       "unheard": "I tuoi tasti sono arrivati qui nella finestra, ma non a DanyWhere.",
       "wontArrive": "Questi tasti non arriveranno a DanyWhere.",
       "chooseOther": "Scegli altri tasti",
@@ -365,6 +367,8 @@
       "suggestion": "Aggiungi {{name}}",
       "promiseRecognition": "D’ora in poi DanyWhere li scrive correttamente.",
       "promiseCheck": "DanyWhere li scrive correttamente quando controlla il tuo testo.",
+      "nameRight": "Bene. Ci sono altri nomi o termini che DanyWhere dovrebbe conoscere?",
+      "notFound": "DanyWhere non può cercare {{terms}}: cinese, giapponese e thailandese non separano le parole con spazi.",
       "rightAgain": "Ora il tuo nome è giusto.",
       "privacy": "I termini restano su questo computer. Quando un server o un fornitore scrive o migliora la tua dettatura, li riceve anche lui.",
       "more": "Altri nomi e termini",
@@ -393,7 +397,12 @@
         "changeLanguages": "Cambia lingue, {{languages}}",
         "changeModel": "Cambia modello vocale, {{model}}",
         "terms": "Nomi e termini",
-        "openTerms": "Nomi e termini: {{count}}. Termina e apri l’elenco di parole"
+        "termsRecognition": "{{count}}, scritti bene dal modello vocale",
+        "termsCheck": "{{count}}, corretti quando il tuo testo viene controllato",
+        "termsNothing": "{{count}}, nessun aiuto con questo modello vocale",
+        "openTermsRecognition": "Nomi e termini: {{count}}, scritti bene dal modello vocale. Termina e apri l’elenco di parole",
+        "openTermsCheck": "Nomi e termini: {{count}}, corretti quando il tuo testo viene controllato. Termina e apri l’elenco di parole",
+        "openTermsNothing": "Nomi e termini: {{count}}, nessun aiuto con questo modello vocale. Termina e apri l’elenco di parole"
       }
     },
     "linux": {

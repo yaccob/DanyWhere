@@ -312,6 +312,7 @@
       "placeholder": "Nowa notatka",
       "hold": "Przytrzymaj <keys/> i mów.",
       "tapNext": "Teraz dotknij <keys/> raz i mów.",
+      "tapOnceMore": "Jeszcze raz: dotknij skrótu swojego pulpitu, mów i dotknij go ponownie.",
       "letGo": "Puść <keys/>, gdy skończysz.",
       "tapAgain": "Dotknij <keys/> ponownie, gdy skończysz.",
       "watch": "Patrz na notatkę.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Teraz sposób bez rąk.",
       "doneTap": "Piątka! Tak działa dotknięcie.",
       "doneTapNext": "Teraz spróbuj przytrzymać je podczas mówienia.",
+      "doneTapOnlyNext": "Tutaj działa tylko dotknięcie. Jeszcze raz i gotowe.",
       "giveFive": "Udało się! Przybij piątkę",
       "highFive": "Piątka",
       "slowLine": "{{name}} potrzebował na tym komputerze: {{wait}}. <faster>Wypróbuj szybszy model</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Dotarło: przytrzymane przez {{time}}",
-      "overlayOff": "Nakładka jest wyłączona, więc podczas dyktowania nic nie pojawia się przy krawędzi ekranu. Włącz ją w Ustawienia › Zaawansowane › Nakładka.",
+      "overlayOff": "Nakładka jest wyłączona, więc podczas dyktowania nic nie pojawia się przy krawędzi ekranu. Włącz ją tutaj: {{path}}.",
       "unheard": "Twoje klawisze dotarły tu do okna, ale nie do DanyWhere.",
       "wontArrive": "Te klawisze nie dotrą do DanyWhere.",
       "chooseOther": "Wybierz inne klawisze",
@@ -365,6 +367,8 @@
       "suggestion": "Dodaj {{name}}",
       "promiseRecognition": "Od teraz DanyWhere zapisuje je poprawnie.",
       "promiseCheck": "DanyWhere zapisuje je poprawnie, gdy sprawdza twój tekst.",
+      "nameRight": "Dobrze. Czy są jeszcze inne nazwy lub terminy, które DanyWhere powinien znać?",
+      "notFound": "DanyWhere nie może szukać {{terms}}: chiński, japoński i tajski nie oddzielają słów spacjami.",
       "rightAgain": "Teraz twoje imię jest dobrze.",
       "privacy": "Terminy zostają na tym komputerze. Gdy serwer lub dostawca zapisuje lub poprawia twoje dyktowanie, też je dostaje.",
       "more": "Więcej nazw i terminów",
@@ -393,7 +397,12 @@
         "changeLanguages": "Zmień języki, {{languages}}",
         "changeModel": "Zmień model mowy, {{model}}",
         "terms": "Nazwy i terminy",
-        "openTerms": "Nazwy i terminy: {{count}}. Zakończ i otwórz listę słów"
+        "termsRecognition": "{{count}}, poprawnie zapisane przez model mowy",
+        "termsCheck": "{{count}}, poprawiane przy sprawdzaniu twojego tekstu",
+        "termsNothing": "{{count}}, bez pomocy przy tym modelu mowy",
+        "openTermsRecognition": "Nazwy i terminy: {{count}}, poprawnie zapisane przez model mowy. Zakończ i otwórz listę słów",
+        "openTermsCheck": "Nazwy i terminy: {{count}}, poprawiane przy sprawdzaniu twojego tekstu. Zakończ i otwórz listę słów",
+        "openTermsNothing": "Nazwy i terminy: {{count}}, bez pomocy przy tym modelu mowy. Zakończ i otwórz listę słów"
       }
     },
     "linux": {

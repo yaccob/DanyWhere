@@ -312,6 +312,7 @@
       "placeholder": "Nova nota",
       "hold": "Mantenha <keys/> pressionado e fale.",
       "tapNext": "Agora toque em <keys/> uma vez e fale.",
+      "tapOnceMore": "Mais uma vez: toque no atalho do seu desktop, fale e toque nele de novo.",
       "letGo": "Solte <keys/> quando terminar.",
       "tapAgain": "Toque em <keys/> de novo quando terminar.",
       "watch": "Olhe a nota.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Agora, o jeito sem as mãos.",
       "doneTap": "Toca aqui! Isso foi tocar.",
       "doneTapNext": "Agora tente segurá-las enquanto fala.",
+      "doneTapOnlyNext": "Aqui o jeito é tocar. Mais uma vez e pronto.",
       "giveFive": "Mandou bem! Toca aqui",
       "highFive": "Toca aqui",
       "slowLine": "{{name}} levou {{wait}} neste computador. <faster>Experimente um modelo mais rápido</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Chegou: segurado por {{time}}",
-      "overlayOff": "A sobreposição está desligada, então nada aparece na borda da tela enquanto você dita. Ligue-a em Configurações › Avançado › Sobreposição.",
+      "overlayOff": "A sobreposição está desligada, então nada aparece na borda da tela enquanto você dita. Ligue-a em {{path}}.",
       "unheard": "Suas teclas chegaram aqui na janela, mas não ao DanyWhere.",
       "wontArrive": "Estas teclas não vão chegar ao DanyWhere.",
       "chooseOther": "Escolher outras teclas",
@@ -365,6 +367,8 @@
       "suggestion": "Adicionar {{name}}",
       "promiseRecognition": "A partir de agora, o DanyWhere os escreve certo.",
       "promiseCheck": "O DanyWhere os escreve certo quando confere seu texto.",
+      "nameRight": "Certo. Há outros nomes ou termos que o DanyWhere deve conhecer?",
+      "notFound": "O DanyWhere não pode procurar {{terms}}: chinês, japonês e tailandês não separam as palavras com espaços.",
       "rightAgain": "Agora seu nome está certo.",
       "privacy": "Os termos ficam neste computador. Quando um servidor ou provedor escreve ou melhora seu ditado, ele também os recebe.",
       "more": "Mais nomes e termos",
@@ -393,7 +397,12 @@
         "changeLanguages": "Alterar idiomas, {{languages}}",
         "changeModel": "Alterar modelo de fala, {{model}}",
         "terms": "Nomes e termos",
-        "openTerms": "Nomes e termos: {{count}}. Concluir e abrir a lista de palavras"
+        "termsRecognition": "{{count}}, escritos certo pelo modelo de fala",
+        "termsCheck": "{{count}}, corrigidos quando seu texto é conferido",
+        "termsNothing": "{{count}}, sem ajuda com este modelo de fala",
+        "openTermsRecognition": "Nomes e termos: {{count}}, escritos certo pelo modelo de fala. Concluir e abrir a lista de palavras",
+        "openTermsCheck": "Nomes e termos: {{count}}, corrigidos quando seu texto é conferido. Concluir e abrir a lista de palavras",
+        "openTermsNothing": "Nomes e termos: {{count}}, sem ajuda com este modelo de fala. Concluir e abrir a lista de palavras"
       }
     },
     "linux": {

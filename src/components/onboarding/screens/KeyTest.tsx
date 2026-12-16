@@ -21,7 +21,9 @@ import { Keycaps } from "../../shared/Keycaps";
 import type { KeyTestView } from "../keyTest";
 
 /** The command a desktop's shortcut runs on Wayland (the manual's Linux
- * chapter, "Let your desktop call DanyWhere"). */
+ * chapter, "Let your desktop call DanyWhere") where `danywhere` is on the
+ * path; the backend names it with the AppImage's path where DanyWhere
+ * runs from one (`danywhere_core::key_test::desktop_command`). */
 export const DESKTOP_COMMAND = "danywhere --toggle-transcription";
 
 /** What the step says of keys that didn't arrive, in place of the
@@ -70,7 +72,8 @@ export const useKeyProblem = ({
   );
   const desktop = reason?.unheard.kind === "desktop";
   const toolsFor = (found: KeyTestReason | null): React.ReactNode => {
-    if (found?.unheard.kind === "desktop") return <DesktopWay />;
+    if (found?.unheard.kind === "desktop")
+      return <DesktopWay command={found.unheard.command} />;
     if (found?.unheard.kind === "secure_input")
       return (
         <TextLink onClick={() => showManualPage(MANUAL_PAGES.secureInput)}>
@@ -162,7 +165,15 @@ export const HeardLine: React.FC<{
       </span>
       {overlayOff && (
         <span className="try-key-overlay">
-          {t("onboarding.keyTest.overlayOff")}
+          {t("onboarding.keyTest.overlayOff", {
+            // The names the settings show on the way to the overlay.
+            path: [
+              t("sidebar.areas.defaults"),
+              t("sidebar.advanced"),
+              t("settings.advanced.groups.output"),
+              t("settings.advanced.overlay.style.title"),
+            ].join(" › "),
+          })}
         </span>
       )}
     </span>
@@ -171,7 +182,7 @@ export const HeardLine: React.FC<{
 
 /** Wayland: the command for a shortcut of the desktop's, to copy, and
  * where the desktops take it. */
-const DesktopWay: React.FC = () => {
+const DesktopWay: React.FC<{ command: string }> = ({ command }) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   return (
@@ -179,16 +190,14 @@ const DesktopWay: React.FC = () => {
       <p className="m-0">{t("onboarding.keyTest.desktopCommand")}</p>
       <div className="try-desktop-command">
         <code dir="ltr" className="font-mono">
-          {DESKTOP_COMMAND}
+          {command}
         </code>
         <Button
           variant="warning"
           size="sm"
           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"
           onMouseDown={(ev) => ev.preventDefault()}
-          onClick={async () =>
-            setCopied(await copyToClipboard(DESKTOP_COMMAND))
-          }
+          onClick={async () => setCopied(await copyToClipboard(command))}
         >
           {copied ? (
             <Check aria-hidden="true" className="size-[14px]" />
