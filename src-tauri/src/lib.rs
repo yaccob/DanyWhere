@@ -911,6 +911,18 @@ pub fn run(cli_args: CliArgs) {
             app_events::ModelDownloadCancelled,
             app_events::ModelDownloadFailed,
             app_events::SecureInputChanged,
+            app_events::overlay::ShowOverlay,
+            app_events::overlay::HideOverlay,
+            app_events::overlay::RecordingReady,
+            app_events::overlay::MicLevel,
+            app_events::overlay::OverlayNotice,
+            app_events::overlay::OverlayReady,
+            app_events::overlay::OverlayWordList,
+            app_events::overlay::ProfileSwitchShown,
+            app_events::overlay::OverlayDictationProfile,
+            app_events::overlay::OverlayDictationContext,
+            app_events::overlay::OverlayDictationInstruction,
+            app_events::overlay::OverlayDictationSelection,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

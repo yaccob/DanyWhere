@@ -12,6 +12,8 @@
 //! its name on the bus, so each keeps the name it had there; no type of the
 //! core may share one of these names, or the TypeScript export refuses both.
 
+pub mod overlay;
+
 use std::sync::Arc;
 
 use log::warn;

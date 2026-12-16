@@ -7,16 +7,19 @@ import { act, render } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
 import type { ServerSign } from "@/bindings";
-import { emitEvent } from "@/test/bindings-mock";
+import {
+  emitEvent,
+  type EventName,
+  type PayloadOf,
+} from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { settle } from "@/test/render";
-import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
-const send = async (event: string, payload?: unknown) => {
+const send = async <K extends EventName>(event: K, payload: PayloadOf<K>) => {
   await act(async () => {
-    await emitTauriEvent(event, payload);
+    emitEvent(event, payload);
   });
   await settle();
 };
@@ -36,7 +39,7 @@ const recording = async (sign: ServerSign | null, state = "recording") => {
   render(<RecordingOverlay />);
   await settle();
   await told(sign);
-  await send("show-overlay", state);
+  await send("showOverlay", state);
 };
 
 const cloud = () => document.querySelector<HTMLElement>(".ssrv");
@@ -130,7 +133,7 @@ describe("the sign of the server a dictation goes to", () => {
 
   test("stands last, after the keys that wait", async () => {
     await recording(ANOTHER);
-    await send("overlay-dictation-context", true);
+    await send("overlayDictationContext", true);
     await act(async () => {
       emitEvent("waitingKeysChanged", { keys: 3 });
     });
@@ -148,7 +151,7 @@ describe("the sign of the server a dictation goes to", () => {
   test("widens the pill by its room and no more", async () => {
     await recording(null);
     // Wider than the resting pill already.
-    await send("overlay-dictation-context", true);
+    await send("overlayDictationContext", true);
     await act(async () => {
       emitEvent("waitingKeysChanged", { keys: 3 });
     });
@@ -160,9 +163,9 @@ describe("the sign of the server a dictation goes to", () => {
 
   test("stays while the dictation is transcribed and post-processed", async () => {
     await recording(ANOTHER);
-    await send("show-overlay", "transcribing");
+    await send("showOverlay", "transcribing");
     expect(cloud()).not.toBeNull();
-    await send("show-overlay", "processing");
+    await send("showOverlay", "processing");
     expect(cloud()).not.toBeNull();
   });
 
@@ -178,7 +181,7 @@ describe("the sign of the server a dictation goes to", () => {
 
   test("shows while a spoken instruction is recorded", async () => {
     await recording(ANOTHER);
-    await send("overlay-dictation-instruction", {
+    await send("overlayDictationInstruction", {
       textReady: false,
       heard: null,
     });
@@ -194,7 +197,7 @@ describe("the sign of the server a dictation goes to", () => {
   test("keeps its place in a right-to-left language", async () => {
     await switchTestLanguage("he");
     await recording(ANOTHER);
-    await send("overlay-dictation-context", true);
+    await send("overlayDictationContext", true);
     expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
       "rtl",
     );
@@ -253,7 +256,7 @@ describe("what went to the server stays said", () => {
 
   test("takes the cloud's place and room", async () => {
     await recording(ANOTHER);
-    await send("overlay-dictation-context", true);
+    await send("overlayDictationContext", true);
     const width = card()!.style.width;
     await told(PART);
     expect(card()!.style.width).toBe(width);
