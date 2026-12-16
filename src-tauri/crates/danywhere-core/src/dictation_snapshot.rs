@@ -133,6 +133,15 @@ impl DictationSnapshot {
         self.post_process && self.end.send_collected_context
     }
 
+    /// What the pill keeps from the recording's end on: the context it
+    /// counted and the text pieces it took (`collected_pill`).
+    pub fn taken_tallies(&self) -> crate::context_collection::Tallies {
+        crate::context_collection::Tallies {
+            text: self.text_pieces.tally(),
+            context: self.collected_tally,
+        }
+    }
+
     /// DanyWhere: the snapshot of a dictation whose recording went on to a
     /// spoken instruction (`dictation_flow::instruction`): an instruction key
     /// was pressed, so it post-processes unless its profile never does

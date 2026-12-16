@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} no está en este equipo: los dictados esperan en el Historial",
     "serverLetYouIn": "Ya puedes dictar. El servidor de DanyWhere te ha dado acceso.",
     "serverWillTellYou": "DanyWhere te avisará aquí en cuanto puedas dictar.",
-    "collectedContextTally": "Piezas: {{pieces}} · {{chars}} caracteres",
-    "collectedContextEmpty": "Aún no hay piezas",
-    "collectedContextTooltip": "Piezas: {{pieces}}",
+    "collectedContextTally": "Contexto: {{pieces}} · {{chars}} caracteres",
+    "collectedContextEmpty": "Contexto: ninguna pieza",
     "removeNewestPiece": "Quitar la última pieza",
-    "removeAllPieces": "Quitar todas las piezas"
+    "collectedTextTally": "Texto: {{pieces}} · {{chars}} caracteres",
+    "collectedTextEmpty": "Texto: ninguna pieza",
+    "collectedTooltip": "Texto: {{text}} · Contexto: {{context}}",
+    "collectedMore": "{{count}} más …",
+    "pieceUnknownApp": "App desconocida",
+    "pieceLookAt": "Ver …",
+    "pieceToContext": "Mover al contexto",
+    "pieceToText": "Mover al texto",
+    "pieceUp": "Subir",
+    "pieceRemove": "Quitar",
+    "clearText": "Vaciar texto",
+    "clearContext": "Vaciar contexto",
+    "pieceInText": "Texto: {{piece}}",
+    "pieceInContext": "Contexto: {{piece}}"
   },
   "sidebar": {
     "general": "General",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Quitar todas las piezas",
-            "description": "Quita todas las piezas. Sin atajo de fábrica."
+            "description": "Quita todas las piezas del texto y del contexto. Solo aparece mientras tenga un atajo; «Vaciar texto» y «Vaciar contexto» ocuparon su lugar."
+          },
+          "clear_collected_text": {
+            "name": "Vaciar texto",
+            "description": "Quita todas las piezas del texto; el contexto se queda. Sin atajo de fábrica."
+          },
+          "clear_collected_context": {
+            "name": "Vaciar contexto",
+            "description": "Quita todas las piezas del contexto; el texto se queda. Sin atajo de fábrica."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar piezas",
-      "sendCollectedContextHint": "Tus piezas se envían también. Solo cuenta cuando el dictado se posprocesa.",
+      "sendCollectedContextHint": "Tus piezas del contexto se envían también. Solo cuenta cuando el dictado se posprocesa. Las piezas del texto se insertan con cada dictado, marcado o no.",
       "contextAfterInstruction": "Ambas solo cuentan tras un atajo de instrucción, que pide el posprocesamiento.",
       "contextOnlyWithPostProcessing": "El contexto solo se envía cuando el dictado se posprocesa. Marca Posprocesar para enviarlo.",
       "sendContextHint": "Los dictados anteriores de la misma ventana o de la misma app se envían como contexto. Solo cuenta cuando el dictado se posprocesa.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Piezas",
-      "description": "Una pieza es un texto que añades desde cualquier app. Va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Las piezas no caducan y se conservan tras reiniciar.",
+      "description": "Una pieza es un texto que añades desde cualquier app. Una pieza del contexto va con tus dictados hasta que la quites: con cada dictado posprocesado cuyo atajo tenga marcado «Enviar piezas», al proveedor que use el perfil. Una pieza del texto se inserta una vez, con el próximo dictado, lo termine el atajo que lo termine, posprocesado o no. Las piezas no caducan y se conservan tras reiniciar.",
       "emptyWithKeys": "Aún no hay piezas. Selecciona texto en cualquier app y pulsa {{keys}} para añadirlo como pieza.",
       "emptyWithoutKeys": "Aún no hay piezas. Añadir al contexto no tiene atajo; define uno en Configuración de la aplicación › General › Atajos de toda la aplicación.",
       "notOnThisSystem": "Añadir piezas aún no funciona en este sistema: DanyWhere no puede leer aquí el texto seleccionado.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Quitar la pieza de {{app}}, {{time}}",
       "unknownApp": "Aplicación desconocida",
       "wholeText": "El texto completo de {{app}}",
-      "removeFailed": "Piezas no quitadas"
+      "removeFailed": "Piezas no quitadas",
+      "textTitle": "Texto",
+      "textHint": "Se inserta una vez, con el próximo dictado, y luego desaparece.",
+      "contextTitle": "Contexto",
+      "contextHint": "El modelo de lenguaje lo lee junto a tus dictados, hasta que lo quites.",
+      "listEmpty": "Ninguna pieza.",
+      "moveToText": "Mover al texto",
+      "moveToContext": "Mover al contexto",
+      "pieceLabel": "{{collection}}, pieza {{index}} de {{count}}:",
+      "dragHint": "Arrastra una pieza por su asa para cambiar su lugar o moverla a la otra lista; en el asa, las flechas arriba y abajo hacen lo mismo.",
+      "moved": "La pieza de {{app}} es ahora la pieza {{index}} de {{count}} en {{collection}}.",
+      "clearText": "Vaciar texto",
+      "clearContext": "Vaciar contexto",
+      "clearQuestion": "¿Quitar {{pieces}} de {{collection}}?",
+      "moveFailed": "Pieza no movida",
+      "dragHandle": "Mover la pieza de {{app}}: arrástrala o usa las flechas arriba y abajo"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Al texto: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Al contexto desde {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Al contexto: {{chars}} · {{pieces}}",
-      "removedFrom": "Quitada de {{app}}: {{chars}} · quedan {{pieces}}",
-      "removed": "Quitada: {{chars}} · quedan {{pieces}}",
-      "removedLastFrom": "Quitada de {{app}}: {{chars}} · ninguna más",
-      "removedLast": "Quitada: {{chars}} · ninguna más",
-      "removedAll": "Quitadas {{pieces}} · ninguna más",
+      "removedAll": "Quitadas {{pieces}} · el texto y el contexto están vacíos",
       "empty": "Aún no hay piezas",
       "notAdded": "No se añadió nada: no se pueden guardar las piezas",
       "notRemoved": "No se quitó nada: no se pueden guardar las piezas",
@@ -2809,7 +2840,19 @@
       "reading": "Leyendo la selección …",
       "appChanged": "No se añadió nada: otra app pasó al frente",
       "noPrimarySelection": "No se ha leído nada: este escritorio no deja a DanyWhere leer la selección",
-      "alreadyAdded": "No se ha añadido otra vez: este texto ya es la pieza más reciente"
+      "alreadyAdded": "No se ha añadido otra vez: este texto ya es la pieza más reciente",
+      "removedFromTextApp": "Quitada del texto ({{app}}): {{chars}} · quedan {{pieces}}",
+      "removedFromText": "Quitada del texto: {{chars}} · quedan {{pieces}}",
+      "removedLastFromTextApp": "Quitada del texto ({{app}}): {{chars}} · el texto está vacío",
+      "removedLastFromText": "Quitada del texto: {{chars}} · el texto está vacío",
+      "removedFromContextApp": "Quitada del contexto ({{app}}): {{chars}} · quedan {{pieces}}",
+      "removedFromContext": "Quitada del contexto: {{chars}} · quedan {{pieces}}",
+      "removedLastFromContextApp": "Quitada del contexto ({{app}}): {{chars}} · el contexto está vacío",
+      "removedLastFromContext": "Quitada del contexto: {{chars}} · el contexto está vacío",
+      "clearedText": "Texto vaciado: {{pieces}} quitadas",
+      "clearedContext": "Contexto vaciado: {{pieces}} quitadas",
+      "textEmpty": "El texto no tiene piezas",
+      "contextEmpty": "El contexto no tiene piezas"
     },
     "keyLock": {
       "insert": "Insertar",
@@ -2846,7 +2889,9 @@
       "alongHere": "Nada de ello sale de este ordenador.",
       "serviceName": "servidor de DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Texto con este dictado: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contexto: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",

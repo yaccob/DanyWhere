@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} 모델이 이 컴퓨터에 없음: 받아쓰기가 히스토리에서 대기함",
     "serverLetYouIn": "이제 받아쓰기를 할 수 있습니다. DanyWhere 서버에서 승인되었습니다.",
     "serverWillTellYou": "받아쓰기를 할 수 있게 되면 DanyWhere가 여기에서 알려 드립니다.",
-    "collectedContextTally": "조각: {{pieces}} · {{chars}}자",
-    "collectedContextEmpty": "아직 조각이 없습니다",
-    "collectedContextTooltip": "조각: {{pieces}}",
+    "collectedContextTally": "컨텍스트: {{pieces}} · {{chars}}자",
+    "collectedContextEmpty": "컨텍스트: 조각 없음",
     "removeNewestPiece": "마지막 조각 제거",
-    "removeAllPieces": "모든 조각 제거"
+    "collectedTextTally": "텍스트: {{pieces}} · {{chars}}자",
+    "collectedTextEmpty": "텍스트: 조각 없음",
+    "collectedTooltip": "텍스트: {{text}} · 컨텍스트: {{context}}",
+    "collectedMore": "{{count}}개 더 …",
+    "pieceUnknownApp": "알 수 없는 앱",
+    "pieceLookAt": "보기 …",
+    "pieceToContext": "컨텍스트로 이동",
+    "pieceToText": "텍스트로 이동",
+    "pieceUp": "위로 이동",
+    "pieceRemove": "제거",
+    "clearText": "텍스트 비우기",
+    "clearContext": "컨텍스트 비우기",
+    "pieceInText": "텍스트: {{piece}}",
+    "pieceInContext": "컨텍스트: {{piece}}"
   },
   "sidebar": {
     "general": "일반",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "모든 조각 제거",
-            "description": "모든 조각을 제거합니다. 기본값은 단축키 없음."
+            "description": "텍스트와 컨텍스트의 모든 조각을 제거합니다. 단축키가 있는 동안에만 표시되며, '텍스트 비우기'와 '컨텍스트 비우기'가 대신합니다."
+          },
+          "clear_collected_text": {
+            "name": "텍스트 비우기",
+            "description": "텍스트의 모든 조각을 제거합니다. 컨텍스트는 남습니다. 기본 단축키 없음."
+          },
+          "clear_collected_context": {
+            "name": "컨텍스트 비우기",
+            "description": "컨텍스트의 모든 조각을 제거합니다. 텍스트는 남습니다. 기본 단축키 없음."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "컨텍스트 보내기",
       "contextShort": "컨텍스트",
       "sendCollectedContext": "조각 보내기",
-      "sendCollectedContextHint": "조각이 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
+      "sendCollectedContextHint": "컨텍스트의 조각이 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다. 텍스트의 조각은 선택 여부와 관계없이 모든 받아쓰기와 함께 들어갑니다.",
       "contextAfterInstruction": "둘 다 후처리를 요청하는 지시 단축키 다음에만 적용됩니다.",
       "contextOnlyWithPostProcessing": "컨텍스트는 받아쓰기가 후처리될 때만 함께 보내집니다. 보내려면 후처리를 선택하세요.",
       "sendContextHint": "같은 창 또는 같은 앱의 이전 받아쓰기가 컨텍스트로 함께 보내집니다. 받아쓰기가 후처리될 때만 적용됩니다.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "조각",
-      "description": "조각은 아무 앱에서나 추가한 텍스트입니다. 제거할 때까지 받아쓰기와 함께 보내집니다. 단축키에 '조각 보내기'가 선택된 후처리 받아쓰기마다 프로필이 사용하는 제공자에게 보내집니다. 조각은 만료되지 않고 다시 시작한 뒤에도 남습니다.",
+      "description": "조각은 아무 앱에서나 추가한 텍스트입니다. 컨텍스트의 조각은 제거할 때까지 받아쓰기와 함께 보내집니다. 단축키에 '조각 보내기'가 선택된 후처리 받아쓰기마다 프로필이 사용하는 제공자에게 보내집니다. 텍스트의 조각은 어떤 단축키로 끝나든, 후처리되든 아니든 다음 받아쓰기와 함께 한 번 들어갑니다. 조각은 만료되지 않고 다시 시작한 뒤에도 남습니다.",
       "emptyWithKeys": "아직 조각이 없습니다. 아무 앱에서 텍스트를 선택하고 {{keys}}을(를) 누르면 조각으로 추가됩니다.",
       "emptyWithoutKeys": "아직 조각이 없습니다. 컨텍스트에 추가에는 단축키가 없습니다. 애플리케이션 설정 › 일반 › 앱 전체 단축키에서 설정하세요.",
       "notOnThisSystem": "이 시스템에서는 조각 추가가 아직 작동하지 않습니다: DanyWhere가 여기서 선택한 텍스트를 읽을 수 없습니다.",
@@ -2527,7 +2547,22 @@
       "removePiece": "{{app}}의 조각 제거, {{time}}",
       "unknownApp": "알 수 없는 앱",
       "wholeText": "{{app}}의 전체 텍스트",
-      "removeFailed": "조각을 제거하지 못함"
+      "removeFailed": "조각을 제거하지 못함",
+      "textTitle": "텍스트",
+      "textHint": "다음 받아쓰기와 함께 한 번 들어가고 사라집니다.",
+      "contextTitle": "컨텍스트",
+      "contextHint": "제거할 때까지 언어 모델이 받아쓰기와 함께 읽습니다.",
+      "listEmpty": "조각이 없습니다.",
+      "moveToText": "텍스트로 이동",
+      "moveToContext": "컨텍스트로 이동",
+      "pieceLabel": "{{collection}}, 조각 {{index}}/{{count}}:",
+      "dragHint": "조각의 손잡이를 끌어 위치를 바꾸거나 다른 목록으로 옮기세요. 손잡이에서는 위아래 화살표 키도 같은 일을 합니다.",
+      "moved": "{{app}}의 조각이 이제 {{collection}}의 {{index}}/{{count}}번째입니다.",
+      "clearText": "텍스트 비우기",
+      "clearContext": "컨텍스트 비우기",
+      "clearQuestion": "{{collection}}에서 {{pieces}}을(를) 제거할까요?",
+      "moveFailed": "조각을 옮기지 못했습니다",
+      "dragHandle": "{{app}}의 조각 옮기기: 끌거나 위아래 화살표 키를 사용하세요"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "텍스트로: {{chars}} · {{pieces}}",
       "addedToContextFrom": "{{app}}에서 컨텍스트로: {{chars}} · {{pieces}}",
       "addedToContext": "컨텍스트로: {{chars}} · {{pieces}}",
-      "removedFrom": "{{app}}에서 제거: {{chars}} · 남음 {{pieces}}",
-      "removed": "제거: {{chars}} · 남음 {{pieces}}",
-      "removedLastFrom": "{{app}}에서 제거: {{chars}} · 남은 조각 없음",
-      "removedLast": "제거: {{chars}} · 남은 조각 없음",
-      "removedAll": "{{pieces}} 제거 · 남은 조각 없음",
+      "removedAll": "{{pieces}} 제거됨 · 텍스트와 컨텍스트가 비었습니다",
       "empty": "아직 조각이 없습니다",
       "notAdded": "추가 안 됨: 조각을 저장할 수 없음",
       "notRemoved": "제거 안 됨: 조각을 저장할 수 없음",
@@ -2809,7 +2840,19 @@
       "reading": "선택 영역을 읽는 중 …",
       "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다",
       "noPrimarySelection": "읽은 내용 없음: 이 데스크톱에서는 DanyWhere가 선택 영역을 읽을 수 없습니다",
-      "alreadyAdded": "다시 추가하지 않음: 이 텍스트는 이미 가장 최근 조각입니다"
+      "alreadyAdded": "다시 추가하지 않음: 이 텍스트는 이미 가장 최근 조각입니다",
+      "removedFromTextApp": "텍스트에서 제거됨({{app}}): {{chars}} · {{pieces}} 남음",
+      "removedFromText": "텍스트에서 제거됨: {{chars}} · {{pieces}} 남음",
+      "removedLastFromTextApp": "텍스트에서 제거됨({{app}}): {{chars}} · 텍스트가 비었습니다",
+      "removedLastFromText": "텍스트에서 제거됨: {{chars}} · 텍스트가 비었습니다",
+      "removedFromContextApp": "컨텍스트에서 제거됨({{app}}): {{chars}} · {{pieces}} 남음",
+      "removedFromContext": "컨텍스트에서 제거됨: {{chars}} · {{pieces}} 남음",
+      "removedLastFromContextApp": "컨텍스트에서 제거됨({{app}}): {{chars}} · 컨텍스트가 비었습니다",
+      "removedLastFromContext": "컨텍스트에서 제거됨: {{chars}} · 컨텍스트가 비었습니다",
+      "clearedText": "텍스트를 비움: {{pieces}} 제거됨",
+      "clearedContext": "컨텍스트를 비움: {{pieces}} 제거됨",
+      "textEmpty": "텍스트에 조각이 없습니다",
+      "contextEmpty": "컨텍스트에 조각이 없습니다"
     },
     "keyLock": {
       "insert": "삽입",
@@ -2846,7 +2889,9 @@
       "alongHere": "이 컴퓨터 밖으로 나가는 것은 없습니다.",
       "serviceName": "DanyWhere 서버({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "이 받아쓰기와 함께 들어갈 텍스트: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "컨텍스트: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} n'est pas sur cet ordinateur : les dictées attendent dans l'Historique",
     "serverLetYouIn": "Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès.",
     "serverWillTellYou": "DanyWhere vous préviendra ici dès que vous pourrez dicter.",
-    "collectedContextTally": "Morceaux : {{pieces}} · {{chars}} caractères",
-    "collectedContextEmpty": "Aucun morceau pour l'instant",
-    "collectedContextTooltip": "Morceaux : {{pieces}}",
+    "collectedContextTally": "Contexte : {{pieces}} · {{chars}} caractères",
+    "collectedContextEmpty": "Contexte : aucun morceau",
     "removeNewestPiece": "Retirer le dernier morceau",
-    "removeAllPieces": "Retirer tous les morceaux"
+    "collectedTextTally": "Texte : {{pieces}} · {{chars}} caractères",
+    "collectedTextEmpty": "Texte : aucun morceau",
+    "collectedTooltip": "Texte : {{text}} · Contexte : {{context}}",
+    "collectedMore": "{{count}} de plus …",
+    "pieceUnknownApp": "Application inconnue",
+    "pieceLookAt": "Afficher …",
+    "pieceToContext": "Déplacer vers le contexte",
+    "pieceToText": "Déplacer vers le texte",
+    "pieceUp": "Monter",
+    "pieceRemove": "Retirer",
+    "clearText": "Vider le texte",
+    "clearContext": "Vider le contexte",
+    "pieceInText": "Texte : {{piece}}",
+    "pieceInContext": "Contexte : {{piece}}"
   },
   "sidebar": {
     "general": "Général",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Retirer tous les morceaux",
-            "description": "Retire tous les morceaux. Pas de raccourci par défaut."
+            "description": "Retire tous les morceaux du texte et du contexte. Affiché seulement tant qu'il a un raccourci ; « Vider le texte » et « Vider le contexte » ont pris sa place."
+          },
+          "clear_collected_text": {
+            "name": "Vider le texte",
+            "description": "Retire tous les morceaux du texte ; le contexte reste. Sans raccourci par défaut."
+          },
+          "clear_collected_context": {
+            "name": "Vider le contexte",
+            "description": "Retire tous les morceaux du contexte ; le texte reste. Sans raccourci par défaut."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Envoyer le contexte",
       "contextShort": "Contexte",
       "sendCollectedContext": "Envoyer les morceaux",
-      "sendCollectedContextHint": "Vos morceaux sont envoyés aussi. Cela ne compte que si la dictée est post-traitée.",
+      "sendCollectedContextHint": "Vos morceaux du contexte sont envoyés aussi. Cela ne compte que si la dictée est post-traitée. Les morceaux du texte sont insérés avec chaque dictée, coché ou non.",
       "contextAfterInstruction": "Les deux ne comptent qu'après un raccourci d'instruction, qui demande le post-traitement.",
       "contextOnlyWithPostProcessing": "Le contexte n'est envoyé que si la dictée est post-traitée. Cochez Post-traiter pour l'envoyer.",
       "sendContextHint": "Les dictées précédentes de la même fenêtre ou de la même app sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Morceaux",
-      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Il accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Les morceaux n'expirent jamais et restent après un redémarrage.",
+      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Un morceau du contexte accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Un morceau du texte est inséré une fois, avec la prochaine dictée, quel que soit le raccourci qui la termine, post-traitée ou non. Les morceaux n'expirent jamais et restent après un redémarrage.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
       "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter au contexte n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Retirer le morceau de {{app}}, {{time}}",
       "unknownApp": "Application inconnue",
       "wholeText": "Le texte entier de {{app}}",
-      "removeFailed": "Morceaux non retirés"
+      "removeFailed": "Morceaux non retirés",
+      "textTitle": "Texte",
+      "textHint": "Inséré une fois, avec la prochaine dictée, puis il disparaît.",
+      "contextTitle": "Contexte",
+      "contextHint": "Le modèle de langage le lit à côté de vos dictées, jusqu'à ce que vous le retiriez.",
+      "listEmpty": "Aucun morceau.",
+      "moveToText": "Déplacer vers le texte",
+      "moveToContext": "Déplacer vers le contexte",
+      "pieceLabel": "{{collection}}, morceau {{index}} sur {{count}} :",
+      "dragHint": "Faites glisser un morceau par sa poignée pour changer sa place ou le déplacer dans l'autre liste ; sur la poignée, les flèches haut et bas font de même.",
+      "moved": "Le morceau de {{app}} est maintenant le morceau {{index}} sur {{count}} dans {{collection}}.",
+      "clearText": "Vider le texte",
+      "clearContext": "Vider le contexte",
+      "clearQuestion": "Retirer {{pieces}} de {{collection}} ?",
+      "moveFailed": "Morceau non déplacé",
+      "dragHandle": "Déplacer le morceau de {{app}} : faites-le glisser, ou utilisez les flèches haut et bas"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Au texte : {{chars}} · {{pieces}}",
       "addedToContextFrom": "Au contexte depuis {{app}} : {{chars}} · {{pieces}}",
       "addedToContext": "Au contexte : {{chars}} · {{pieces}}",
-      "removedFrom": "Retiré de {{app}} : {{chars}} · reste {{pieces}}",
-      "removed": "Retiré : {{chars}} · reste {{pieces}}",
-      "removedLastFrom": "Retiré de {{app}} : {{chars}} · plus aucun",
-      "removedLast": "Retiré : {{chars}} · plus aucun",
-      "removedAll": "Retirés : {{pieces}} · plus aucun",
+      "removedAll": "{{pieces}} retirés · le texte et le contexte sont vides",
       "empty": "Aucun morceau pour l'instant",
       "notAdded": "Rien d'ajouté : morceaux non enregistrables",
       "notRemoved": "Rien de retiré : morceaux non enregistrables",
@@ -2809,7 +2840,19 @@
       "reading": "Lecture de la sélection …",
       "appChanged": "Rien d'ajouté : une autre appli est passée devant",
       "noPrimarySelection": "Rien lu : ce bureau ne laisse pas DanyWhere lire la sélection",
-      "alreadyAdded": "Pas ajouté une seconde fois : ce texte est déjà le morceau le plus récent"
+      "alreadyAdded": "Pas ajouté une seconde fois : ce texte est déjà le morceau le plus récent",
+      "removedFromTextApp": "Retiré du texte ({{app}}) : {{chars}} · {{pieces}} restants",
+      "removedFromText": "Retiré du texte : {{chars}} · {{pieces}} restants",
+      "removedLastFromTextApp": "Retiré du texte ({{app}}) : {{chars}} · le texte est vide",
+      "removedLastFromText": "Retiré du texte : {{chars}} · le texte est vide",
+      "removedFromContextApp": "Retiré du contexte ({{app}}) : {{chars}} · {{pieces}} restants",
+      "removedFromContext": "Retiré du contexte : {{chars}} · {{pieces}} restants",
+      "removedLastFromContextApp": "Retiré du contexte ({{app}}) : {{chars}} · le contexte est vide",
+      "removedLastFromContext": "Retiré du contexte : {{chars}} · le contexte est vide",
+      "clearedText": "Texte vidé : {{pieces}} retirés",
+      "clearedContext": "Contexte vidé : {{pieces}} retirés",
+      "textEmpty": "Le texte n'a aucun morceau",
+      "contextEmpty": "Le contexte n'a aucun morceau"
     },
     "keyLock": {
       "insert": "Insérer",
@@ -2846,7 +2889,9 @@
       "alongHere": "Rien de tout cela ne quitte cet ordinateur.",
       "serviceName": "serveur de DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Texte avec cette dictée : {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contexte : {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

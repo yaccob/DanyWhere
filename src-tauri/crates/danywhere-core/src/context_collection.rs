@@ -607,6 +607,22 @@ impl ContextCollection {
         tallies_of(&self.lock().pieces)
     }
 
+    /// The same, without the text pieces a running dictation reserved
+    /// ([`Self::take_at_end`]): what a dictation that starts now can still
+    /// take, as its pill counts it.
+    pub fn free_tallies(&self) -> Tallies {
+        let state = self.lock();
+        let mut tallies = tallies_of(&state.pieces);
+        let free: Vec<CollectedPiece> = state
+            .pieces
+            .iter()
+            .filter(|piece| piece.role == Role::Text && !state.reserved.contains(&piece.id))
+            .cloned()
+            .collect();
+        tallies.text = tallies_of(&free).text;
+        tallies
+    }
+
     /// What a dictation takes when its recording ends, read under one lock
     /// so that a piece moved meanwhile is taken once: the context pieces
     /// as a request carries them where `with_context` (else none), the
@@ -684,6 +700,20 @@ pub trait CollectedPieces: Send + Sync {
     /// for the pill of a dictation (`collected_pill`), without reading a
     /// text out.
     fn tally(&self) -> Result<Tally, String>;
+    /// How many pieces each collection holds, with how many characters,
+    /// for the pill's two signs; by default the context alone.
+    fn tallies(&self) -> Result<Tallies, String> {
+        Ok(Tallies {
+            text: Tally::default(),
+            context: self.tally()?,
+        })
+    }
+    /// The tallies without the text pieces a running dictation reserved
+    /// ([`ContextCollection::free_tallies`]), for the pill of a dictation
+    /// that starts; by default [`Self::tallies`].
+    fn free_tallies(&self) -> Result<Tallies, String> {
+        self.tallies()
+    }
     /// What a dictation takes when its recording ends, under one lock
     /// ([`ContextCollection::take_at_end`]); by default the context alone,
     /// without text pieces.
@@ -723,6 +753,14 @@ impl CollectedPieces for ContextCollection {
 
     fn tally(&self) -> Result<Tally, String> {
         Ok(ContextCollection::tally(self))
+    }
+
+    fn tallies(&self) -> Result<Tallies, String> {
+        Ok(ContextCollection::tallies(self))
+    }
+
+    fn free_tallies(&self) -> Result<Tallies, String> {
+        Ok(ContextCollection::free_tallies(self))
     }
 }
 

@@ -451,7 +451,7 @@ pub trait Report {
         &self,
         session: u64,
         goes: bool,
-        taken: Option<crate::context_collection::Tally>,
+        taken: Option<crate::context_collection::Tallies>,
     );
     /// DanyWhere: whether the dictation of recording session `session` is
     /// post-processed, as its end or the cut for a spoken instruction

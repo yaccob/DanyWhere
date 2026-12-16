@@ -15,6 +15,7 @@ import "./i18n";
 
 import { useModelStore } from "./stores/modelStore";
 import { listenForPageRequests } from "./stores/navigationRequestStore";
+import { listenForPieceRequests } from "./stores/collectedPieceRequest";
 import { useNoticeStore } from "./stores/noticeStore";
 import { commands } from "./bindings";
 import { useTranscriptionJobsStore } from "./stores/transcriptionJobsStore";
@@ -38,6 +39,8 @@ const startApp = () => {
   // DanyWhere: the pages the backend asks the window to show (the tray's
   // line about the DanyWhere server opens the page Server).
   void listenForPageRequests();
+  // DanyWhere: the tray's lines of the collected pieces open their page.
+  void listenForPieceRequests();
   // DanyWhere: once notices listen, warn about prompts that still have old
   // parts, so the warning also pops up (src-tauri/src/prompt_frame.rs).
   useNoticeStore
