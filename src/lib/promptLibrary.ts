@@ -94,6 +94,57 @@ export const movedBy = (
   return moved(order, from, to);
 };
 
+/** The first code point of each set of digits a keyboard or an input
+ * method of the app's languages may type: ASCII, Arabic-Indic, Eastern
+ * Arabic-Indic (Persian, Urdu), Devanagari and the full-width digits of
+ * Chinese and Japanese input. */
+const DIGIT_ZEROS = [0x30, 0x660, 0x6f0, 0x966, 0xff10];
+
+/** The digit `char` stands for, or `null`. */
+const digitOf = (char: string): number | null => {
+  const code = char.codePointAt(0) ?? -1;
+  const zero = DIGIT_ZEROS.find((first) => code >= first && code <= first + 9);
+  return zero === undefined ? null : code - zero;
+};
+
+/**
+ * The place typed into an active prompt's number, as a whole number from 1
+ * on; `null` for 0, nothing, text or anything else that is no place.
+ */
+export const parsePlace = (text: string): number | null => {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return null;
+  let place = 0;
+  for (const char of trimmed) {
+    const digit = digitOf(char);
+    if (digit === null) return null;
+    // A number too long to hold is still past the last place.
+    place = Math.min(place * 10 + digit, Number.MAX_SAFE_INTEGER);
+  }
+  return place >= 1 ? place : null;
+};
+
+/**
+ * `order` with the active prompt `id` moved to `place` among the active
+ * prompts (1 is the first), so that it carries that number afterwards; the
+ * others make room, and a place past the last active one means the last
+ * one. The move itself is `moved`'s, as a drag's. Unchanged for an unknown
+ * or inactive id and for the place it has.
+ */
+export const movedToPlace = (
+  order: PromptOrderEntry[],
+  id: string,
+  place: number,
+): PromptOrderEntry[] => {
+  const from = order.findIndex((entry) => entry.id === id);
+  if (from < 0 || !order[from].active || place < 1) return order;
+  const activeAt = order.flatMap((entry, index) =>
+    entry.active ? [index] : [],
+  );
+  const to = activeAt[Math.min(place, activeAt.length) - 1];
+  return moved(order, from, to);
+};
+
 /**
  * Where the entry dragged from `from` lands when the pointer is at
  * `pointerY`: the number of other entries whose middle (`midpoints`, as

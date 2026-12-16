@@ -63,6 +63,44 @@ pub fn search_entries(
     cursor: Option<i64>,
     limit: usize,
 ) -> Result<PaginatedHistory> {
+    let (sql, values) = candidates(search, cursor);
+    let mut statement = conn.prepare(&sql)?;
+    let mut rows = statement.query(rusqlite::params_from_iter(values))?;
+    let mut entries = Vec::new();
+    let mut has_more = false;
+    while let Some(row) = rows.next()? {
+        let matched = search.matches(&searched_row(row, search)?);
+        if !matched {
+            continue;
+        }
+        if entries.len() >= limit {
+            has_more = true;
+            break;
+        }
+        entries.push(HistoryManager::map_entry_row(row)?);
+    }
+    Ok(PaginatedHistory { entries, has_more })
+}
+
+/// How many entries `search` matches in the whole history: the rows
+/// [`search_entries`] pages through, every one of them, each asked the same
+/// way, without reading an entry of its own.
+pub fn count_matches(conn: &Connection, search: &Search) -> Result<u32> {
+    let (sql, values) = candidates(search, None);
+    let mut statement = conn.prepare(&sql)?;
+    let mut rows = statement.query(rusqlite::params_from_iter(values))?;
+    let mut count: u32 = 0;
+    while let Some(row) = rows.next()? {
+        if search.matches(&searched_row(row, search)?) {
+            count = count.saturating_add(1);
+        }
+    }
+    Ok(count)
+}
+
+/// The query for the rows `search` may match, newest first, below `cursor`:
+/// the filters SQLite applies itself; the rest is asked row by row.
+fn candidates(search: &Search, cursor: Option<i64>) -> (String, Vec<rusqlite::types::Value>) {
     let mut conditions: Vec<&str> = Vec::new();
     let mut values: Vec<rusqlite::types::Value> = Vec::new();
     if let Some(cursor) = cursor {
@@ -89,25 +127,11 @@ pub fn search_entries(
     } else {
         format!("WHERE {}", conditions.join(" AND "))
     };
-    let mut statement = conn.prepare(&format!(
+    let sql = format!(
         "SELECT {} FROM transcription_history {filter} ORDER BY id DESC",
         HistoryManager::entry_columns()
-    ))?;
-    let mut rows = statement.query(rusqlite::params_from_iter(values))?;
-    let mut entries = Vec::new();
-    let mut has_more = false;
-    while let Some(row) = rows.next()? {
-        let matched = search.matches(&searched_row(row, search)?);
-        if !matched {
-            continue;
-        }
-        if entries.len() >= limit {
-            has_more = true;
-            break;
-        }
-        entries.push(HistoryManager::map_entry_row(row)?);
-    }
-    Ok(PaginatedHistory { entries, has_more })
+    );
+    (sql, values)
 }
 
 /// Whether the entry `id` matches `search`, for an entry that changed while
@@ -132,6 +156,19 @@ pub fn search_page(
     let search = Search::new(query).map_err(|field| field.code().to_string())?;
     let conn = history.get_connection().map_err(|e| e.to_string())?;
     search_entries(&conn, &search, cursor, limit.clamp(1, MAX_PAGE)).map_err(|e| e.to_string())
+}
+
+/// How many of History's entries match `query`, all of them, not a page:
+/// the number History's search shows. Reads every row the query's filters
+/// leave: run it off the async threads, beside the first page rather than
+/// before it. Errors as for [`search_page`].
+pub fn search_count(
+    history: &HistoryManager,
+    query: &HistorySearchQuery,
+) -> std::result::Result<u32, String> {
+    let search = Search::new(query).map_err(|field| field.code().to_string())?;
+    let conn = history.get_connection().map_err(|e| e.to_string())?;
+    count_matches(&conn, &search).map_err(|e| e.to_string())
 }
 
 /// Whether the entry `id` matches `query`. Errors as for [`search_page`].
@@ -253,6 +290,70 @@ mod tests {
         }
         assert_eq!(found, expected);
         assert_eq!(pages, 4);
+    }
+
+    /// The count is of the whole history, past every page, and the same as
+    /// the entries the pages find: by text, with a filter by app, by the
+    /// filters ★ and none at all.
+    #[test]
+    fn a_search_counts_every_match_of_the_whole_history() {
+        let conn = database();
+        let mut mail_needles = 0;
+        for i in 0..250 {
+            let window = if i % 3 == 0 {
+                Some(("com.apple.mail", "Mail", "Inbox"))
+            } else {
+                Some(("com.tinyspeck.slackmacgap", "Slack", "#general"))
+            };
+            let text = if i % 7 == 0 {
+                format!("entry {i} with the Needle")
+            } else {
+                format!("entry {i}")
+            };
+            let id = insert(&conn, &text, window);
+            if i % 5 == 0 {
+                set(&conn, id, "saved", "1");
+            }
+            if i % 7 == 0 && i % 3 == 0 {
+                mail_needles += 1;
+            }
+        }
+        let paged = |search: &Search| {
+            let mut count = 0;
+            let mut cursor = None;
+            loop {
+                let page = search_entries(&conn, search, cursor, 30).expect("search");
+                count += page.entries.len() as u32;
+                if !page.has_more {
+                    return count;
+                }
+                cursor = page.entries.last().map(|e| e.id);
+            }
+        };
+        let needle = compiled(&query("needle"));
+        assert_eq!(count_matches(&conn, &needle).expect("count"), 36);
+        assert_eq!(paged(&needle), 36);
+
+        let in_mail = compiled(&HistorySearchQuery {
+            same_app: Some("com.apple.mail".to_string()),
+            ..query("needle")
+        });
+        assert_eq!(count_matches(&conn, &in_mail).expect("count"), mail_needles);
+        assert_eq!(paged(&in_mail), mail_needles);
+
+        let mail_only = compiled(&HistorySearchQuery {
+            same_app: Some("com.apple.mail".to_string()),
+            ..query("")
+        });
+        assert_eq!(count_matches(&conn, &mail_only).expect("count"), 84);
+        assert_eq!(paged(&mail_only), 84);
+
+        let saved = compiled(&only(true, false, false));
+        assert_eq!(count_matches(&conn, &saved).expect("count"), 50);
+        assert_eq!(paged(&saved), 50);
+
+        let none = compiled(&query("haystack"));
+        assert_eq!(count_matches(&conn, &none).expect("count"), 0);
     }
 
     #[test]

@@ -1374,6 +1374,9 @@
           "active": "활성",
           "activeFor": "활성: {{name}}",
           "move": "“{{name}}” 이동: 끌어서 옮기거나 ↑ 또는 ↓를 누르세요",
+          "place": "“{{name}}”의 순서",
+          "placeTip": "순서를 입력하고 Enter 키를 누르면 프롬프트가 그 자리로 이동합니다",
+          "movedTo": "“{{name}}”이(가) 이제 {{place}}번째입니다.",
           "edit": "“{{name}}” 편집",
           "empty": "아직 프롬프트가 없습니다.",
           "noActive": "이 프로필에는 활성 프롬프트가 없어서 후처리가 할 일이 없습니다. 적어도 하나에 활성을 체크하세요.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "지시가 있는 항목만",
         "invalidPattern": "올바른 정규식이 아닙니다",
         "noMatches": "검색과 일치하는 항목이 없습니다.",
+        "found_zero": "항목 {{count}}개",
+        "found_one": "항목 {{count}}개",
+        "found_two": "항목 {{count}}개",
+        "found_few": "항목 {{count}}개",
+        "found_many": "항목 {{count}}개",
+        "found_other": "항목 {{count}}개",
         "clear": "지우기"
       },
       "versions": {

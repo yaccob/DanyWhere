@@ -439,6 +439,55 @@ describe("Prompts as rows", () => {
     ]);
   });
 
+  // A typed place goes through the profile's order like Active does: the
+  // order written is the one the list shows next.
+  test("a typed place saves the order the list shows", async () => {
+    answerStatus(notReady());
+    await withPrompts();
+    const place = screen.getByRole("textbox", {
+      name: "Place of “Old Style”",
+    }) as HTMLInputElement;
+    expect(place.value).toBe("2");
+    // Where the row stands when it is scrolled into view: in its new place,
+    // which the page shows only once it saved the order.
+    const scrolledAt: number[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledAt.push(
+        [...document.querySelectorAll("li")].indexOf(this as HTMLLIElement),
+      );
+    };
+    try {
+      await act(async () => {
+        place.focus();
+        fireEvent.change(place, { target: { value: "1" } });
+        fireEvent.keyDown(place, { key: "Enter", code: "Enter" });
+      });
+      await settle();
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+    expect(scrolledAt).toEqual([0]);
+    const writes = callsOf("setProfileValue").filter(
+      ([, field]) => field === "post_process_prompt_order",
+    );
+    expect(writes).toHaveLength(1);
+    expect(writes[0][2]).toEqual([
+      { id: "prompt_1795300000002", active: true },
+      { id: "prompt_1795300000001", active: true },
+      { id: "prompt_1795300000003", active: false },
+    ]);
+    const names = [...document.querySelectorAll("li span.truncate")].map(
+      (name) => name.textContent,
+    );
+    expect(names).toEqual(["Old Style", "Dictation (DE/EN)", "Short"]);
+    const moved = screen.getByRole("textbox", {
+      name: "Place of “Old Style”",
+    }) as HTMLInputElement;
+    expect(moved.value).toBe("1");
+    expect(document.activeElement === moved).toBe(true);
+  });
+
   test("German: Zeichen and Läuft allein", async () => {
     await switchTestLanguage("de");
     answerStatus(notReady());

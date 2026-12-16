@@ -2135,6 +2135,19 @@ async countHistoryEntriesInApp(appId: string) : Promise<Result<number, string>> 
 }
 },
 /**
+ * How many of History's entries match `query`, all of them: the number
+ * History's search shows. Asked beside the first page, never before it.
+ * Errors as for [`search_history_entries`].
+ */
+async countHistorySearchMatches(query: HistorySearchQuery) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("count_history_search_matches", { query }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The entries that went along as context, for the History to show them.
  */
 async getHistoryEntriesByIds(ids: number[]) : Promise<Result<HistoryEntry[], string>> {

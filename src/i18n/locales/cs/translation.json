@@ -1374,6 +1374,9 @@
           "active": "Aktivní",
           "activeFor": "Aktivní: {{name}}",
           "move": "Přesunout „{{name}}“: přetáhněte, nebo stiskněte ↑ či ↓",
+          "place": "Pořadí „{{name}}“",
+          "placeTip": "Zadejte pořadí a stiskněte Enter, prompt se tam přesune",
+          "movedTo": "„{{name}}“ je teď na místě {{place}}.",
           "edit": "Upravit „{{name}}“",
           "empty": "Zatím žádné prompty.",
           "noActive": "V tomto profilu není aktivní žádný prompt, takže následné zpracování nemá co dělat. Zaškrtněte Aktivní alespoň u jednoho.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Jen záznamy s pokynem",
         "invalidPattern": "Neplatný regulární výraz",
         "noMatches": "Hledání neodpovídá žádný záznam.",
+        "found_zero": "{{count}} záznamů",
+        "found_one": "{{count}} záznam",
+        "found_two": "{{count}} záznamy",
+        "found_few": "{{count}} záznamy",
+        "found_many": "{{count}} záznamu",
+        "found_other": "{{count}} záznamů",
         "clear": "Vymazat"
       },
       "versions": {

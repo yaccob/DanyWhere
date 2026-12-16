@@ -1374,6 +1374,9 @@
           "active": "Aktiv",
           "activeFor": "Aktiv: {{name}}",
           "move": "Flyt »{{name}}«: træk den, eller tryk på ↑ eller ↓",
+          "place": "Plads for »{{name}}«",
+          "placeTip": "Skriv en plads, og tryk på Enter for at flytte prompten dertil",
+          "movedTo": "»{{name}}« er nu på plads {{place}}.",
           "edit": "Redigér »{{name}}«",
           "empty": "Ingen prompts endnu.",
           "noActive": "Ingen prompt er aktiv i denne profil, så efterbehandlingen har intet at gøre. Sæt flueben ved Aktiv på mindst én.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Kun poster med en instruktion",
         "invalidPattern": "Ikke et gyldigt regulært udtryk",
         "noMatches": "Ingen poster matcher søgningen.",
+        "found_zero": "{{count}} poster",
+        "found_one": "{{count}} post",
+        "found_two": "{{count}} poster",
+        "found_few": "{{count}} poster",
+        "found_many": "{{count}} poster",
+        "found_other": "{{count}} poster",
         "clear": "Ryd"
       },
       "versions": {
