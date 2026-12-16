@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · texto para {{to}}",
     "danywhereServerName": "o servidor do DanyWhere",
     "viaServer": "{{provider}} via {{server}}",
+    "onRequest": "{{to}} a pedido",
     "serverDoesNotOfferNoFiles": "⚠ O servidor não oferece {{model}}: os ditados aguardam no Histórico",
     "localServerDown": "⚠ {{reason}}: ditado local (modelo {{model}})",
     "waitsInHistory": "⚠ {{reason}}: os ditados aguardam no Histórico",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Os seus ditados vão para {{name}}, {{country}}, para pós-processamento.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} repassa-os a outros fornecedores.",
-            "byRegion": "Onde {{provider}} os processa depende da sua região.",
             "ownAddress": "Os seus ditados vão para o servidor {{host}} para pós-processamento.",
+            "localNetwork": "Os seus ditados vão para o servidor {{host}} na sua rede local para pós-processamento.",
             "stays": "Os seus ditados ficam neste computador para pós-processamento.",
             "nameCheckServer": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para {{server}}.",
             "nameCheckServerOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para {{server}} e daí para {{provider}}.",
             "nameCheckService": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}) e daí para {{provider}}."
+            "nameCheckServiceOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}) e daí para {{provider}}.",
+            "serverDoes": "O seu servidor {{server}} faz agora o pós-processamento.",
+            "serviceDoes": "O servidor do DanyWhere ({{country}}) faz agora o pós-processamento.",
+            "serverHandsOn": "Os seus ditados vão para o seu servidor {{server}}, que os passa a {{provider}} para pós-processamento.",
+            "serviceHandsOn": "Os seus ditados vão para o servidor do DanyWhere ({{country}}), que os passa a {{provider}} para pós-processamento.",
+            "ifItCant": "Se ele não puder: {{recipient}}."
           },
           "custom": "Provedor personalizado",
           "local": "DanyWhere (local)"

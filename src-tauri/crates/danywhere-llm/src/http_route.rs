@@ -29,26 +29,16 @@ pub enum Route {
 }
 
 /// Calls `judge` with the host of `url`, or gives `None` when `url` isn't an
-/// `http` or `https` address with a host. A user name before an `@`, a path
-/// or a fragment never passes for the host.
+/// `http` or `https` address with a host: the core's one reading of an
+/// address (`proxy_bypass::with_url_host`), the parser reqwest connects by.
 fn with_host<R>(url: &str, judge: impl FnOnce(Host<'_>) -> R) -> Option<R> {
-    let url = reqwest::Url::parse(url.trim()).ok()?;
-    if !matches!(url.scheme(), "http" | "https") {
-        return None;
-    }
-    let host = url.host_str()?;
-    // An IPv6 host comes in brackets: `[::1]`.
-    let unbracketed = host.trim_start_matches('[').trim_end_matches(']');
-    Some(match unbracketed.parse::<std::net::IpAddr>() {
-        Ok(address) => judge(Host::Ip(address)),
-        Err(_) => judge(Host::Name(host)),
-    })
+    proxy_bypass::with_url_host(url, judge)
 }
 
 /// Where the host of `url` lies (`proxy_bypass::reach_of`), or `None` when
 /// `url` isn't an `http` or `https` address with a host.
 pub fn reach_of_url(url: &str) -> Option<Reach> {
-    with_host(url, proxy_bypass::reach_of)
+    proxy_bypass::reach_of_url(url)
 }
 
 /// The way a request to `url` takes: [`Route::Direct`] for an address on

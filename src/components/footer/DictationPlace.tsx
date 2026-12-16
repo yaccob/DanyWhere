@@ -24,6 +24,8 @@ const recipientText = (recipient: LineRecipient, t: TFunction): string => {
         provider: recipient.provider,
         server: recipient.server,
       });
+    case "on_request":
+      return t("tray.onRequest", { to: recipientText(recipient.to, t) });
   }
 };
 

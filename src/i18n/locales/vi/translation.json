@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · văn bản tới {{to}}",
     "danywhereServerName": "máy chủ DanyWhere",
     "viaServer": "{{provider}} qua {{server}}",
+    "onRequest": "{{to}} khi yêu cầu",
     "serverDoesNotOfferNoFiles": "⚠ Máy chủ không cung cấp mô hình {{model}}: bản đọc chính tả chờ trong Lịch sử",
     "localServerDown": "⚠ {{reason}}: đọc chính tả cục bộ (mô hình {{model}})",
     "waitsInHistory": "⚠ {{reason}}: bản đọc chính tả chờ trong Lịch sử",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Các bản đọc chính tả của bạn được gửi tới {{name}}, {{country}}, để hậu xử lý.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} chuyển tiếp chúng tới các nhà cung cấp khác.",
-            "byRegion": "Nơi {{provider}} xử lý chúng tùy thuộc vào khu vực.",
             "ownAddress": "Các bản đọc chính tả của bạn được gửi tới máy chủ {{host}} để hậu xử lý.",
+            "localNetwork": "Bản đọc chính tả của bạn được gửi đến máy chủ {{host}} trong mạng cục bộ của bạn để xử lý hậu kỳ.",
             "stays": "Các bản đọc chính tả của bạn ở lại trên máy tính này để hậu xử lý.",
             "nameCheckServer": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới {{server}}.",
             "nameCheckServerOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới {{server}}, rồi từ đó tới {{provider}}.",
             "nameCheckService": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}), rồi từ đó tới {{provider}}."
+            "nameCheckServiceOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}), rồi từ đó tới {{provider}}.",
+            "serverDoes": "Máy chủ {{server}} của bạn giờ thực hiện xử lý hậu kỳ.",
+            "serviceDoes": "Máy chủ của DanyWhere ({{country}}) giờ thực hiện xử lý hậu kỳ.",
+            "serverHandsOn": "Bản đọc chính tả của bạn được gửi đến máy chủ {{server}} của bạn, máy chủ này chuyển tiếp chúng đến {{provider}} để xử lý hậu kỳ.",
+            "serviceHandsOn": "Bản đọc chính tả của bạn được gửi đến máy chủ của DanyWhere ({{country}}), máy chủ này chuyển tiếp chúng đến {{provider}} để xử lý hậu kỳ.",
+            "ifItCant": "Nếu không thể: {{recipient}}."
           },
           "custom": "Nhà cung cấp tùy chỉnh",
           "local": "DanyWhere (cục bộ)"

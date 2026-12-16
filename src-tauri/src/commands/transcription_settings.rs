@@ -401,7 +401,7 @@ pub fn get_server_state(app: AppHandle) -> ServerState {
 pub fn get_dictation_place(
     app: AppHandle,
 ) -> Option<danywhere_core::dictation_place::DictationPlace> {
-    crate::dictation_place::place_now(&app, &crate::settings_store::get_settings(&app))
+    crate::dictation_place::place_now(&app, &crate::dictation_place::settings_now(&app))
 }
 
 /// DanyWhere: whom the footer's line names as getting a dictation's text
@@ -411,7 +411,7 @@ pub fn get_dictation_place(
 #[tauri::command]
 #[specta::specta]
 pub fn get_dictation_text_to(app: AppHandle) -> Vec<danywhere_core::words_go::LineRecipient> {
-    crate::dictation_place::now(&app, &crate::settings_store::get_settings(&app)).text_to
+    crate::dictation_place::now(&app, &crate::dictation_place::settings_now(&app)).text_to
 }
 
 /// DanyWhere: who post-processes while a DanyWhere server is set

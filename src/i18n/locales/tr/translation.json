@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · metin: {{to}}",
     "danywhereServerName": "DanyWhere sunucusu",
     "viaServer": "{{server}} üzerinden {{provider}}",
+    "onRequest": "istek üzerine {{to}}",
     "serverDoesNotOfferNoFiles": "⚠ Sunucu {{model}} Modelini Sunmuyor: Dikteler Geçmiş'te Bekliyor",
     "localServerDown": "⚠ {{reason}}: Yerel Dikte (Model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: Dikteler Geçmiş'te Bekliyor",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Dikteleriniz son işleme için şuraya gider: {{name}}, {{country}}.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} bunları başka sağlayıcılara iletir.",
-            "byRegion": "{{provider}} bunları nerede işlediği bölgeye bağlıdır.",
             "ownAddress": "Dikteleriniz son işleme için {{host}} sunucusuna gider.",
+            "localNetwork": "Dikteleriniz son işleme için yerel ağınızdaki {{host}} sunucusuna gider.",
             "stays": "Dikteleriniz son işleme için bu bilgisayarda kalır.",
             "nameCheckServer": "Kelime listelerinizdeki adların denetimi için dikteleriniz şuraya gider: {{server}}.",
             "nameCheckServerOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz şuraya gider: {{server}}; oradan da şuraya: {{provider}}.",
             "nameCheckService": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}).",
-            "nameCheckServiceOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}); oradan da şuraya: {{provider}}."
+            "nameCheckServiceOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}); oradan da şuraya: {{provider}}.",
+            "serverDoes": "Son işlemeyi artık {{server}} sunucunuz yapıyor.",
+            "serviceDoes": "Son işlemeyi artık DanyWhere'in sunucusu ({{country}}) yapıyor.",
+            "serverHandsOn": "Dikteleriniz {{server}} sunucunuza gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
+            "serviceHandsOn": "Dikteleriniz DanyWhere'in sunucusuna ({{country}}) gider, o da son işleme için onları {{provider}} sağlayıcısına iletir.",
+            "ifItCant": "Yapamazsa: {{recipient}}."
           },
           "custom": "Özel sağlayıcı",
           "local": "DanyWhere (yerel)"

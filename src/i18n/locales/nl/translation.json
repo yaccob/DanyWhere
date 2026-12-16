@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · tekst naar {{to}}",
     "danywhereServerName": "de server van DanyWhere",
     "viaServer": "{{provider}} via {{server}}",
+    "onRequest": "{{to}} op verzoek",
     "serverDoesNotOfferNoFiles": "⚠ Server biedt {{model}} niet aan: dictaten wachten in Geschiedenis",
     "localServerDown": "⚠ {{reason}}: lokaal dicteren (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dictaten wachten in Geschiedenis",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Je dictaten gaan voor nabewerking naar {{name}}, {{country}}.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} geeft ze door aan andere aanbieders.",
-            "byRegion": "Waar {{provider}} ze verwerkt, hangt af van de regio.",
             "ownAddress": "Je dictaten gaan voor nabewerking naar de server op {{host}}.",
+            "localNetwork": "Je dictaten gaan voor nabewerking naar de server op {{host}} in je lokale netwerk.",
             "stays": "Je dictaten blijven voor nabewerking op deze computer.",
             "nameCheckServer": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar {{server}}.",
             "nameCheckServerOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar {{server}} en van daar naar {{provider}}.",
             "nameCheckService": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}) en van daar naar {{provider}}."
+            "nameCheckServiceOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}) en van daar naar {{provider}}.",
+            "serverDoes": "Je server {{server}} doet nu de nabewerking.",
+            "serviceDoes": "De server van DanyWhere ({{country}}) doet nu de nabewerking.",
+            "serverHandsOn": "Je dictaten gaan naar je server {{server}}, die ze voor nabewerking doorgeeft aan {{provider}}.",
+            "serviceHandsOn": "Je dictaten gaan naar de server van DanyWhere ({{country}}), die ze voor nabewerking doorgeeft aan {{provider}}.",
+            "ifItCant": "Als dat niet lukt: {{recipient}}."
           },
           "custom": "Eigen provider",
           "local": "DanyWhere (lokaal)"

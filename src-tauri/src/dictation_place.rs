@@ -45,6 +45,47 @@ pub struct Line {
     pub text_to: Vec<LineRecipient>,
 }
 
+/// The application whose profile the line follows
+/// (`danywhere_core::app_profiles::LastFront`), told by the shortcuts'
+/// observer of the application in front (`shortcut::profile_sync::sync_now`),
+/// which asks the system once per change of the application in front
+/// anyway; the line itself asks the system nothing.
+#[derive(Default)]
+pub struct FrontFollowed(Mutex<danywhere_core::app_profiles::LastFront>);
+
+/// The settings of a dictation as it would start now: the stored ones with
+/// the values of the profile the application in front gets
+/// ([`FrontFollowed`]), for the line, the footer and the pages that ask
+/// for the profile in use.
+pub fn settings_now(app: &AppHandle) -> AppSettings {
+    let stored = crate::settings_store::get_settings(app);
+    match app.try_state::<FrontFollowed>() {
+        Some(front) => front
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .settings_now(&stored),
+        None => stored,
+    }
+}
+
+/// The application `front` came to the front (`None`: DanyWhere's own
+/// window, or none); the tray and the footer look again where that changes
+/// the profile a dictation would start with, and only then.
+pub fn front_seen(app: &AppHandle, settings: &AppSettings, front: Option<String>) {
+    let Some(followed) = app.try_state::<FrontFollowed>() else {
+        return;
+    };
+    let changed = followed
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .seen(settings, front);
+    if changed {
+        crate::tray::sync_tray(app);
+    }
+}
+
 /// The line about a dictation with `settings` as it would start now.
 pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
     let place = place_now(app, settings);

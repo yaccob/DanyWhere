@@ -265,6 +265,11 @@ describe("the footer's line names whom the text goes to", () => {
       [openai],
       "⚠ Parakeet V3 isn't on this computer: dictations wait in History · text to OpenAI",
     ],
+    [
+      local,
+      [{ kind: "on_request", to: openai }],
+      "Speech here (model Parakeet V3) · text to OpenAI on request",
+    ],
   ];
 
   const renderWith = async (place: Place, textTo: LineRecipient[]) => {
@@ -287,6 +292,14 @@ describe("the footer's line names whom the text goes to", () => {
     await renderWith(local, [openai]);
     expect(visibleText()).toBe(
       "Sprache hier (Modell Parakeet V3) · Text an OpenAI",
+    );
+  });
+
+  test("on request, in German", async () => {
+    await switchTestLanguage("de");
+    await renderWith(local, [{ kind: "on_request", to: openai }]);
+    expect(visibleText()).toBe(
+      "Sprache hier (Modell Parakeet V3) · Text an OpenAI auf Wunsch",
     );
   });
 

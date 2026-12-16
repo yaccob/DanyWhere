@@ -21,6 +21,7 @@ import { Dropdown, type DropdownOption } from "../ui/Dropdown";
 import { InfoTooltip } from "../ui/InfoTooltip";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { useSettings } from "../../hooks/useSettings";
+import { useAskedScope } from "../../hooks/useAskedScope";
 
 /** What the settings say of the server of the kind chosen (`server_kind`;
  * `danywhere_core::speech_server::server_in_use` for a DanyWhere server,
@@ -164,21 +165,25 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
     const providers = getSetting("post_process_providers");
     // Whom the server passes the text to, by what is stored
     // (`danywhere_core::words_go::server_post_processing`): asked again
-    // whenever a choice it follows changed.
+    // whenever the answer can have changed: any stored setting (the
+    // address, the kind, a sign-in, the profile in use, the provider) and
+    // the link to the server (its state on this page, and the place of a
+    // dictation, `useAskedScope`).
     const [hands, setHands] = useState<ServerHands | null>(null);
     // Whether the check of the word lists' names goes through the server
     // (`get_name_check_server`), asked with the same choices.
     const [nameCheck, setNameCheck] = useState<TextTo | null>(null);
-    const checkSwitch = getSetting("word_list_llm_check");
-    const settingKey = valueOf(setting);
-    const providerId = getSetting("post_process_provider_id");
+    const { settings: stored, placeChanged } = useAskedScope();
+    const link = `${state?.status ?? ""}|${state?.server ?? ""}|${(
+      state?.post_process_models ?? []
+    ).join(",")}|${(state?.post_process_forwards ?? []).join(",")}`;
     useEffect(() => {
       let current = true;
       Promise.resolve()
         .then(() =>
           Promise.all([
             commands.getServerTextHands(),
-            commands.getNameCheckServer(),
+            commands.getNameCheckServer(null),
           ]),
         )
         .then(([answer, check]) => {
@@ -191,7 +196,7 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
       return () => {
         current = false;
       };
-    }, [settingKey, fallback, providerId, server, checkSwitch]);
+    }, [stored, placeChanged, server, link]);
 
     // What a server offers is known of a server in use alone, and only
     // once the backend answered for it: the settings say at once that one

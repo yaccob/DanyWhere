@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · טקסט אל {{to}}",
     "danywhereServerName": "השרת של DanyWhere",
     "viaServer": "{{provider}} דרך {{server}}",
+    "onRequest": "{{to}} לפי בקשה",
     "serverDoesNotOfferNoFiles": "⚠ השרת לא מציע את {{model}}: ההכתבות ממתינות בהיסטוריה",
     "localServerDown": "⚠ {{reason}}: הכתבה מקומית (מודל {{model}})",
     "waitsInHistory": "⚠ {{reason}}: ההכתבות ממתינות בהיסטוריה",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "ההכתבות שלך נשלחות אל {{name}}, {{country}}, לעיבוד המשך.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} מעביר אותן לספקים אחרים.",
-            "byRegion": "המקום שבו {{provider}} מעבד אותן תלוי באזור.",
             "ownAddress": "ההכתבות שלך נשלחות לשרת בכתובת {{host}} לעיבוד המשך.",
+            "localNetwork": "ההכתבות שלך נשלחות לעיבוד נוסף לשרת {{host}} ברשת המקומית שלך.",
             "stays": "ההכתבות שלך נשארות במחשב הזה לעיבוד המשך.",
             "nameCheckServer": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל {{server}}.",
             "nameCheckServerOnTo": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל {{server}}, ומשם אל {{provider}}.",
             "nameCheckService": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל השרת של DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל השרת של DanyWhere ({{country}}), ומשם אל {{provider}}."
+            "nameCheckServiceOnTo": "לבדיקת השמות מרשימות המילים שלך, ההכתבות שלך נשלחות אל השרת של DanyWhere ({{country}}), ומשם אל {{provider}}.",
+            "serverDoes": "השרת שלך {{server}} מבצע כעת את העיבוד הנוסף.",
+            "serviceDoes": "השרת של DanyWhere ({{country}}) מבצע כעת את העיבוד הנוסף.",
+            "serverHandsOn": "ההכתבות שלך נשלחות לשרת שלך {{server}}, שמעביר אותן לעיבוד נוסף אל {{provider}}.",
+            "serviceHandsOn": "ההכתבות שלך נשלחות לשרת של DanyWhere ({{country}}), שמעביר אותן לעיבוד נוסף אל {{provider}}.",
+            "ifItCant": "אם הוא לא יכול: {{recipient}}."
           },
           "custom": "ספק מותאם אישית",
           "local": "DanyWhere (מקומי)"

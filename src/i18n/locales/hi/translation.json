@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · टेक्स्ट {{to}} को",
     "danywhereServerName": "DanyWhere का सर्वर",
     "viaServer": "{{server}} के ज़रिए {{provider}}",
+    "onRequest": "अनुरोध पर {{to}}",
     "serverDoesNotOfferNoFiles": "⚠ सर्वर {{model}} उपलब्ध नहीं कराता: डिक्टेशन इतिहास में प्रतीक्षा करते हैं",
     "localServerDown": "⚠ {{reason}}: लोकल डिक्टेशन (मॉडल {{model}})",
     "waitsInHistory": "⚠ {{reason}}: डिक्टेशन इतिहास में प्रतीक्षा करते हैं",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए {{name}} ({{country}}) को जाते हैं।",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} इन्हें दूसरे प्रदाताओं को आगे भेजता है।",
-            "byRegion": "{{provider}} इन्हें कहाँ प्रोसेस करता है, यह क्षेत्र पर निर्भर है।",
             "ownAddress": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए {{host}} सर्वर को जाते हैं।",
+            "localNetwork": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए आपके लोकल नेटवर्क के सर्वर {{host}} पर जाते हैं।",
             "stays": "आपके डिक्टेशन पोस्ट-प्रोसेसिंग के लिए इसी कंप्यूटर पर रहते हैं।",
             "nameCheckServer": "आपकी शब्द सूचियों के नामों की जाँच के लिए आपके डिक्टेशन {{server}} को जाते हैं।",
             "nameCheckServerOnTo": "आपकी शब्द सूचियों के नामों की जाँच के लिए आपके डिक्टेशन {{server}} को जाते हैं, और वहाँ से {{provider}} को।",
             "nameCheckService": "आपकी शब्द सूचियों के नामों की जाँच के लिए आपके डिक्टेशन DanyWhere के सर्वर ({{country}}) को जाते हैं।",
-            "nameCheckServiceOnTo": "आपकी शब्द सूचियों के नामों की जाँच के लिए आपके डिक्टेशन DanyWhere के सर्वर ({{country}}) को जाते हैं, और वहाँ से {{provider}} को।"
+            "nameCheckServiceOnTo": "आपकी शब्द सूचियों के नामों की जाँच के लिए आपके डिक्टेशन DanyWhere के सर्वर ({{country}}) को जाते हैं, और वहाँ से {{provider}} को।",
+            "serverDoes": "अब पोस्ट-प्रोसेसिंग आपका सर्वर {{server}} करता है।",
+            "serviceDoes": "अब पोस्ट-प्रोसेसिंग DanyWhere का सर्वर ({{country}}) करता है।",
+            "serverHandsOn": "आपके डिक्टेशन आपके सर्वर {{server}} पर जाते हैं, जो उन्हें पोस्ट-प्रोसेसिंग के लिए {{provider}} को देता है।",
+            "serviceHandsOn": "आपके डिक्टेशन DanyWhere के सर्वर ({{country}}) पर जाते हैं, जो उन्हें पोस्ट-प्रोसेसिंग के लिए {{provider}} को देता है।",
+            "ifItCant": "अगर वह न कर सके: {{recipient}}।"
           },
           "custom": "कस्टम प्रोवाइडर",
           "local": "DanyWhere (लोकल)"

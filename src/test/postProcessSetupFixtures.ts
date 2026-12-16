@@ -10,6 +10,7 @@ import type {
   OfferedModel,
   PostProcessProvider,
   Recipient,
+  TextTo,
   SetupAnswers,
   SetupStatus,
 } from "@/bindings";
@@ -392,12 +393,23 @@ export const askForLessMotion = (): (() => void) => {
   };
 };
 
-/** `get_post_process_recipient` answers as the backend's list does for the
- * providers of these tests (`danywhere_core::words_go`): a company's seat,
- * OpenRouter passing on, the local model and Apple Intelligence keeping
- * the text here. */
+/** `get_post_process_goes` answers as the backend's list does for the
+ * providers of these tests (`danywhere_core::words_go`), without a server:
+ * a company's seat, OpenRouter passing on, the local model and Apple
+ * Intelligence keeping the text here. */
 export const answerRecipients = () =>
-  mockCommand("getPostProcessRecipient", async (id: string) => {
+  mockCommand("getPostProcessGoes", async (_scope, id: string) => ({
+    to: recipientOf(id),
+    fallback: null,
+  }));
+
+const recipientOf = (id: string): TextTo | null => {
+  const recipient = providerRecipientOf(id);
+  return recipient && { kind: "provider", provider: recipient };
+};
+
+const providerRecipientOf = (id: string): Recipient | null => {
+  {
     const country = (name: string, code: string): Recipient => ({
       kind: "provider",
       id,
@@ -421,4 +433,5 @@ export const answerRecipients = () =>
       default:
         return null;
     }
-  });
+  }
+};
