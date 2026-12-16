@@ -4,8 +4,9 @@
 // that runs alone says so in a badge. "Active" decides whether it runs, and
 // the active ones carry their number (1, 2, 3 …), the order they run in. Entries move by dragging
 // their handle (pointer events: Tauri's file drop, on by default, turns
-// HTML5 drag and drop off on Windows) or with ↑/↓ while the handle has the
-// focus.
+// HTML5 drag and drop off on Windows), with ↑/↓ while the handle has the
+// focus, or, for an active prompt, by typing its new place into its number
+// (`PlaceField`), which moves it with the same `moved` a drag drops with.
 //
 // A controlled component: it shows `prompts` in `order` and reports a new
 // order through `onOrderChange`, so it can edit any profile's order (or the
@@ -27,7 +28,9 @@ import {
   isNameTaken,
   moved,
   movedBy,
+  movedToPlace,
   normalizedOrder,
+  parsePlace,
   promptRows,
   runsAlone,
   withActive,
@@ -46,6 +49,51 @@ export interface PromptLibraryListProps {
   /** Deletes a prompt, after asking where it is active. */
   onDelete: (prompt: LLMPrompt) => Promise<void>;
 }
+
+/**
+ * An active prompt's number as a field: click it or reach it with Tab, type
+ * the place, and Enter asks to move it there (`onPlace`). Escape, and
+ * leaving the field without Enter, show the number again and move nothing.
+ */
+const PlaceField = React.forwardRef<
+  HTMLInputElement,
+  { number: number; name: string; onPlace: (text: string) => void }
+>(({ number, name, onPlace }, ref) => {
+  const { t } = useTranslation();
+  // What is typed while the field has the focus; `null` shows the number.
+  const [draft, setDraft] = useState<string | null>(null);
+  const label = t("settings.postProcessing.prompts.library.place", { name });
+  return (
+    <input
+      ref={ref}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      spellCheck={false}
+      value={draft ?? String(number)}
+      aria-label={label}
+      title={t("settings.postProcessing.prompts.library.placeTip")}
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => setDraft(null)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          const typed = draft;
+          setDraft(null);
+          if (typed !== null) onPlace(typed);
+        } else if (event.key === "Escape" && draft !== null) {
+          // Only the field's own Escape: without a draft it is the page's.
+          event.preventDefault();
+          event.stopPropagation();
+          setDraft(null);
+        }
+      }}
+      className="w-6 shrink-0 rounded border border-transparent bg-transparent px-0.5 text-end text-sm font-semibold tabular-nums hover:border-line-strong focus:border-logo-primary focus:outline-none"
+    />
+  );
+});
+PlaceField.displayName = "PlaceField";
 
 /** The prompt being edited: one of the list, or a new one. */
 type Editing = { id: string } | { id: null } | null;
@@ -82,6 +130,13 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
   }, []);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
   const dragging = drag !== null;
+  // The active prompts' place fields by id, the prompt whose field gets the
+  // focus back once its move shows, and what a screen reader hears of it.
+  const placeRefs = useRef(new Map<string, HTMLInputElement>());
+  const [placed, setPlaced] = useState<{ id: string; number: number } | null>(
+    null,
+  );
+  const [announcement, setAnnouncement] = useState("");
 
   // While a prompt is dragged, the window hears the pointer and Escape. The
   // rows show the new order meanwhile, and dragged down, the dragged row's
@@ -115,6 +170,25 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
   }, [dragging, setDrag, onOrderChange]);
 
   const fullOrder = normalizedOrder(prompts, order);
+
+  // After a typed move the focus stays on the moved prompt's number and its
+  // row comes into view, once the order shown has it in its new place (the
+  // page saves it first).
+  const placedNow =
+    placed === null
+      ? null
+      : (promptRows(prompts, fullOrder).find(
+          (row) => row.prompt.id === placed.id,
+        )?.number ?? null);
+  useEffect(() => {
+    if (placed === null || placedNow !== placed.number) return;
+    const input = placeRefs.current.get(placed.id);
+    setPlaced(null);
+    if (!input) return;
+    if (document.activeElement !== input) input.focus();
+    input.closest("li")?.scrollIntoView({ block: "nearest" });
+  }, [placed, placedNow]);
+
   const shownOrder = drag ? moved(fullOrder, drag.from, drag.to) : fullOrder;
   const rows = promptRows(prompts, shownOrder);
   const draggedId = drag ? fullOrder[drag.from]?.id : null;
@@ -193,6 +267,24 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
     if (next !== fullOrder) onOrderChange(next);
   };
 
+  const moveToPlace = (prompt: LLMPrompt, typed: string) => {
+    const place = parsePlace(typed);
+    if (place === null) return;
+    const next = movedToPlace(fullOrder, prompt.id, place);
+    if (next === fullOrder) return;
+    onOrderChange(next);
+    const number =
+      promptRows(prompts, next).find((row) => row.prompt.id === prompt.id)
+        ?.number ?? place;
+    setPlaced({ id: prompt.id, number });
+    setAnnouncement(
+      t("settings.postProcessing.prompts.library.movedTo", {
+        name: prompt.name,
+        place: number,
+      }),
+    );
+  };
+
   const editor = (prompt: LLMPrompt | null) => (
     <div className="space-y-3">
       <div className="space-y-2 flex flex-col">
@@ -264,6 +356,9 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
           {t("settings.postProcessing.prompts.library.noActive")}
         </Alert>
       )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
       <ul className="space-y-2">
         {rows.map((row, index) => {
           const { prompt } = row;
@@ -298,12 +393,24 @@ export const PromptLibraryList: React.FC<PromptLibraryListProps> = ({
                 >
                   <GripVertical className="h-4 w-4" />
                 </button>
-                <span
-                  className="w-5 shrink-0 text-end text-sm font-semibold tabular-nums"
-                  aria-hidden={row.number === null}
-                >
-                  {row.number ?? ""}
-                </span>
+                {row.number !== null ? (
+                  <PlaceField
+                    ref={(element) => {
+                      if (element) placeRefs.current.set(prompt.id, element);
+                      else placeRefs.current.delete(prompt.id);
+                    }}
+                    number={row.number}
+                    name={prompt.name}
+                    onPlace={(typed) => moveToPlace(prompt, typed)}
+                  />
+                ) : (
+                  <span
+                    className="w-6 shrink-0 border border-transparent px-0.5 text-end text-sm font-semibold tabular-nums"
+                    aria-hidden={row.number === null}
+                  >
+                    {row.number ?? ""}
+                  </span>
+                )}
                 <label className="flex shrink-0 items-center gap-1 text-xs text-ink-3">
                   <input
                     type="checkbox"

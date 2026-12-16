@@ -5,7 +5,9 @@ import {
   isNameTaken,
   moved,
   movedBy,
+  movedToPlace,
   normalizedOrder,
+  parsePlace,
   promptRows,
   runsAlone,
   withActive,
@@ -120,6 +122,60 @@ check("the arrow keys move an entry by one, not past the ends", () => {
   assert.deepEqual(movedBy(order, "a", -1), order);
   assert.deepEqual(movedBy(order, "c", 1), order);
   assert.deepEqual(movedBy(order, "gone", 1), order);
+});
+
+check("a typed place counts the active prompts only", () => {
+  const order = [e("a", true), e("off", false), e("b", true), e("c", true)];
+  assert.deepEqual(movedToPlace(order, "c", 1), [
+    e("c", true),
+    e("a", true),
+    e("off", false),
+    e("b", true),
+  ]);
+  assert.deepEqual(movedToPlace(order, "a", 2), [
+    e("off", false),
+    e("b", true),
+    e("a", true),
+    e("c", true),
+  ]);
+  // Past the last active place: the last one.
+  assert.deepEqual(movedToPlace(order, "a", 40), [
+    e("off", false),
+    e("b", true),
+    e("c", true),
+    e("a", true),
+  ]);
+  assert.equal(movedToPlace(order, "b", 2), order);
+  assert.equal(movedToPlace(order, "off", 1), order);
+  assert.equal(movedToPlace(order, "gone", 1), order);
+  assert.equal(movedToPlace(order, "c", 0), order);
+});
+
+check("only a whole number from 1 on is a place", () => {
+  assert.equal(parsePlace("3"), 3);
+  assert.equal(parsePlace(" 12 "), 12);
+  assert.equal(parsePlace("007"), 7);
+  assert.equal(parsePlace("9".repeat(30)), Number.MAX_SAFE_INTEGER);
+  // Digits as an Arabic, Hindi or Japanese keyboard types them.
+  assert.equal(parsePlace("١٢"), 12);
+  assert.equal(parsePlace("۳"), 3);
+  assert.equal(parsePlace("३"), 3);
+  assert.equal(parsePlace("１２"), 12);
+  for (const text of [
+    "",
+    " ",
+    "0",
+    "00",
+    "-1",
+    "+1",
+    "1.5",
+    "2e1",
+    "two",
+    "1 2",
+    "Ⅳ",
+  ]) {
+    assert.equal(parsePlace(text), null, JSON.stringify(text));
+  }
 });
 
 check("the drop place counts the other entries above the pointer", () => {
