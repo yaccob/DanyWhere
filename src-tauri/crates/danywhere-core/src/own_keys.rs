@@ -36,12 +36,18 @@
 //! ([`Pace::modifiers_wait`]), so an Enter doesn't arrive as Shift+Enter; one
 //! still held then keeps it from going out. The way a key takes is decided
 //! after that wait, for each key ([`KeySender::reach`]): the shortcuts may
-//! have changed meanwhile. The window in front when the text went in, which
-//! the caller takes right before its paste, typing or script and hands
-//! over, must still be in front ([`KeySender::front_window`]) right before
-//! each key goes out, so a key never lands in a window the person switched
-//! to; where the system doesn't say which window is in front, a key goes
-//! out only if nothing was waited for. A key that isn't sent ([`Unsent`]) is
+//! have changed meanwhile. Where nothing was waited for, neither a modifier
+//! key nor a shortcut on the key's combination ([`StepAside::take_off`]),
+//! the key goes out at once without a look at the window, as it did before
+//! DanyWhere compared windows: the person had no time to switch, and the
+//! paste may itself have opened a window in front, such as a list of
+//! suggestions. After a wait the key goes out only where the text went in
+//! ([`FrontWindow::still`]): the caller takes the place right before its
+//! paste, typing or script and hands it over, and it must be the same right
+//! before the key ([`KeySender::front_window`]): the same application or
+//! window in front, and, where the system says, the same window with the
+//! keyboard focus; where the system doesn't say which window is in front
+//! (Wayland), the key isn't sent after a wait. A key that isn't sent ([`Unsent`]) is
 //! never sent later, and the ones after it in the same "Append" value
 //! aren't sent either: the caller tells the person.
 //!
@@ -63,6 +69,7 @@ use std::time::{Duration, Instant};
 
 use crate::append_text::{AppendKey, KeyPlatform};
 use crate::key_combo::{Hotkey, Key, Modifiers};
+use crate::notices::{self, NoticeSource, NoticeStoreHost};
 use crate::settings::KeyboardImplementation;
 
 /// How long after the shortcuts came back a key DanyWhere sent may still
@@ -153,10 +160,101 @@ impl Reach {
     }
 }
 
-/// The window in front, named so that two names are equal only for the
-/// same window (the platform's choice of name).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FrontWindow(pub String);
+/// Where a text went in, as the platform names it, so that a key DanyWhere
+/// sends after a wait goes only there ([`FrontWindow::still`]).
+#[derive(Debug, Clone)]
+pub struct FrontWindow {
+    /// What the system names as in front: macOS the application's process,
+    /// Windows the foreground window, X11 the active window.
+    pub front: String,
+    /// Inside it, the window with the keyboard focus, where the system says
+    /// (macOS: the application's `AXFocusedWindow`, through Accessibility);
+    /// `None` where it doesn't, or the application didn't answer in time.
+    pub focused: Option<FocusedWindow>,
+}
+
+impl FrontWindow {
+    /// `front` alone: the system says nothing of a window inside it.
+    pub fn named(front: impl Into<String>) -> Self {
+        Self {
+            front: front.into(),
+            focused: None,
+        }
+    }
+
+    /// `front` with the window inside it that has the keyboard focus.
+    pub fn with_focus(front: impl Into<String>, focused: FocusedWindow) -> Self {
+        Self {
+            front: front.into(),
+            focused: Some(focused),
+        }
+    }
+
+    /// Whether `now` is still this place: the same front, and the same
+    /// focused window where it is known both times. Where the application
+    /// didn't say either time, the front alone decides: the key then goes
+    /// into the application the text went into, as before DanyWhere
+    /// compared windows, rather than stay away from a window that never
+    /// changed.
+    pub fn still(&self, now: &FrontWindow) -> bool {
+        self.front == now.front
+            && match (&self.focused, &now.focused) {
+                (Some(then), Some(now)) => then.same_as(now),
+                _ => true,
+            }
+    }
+}
+
+/// A window with the keyboard focus as the platform holds it (macOS: an
+/// `AXUIElement`), which only the platform can compare ([`SameWindow`]).
+#[derive(Clone)]
+pub struct FocusedWindow(Arc<dyn SameWindow>);
+
+/// How the platform tells whether two focused windows are one
+/// ([`FocusedWindow`]).
+pub trait SameWindow: Send + Sync + 'static {
+    /// Whether `other` is the same window; `other` may be of another kind.
+    fn same_as(&self, other: &dyn SameWindow) -> bool;
+    /// For the platform to find its own kind in `other`.
+    fn as_any(&self) -> &dyn std::any::Any;
+}
+
+impl FocusedWindow {
+    pub fn new(window: impl SameWindow) -> Self {
+        Self(Arc::new(window))
+    }
+
+    /// A window the platform names by a string: equal names, one window.
+    pub fn named(name: impl Into<String>) -> Self {
+        Self::new(Named(name.into()))
+    }
+
+    pub fn same_as(&self, other: &FocusedWindow) -> bool {
+        self.0.same_as(other.0.as_ref())
+    }
+}
+
+impl std::fmt::Debug for FocusedWindow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("FocusedWindow")
+    }
+}
+
+/// A focused window named by a string ([`FocusedWindow::named`]).
+struct Named(String);
+
+impl SameWindow for Named {
+    fn same_as(&self, other: &dyn SameWindow) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<Named>()
+            .is_some_and(|other| other.0 == self.0)
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
 
 /// The system as a key DanyWhere sends meets it: the platform's side.
 pub trait KeySender {
@@ -180,8 +278,9 @@ pub trait KeySender {
 /// way of [`Reach::Taken`].
 pub trait StepAside {
     /// Takes off every shortcut registered now that would hear `key`, for
-    /// the moment of the key; an error where that can't be done now.
-    fn take_off(&mut self, key: AppendKey) -> Result<(), String>;
+    /// the moment of the key: whether one did (it stood in the key's way);
+    /// an error where that can't be done now.
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String>;
     /// Registers what is to be registered now: the shortcuts taken off come
     /// back, unless the recording whose they were ended meanwhile or the
     /// settings changed them.
@@ -192,7 +291,7 @@ pub trait StepAside {
 pub struct CannotStepAside(pub &'static str);
 
 impl StepAside for CannotStepAside {
-    fn take_off(&mut self, _key: AppendKey) -> Result<(), String> {
+    fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
         Err(self.0.to_string())
     }
 
@@ -378,13 +477,13 @@ impl OwnKeys {
             };
             match reach {
                 Reach::Marked | Reach::Unheard => {
-                    front.still_there(sender).map_err(unsent)?;
+                    front.after_a_wait(sender).map_err(unsent)?;
                     sender
                         .press(*key, reach == Reach::Marked)
                         .map_err(|e| unsent(Why::Failed(e)))?;
                 }
                 Reach::Taken => self
-                    .send_aside(*key, sender, aside, pace, &front)
+                    .send_aside(*key, sender, aside, pace, &mut front)
                     .map_err(unsent)?,
             }
         }
@@ -401,11 +500,11 @@ impl OwnKeys {
         sender: &mut dyn KeySender,
         aside: &mut dyn StepAside,
         pace: Pace,
-        front: &Front,
+        front: &mut Front,
     ) -> Result<(), Why> {
         let back = Back(aside);
-        back.0.take_off(key).map_err(Why::ShortcutsStay)?;
-        front.still_there(sender)?;
+        front.waited |= back.0.take_off(key).map_err(Why::ShortcutsStay)?;
+        front.after_a_wait(sender)?;
         let outgoing = self.sending(key);
         let marked = sender.can_mark();
         let pressed = sender.press(key, marked);
@@ -486,6 +585,14 @@ impl OwnKeys {
         !self.ledger().owed
     }
 
+    /// Keys went out: ends the notice of keys not sent before (`KeyNotSent`,
+    /// source `Keys`) where [`OwnKeys::went_out`] lets it end.
+    pub fn keys_went_out<A: NoticeStoreHost>(&self, app: &A) {
+        if self.went_out() {
+            notices::clear(app, NoticeSource::Keys);
+        }
+    }
+
     /// The overlay was hidden, while a recording runs (`recording`) or
     /// not: whether the notice that waited for it shows there now. Once.
     pub fn overlay_free(&self, recording: bool) -> bool {
@@ -516,24 +623,30 @@ fn modifiers_up(sender: &mut dyn KeySender, wait: Duration) -> Option<bool> {
     Some(waited > Duration::ZERO)
 }
 
-/// The window the text went into, and whether a key waited for
-/// the modifier keys since.
+/// The window the text went into, and whether a key waited since: for the
+/// modifier keys, or for a shortcut on its combination to step aside.
 struct Front {
     window: Option<FrontWindow>,
     waited: bool,
 }
 
 impl Front {
-    /// Whether a key may go out now: the same window is in front, or, where
-    /// the system doesn't say, nothing was waited for.
-    fn still_there(&self, sender: &mut dyn KeySender) -> Result<(), Why> {
+    /// Whether a key may go out now: at once where nothing was waited for,
+    /// as before DanyWhere compared windows, since the person had no time
+    /// to switch and a paste may itself open a window in front (a list of
+    /// suggestions); after a wait only into the same place
+    /// ([`FrontWindow::still`]), and where the system doesn't say, not at
+    /// all.
+    fn after_a_wait(&self, sender: &mut dyn KeySender) -> Result<(), Why> {
+        if !self.waited {
+            return Ok(());
+        }
         match &self.window {
             Some(window) => match sender.front_window() {
-                Some(now) if now == *window => Ok(()),
+                Some(now) if window.still(&now) => Ok(()),
                 _ => Err(Why::WindowChanged),
             },
-            None if self.waited => Err(Why::WindowUnknown),
-            None => Ok(()),
+            None => Err(Why::WindowUnknown),
         }
     }
 }
@@ -802,11 +915,20 @@ mod tests {
     }
 
     fn chat() -> Option<FrontWindow> {
-        Some(FrontWindow("chat".into()))
+        Some(FrontWindow::named("chat"))
     }
 
     fn mail() -> Option<FrontWindow> {
-        Some(FrontWindow("mail".into()))
+        Some(FrontWindow::named("mail"))
+    }
+
+    /// The browser, its window `focused` with the keyboard focus (`None`:
+    /// the browser didn't answer).
+    fn browser(focused: Option<&str>) -> Option<FrontWindow> {
+        Some(FrontWindow {
+            front: "browser".into(),
+            focused: focused.map(FocusedWindow::named),
+        })
     }
 
     /// The system, answering as a test sets it up, writing each call down.
@@ -820,6 +942,8 @@ mod tests {
         no_mark: bool,
         press_fails: bool,
         take_off_fails: bool,
+        /// Whether a shortcut is on the key, to be taken off.
+        in_the_way: bool,
     }
 
     impl Default for Script {
@@ -832,6 +956,7 @@ mod tests {
                 no_mark: false,
                 press_fails: false,
                 take_off_fails: false,
+                in_the_way: true,
             }
         }
     }
@@ -893,12 +1018,12 @@ mod tests {
     struct Aside(Script);
 
     impl StepAside for Aside {
-        fn take_off(&mut self, key: AppendKey) -> Result<(), String> {
+        fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
             self.0.note(TakeOff(key));
             if self.0.take_off_fails {
                 Err("busy".into())
             } else {
-                Ok(())
+                Ok(self.0.in_the_way)
             }
         }
         fn put_back(&mut self) {
@@ -1053,7 +1178,7 @@ mod tests {
                 Reach::Taken
             }
             fn front_window(&mut self) -> Option<FrontWindow> {
-                None
+                chat()
             }
             fn can_mark(&mut self) -> bool {
                 false
@@ -1090,13 +1215,7 @@ mod tests {
         send_with(&script, &own, &[AppendKey::Enter], Reach::Marked).unwrap();
         assert_eq!(
             script.calls(),
-            vec![
-                Window,
-                Modifiers,
-                AskReach,
-                Window,
-                Press(AppendKey::Enter, true)
-            ]
+            vec![Window, Modifiers, AskReach, Press(AppendKey::Enter, true)]
         );
         assert!(
             !own.is_own("enter", DOWN, Instant::now()),
@@ -1139,13 +1258,7 @@ mod tests {
         send_with(&script, &own, &[AppendKey::Enter], Reach::Unheard).unwrap();
         assert_eq!(
             script.calls(),
-            vec![
-                Window,
-                Modifiers,
-                AskReach,
-                Window,
-                Press(AppendKey::Enter, false)
-            ]
+            vec![Window, Modifiers, AskReach, Press(AppendKey::Enter, false)]
         );
         assert!(!own.is_own("enter", DOWN, Instant::now()));
     }
@@ -1292,8 +1405,11 @@ mod tests {
 
     #[test]
     fn a_window_switch_between_two_keys_keeps_the_second() {
-        // Chat at the start and for Tab, mail for Enter.
-        let script = Script::default().windows(&[chat(), chat(), mail()]);
+        // Chat at the start and for Tab, mail for Enter; a modifier held
+        // before Tab, so each key looks at the window.
+        let script = Script::default()
+            .held_for(1)
+            .windows(&[chat(), chat(), mail()]);
         let own = OwnKeys::new();
         assert_eq!(
             send_with(
@@ -1320,7 +1436,7 @@ mod tests {
 
     #[test]
     fn a_window_no_longer_known_is_another_window() {
-        let script = Script::default().windows(&[chat(), None]);
+        let script = Script::default().held_for(1).windows(&[chat(), None]);
         let own = OwnKeys::new();
         assert_eq!(
             send_with(&script, &own, &[AppendKey::Enter], Reach::Marked),
@@ -1334,7 +1450,11 @@ mod tests {
     #[test]
     fn where_the_system_doesnt_say_the_window_a_key_goes_out_if_nothing_waited() {
         for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
-            let script = Script::default().windows(&[None]);
+            let script = Script {
+                in_the_way: false,
+                ..Script::default()
+            }
+            .windows(&[None]);
             let own = OwnKeys::new();
             assert_eq!(
                 send_with(&script, &own, &[AppendKey::Tab, AppendKey::Enter], reach),
@@ -1499,9 +1619,10 @@ mod tests {
 
     #[test]
     fn the_window_is_the_one_the_text_went_into_not_the_one_when_the_keys_go() {
-        // The person switched to the mail between the paste and the keys.
+        // The person switched to the mail between the paste and the keys,
+        // holding the modifier the key waited for.
         for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
-            let script = Script::default().windows(&[mail()]);
+            let script = Script::default().held_for(1).windows(&[mail()]);
             let own = OwnKeys::new();
             let mut sender = script.clone().reaches(&[reach]);
             let mut aside = Aside(script.clone());
@@ -1537,8 +1658,8 @@ mod tests {
     }
 
     #[test]
-    fn the_same_window_as_when_the_text_went_in_gets_the_key() {
-        let script = Script::default().reaches(&[Reach::Marked]);
+    fn after_a_wait_the_same_window_as_when_the_text_went_in_gets_the_key() {
+        let script = Script::default().held_for(1).reaches(&[Reach::Marked]);
         let own = OwnKeys::new();
         let mut sender = script.clone();
         let mut aside = Aside(script.clone());
@@ -1548,9 +1669,213 @@ mod tests {
         );
         assert_eq!(
             script.calls(),
-            vec![Modifiers, AskReach, Window, Press(AppendKey::Enter, true)],
-            "the window isn't asked before the keys"
+            vec![
+                Modifiers,
+                Pause(MODIFIER_POLL),
+                Modifiers,
+                AskReach,
+                Window,
+                Press(AppendKey::Enter, true)
+            ],
+            "the window isn't asked before the keys, only after the wait"
         );
+    }
+
+    // Where nothing was waited for, a key goes out as it did before
+    // DanyWhere compared windows; after a wait, the window with the
+    // keyboard focus decides.
+
+    #[test]
+    fn where_nothing_was_waited_for_a_key_goes_out_without_a_look_at_the_window() {
+        // Chrome's address bar: the paste opened the list of suggestions, a
+        // window of its own in front, and the window list says another
+        // window. Nothing waited: no modifier held, no shortcut on the key.
+        for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+            let script = Script {
+                in_the_way: false,
+                ..Script::default()
+            }
+            .windows(&[mail()]);
+            let own = OwnKeys::new();
+            let mut sender = script.clone().reaches(&[reach]);
+            let mut aside = Aside(script.clone());
+            assert_eq!(
+                own.send(
+                    &[AppendKey::Tab, AppendKey::Enter],
+                    chat(),
+                    &mut sender,
+                    &mut aside,
+                    PACE
+                ),
+                Ok(()),
+                "{reach:?}"
+            );
+            let calls = script.calls();
+            assert!(
+                !calls.contains(&Window),
+                "{reach:?}: the window isn't asked: {calls:?}"
+            );
+            assert_eq!(
+                calls
+                    .iter()
+                    .filter(|call| matches!(call, Press(..)))
+                    .count(),
+                2,
+                "{reach:?}: {calls:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_shortcut_in_the_keys_way_counts_as_a_wait() {
+        let script = Script::default().windows(&[mail()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[Reach::Taken]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(&[AppendKey::Enter], chat(), &mut sender, &mut aside, PACE),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::WindowChanged
+            })
+        );
+        assert_eq!(
+            script.calls(),
+            vec![
+                Modifiers,
+                AskReach,
+                TakeOff(AppendKey::Enter),
+                Window,
+                PutBack
+            ],
+            "the window is asked once the shortcut is off"
+        );
+    }
+
+    #[test]
+    fn after_a_wait_a_list_of_suggestions_leaves_the_focused_window_and_the_key_goes() {
+        // The list, a tooltip or a palette doesn't take the keyboard focus.
+        for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+            let script = Script::default()
+                .held_for(1)
+                .windows(&[browser(Some("search"))]);
+            let own = OwnKeys::new();
+            let mut sender = script.clone().reaches(&[reach]);
+            let mut aside = Aside(script.clone());
+            assert_eq!(
+                own.send(
+                    &[AppendKey::Enter],
+                    browser(Some("search")),
+                    &mut sender,
+                    &mut aside,
+                    PACE
+                ),
+                Ok(()),
+                "{reach:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn after_a_wait_another_window_of_the_same_application_keeps_the_key() {
+        // ⌘` to the browser's other window while a modifier was held.
+        for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+            let script = Script::default()
+                .held_for(1)
+                .windows(&[browser(Some("other"))]);
+            let own = OwnKeys::new();
+            let mut sender = script.clone().reaches(&[reach]);
+            let mut aside = Aside(script.clone());
+            assert_eq!(
+                own.send(
+                    &[AppendKey::Enter],
+                    browser(Some("search")),
+                    &mut sender,
+                    &mut aside,
+                    PACE
+                ),
+                Err(Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: Why::WindowChanged
+                }),
+                "{reach:?}"
+            );
+            assert!(
+                !script.calls().iter().any(|call| matches!(call, Press(..))),
+                "{reach:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn after_a_wait_an_application_that_doesnt_answer_is_compared_by_its_process() {
+        let cases = [
+            (browser(Some("search")), browser(None), Ok(())),
+            (browser(None), browser(Some("search")), Ok(())),
+            (browser(None), browser(None), Ok(())),
+            (
+                browser(None),
+                mail(),
+                Err(Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: Why::WindowChanged,
+                }),
+            ),
+        ];
+        for (then, now, sent) in cases {
+            let script = Script::default()
+                .held_for(1)
+                .windows(std::slice::from_ref(&now))
+                .reaches(&[Reach::Marked]);
+            let own = OwnKeys::new();
+            let mut sender = script.clone();
+            let mut aside = Aside(script.clone());
+            assert_eq!(
+                own.send(
+                    &[AppendKey::Enter],
+                    then.clone(),
+                    &mut sender,
+                    &mut aside,
+                    PACE
+                ),
+                sent,
+                "{then:?} then, {now:?} now"
+            );
+        }
+    }
+
+    #[test]
+    fn the_same_place_is_the_same_front_and_the_same_focused_window_where_known() {
+        let place = |front: &str, focused: Option<&str>| FrontWindow {
+            front: front.into(),
+            focused: focused.map(FocusedWindow::named),
+        };
+        let table = [
+            (place("a", Some("1")), place("a", Some("1")), true),
+            (place("a", Some("1")), place("a", Some("2")), false),
+            (place("a", Some("1")), place("b", Some("1")), false),
+            (place("a", Some("1")), place("a", None), true),
+            (place("a", None), place("a", Some("1")), true),
+            (place("a", None), place("a", None), true),
+            (place("a", None), place("b", None), false),
+        ];
+        for (then, now, same) in table {
+            assert_eq!(then.still(&now), same, "{then:?} then, {now:?} now");
+        }
+    }
+
+    #[test]
+    fn a_focused_window_of_another_kind_is_another_window() {
+        struct Other;
+        impl SameWindow for Other {
+            fn same_as(&self, _: &dyn SameWindow) -> bool {
+                true
+            }
+            fn as_any(&self) -> &dyn std::any::Any {
+                self
+            }
+        }
+        assert!(!FocusedWindow::named("1").same_as(&FocusedWindow::new(Other)));
     }
 
     // The notice of a key that wasn't sent, while a recording has the
@@ -1584,6 +1909,29 @@ mod tests {
             "and shows once the overlay is free"
         );
         assert!(own.went_out(), "keys after that end it");
+    }
+
+    fn key_notice(app: &crate::fake_app::FakeApp) -> bool {
+        notices::active(&app.notices)
+            .iter()
+            .any(|notice| notice.source == NoticeSource::Keys)
+    }
+
+    #[test]
+    fn keys_that_go_out_leave_the_notice_still_owed_to_the_overlay() {
+        use crate::notices::{Notice, NoticeCode};
+        let app = crate::fake_app::FakeApp::default();
+        let own = OwnKeys::new();
+        notices::raise_without_overlay(
+            &app,
+            Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys),
+        );
+        own.not_sent(true);
+        own.keys_went_out(&app);
+        assert!(key_notice(&app), "never shown: it stays");
+        assert!(own.overlay_free(false));
+        own.keys_went_out(&app);
+        assert!(!key_notice(&app), "shown: keys that go out end it");
     }
 
     #[test]

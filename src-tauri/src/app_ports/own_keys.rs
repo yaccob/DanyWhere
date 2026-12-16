@@ -44,20 +44,21 @@ impl ShortcutsAside {
 }
 
 impl StepAside for ShortcutsAside {
-    fn take_off(&mut self, key: AppendKey) -> Result<(), String> {
-        crate::shortcut::profile_sync::take_off(&self.app, key)?;
-        crate::shortcut::take_off_cancel(&self.app, key)?;
-        match self
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+        let profile = crate::shortcut::profile_sync::take_off(&self.app, key)?;
+        let cancel = crate::shortcut::take_off_cancel(&self.app, key)?;
+        let carbon = match self
             .app
             .try_state::<danywhere_platform::secure_input::SecureInput>()
         {
             Some(monitor) => {
                 danywhere_platform::secure_input::take_off_hot_keys(&monitor, &|combination| {
                     danywhere_core::own_keys::heard_by(combination, key)
-                })
+                })?
             }
-            None => Ok(()),
-        }
+            None => false,
+        };
+        Ok(profile || cancel || carbon)
     }
 
     fn put_back(&mut self) {
@@ -79,11 +80,10 @@ impl StepAside for ShortcutsAside {
 /// (`OwnKeys::went_out`).
 pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
     match sent {
-        Ok(()) => {
-            if own_keys(app).is_none_or(|own| own.went_out()) {
-                notices::clear(&AppSide::of(app), NoticeSource::Keys);
-            }
-        }
+        Ok(()) => match own_keys(app) {
+            Some(own) => own.keys_went_out(&AppSide::of(app)),
+            None => notices::clear(&AppSide::of(app), NoticeSource::Keys),
+        },
         Err(unsent) => {
             log::warn!("{unsent}");
             tell_not_sent(app);
@@ -144,4 +144,35 @@ fn recording(app: &AppHandle) -> bool {
 fn own_keys(app: &AppHandle) -> Option<OwnKeys> {
     app.try_state::<danywhere_core::dictation_state::DictationState>()
         .map(|state| state.own_keys().clone())
+}
+
+#[cfg(test)]
+mod tests {
+    /// Keys that went out end the notice of keys not sent only through
+    /// `OwnKeys::keys_went_out`, which leaves one still owed to the overlay
+    /// (tested in the core); only without the dictation state, where
+    /// nothing can be owed, is it cleared as it is.
+    #[test]
+    fn keys_that_went_out_leave_a_notice_still_owed_to_the_core() {
+        let source = include_str!("own_keys.rs");
+        let start = source
+            .find("pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {")
+            .expect("sent");
+        let body = &source[start..];
+        let body = &body[..body.find("\n}\n").expect("its end")];
+        let went_out = &body[..body.find("Err(unsent)").expect("the other arm")];
+        assert!(
+            went_out.contains("Some(own) => own.keys_went_out(&AppSide::of(app)),"),
+            "{went_out}"
+        );
+        assert_eq!(
+            went_out.matches("notices::clear(").count(),
+            1,
+            "a clear of its own only where there is no dictation state: {went_out}"
+        );
+        assert!(
+            went_out.contains("None => notices::clear(&AppSide::of(app), NoticeSource::Keys),"),
+            "{went_out}"
+        );
+    }
 }

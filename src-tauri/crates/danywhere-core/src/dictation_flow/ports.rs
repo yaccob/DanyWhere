@@ -24,6 +24,7 @@ use crate::history_entry::{EntrySelection, HistoryEntry, SpokenInstruction, Tran
 use crate::history_versions::PostProcessed;
 use crate::insertion::{InputMethod, PasteOutcome};
 use crate::notices::Notice;
+use crate::own_keys::FrontWindow;
 use crate::post_processing::ProcessedTranscription;
 use crate::profile_redo::{ForInsert, MadeWith, Working};
 use crate::profiles::ProfileValues;
@@ -310,11 +311,16 @@ pub trait Deliver {
     /// then its key presses, after the dictation's text went in on its own
     /// and the keys typed before the end shortcut followed it
     /// (`typed_keys::paste_around_typed`).
+    /// The key presses go only into `window`, the place
+    /// [`Deliver::key_window`] named before the dictation's text went in;
+    /// this default leaves the place to the paste.
     fn paste_append(
         &self,
         values: Option<ProfileValues>,
         append_text: &str,
+        window: Option<FrontWindow>,
     ) -> Result<PasteOutcome, String> {
+        let _ = window;
         self.paste(String::new(), values, append_text)
     }
     /// DanyWhere: the keys typed while this dictation ran, held by the
@@ -341,9 +347,13 @@ pub trait Deliver {
     /// source is added, holding that source for the dictation
     /// (`delivery::InputSourceHold`) and inserting through it.
     fn input_method(&self) -> Arc<dyn InputMethod>;
+    /// The place a text is about to go into, for the "Append" value's key
+    /// presses after it (`own_keys_out::front_window`).
+    fn key_window(&self) -> Option<FrontWindow>;
     /// Sends `keys`, the "Append" value's key presses, after the text was
-    /// inserted through the input method (`clipboard::press_keys`).
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String>;
+    /// inserted through the input method into `window`, the place
+    /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).
+    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String>;
     /// DanyWhere: the name of the application in front if DanyWhere's input
     /// method can insert into it only after it restarts once
     /// (`input_method::app_to_restart`); removes that application's input

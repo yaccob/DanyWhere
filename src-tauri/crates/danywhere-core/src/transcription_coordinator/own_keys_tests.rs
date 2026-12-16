@@ -380,7 +380,7 @@ impl KeySender for Keys<'_, '_> {
 
     fn front_window(&mut self) -> Option<FrontWindow> {
         let front = self.0.state.borrow().front.unwrap_or("chat");
-        Some(FrontWindow(front.into()))
+        Some(FrontWindow::named(front))
     }
 
     fn can_mark(&mut self) -> bool {
@@ -448,7 +448,7 @@ impl KeySender for Keys<'_, '_> {
 struct Aside<'d, 'a>(&'d Desktop<'a>);
 
 impl StepAside for Aside<'_, '_> {
-    fn take_off(&mut self, key: AppendKey) -> Result<(), String> {
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
         let mut state = self.0.state.borrow_mut();
         if state.stuck {
             return Err("the registrations are busy".into());
@@ -459,8 +459,9 @@ impl StepAside for Aside<'_, '_> {
             .iter()
             .partition(|(_, combination)| heard_by(combination, key));
         state.registered = on;
+        let in_the_way = !off.is_empty();
         state.aside.extend(off);
-        Ok(())
+        Ok(in_the_way)
     }
 
     fn put_back(&mut self) {
@@ -679,8 +680,9 @@ fn a_taken_key_that_comes_back_all_the_same_ends_nothing_and_is_told() {
     let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
     struct Stays;
     impl StepAside for Stays {
-        fn take_off(&mut self, _: AppendKey) -> Result<(), String> {
-            Ok(())
+        fn take_off(&mut self, _: AppendKey) -> Result<bool, String> {
+            // It says it took B's Enter off.
+            Ok(true)
         }
         fn put_back(&mut self) {}
     }
@@ -729,5 +731,29 @@ fn a_s_enter_never_lands_in_a_window_the_person_switched_to() {
             stopped(send(), true),
             "{system:?}: the person's Enter ends B"
         );
+    }
+}
+
+#[test]
+fn without_a_wait_a_s_enter_goes_out_whatever_the_window_in_front_is_named() {
+    // A's paste opened a list of suggestions, a window of its own in front
+    // (Chrome's address bar); no shortcut on Enter, no modifier held.
+    for system in SYSTEMS {
+        let own = OwnKeys::new();
+        let run = running(&[(TRANSCRIBE, SEND)], &[]);
+        let desktop = Desktop::new(system, &run, &own, &[]);
+        desktop.state.borrow_mut().front = Some("suggestions");
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                Some(FrontWindow::named("chat")),
+                &mut Keys(&desktop),
+                &mut Aside(&desktop),
+                Pace::WORKER,
+            ),
+            Ok(()),
+            "{system:?}"
+        );
+        assert_eq!(desktop.app(), vec!["Enter"], "{system:?}");
     }
 }
