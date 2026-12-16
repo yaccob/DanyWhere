@@ -1445,7 +1445,14 @@ fn the_same_old_selection_is_compared_within_the_collection_the_key_fills() {
 
 /// A store with the pieces' shortcuts but without "Add to Text".
 fn store_before_add_to_text(change: impl FnOnce(&mut AppSettings)) -> serde_json::Value {
-    let mut s = crate::settings::get_default_settings();
+    store_before_add_to_text_of(crate::settings::get_default_settings(), change)
+}
+
+/// [`store_before_add_to_text`] made of `s`, a new installation's settings.
+fn store_before_add_to_text_of(
+    mut s: AppSettings,
+    change: impl FnOnce(&mut AppSettings),
+) -> serde_json::Value {
     crate::profiles::ensure_profiles(&mut s);
     s.bindings.remove(ADD_TEXT_BINDING);
     change(&mut s);
@@ -1460,17 +1467,31 @@ fn text_keys() -> String {
 
 #[test]
 fn a_store_from_before_gets_add_to_text_with_its_combination() {
-    let s = crate::settings::load(&MemoryFile::holding(store_before_add_to_text(|_| {})));
-    assert_eq!(s.bindings[ADD_TEXT_BINDING].current_binding, text_keys());
-    assert_eq!(s.bindings[ADD_TEXT_BINDING].default_binding, text_keys());
-    // "Add to Context" keeps its keys.
-    assert_eq!(s.bindings[ADD_BINDING].current_binding, add_keys());
-    for values in s
-        .default_values
-        .iter()
-        .chain(s.profiles.iter().map(|p| &p.values))
-    {
-        assert!(!values.bindings.contains_key(ADD_TEXT_BINDING));
+    // On each system, where a selection can be read there and where not.
+    for (platform, reads) in PLATFORMS.into_iter().flat_map(|p| [(p, true), (p, false)]) {
+        let facts = SystemFacts {
+            selection_on_request: Some(reads),
+            ..facts_on(platform)
+        };
+        let new = crate::settings::get_default_settings_for(&facts);
+        let stored = store_before_add_to_text_of(new, |_| {});
+        let s = crate::settings::loaded_for(&facts, stored);
+        let at = format!("{platform:?}, reads {reads}");
+        let keys = |factory: String| if reads { factory } else { String::new() };
+        let text_keys = keys(factory_add_text_keys(platform));
+        let add_text = &s.bindings[ADD_TEXT_BINDING];
+        assert_eq!(add_text.current_binding, text_keys, "{at}");
+        assert_eq!(add_text.default_binding, text_keys, "{at}");
+        // "Add to Context" keeps its keys.
+        let add_keys = keys(factory_add_keys(platform));
+        assert_eq!(s.bindings[ADD_BINDING].current_binding, add_keys, "{at}");
+        for values in s
+            .default_values
+            .iter()
+            .chain(s.profiles.iter().map(|p| &p.values))
+        {
+            assert!(!values.bindings.contains_key(ADD_TEXT_BINDING), "{at}");
+        }
     }
 }
 
