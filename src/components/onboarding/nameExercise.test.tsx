@@ -612,9 +612,7 @@ describe("what the setup promises", () => {
     expect(visibleText()).not.toContain("can't look for");
 
     await enter("More names and terms", "王伟");
-    expect(visibleText()).toContain(
-      "DanyWhere can't look for 王伟 in your text",
-    );
+    expect(visibleText()).toContain("DanyWhere can't look for 王伟:");
     expect(visibleText()).toContain(PROMISE_CHECK);
   });
 });

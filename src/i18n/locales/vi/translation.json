@@ -368,7 +368,7 @@
       "promiseRecognition": "Từ giờ DanyWhere viết đúng các từ này.",
       "promiseCheck": "DanyWhere viết đúng các từ này khi kiểm tra văn bản của bạn.",
       "nameRight": "Tốt. Còn tên hoặc thuật ngữ nào khác mà DanyWhere nên biết không?",
-      "notFound": "DanyWhere không thể tìm {{terms}} trong văn bản của bạn: nó chỉ tìm được các từ của hệ chữ viết có dấu cách giữa các từ, không phải tiếng Trung, tiếng Nhật hay tiếng Thái.",
+      "notFound": "DanyWhere không thể tìm {{terms}}: tiếng Trung, tiếng Nhật và tiếng Thái không có dấu cách giữa các từ.",
       "rightAgain": "Giờ tên bạn đã đúng.",
       "privacy": "Các từ này nằm trên máy tính này. Khi máy chủ hoặc nhà cung cấp viết hay cải thiện bài đọc chính tả của bạn, họ cũng nhận được chúng.",
       "more": "Thêm tên và thuật ngữ",

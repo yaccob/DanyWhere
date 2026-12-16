@@ -368,7 +368,7 @@
       "promiseRecognition": "Od teď je DanyWhere píše správně.",
       "promiseCheck": "DanyWhere je píše správně, když kontroluje váš text.",
       "nameRight": "Dobře. Jsou ještě další jména nebo výrazy, které má DanyWhere znát?",
-      "notFound": "DanyWhere nemůže hledat {{terms}} ve vašem textu: najde jen slova písem s mezerami mezi slovy, ne čínštinu, japonštinu ani thajštinu.",
+      "notFound": "DanyWhere nemůže hledat {{terms}}: čínština, japonština a thajština neoddělují slova mezerami.",
       "rightAgain": "Teď je vaše jméno správně.",
       "privacy": "Výrazy zůstávají v tomto počítači. Když vaše diktování píše nebo vylepšuje server či poskytovatel, dostane je také.",
       "more": "Další jména a výrazy",

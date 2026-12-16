@@ -368,7 +368,7 @@
       "promiseRecognition": "Odslej jih DanyWhere piše pravilno.",
       "promiseCheck": "DanyWhere jih piše pravilno, ko preverja vaše besedilo.",
       "nameRight": "Dobro. Ali obstajajo še druga imena ali izrazi, ki naj jih DanyWhere pozna?",
-      "notFound": "DanyWhere ne more iskati {{terms}} v vašem besedilu: najde le besede pisav s presledki med besedami, ne kitajščine, japonščine ali tajščine.",
+      "notFound": "DanyWhere ne more iskati {{terms}}: kitajščina, japonščina in tajščina besed ne ločujejo s presledki.",
       "rightAgain": "Zdaj je vaše ime pravilno.",
       "privacy": "Izrazi ostanejo na tem računalniku. Ko strežnik ali ponudnik zapiše ali izboljša vaš narek, jih dobi tudi on.",
       "more": "Več imen in izrazov",

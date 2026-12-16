@@ -368,7 +368,7 @@
       "promiseRecognition": "A partir de ahora, DanyWhere los escribe bien.",
       "promiseCheck": "DanyWhere los escribe bien cuando revisa tu texto.",
       "nameRight": "Bien. ¿Hay otros nombres o términos que DanyWhere deba conocer?",
-      "notFound": "DanyWhere no puede buscar {{terms}} en tu texto: solo encuentra palabras de escrituras con espacios entre ellas, no chino, japonés ni tailandés.",
+      "notFound": "DanyWhere no puede buscar {{terms}}: el chino, el japonés y el tailandés no separan las palabras con espacios.",
       "rightAgain": "Ahora tu nombre está bien.",
       "privacy": "Los términos se quedan en este ordenador. Cuando un servidor o proveedor escribe o mejora tu dictado, también los recibe.",
       "more": "Más nombres y términos",

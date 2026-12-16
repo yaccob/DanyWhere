@@ -368,7 +368,7 @@
       "promiseRecognition": "Mostantól a DanyWhere helyesen írja őket.",
       "promiseCheck": "A DanyWhere helyesen írja őket, amikor ellenőrzi a szövegét.",
       "nameRight": "Rendben. Vannak még más nevek vagy kifejezések, amelyeket a DanyWhere-nek ismernie kell?",
-      "notFound": "A DanyWhere nem tudja megkeresni a következőket a szövegében: {{terms}}. Csak olyan írásrendszerek szavait találja meg, amelyekben szóközök választják el a szavakat, kínait, japánt és thait nem.",
+      "notFound": "A DanyWhere nem tudja keresni ezeket: {{terms}}. A kínai, a japán és a thai nem választja el szóközzel a szavakat.",
       "rightAgain": "Most már jó a neve.",
       "privacy": "A kifejezések ezen a számítógépen maradnak. Ha egy szerver vagy szolgáltató írja vagy javítja a diktálását, ő is megkapja őket.",
       "more": "További nevek és kifejezések",

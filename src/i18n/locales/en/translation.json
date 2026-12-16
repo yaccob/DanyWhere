@@ -368,7 +368,7 @@
       "promiseRecognition": "From now on DanyWhere spells them right.",
       "promiseCheck": "DanyWhere spells them right when it checks your text.",
       "nameRight": "Good. Are there other names or terms DanyWhere should know?",
-      "notFound": "DanyWhere can't look for {{terms}} in your text: it finds only words of scripts with spaces between them, not Chinese, Japanese or Thai.",
+      "notFound": "DanyWhere can't look for {{terms}}: Chinese, Japanese and Thai don't put spaces between words.",
       "rightAgain": "Now your name is right.",
       "privacy": "The terms stay on this computer. When a server or provider writes or improves your dictation, it gets them too.",
       "more": "More names and terms",

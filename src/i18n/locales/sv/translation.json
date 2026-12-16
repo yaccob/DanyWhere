@@ -368,7 +368,7 @@
       "promiseRecognition": "Från och med nu stavar DanyWhere dem rätt.",
       "promiseCheck": "DanyWhere stavar dem rätt när det kontrollerar din text.",
       "nameRight": "Bra. Finns det fler namn eller termer som DanyWhere ska känna till?",
-      "notFound": "DanyWhere kan inte söka efter {{terms}} i din text: det hittar bara ord i skriftsystem med mellanrum mellan orden, inte kinesiska, japanska eller thai.",
+      "notFound": "DanyWhere kan inte söka efter {{terms}}: kinesiska, japanska och thai har inga mellanrum mellan orden.",
       "rightAgain": "Nu stämmer ditt namn.",
       "privacy": "Termerna stannar på den här datorn. När en server eller leverantör skriver eller förbättrar din diktering får den dem också.",
       "more": "Fler namn och termer",

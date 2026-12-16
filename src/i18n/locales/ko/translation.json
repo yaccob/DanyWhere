@@ -368,7 +368,7 @@
       "promiseRecognition": "이제부터 DanyWhere가 이 단어들을 맞게 씁니다.",
       "promiseCheck": "DanyWhere가 텍스트를 확인할 때 이 단어들을 맞게 씁니다.",
       "nameRight": "좋아요. DanyWhere가 알아야 할 다른 이름이나 용어가 더 있나요?",
-      "notFound": "DanyWhere는 텍스트에서 {{terms}}을(를) 찾을 수 없습니다. 단어 사이에 공백이 있는 문자 체계의 단어만 찾을 수 있어서 중국어, 일본어, 태국어는 해당되지 않습니다.",
+      "notFound": "DanyWhere는 {{terms}}을(를) 찾을 수 없습니다. 중국어, 일본어, 태국어는 단어를 공백으로 구분하지 않습니다.",
       "rightAgain": "이제 이름이 맞아요.",
       "privacy": "용어는 이 컴퓨터에 저장됩니다. 서버나 제공업체가 받아쓰기를 작성하거나 다듬을 때는 용어도 함께 받습니다.",
       "more": "다른 이름과 용어",

@@ -368,7 +368,7 @@
       "promiseRecognition": "Ab jetzt schreibt DanyWhere sie richtig.",
       "promiseCheck": "DanyWhere schreibt sie richtig, wenn es deinen Text prüft.",
       "nameRight": "Gut. Gibt es weitere Namen oder Begriffe, die DanyWhere kennen soll?",
-      "notFound": "DanyWhere kann {{terms}} in deinem Text nicht suchen: Es findet nur Wörter von Schriften mit Leerzeichen zwischen den Wörtern, nicht Chinesisch, Japanisch oder Thai.",
+      "notFound": "Nach {{terms}} kann DanyWhere nicht suchen: Chinesisch, Japanisch und Thai trennen Wörter nicht durch Leerzeichen.",
       "rightAgain": "Jetzt stimmt dein Name.",
       "privacy": "Die Begriffe bleiben auf diesem Computer. Schreibt oder verbessert ein Server oder Anbieter dein Diktat, bekommt er sie mit.",
       "more": "Weitere Namen und Begriffe",

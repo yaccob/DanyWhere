@@ -368,7 +368,7 @@
       "promiseRecognition": "Bundan sonra DanyWhere bunları doğru yazar.",
       "promiseCheck": "DanyWhere metninizi kontrol ederken bunları doğru yazar.",
       "nameRight": "Güzel. DanyWhere’in bilmesi gereken başka ad veya terim var mı?",
-      "notFound": "DanyWhere metninizde {{terms}} arayamaz: yalnızca sözcükleri boşlukla ayrılan yazı sistemlerindeki sözcükleri bulur, Çince, Japonca veya Tayca’yı değil.",
+      "notFound": "DanyWhere {{terms}} arayamaz: Çince, Japonca ve Tayca sözcükleri boşlukla ayırmaz.",
       "rightAgain": "Artık adınız doğru.",
       "privacy": "Terimler bu bilgisayarda kalır. Bir sunucu veya sağlayıcı diktenizi yazarsa ya da iyileştirirse, onları da alır.",
       "more": "Başka adlar ve terimler",

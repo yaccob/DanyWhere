@@ -368,7 +368,7 @@
       "promiseRecognition": "Mulai sekarang DanyWhere menulisnya dengan benar.",
       "promiseCheck": "DanyWhere menulisnya dengan benar saat memeriksa teks Anda.",
       "nameRight": "Baik. Adakah nama atau istilah lain yang perlu DanyWhere ketahui?",
-      "notFound": "DanyWhere tidak dapat mencari {{terms}} di teks Anda: DanyWhere hanya menemukan kata dari aksara yang memakai spasi antarkata, bukan bahasa Mandarin, Jepang, atau Thai.",
+      "notFound": "DanyWhere tidak dapat mencari {{terms}}: bahasa Mandarin, Jepang, dan Thai tidak memakai spasi antarkata.",
       "rightAgain": "Sekarang nama Anda sudah benar.",
       "privacy": "Istilah tetap di komputer ini. Saat server atau penyedia menulis atau memperbaiki diktat Anda, mereka juga menerimanya.",
       "more": "Nama dan istilah lain",

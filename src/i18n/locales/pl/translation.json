@@ -368,7 +368,7 @@
       "promiseRecognition": "Od teraz DanyWhere zapisuje je poprawnie.",
       "promiseCheck": "DanyWhere zapisuje je poprawnie, gdy sprawdza twój tekst.",
       "nameRight": "Dobrze. Czy są jeszcze inne nazwy lub terminy, które DanyWhere powinien znać?",
-      "notFound": "DanyWhere nie może szukać {{terms}} w twoim tekście: znajduje tylko słowa pism ze spacjami między słowami, nie chińskie, japońskie ani tajskie.",
+      "notFound": "DanyWhere nie może szukać {{terms}}: chiński, japoński i tajski nie oddzielają słów spacjami.",
       "rightAgain": "Teraz twoje imię jest dobrze.",
       "privacy": "Terminy zostają na tym komputerze. Gdy serwer lub dostawca zapisuje lub poprawia twoje dyktowanie, też je dostaje.",
       "more": "Więcej nazw i terminów",
