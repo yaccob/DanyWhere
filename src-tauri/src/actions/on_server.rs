@@ -165,6 +165,12 @@ impl AtServer {
         self.failed_request(0).went_out()
     }
 
+    /// How far the request got out of this computer as it stands now
+    /// (`FailedRequest::left`): a provider on this computer keeps it here.
+    pub fn left(&self) -> Reached {
+        self.failed_request(0).left()
+    }
+
     /// Whom the request was for, and how far it got to each, as it stands
     /// now (`failed_request`): a try still under way may have reached
     /// them. A job to hand on took the profile's API key as far as the job
@@ -399,9 +405,12 @@ pub(super) async fn attempt(
             Attempt::NotRun(StepServer::here(name, ServerPart::Failed, false))
         }
         // `sent`: whether a session took the job before it was lost. Only
-        // then did the dictation and its context leave this computer.
+        // then may the dictation and its context have left this computer:
+        // no answer came, so whether the server got it isn't sure.
         Err(ServerJobError::Lost { sent }) => Attempt::NotRun(
-            StepServer::here(name, ServerPart::Unreachable, sent).of_a_job(to_hand_on),
+            StepServer::here(name, ServerPart::Unreachable, sent)
+                .of_a_job(to_hand_on)
+                .sent_unsure(),
         ),
     }
 }

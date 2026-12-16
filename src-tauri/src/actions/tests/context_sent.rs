@@ -10,6 +10,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use danywhere_core::dictation_context::{ContextBlock, SentAsContext};
+use danywhere_core::failed_request::Reached;
 use danywhere_core::post_process_failure::FailureReason;
 use danywhere_core::post_processing::ProcessedTranscription;
 use danywhere_core::prompt_frame::SelectionUse;
@@ -17,19 +18,32 @@ use danywhere_core::settings::AppSettings;
 
 use super::{marker_block, post_process_settings, serve_never, serve_once_with, NOWHERE};
 
-/// What was noted as sent as context, each time.
+/// What was noted as sent as context, each time, and how surely.
 #[derive(Default)]
-struct Noted(Mutex<Vec<Vec<i64>>>);
+struct Noted(Mutex<Vec<(Vec<i64>, Reached)>>);
 
 impl SentAsContext for Noted {
-    fn sent_as_context(&self, ids: &[i64]) {
-        self.0.lock().unwrap().push(ids.to_vec());
+    fn sent_as_context(&self, ids: &[i64], reached: Reached) {
+        self.0.lock().unwrap().push((ids.to_vec(), reached));
     }
 }
 
 impl Noted {
+    /// The entries noted as having gone out, surely or maybe (History
+    /// marks nothing for `No`).
     fn ids(&self) -> Vec<Vec<i64>> {
-        self.0.lock().unwrap().clone()
+        self.marks().into_iter().map(|(ids, _)| ids).collect()
+    }
+
+    /// [`Self::ids`] with how surely they went.
+    fn marks(&self) -> Vec<(Vec<i64>, Reached)> {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, reached)| *reached != Reached::No)
+            .cloned()
+            .collect()
     }
 }
 
@@ -105,7 +119,8 @@ fn a_request_the_provider_refused_sent_its_context_as_it_went() {
     assert!(processed.post_process_failure.is_some());
     assert_eq!(processed.context_entry_ids, vec![1]);
     assert_eq!(processed.selection_sent, Some(SelectionUse::Context));
-    assert_eq!(noted.ids(), vec![vec![1]]);
+    // The provider answered: it surely got them.
+    assert_eq!(noted.marks(), vec![(vec![1], Reached::Yes)]);
 }
 
 #[test]
@@ -120,7 +135,45 @@ fn a_dictation_cancelled_while_its_request_is_out_sent_its_context() {
             || started.elapsed() > Duration::from_secs(1),
         ));
     assert!(finished.is_none(), "cancelled");
-    assert_eq!(noted.ids(), vec![vec![1]]);
+    // No answer came: they may have reached the provider, no more.
+    assert_eq!(noted.marks(), vec![(vec![1], Reached::Maybe)]);
+}
+
+#[test]
+fn a_request_without_an_answer_in_time_may_have_sent_its_context() {
+    let (url, _hold) = serve_never();
+    let mut settings = post_process_settings(&url);
+    settings.post_process_timeout_secs = danywhere_core::llm_timeouts::MIN_SECS;
+    let noted = Noted::default();
+    let processed = process(&noted, &settings, "hello", Some(marker_block()));
+    assert_eq!(
+        processed.post_process_failure.map(|failure| failure.reason),
+        Some(FailureReason::Timeout)
+    );
+    assert_eq!(noted.marks(), vec![(vec![1], Reached::Maybe)]);
+}
+
+#[test]
+fn context_given_to_the_local_model_stayed_on_this_computer() {
+    use super::super::on_server::AtServer;
+    // The local model answered, and the local model ran out of time: its
+    // helper is on this computer, so the earlier dictations never left it.
+    for running in [false, true] {
+        let noted = Noted::default();
+        let at_server = AtServer::default();
+        at_server.provider_asked(danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID, "gemma");
+        at_server.provider_log().begin();
+        if !running {
+            at_server.provider_log().end(Reached::Yes);
+        }
+        drop(super::super::ContextOnItsWay {
+            noted: Some(&noted),
+            ids: vec![1, 2],
+            at_server: &at_server,
+        });
+        assert!(noted.marks().is_empty(), "running: {running}");
+        assert!(!at_server.went_out(), "running: {running}");
+    }
 }
 
 #[test]

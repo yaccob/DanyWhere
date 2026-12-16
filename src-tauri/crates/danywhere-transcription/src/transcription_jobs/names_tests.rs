@@ -6,14 +6,17 @@
 //! speech helper is a fake.
 
 use super::*;
-use crate::transcription::testing::manager_with_recognition;
+use crate::transcription::testing::{manager_with_recognition, manager_with_server};
 use danywhere_core::catalog::CATALOG;
 use danywhere_core::dictation_context::WordReplacement;
 use danywhere_core::events::testing::RecordingSink;
+use danywhere_core::failed_request::{Reached, RequestKind};
 use danywhere_core::history_versions::VersionAuthor;
 use danywhere_core::recognition::testing::{FakeHost, RecordingRuns};
-use danywhere_core::recognition::{Loaded, RunText, SharplightRecognition};
+use danywhere_core::recognition::{Loaded, RunError, RunText, SharplightRecognition};
 use danywhere_core::settings::RecordingStorageLimit;
+use danywhere_core::speech_server::testing::{offered, FakeLink};
+use danywhere_core::speech_server::ServerRecognition;
 use danywhere_core::transcript_text::WordListMatch;
 use danywhere_core::word_list_check::testing::{
     check_settings, pair, way_cases, FakeProvider, FIRST_CONFIRMED, HEARD, HEARD_HINT,
@@ -149,21 +152,36 @@ struct Built {
 /// lists as vocabulary (Whisper) or not (Parakeet Ultra), and the check's
 /// provider is `post`'s.
 fn built(
-    mut settings: AppSettings,
+    settings: AppSettings,
     made: Made,
     heard: &str,
     takes_vocabulary: bool,
     post: Arc<Post>,
 ) -> Built {
+    built_on(settings, made, heard, takes_vocabulary, post, None)
+}
+
+/// [`built`], with `server` as a DanyWhere server's recognition; then the
+/// model has no files on this computer, and only the server runs it.
+fn built_on(
+    mut settings: AppSettings,
+    made: Made,
+    heard: &str,
+    takes_vocabulary: bool,
+    post: Arc<Post>,
+    server: Option<Arc<ServerRecognition>>,
+) -> Built {
     let data = tempfile::tempdir().unwrap();
     let model = descriptor(if takes_vocabulary { TURBO } else { ULTRA });
     let models = data.path().join("models");
     std::fs::create_dir_all(&models).unwrap();
-    std::fs::write(
-        models.join(&model.default_file().expect("a default file").filename),
-        b"a model file",
-    )
-    .unwrap();
+    if server.is_none() {
+        std::fs::write(
+            models.join(&model.default_file().expect("a default file").filename),
+            b"a model file",
+        )
+        .unwrap();
+    }
     settings.selected_model = model.id.clone();
     settings.selected_language = "de".to_string();
 
@@ -182,7 +200,10 @@ fn built(
         Arc::new(runs),
         Arc::new(FakeHost::default()),
     ));
-    let (transcription, fakes) = manager_with_recognition(data.path(), &settings, recognition);
+    let (transcription, fakes) = match server {
+        Some(server) => manager_with_server(data.path(), &settings, recognition, server),
+        None => manager_with_recognition(data.path(), &settings, recognition),
+    };
 
     let history = Arc::new(
         HistoryManager::open(
@@ -567,7 +588,7 @@ fn a_cancel_during_the_check_leaves_the_entry_as_it_was() {
     );
     *built.post.cancel_at_check.lock().unwrap() =
         Some((Arc::downgrade(&built.jobs), built.entry_id));
-    let before = serde_json::to_string(&built.entry()).unwrap();
+    let before = built.entry();
     let started = Instant::now();
 
     assert_eq!(
@@ -582,7 +603,34 @@ fn a_cancel_during_the_check_leaves_the_entry_as_it_was() {
     );
     assert_eq!(built.asked(), 1, "the check was under way");
     assert!(built.post.given().is_empty(), "nothing followed the check");
-    assert_eq!(serde_json::to_string(&built.entry()).unwrap(), before);
+    // The entry is as it was, apart from the check's request, which may
+    // have reached the provider by the cancel.
+    let mut after = built.entry();
+    let kept = after
+        .dictation
+        .as_mut()
+        .map(|record| std::mem::take(&mut record.failed_requests))
+        .unwrap_or_default();
+    if before.dictation.is_none() {
+        // The record was made for the request alone.
+        assert_eq!(
+            serde_json::to_string(&after.dictation).unwrap(),
+            "{}",
+            "nothing else in the record"
+        );
+        after.dictation = None;
+    }
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(kept[0].kind, RequestKind::WordCheck);
+    assert!(kept[0].from_history);
+    assert_eq!(
+        kept[0].provider.as_ref().map(|provider| provider.reached),
+        Some(Reached::Maybe)
+    );
+    assert_eq!(
+        serde_json::to_string(&after).unwrap(),
+        serde_json::to_string(&before).unwrap()
+    );
 }
 
 /// The table every way to a transcript runs through
@@ -602,5 +650,85 @@ fn transcribing_again_gives_the_text_every_way_gives() {
         built.transcribe_again();
         assert_eq!(built.transcript(), case.text, "{}", case.name);
         assert_eq!(built.asked() > 0, case.asked, "{}", case.name);
+    }
+}
+
+/// "Transcribe Again" whose recording a server got and wrote no text of
+/// keeps that the server got it: the entry keeps no new version that could
+/// say so, and History's line "Sent" names the server all the same.
+#[test]
+fn a_transcription_again_without_a_text_keeps_that_the_server_got_the_recording() {
+    for (answer, reached) in [
+        (
+            RunError::Failed("the server ran nothing".to_string()),
+            Reached::Yes,
+        ),
+        (
+            RunError::Unreachable {
+                reason: "the connection to the server was lost".to_string(),
+                sent: true,
+            },
+            // A session was handed the audio: the server got the recording,
+            // as a dictation's step says (`StepServer::here`).
+            Reached::Yes,
+        ),
+        (
+            RunError::Unreachable {
+                reason: "no session with the server".to_string(),
+                sent: false,
+            },
+            Reached::No,
+        ),
+    ] {
+        let remote = RecordingRuns::default();
+        remote.answer_run(Err(answer.clone()));
+        let link = FakeLink::default();
+        link.connected(vec![offered("parakeet-ultra", false, true)]);
+        let server = Arc::new(ServerRecognition::new(
+            Arc::new(remote),
+            Arc::new(link.clone()),
+        ));
+        let built = built_on(
+            danywhere_core::settings::get_default_settings(),
+            DICTATION,
+            HEARD,
+            false,
+            Post::asking(FakeProvider::silent()),
+            Some(server),
+        );
+
+        built
+            .jobs
+            .host
+            .transcription
+            .load_model(&descriptor(ULTRA).id)
+            .expect("the server holds the model");
+        let states = built.transcribe_again();
+        assert!(
+            matches!(
+                states.as_slice(),
+                [Queued, TranscriptionJobStatus::Failed { .. }]
+            ),
+            "{answer:?}: {states:?}"
+        );
+
+        let kept = built
+            .entry()
+            .dictation
+            .map(|record| record.failed_requests)
+            .unwrap_or_default();
+        if reached == Reached::No {
+            assert!(kept.is_empty(), "{answer:?}: {kept:?}");
+            continue;
+        }
+        assert_eq!(kept.len(), 1, "{answer:?}: {kept:?} {states:?}");
+        assert_eq!(kept[0].kind, RequestKind::Recording, "{answer:?}");
+        assert!(kept[0].from_history, "{answer:?}");
+        assert_eq!(
+            kept[0].server.as_ref().map(|server| server.reached),
+            Some(reached),
+            "{answer:?}"
+        );
+        assert_eq!(kept[0].provider, None, "{answer:?}");
     }
 }

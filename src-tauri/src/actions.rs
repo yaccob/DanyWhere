@@ -808,12 +808,13 @@ pub(crate) async fn process_transcription_with_settings(
 }
 
 /// DanyWhere: the earlier dictations a post-processing's request takes as
-/// context (`ids`), noted as sent through `noted` when this is dropped,
-/// where the request got to anybody or may have (`AtServer::went_out`, a
-/// try under way counting as may have): at the end of the post-processing,
-/// and also when its future is dropped while the request is out, as a
-/// cancelled dictation drops it. A request that never found a connection
-/// sent nothing of them.
+/// context (`ids`), noted as sent through `noted` when this is dropped, as
+/// far as the request got out of this computer (`AtServer::left`): surely
+/// where its server or provider answered, maybe where none did (a try under
+/// way counting as maybe); at the end of the post-processing, and also when
+/// its future is dropped while the request is out, as a cancelled dictation
+/// drops it. A request that never found a connection sent nothing of them,
+/// nor did one to a provider on this computer (the local model).
 struct ContextOnItsWay<'a> {
     noted: Option<&'a dyn danywhere_core::dictation_context::SentAsContext>,
     ids: Vec<i64>,
@@ -825,8 +826,8 @@ impl Drop for ContextOnItsWay<'_> {
         let Some(noted) = self.noted else {
             return;
         };
-        if !self.ids.is_empty() && self.at_server.went_out() {
-            noted.sent_as_context(&self.ids);
+        if !self.ids.is_empty() {
+            noted.sent_as_context(&self.ids, self.at_server.left());
         }
     }
 }

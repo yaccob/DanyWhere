@@ -1094,6 +1094,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             selection: None,
             request: None,
             server: None,
+            added_later: false,
         },
         crate::history_versions::VersionStep {
             by: VersionAuthor::User,
@@ -1108,6 +1109,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             selection: None,
             request: None,
             server: None,
+            added_later: false,
         },
     ];
     assert!(!redoable(&[edited]));
