@@ -62,7 +62,7 @@ Les pages des **Paramètres de base** montrent et modifient toujours les paramè
 
 ## Les listes, entrée par entrée
 
-Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin et les autres raccourcis, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. Une ligne sous la liste marque chacune **propre** ou **désactivée**, avec sa propre flèche circulaire. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats peut ainsi envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : il ne modifie que le raccourci de maintien **⌃ Espace maintenu**, pour qu'il ajoute Entrée à la fin au lieu d'une espace.
+Certains réglages sont des listes : les raccourcis de début, de maintien, d'instruction et de fin, Annuler, les listes de mots sous **Listes supplémentaires**, et les fournisseurs de post-traitement avec leurs modèles. Un profil diffère d'une telle liste entrée par entrée : il modifie une entrée, en ajoute une ou désactive une entrée des paramètres de base. Une ligne sous la liste marque chacune **propre** ou **désactivée**, avec sa propre flèche circulaire. Toutes les autres entrées continuent de suivre les paramètres de base, y compris celles que vous y ajoutez plus tard. Sur un Mac, un profil pour vos chats peut ainsi envoyer chaque message dès que vous relâchez <kbd>⌃ Espace</kbd> : il ne modifie que le raccourci de maintien **⌃ Espace maintenu**, pour qu'il ajoute Entrée à la fin au lieu d'une espace.
 
 Les mots et les prompts fonctionnent un peu différemment. La **Liste de mots** des paramètres de base s'applique dans chaque profil. Un profil peut la remplacer entièrement, mais le plus souvent il place devant elle des **Mots supplémentaires**, qu'il est seul à utiliser. Les prompts appartiennent à tous les profils ; lesquels ont la case **Actif** cochée, et dans quel ordre, relève du profil.
 
@@ -84,7 +84,11 @@ Tant qu'un profil s'applique, l'overlay le nomme pendant la dictée ; avec les
 
 Pour désactiver un moment le choix selon l'application, sans retirer leurs apps aux profils, utilisez l'interrupteur des **Paramètres des profils**. Dès qu'un profil a des apps, **Selon l'application** sous **En cours d'utilisation**, le menu de la barre système et le raccourci **Choisir le profil selon l'application** font de même : <kbd>⌃⇧A</kbd> sur un Mac, <kbd>Alt+Maj+A</kbd> sous Windows. L'overlay montre alors brièvement si le choix est activé ou non, et quel profil une dictée recevrait ici. Tant qu'il est désactivé, le profil sous **En cours d'utilisation** s'applique partout, et l'icône de la barre système affiche un cadenas.
 
-Une modification faite depuis la barre système ou avec un raccourci, comme passer à la liste de mots suivante, va là d'où vient la valeur : dans le profil en cours d'utilisation s'il y a une valeur propre, sinon dans les paramètres de base.
+Le raccourci **Changer de profil** fait ce que fait le choix d'un profil sous **Profil** dans le menu de la barre système, un profil après l'autre dans l'ordre des réglages, les paramètres de base d'abord : <kbd>⌃⇧L</kbd> sur un Mac, <kbd>Alt+Maj+L</kbd> sous Windows et Linux. L'overlay nomme le profil choisi ; s'il n'y a aucun profil à côté des paramètres de base, il le dit. Pendant un enregistrement, il ne change rien, comme le menu de la barre système. Tant que **Choisir le profil selon l'application** est activé, une dictée dans une app qui a un profil utilise toujours celui-ci.
+
+**Changer de profil**, **Choisir le profil selon l'application**, **Coller la dernière transcription**, **Terminer sans insérer** et les raccourcis des morceaux sont les mêmes dans chaque profil : vous les trouvez une seule fois, sous **Paramètres de l'application › Général › Raccourcis de toute l'application**, et un profil ne peut pas les modifier. Leurs touches restent enregistrées, quel que soit le profil en cours d'utilisation.
+
+Une modification faite depuis la barre système, comme le choix d'une autre liste de mots, va là d'où vient la valeur : dans le profil en cours d'utilisation s'il y a une valeur propre, sinon dans les paramètres de base.
 
 ### Donner ses apps à un profil
 
@@ -141,9 +145,9 @@ Si le profil peut post-traiter, c'est-à-dire si **Post-traitement** n'est pas s
 
 4. Ouvrez **Paramètres des profils › Terminal › Post-traitement** et, sous **Quand**, cliquez sur **Jamais**. Rien de ce que vous dictez dans le terminal ne part alors chez un fournisseur, et <kbd>⇥</kbd> y reste une tabulation, même pendant un enregistrement. **Valeur propre** apparaît maintenant sous les boutons.
 
-5. Sur un Mac, ouvrez **Paramètres des profils › Terminal › Général**, descendez jusqu'aux **Raccourcis de fin**, cliquez sur la ligne **Envoyer Entrée** pour l'ouvrir et choisissez **Aucune touche** à côté de **Ajouter à la fin**. <kbd>↩</kbd> termine alors une dictée dans le terminal sans appuyer sur Entrée.
+5. Si vous avez un raccourci de fin qui appuie sur Entrée, comme **Envoyer Entrée** sur un Mac qui utilisait DanyWhere avant ses raccourcis plus simples, ouvrez **Paramètres des profils › Terminal › Général**, descendez jusqu'aux **Raccourcis de fin**, cliquez sur sa ligne pour l'ouvrir et choisissez **Aucune touche** à côté de **Ajouter à la fin**. Il termine alors une dictée dans le terminal sans appuyer sur Entrée.
 
-6. Essayez : dans le terminal, commencez une dictée, dites une commande et terminez avec <kbd>↩</kbd>. L'overlay nomme **Terminal**, et la commande apparaît telle que vous l'avez dite, prête à être lancée.
+6. Essayez : dans le terminal, commencez une dictée, dites une commande et terminez-la. L'overlay nomme **Terminal**, et la commande apparaît telle que vous l'avez dite, prête à être lancée.
 
 </Steps>
 

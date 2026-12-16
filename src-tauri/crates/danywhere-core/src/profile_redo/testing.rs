@@ -44,6 +44,7 @@ pub enum RedoCall {
         transcription: String,
         post_processed: Option<String>,
         post_process_requested: bool,
+        text_pieces: usize,
     },
     Remember {
         entry_id: i64,
@@ -77,6 +78,17 @@ pub struct FakeRedo {
     /// DanyWhere: the collected context's pieces every entry keeps
     /// ([`RedoPorts::entry_pieces`]).
     pub entry_pieces: Vec<crate::collected_context::ContextPiece>,
+    /// DanyWhere: the text pieces every entry's dictation put in with what
+    /// was spoken ([`RedoPorts::entry_text_pieces`]).
+    pub entry_text_pieces: crate::history_entry::EntryTextPieces,
+    /// DanyWhere: the entry's recording (16 samples of silence as it
+    /// comes), and what transcribing again hears in a run of it in place of
+    /// [`Self::heard`].
+    pub recording: Vec<f32>,
+    pub ear: Option<fn(&[f32]) -> String>,
+    /// DanyWhere: the text pieces stored again with an entry's new
+    /// transcript, in order.
+    kept_text_pieces: Mutex<Vec<crate::history_entry::EntryTextPieces>>,
     /// DanyWhere: whether the model that transcribes again takes the word
     /// lists as vocabulary.
     pub heard_takes_vocabulary: bool,
@@ -95,6 +107,8 @@ pub struct FakeRedo {
     calls: Mutex<Vec<RedoCall>>,
     /// DanyWhere: the pieces of each post-processing's query.
     pieces: Mutex<Vec<Vec<crate::collected_context::ContextPiece>>>,
+    /// DanyWhere: the parts of the text of each post-processing's query.
+    text_parts: Mutex<Vec<Vec<crate::context_collection::TextPart>>>,
     /// DanyWhere: the dictation language of each post-processing's query.
     languages: Mutex<Vec<Option<String>>>,
     /// DanyWhere: what each transcription stored says of a server.
@@ -119,6 +133,15 @@ pub struct FakeRedo {
 }
 
 impl FakeRedo {
+    /// The text pieces stored again with an entry's new transcript, in
+    /// order (`RedoPorts::record_entry_text_pieces`).
+    pub fn kept_text_pieces(&self) -> Vec<crate::history_entry::EntryTextPieces> {
+        self.kept_text_pieces
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     /// The session each post-processing was to tell the way back to
     /// (`RedoPorts::post_process`), in order.
     pub fn way_backs(&self) -> Vec<Option<u64>> {
@@ -145,6 +168,10 @@ impl FakeRedo {
             transcription_fails: false,
             context_outcome: None,
             entry_pieces: Vec::new(),
+            entry_text_pieces: Default::default(),
+            recording: vec![0.0; 16],
+            ear: None,
+            kept_text_pieces: Mutex::new(Vec::new()),
             heard_takes_vocabulary: false,
             provider: crate::word_list_check::testing::FakeProvider::answering(Vec::new()),
             server: crate::post_process_place::testing::FakeServer::default(),
@@ -152,6 +179,7 @@ impl FakeRedo {
             misheard: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             pieces: Mutex::new(Vec::new()),
+            text_parts: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
             server_falls_back: false,
@@ -334,6 +362,10 @@ impl RedoPorts for FakeRedo {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(query.pieces.clone());
+        self.text_parts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.text_parts.clone());
         self.misheard
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -427,13 +459,29 @@ impl RedoPorts for FakeRedo {
         self.entry_pieces.clone()
     }
 
+    fn entry_text_pieces(&self, _entry_id: i64) -> crate::history_entry::EntryTextPieces {
+        self.entry_text_pieces.clone()
+    }
+
+    fn record_entry_text_pieces(
+        &self,
+        _entry_id: i64,
+        pieces: &crate::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.kept_text_pieces
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(pieces.clone());
+        Ok(())
+    }
+
     fn recording_samples(&self, _entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
-        Ok(vec![0.0; 16])
+        Ok(self.recording.clone())
     }
 
     fn transcribe(
         &self,
-        _samples: Vec<f32>,
+        samples: Vec<f32>,
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
         self.push(RedoCall::Transcribe(settings.selected_model.clone()));
@@ -448,7 +496,9 @@ impl RedoPorts for FakeRedo {
             ));
         }
         Ok(Transcription {
-            text: self.heard.clone(),
+            text: self
+                .ear
+                .map_or_else(|| self.heard.clone(), |ear| ear(&samples)),
             language: self.heard_language.clone().map(|language| {
                 crate::language_decision::LanguageDecision {
                     language: Some(language),
@@ -470,6 +520,7 @@ impl RedoPorts for FakeRedo {
         _prompt: Option<String>,
         made_with: TranscribedWith,
         post_process_requested: bool,
+        text_pieces: usize,
     ) -> anyhow::Result<()> {
         self.servers
             .lock()
@@ -480,6 +531,7 @@ impl RedoPorts for FakeRedo {
             transcription,
             post_processed,
             post_process_requested,
+            text_pieces,
         });
         Ok(())
     }
@@ -496,5 +548,16 @@ pub fn sent_to_provider() -> crate::failed_request::FailedRequest {
             through_server: false,
         }),
         ..crate::failed_request::FailedRequest::new(1_795_300_000)
+    }
+}
+
+impl FakeRedo {
+    /// DanyWhere: the parts of the text each post-processing's query
+    /// carried, in turn.
+    pub fn text_parts(&self) -> Vec<Vec<crate::context_collection::TextPart>> {
+        self.text_parts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 }

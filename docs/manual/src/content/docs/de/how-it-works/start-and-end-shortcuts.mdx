@@ -59,62 +59,65 @@ Aufgeklappt hat ein Eintrag diese Teile:
 - **Name:** So zeigt die Liste den Eintrag an. Eine End- oder Anweisungstaste ohne eigenen Namen zeigt ihre Tastenkombination, etwa **⇥**. Eine Haltetaste zeigt ihre Tastenkombination mit „gehalten“, etwa **⌃ Leertaste gehalten**, denn ihre Werte sagen, was beim Loslassen geschieht.
 - **Die Tastenkombination.** Jeder Eintrag braucht eine.
 - **Anhängen:** was nach dem Text kommt. Im Textfeld ist `\s` ein Leerzeichen, `\n` ein Zeilenumbruch und `\t` ein Tabulator; alles andere wird angehängt, wie es dasteht. Daneben kannst du einen Tastendruck wählen, etwa Enter, der gesendet wird, nachdem der Text drin ist, und danach noch einen, etwa Tab, dann Enter: Jeder Tastendruck hat seine eigene Auswahl, die leere danach (**Dann eine Taste …**) fügt einen hinzu, und **Keine Taste** nimmt einen heraus. Eine Zeile darunter sagt in Worten, was angehängt wird.
-- **Nachbearbeiten** (Halte- und Endtasten): Ein Diktat, das mit diesem Eintrag endet, wird nachbearbeitet, wie nach einer Anweisungstaste, ohne dass du eine Anweisung sprichst. Das zählt, solange **Nachbearbeitung** auf **Auf Wunsch** steht; bei **Nie** oder **Immer** ist das Häkchen ausgegraut, und eine Zeile darunter sagt warum. Ab Werk ist es bei keinem Eintrag angehakt.
+- **Nachbearbeiten** (Halte- und Endtasten): Ein Diktat, das mit diesem Eintrag endet, wird nachbearbeitet, wie nach einer Anweisungstaste, ohne dass du eine Anweisung sprichst. Das zählt, solange **Nachbearbeitung** auf **Auf Wunsch** steht; bei **Nie** oder **Immer** ist das Häkchen ausgegraut, und eine Zeile darunter sagt warum. Ab Werk ist es nur bei der Endtaste auf der Tastenkombination der Starttaste angehakt.
 - **Prompt** (Halte- und Endtasten), neben **Nachbearbeiten**: **Nur die Prompts des Profils** oder ein Prompt aus der Bibliothek unter **Standard › Nachbearbeitung**. Dieser Prompt kommt zu den Prompts des Profils dazu, an der Stelle einer gesprochenen Anweisung; Regeln wie deine Absatzregel gelten also weiter, und wo er ihnen widerspricht, gewinnt er, wie eine gesprochene Anweisung. Sprichst du zusätzlich eine Anweisung, folgt sie dem Prompt. Wer einen Prompt wählt, setzt **Nachbearbeiten**; wer das Häkchen herausnimmt, nimmt den Prompt mit heraus. Ein inzwischen gelöschter Prompt erscheint als **Prompt fehlt**, und das Diktat wird nur mit den Prompts des Profils nachbearbeitet.
 - **Kontext senden:** Frühere Diktate aus demselben Fenster oder derselben App gehen mit, damit das Modell weiß, worum es gerade geht. Welches von beiden gilt, sagt **Frühere Diktate aus** unter **Grundeinstellungen › Nachbearbeitung › Kontext aus früheren Diktaten**; ab Werk ist es **demselben Fenster**. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Was du markiert hast, geht damit nie mit; ein Text aus einer anderen App geht als Baustein mit (**Bausteine mitsenden**).
-- **Bausteine mitsenden:** Deine Bausteine, aufgelistet unter **Grundeinstellungen › Nachbearbeitung › Bausteine**, gehen mit. Ab Werk angehakt und unabhängig von **Kontext senden**. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Deshalb zeigen sich beide Kästchen nur, wo sie etwas bewirken: Bei **Nie** fehlen sie, und bei **Auf Wunsch** an einem Eintrag ohne **Nachbearbeiten** nur, solange die Ebene eine Anweisungstaste mit Tastenkombination hat, mit einer Zeile darunter, dass sie nur danach wirken; ohne eine sagt eine Zeile, dass Kontext nur mit Nachbearbeitung mitgeht. Ein Kästchen, das nicht zu sehen ist, behält seinen Wert und hat ihn wieder, wenn es wieder erscheint.
+- **Bausteine mitsenden:** Deine Bausteine im Kontext, aufgelistet unter **Grundeinstellungen › Nachbearbeitung › Bausteine**, gehen mit. Ab Werk angehakt und unabhängig von **Kontext senden**. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Bausteine im Text werden mit dem nächsten Diktat eingefügt, angehakt oder nicht. Deshalb zeigen sich beide Kästchen nur, wo sie etwas bewirken: Bei **Nie** fehlen sie, und bei **Auf Wunsch** an einem Eintrag ohne **Nachbearbeiten** nur, solange die Ebene eine Anweisungstaste mit Tastenkombination hat, mit einer Zeile darunter, dass sie nur danach wirken; ohne eine sagt eine Zeile, dass Kontext nur mit Nachbearbeitung mitgeht. Ein Kästchen, das nicht zu sehen ist, behält seinen Wert und hat ihn wieder, wenn es wieder erscheint.
 
 Ob ein Diktat nachbearbeitet wird, entscheidet **Nachbearbeitung**, unter **Wann** oben auf **Grundeinstellungen › Nachbearbeitung**, ab Werk auf **Auf Wunsch**: Dann wird ein Diktat nachbearbeitet, wenn du während der Aufnahme eine Anweisungstaste drückst oder es mit einer Halte- oder Endtaste endet, bei der **Nachbearbeiten** angehakt ist. **Nie** und **Immer** entscheiden allein. [Die gesprochene Anweisung](../spoken-instruction/) zeigt alle drei Möglichkeiten.
 
 ## Die Tasten einer neuen Installation
 
+Eine neue Installation hat eine Tastenkombination für alles. Tipp sie zum Starten an und zum Beenden erneut, und der Text wird nachbearbeitet, bevor er eingefügt wird. Halte sie, während du sprichst, und lass los, und der Text geht so ein, wie du ihn gesagt hast. Während einer Aufnahme schaltet die Anweisungstaste zu einer gesprochenen Anweisung; wie du dann auch beendest, der Text wird damit nachbearbeitet. Auf dem Mac und unter Windows bricht <kbd>Esc</kbd> ab.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-Auf dem Mac startet und hält dieselbe Tastenkombination, und die Endtasten folgen einer Regel:
+| Liste | Tastenkombination | Was nach dem Text kommt |
+|---|---|---|
+| **Starttasten** | <kbd>⌃ Leertaste</kbd> | |
+| **Haltetasten** | <kbd>⌃ Leertaste</kbd> | ein Leerzeichen |
+| **Anweisungstasten** | <kbd>⇥</kbd> (Tab) | ein Leerzeichen |
+| **Endtasten** | <kbd>⌃ Leertaste</kbd>, mit angehaktem **Nachbearbeiten** | ein Leerzeichen |
 
-- <kbd>⇧</kbd> (Shift) wählt die kleinere Variante: kein Leerzeichen statt eines Leerzeichens, eine Zeile statt eines Absatzes.
-- <kbd>↩</kbd> (Return) schickt ab, wie beim Tippen: Es drückt nach dem Text Enter.
-- <kbd>⌥</kbd> (Option) hält <kbd>↩</kbd> vom Abschicken ab: Es hängt stattdessen einen Absatz oder eine Zeile an.
-
-| Liste | Tastenkombination | Name | Was nach dem Text kommt |
-|---|---|---|---|
-| **Starttasten** | <kbd>⌃ Leertaste</kbd> | | |
-| **Haltetasten** | <kbd>⌃ Leertaste</kbd> | **⌃ Leertaste gehalten** | ein Leerzeichen |
-| | <kbd>⌃⇧ Leertaste</kbd> | **⌃⇧ Leertaste gehalten** | nichts |
-| **Anweisungstasten** | <kbd>⇥</kbd> (Tab) | **⇥** | ein Leerzeichen |
-| **Endtasten** | <kbd>⌃ Leertaste</kbd> | **Leerzeichen** | ein Leerzeichen |
-| | <kbd>⌃⇧ Leertaste</kbd> | **Ohne Leerzeichen** | nichts |
-| | <kbd>⌥↩</kbd> | **Absatz** | zwei Zeilenumbrüche |
-| | <kbd>⌥⇧↩</kbd> | **Zeile** | ein Zeilenumbruch |
-| | <kbd>↩</kbd> | **Enter senden** | ein Druck auf Enter |
-| | <kbd>⇧↩</kbd> | **Shift-Enter senden** | ein Druck auf Shift+Enter |
-
-Bei allen ist **Kontext senden** angehakt, sodass ein nachbearbeitetes Diktat sieht, was du vorher im selben Fenster geschrieben hast.
-
-Im Alltag: Für einen längeren Text tippst du <kbd>⌃ Leertaste</kbd> zum Starten an und noch einmal zum Beenden, und jedes Stück bekommt sein Leerzeichen, bereit für das nächste. In einer E-Mail beendest du mit <kbd>⌥↩</kbd>, und der nächste Absatz steht bereit.
+Das Leerzeichen verhindert, dass zwei Diktate ineinanderlaufen. Die Endtaste und die Anweisungstaste haben **Kontext senden** angehakt, sodass ein nachbearbeitetes Diktat sieht, was du vorher im selben Fenster geschrieben hast.
 
 </TabItem>
 <TabItem label="Windows">
 
-Windows beginnt mit <kbd>Strg+Leertaste</kbd> als Start- und Haltetaste, <kbd>Strg+Umschalt+Leertaste</kbd> als zweiter Haltetaste und <kbd>Tab</kbd> als Anweisungstaste. Zwei Endtasten haben die Tastenkombinationen der beiden Haltetasten. Keine davon hängt etwas an. Du tippst also zum Beenden <kbd>Strg+Leertaste</kbd> erneut an, oder du hältst sie und lässt los.
+| Liste | Tastenkombination | Was nach dem Text kommt |
+|---|---|---|
+| **Starttasten** | <kbd>Strg+Leertaste</kbd> | |
+| **Haltetasten** | <kbd>Strg+Leertaste</kbd> | nichts |
+| **Anweisungstasten** | <kbd>Tab</kbd> | nichts |
+| **Endtasten** | <kbd>Strg+Leertaste</kbd>, mit angehaktem **Nachbearbeiten** | nichts |
 
-Nur bei der Anweisungstaste ist **Kontext senden** angehakt: Ein Diktat, das du mit <kbd>Tab</kbd> überarbeiten lässt, sieht frühere Diktate aus demselben Fenster. Für alles andere legst du eigene Endtasten an, wie weiter unten beschrieben.
+Nur bei der Anweisungstaste ist **Kontext senden** angehakt.
 
 </TabItem>
 <TabItem label="Linux">
 
-Linux beginnt mit <kbd>Strg+Alt+Leertaste</kbd> als Start- und Haltetaste und <kbd>Strg+Alt+Umschalt+Leertaste</kbd> als zweiter Haltetaste, die zugleich die Anweisungstaste ist. Eine Endtaste hat die Tastenkombination der Starttaste. Keine davon hängt etwas an.
+| Liste | Tastenkombination | Was nach dem Text kommt |
+|---|---|---|
+| **Starttasten** | <kbd>Strg+Alt+Leertaste</kbd> | |
+| **Haltetasten** | <kbd>Strg+Alt+Leertaste</kbd> | nichts |
+| | <kbd>Strg+Alt+Umschalt+Leertaste</kbd> | nichts |
+| **Anweisungstasten** | <kbd>Strg+Alt+Umschalt+Leertaste</kbd> | nichts |
+| **Endtasten** | <kbd>Strg+Alt+Leertaste</kbd>, mit angehaktem **Nachbearbeiten** | nichts |
 
-Du tippst also <kbd>Strg+Alt+Leertaste</kbd> zum Starten an und zum Beenden erneut, oder du hältst sie und lässt los. Während einer Aufnahme schaltet <kbd>Strg+Alt+Umschalt+Leertaste</kbd> zur gesprochenen Anweisung: Halt sie, während du sprichst, und lass los, oder tipp sie an und beende mit <kbd>Strg+Alt+Leertaste</kbd>.
+Linux belegt keine Tastenkombination nur während einer Aufnahme, deshalb kann dort nicht <kbd>⇥</kbd> zur Anweisung schalten: Das tut <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, die zugleich eine Haltetaste ist. Halte sie während einer Aufnahme, während du die Anweisung sprichst, und lass los, oder tipp sie an und beende mit <kbd>Strg+Alt+Leertaste</kbd>. Unter Wayland hört DanyWhere nur auf die Tastenkombination, die du ihm in den Einstellungen des Desktops gibst (`danywhere --toggle-transcription` und `danywhere --toggle-post-process`): Jeder Druck startet oder beendet eine Aufnahme; mit dem ersten kommt der Text so hinein, wie du ihn gesagt hast, wie beim Loslassen der Haltetaste, mit dem zweiten wird er nachbearbeitet. Halten funktioniert nicht.
 
 Bei keiner ist **Kontext senden** angehakt, und unter Linux ändert das Häkchen nichts: DanyWhere weiß dort nicht, in welches Fenster ein Diktat ging. Mehr dazu auch unter „Grenzen“ am Ende dieses Kapitels.
 
 </TabItem>
 </Tabs>
 
+**Ohne eingerichtete Nachbearbeitung** geht ein angetipptes Diktat so ein, wie du es gesagt hast. Beim ersten Mal sagt ein Hinweis, dass die Nachbearbeitung nicht eingerichtet ist, und bietet an, sie einzurichten; danach sagt es nur noch ein Diktat mit einer Anweisung wieder. Solange du DanyWhere in der ersten Einrichtung ausprobierst, wird nichts gesagt.
+
+Jede weitere Endtaste, etwa <kbd>↩</kbd>, um eine Chatnachricht abzuschicken, oder <kbd>⌥↩</kbd> für einen neuen Absatz, legst du selbst an, wenn du sie willst, wie die Rezepte unten zeigen.
+
 :::note
-Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere schon vorher benutzt, behält ein Update deine eigenen Endtasten; die zwölf Endtasten, mit denen ein Mac bisher begann, werden zu den sechs oben, und unter Linux entfällt die Endtaste auf <kbd>Strg+Alt+Umschalt+Leertaste</kbd>, sofern du sie nicht geändert hast. Die Namen werden einmal geschrieben, in der Sprache, die DanyWhere in diesem Moment zeigt, und du kannst sie umbenennen, wie du magst.
+Das sind die Werkseinstellungen einer neuen Installation. Hast du DanyWhere schon vorher benutzt, lässt dieses Update deine Tasten, wie sie sind; ein Update von einer älteren Version macht an unveränderten Werkstasten nur die Änderungen, die die Versionen dazwischen gemacht haben. Ab Werk waren es zuletzt auf dem Mac sechs Endtasten (<kbd>⌃ Leertaste</kbd> mit einem Leerzeichen, <kbd>⌃⇧ Leertaste</kbd> ohne, <kbd>⌥↩</kbd> ein Absatz, <kbd>⌥⇧↩</kbd> eine Zeile, <kbd>↩</kbd> und <kbd>⇧↩</kbd> mit einem Druck auf Enter) und eine zweite Haltetaste <kbd>⌃⇧ Leertaste</kbd>, keine davon nachbearbeitend.
 :::
 
 ## Eine Taste hinzufügen oder ändern
@@ -172,7 +175,7 @@ Willst du ein Diktat oft von deinen Prompts überarbeiten lassen, ohne etwas daz
 Eine Haltetaste mit **Nachbearbeiten** sagt es schon, sobald du sie drückst: Die Pille zeigt die Sprechblase, und ein lokales Modell für die Nachbearbeitung wärmt sich auf. Eine Starttaste überlässt es dem Ende, das du wählst.
 
 :::tip
-Auf dem Mac bringt eine neue Installation das schon mit: <kbd>↩</kbd> schickt die Nachricht ab. Tippst du vorher <kbd>⇥</kbd> an, wird sie zuerst überarbeitet.
+Eine neue Installation bringt das auf ihrer einen Tastenkombination schon mit: Tipp <kbd>⌃ Leertaste</kbd> (<kbd>Strg+Leertaste</kbd> unter Windows, <kbd>Strg+Alt+Leertaste</kbd> unter Linux) erneut an, und der Text wird nachbearbeitet, bevor er eingefügt wird.
 :::
 
 ## Grenzen
@@ -181,7 +184,7 @@ Auf dem Mac bringt eine neue Installation das schon mit: <kbd>↩</kbd> schickt 
 Unter Linux kann DanyWhere eine Tastenkombination nicht nur für die Dauer einer Aufnahme belegen. Es belegt deshalb keine eigene Tastenkombination einer Endtaste, und eine Anweisungstaste braucht die Tastenkombination einer Start- oder Haltetaste. Eine Endtaste, deren Tastenkombination keine Start- oder Haltetaste hat, sagt das in Orange unter ihrer Zeile. Eine Aufnahme endet dort, wenn du eine Haltetaste loslässt oder eine Starttaste erneut antippst, deren Tastenkombination eine Endtaste hat; die letzte solche Endtaste lassen die Einstellungen nicht entfernen. Für das Rezept oben gibst du den Druck auf Enter deshalb einer Endtaste mit der Tastenkombination einer Starttaste oder einer Haltetaste. Für ein Diktat, das mit einem Griff nachbearbeitet wird, hakst du **Nachbearbeiten** bei einer Haltetaste an: Halte sie, während du sprichst, und lass los.
 :::
 
-**Auf einem Mac ohne Bedienungshilfen** kann DanyWhere keine Tasten drücken, also wird ein unter **Anhängen** gewählter Tastendruck nicht gesendet. Fährst du ohne die Berechtigung fort, während deine Endtasten noch die der Werkseinstellung sind, entfallen die zwei, die Enter oder Shift-Enter senden, sodass <kbd>↩</kbd> dort nichts beendet; <kbd>⌥↩</kbd> und <kbd>⌥⇧↩</kbd> beenden weiterhin mit einem Absatz oder einer Zeile.
+**Auf einem Mac ohne Bedienungshilfen** kann DanyWhere keine Tasten drücken, also wird ein unter **Anhängen** gewählter Tastendruck nicht gesendet. Die Tasten einer neuen Installation drücken keine Taste, für sie ändert sich also nichts. Sind deine Endtasten noch die sechs, mit denen ein Mac früher begann, und du fährst ohne die Berechtigung fort, entfallen die zwei, die Enter oder Shift-Enter senden, sodass <kbd>↩</kbd> dort nichts beendet; <kbd>⌥↩</kbd> und <kbd>⌥⇧↩</kbd> beenden weiterhin mit einem Absatz oder einer Zeile.
 
 **macOS selbst nutzt <kbd>⌃ Leertaste</kbd>**, um zwischen Eingabequellen zu wechseln, sobald du mehr als eine hast. Wechselst du so dein Tastaturlayout, schalte diesen Kurzbefehl in den Systemeinstellungen unter Tastatur › Tastaturkurzbefehle › Eingabequellen aus, oder gib DanyWhere andere Tastenkombinationen.
 

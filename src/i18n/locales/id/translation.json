@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} Tidak Ada di Komputer Ini: Dikte Menunggu di Riwayat",
     "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
     "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte.",
-    "collectedContextTally": "Potongan: {{pieces}} · {{chars}} karakter",
-    "collectedContextEmpty": "Belum ada potongan",
-    "collectedContextTooltip": "Potongan: {{pieces}}",
+    "collectedContextTally": "Konteks: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Konteks: tidak ada potongan",
     "removeNewestPiece": "Hapus Potongan Terakhir",
-    "removeAllPieces": "Hapus Semua Potongan"
+    "collectedTextTally": "Teks: {{pieces}} · {{chars}} karakter",
+    "collectedTextEmpty": "Teks: tidak ada potongan",
+    "collectedTooltip": "Teks: {{text}} · Konteks: {{context}}",
+    "collectedMore": "{{count}} lagi …",
+    "pieceUnknownApp": "Aplikasi Tidak Dikenal",
+    "pieceLookAt": "Lihat …",
+    "pieceToContext": "Pindahkan ke Konteks",
+    "pieceToText": "Pindahkan ke Teks",
+    "pieceUp": "Naikkan",
+    "pieceRemove": "Hapus",
+    "clearText": "Kosongkan Teks",
+    "clearContext": "Kosongkan Konteks",
+    "pieceInText": "Teks: {{piece}}",
+    "pieceInContext": "Konteks: {{piece}}"
   },
   "sidebar": {
     "general": "Umum",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Semua siap",
-      "subMac": "DanyWhere kini ada di bilah menu Anda. Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
-      "subTray": "DanyWhere kini ada di baki sistem Anda. Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
+      "placeMac": "DanyWhere kini ada di bilah menu Anda.",
+      "placeTray": "DanyWhere kini ada di baki sistem Anda.",
+      "howBoth": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi agar teks Anda diperbaiki, atau tahan selama Anda bicara untuk menyisipkan kata-kata Anda apa adanya.",
+      "howNoSetup": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi, atau tahan selama Anda bicara, untuk menyisipkan kata-kata Anda apa adanya. Agar teks Anda diperbaiki, siapkan pascaproses di Pengaturan.",
+      "howTap": "Di aplikasi apa pun, ketuk <keys/>, bicara, lalu ketuk lagi untuk menyisipkan kata-kata Anda apa adanya.",
+      "howOld": "Tahan atau ketuk <keys/> di aplikasi apa pun untuk bicara.",
       "hint": "Anda dapat mengubahnya nanti di Pengaturan",
       "highFiveLabel": "Tos",
       "atLogin": "Jalankan DanyWhere saat saya masuk",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Umum",
       "startShortcuts": "Pintasan Mulai",
-      "otherShortcuts": "Pintasan Lain",
+      "appShortcuts": "Pintasan untuk seluruh aplikasi",
       "shortcut": {
         "title": "Pintasan DanyWhere",
         "description": "Atur pintasan keyboard untuk memulai perekaman ucapan-ke-teks",
@@ -617,17 +633,21 @@
             "name": "Akhiri Tanpa Menyisipkan",
             "description": "Menaruh transkripsi terbaru di papan klip alih-alih menyisipkannya, mis. untuk aplikasi yang tidak bisa disisipi. Saat dikte berlangsung, dikte diakhiri dan teks ditaruh di papan klip begitu siap."
           },
-          "cycle_word_list": {
-            "name": "Ganti Daftar Kata",
-            "description": "Mengaktifkan daftar kata tambahan berikutnya dari profil yang aktif; setelah yang terakhir, tidak ada yang aktif."
+          "cycle_profile": {
+            "name": "Ganti profil",
+            "description": "Beralih ke profil berikutnya sesuai urutan pengaturan, sama seperti memilihnya di menu baki; setelah yang terakhir, kembali ke nilai bawaan. Sama di setiap profil."
           },
           "toggle_profile_auto": {
             "name": "Pilih profil menurut aplikasi",
             "description": "Mengaktifkan atau menonaktifkan pemilihan profil menurut aplikasi. Berlaku selama ada aplikasi yang ditetapkan ke suatu profil."
           },
           "add_collected_context": {
-            "name": "Tambah Teks Terpilih",
-            "description": "Menambahkan teks yang dipilih di aplikasi paling depan sebagai potongan. Berfungsi kapan saja, juga saat dikte, yang mengambil potongan yang ada ketika rekamannya berakhir."
+            "name": "Tambah ke Konteks",
+            "description": "Menambahkan teks yang dipilih di aplikasi di depan sebagai potongan konteks: model bahasa membacanya di samping yang Anda diktekan. Bisa kapan saja, juga saat dikte, yang mengambil potongan yang ada ketika rekamannya berakhir."
+          },
+          "add_collected_text": {
+            "name": "Tambah ke Teks",
+            "description": "Menambahkan teks yang dipilih di aplikasi di depan sebagai potongan teks: dikte berikutnya menyisipkannya bersama yang Anda ucapkan, dan pascaproses mengerjakan keduanya. Dengan tombol instruksi saja, instruksi berlaku untuknya."
           },
           "remove_newest_collected_context": {
             "name": "Hapus Potongan Terakhir",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Hapus Semua Potongan",
-            "description": "Menghapus semua potongan. Tanpa pintasan secara bawaan."
+            "description": "Menghapus semua potongan dari teks dan konteks. Hanya tampil selama punya pintasan; “Kosongkan Teks” dan “Kosongkan Konteks” menggantikannya."
+          },
+          "clear_collected_text": {
+            "name": "Kosongkan Teks",
+            "description": "Menghapus semua potongan teks; konteks tetap. Tanpa pintasan secara bawaan."
+          },
+          "clear_collected_context": {
+            "name": "Kosongkan Konteks",
+            "description": "Menghapus semua potongan konteks; teks tetap. Tanpa pintasan secara bawaan."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Gunakan ⌘ atau ⌃ dengan huruf, angka, atau tanda baca",
-        "conflict": "{{name}} sudah memakai pintasan ini"
+        "conflict": "{{name}} sudah memakai pintasan ini",
+        "conflictIn": "{{name}} di “{{profile}}” sudah memakai pintasan ini"
       },
       "dictationKeyInserts": {
         "label": "Pintasan dikte juga menyisipkan",
@@ -782,7 +811,7 @@
       "sendContext": "Kirim Konteks",
       "contextShort": "Konteks",
       "sendCollectedContext": "Kirim Potongan",
-      "sendCollectedContextHint": "Potongan Anda ikut dikirim. Ini hanya berlaku jika dikte diproses lanjut.",
+      "sendCollectedContextHint": "Potongan konteks Anda ikut dikirim. Ini hanya berlaku jika dikte diproses lanjut. Potongan teks dimasukkan bersama dikte berikutnya, dicentang atau tidak.",
       "contextAfterInstruction": "Keduanya hanya berlaku setelah pintasan instruksi, yang meminta pascaproses.",
       "contextOnlyWithPostProcessing": "Konteks hanya ikut dikirim jika dikte diproses lanjut. Centang Pascaproses untuk mengirimnya.",
       "sendContextHint": "Dikte sebelumnya dari jendela atau aplikasi yang sama ikut dikirim sebagai konteks. Ini hanya berlaku jika dikte diproses lanjut.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Kirim Shift+Enter"
       },
       "linuxNoShortcuts": "Di Linux, kombinasi tombol pintasan akhir tidak dipakai selama merekam. Di sana rekaman berakhir saat pintasan tahan dilepas, atau saat pintasan mulai yang kombinasinya juga dimiliki sebuah pintasan akhir diketuk lagi.",
+      "notSetUp": "Pascaproses belum disiapkan: pintasan akhir dengan “Pascaproses” dicentang menyisipkan teks seperti yang terdengar, dan sebuah pemberitahuan menawarkan untuk menyiapkannya. Untuk pintasan akhir bawaan instalasi baru, pemberitahuan hanya muncul pertama kali.",
       "linuxNotTaken": "Tidak berfungsi di Linux: kombinasi ini tidak dipakai selama perekaman, dan tidak ada pintasan mulai atau pintasan tahan yang memilikinya.",
       "errors": {
         "save": "Pintasan akhir tidak dapat disimpan: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "\"{{name}}\" diimpor dengan kunci API untuk {{provider}}",
       "droppedAppsTitle": "Aplikasi tetap di profil lain",
       "droppedApps": "Sudah dipakai oleh “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Pintasan yang Dilewati",
+      "leftOutKey": "{{name}}: di sini tombol ini milik “{{app}}”.",
       "exportFailed": "Profil Tidak Dapat Diekspor",
       "importFailed": "Profil Tidak Dapat Diimpor",
       "fileFilter": "Profil DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Memakai daftar kata saat mengenali ucapan, tetapi mentranskripsi jauh lebih lambat.",
         "profileDescription": "Kata yang hanya ditambahkan profil ini, sebelum daftar kata. Taruh kata untuk satu konteks di sini dan kata yang Anda perlukan di mana saja di daftar kata pengaturan dasar.",
         "activeTitle": "Daftar Tambahan Aktif",
-        "activeDescription": "Katanya masuk ke model lebih dulu, sebelum kata tambahan dan daftar kata, yang selalu berlaku. Ganti dengan pintasan atau dari menu baki.",
+        "activeDescription": "Katanya masuk ke model lebih dulu, sebelum kata tambahan dan daftar kata, yang selalu berlaku. Ganti dari menu baki.",
         "onlyGlobal": "Tidak ada",
         "description": "Daftar bernama milik profil ini yang bisa Anda aktifkan sebagai tambahan, misalnya satu per topik. Hanya satu sekaligus.",
         "selectList": "Pilih daftar",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "tidak ada yang terdengar",
         "audio": "Audio instruksi lisan"
       },
+      "textParts": {
+        "label": "Terdiri dari bagian berikut:",
+        "spoken": "Diucapkan",
+        "selected": "Dipilih",
+        "selectedIn": "Dipilih di {{app}}",
+        "part": "Bagian {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Batalkan transkripsi",
       "transcribing": "Mentranskripsikan...",
       "postProcessing": "Menjalankan pascaproses...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "instruksi lisan",
           "typedInstruction": "instruksi Anda",
           "selection": "teks terpilih",
+          "textPieces_zero": "{{count}} potongan teks",
+          "textPieces_one": "{{count}} potongan teks",
+          "textPieces_two": "{{count}} potongan teks",
+          "textPieces_few": "{{count}} potongan teks",
+          "textPieces_many": "{{count}} potongan teks",
+          "textPieces_other": "{{count}} potongan teks",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Baca Keyboard Langsung",
           "none": "Tidak Ada"
         },
-        "bindingsReset": "Pintasan keyboard tidak kompatibel dan telah dikembalikan ke nilai awal"
+        "bindingsReset": "Pintasan keyboard tidak kompatibel dan telah dikembalikan ke nilai awal",
+        "bindingsWithoutKeys": "Tidak ada kombinasi tombol lagi: {{names}}"
       },
       "pasteDelay": {
         "title": "Jeda Tempel (Sebelum)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Potongan",
-      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
+      "description": "Potongan adalah teks yang Anda tambahkan dari aplikasi mana pun. Potongan di konteks ikut dikirim bersama dikte Anda sampai Anda menghapusnya: bersama setiap dikte yang diproses lanjut dan pintasannya mencentang \"Kirim Potongan\", ke penyedia yang dipakai profil. Potongan di teks dimasukkan sekali, bersama dikte berikutnya, pintasan apa pun yang mengakhirinya, diproses lanjut atau tidak. Jika dikte itu diproses lanjut, potongan itu juga dikirim ke penyedia. Potongan tidak pernah kedaluwarsa dan tetap ada setelah aplikasi dimulai ulang.",
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
-      "emptyWithoutKeys": "Belum ada potongan. Tambah Teks Terpilih belum punya pintasan; atur di Umum › Pintasan Lain.",
+      "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
       "setAside": "Potongan Anda tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas potongan tidak dapat dibuka, jadi saat ini tidak ada potongan yang dapat ditambahkan. \"Hapus Semua\" menghapusnya.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Hapus potongan dari {{app}}, {{time}}",
       "unknownApp": "Aplikasi tidak dikenal",
       "wholeText": "Teks lengkap dari {{app}}",
-      "removeFailed": "Potongan Tidak Dihapus"
+      "removeFailed": "Potongan Tidak Dihapus",
+      "textTitle": "Teks",
+      "textHint": "Dimasukkan sekali, bersama dikte berikutnya, lalu hilang.",
+      "contextTitle": "Konteks",
+      "contextHint": "Model bahasa membacanya di samping dikte Anda, sampai Anda menghapusnya.",
+      "listEmpty": "Tidak ada potongan.",
+      "moveToText": "Pindahkan ke Teks",
+      "moveToContext": "Pindahkan ke Konteks",
+      "pieceLabel": "{{collection}}, potongan {{index}} dari {{count}}:",
+      "dragHint": "Seret potongan pada pegangannya untuk mengubah tempatnya atau memindahkannya ke daftar lain; pada pegangan, tombol panah atas dan bawah melakukan hal yang sama.",
+      "moved": "Potongan dari {{app}} sekarang potongan {{index}} dari {{count}} di {{collection}}.",
+      "clearText": "Kosongkan Teks",
+      "clearContext": "Kosongkan Konteks",
+      "clearQuestion": "Hapus {{pieces}} dari {{collection}}?",
+      "moveFailed": "Potongan Tidak Dipindahkan",
+      "dragHandle": "Pindahkan potongan dari {{app}}: seret, atau gunakan tombol panah atas dan bawah"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Aplikasi aktif berjalan sebagai administrator, jadi DanyWhere tidak dapat menempel ke dalamnya. Anda dapat menyalin transkrip dari Riwayat.",
     "postProcessFailedTitle": "Tanpa Pascaproses",
     "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip tidak berubah.",
+    "postProcessFailedPiecesKept": "Pascaproses tidak selesai, jadi teksnya hanya apa yang Anda ucapkan, tanpa potongan teks. Potongan itu tetap terkumpul untuk dikte berikutnya.",
+    "postProcessFailedNothingInserted": "Pascaproses tidak selesai, jadi tidak ada yang disisipkan. Potongan teks tetap terkumpul untuk dikte berikutnya.",
     "historySetAsideTitle": "File Riwayat Tidak Terbaca",
     "historySetAside": "DanyWhere tidak dapat membaca riwayatnya dan mulai dengan riwayat kosong. File yang tidak terbaca disimpan di sini: {{file}}",
     "historyUnavailableTitle": "Riwayat Tidak Tersedia",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instruksi Tanpa Hasil",
     "instructionGaveNoTextPieces": "Potongan ikut dikirim bersama instruksi, tetapi jawabannya kembali kosong.",
     "instructionGaveNoTextNothing": "Tidak ada yang bisa dikerjakan: tidak ada yang didiktekan, dan tidak ada potongan yang ikut dikirim.",
+    "instructionGaveNoTextNotPostProcessed": "Profil ini tidak melakukan pascaproses, jadi instruksi tidak dijalankan. Tidak ada yang disisipkan; potongan teks tetap terkumpul.",
     "instructionGaveNoTextAddPiece": "Untuk mengerjakan teks, pilih teks itu lalu tekan {{key}} (\"{{action}}\") sebelum instruksi.",
     "instructionGaveNoTextAddPieceNoKey": "Untuk mengerjakan teks, beri \"{{action}}\" sebuah pintasan, lalu pilih teksnya dan tekan pintasan itu sebelum instruksi.",
     "settingsRestoredTitle": "Setelan Dipulihkan dari Cadangan",
@@ -2748,8 +2813,7 @@
     "ready": "Siap – {{keys}} untuk menyisipkan",
     "readyNoShortcut": "Siap – sisipkan dari menu Layanan",
     "notReady": "Belum siap",
-    "wordList": "Daftar kata: {{name}}",
-    "wordListGlobalOnly": "Tanpa daftar tambahan",
+    "onlyOneProfile": "Hanya satu profil",
     "cancel": "Batal",
     "instruction": "Instruksi",
     "instructionLine": "Instruksi: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} potongan ({{size}}) tidak ikut dikirim",
     "loadingLocalModel": "Memuat model lokal...",
     "collected": {
-      "addedFrom": "Diambil dari {{app}}: {{chars}} · {{pieces}}",
-      "added": "Ditambahkan: {{chars}} · {{pieces}}",
-      "removedFrom": "Dihapus dari {{app}}: {{chars}} · sisa {{pieces}}",
-      "removed": "Dihapus: {{chars}} · sisa {{pieces}}",
-      "removedLastFrom": "Dihapus dari {{app}}: {{chars}} · habis",
-      "removedLast": "Dihapus: {{chars}} · habis",
-      "removedAll": "Dihapus {{pieces}} · habis",
+      "addedToTextFrom": "Ke teks dari {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Ke teks: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Ke konteks dari {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Ke konteks: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} dihapus · teks dan konteks kosong",
       "empty": "Belum ada potongan",
       "notAdded": "Tidak ada yang ditambahkan: tak bisa disimpan",
       "notRemoved": "Tidak ada yang dihapus: tak bisa disimpan",
@@ -2787,9 +2849,23 @@
       "secretField": "Tidak ada yang ditambahkan: kolom sandi sedang fokus",
       "ownApp": "Tidak ada yang ditambahkan: bukan dari DanyWhere sendiri",
       "noAccessibility": "Tidak ada yang ditambahkan: izinkan DanyWhere di Aksesibilitas",
-      "unavailable": "Menambah teks terpilih belum tersedia di sini",
+      "unavailable": "Menambah potongan belum tersedia di sini",
       "reading": "Membaca pilihan …",
-      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan"
+      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan",
+      "noPrimarySelection": "Tidak ada yang terbaca: desktop ini tidak mengizinkan DanyWhere membaca pilihan",
+      "alreadyAdded": "Tidak ditambahkan lagi: teks ini sudah menjadi potongan terbaru",
+      "removedFromTextApp": "Dihapus dari teks ({{app}}): {{chars}} · tersisa {{pieces}}",
+      "removedFromText": "Dihapus dari teks: {{chars}} · tersisa {{pieces}}",
+      "removedLastFromTextApp": "Dihapus dari teks ({{app}}): {{chars}} · teks kosong",
+      "removedLastFromText": "Dihapus dari teks: {{chars}} · teks kosong",
+      "removedFromContextApp": "Dihapus dari konteks ({{app}}): {{chars}} · tersisa {{pieces}}",
+      "removedFromContext": "Dihapus dari konteks: {{chars}} · tersisa {{pieces}}",
+      "removedLastFromContextApp": "Dihapus dari konteks ({{app}}): {{chars}} · konteks kosong",
+      "removedLastFromContext": "Dihapus dari konteks: {{chars}} · konteks kosong",
+      "clearedText": "Teks dikosongkan: {{pieces}} dihapus",
+      "clearedContext": "Konteks dikosongkan: {{pieces}} dihapus",
+      "textEmpty": "Teks tidak punya potongan",
+      "contextEmpty": "Konteks tidak punya potongan"
     },
     "keyLock": {
       "insert": "Sisipkan",
@@ -2826,7 +2902,9 @@
       "alongHere": "Tidak ada yang keluar dari komputer ini.",
       "serviceName": "server DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Teks dengan dikte ini: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Konteks: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

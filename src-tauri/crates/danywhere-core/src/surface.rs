@@ -56,8 +56,8 @@ pub trait Surface: Send + Sync {
     fn hide_ready_notice(&self);
     /// "Not ready yet" for `duration`.
     fn show_not_ready_notice(&self, duration: Duration);
-    /// The word list now in use (`None`: only the global list).
-    fn show_word_list_notice(&self, name: Option<String>, duration: Duration);
+    /// "Switch Profile" found no other profile (`app_keys`).
+    fn show_one_profile_notice(&self, duration: Duration);
     /// The profile now in use, with the glyph of choosing it by application.
     fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration);
     /// A notice in place of the session's overlay.
@@ -127,7 +127,7 @@ pub mod testing {
         ReadyNotice(Option<String>, Duration),
         HideReadyNotice,
         NotReadyNotice(Duration),
-        WordListNotice(Option<String>, Duration),
+        OneProfileNotice(Duration),
         ProfileNotice(OverlayProfile, Duration),
         OverlayNotice(Notice),
         DismissOverlayNotice,
@@ -267,8 +267,8 @@ pub mod testing {
         fn show_not_ready_notice(&self, duration: Duration) {
             self.push(SurfaceCall::NotReadyNotice(duration));
         }
-        fn show_word_list_notice(&self, name: Option<String>, duration: Duration) {
-            self.push(SurfaceCall::WordListNotice(name, duration));
+        fn show_one_profile_notice(&self, duration: Duration) {
+            self.push(SurfaceCall::OneProfileNotice(duration));
         }
         fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration) {
             self.push(SurfaceCall::ProfileNotice(profile, duration));

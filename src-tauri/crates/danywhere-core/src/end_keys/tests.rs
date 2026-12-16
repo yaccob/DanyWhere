@@ -7,11 +7,14 @@ use crate::start_keys::{KeyList, StartKey, HOLD_DIRECT_ID, HOLD_POST_ID};
 
 #[test]
 fn storing_end_keys_refuses_to_leave_none_and_keeps_the_old_list() {
-    // The macOS defaults on every system: Linux has a single factory end.
+    // The macOS ends of variant b on every system: a new installation has
+    // a single factory end.
     let mut settings = crate::settings::get_default_settings_for(&crate::settings::SystemFacts {
         platform: Some(KeyPlatform::Macos),
         ..crate::settings::SystemFacts::default()
     });
+    settings.end_keys = variant_b_end_keys_on(KeyPlatform::Macos, &FactoryEndNames::default());
+    settings.hold_keys = crate::start_keys::variant_b_hold_keys_on(KeyPlatform::Macos);
     let before = settings.end_keys.clone();
     assert!(before.len() > 1, "{before:?}");
     assert_eq!(
@@ -65,7 +68,7 @@ fn names_of(ends: &[EndKey]) -> Vec<&str> {
 
 /// The macOS factory ends named in `locale`.
 fn macos_ends_in(locale: &str) -> Vec<EndKey> {
-    factory_end_keys_on(KeyPlatform::Macos, &FactoryEndNames::for_locale(locale))
+    variant_b_end_keys_on(KeyPlatform::Macos, &FactoryEndNames::for_locale(locale))
 }
 
 #[test]
@@ -73,30 +76,18 @@ fn a_new_installation_gets_this_systems_factory_ends() {
     let settings = get_default_settings();
     assert_eq!(
         settings.end_keys,
-        factory_end_keys_on(
-            KeyPlatform::current(),
-            &FactoryEndNames::for_locale(&settings.app_language)
-        )
+        factory_end_keys_on(KeyPlatform::current())
     );
 }
 
-/// Variante 2 (user, 2026-11-24): a new installation writes the names
-/// once, in its language (the system's, as `app_language` starts).
+/// Since 2026-12-16 a new installation's one end is unnamed on every
+/// system: it follows its combination. Variante 2 (user, 2026-11-24) named
+/// variant b's macOS ends once, in the installation's language
+/// ([`macos_ends_in`]).
 #[test]
-fn on_macos_a_new_installation_names_its_ends_in_its_language() {
-    if crate::settings::system_platform() != KeyPlatform::Macos {
-        return;
-    }
+fn a_new_installations_one_end_is_unnamed() {
     let settings = get_default_settings();
-    assert_eq!(
-        names_of(&settings.end_keys),
-        names_of(&macos_ends_in(&settings.app_language))
-    );
-    assert!(
-        settings.end_keys.iter().all(|end| !end.name.is_empty()),
-        "{:?}",
-        names_of(&settings.end_keys)
-    );
+    assert_eq!(names_of(&settings.end_keys), [""]);
 }
 
 /// A regional locale (the system's, e.g. `de-AT`) takes its language's
@@ -116,16 +107,22 @@ fn an_unsupported_locale_takes_the_english_names() {
     assert_eq!(FactoryEndNames::for_locale("xx-YY"), english);
 }
 
-/// The first two macOS ends are what a second press of the factory
-/// start and hold combinations does, so a recording started with
-/// ⌃Space ends with it.
+/// The first two macOS ends of variant b are what a second press of the
+/// factory start and hold combinations does, so a recording started with
+/// ⌃Space ends with it; a new installation's one end post-processes.
 #[test]
 fn on_macos_the_factory_combinations_end_without_post_processing() {
+    let mut settings = get_default_settings();
+    let (start, post) = start_keys();
+    let values = ProfileValues::from_settings(&settings);
+    let now = end_with_combination(&values, &start).expect("the end on the start keys");
+    assert_eq!((now.id.as_str(), now.post_processes), (PRESS_ID, true));
+    assert_eq!(end_with_combination(&values, &post), None);
     if crate::settings::system_platform() != KeyPlatform::Macos {
         return;
     }
-    let values = ProfileValues::from_settings(&get_default_settings());
-    let (start, post) = start_keys();
+    settings.end_keys = macos_ends_in("en");
+    let values = ProfileValues::from_settings(&settings);
     assert_eq!(
         end_with_combination(&values, &start).map(|end| end.id.as_str()),
         Some("direct_space")
@@ -140,7 +137,7 @@ fn on_macos_the_factory_combinations_end_without_post_processing() {
 fn every_factory_end_is_a_valid_one() {
     let english = FactoryEndNames::for_locale("en");
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
-        let ends = factory_end_keys_on(platform, &english);
+        let ends = variant_b_end_keys_on(platform, &english);
         assert_eq!(validate(&ends), Ok(()), "{platform:?}");
     }
     // This system's factory ends against its factory shortcuts; the
@@ -330,8 +327,10 @@ fn but_not_one_that_shares_only_some_presses_with_it() {
 
 #[test]
 fn another_shortcuts_combination_is_refused() {
-    let values = with_start_and_hold();
-    for id in ["cancel", "paste_last_transcript", "cycle_word_list"] {
+    let mut values = with_start_and_hold();
+    // With the whole app's shortcuts beside the profile's (`app_keys`).
+    values.bindings = crate::settings::get_default_settings().bindings;
+    for id in ["cancel", "paste_last_transcript", "cycle_profile"] {
         let taken = values.bindings[id].current_binding.clone();
         assert_eq!(
             crate::start_keys::check_combination(&taken, KeyList::End, &values),
@@ -877,7 +876,7 @@ fn on_windows_the_two_ends_stay() {
     let platform = KeyPlatform::Windows;
     let (first, second) = crate::start_keys::factory_combinations_on(platform);
     assert_eq!(
-        factory_end_keys_on(platform, &FactoryEndNames::for_locale("de")),
+        variant_b_end_keys_on(platform, &FactoryEndNames::for_locale("de")),
         vec![
             plain(PLAIN_ID, "", first, "", false),
             plain(POST_PROCESS_ID, "", second, "", false),
@@ -893,7 +892,7 @@ fn on_linux_one_end_has_the_start_combination() {
     let platform = KeyPlatform::Linux;
     let (first, _) = crate::start_keys::factory_combinations_on(platform);
     assert_eq!(
-        factory_end_keys_on(platform, &FactoryEndNames::for_locale("de")),
+        variant_b_end_keys_on(platform, &FactoryEndNames::for_locale("de")),
         vec![plain(PLAIN_ID, "", first, "", false)]
     );
 }
@@ -931,7 +930,7 @@ fn linux_pair(append: &str, ctx: bool) -> Vec<EndKey> {
 fn linux_store(ends: Vec<EndKey>, instruction_keys: Option<Vec<EndKey>>) -> serde_json::Value {
     let mut s = get_default_settings();
     s.start_keys = crate::start_keys::factory_start_keys_on(LINUX);
-    s.hold_keys = crate::start_keys::factory_hold_keys_on(LINUX);
+    s.hold_keys = crate::start_keys::variant_b_hold_keys_on(LINUX);
     s.end_keys = ends;
     s.instruction_keys = instruction_keys.clone().unwrap_or_default();
     let values = ProfileValues::from_settings(&s);
@@ -1062,7 +1061,7 @@ fn a_linux_profile_whose_own_end_has_the_second_combination_switches_the_instruc
 fn a_linux_import_of_0_5_1_gets_the_instruction_key_as_the_store_does() {
     let old = ProfileValues {
         start_keys: crate::start_keys::factory_start_keys_on(LINUX),
-        hold_keys: crate::start_keys::factory_hold_keys_on(LINUX),
+        hold_keys: crate::start_keys::variant_b_hold_keys_on(LINUX),
         end_keys: linux_pair("", false),
         ..ProfileValues::default()
     };
@@ -1244,19 +1243,26 @@ fn the_old_box_does_not_come_back_as_the_new_one() {
     assert!(again.end_keys[6].post_processes);
 }
 
-/// Out of the box no end or hold shortcut has the box, on any system
-/// (the user's decision of 2026-12-06: factory lists unchanged).
+/// Until 2026-12-16 no factory end or hold shortcut had the box, on any
+/// system (the user's decision of 2026-12-06: factory lists unchanged);
+/// since then a new installation's one end has it, and no hold shortcut.
 #[test]
-fn no_factory_shortcut_has_the_box() {
+fn only_the_new_installations_end_has_the_box() {
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
-        let ends = factory_end_keys_on(platform, &FactoryEndNames::default());
-        let holds = crate::start_keys::factory_hold_keys_on(platform);
+        let ends = variant_b_end_keys_on(platform, &FactoryEndNames::default());
+        let holds = crate::start_keys::variant_b_hold_keys_on(platform);
         assert!(
             ends.iter()
                 .chain(holds.iter())
                 .all(|end| !end.post_processes),
             "{platform:?}"
         );
+        assert!(factory_end_keys_on(platform)
+            .iter()
+            .all(|end| end.post_processes));
+        assert!(crate::start_keys::factory_hold_keys_on(platform)
+            .iter()
+            .all(|hold| !hold.post_processes));
     }
 }
 
@@ -1267,7 +1273,7 @@ fn the_factory_hold_shortcuts_of_before_become_the_new_ones() {
     migrate_on(&mut s, &stored, KeyPlatform::Macos);
     assert_eq!(
         s.hold_keys,
-        crate::start_keys::factory_hold_keys_on(KeyPlatform::Macos)
+        crate::start_keys::variant_b_hold_keys_on(KeyPlatform::Macos)
     );
     let mut own = store_before_variant_b();
     own["hold_keys"][1]["append_text"] = serde_json::json!(r"\n");
@@ -1304,7 +1310,7 @@ fn every_layer_takes_the_step_and_a_second_read_writes_nothing() {
     assert_eq!(s.profiles[0].values.end_keys, six_in_german());
     assert_eq!(
         s.profiles[0].values.hold_keys,
-        crate::start_keys::factory_hold_keys_on(KeyPlatform::Macos)
+        crate::start_keys::variant_b_hold_keys_on(KeyPlatform::Macos)
     );
     let written = serde_json::to_value(&s).unwrap();
     let mut again = read(&written);
@@ -1625,3 +1631,5 @@ fn a_profile_that_keeps_the_collected_context_home_keeps_that_when_the_defaults_
         .iter()
         .all(|end| end.send_collected_context));
 }
+
+mod beginner;

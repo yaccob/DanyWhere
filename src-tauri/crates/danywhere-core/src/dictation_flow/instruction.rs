@@ -181,6 +181,7 @@ impl TextTranscription {
                 samples: Vec::new(),
                 input_silent: false,
                 speech: false,
+                timeline: Default::default(),
             },
         );
         TranscribedSection {

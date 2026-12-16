@@ -125,6 +125,12 @@ pub struct VersionStep {
     /// column when `None`, so stacks stored without it read the same.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub server: Option<StepServer>,
+    /// DanyWhere: for an AI step, how many text pieces its request carried
+    /// with what was spoken (`context_collection::text`), which History's
+    /// line "Sent" names; 0 without them, and left out of the column then,
+    /// so stacks stored without it read the same.
+    #[serde(skip_serializing_if = "is_zero", default)]
+    pub text_pieces: u32,
     /// DanyWhere: an AI step History or the redo added later, which says
     /// nothing of the dictation's own; false for steps kept before this.
     #[serde(skip_serializing_if = "is_false", default)]
@@ -312,9 +318,17 @@ pub struct AiStepDetails {
     /// it ran the step, or it was to and this computer did. `None`: no
     /// server was to run it.
     pub server: Option<StepServer>,
+    /// How many text pieces its request carried with what was spoken.
+    pub text_pieces: u32,
 }
 
 impl AiStepDetails {
+    /// The details of a request that carried `count` text pieces.
+    pub fn with_text_pieces(mut self, count: usize) -> Self {
+        self.text_pieces = u32::try_from(count).unwrap_or(u32::MAX);
+        self
+    }
+
     /// The details with the profile `id` of `profiles`, as it is named now.
     pub fn in_profile(mut self, profiles: &[crate::profiles::Profile], id: &str) -> Self {
         self.profile = Some(StepProfile {
@@ -332,6 +346,11 @@ impl AiStepDetails {
 /// For serde: a flag that is off is left out.
 fn is_false(flag: &bool) -> bool {
     !*flag
+}
+
+/// For serde: a count of zero is left out.
+fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
 
 /// One version of an entry's text.
@@ -401,6 +420,7 @@ impl VersionStep {
             selection: None,
             request: None,
             server: None,
+            text_pieces: 0,
             added_later: false,
             replaced: None,
         }
@@ -425,6 +445,7 @@ impl VersionStep {
         self.selection = details.selection;
         self.request = details.request.clone();
         self.server = details.server.clone();
+        self.text_pieces = details.text_pieces;
     }
 }
 
@@ -711,6 +732,63 @@ pub fn entry_text(entry: &HistoryEntry) -> &str {
         .versions
         .last()
         .map_or(entry.transcription_text.as_str(), |top| top.text.as_str())
+}
+
+/// DanyWhere: an entry's text as it goes in again, and whether the text
+/// pieces its dictation took stand in it ([`entry_text_with_pieces`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EntryText {
+    pub text: String,
+    /// Its pieces stand in `text`: putting it in or copying it uses them up.
+    pub pieces_in: bool,
+}
+
+/// DanyWhere: the entry's text as it goes in again ("Paste Last
+/// Transcript", "Copy Last Transcript", "Insert Last Dictation"), with
+/// whether its text pieces (`pieces`) stand in it. Its top version: one the
+/// speech model made, also corrected by hand since, goes with the pieces as
+/// the dictation put them in ([`pieces_stand_beside`], the rule History's
+/// wand follows), unless the dictation's own post-processing failed, after
+/// which only what was spoken went in and the pieces stayed collected, as
+/// its notice said; one post-processed has them in where its request
+/// carried them; any other is the person's own text.
+pub fn entry_text_with_pieces(
+    entry: &HistoryEntry,
+    pieces: &crate::history_entry::EntryTextPieces,
+) -> EntryText {
+    let failed = entry
+        .dictation
+        .as_ref()
+        .is_some_and(|record| record.post_process_failure.is_some());
+    let (text, pieces_in) = match entry.versions.last() {
+        Some(top) if pieces_stand_beside(top) => {
+            if failed {
+                (top.text.clone(), false)
+            } else {
+                (pieces.text_with(&top.text), true)
+            }
+        }
+        Some(top) => (
+            top.text.clone(),
+            top.steps
+                .iter()
+                .any(|step| step.by == VersionAuthor::Ai && step.text_pieces > 0),
+        ),
+        None if failed => (entry.transcription_text.clone(), false),
+        None => (pieces.text_with(&entry.transcription_text), true),
+    };
+    EntryText {
+        text,
+        pieces_in: pieces_in && !pieces.is_empty(),
+    }
+}
+
+/// DanyWhere: whether an entry's text pieces stand beside `version`, as
+/// beside what was spoken: where the speech model made it, the newest
+/// transcript or one "Transcribe Again" put beneath, also corrected by hand
+/// since. Post-processing it again puts them in, and so does putting it in.
+pub fn pieces_stand_beside(version: &HistoryVersion) -> bool {
+    version.made_by(VersionAuthor::Transcription)
 }
 
 /// Whether any version has a step made by post-processing.
@@ -1027,6 +1105,7 @@ pub fn with_new_transcription(
 #[cfg(any(test, feature = "test-support"))]
 pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
     HistoryEntry {
+        text_parts: Vec::new(),
         id: 1,
         file_name: "handy-1.opus".to_string(),
         timestamp: 0,

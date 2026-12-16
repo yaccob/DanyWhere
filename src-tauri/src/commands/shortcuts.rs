@@ -7,30 +7,40 @@ use tauri::AppHandle;
 use crate::shortcut::{self, BindingResponse, ImplementationChangeResult};
 use danywhere_core::settings;
 
-#[tauri::command]
-#[specta::specta]
-pub fn change_binding(
-    app: AppHandle,
-    id: String,
-    binding: String,
-) -> Result<BindingResponse, String> {
-    shortcut::change_binding_to(app, id, binding)
+/// DanyWhere: runs `work` on a thread of the runtime's that may wait, never
+/// on the main thread: a synchronous command runs there, and the shortcuts'
+/// thread may be waiting for it (`shortcut::work`).
+async fn off_main_thread<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| format!("The shortcuts' work ended early: {e}"))?
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, String> {
+pub async fn change_binding(
+    app: AppHandle,
+    id: String,
+    binding: String,
+) -> Result<BindingResponse, String> {
+    off_main_thread(move || shortcut::change_binding_to(app, id, binding)).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, String> {
     let binding = settings::get_stored_binding(&crate::settings_store::get_settings(&app), &id)?;
-    shortcut::change_binding_to(app, id, binding.default_binding)
+    off_main_thread(move || shortcut::change_binding_to(app, id, binding.default_binding)).await
 }
 
 /// Temporarily unregister all bindings while the user is recording a
 /// shortcut in the UI. This avoids firing actions while keys are recorded.
 #[tauri::command]
 #[specta::specta]
-pub fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
-    shortcut::suspend_all_shortcuts(&app);
-    Ok(())
+pub async fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
+    off_main_thread(move || shortcut::suspend_all_shortcuts(&app)).await
 }
 
 /// Re-register all bindings after the user has finished recording.
@@ -47,13 +57,13 @@ pub fn resume_all_bindings(app: AppHandle) -> Result<(), String> {
 /// and register them with the new implementation.
 #[tauri::command]
 #[specta::specta]
-pub fn change_keyboard_implementation_setting(
+pub async fn change_keyboard_implementation_setting(
     app: AppHandle,
     implementation: String,
 ) -> Result<ImplementationChangeResult, String> {
     // DanyWhere: with the rollback to Tauri when handy-keys can't start
     // (`lifecycle::switch`).
-    shortcut::switch_keyboard_implementation(&app, &implementation)
+    off_main_thread(move || shortcut::switch_keyboard_implementation(&app, &implementation)).await
 }
 
 #[tauri::command]
@@ -72,13 +82,13 @@ pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), S
 /// Start key recording mode
 #[tauri::command]
 #[specta::specta]
-pub fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<(), String> {
-    shortcut::handy_keys::start_recording_for(app, binding_id)
+pub async fn start_handy_keys_recording(app: AppHandle, binding_id: String) -> Result<(), String> {
+    off_main_thread(move || shortcut::handy_keys::start_recording_for(app, binding_id)).await
 }
 
 /// Stop key recording mode
 #[tauri::command]
 #[specta::specta]
-pub fn stop_handy_keys_recording(app: AppHandle) -> Result<(), String> {
-    shortcut::handy_keys::stop_recording_for(app)
+pub async fn stop_handy_keys_recording(app: AppHandle) -> Result<(), String> {
+    off_main_thread(move || shortcut::handy_keys::stop_recording_for(app)).await
 }

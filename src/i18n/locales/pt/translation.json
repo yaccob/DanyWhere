@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} não está neste computador: os ditados aguardam no Histórico",
     "serverLetYouIn": "Agora você pode ditar. O servidor do DanyWhere liberou você.",
     "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar.",
-    "collectedContextTally": "Peças: {{pieces}} · {{chars}} caracteres",
-    "collectedContextEmpty": "Ainda não há peças",
-    "collectedContextTooltip": "Peças: {{pieces}}",
+    "collectedContextTally": "Contexto: {{pieces}} · {{chars}} caracteres",
+    "collectedContextEmpty": "Contexto: nenhuma peça",
     "removeNewestPiece": "Remover a Última Peça",
-    "removeAllPieces": "Remover Todas as Peças"
+    "collectedTextTally": "Texto: {{pieces}} · {{chars}} caracteres",
+    "collectedTextEmpty": "Texto: nenhuma peça",
+    "collectedTooltip": "Texto: {{text}} · Contexto: {{context}}",
+    "collectedMore": "Mais {{count}} …",
+    "pieceUnknownApp": "App Desconhecido",
+    "pieceLookAt": "Ver …",
+    "pieceToContext": "Mover para o Contexto",
+    "pieceToText": "Mover para o Texto",
+    "pieceUp": "Mover para Cima",
+    "pieceRemove": "Remover",
+    "clearText": "Limpar Texto",
+    "clearContext": "Limpar Contexto",
+    "pieceInText": "Texto: {{piece}}",
+    "pieceInContext": "Contexto: {{piece}}"
   },
   "sidebar": {
     "general": "Geral",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Tudo pronto",
-      "subMac": "O DanyWhere agora está na barra de menus. Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
-      "subTray": "O DanyWhere agora está na bandeja do sistema. Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
+      "placeMac": "O DanyWhere agora está na barra de menus.",
+      "placeTray": "O DanyWhere agora está na bandeja do sistema.",
+      "howBoth": "Em qualquer app, toque em <keys/>, fale e toque de novo para que seu texto seja melhorado, ou mantenha pressionado enquanto fala para inserir suas palavras como estão.",
+      "howNoSetup": "Em qualquer app, toque em <keys/>, fale e toque de novo, ou mantenha pressionado enquanto fala, para inserir suas palavras como estão. Para que seu texto seja melhorado, configure o Pós-Processamento nas Configurações.",
+      "howTap": "Em qualquer app, toque em <keys/>, fale e toque de novo para inserir suas palavras como estão.",
+      "howOld": "Mantenha pressionado ou toque em <keys/> em qualquer app para falar.",
       "hint": "Você pode alterar isso depois nos Ajustes",
       "highFiveLabel": "Toca aqui",
       "atLogin": "Abrir o DanyWhere quando eu entrar",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Geral",
       "startShortcuts": "Atalhos de Início",
-      "otherShortcuts": "Outros Atalhos",
+      "appShortcuts": "Atalhos de todo o app",
       "shortcut": {
         "title": "Atalhos do DanyWhere",
         "description": "Configure atalhos de teclado para iniciar a gravação de voz para texto",
@@ -617,17 +633,21 @@
             "name": "Terminar sem Inserir",
             "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto."
           },
-          "cycle_word_list": {
-            "name": "Trocar Lista de Palavras",
-            "description": "Ativa a próxima lista de palavras adicional do perfil ativo; depois da última, nenhuma fica ativa."
+          "cycle_profile": {
+            "name": "Trocar de perfil",
+            "description": "Troca para o próximo perfil na ordem das configurações, como escolhê-lo no menu da bandeja; depois do último voltam os padrões. Igual em todos os perfis."
           },
           "toggle_profile_auto": {
             "name": "Escolher perfil por aplicativo",
             "description": "Ativa ou desativa a escolha do perfil por aplicativo. Funciona enquanto houver aplicativos atribuídos a um perfil."
           },
           "add_collected_context": {
-            "name": "Adicionar Texto Selecionado",
-            "description": "Adiciona como peça o texto selecionado no app em primeiro plano. Funciona a qualquer momento, também durante um ditado, que leva as peças existentes quando sua gravação termina."
+            "name": "Adicionar ao Contexto",
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça de contexto: o modelo de linguagem o lê junto com o que você dita. Funciona a qualquer momento, também durante um ditado, que leva as peças existentes quando sua gravação termina."
+          },
+          "add_collected_text": {
+            "name": "Adicionar ao Texto",
+            "description": "Adiciona o texto selecionado no app em primeiro plano como peça do texto: o próximo ditado o insere junto com o que você diz, e o pós-processamento trabalha com ambos. Só com a tecla de instrução, a instrução se aplica a ele."
           },
           "remove_newest_collected_context": {
             "name": "Remover a Última Peça",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Remover Todas as Peças",
-            "description": "Remove todas as peças. Sem atalho por padrão."
+            "description": "Remove todas as peças do texto e do contexto. Aparece só enquanto tiver um atalho; “Limpar Texto” e “Limpar Contexto” tomaram o seu lugar."
+          },
+          "clear_collected_text": {
+            "name": "Limpar Texto",
+            "description": "Remove todas as peças do texto; o contexto fica. Sem atalho de fábrica."
+          },
+          "clear_collected_context": {
+            "name": "Limpar Contexto",
+            "description": "Remove todas as peças do contexto; o texto fica. Sem atalho de fábrica."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Use ⌘ ou ⌃ com uma letra, um número ou um sinal de pontuação",
-        "conflict": "“{{name}}” já usa este atalho"
+        "conflict": "“{{name}}” já usa este atalho",
+        "conflictIn": "“{{name}}” em “{{profile}}” já usa este atalho"
       },
       "dictationKeyInserts": {
         "label": "O atalho de ditado também insere",
@@ -782,7 +811,7 @@
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar peças",
-      "sendCollectedContextHint": "Suas peças vão junto. Só conta quando o ditado é pós-processado.",
+      "sendCollectedContextHint": "Suas peças do contexto vão junto. Só conta quando o ditado é pós-processado. As peças do texto entram com o próximo ditado, marcado ou não.",
       "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
       "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Enviar Shift+Enter"
       },
       "linuxNoShortcuts": "No Linux, as combinações dos atalhos de fim não ficam ocupadas durante a gravação. Aí, uma gravação termina quando se solta um atalho de segurar, ou quando se toca de novo em um atalho de início cuja combinação também pertence a um atalho de fim.",
+      "notSetUp": "O pós-processamento ainda não está configurado: um atalho de fim com “Pós-processar” marcado insere o texto como foi ouvido, e um aviso oferece configurá-lo. No atalho de fim que vem com uma instalação nova, o aviso aparece só na primeira vez.",
       "linuxNotTaken": "Não funciona no Linux: esta combinação não fica ocupada durante uma gravação, e nenhum atalho de início ou de segurar a tem.",
       "errors": {
         "save": "Não foi possível salvar os atalhos de fim: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "\"{{name}}\" importado com a chave de API para {{provider}}",
       "droppedAppsTitle": "Aplicativos que ficam em outros perfis",
       "droppedApps": "Já usados por “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Atalhos deixados de fora",
+      "leftOutKey": "{{name}}: aqui estas teclas são de “{{app}}”.",
       "exportFailed": "Não foi possível exportar o perfil",
       "importFailed": "Não foi possível importar o perfil",
       "fileFilter": "Perfil do DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Usa as listas de palavras enquanto reconhece a fala, mas transcreve bem mais devagar.",
         "profileDescription": "Palavras que só este perfil acrescenta, antes da lista de palavras. Coloque aqui palavras de um contexto e as que você precisa em toda parte na lista de palavras das configurações básicas.",
         "activeTitle": "Lista Adicional Ativa",
-        "activeDescription": "As palavras dela vão primeiro ao modelo, antes das palavras adicionais e da lista de palavras, que sempre se aplicam. Troque com o atalho ou pelo menu da bandeja.",
+        "activeDescription": "As palavras dela vão primeiro ao modelo, antes das palavras adicionais e da lista de palavras, que sempre se aplicam. Troque pelo menu da bandeja.",
         "onlyGlobal": "Nenhuma",
         "description": "Listas com nome deste perfil para ativar a mais, por exemplo uma por assunto. Só uma por vez.",
         "selectList": "Selecione uma lista",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "nada entendido",
         "audio": "Áudio da instrução falada"
       },
+      "textParts": {
+        "label": "Formado por estas partes:",
+        "spoken": "Ditado",
+        "selected": "Selecionado",
+        "selectedIn": "Selecionado em {{app}}",
+        "part": "Parte {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Cancelar transcrição",
       "transcribing": "Transcrevendo...",
       "postProcessing": "Pós-processando...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "instrução falada",
           "typedInstruction": "sua instrução",
           "selection": "texto selecionado",
+          "textPieces_zero": "{{count}} peças do texto",
+          "textPieces_one": "{{count}} peça do texto",
+          "textPieces_two": "{{count}} peças do texto",
+          "textPieces_few": "{{count}} peças do texto",
+          "textPieces_many": "{{count}} peças do texto",
+          "textPieces_other": "{{count}} peças do texto",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Ler o teclado diretamente",
           "none": "Nenhuma"
         },
-        "bindingsReset": "Os atalhos de teclado eram incompatíveis e foram redefinidos para os padrões"
+        "bindingsReset": "Os atalhos de teclado eram incompatíveis e foram redefinidos para os padrões",
+        "bindingsWithoutKeys": "Não tem mais combinação de teclas: {{names}}"
       },
       "pasteDelay": {
         "title": "Atraso de colagem (antes)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Peças",
-      "description": "Uma peça é um texto que você adiciona de qualquer app. Ela vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. As peças nunca expiram e permanecem após reiniciar.",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. Quando esse ditado é pós-processado, ela vai também ao provedor. As peças nunca expiram e permanecem após reiniciar.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
-      "emptyWithoutKeys": "Ainda não há peças. Adicionar Texto Selecionado não tem atalho; defina um em Geral › Outros Atalhos.",
+      "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
       "setAside": "Não foi possível ler suas peças, e o arquivo delas foi posto de lado. “Remover tudo” o exclui.",
       "blocked": "Não é possível abrir o arquivo das peças, então nenhuma peça pode ser adicionada agora. “Remover tudo” o exclui.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Remover a peça de {{app}}, {{time}}",
       "unknownApp": "Aplicativo desconhecido",
       "wholeText": "O texto inteiro de {{app}}",
-      "removeFailed": "Peças não removidas"
+      "removeFailed": "Peças não removidas",
+      "textTitle": "Texto",
+      "textHint": "Entra uma vez, com o próximo ditado, e depois some.",
+      "contextTitle": "Contexto",
+      "contextHint": "O modelo de linguagem o lê junto com seus ditados, até você removê-lo.",
+      "listEmpty": "Nenhuma peça.",
+      "moveToText": "Mover para o Texto",
+      "moveToContext": "Mover para o Contexto",
+      "pieceLabel": "{{collection}}, peça {{index}} de {{count}}:",
+      "dragHint": "Arraste uma peça pela alça para mudar seu lugar ou movê-la para a outra lista; na alça, as setas para cima e para baixo fazem o mesmo.",
+      "moved": "A peça de {{app}} agora é a peça {{index}} de {{count}} em {{collection}}.",
+      "clearText": "Limpar Texto",
+      "clearContext": "Limpar Contexto",
+      "clearQuestion": "Remover {{pieces}} de {{collection}}?",
+      "moveFailed": "Peça Não Movida",
+      "dragHandle": "Mover a peça de {{app}}: arraste-a ou use as setas para cima e para baixo"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "O aplicativo ativo está sendo executado como administrador, então o DanyWhere não consegue colar nele. Você pode copiar a transcrição do Histórico.",
     "postProcessFailedTitle": "Sem pós-processamento",
     "postProcessFailed": "O pós-processamento não terminou, então a transcrição não mudou.",
+    "postProcessFailedPiecesKept": "O pós-processamento não terminou, então o texto é só o que você disse, sem as peças do texto. Elas continuam salvas para o próximo ditado.",
+    "postProcessFailedNothingInserted": "O pós-processamento não terminou, então nada foi inserido. As peças do texto continuam salvas para o próximo ditado.",
     "historySetAsideTitle": "Arquivo do histórico ilegível",
     "historySetAside": "O DanyWhere não conseguiu ler o histórico e começou com um vazio. O arquivo ilegível foi salvo aqui: {{file}}",
     "historyUnavailableTitle": "Histórico indisponível",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instrução sem resultado",
     "instructionGaveNoTextPieces": "As peças foram junto com a instrução, mas a resposta voltou vazia.",
     "instructionGaveNoTextNothing": "Não havia nada em que trabalhar: nada foi ditado e nenhuma peça foi junto.",
+    "instructionGaveNoTextNotPostProcessed": "Este perfil não faz pós-processamento, então a instrução não foi executada. Nada foi inserido; as peças do texto continuam salvas.",
     "instructionGaveNoTextAddPiece": "Para trabalhar um texto, selecione-o e pressione {{key}} (“{{action}}”) antes da instrução.",
     "instructionGaveNoTextAddPieceNoKey": "Para trabalhar um texto, atribua um atalho a “{{action}}”, depois selecione o texto e pressione-o antes da instrução.",
     "settingsRestoredTitle": "Configurações restauradas de um backup",
@@ -2748,8 +2813,7 @@
     "ready": "Pronto – {{keys}} para inserir",
     "readyNoShortcut": "Pronto – insira pelo menu Serviços",
     "notReady": "Ainda não está pronto",
-    "wordList": "Lista de palavras: {{name}}",
-    "wordListGlobalOnly": "Sem lista adicional",
+    "onlyOneProfile": "Apenas um perfil",
     "cancel": "Cancelar",
     "instruction": "Instrução",
     "instructionLine": "Instrução: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} peças ({{size}}) não vão junto",
     "loadingLocalModel": "Carregando modelo local...",
     "collected": {
-      "addedFrom": "Adicionada de {{app}}: {{chars}} · {{pieces}}",
-      "added": "Adicionada: {{chars}} · {{pieces}}",
-      "removedFrom": "Removida de {{app}}: {{chars}} · restam {{pieces}}",
-      "removed": "Removida: {{chars}} · restam {{pieces}}",
-      "removedLastFrom": "Removida de {{app}}: {{chars}} · nenhuma restante",
-      "removedLast": "Removida: {{chars}} · nenhuma restante",
-      "removedAll": "Removidas {{pieces}} · nenhuma restante",
+      "addedToTextFrom": "Ao texto de {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Ao texto: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Ao contexto de {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Ao contexto: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} removidas · o texto e o contexto estão vazios",
       "empty": "Ainda não há peças",
       "notAdded": "Nada adicionado: não foi possível salvar",
       "notRemoved": "Nada removido: não foi possível salvar",
@@ -2787,9 +2849,23 @@
       "secretField": "Nada adicionado: campo de senha com foco",
       "ownApp": "Nada adicionado: não do próprio DanyWhere",
       "noAccessibility": "Nada adicionado: permita o DanyWhere em Acessibilidade",
-      "unavailable": "Adicionar texto selecionado ainda não está disponível aqui",
+      "unavailable": "Adicionar peças ainda não está disponível aqui",
       "reading": "Lendo a seleção …",
-      "appChanged": "Nada adicionado: outro app veio para a frente"
+      "appChanged": "Nada adicionado: outro app veio para a frente",
+      "noPrimarySelection": "Nada lido: este ambiente de trabalho não deixa o DanyWhere ler a seleção",
+      "alreadyAdded": "Não adicionado de novo: este texto já é o bloco mais recente",
+      "removedFromTextApp": "Removida do texto ({{app}}): {{chars}} · restam {{pieces}}",
+      "removedFromText": "Removida do texto: {{chars}} · restam {{pieces}}",
+      "removedLastFromTextApp": "Removida do texto ({{app}}): {{chars}} · o texto está vazio",
+      "removedLastFromText": "Removida do texto: {{chars}} · o texto está vazio",
+      "removedFromContextApp": "Removida do contexto ({{app}}): {{chars}} · restam {{pieces}}",
+      "removedFromContext": "Removida do contexto: {{chars}} · restam {{pieces}}",
+      "removedLastFromContextApp": "Removida do contexto ({{app}}): {{chars}} · o contexto está vazio",
+      "removedLastFromContext": "Removida do contexto: {{chars}} · o contexto está vazio",
+      "clearedText": "Texto limpo: {{pieces}} removidas",
+      "clearedContext": "Contexto limpo: {{pieces}} removidas",
+      "textEmpty": "O texto não tem peças",
+      "contextEmpty": "O contexto não tem peças"
     },
     "keyLock": {
       "insert": "Inserir",
@@ -2826,7 +2902,9 @@
       "alongHere": "Nada disso sai deste computador.",
       "serviceName": "servidor do DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Texto com este ditado: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contexto: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

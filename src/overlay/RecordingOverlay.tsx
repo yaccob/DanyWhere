@@ -18,6 +18,7 @@ import type {
 import { ContextGlyphIcon } from "@/components/icons/ContextGlyphIcon";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import { PaperclipGlyphIcon } from "@/components/icons/PaperclipGlyphIcon";
+import { TextPiecesGlyphIcon } from "@/components/icons/TextPiecesGlyphIcon";
 import { ProfileGlyphIcon } from "@/components/icons/ProfileGlyphIcon";
 import i18n, { syncLanguageFromSettings } from "@/i18n";
 import { noticeDisplay, noticeTitle as titleOfNotice } from "@/lib/notices";
@@ -69,7 +70,7 @@ type OverlayState =
   | "clipboard"
   | "ready"
   | "not_ready"
-  | "word_list"
+  | "one_profile"
   | "profile"
   | "collected"
   | "key_hint";
@@ -142,9 +143,6 @@ const RecordingOverlay: React.FC = () => {
   // while overflowing, so the resting first line stays crisp flush under the pill.
   const [overflowing, setOverflowing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  // The additional word list the switch shortcut just turned on; null: only
-  // the global list.
-  const [wordListName, setWordListName] = useState<string | null>(null);
   // DanyWhere: what a shortcut of the collected context did.
   const [collected, setCollected] = useState<CollectedNotice | null>(null);
   // DanyWhere: why a press of a shortcut came to nothing (`key_hints`).
@@ -173,9 +171,15 @@ const RecordingOverlay: React.FC = () => {
   const waitingProbeRef = useRef<HTMLSpanElement>(null);
   // DanyWhere: the collected context (`collected_pill.rs`): how many pieces
   // and their length, live while the recording runs and what the dictation
-  // took after it, as the backend says; null: none, nothing to show.
+  // took after it, as the backend says; null: none, nothing to show. The
+  // text pieces have a sign of their own (`textPieces`).
   const [dictationPieces, setDictationPieces] =
     useState<DictationPieces | null>(null);
+  const [textPieces, setTextPieces] = useState<DictationPieces | null>(null);
+  const [textCountWidth, setTextCountWidth] = useState(0);
+  const [textLengthWidth, setTextLengthWidth] = useState(0);
+  const textCountProbeRef = useRef<HTMLSpanElement>(null);
+  const textLengthProbeRef = useRef<HTMLSpanElement>(null);
   const [piecesCountWidth, setPiecesCountWidth] = useState(0);
   const [piecesLengthWidth, setPiecesLengthWidth] = useState(0);
   const piecesCountProbeRef = useRef<HTMLSpanElement>(null);
@@ -223,10 +227,6 @@ const RecordingOverlay: React.FC = () => {
         setNotice(event.payload);
       });
 
-      const unlistenWordList = await events.overlayWordList.listen((event) =>
-        setWordListName(event.payload.name),
-      );
-
       const unlistenCollected = await events.collectedContextNotice.listen(
         (event) => setCollected(event.payload.notice),
       );
@@ -259,7 +259,10 @@ const RecordingOverlay: React.FC = () => {
       );
 
       const unlistenPieces = await events.dictationPiecesChanged.listen(
-        (event) => setDictationPieces(event.payload.shown),
+        (event) => {
+          setDictationPieces(event.payload.shown?.context ?? null);
+          setTextPieces(event.payload.shown?.text ?? null);
+        },
       );
 
       const unlistenKeyLock = await events.keyLockHintChanged.listen((event) =>
@@ -408,7 +411,6 @@ const RecordingOverlay: React.FC = () => {
 
       return () => {
         unlistenNotice();
-        unlistenWordList();
         unlistenCollected();
         unlistenKeyHint();
         unlistenProfile();
@@ -521,10 +523,19 @@ const RecordingOverlay: React.FC = () => {
   const piecesLengthText = dictationPieces
     ? piecesLength(dictationPieces.chars, i18n.language)
     : "";
+  // The text pieces' sign, its number and its length.
+  const textPiecesShown = textPieces !== null && textPieces.pieces > 0;
+  const textCountText = textPieces
+    ? piecesCount(textPieces.pieces, i18n.language)
+    : "";
+  const textLengthText = textPieces
+    ? piecesLength(textPieces.chars, i18n.language)
+    : "";
   const segmentShown =
     dictationProfile !== null ||
     dictationContextGlyph !== null ||
     dictationPiecesGlyph !== null ||
+    textPiecesShown ||
     waitingText !== "" ||
     serverSign !== null ||
     textSign.sent !== null;
@@ -558,6 +569,12 @@ const RecordingOverlay: React.FC = () => {
       setPiecesLengthWidth(
         Math.ceil(piecesChars.getBoundingClientRect().width),
       );
+    const textNumber = textCountProbeRef.current;
+    if (textNumber)
+      setTextCountWidth(Math.ceil(textNumber.getBoundingClientRect().width));
+    const textChars = textLengthProbeRef.current;
+    if (textChars)
+      setTextLengthWidth(Math.ceil(textChars.getBoundingClientRect().width));
   }, [
     probedName,
     segmentShown,
@@ -565,6 +582,8 @@ const RecordingOverlay: React.FC = () => {
     waitingText,
     piecesCountText,
     piecesLengthText,
+    textCountText,
+    textLengthText,
     textName,
     isVisible,
     state,
@@ -657,12 +676,16 @@ const RecordingOverlay: React.FC = () => {
       dictationPiecesGlyph !== null
         ? { count: piecesCountWidth, length: piecesLengthWidth }
         : null,
+    textPieces: textPiecesShown
+      ? { count: textCountWidth, length: textLengthWidth }
+      : null,
     server: serverSign !== null,
     text: textSign.sent !== null ? textNameWidth : null,
   };
   // DanyWhere: separator, glyph and name of the dictation's profile, then
-  // the bubble while it sends context, then the collected context's
-  // paperclip with the number of pieces and their length, then the keys
+  // the bubble while it sends context, then the collected text pieces' page
+  // with their number and length, then the collected context's paperclip
+  // with the number of pieces and their length, then the keys
   // that wait, then the cloud while its audio goes to a server, after the
   // waveform or the working label; the layout's `nameMax` cuts a long name,
   // its `length` says whether the pieces' length fits, its `server` whether
@@ -670,6 +693,8 @@ const RecordingOverlay: React.FC = () => {
   const profileSegment = ({
     nameMax,
     length,
+    textLength,
+    piecesCount: contextCountShown,
     server,
     gaveWay,
     text,
@@ -695,6 +720,32 @@ const RecordingOverlay: React.FC = () => {
               label={inARow([asSentence(t("overlay.contextGoesAlong")), along])}
             />
           )}
+          {textPiecesShown && textPieces && (
+            <span
+              className="stxt"
+              role="img"
+              aria-label={t("overlay.textPiecesSign", {
+                pieces: t("settings.collectedContext.pieces", {
+                  count: textPieces.pieces,
+                  n: textCountText,
+                }),
+                chars: t("settings.collectedContext.characters", {
+                  count: textPieces.chars,
+                  n: textLengthText,
+                }),
+              })}
+            >
+              <TextPiecesGlyphIcon className="stxt-glyph" />
+              <span className="stxt-count" aria-hidden="true">
+                {textCountText}
+              </span>
+              {textLength && (
+                <span className="stxt-length" aria-hidden="true">
+                  {`· ${textLengthText}`}
+                </span>
+              )}
+            </span>
+          )}
           {dictationPiecesGlyph && dictationPieces && kept("pieces") && (
             <span
               className={`sclip ${dictationPiecesGlyph === "pieces-off" ? "off" : ""}`}
@@ -714,18 +765,21 @@ const RecordingOverlay: React.FC = () => {
                     }),
                   },
                 );
+                const named = t("overlay.contextPiecesSign", { what: said });
                 return dictationPiecesGlyph === "pieces"
-                  ? inARow([asSentence(said), along])
-                  : said;
+                  ? inARow([asSentence(named), along])
+                  : named;
               })()}
             >
               <PaperclipGlyphIcon
                 glyph={dictationPiecesGlyph}
                 className="sclip-glyph"
               />
-              <span className="sclip-count" aria-hidden="true">
-                {piecesCountText}
-              </span>
+              {contextCountShown !== false && (
+                <span className="sclip-count" aria-hidden="true">
+                  {piecesCountText}
+                </span>
+              )}
               {length && (
                 <span className="sclip-length" aria-hidden="true">
                   {`· ${piecesLengthText}`}
@@ -830,6 +884,24 @@ const RecordingOverlay: React.FC = () => {
         >
           {waitingText}
         </span>
+      )}
+      {textPiecesShown && (
+        <>
+          <span
+            ref={textCountProbeRef}
+            className="sprobe stxt-probe"
+            aria-hidden="true"
+          >
+            {textCountText}
+          </span>
+          <span
+            ref={textLengthProbeRef}
+            className="sprobe stxt-probe"
+            aria-hidden="true"
+          >
+            {`· ${textLengthText}`}
+          </span>
+        </>
       )}
       {dictationPiecesGlyph && (
         <>
@@ -1122,20 +1194,15 @@ const RecordingOverlay: React.FC = () => {
     );
   }
 
-  // ---- Word list notice: the switch shortcut turned another list on.
-  if (state === "word_list") {
+  // ---- DanyWhere: "Switch Profile" with no other profile to switch to
+  // (`danywhere_core::app_keys::switch_to_next`).
+  if (state === "one_profile") {
     return (
       <div
         dir={direction}
         className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
       >
-        <LabelPill
-          label={
-            wordListName
-              ? t("overlay.wordList", { name: wordListName })
-              : t("overlay.wordListGlobalOnly")
-          }
-        />
+        <LabelPill label={t("overlay.onlyOneProfile")} />
       </div>
     );
   }

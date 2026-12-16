@@ -4,12 +4,17 @@
 // when the user ticks exactly that value (`profile_import_trust`).
 import { describe, expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
-import type { ImportConsent, ImportPreview } from "@/bindings";
+import type {
+  ImportConsent,
+  ImportPreview,
+  ImportResult,
+  Profile,
+} from "@/bindings";
 import { ProfileImportButton } from "./ProfileImportButton";
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { mockIpc } from "@/test/tauri-mock";
 import { settingsWith } from "@/test/fixtures";
-import { press, renderPage } from "@/test/render";
+import { press, raisedNotices, renderPage } from "@/test/render";
 import { rawTextIn, visibleText } from "@/test/visible";
 
 const PATH = "/Users/someone/Downloads/Coding.yaml";
@@ -49,20 +54,22 @@ const settings = settingsWith({
 
 /** Renders the button, picks the file and lets the dialog open with
  * `shown` as the file's preview. */
-const pickFile = async (shown: ImportPreview) => {
+const pickFile = async (
+  shown: ImportPreview,
+  result: ImportResult = {
+    profile: null,
+    key: "none",
+    conflict_provider_id: null,
+    dropped_apps: [],
+    left_out_keys: [],
+  },
+) => {
   mockIpc("plugin:dialog|open", () => PATH);
   mockCommand("inspectProfileImport", async () => ok(shown));
   mockCommand("listApplications", async () => [
     { id: "com.apple.Terminal", name: "Terminal", running: true },
   ]);
-  mockCommand("importProfile", async () =>
-    ok({
-      profile: null,
-      key: "none" as const,
-      conflict_provider_id: null,
-      dropped_apps: [],
-    }),
-  );
+  mockCommand("importProfile", async () => ok(result));
   await renderPage(<ProfileImportButton />, { settings });
   await press(screen.getByRole("button", { name: "Import Profile" }));
 };
@@ -159,5 +166,58 @@ describe("importing a profile file", () => {
 
     expect(imports()).toBe(1);
     expect(callsOf("importProfile")[0][1]).toBeNull();
+  });
+
+  test("the shortcuts left out for the whole app's keys here are named", async () => {
+    const imported = {
+      id: "profile_1795300000009",
+      name: "Coding",
+      apps: [],
+      values: { post_process_provider_id: "openai" },
+    } as unknown as Profile;
+    await pickFile(preview(), {
+      profile: imported,
+      key: "none",
+      conflict_provider_id: null,
+      dropped_apps: [],
+      left_out_keys: [
+        {
+          list: "start",
+          shortcut: "ctrl+shift+v",
+          name: "",
+          app_binding: "paste_last_transcript",
+        },
+        {
+          list: "end",
+          shortcut: "ctrl+shift+c",
+          name: "Senden",
+          app_binding: "add_collected_context",
+        },
+        {
+          list: "cancel",
+          shortcut: "f13",
+          name: "",
+          app_binding: "add_collected_context",
+        },
+      ],
+    });
+
+    await press(importButton());
+
+    const notice =
+      raisedNotices().find((raised) =>
+        raised.startsWith("Shortcuts Left Out | "),
+      ) ?? "";
+    expect(notice).toMatch(/^Shortcuts Left Out \| Start shortcut \S/);
+    expect(notice).toContain("“Paste Last Transcript” has these keys here.");
+    // A named shortcut and cancel say their keys too: the profile no
+    // longer has them.
+    expect(notice).toContain(
+      "End shortcut Senden (⌃⇧C): “Add to Context” has these keys here.",
+    );
+    expect(notice).toContain(
+      "Cancel Shortcut (F13): “Add to Context” has these keys here.",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 });

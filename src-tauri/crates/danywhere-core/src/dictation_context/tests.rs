@@ -325,6 +325,7 @@ fn the_block_follows_the_prompt() {
 
 fn query(win: Option<CapturedWindow>, before: i64, before_id: i64) -> ContextQuery {
     ContextQuery {
+        text_parts: Vec::new(),
         app: win.clone().map(CapturedApp::from),
         window: win,
         // It asked for context: without a window, none was captured.
@@ -759,6 +760,7 @@ fn a_redo_of_a_rework_reworks_again_and_a_cut_selection_stays_cut() {
 /// The block of earlier dictations a test stands in for.
 fn earlier_block() -> ContextBlock {
     ContextBlock {
+        text_parts: Vec::new(),
         system: "EARLIER-SYSTEM".to_string(),
         legacy: "EARLIER-LEGACY".to_string(),
         entry_ids: vec![7, 8],

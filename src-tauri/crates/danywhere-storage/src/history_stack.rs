@@ -713,6 +713,7 @@ mod tests {
                 selection: None,
                 request: None,
                 server: None,
+                text_pieces: 0,
                 added_later: true,
                 replaced: None,
             }]

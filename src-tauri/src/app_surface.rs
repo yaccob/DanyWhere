@@ -87,8 +87,8 @@ impl Surface for AppSide {
     fn show_not_ready_notice(&self, duration: Duration) {
         overlay::show_not_ready_notice(&self.0, duration);
     }
-    fn show_word_list_notice(&self, name: Option<String>, duration: Duration) {
-        overlay::show_word_list_notice(&self.0, name, duration);
+    fn show_one_profile_notice(&self, duration: Duration) {
+        overlay::show_one_profile_notice(&self.0, duration);
     }
     fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration) {
         overlay::show_profile_notice(&self.0, profile, duration);

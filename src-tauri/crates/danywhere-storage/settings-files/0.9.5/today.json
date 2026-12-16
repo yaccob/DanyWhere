@@ -1,11 +1,7 @@
 {
   "about": "What became of the values of 0.9.5's file today. Every value not named here must be where it was, with the value it had.",
-  "gone": {
-    "/transcribe_gpu_device": "\"Hardware Acceleration\" is Auto or CPU since 0.9.10: no card is chosen any more, transcribe_accelerator holds the choice",
-    "/vad_backend": "Earshot is the only voice detector since 0.10.0; the choice between detectors went with transcribe.cpp",
-    "/recognition_through_sharplight": "Sharplight recognizes every dictation on this computer since 0.10.0; the switch of the trial has nothing left to choose",
-    "/whisper_through_sharplight": "the same: Whisper runs in the Sharplight helper since 0.10.0",
-    "/speech_worker_in_rust": "the trial of a speech worker in Rust ended in 0.10.0"
+  "moved": {
+    "/bindings/cycle_word_list": "/bindings/cycle_profile"
   },
   "changed": {
     "/settings_schema_version": {
@@ -16,13 +12,32 @@
       "now": "End Without Inserting",
       "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"
     },
-    "/default_values/bindings/copy_last_transcript/name": {
-      "now": "End Without Inserting",
-      "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"
+    "/bindings/cycle_word_list/id": {
+      "now": "cycle_profile",
+      "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
     },
-    "/profiles/*/values/bindings/copy_last_transcript/name": {
-      "now": "End Without Inserting",
-      "why": "\"Copy Last Transcript\" is called \"End Without Inserting\" since the collected context came; the name is the app's, not the person's (context_keys::migrate)"
+    "/bindings/cycle_word_list/name": {
+      "now": "Switch Profile",
+      "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
+    },
+    "/bindings/cycle_word_list/description": {
+      "now": "Switches to the next profile.",
+      "why": "\"Switch Word List\" became \"Switch Profile\" with the keys it had (app_keys::migrate); id, name and description are the app's, not the person's"
     }
+  },
+  "gone": {
+    "/transcribe_gpu_device": "\"Hardware Acceleration\" is Auto or CPU since 0.9.10: no card is chosen any more, transcribe_accelerator holds the choice",
+    "/vad_backend": "Earshot is the only voice detector since 0.10.0; the choice between detectors went with transcribe.cpp",
+    "/recognition_through_sharplight": "Sharplight recognizes every dictation on this computer since 0.10.0; the switch of the trial has nothing left to choose",
+    "/whisper_through_sharplight": "the same: Whisper runs in the Sharplight helper since 0.10.0",
+    "/speech_worker_in_rust": "the trial of a speech worker in Rust ended in 0.10.0",
+    "/default_values/bindings/paste_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/copy_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/toggle_profile_auto": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/default_values/bindings/cycle_word_list": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/paste_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/copy_last_transcript": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/toggle_profile_auto": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log",
+    "/profiles/*/values/bindings/cycle_word_list": "one of the whole app's shortcuts (app_keys::migrate): no profile value any more; kept once, in /bindings, with the defaults' keys, and a profile's other keys are named in the log"
   }
 }

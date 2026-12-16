@@ -325,9 +325,11 @@ export const APP_HANDLE_FILES: Record<string, "wiring" | "adapter"> = {
   "src-tauri/src/shortcut/profile_sync.rs": "adapter",
   "src-tauri/src/shortcut/tauri_impl.rs": "adapter",
   "src-tauri/src/shortcut/typed_keys.rs": "adapter",
+  "src-tauri/src/shortcut/work.rs": "wiring",
   "src-tauri/src/signal_handle.rs": "wiring",
   "src-tauri/src/theme_file.rs": "adapter",
   "src-tauri/src/tray.rs": "adapter",
+  "src-tauri/src/tray/collected_menu.rs": "adapter",
 };
 
 export type Ceiling = {

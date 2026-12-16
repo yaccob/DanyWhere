@@ -98,7 +98,7 @@ pub(crate) fn register_all(
         return report;
     }
     for binding in bindings {
-        match backend.register(binding) {
+        match register_once_more_if_given_up(backend, binding) {
             Ok(()) => report.registered.push(binding.clone()),
             Err(err) => {
                 on_failure(binding, &err);
@@ -107,6 +107,24 @@ pub(crate) fn register_all(
         }
     }
     report
+}
+
+/// DanyWhere: registers `binding` with `backend`, and once more at once
+/// where the first was given up on (handy-keys' thread didn't answer in
+/// time, `handy_keys::gave_up`), so the shortcut isn't missing until the
+/// next pass, which may come only with another application in front. A
+/// refusal isn't tried again.
+pub(crate) fn register_once_more_if_given_up(
+    backend: &dyn ShortcutBackend,
+    binding: &ShortcutBinding,
+) -> Result<(), String> {
+    match backend.register(binding) {
+        Err(e) if super::handy_keys::gave_up(&e) => {
+            log::warn!("{}: {e}; trying once more", binding.id);
+            backend.register(binding)
+        }
+        result => result,
+    }
 }
 
 /// Unregisters each of `bindings` with `backend`, in order, and goes on
@@ -196,7 +214,9 @@ pub(crate) fn start_bindings(
 }
 
 /// Resets each of `bindings` that `backend` can't register to its default
-/// key combination, in `bindings` and in `settings`; a start or hold
+/// key combination, in `bindings` and in `settings` (one of the whole
+/// app's shortcuts only where those keys are free in every layer, else to
+/// none, `app_keys::factory_where_free`); a start or hold
 /// shortcut to the factory one with its id, where there is one the backend
 /// takes (`start_keys::reset_to_factory`). Returns the ids reset.
 pub(crate) fn reset_invalid(
@@ -242,7 +262,13 @@ pub(crate) fn reset_invalid(
                 backend.implementation(),
                 e
             );
-            binding.current_binding = default.current_binding.clone();
+            // DanyWhere: one of the whole app's shortcuts takes its factory
+            // keys only where no layer's shortcut has them (`app_keys`).
+            binding.current_binding = if danywhere_core::app_keys::is_app_binding(&binding.id) {
+                danywhere_core::app_keys::factory_where_free(settings, &binding.id)
+            } else {
+                default.current_binding.clone()
+            };
             settings
                 .bindings
                 .insert(binding.id.clone(), binding.clone());
@@ -310,6 +336,9 @@ pub(crate) mod fake {
         pub refuse_register: Vec<String>,
         pub refuse_unregister: Vec<String>,
         pub reject: Vec<String>,
+        /// Ids whose next registration handy-keys' thread doesn't answer
+        /// in time, once each.
+        pub give_up_once: Arc<Mutex<Vec<String>>>,
     }
 
     impl RecordingBackend {
@@ -320,7 +349,18 @@ pub(crate) mod fake {
                 refuse_register: Vec::new(),
                 refuse_unregister: Vec::new(),
                 reject: Vec::new(),
+                give_up_once: Arc::default(),
             }
+        }
+
+        /// The next registration of `id` is given up on, as one whose
+        /// answer handy-keys' thread doesn't give in time.
+        pub fn giving_up_once_on(self, id: &str) -> Self {
+            self.give_up_once
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(id.to_string());
+            self
         }
 
         pub fn refusing_register(mut self, id: &str) -> Self {
@@ -348,6 +388,18 @@ pub(crate) mod fake {
             ));
             if self.refuse_register.contains(&binding.id) {
                 return Err(format!("{} refused", binding.id));
+            }
+            let mut give_up = self
+                .give_up_once
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(at) = give_up.iter().position(|id| *id == binding.id) {
+                give_up.remove(at);
+                return Err(format!(
+                    "{}register {}",
+                    super::super::handy_keys::NO_ANSWER,
+                    binding.id
+                ));
             }
             Ok(())
         }
@@ -411,7 +463,7 @@ mod tests {
         let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
         let bindings = [
             binding("transcribe", "ctrl+space"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ];
         let mut failures = 0;
         let report = register_all(&backend, &bindings, |_, _| failures += 1);
@@ -419,10 +471,10 @@ mod tests {
             log.lines(),
             [
                 "tauri: register transcribe ctrl+space",
-                "tauri: register cycle_word_list ctrl+shift+l"
+                "tauri: register cycle_profile ctrl+shift+l"
             ]
         );
-        assert_eq!(ids(&report.registered), ["transcribe", "cycle_word_list"]);
+        assert_eq!(ids(&report.registered), ["transcribe", "cycle_profile"]);
         assert!(report.failed.is_empty());
         assert_eq!(failures, 0);
     }
@@ -447,6 +499,52 @@ mod tests {
             vec![(bindings[0].clone(), "transcribe refused".to_string())]
         );
         assert_eq!(logged, ["transcribe: transcribe refused"]);
+    }
+
+    /// DanyWhere: a registration given up on (handy-keys' thread didn't
+    /// answer in time) is tried once more at once, so a start shortcut of
+    /// the profile just taken isn't missing until the next pass.
+    #[test]
+    fn a_registration_given_up_on_is_tried_once_more() {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log)
+            .giving_up_once_on("transcribe");
+        let bindings = [binding("transcribe", "ctrl+space")];
+        let report = register_all(&backend, &bindings, |_, _| {});
+        assert_eq!(ids(&report.registered), ["transcribe"]);
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(
+            log.lines(),
+            [
+                "handy_keys: register transcribe ctrl+space",
+                "handy_keys: register transcribe ctrl+space"
+            ]
+        );
+    }
+
+    /// DanyWhere: once more only: a second given up on is a failure, and a
+    /// refusal for another reason isn't tried again.
+    #[test]
+    fn a_registration_is_tried_once_more_only_when_given_up_on() {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log)
+            .refusing_register("paste_last_transcript")
+            .giving_up_once_on("transcribe")
+            .giving_up_once_on("transcribe");
+        let bindings = [
+            binding("transcribe", "ctrl+space"),
+            binding("paste_last_transcript", "ctrl+shift+v"),
+        ];
+        let report = register_all(&backend, &bindings, |_, _| {});
+        assert_eq!(
+            report
+                .failed
+                .iter()
+                .map(|(binding, _)| binding.id.as_str())
+                .collect::<Vec<_>>(),
+            ["transcribe", "paste_last_transcript"]
+        );
+        assert_eq!(log.lines().len(), 3, "{:?}", log.lines());
     }
 
     #[test]
@@ -481,7 +579,7 @@ mod tests {
             .refusing_unregister("transcribe");
         let bindings = [
             binding("transcribe", "ctrl+space"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ];
         let mut logged = Vec::new();
         unregister_all(&backend, &bindings, |b, err| {
@@ -491,7 +589,7 @@ mod tests {
             log.lines(),
             [
                 "tauri: unregister transcribe ctrl+space",
-                "tauri: unregister cycle_word_list ctrl+shift+l"
+                "tauri: unregister cycle_profile ctrl+shift+l"
             ]
         );
         assert_eq!(logged, ["transcribe: transcribe refused"]);
@@ -516,7 +614,7 @@ mod tests {
             .unwrap()
             .current_binding = "f13".to_string();
         settings.start_keys[0].shortcut = "f14".to_string();
-        settings.bindings.remove("cycle_word_list");
+        settings.bindings.remove("cycle_profile");
         let start = start_bindings(&settings, true);
         let found = |id: &str| start.iter().find(|b| b.id == id).cloned();
         assert!(found("cancel").is_none());
@@ -528,8 +626,8 @@ mod tests {
         assert_eq!(found("start_key:start").unwrap().current_binding, "f14");
         // Missing from the store: the default.
         assert_eq!(
-            found("cycle_word_list").unwrap().current_binding,
-            get_default_settings().bindings["cycle_word_list"].current_binding
+            found("cycle_profile").unwrap().current_binding,
+            get_default_settings().bindings["cycle_profile"].current_binding
         );
         // The same order on every start.
         assert_eq!(ids(&start), ids(&start_bindings(&settings, true)));
@@ -537,8 +635,9 @@ mod tests {
 
     #[test]
     fn the_start_bindings_leave_out_what_registers_binding_leaves_out() {
-        // No profile with applications post-processes either.
-        let mut settings = get_default_settings();
+        // No profile with applications post-processes either; the hold
+        // shortcuts of variant b.
+        let mut settings = danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
         settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         assert!(!danywhere_core::app_profiles::post_processing_reachable(
             &settings
@@ -570,7 +669,7 @@ mod tests {
         settings.start_keys[0].shortcut = "fn+space".to_string();
         settings
             .bindings
-            .get_mut("cycle_word_list")
+            .get_mut("cycle_profile")
             .unwrap()
             .current_binding = "ctrl+shift+k".to_string();
         let start = danywhere_core::start_keys::bindings_to_register(
@@ -578,7 +677,7 @@ mod tests {
             &settings.hold_keys,
         );
         let mut bindings = vec![
-            settings.bindings["cycle_word_list"].clone(),
+            settings.bindings["cycle_profile"].clone(),
             settings.bindings["copy_last_transcript"].clone(),
             start[0].clone(),
         ];
@@ -600,10 +699,55 @@ mod tests {
         // Valid ones stay as they are.
         assert_eq!(bindings[0].current_binding, "ctrl+shift+k");
         assert_eq!(
-            settings.bindings["cycle_word_list"].current_binding,
+            settings.bindings["cycle_profile"].current_binding,
             "ctrl+shift+k"
         );
         assert!(log.lines().is_empty(), "validating registers nothing");
+    }
+
+    #[test]
+    fn a_whole_apps_shortcut_goes_back_to_its_factory_keys_only_where_they_are_free() {
+        use danywhere_core::app_keys::CYCLE_PROFILE_BINDING;
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log);
+        let factory = get_default_settings().bindings[CYCLE_PROFILE_BINDING]
+            .current_binding
+            .clone();
+        // "Switch Profile" on keys the system can't register; "Work" starts
+        // with its factory keys.
+        let mut settings = get_default_settings();
+        danywhere_core::profiles::ensure_profiles(&mut settings);
+        settings
+            .bindings
+            .get_mut(CYCLE_PROFILE_BINDING)
+            .unwrap()
+            .current_binding = "fn+l".to_string();
+        settings
+            .profiles
+            .push(danywhere_core::profiles::profile_for_test(
+                &settings,
+                "profile_1795300000001",
+                "Work",
+                |values| {
+                    values.start_keys[0].id = "start_1795307930035".to_string();
+                    values.start_keys[0].shortcut = factory.clone();
+                },
+            ));
+        let mut bindings = vec![settings.bindings[CYCLE_PROFILE_BINDING].clone()];
+        let reset = reset_invalid(&backend, &mut bindings, &mut settings);
+        assert_eq!(reset, [CYCLE_PROFILE_BINDING]);
+        assert_eq!(bindings[0].current_binding, "");
+        assert_eq!(settings.bindings[CYCLE_PROFILE_BINDING].current_binding, "");
+        // Free of every layer's keys: the factory's.
+        settings.profiles.clear();
+        settings
+            .bindings
+            .get_mut(CYCLE_PROFILE_BINDING)
+            .unwrap()
+            .current_binding = "fn+l".to_string();
+        let mut bindings = vec![settings.bindings[CYCLE_PROFILE_BINDING].clone()];
+        reset_invalid(&backend, &mut bindings, &mut settings);
+        assert_eq!(bindings[0].current_binding, factory);
     }
 
     /// The start and hold shortcuts registered with `settings`.
@@ -643,7 +787,7 @@ mod tests {
             .unwrap()
             .current_binding = "ctrl+shift+x".to_string();
         assert!(registers_binding("copy_last_transcript", &settings, true));
-        assert!(registers_binding("cycle_word_list", &settings, true));
+        assert!(registers_binding("cycle_profile", &settings, true));
     }
 
     #[test]
@@ -674,9 +818,10 @@ mod tests {
     }
 
     /// DanyWhere: the defaults (in use, never post-processing) and "mail"
-    /// (post-processing with an instruction key) assigned to Mail.
+    /// (post-processing with an instruction key) assigned to Mail, with the
+    /// start and hold shortcuts of variant b.
     fn with_mail_profile() -> AppSettings {
-        let mut settings = get_default_settings();
+        let mut settings = danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
         settings.post_process_mode = PostProcessMode::Never;
         danywhere_core::profiles::ensure_profiles(&mut settings);
         let mut mail =
@@ -701,7 +846,7 @@ mod tests {
     /// own, so both are taken whatever the mode.
     #[test]
     fn the_start_and_hold_shortcuts_are_registered_whatever_the_mode() {
-        let mut settings = get_default_settings();
+        let mut settings = danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
         for mode in [
             PostProcessMode::Never,
             PostProcessMode::WithInstructionKey,
@@ -796,12 +941,10 @@ mod tests {
                 assert!(!wanted.contains_key(COPY_LAST_BINDING));
             }
         }
-        for id in [
-            ADD_BINDING,
-            REMOVE_NEWEST_BINDING,
-            REMOVE_ALL_BINDING,
-            COPY_LAST_BINDING,
-        ] {
+        // Every shortcut of the whole app has an action: a key registered
+        // without one would be taken from the application in front and do
+        // nothing.
+        for id in danywhere_core::app_keys::APP_BINDINGS {
             assert!(
                 crate::actions::ACTION_MAP.contains_key(id),
                 "{id} has an action"
@@ -811,12 +954,12 @@ mod tests {
         // without one.
         assert!(super::super::may_have_none(REMOVE_ALL_BINDING));
         assert!(super::super::may_have_none(COPY_LAST_BINDING));
-        // "Add Selected Text" may be without one only where it has none out
+        // "Add to Context" may be without one only where it has none out
         // of the box: where no selection can be read.
         assert_eq!(
             super::super::may_have_none(ADD_BINDING),
             !danywhere_core::selection_request::reads_on_request(platform)
         );
-        assert!(!super::super::may_have_none("cycle_word_list"));
+        assert!(!super::super::may_have_none("cycle_profile"));
     }
 }

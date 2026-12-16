@@ -137,6 +137,18 @@ impl RedoPorts for AppSide {
         self.history().entry_pieces_or_none(entry_id)
     }
 
+    fn entry_text_pieces(&self, entry_id: i64) -> danywhere_core::history_entry::EntryTextPieces {
+        self.history().entry_text_pieces_or_none(entry_id)
+    }
+
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &danywhere_core::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.history().record_entry_text_pieces(entry_id, pieces)
+    }
+
     fn recording_samples(&self, entry: &HistoryEntry) -> anyhow::Result<Vec<f32>> {
         HistoryManager::recording_samples_in(entry, self.history().recordings_dir())
     }
@@ -159,6 +171,7 @@ impl RedoPorts for AppSide {
         prompt: Option<String>,
         made_with: TranscribedWith,
         post_process_requested: bool,
+        text_pieces: usize,
     ) -> anyhow::Result<()> {
         self.history()
             .update_transcription(
@@ -169,7 +182,14 @@ impl RedoPorts for AppSide {
                 made_with,
                 post_process_requested,
             )
-            .map(|_| ())
+            .and_then(|_| {
+                if text_pieces == 0 {
+                    return Ok(());
+                }
+                self.history()
+                    .count_text_pieces_on_top(entry_id, text_pieces)
+                    .map(|_| ())
+            })
     }
 }
 

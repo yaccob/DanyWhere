@@ -407,6 +407,7 @@ mod tests {
                 term: "DanyWhere".to_string(),
             }],
             context: Some(JobContext {
+                parts: Vec::new(),
                 earlier: vec!["Gestern war es kalt.".to_string()],
                 word_replacements: vec![WordReplacement {
                     original: "scharplight".to_string(),

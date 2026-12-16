@@ -665,6 +665,8 @@ struct FakePasteLast {
     input_method_added: bool,
     /// What inserting through it gives while it is added.
     input_method_insert: Result<Inserted, InsertFailure>,
+    /// The entries whose text went in, with their text pieces.
+    went_in: Mutex<Vec<i64>>,
 }
 
 impl FakePasteLast {
@@ -686,6 +688,7 @@ impl FakePasteLast {
             sounds: Cell::new(0),
             input_method_added: false,
             input_method_insert: inserted(),
+            went_in: Mutex::default(),
         }
     }
 
@@ -709,6 +712,10 @@ impl FakePasteLast {
 impl PasteLastPorts for FakePasteLast {
     fn settings(&self) -> AppSettings {
         self.settings.clone()
+    }
+
+    fn text_went_in(&self, entry_id: i64) {
+        self.went_in.lock().unwrap().push(entry_id);
     }
 
     fn dictation_values(&self) -> Option<ProfileValues> {
@@ -813,7 +820,62 @@ fn last_entry() -> HistoryEntry {
 }
 
 fn paste_last_with(ports: &FakePasteLast) -> PasteLastOutcome {
-    paste_last(ports, &last_entry(), "Hallo".to_string())
+    paste_last_text(ports, true)
+}
+
+/// "Hallo" as the entry's text, its text pieces in it if `pieces_in`.
+fn paste_last_text(ports: &FakePasteLast, pieces_in: bool) -> PasteLastOutcome {
+    paste_last(
+        ports,
+        &last_entry(),
+        crate::history_versions::EntryText {
+            text: "Hallo".to_string(),
+            pieces_in,
+        },
+    )
+}
+
+#[test]
+fn paste_last_uses_up_no_piece_its_text_doesnt_hold() {
+    // The insertion failed and gave the pieces back, the person mended a
+    // word, or the post-processing failed: the entry's text is without
+    // them, so they stay collected, pasted or on the clipboard alike.
+    for method in [PasteMethod::CtrlV, PasteMethod::None] {
+        let ports = FakePasteLast::in_use(method);
+        paste_last_text(&ports, false);
+        assert!(ports.went_in.lock().unwrap().is_empty(), "{method:?}");
+    }
+    // Inserted as it is in the application in front's profile: the same.
+    let ports = FakePasteLast::in_use(PasteMethod::CtrlV).app_in_front(PasteMethod::CtrlV);
+    paste_last_text(&ports, false);
+    assert!(ports.went_in.lock().unwrap().is_empty());
+}
+
+#[test]
+fn paste_last_uses_up_the_entrys_text_pieces_only_where_its_text_with_them_went_in() {
+    let id = last_entry().id;
+    // Pasted, or on the clipboard: they went with it.
+    for method in [PasteMethod::CtrlV, PasteMethod::None] {
+        let ports = FakePasteLast::in_use(method);
+        paste_last_with(&ports);
+        assert_eq!(*ports.went_in.lock().unwrap(), [id], "{method:?}");
+    }
+    // A window that takes nothing, or a paste that failed: they stay.
+    for result in [Ok(PasteOutcome::Blocked), Err("no".to_string())] {
+        let mut ports = FakePasteLast::in_use(PasteMethod::CtrlV);
+        ports.paste_result = result.clone();
+        paste_last_with(&ports);
+        assert!(ports.went_in.lock().unwrap().is_empty(), "{result:?}");
+    }
+    // Redone for the application in front, whose post-processing failed:
+    // what was spoken went in alone.
+    let mut ports = FakePasteLast::in_use(PasteMethod::CtrlV).app_in_front(PasteMethod::CtrlV);
+    if let Some(insert) = ports.app_in_front.as_mut() {
+        insert.post_process_failure =
+            Some(crate::post_process_failure::PostProcessFailure::unknown());
+    }
+    paste_last_with(&ports);
+    assert!(ports.went_in.lock().unwrap().is_empty());
 }
 
 #[test]

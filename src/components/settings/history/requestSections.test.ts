@@ -21,6 +21,7 @@ import {
   knownTermsCount,
   requestSections,
   systemSections,
+  textParts,
   userSections,
   wholeSections,
   withoutGap,
@@ -935,6 +936,37 @@ check("a request kept before is no request of the fixed form", () => {
     user: reference.message,
   };
   assert.equal(formSections(broken), null);
+});
+
+// DanyWhere: the section `text` in its parts (what was spoken and each text
+// piece), each with where it came from, the application's name as
+// `llm_request.rs` (`attribute`) wrote it.
+check("the parts of a section `text`, each with where it came from", () => {
+  const data = [
+    '<part number="1" kind="spoken">\nfrau burger hat geschrieben\n</part>',
+    '<part number="2" kind="selected" from="Mail &amp; &quot;Kalender&quot; &lt;3&gt;">\nZeile eins\n\nZeile zwei\n</part>',
+    '<part number="3" kind="selected">\nGruß\n</part>',
+  ].join("\n");
+  assert.deepEqual(textParts(data), [
+    {
+      number: 1,
+      spoken: true,
+      from: null,
+      text: "frau burger hat geschrieben",
+    },
+    {
+      number: 2,
+      spoken: false,
+      from: 'Mail & "Kalender" <3>',
+      text: "Zeile eins\n\nZeile zwei",
+    },
+    { number: 3, spoken: false, from: null, text: "Gruß" },
+  ]);
+  // Anything else between or around the parts: no parts.
+  assert.equal(textParts(`x\n${data}`), null);
+  assert.equal(textParts(`${data}\nx`), null);
+  assert.equal(textParts("frau burger hat geschrieben"), null);
+  assert.equal(textParts(""), null);
 });
 
 console.log(`${checks - failures} of ${checks} checks passed`);

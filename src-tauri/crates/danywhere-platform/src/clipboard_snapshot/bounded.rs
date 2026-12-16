@@ -65,19 +65,9 @@ pub fn read_within<F>(limits: Limits, read: F) -> Option<ClipboardSnapshot>
 where
     F: FnOnce(&mut Budget) -> Option<ClipboardSnapshot> + Send + 'static,
 {
-    let (tx, rx) = mpsc::channel();
-    let abandoned = Arc::new(AtomicBool::new(false));
-    let mut budget = Budget::new(limits, abandoned.clone());
-    std::thread::Builder::new()
-        .name("clipboard-snapshot".into())
-        .spawn(move || {
-            let _ = tx.send(read(&mut budget));
-        })
-        .ok()?;
-    match rx.recv_timeout(limits.time) {
+    match run_within("clipboard-snapshot", limits, read) {
         Ok(snapshot) => snapshot,
-        Err(_) => {
-            abandoned.store(true, Ordering::SeqCst);
+        Err(OutOfTime) => {
             log::info!(
                 "Reading the whole clipboard took longer than {:?}; saving text or an image only",
                 limits.time
@@ -85,6 +75,34 @@ where
             None
         }
     }
+}
+
+/// A read that didn't finish within its time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OutOfTime;
+
+/// Runs `read` on a thread named `name` with a [`Budget`] of `limits`; what
+/// it gave, or [`OutOfTime`] when it didn't finish within [`Limits::time`]
+/// (or its thread couldn't start), and then its budget tells it that it was
+/// given up.
+pub fn run_within<T, F>(name: &str, limits: Limits, read: F) -> Result<Option<T>, OutOfTime>
+where
+    T: Send + 'static,
+    F: FnOnce(&mut Budget) -> Option<T> + Send + 'static,
+{
+    let (tx, rx) = mpsc::channel();
+    let abandoned = Arc::new(AtomicBool::new(false));
+    let mut budget = Budget::new(limits, abandoned.clone());
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(move || {
+            let _ = tx.send(read(&mut budget));
+        })
+        .map_err(|_| OutOfTime)?;
+    rx.recv_timeout(limits.time).map_err(|_| {
+        abandoned.store(true, Ordering::SeqCst);
+        OutOfTime
+    })
 }
 
 /// The snapshot of a clipboard that offered `offered` types of which the

@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} ist nicht auf diesem Computer: Diktate warten im Verlauf",
     "serverLetYouIn": "Du kannst jetzt diktieren. Der Server von DanyWhere hat dich freigeschaltet.",
     "serverWillTellYou": "DanyWhere sagt dir hier Bescheid, sobald du diktieren kannst.",
-    "collectedContextTally": "Bausteine: {{pieces}} · {{chars}} Zeichen",
-    "collectedContextEmpty": "Noch keine Bausteine",
-    "collectedContextTooltip": "Bausteine: {{pieces}}",
+    "collectedContextTally": "Kontext: {{pieces}} · {{chars}} Zeichen",
+    "collectedContextEmpty": "Kontext: keine Bausteine",
     "removeNewestPiece": "Letzten Baustein entfernen",
-    "removeAllPieces": "Alle Bausteine entfernen"
+    "collectedTextTally": "Text: {{pieces}} · {{chars}} Zeichen",
+    "collectedTextEmpty": "Text: keine Bausteine",
+    "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
+    "collectedMore": "{{count}} weitere …",
+    "pieceUnknownApp": "Unbekannte App",
+    "pieceLookAt": "Ansehen …",
+    "pieceToContext": "Zum Kontext verschieben",
+    "pieceToText": "Zum Text verschieben",
+    "pieceUp": "Nach oben",
+    "pieceRemove": "Entfernen",
+    "clearText": "Text leeren",
+    "clearContext": "Kontext leeren",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Kontext: {{piece}}"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Alles bereit",
-      "subMac": "DanyWhere ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
-      "subTray": "DanyWhere ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
+      "placeMac": "DanyWhere ist jetzt in deiner Menüleiste.",
+      "placeTray": "DanyWhere ist jetzt in deinem Infobereich.",
+      "howBoth": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann wird dein Text nachbearbeitet; oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howNoSetup": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, oder halte sie beim Sprechen gedrückt, dann kommen deine Worte so hinein, wie du sie sagst. Damit dein Text nachbearbeitet wird, richte die Nachbearbeitung in den Einstellungen ein.",
+      "howTap": "Tippe in jeder App <keys/> an, sprich und tippe noch einmal, dann kommen deine Worte so hinein, wie du sie sagst.",
+      "howOld": "Halte <keys/> gedrückt oder tippe sie an, um in jeder App zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern",
       "highFiveLabel": "High Five",
       "atLogin": "DanyWhere beim Anmelden starten",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Allgemein",
       "startShortcuts": "Starttasten",
-      "otherShortcuts": "Weitere Tastenkombinationen",
+      "appShortcuts": "Tasten für die ganze App",
       "shortcut": {
         "title": "DanyWhere-Tastenkürzel",
         "description": "Tastenkürzel für die Sprachaufnahme konfigurieren",
@@ -617,17 +633,21 @@
             "name": "Beenden ohne Einfügen",
             "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist."
           },
-          "cycle_word_list": {
-            "name": "Wortliste wechseln",
-            "description": "Schaltet die nächste zusätzliche Wortliste des aktiven Profils ein; nach der letzten ist keine mehr an."
+          "cycle_profile": {
+            "name": "Profil wechseln",
+            "description": "Wechselt zum nächsten Profil in der Reihenfolge der Einstellungen, wie die Wahl im Tray-Menü; nach dem letzten kommen wieder die Standardwerte. In jedem Profil gleich."
           },
           "toggle_profile_auto": {
             "name": "Profil nach Anwendung wählen",
             "description": "Schaltet die Wahl des Profils nach Anwendung ein oder aus. Wirkt, solange einem Profil Anwendungen zugeordnet sind."
           },
           "add_collected_context": {
-            "name": "Markierten Text hinzufügen",
-            "description": "Fügt den Text, der in der App im Vordergrund markiert ist, als Baustein hinzu. Geht jederzeit, auch während eines Diktats; das nimmt die Bausteine mit, die es beim Ende seiner Aufnahme gibt."
+            "name": "Zum Kontext",
+            "description": "Fügt den Text, der in der App im Vordergrund markiert ist, als Baustein zum Kontext hinzu: Das Sprachmodell liest ihn neben dem, was du diktierst. Geht jederzeit, auch während eines Diktats; das nimmt die Bausteine mit, die es beim Ende seiner Aufnahme gibt."
+          },
+          "add_collected_text": {
+            "name": "Zum Text",
+            "description": "Fügt den Text, der in der App im Vordergrund markiert ist, als Baustein zum Text hinzu: Das nächste Diktat fügt ihn zusammen mit dem ein, was du sagst, und die Nachbearbeitung arbeitet mit beidem. Mit der Anweisungstaste allein bezieht sich die Anweisung auf ihn."
           },
           "remove_newest_collected_context": {
             "name": "Letzten Baustein entfernen",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Alle Bausteine entfernen",
-            "description": "Entfernt alle Bausteine. Ab Werk ohne Tastenkombination."
+            "description": "Entfernt alle Bausteine aus Text und Kontext. Steht nur da, solange es ein Tastenkürzel hat; „Text leeren“ und „Kontext leeren“ haben seinen Platz eingenommen."
+          },
+          "clear_collected_text": {
+            "name": "Text leeren",
+            "description": "Entfernt alle Bausteine des Texts; der Kontext bleibt. Ab Werk ohne Tastenkürzel."
+          },
+          "clear_collected_context": {
+            "name": "Kontext leeren",
+            "description": "Entfernt alle Bausteine des Kontexts; der Text bleibt. Ab Werk ohne Tastenkürzel."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Nimm ⌘ oder ⌃ mit einem Buchstaben, einer Ziffer oder einem Satzzeichen",
-        "conflict": "„{{name}}“ verwendet dieses Kürzel schon"
+        "conflict": "„{{name}}“ verwendet diese Tastenkombination schon",
+        "conflictIn": "„{{name}}“ in „{{profile}}“ verwendet diese Tastenkombination schon"
       },
       "dictationKeyInserts": {
         "label": "Tastenkombination fügt beim erneuten Antippen ein",
@@ -782,7 +811,7 @@
       "sendContext": "Kontext senden",
       "contextShort": "Kontext",
       "sendCollectedContext": "Bausteine mitsenden",
-      "sendCollectedContextHint": "Deine Bausteine gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
+      "sendCollectedContextHint": "Deine Bausteine im Kontext gehen mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird. Bausteine im Text werden mit dem nächsten Diktat eingefügt, angehakt oder nicht.",
       "contextAfterInstruction": "Beide wirken nur nach einer Anweisungstaste, die um Nachbearbeitung bittet.",
       "contextOnlyWithPostProcessing": "Kontext geht nur mit, wenn das Diktat nachbearbeitet wird. Hake Nachbearbeiten an, um ihn zu senden.",
       "sendContextHint": "Frühere Diktate aus demselben Fenster oder derselben App gehen als Kontext mit. Das wirkt nur, wenn das Diktat nachbearbeitet wird.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Shift-Enter senden"
       },
       "linuxNoShortcuts": "Unter Linux werden die Tastenkombinationen der Endtasten während einer Aufnahme nicht belegt. Eine Aufnahme endet dort, wenn man eine Haltetaste loslässt oder eine Starttaste erneut antippt, deren Tastenkombination eine Endtaste hat.",
+      "notSetUp": "Die Nachbearbeitung ist noch nicht eingerichtet: Eine Endtaste mit „Nachbearbeiten“ fügt den Text so ein, wie er gehört wurde, und ein Hinweis bietet an, sie einzurichten. Bei der Endtaste, die eine neue Installation mitbringt, kommt der Hinweis nur beim ersten Mal.",
       "linuxNotTaken": "Wirkt unter Linux nicht: Diese Tastenkombination ist während einer Aufnahme nicht belegt, und keine Start- oder Haltetaste hat sie.",
       "errors": {
         "save": "Die Endtasten konnten nicht gespeichert werden: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "„{{name}}“ mit dem API-Schlüssel für {{provider}} importiert",
       "droppedAppsTitle": "Anwendungen bleiben bei anderen Profilen",
       "droppedApps": "Schon verwendet von „{{name}}“: {{apps}}.",
+      "leftOutKeysTitle": "Ausgelassene Tastenkombinationen",
+      "leftOutKey": "{{name}}: Diese Tasten hat hier „{{app}}“.",
       "exportFailed": "Profil konnte nicht exportiert werden",
       "importFailed": "Profil konnte nicht importiert werden",
       "fileFilter": "DanyWhere-Profil",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Nutzt die Wortlisten schon beim Erkennen der Sprache, transkribiert aber spürbar langsamer.",
         "profileDescription": "Wörter, die nur dieses Profil hinzufügt, vor der Wortliste. Wörter für einen Zusammenhang gehören hierher, Wörter, die du überall brauchst, in die Wortliste der Grundeinstellungen.",
         "activeTitle": "Aktive zusätzliche Liste",
-        "activeDescription": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und der Wortliste, die immer gelten. Umschalten mit der Tastenkombination oder im Tray-Menü.",
+        "activeDescription": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und der Wortliste, die immer gelten. Umschalten im Tray-Menü.",
         "onlyGlobal": "Keine",
         "description": "Benannte Listen dieses Profils, die du zusätzlich einschalten kannst, z. B. eine pro Thema. Immer nur eine.",
         "selectList": "Liste auswählen",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "nichts verstanden",
         "audio": "Ton der gesprochenen Anweisung"
       },
+      "textParts": {
+        "label": "Aus diesen Teilen:",
+        "spoken": "Gesprochen",
+        "selected": "Markiert",
+        "selectedIn": "Markiert in {{app}}",
+        "part": "Teil {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Transkription abbrechen",
       "transcribing": "Transkribiere...",
       "postProcessing": "Wird nachbearbeitet...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "gesprochene Anweisung",
           "typedInstruction": "deine Anweisung",
           "selection": "markierter Text",
+          "textPieces_zero": "{{count}} Bausteine für den Text",
+          "textPieces_one": "{{count}} Baustein für den Text",
+          "textPieces_two": "{{count}} Bausteine für den Text",
+          "textPieces_few": "{{count}} Bausteine für den Text",
+          "textPieces_many": "{{count}} Bausteine für den Text",
+          "textPieces_other": "{{count}} Bausteine für den Text",
           "prompts_zero": "{{count}} Prompts",
           "prompts_one": "Prompt",
           "prompts_two": "{{count}} Prompts",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Tastatur direkt lesen",
           "none": "Keine"
         },
-        "bindingsReset": "Tastaturkürzel waren inkompatibel und wurden auf die Standardwerte zurückgesetzt"
+        "bindingsReset": "Tastaturkürzel waren inkompatibel und wurden auf die Standardwerte zurückgesetzt",
+        "bindingsWithoutKeys": "Keine Tastenkombination mehr: {{names}}"
       },
       "pasteDelay": {
         "title": "Einfügeverzögerung (vorher)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Bausteine",
-      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Er geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
+      "description": "Ein Baustein ist ein Text, den du aus einer beliebigen App hinzufügst. Ein Baustein im Kontext geht mit deinen Diktaten mit, bis du ihn entfernst: mit jedem nachbearbeiteten Diktat, dessen Taste „Bausteine mitsenden“ angehakt hat, an den Anbieter, den das Profil nutzt. Ein Baustein im Text wird einmal mit dem nächsten Diktat eingefügt, mit welcher Taste es auch endet, nachbearbeitet oder nicht. Wird dieses Diktat nachbearbeitet, geht er auch an den Anbieter. Bausteine verfallen nicht und bleiben über einen Neustart erhalten.",
       "emptyWithKeys": "Noch keine Bausteine. Markiere Text in einer beliebigen App und drücke {{keys}}, um ihn als Baustein hinzuzufügen.",
-      "emptyWithoutKeys": "Noch keine Bausteine. „Markierten Text hinzufügen“ hat keine Tastenkombination; lege eine unter Allgemein › Weitere Tastenkombinationen fest.",
+      "emptyWithoutKeys": "Noch keine Bausteine. „Zum Kontext“ hat keine Tastenkombination; lege eine unter App-Einstellungen › Allgemein › Tasten für die ganze App fest.",
       "notOnThisSystem": "Bausteine hinzufügen geht auf diesem System noch nicht: DanyWhere kann den markierten Text hier nicht lesen.",
       "setAside": "Deine Bausteine konnten nicht gelesen werden, ihre Datei wurde beiseitegelegt. „Alle entfernen“ löscht sie.",
       "blocked": "Die Datei der Bausteine lässt sich nicht öffnen, daher kann jetzt kein Baustein hinzugefügt werden. „Alle entfernen“ löscht sie.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Baustein aus {{app}} entfernen, {{time}}",
       "unknownApp": "Unbekannte App",
       "wholeText": "Der ganze Text aus {{app}}",
-      "removeFailed": "Bausteine nicht entfernt"
+      "removeFailed": "Bausteine nicht entfernt",
+      "textTitle": "Text",
+      "textHint": "Wird einmal mit dem nächsten Diktat eingefügt und ist dann weg.",
+      "contextTitle": "Kontext",
+      "contextHint": "Das Sprachmodell liest ihn neben deinen Diktaten, bis du ihn entfernst.",
+      "listEmpty": "Keine Bausteine.",
+      "moveToText": "Zum Text verschieben",
+      "moveToContext": "Zum Kontext verschieben",
+      "pieceLabel": "{{collection}}, Baustein {{index}} von {{count}}:",
+      "dragHint": "Zieh einen Baustein an seinem Griff, um seinen Platz zu ändern oder ihn in die andere Liste zu verschieben; auf dem Griff tun die Pfeiltasten nach oben und unten dasselbe.",
+      "moved": "Der Baustein aus {{app}} ist jetzt Baustein {{index}} von {{count}} im {{collection}}.",
+      "clearText": "Text leeren",
+      "clearContext": "Kontext leeren",
+      "clearQuestion": "{{pieces}} aus {{collection}} entfernen?",
+      "moveFailed": "Baustein nicht verschoben",
+      "dragHandle": "Baustein aus {{app}} verschieben: ziehen, oder mit den Pfeiltasten nach oben und unten"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann DanyWhere dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist das Transkript unverändert.",
+    "postProcessFailedPiecesKept": "Die Nachbearbeitung wurde nicht abgeschlossen, daher ist der Text nur, was du gesagt hast, ohne die Bausteine für den Text. Sie bleiben für das nächste Diktat gesammelt.",
+    "postProcessFailedNothingInserted": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde nichts eingefügt. Die Bausteine für den Text bleiben für das nächste Diktat gesammelt.",
     "historySetAsideTitle": "Verlaufsdatei war unlesbar",
     "historySetAside": "DanyWhere konnte seinen Verlauf nicht lesen und hat mit einem leeren begonnen. Die unlesbare Datei liegt hier: {{file}}",
     "historyUnavailableTitle": "Verlauf nicht verfügbar",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Anweisung ohne Ergebnis",
     "instructionGaveNoTextPieces": "Die Bausteine gingen mit der Anweisung mit, aber die Antwort kam leer zurück.",
     "instructionGaveNoTextNothing": "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit.",
+    "instructionGaveNoTextNotPostProcessed": "Dieses Profil bearbeitet nicht nach, daher wurde die Anweisung nicht ausgeführt. Nichts wurde eingefügt; die Bausteine für den Text bleiben gesammelt.",
     "instructionGaveNoTextAddPiece": "Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung {{key}} („{{action}}“).",
     "instructionGaveNoTextAddPieceNoKey": "Um einen Text zu bearbeiten, gib „{{action}}“ eine Tastenkombination, markiere dann den Text und drücke sie vor der Anweisung.",
     "settingsRestoredTitle": "Einstellungen aus Sicherung wiederhergestellt",
@@ -2748,8 +2813,7 @@
     "ready": "Bereit – {{keys}} zum Einfügen",
     "readyNoShortcut": "Bereit – über das Dienste-Menü einfügen",
     "notReady": "Noch nicht fertig",
-    "wordList": "Wortliste: {{name}}",
-    "wordListGlobalOnly": "Keine zusätzliche Liste",
+    "onlyOneProfile": "Nur ein Profil",
     "cancel": "Abbrechen",
     "instruction": "Anweisung",
     "instructionLine": "Anweisung: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} Bausteine ({{size}}) gehen nicht mit",
     "loadingLocalModel": "Lokales Modell wird geladen...",
     "collected": {
-      "addedFrom": "Baustein aus {{app}}: {{chars}} · {{pieces}}",
-      "added": "Hinzugefügt: {{chars}} · {{pieces}}",
-      "removedFrom": "Entfernt aus {{app}}: {{chars}} · noch {{pieces}}",
-      "removed": "Entfernt: {{chars}} · noch {{pieces}}",
-      "removedLastFrom": "Entfernt aus {{app}}: {{chars}} · keine mehr",
-      "removedLast": "Entfernt: {{chars}} · keine Bausteine mehr",
-      "removedAll": "{{pieces}} entfernt · keine mehr",
+      "addedToTextFrom": "Zum Text aus {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Zum Text: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Zum Kontext aus {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Zum Kontext: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} entfernt · Text und Kontext sind leer",
       "empty": "Noch keine Bausteine",
       "notAdded": "Kein Baustein: Speichern geht nicht",
       "notRemoved": "Nichts entfernt: Speichern geht nicht",
@@ -2789,7 +2851,21 @@
       "noAccessibility": "Kein Baustein: Bedienungshilfen erlauben",
       "unavailable": "Bausteine hinzufügen geht hier noch nicht",
       "reading": "Markierung wird gelesen …",
-      "appChanged": "Kein Baustein: eine andere App kam nach vorn"
+      "appChanged": "Kein Baustein: eine andere App kam nach vorn",
+      "noPrimarySelection": "Kein Baustein: Dieser Desktop lässt DanyWhere die Markierung nicht lesen",
+      "alreadyAdded": "Kein neuer Baustein: Dieser Text ist schon der neueste",
+      "removedFromTextApp": "Aus dem Text entfernt ({{app}}): {{chars}} · {{pieces}} übrig",
+      "removedFromText": "Aus dem Text entfernt: {{chars}} · {{pieces}} übrig",
+      "removedLastFromTextApp": "Aus dem Text entfernt ({{app}}): {{chars}} · der Text ist leer",
+      "removedLastFromText": "Aus dem Text entfernt: {{chars}} · der Text ist leer",
+      "removedFromContextApp": "Aus dem Kontext entfernt ({{app}}): {{chars}} · {{pieces}} übrig",
+      "removedFromContext": "Aus dem Kontext entfernt: {{chars}} · {{pieces}} übrig",
+      "removedLastFromContextApp": "Aus dem Kontext entfernt ({{app}}): {{chars}} · der Kontext ist leer",
+      "removedLastFromContext": "Aus dem Kontext entfernt: {{chars}} · der Kontext ist leer",
+      "clearedText": "Text geleert: {{pieces}} entfernt",
+      "clearedContext": "Kontext geleert: {{pieces}} entfernt",
+      "textEmpty": "Der Text hat keine Bausteine",
+      "contextEmpty": "Der Kontext hat keine Bausteine"
     },
     "keyLock": {
       "insert": "Einfügen",
@@ -2826,7 +2902,9 @@
       "alongHere": "Nichts davon verlässt diesen Computer.",
       "serviceName": "Server von DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Text mit diesem Diktat: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontext: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

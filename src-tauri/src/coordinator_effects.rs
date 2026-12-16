@@ -187,6 +187,29 @@ impl EffectRunner for AppEffects {
         emit_recording_phase(&self.app, phase);
     }
 
+    /// DanyWhere: a recording that came to count as tapped shows what the
+    /// end on its key's combination does (`dictation_start::plan_tapped`):
+    /// ➤ for its text, the speech bubble and the paperclip, in the
+    /// dictation's profile, while it is the newest session.
+    fn tapped(&mut self, binding_id: &str) {
+        use danywhere_core::surface::Surface;
+        let stored = crate::settings_store::get_settings(&self.app);
+        let settings = self
+            .app
+            .state::<danywhere_core::app_profiles::CurrentDictation>()
+            .settings(&stored);
+        let values = danywhere_core::profiles::ProfileValues::from_settings(&settings);
+        let plan = danywhere_core::dictation_start::plan_tapped(&settings, &values, binding_id);
+        let state = crate::app_ports::dictation_state(&self.app);
+        let session = state.sessions().current();
+        crate::dictation_place::text_decided(&self.app, session, plan.post_process);
+        let side = crate::app_ports::AppSide::of(&self.app);
+        side.set_dictation_context(plan.sends_context);
+        state
+            .collected_pill()
+            .decide(&side, session, plan.sends_collected, None);
+    }
+
     fn roles(&mut self, binding_id: &str) -> Roles {
         let settings = crate::settings_store::get_settings(&self.app);
         let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(

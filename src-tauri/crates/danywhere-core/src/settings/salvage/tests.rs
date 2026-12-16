@@ -31,6 +31,15 @@ fn as_json(settings: &AppSettings) -> Value {
     serde_json::to_value(settings).expect("settings serialize")
 }
 
+/// `store` with the whole app's shortcuts as the factory has them: they
+/// stand in the flat bindings alone (`app_keys`), so where that copy can't
+/// be read, nothing else holds them.
+pub(super) fn with_factory_app_keys(store: &mut Value, factory: &Value) {
+    for id in crate::app_keys::APP_BINDINGS {
+        store["bindings"][id] = factory["bindings"][id].clone();
+    }
+}
+
 fn factory() -> Value {
     as_json(&get_default_settings_for(&facts()))
 }
@@ -105,7 +114,7 @@ fn person_store() -> Value {
         shortcut: "ctrl+alt+f8".into(),
     });
     s.post_process_providers.reverse();
-    if let Some(binding) = s.bindings.get_mut("cycle_word_list") {
+    if let Some(binding) = s.bindings.get_mut("cycle_profile") {
         binding.current_binding = "ctrl+alt+shift+f9".into();
     }
     let (mut s, _) = loaded_with(&f, Some(as_json(&s)));
@@ -339,8 +348,9 @@ fn every_default_value_that_cant_be_read_costs_nothing_a_profile_or_the_flat_cop
 /// and the defaults never become `None` for it.
 #[test]
 fn every_default_value_that_nothing_else_holds_takes_the_factorys() {
+    // The factory's with the shortcuts of before (`older_keys`).
     let factory_values = serde_json::to_value(profiles::ProfileValues::from_settings(
-        &get_default_settings_for(&facts()),
+        &super::factory_of_before(&facts()),
     ))
     .expect("values serialize");
     let mut base = person_store();
@@ -391,6 +401,10 @@ fn every_top_level_value_that_cant_be_read_takes_the_factorys() {
             let mut expected = base.clone();
             if !mirrored.contains(key) {
                 expected[key] = factory[key].clone();
+            }
+            if key == "bindings" {
+                // The whole app's shortcuts have this one copy only.
+                with_factory_app_keys(&mut expected, &factory);
             }
             let once = as_json(&load(&broken));
             let (_, changed) = loaded_with(&facts(), Some(once.clone()));
@@ -776,3 +790,4 @@ fn twenty_profiles_with_one_unreadable_value_each_are_salvaged_within_a_second()
 }
 
 mod in_use;
+mod older_keys;

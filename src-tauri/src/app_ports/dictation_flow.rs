@@ -113,6 +113,7 @@ impl Transcribe for AppPorts {
             samples,
             input_silent: self.rm.last_input_silent(),
             speech: self.rm.last_heard_speech(),
+            timeline: self.rm.last_timeline(),
         })
     }
 
@@ -145,6 +146,7 @@ impl Transcribe for AppPorts {
             samples: first.samples,
             input_silent: first.input_silent,
             speech: first.speech,
+            timeline: first.timeline,
         })
     }
 
@@ -169,6 +171,20 @@ impl Transcribe for AppPorts {
                 .load_wanted_model_after_current(&settings.selected_model, true);
         }
         self.tm.transcribe_batch(samples, settings)
+    }
+
+    fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Vec<Transcription>> {
+        let _runs = self.tm.runs_of_dictation(self.session);
+        if load_end_model {
+            self.tm
+                .load_wanted_model_after_current(&settings.selected_model, true);
+        }
+        self.tm.transcribe_parts(parts, settings)
     }
 
     fn release_model(&self) {
@@ -334,6 +350,14 @@ impl History for AppPorts {
         self.hm.record_entry_pieces(entry_id, pieces)
     }
 
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &danywhere_core::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.hm.record_entry_text_pieces(entry_id, pieces)
+    }
+
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
         entry_in(&self.hm, entry_id)
     }
@@ -447,6 +471,24 @@ impl Deliver for AppPorts {
 
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
         danywhere_platform::clipboard::leave_on_clipboard(&AppSide::of(&self.app), text)
+    }
+
+    fn text_pieces_over(
+        &self,
+        taken: &danywhere_core::context_collection::TextPieces,
+        outcome: danywhere_core::context_collection::Outcome,
+    ) {
+        if let Some(collection) = self
+            .app
+            .try_state::<Arc<danywhere_core::context_collection::ContextCollection>>()
+        {
+            danywhere_core::context_collection::listing::dictation_over(
+                &collection,
+                taken,
+                outcome,
+                &AppSide::of(&self.app),
+            );
+        }
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
@@ -595,11 +637,24 @@ impl Report for AppPorts {
         danywhere_core::send_context::decide_at_stop(&AppSide::of(&self.app), sends);
     }
 
+    fn not_set_up_told(&self) {
+        let noted = crate::settings_store::update_settings(&self.app, |settings| {
+            if danywhere_core::not_set_up_notice::note_told(settings) {
+                Ok(())
+            } else {
+                Err("told before".to_string())
+            }
+        });
+        if noted.is_ok() {
+            log::debug!("Post-processing isn't set up: said so once");
+        }
+    }
+
     fn collected_context(
         &self,
         session: u64,
         goes: bool,
-        taken: Option<danywhere_core::context_collection::Tally>,
+        taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
         super::dictation_state(&self.app).collected_pill().decide(
             &AppSide::of(&self.app),

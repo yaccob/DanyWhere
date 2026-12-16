@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ Modelu {{model}} nie ma na tym komputerze: dyktowania czekają w Historii",
     "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
     "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe.",
-    "collectedContextTally": "Kawałki: {{pieces}} · znaki: {{chars}}",
-    "collectedContextEmpty": "Nie ma jeszcze kawałków",
-    "collectedContextTooltip": "Kawałki: {{pieces}}",
+    "collectedContextTally": "Kontekst: {{pieces}} · znaków: {{chars}}",
+    "collectedContextEmpty": "Kontekst: brak kawałków",
     "removeNewestPiece": "Usuń ostatni kawałek",
-    "removeAllPieces": "Usuń wszystkie kawałki"
+    "collectedTextTally": "Tekst: {{pieces}} · znaków: {{chars}}",
+    "collectedTextEmpty": "Tekst: brak kawałków",
+    "collectedTooltip": "Tekst: {{text}} · Kontekst: {{context}}",
+    "collectedMore": "Jeszcze {{count}} …",
+    "pieceUnknownApp": "Nieznana aplikacja",
+    "pieceLookAt": "Pokaż …",
+    "pieceToContext": "Przenieś do kontekstu",
+    "pieceToText": "Przenieś do tekstu",
+    "pieceUp": "Przesuń w górę",
+    "pieceRemove": "Usuń",
+    "clearText": "Wyczyść tekst",
+    "clearContext": "Wyczyść kontekst",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Ogólne",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Wszystko gotowe",
-      "subMac": "DanyWhere jest teraz na pasku menu. Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
-      "subTray": "DanyWhere jest teraz w zasobniku systemowym. Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
+      "placeMac": "DanyWhere jest teraz na pasku menu.",
+      "placeTray": "DanyWhere jest teraz w zasobniku systemowym.",
+      "howBoth": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby tekst został poprawiony, albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
+      "howNoSetup": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie albo przytrzymaj podczas mówienia, aby wstawić słowa dokładnie tak, jak je wypowiesz. Aby tekst był poprawiany, skonfiguruj postproces w Ustawieniach.",
+      "howTap": "W dowolnej aplikacji dotknij <keys/>, mów i dotknij ponownie, aby wstawić słowa dokładnie tak, jak je wypowiesz.",
+      "howOld": "Przytrzymaj lub dotknij <keys/> w dowolnej aplikacji, aby mówić.",
       "hint": "Możesz to później zmienić w Ustawieniach",
       "highFiveLabel": "Piątka",
       "atLogin": "Uruchamiaj DanyWhere po zalogowaniu",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Ogólne",
       "startShortcuts": "Skróty rozpoczynające",
-      "otherShortcuts": "Inne skróty",
+      "appShortcuts": "Skróty całej aplikacji",
       "shortcut": {
         "title": "Skróty DanyWhere",
         "description": "Skonfiguruj skróty klawiaturowe do uruchamiania nagrywania mowy",
@@ -617,17 +633,21 @@
             "name": "Zakończ bez wstawiania",
             "description": "Zamiast wstawiać, kładzie ostatnią transkrypcję do schowka, np. dla aplikacji, w których nie da się jej wstawić. Podczas dyktowania kończy je i kładzie tekst do schowka, gdy będzie gotowy."
           },
-          "cycle_word_list": {
-            "name": "Przełącz listę słów",
-            "description": "Włącza następną dodatkową listę słów aktywnego profilu; po ostatniej żadna nie jest włączona."
+          "cycle_profile": {
+            "name": "Zmień profil",
+            "description": "Przełącza na następny profil w kolejności ustawień, tak jak wybór w menu zasobnika; po ostatnim wracają wartości domyślne. Taki sam w każdym profilu."
           },
           "toggle_profile_auto": {
             "name": "Wybieraj profil według aplikacji",
             "description": "Włącza lub wyłącza wybór profilu według aplikacji. Działa, dopóki do jakiegoś profilu są przypisane aplikacje."
           },
           "add_collected_context": {
-            "name": "Dodaj zaznaczony tekst",
-            "description": "Dodaje jako kawałek tekst zaznaczony w aplikacji na pierwszym planie. Działa zawsze, także podczas dyktowania, które bierze kawałki obecne w chwili końca jego nagrania."
+            "name": "Dodaj do kontekstu",
+            "description": "Dodaje tekst zaznaczony w aplikacji na pierwszym planie jako kawałek kontekstu: model językowy czyta go obok tego, co dyktujesz. Działa w każdej chwili, także podczas dyktowania, które bierze kawałki obecne w chwili końca jego nagrania."
+          },
+          "add_collected_text": {
+            "name": "Dodaj do tekstu",
+            "description": "Dodaje tekst zaznaczony w aplikacji na pierwszym planie jako kawałek tekstu: następne dyktowanie wstawia go razem z tym, co mówisz, a postproces pracuje na obu. Z samym klawiszem polecenia polecenie dotyczy jego."
           },
           "remove_newest_collected_context": {
             "name": "Usuń ostatni kawałek",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Usuń wszystkie kawałki",
-            "description": "Usuwa wszystkie kawałki. Domyślnie bez skrótu."
+            "description": "Usuwa wszystkie kawałki z tekstu i kontekstu. Widoczny tylko, dopóki ma skrót; jego miejsce zajęły „Wyczyść tekst” i „Wyczyść kontekst”."
+          },
+          "clear_collected_text": {
+            "name": "Wyczyść tekst",
+            "description": "Usuwa wszystkie kawałki tekstu; kontekst zostaje. Domyślnie bez skrótu."
+          },
+          "clear_collected_context": {
+            "name": "Wyczyść kontekst",
+            "description": "Usuwa wszystkie kawałki kontekstu; tekst zostaje. Domyślnie bez skrótu."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Użyj ⌘ lub ⌃ z literą, cyfrą lub znakiem interpunkcyjnym",
-        "conflict": "„{{name}}” już używa tego skrótu"
+        "conflict": "„{{name}}” już używa tego skrótu",
+        "conflictIn": "„{{name}}” w „{{profile}}” już używa tego skrótu"
       },
       "dictationKeyInserts": {
         "label": "Skrót dyktowania również wstawia",
@@ -782,7 +811,7 @@
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Wysyłaj kawałki",
-      "sendCollectedContextHint": "Twoje kawałki są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "sendCollectedContextHint": "Twoje kawałki w kontekście są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane. Kawałki w tekście są wstawiane z następnym dyktowaniem, zaznaczone czy nie.",
       "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
       "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Wyślij Shift+Enter"
       },
       "linuxNoShortcuts": "W Linuksie kombinacje klawiszy skrótów kończących nie są zajmowane podczas nagrywania. Nagranie kończy się tam po puszczeniu skrótu przytrzymywanego albo po ponownym dotknięciu skrótu rozpoczynającego, którego kombinację ma któryś skrót kończący.",
+      "notSetUp": "Przetwarzanie końcowe nie jest jeszcze skonfigurowane: skrót kończący z zaznaczonym „Przetwórz” wstawia tekst tak, jak został usłyszany, a powiadomienie proponuje konfigurację. Przy skrócie kończącym z nowej instalacji powiadomienie pojawia się tylko za pierwszym razem.",
       "linuxNotTaken": "Nie działa w systemie Linux: ta kombinacja nie jest zajęta podczas nagrywania i nie ma jej żaden skrót rozpoczynający ani przytrzymywany.",
       "errors": {
         "save": "Nie udało się zapisać skrótów kończących: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "Zaimportowano „{{name}}” z kluczem API dla {{provider}}",
       "droppedAppsTitle": "Aplikacje zostają przy innych profilach",
       "droppedApps": "Już używane przez „{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Pominięte skróty",
+      "leftOutKey": "{{name}}: tutaj te klawisze należą do „{{app}}”.",
       "exportFailed": "Nie udało się wyeksportować profilu",
       "importFailed": "Nie udało się zaimportować profilu",
       "fileFilter": "Profil DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Korzysta z list słów już podczas rozpoznawania mowy, ale transkrybuje zauważalnie wolniej.",
         "profileDescription": "Słowa, które dodaje tylko ten profil, przed listą słów. Umieść tu słowa dla jednego kontekstu, a słowa potrzebne wszędzie na liście słów ustawień podstawowych.",
         "activeTitle": "Aktywna lista dodatkowa",
-        "activeDescription": "Jej słowa trafiają do modelu jako pierwsze, przed dodatkowymi słowami i listą słów, które obowiązują zawsze. Przełączaj ją skrótem lub w menu zasobnika.",
+        "activeDescription": "Jej słowa trafiają do modelu jako pierwsze, przed dodatkowymi słowami i listą słów, które obowiązują zawsze. Przełączaj ją w menu zasobnika.",
         "onlyGlobal": "Brak",
         "description": "Nazwane listy tego profilu, które możesz dodatkowo włączyć, np. jedną na temat. Tylko jedna naraz.",
         "selectList": "Wybierz listę",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "nic nie usłyszano",
         "audio": "Dźwięk instrukcji głosowej"
       },
+      "textParts": {
+        "label": "Składa się z tych części:",
+        "spoken": "Podyktowane",
+        "selected": "Zaznaczone",
+        "selectedIn": "Zaznaczone w {{app}}",
+        "part": "Część {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Anuluj transkrypcję",
       "transcribing": "Transkrybuję...",
       "postProcessing": "Trwa postproces...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "instrukcja głosowa",
           "typedInstruction": "twoja instrukcja",
           "selection": "zaznaczony tekst",
+          "textPieces_zero": "kawałki tekstu: {{count}}",
+          "textPieces_one": "kawałki tekstu: {{count}}",
+          "textPieces_two": "kawałki tekstu: {{count}}",
+          "textPieces_few": "kawałki tekstu: {{count}}",
+          "textPieces_many": "kawałki tekstu: {{count}}",
+          "textPieces_other": "kawałki tekstu: {{count}}",
           "prompts_zero": "{{count}} poleceń",
           "prompts_one": "polecenie",
           "prompts_two": "{{count}} poleceń",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Bezpośredni odczyt klawiatury",
           "none": "Brak"
         },
-        "bindingsReset": "Skróty klawiaturowe były niekompatybilne i zostały zresetowane do wartości domyślnych"
+        "bindingsReset": "Skróty klawiaturowe były niekompatybilne i zostały zresetowane do wartości domyślnych",
+        "bindingsWithoutKeys": "Brak już kombinacji klawiszy: {{names}}"
       },
       "pasteDelay": {
         "title": "Opóźnienie wklejania (przed)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Kawałki",
-      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
+      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Gdy to dyktowanie jest przetwarzane, kawałek trafia też do dostawcy. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
-      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj zaznaczony tekst nie ma skrótu; ustaw go w Ogólne › Inne skróty.",
+      "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
       "setAside": "Nie udało się odczytać twoich kawałków, a ich plik odłożono na bok. „Usuń wszystko” go kasuje.",
       "blocked": "Nie można otworzyć pliku z kawałkami, więc teraz nie da się dodać żadnego kawałka. „Usuń wszystko” go kasuje.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Usuń kawałek z {{app}}, {{time}}",
       "unknownApp": "Nieznana aplikacja",
       "wholeText": "Cały tekst z {{app}}",
-      "removeFailed": "Nie usunięto kawałków"
+      "removeFailed": "Nie usunięto kawałków",
+      "textTitle": "Tekst",
+      "textHint": "Wstawiany raz, z następnym dyktowaniem, potem znika.",
+      "contextTitle": "Kontekst",
+      "contextHint": "Model językowy czyta go obok twoich dyktowań, dopóki go nie usuniesz.",
+      "listEmpty": "Brak kawałków.",
+      "moveToText": "Przenieś do tekstu",
+      "moveToContext": "Przenieś do kontekstu",
+      "pieceLabel": "{{collection}}, kawałek {{index}} z {{count}}:",
+      "dragHint": "Przeciągnij kawałek za uchwyt, aby zmienić jego miejsce lub przenieść go na drugą listę; na uchwycie to samo robią strzałki w górę i w dół.",
+      "moved": "Kawałek z {{app}} jest teraz kawałkiem {{index}} z {{count}} w: {{collection}}.",
+      "clearText": "Wyczyść tekst",
+      "clearContext": "Wyczyść kontekst",
+      "clearQuestion": "Usunąć {{pieces}} z: {{collection}}?",
+      "moveFailed": "Kawałek nie został przeniesiony",
+      "dragHandle": "Przenieś kawałek z {{app}}: przeciągnij go lub użyj strzałek w górę i w dół"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Aktywna aplikacja działa jako administrator, więc DanyWhere nie może do niej wklejać. Transkrypcję możesz skopiować z Historii.",
     "postProcessFailedTitle": "Bez postprocesu",
     "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja pozostała bez zmian.",
+    "postProcessFailedPiecesKept": "Postproces nie został ukończony, więc tekst to tylko to, co powiedziano, bez kawałków tekstu. Pozostają zebrane na następne dyktowanie.",
+    "postProcessFailedNothingInserted": "Postproces nie został ukończony, więc nic nie wstawiono. Kawałki tekstu pozostają zebrane na następne dyktowanie.",
     "historySetAsideTitle": "Nie można odczytać historii",
     "historySetAside": "DanyWhere nie mógł odczytać swojej historii i zaczął od pustej. Nieczytelny plik zachowano tutaj: {{file}}",
     "historyUnavailableTitle": "Historia niedostępna",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instrukcja bez wyniku",
     "instructionGaveNoTextPieces": "Kawałki zostały wysłane z instrukcją, ale odpowiedź wróciła pusta.",
     "instructionGaveNoTextNothing": "Nie było nad czym pracować: nic nie podyktowano i nie wysłano żadnych kawałków.",
+    "instructionGaveNoTextNotPostProcessed": "Ten profil nie wykonuje postprocesu, więc polecenie nie zostało wykonane. Nic nie wstawiono; kawałki tekstu pozostają zebrane.",
     "instructionGaveNoTextAddPiece": "Aby popracować nad tekstem, zaznacz go i przed instrukcją naciśnij {{key}} („{{action}}”).",
     "instructionGaveNoTextAddPieceNoKey": "Aby popracować nad tekstem, przypisz skrót do „{{action}}”, a potem zaznacz tekst i naciśnij go przed instrukcją.",
     "settingsRestoredTitle": "Ustawienia przywrócone z kopii",
@@ -2748,8 +2813,7 @@
     "ready": "Gotowe – {{keys}}, aby wstawić",
     "readyNoShortcut": "Gotowe – wstaw z menu Usługi",
     "notReady": "Jeszcze niegotowe",
-    "wordList": "Lista słów: {{name}}",
-    "wordListGlobalOnly": "Bez dodatkowej listy",
+    "onlyOneProfile": "Tylko jeden profil",
     "cancel": "Anuluj",
     "instruction": "Instrukcja",
     "instructionLine": "Instrukcja: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} kawałka ({{size}}) nie jest wysyłane",
     "loadingLocalModel": "Wczytywanie modelu lokalnego...",
     "collected": {
-      "addedFrom": "Dodano z {{app}}: {{chars}} · {{pieces}}",
-      "added": "Dodano: {{chars}} · {{pieces}}",
-      "removedFrom": "Usunięto z {{app}}: {{chars}} · zostało {{pieces}}",
-      "removed": "Usunięto: {{chars}} · zostało {{pieces}}",
-      "removedLastFrom": "Usunięto z {{app}}: {{chars}} · nic nie zostało",
-      "removedLast": "Usunięto: {{chars}} · nic nie zostało",
-      "removedAll": "Usunięto {{pieces}} · nic nie zostało",
+      "addedToTextFrom": "Do tekstu z {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Do tekstu: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Do kontekstu z {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Do kontekstu: {{chars}} · {{pieces}}",
+      "removedAll": "Usunięto: {{pieces}} · tekst i kontekst są puste",
       "empty": "Nie ma jeszcze kawałków",
       "notAdded": "Nic nie dodano: nie można zapisać",
       "notRemoved": "Nic nie usunięto: nie można zapisać",
@@ -2787,9 +2849,23 @@
       "secretField": "Nic nie dodano: fokus jest w polu hasła",
       "ownApp": "Nic nie dodano: nie z samego DanyWhere",
       "noAccessibility": "Nic nie dodano: zezwól DanyWhere w Dostępności",
-      "unavailable": "Dodawanie zaznaczonego tekstu nie jest tu jeszcze dostępne",
+      "unavailable": "Dodawanie kawałków nie jest tu jeszcze dostępne",
       "reading": "Odczytywanie zaznaczenia …",
-      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan"
+      "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan",
+      "noPrimarySelection": "Nic nie odczytano: ten pulpit nie pozwala DanyWhere odczytać zaznaczenia",
+      "alreadyAdded": "Nie dodano ponownie: ten tekst jest już najnowszym fragmentem",
+      "removedFromTextApp": "Usunięto z tekstu ({{app}}): {{chars}} · pozostało: {{pieces}}",
+      "removedFromText": "Usunięto z tekstu: {{chars}} · pozostało: {{pieces}}",
+      "removedLastFromTextApp": "Usunięto z tekstu ({{app}}): {{chars}} · tekst jest pusty",
+      "removedLastFromText": "Usunięto z tekstu: {{chars}} · tekst jest pusty",
+      "removedFromContextApp": "Usunięto z kontekstu ({{app}}): {{chars}} · pozostało: {{pieces}}",
+      "removedFromContext": "Usunięto z kontekstu: {{chars}} · pozostało: {{pieces}}",
+      "removedLastFromContextApp": "Usunięto z kontekstu ({{app}}): {{chars}} · kontekst jest pusty",
+      "removedLastFromContext": "Usunięto z kontekstu: {{chars}} · kontekst jest pusty",
+      "clearedText": "Wyczyszczono tekst: usunięto {{pieces}}",
+      "clearedContext": "Wyczyszczono kontekst: usunięto {{pieces}}",
+      "textEmpty": "Tekst nie ma kawałków",
+      "contextEmpty": "Kontekst nie ma kawałków"
     },
     "keyLock": {
       "insert": "Wstaw",
@@ -2826,7 +2902,9 @@
       "alongHere": "Nic z tego nie opuszcza tego komputera.",
       "serviceName": "serwer DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Tekst z tym dyktowaniem: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontekst: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

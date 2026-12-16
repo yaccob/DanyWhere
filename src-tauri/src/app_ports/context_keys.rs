@@ -44,6 +44,12 @@ impl ContextKeyHost for AppSide {
         reader.read_now(&settings.dictation_context.excluded_apps, granted, waiting)
     }
 
+    fn keeps_old_selections(&self) -> bool {
+        self.0
+            .try_state::<Arc<RequestedSelection>>()
+            .is_some_and(|reader| reader.keeps_old_selections())
+    }
+
     fn now_ms(&self) -> i64 {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -108,7 +114,7 @@ pub fn put_back_at_exit(app: &AppHandle) {
 }
 
 /// A shortcut of the collected context: it acts on its release, so a held
-/// key or its repeat counts once, as the word list's shortcut does.
+/// key or its repeat counts once, as "Switch Profile" does.
 struct ContextKeyAction(ContextKey);
 
 impl ShortcutAction for ContextKeyAction {
@@ -125,11 +131,14 @@ impl ShortcutAction for ContextKeyAction {
     }
 }
 
-/// The three actions by their binding ids, for `actions::ACTION_MAP`.
+/// The four actions by their binding ids, for `actions::ACTION_MAP`.
 pub fn actions() -> Vec<(String, Arc<dyn ShortcutAction>)> {
     [
         ContextKey::Add,
+        ContextKey::AddToText,
         ContextKey::RemoveNewest,
+        ContextKey::ClearText,
+        ContextKey::ClearContext,
         ContextKey::RemoveAll,
     ]
     .into_iter()

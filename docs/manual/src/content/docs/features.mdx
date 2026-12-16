@@ -10,8 +10,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **Decide at the end what happens to a dictation.** A recording starts with a start shortcut and ends with an end shortcut of your choice. Each end shortcut has a key combination of its own and says what follows the text and whether earlier dictations go along as context.
 - **Four lists of the same kind:** start, hold, instruction and end shortcuts, as many of each as you like. What a combination does follows from the lists it stands in, so one combination can start with a tap and record while held.
 - **Post-process with the key that ends.** Tick **Post-process** on an end or hold shortcut, and a dictation that ends with it is polished by your prompts, with no instruction to speak.
-- **Six end shortcuts on a Mac, in a new installation,** by one rule: ⇧ (Shift) picks the smaller variant, ↩ (Return) sends, and ⌥ (Option) keeps it from sending. <kbd>⌃ Space</kbd> ends with a space, <kbd>↩</kbd> presses Enter to send a chat message, and <kbd>⌥↩</kbd> ends with a new paragraph.
-- **On Windows,** the combinations of the two hold shortcuts end the recording; **on Linux,** that of the start shortcut.
+- **One combination in a new installation:** <kbd>⌃ Space</kbd> on a Mac, <kbd>Ctrl+Space</kbd> on Windows, <kbd>Ctrl+Alt+Space</kbd> on Linux. Tap it, speak and tap it again, and the text is post-processed; hold it while you speak and let go, and the text goes in as you said it. On a Mac a space follows the text.
 - **Hold or tap.** Hold a hold shortcut while you speak, or tap a start shortcut to start and tap again to stop. On a Mac with Accessibility, a short tap on a key that only holds reaches the app in front as usual, so even <kbd>Space</kbd> can be a hold shortcut; elsewhere such a tap does nothing.
 - **Text and a key press after the dictation.** An end shortcut can append text, such as a space or a new line, and then press a key such as Enter.
 
@@ -23,7 +22,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 - **Tap or hold.** Tap the instruction shortcut and end with any end shortcut, or hold it while you speak and let go.
 - **No waiting.** The text is transcribed while you're still saying the instruction.
 - **An instruction without text** writes something from scratch, such as a polite reply.
-- **Rework a text from any app.** Add it as a piece with **Add Selected Text**, then say only an instruction, such as “translate this into English”: the model works on your pieces, and the result goes in where the cursor is. A dictation itself never looks at what you have selected.
+- **Rework a text from any app.** Add it as a piece of the text with **Add to Text**, then say only an instruction, such as “translate this into English”: the model works on your pieces, the result goes in where the cursor is, and the pieces are used up. A dictation itself never looks at what you have selected.
 - **The text stays text.** Only what you say after the key counts as an instruction, and later dictations get the result as context, never the instruction.
 - **Kept in the History** with its audio: **Re-transcribe** hears both parts again, and the wand works with or without the instruction.
 
@@ -42,7 +41,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 ## Post-processing
 
 - **Set up with two or three questions.** Where may your texts go, and do you already have a subscription that includes use in other apps? From your answers, DanyWhere suggests a way, such as OpenRouter's free models or your ChatGPT plan, and connects it, mostly with one button. Without an OpenRouter account, answer **No, create one**, and DanyWhere walks you through signing up in two steps. A built-in sample text shows right away what the model makes of a dictation, without you speaking.
-- **Never, with an instruction shortcut, or always.** Each profile says when its dictations are post-processed: never, so nothing leaves your computer; only after an instruction shortcut, as a new installation does; or every time.
+- **Never, with an instruction shortcut, or always.** Each profile says when its dictations are post-processed: never, so nothing leaves your computer; on request, as a new installation does: after a tapped dictation or an instruction shortcut; or every time.
 - **A language model works on your text instead of answering it.** DanyWhere tells the model itself that it gets a transcript to work on, not a question, that the language stays, and that it corrects misheard words where the context makes clear what was said. Your prompt only says what to do with the text. **Effort**, next to the model, sets how much the model thinks.
 - **Several prompts in one go.** The prompts are one library for all profiles. Each profile switches on the ones it uses and puts them in order. They go to the model in one request and apply in turn.
 - **Your word lists as known terms.** Post-processing gets the word lists in effect, so it writes a misheard name as listed, with every speech model.
@@ -78,7 +77,7 @@ This page lists what DanyWhere can do, in short. Where a chapter explains a part
 
 - **DanyWhere works where this permission is blocked,** as on many managed Macs. Choose **Continue without Accessibility** during setup. With DanyWhere's input source added, end shortcuts insert the text right away. Without it, a dictation waits in DanyWhere until you insert it with <kbd>⌃⇧V</kbd>.
 - **A restart for apps that were already open.** An app that was open before DanyWhere's input source could reach it takes text from the source only after a restart. DanyWhere says so with **Ready – Restart the App** and names the app; this time, <kbd>⌃⇧V</kbd> inserts the text.
-- **DanyWhere can't press keys without the permission.** A new installation leaves out the two end shortcuts that press a key, and you press Enter yourself.
+- **DanyWhere can't press keys without the permission.** A new installation's shortcuts press none, and you press Enter yourself.
 - **Window titles from the apps themselves.** DanyWhere asks each app that can tell the title of its front window, such as browsers, Terminal, Mail, Notes, TextEdit and Microsoft Office. macOS asks you once for each app whether DanyWhere may, right after your first dictation into it. Context from earlier dictations and the History's window filter need the title.
 - **Shortcuts with the fn key** are not available without the permission.
 

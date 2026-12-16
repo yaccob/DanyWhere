@@ -23,7 +23,7 @@
 //! paste delays) when it runs.
 
 use crate::collected_context::ContextPiece;
-use crate::context_collection::{CollectedPieces, Tally};
+use crate::context_collection::{CollectedPieces, SpokenPart, Tally, TextPieces};
 use crate::end_keys::{EndChoice, EndKey};
 use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, OverlayStyle};
@@ -75,6 +75,16 @@ pub struct DictationSnapshot {
     /// number its pill keeps from then on (`collected_pill`). Where they
     /// were read for `collected`, the tally of those.
     pub collected_tally: Tally,
+    /// DanyWhere: the text pieces there were when the recording ended,
+    /// whatever its end and profile: they are put in with what was spoken
+    /// ([`DictationSnapshot::text_of`]), with post-processing and without,
+    /// and used up once a result with them is in
+    /// (`ContextCollection::dictation_over`).
+    pub text_pieces: TextPieces,
+    /// DanyWhere: when its recording began, in milliseconds since the Unix
+    /// epoch: a text piece collected before goes before what was spoken,
+    /// one collected during it after.
+    pub recording_began_ms: i64,
 }
 
 impl DictationSnapshot {
@@ -94,6 +104,22 @@ impl DictationSnapshot {
         }
     }
 
+    /// DanyWhere: the dictation's text: its text pieces and `spoken`, what
+    /// was spoken in the parts its recording was cut into for them
+    /// (`piece_cuts`), in the order of the time of collecting
+    /// (`context_collection::dictation_text`); without text pieces, one
+    /// part exactly.
+    pub fn text_of(&self, spoken: &[SpokenPart]) -> String {
+        self.text_pieces.text_with(spoken)
+    }
+
+    /// DanyWhere: the parts of [`DictationSnapshot::text_of`], each by
+    /// itself, for the request to a language model; none without text
+    /// pieces, where `spoken` goes as the one text it always was.
+    pub fn parts_of(&self, spoken: &[SpokenPart]) -> Vec<crate::context_collection::TextPart> {
+        self.text_pieces.parts_with(spoken)
+    }
+
     /// DanyWhere: the collected pieces that go along with this dictation's
     /// post-processing: those taken when its recording ended, where it
     /// post-processes and its end lets them go along; else none.
@@ -110,6 +136,15 @@ impl DictationSnapshot {
     /// them plain then, crossed out otherwise (`collected_pill`).
     pub fn pieces_go(&self) -> bool {
         self.post_process && self.end.send_collected_context
+    }
+
+    /// What the pill keeps from the recording's end on: the context it
+    /// counted and the text pieces it took (`collected_pill`).
+    pub fn taken_tallies(&self) -> crate::context_collection::Tallies {
+        crate::context_collection::Tallies {
+            text: self.text_pieces.tally(),
+            context: self.collected_tally,
+        }
     }
 
     /// DanyWhere: the snapshot of a dictation whose recording went on to a
@@ -181,6 +216,8 @@ pub struct SnapshotInputs<'a> {
     pub cancel_generation: u64,
     /// The collected context, read now, when the recording ends.
     pub collected: &'a dyn CollectedPieces,
+    /// When the recording began, in milliseconds since the Unix epoch.
+    pub recording_began_ms: i64,
 }
 
 /// The snapshot `inputs` give. No app, no global state.
@@ -200,8 +237,13 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     };
     let end = crate::end_keys::resolve(&values, inputs.end, inputs.binding_id);
     let instruction_key = inputs.end.after_instruction_key();
-    let post_process = wants_post_processing(&values, instruction_key, end.post_processes);
-    let (collected, collected_tally) = collected_at_end(inputs.collected, &values, &end);
+    // A new installation's end asks for post-processing (`end_keys`): once
+    // the notice said that it isn't set up, such a dictation goes in as
+    // dictated without asking anybody (`not_set_up_notice`).
+    let post_process = wants_post_processing(&values, instruction_key, end.post_processes)
+        && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
+    let (collected, collected_tally, text_pieces) =
+        collected_at_end(inputs.collected, &values, &end);
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
             settings.overlay_style,
@@ -219,36 +261,41 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
         cancel_generation: inputs.cancel_generation,
         collected,
         collected_tally,
+        text_pieces,
+        recording_began_ms: inputs.recording_began_ms,
     }
 }
 
 /// DanyWhere: the pieces of `collection` a dictation with `values` that
 /// ends with `end` keeps for its post-processing: none where the end
 /// doesn't let them go along or the profile never post-processes, so no
-/// text is read out then. A collection that can't be read gives none, and
-/// the log says why, without a text. Beside them, how many pieces there
-/// were, for the pill: the tally of those read, else the collection's
-/// numbers alone.
+/// text is read out then. Beside them, how many context pieces there
+/// were, for the pill, and the text pieces, which go in whatever the end
+/// and the profile say and which the dictation reserves; all of it read
+/// under one lock (`ContextCollection::take_at_end`). A collection that
+/// can't be read gives nothing, and the log says why, without a text.
 fn collected_at_end(
     collection: &dyn CollectedPieces,
     values: &ProfileValues,
     end: &EndKey,
-) -> (Vec<ContextPiece>, Tally) {
-    if !end.send_collected_context || !values.post_process_mode.allows() {
-        let tally = collection.tally().unwrap_or_else(|reason| {
-            log::warn!("The collected context can't be counted: {reason}");
-            Tally::default()
-        });
-        return (Vec::new(), tally);
+) -> (Vec<ContextPiece>, Tally, TextPieces) {
+    let with_context = end.send_collected_context && values.post_process_mode.allows();
+    match collection.take_at_end(with_context) {
+        Ok(taken) => {
+            let tally = if with_context {
+                crate::collected_pill::tally_of(&taken.context)
+            } else {
+                taken.tally
+            };
+            (taken.context, tally, taken.text)
+        }
+        Err(reason) => {
+            log::warn!(
+                "The collected context can't be read; the dictation goes on without it: {reason}"
+            );
+            (Vec::new(), Tally::default(), TextPieces::default())
+        }
     }
-    let pieces = collection.context_pieces().unwrap_or_else(|reason| {
-        log::warn!(
-            "The collected context can't be read; the dictation goes on without it: {reason}"
-        );
-        Vec::new()
-    });
-    let tally = crate::collected_pill::tally_of(&pieces);
-    (pieces, tally)
 }
 
 /// Whether the overlay of `style` shows a stream's working states.
@@ -327,6 +374,7 @@ mod tests {
             session: 1,
             cancel_generation: 0,
             collected: &crate::context_collection::NoCollection,
+            recording_began_ms: 0,
         })
     }
 
@@ -476,6 +524,7 @@ mod tests {
         let end = EndChoice::Start(FACTORY_START_ID.to_string());
         let read = |own: Option<ProfileValues>, streaming: bool| {
             build(SnapshotInputs {
+                recording_began_ms: 0,
                 stored: &stored,
                 own_profile: own.map(|values| crate::app_profiles::DictationProfile {
                     id: "mail".to_string(),
@@ -859,6 +908,7 @@ mod tests {
             end.send_collected_context = send_collected;
         }
         build(SnapshotInputs {
+            recording_began_ms: 0,
             stored: &stored,
             own_profile: Some(crate::app_profiles::DictationProfile {
                 id: "mail".to_string(),
@@ -914,6 +964,7 @@ mod tests {
         mail.post_process_mode = crate::settings::PostProcessMode::Never;
         let never = Collection::holding(two_pieces());
         let snapshot = build(SnapshotInputs {
+            recording_began_ms: 0,
             stored: &stored,
             own_profile: Some(crate::app_profiles::DictationProfile {
                 id: "mail".to_string(),
@@ -931,6 +982,90 @@ mod tests {
         assert!(snapshot.pieces_to_send().is_empty());
         assert!(snapshot.collected.is_empty());
         assert_eq!(never.reads(), 0);
+    }
+
+    /// The collection's file in memory, for a real collection.
+    #[derive(Default)]
+    struct MemoryFile(std::sync::Mutex<Option<Vec<u8>>>);
+
+    impl crate::context_collection::CollectionFile for MemoryFile {
+        fn read(&self) -> Result<Option<Vec<u8>>, String> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+        fn write(&self, bytes: &[u8]) -> Result<(), String> {
+            *self.0.lock().unwrap() = Some(bytes.to_vec());
+            Ok(())
+        }
+        fn remove(&self) -> Result<(), String> {
+            *self.0.lock().unwrap() = None;
+            Ok(())
+        }
+        fn set_aside(&self) -> Result<String, String> {
+            Err("not in this test".to_string())
+        }
+        fn remove_set_aside(&self) -> Result<usize, String> {
+            Ok(0)
+        }
+        fn count_set_aside(&self) -> Result<usize, String> {
+            Ok(0)
+        }
+    }
+
+    /// A real collection holding `pieces` in their roles.
+    fn collection_of(
+        pieces: &[(&ContextPiece, crate::context_collection::Role)],
+    ) -> crate::context_collection::ContextCollection {
+        let (collection, _) =
+            crate::context_collection::ContextCollection::load(Box::<MemoryFile>::default());
+        for (index, (piece, role)) in pieces.iter().enumerate() {
+            collection
+                .add_as(
+                    crate::context_collection::NewPiece {
+                        text: piece.text.clone(),
+                        app_name: piece.app.clone(),
+                        ..Default::default()
+                    },
+                    *role,
+                    1_797_000_000_000 + index as i64,
+                )
+                .unwrap();
+        }
+        collection
+    }
+
+    #[test]
+    fn only_context_pieces_go_along_and_text_pieces_leave_the_request_as_it_was() {
+        use crate::context_collection::Role;
+        let [first, second] = two_pieces().try_into().unwrap();
+        let text = ContextPiece {
+            text: "Ein Absatz zum Einfügen".to_string(),
+            app: Some("Notizen".to_string()),
+        };
+        let end = || EndChoice::Key("send".to_string()).with_instruction_key();
+        // Context and text pieces mixed: the context alone goes along,
+        // and the pill counts it alone.
+        let mixed = collection_of(&[
+            (&first, Role::Context),
+            (&text, Role::Text),
+            (&second, Role::Context),
+        ]);
+        let context_only = collection_of(&[(&first, Role::Context), (&second, Role::Context)]);
+        let with_text = ended_in_mail(true, true, end(), &mixed);
+        let without = ended_in_mail(true, true, end(), &context_only);
+        assert_eq!(with_text.pieces_to_send(), two_pieces());
+        assert_eq!(with_text.pieces_to_send(), without.pieces_to_send());
+        assert_eq!(with_text.collected_tally, without.collected_tally);
+        // Text pieces alone: what goes out is what goes out without a
+        // collection, for every provider, since every request takes its
+        // pieces from here.
+        let text_only = collection_of(&[(&text, Role::Text)]);
+        let only_text = ended_in_mail(true, true, end(), &text_only);
+        let none = ended_in_mail(true, true, end(), &crate::context_collection::NoCollection);
+        assert!(only_text.pieces_to_send().is_empty());
+        assert_eq!(only_text.pieces_to_send(), none.pieces_to_send());
+        assert_eq!(only_text.collected, none.collected);
+        assert_eq!(only_text.collected_tally, none.collected_tally);
+        assert_eq!(only_text.pieces_go(), none.pieces_go());
     }
 
     #[test]
@@ -1020,6 +1155,7 @@ mod tests {
                 }
                 let collection = Collection::holding(two_pieces());
                 let snapshot = build(SnapshotInputs {
+                    recording_began_ms: 0,
                     stored: &stored,
                     own_profile: Some(crate::app_profiles::DictationProfile {
                         id: "mail".to_string(),
@@ -1052,6 +1188,7 @@ mod tests {
         mail.post_process_mode = crate::settings::PostProcessMode::Never;
         let never = Collection::holding(two_pieces());
         let snapshot = build(SnapshotInputs {
+            recording_began_ms: 0,
             stored: &stored,
             own_profile: Some(crate::app_profiles::DictationProfile {
                 id: "mail".to_string(),
@@ -1156,6 +1293,7 @@ mod tests {
             values: ProfileValues::from_settings(stored),
         });
         let snapshot = build(SnapshotInputs {
+            recording_began_ms: 0,
             stored,
             own_profile,
             end,

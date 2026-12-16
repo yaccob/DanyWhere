@@ -2,20 +2,15 @@
 // 2026-11-24_0141, and since 2026-11-26 qa 2026-11-26_1713, decision):
 // four lists, start, hold, instruction and end shortcuts, each a card of its
 // own (the instruction shortcuts since qa 2026-11-26_1841, decision), the
-// end shortcuts closing with Cancel, then the other shortcuts. "Shortcut
+// end shortcuts closing with Cancel; the shortcuts of the whole app are in
+// Application settings › General (ApplicationGeneralSettings.test.tsx). "Shortcut
 // Behavior", "Second Start Shortcut", "When Held" and "When Tapped" are
 // gone: what a combination does follows from the lists it stands in.
 import { describe, expect, test } from "bun:test";
 import { screen, within } from "@testing-library/react";
 import { GeneralSettings } from "./GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import {
-  binding,
-  defaultValues,
-  settingsWith,
-  type SettingsSpec,
-} from "@/test/fixtures";
-import { mockCommand } from "@/test/bindings-mock";
+import { settingsWith, type SettingsSpec } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -90,34 +85,21 @@ const ROWS = [
   "Add Hold Shortcut",
   "Add End Shortcut",
   "Cancel Shortcut",
-  "Paste Last Transcript",
-  "End Without Inserting",
-  "Switch Word List",
-  "Choose Profile by Application",
-  "Add Selected Text",
-  "Remove Last Piece",
-  "Remove All Pieces",
 ];
-
-/** The keys on the button of the shortcut `name`. */
-const keysOf = (name: string) =>
-  screen.getByRole("button", { name: new RegExp(`^Change ${name},`) })
-    .textContent;
 
 const ALSO_START =
   "Also a start shortcut: a short tap starts a recording that keeps running.";
 const HOLD_ONLY = "Hold shortcut only: a short tap does nothing.";
 
 describe("General: start, hold and end shortcuts", () => {
-  test("the cards: start, hold, instruction, end and other shortcuts, then the rest", async () => {
+  test("the cards: start, hold, instruction and end shortcuts, then the rest", async () => {
     await renderGeneral();
 
-    expect(cardTitles().slice(0, 6)).toEqual([
+    expect(cardTitles().slice(0, 5)).toEqual([
       "Start Shortcuts",
       "Hold Shortcuts",
       "Instruction Shortcuts",
       "End Shortcuts",
-      "Other Shortcuts",
       "Languages",
     ]);
     expect(rawTextIn()).toEqual([]);
@@ -189,70 +171,6 @@ describe("General: start, hold and end shortcuts", () => {
     ]);
   });
 
-  test("Other Shortcuts: paste, end without inserting, word list, profile by application, then the collected context's three", async () => {
-    await renderGeneral();
-
-    expect(shownIn("Other Shortcuts", ROWS)).toEqual([
-      "Paste Last Transcript",
-      "End Without Inserting",
-      "Switch Word List",
-      "Choose Profile by Application",
-      "Add Selected Text",
-      "Remove Last Piece",
-      "Remove All Pieces",
-    ]);
-    expect(visibleText()).not.toContain("Copy Last Transcript");
-  });
-
-  test("the collected context's shortcuts show their keys, and None where there is none", async () => {
-    await renderGeneral();
-
-    expect(keysOf("Add Selected Text")).toBe("⌃⇧C");
-    expect(keysOf("Remove Last Piece")).toBe("⌃⇧⌫");
-    expect(keysOf("Remove All Pieces")).toBe("None");
-    expect(keysOf("End Without Inserting")).toBe("None");
-    expect(rawTextIn()).toEqual([]);
-  });
-
-  test("on Windows and Linux: Alt+Shift+C and Alt+Shift+Backspace", async () => {
-    setOsType("windows");
-    const bindings = defaultValues().bindings as Record<string, unknown>;
-    await renderGeneral({
-      defaults: {
-        bindings: {
-          ...bindings,
-          add_collected_context: binding(
-            "add_collected_context",
-            "alt+shift+c",
-          ),
-          remove_newest_collected_context: binding(
-            "remove_newest_collected_context",
-            "alt+shift+backspace",
-          ),
-        },
-      },
-    });
-
-    expect(keysOf("Add Selected Text")).toBe("Alt+Shift+C");
-    expect(keysOf("Remove Last Piece")).toBe("Alt+Shift+Backspace");
-    expect(keysOf("Remove All Pieces")).toBe("None");
-  });
-
-  test("right to left, in Arabic: the three rows by name, no raw keys or ids", async () => {
-    await switchTestLanguage("ar");
-    await renderGeneral();
-
-    const texts = visibleTexts();
-    for (const name of [
-      "إضافة النص المحدد",
-      "إزالة آخر قطعة",
-      "إزالة كل القطع",
-    ]) {
-      expect(texts).toContain(name);
-    }
-    expect(rawTextIn()).toEqual([]);
-  });
-
   test("on Linux: no Cancel, the instruction shortcuts, and the Linux hint opens End Shortcuts", async () => {
     setOsType("linux");
     await renderGeneral();
@@ -301,42 +219,5 @@ describe("General: start, hold and end shortcuts", () => {
     expect(readable).not.toContain("Zweite Starttaste");
     expect(readable).not.toContain("Beim Halten");
     expect(rawTextIn()).toEqual([]);
-  });
-});
-
-// DanyWhere: where "Add Selected Text" can't read a selection
-// (`selection_request::reads_on_request`: Windows, and Linux for now), the
-// three shortcuts of the pieces are switched off and say so.
-describe("where no selection can be read", () => {
-  const NOT_HERE =
-    "Doesn't work on this system yet: DanyWhere can't read the selected text here.";
-  const PIECES = [
-    "Add Selected Text",
-    "Remove Last Piece",
-    "Remove All Pieces",
-  ];
-  const fieldOf = (name: string) =>
-    screen.getByRole("button", {
-      name: new RegExp(`^Change ${name},`),
-    }) as HTMLButtonElement;
-
-  test("the three shortcuts of the pieces are switched off and say why", async () => {
-    mockCommand("getSelectionOnRequest", async () => false);
-    setOsType("windows");
-    await renderGeneral();
-    for (const name of PIECES) {
-      expect([name, fieldOf(name).disabled]).toEqual([name, true]);
-    }
-    expect(fieldOf("End Without Inserting").disabled).toBe(false);
-    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(3);
-    expect(rawTextIn()).toEqual([]);
-  });
-
-  test("where it can be read, nothing is switched off", async () => {
-    await renderGeneral();
-    for (const name of PIECES) {
-      expect([name, fieldOf(name).disabled]).toEqual([name, false]);
-    }
-    expect(visibleTexts()).not.toContain(NOT_HERE);
   });
 });

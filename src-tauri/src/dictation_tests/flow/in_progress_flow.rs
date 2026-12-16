@@ -341,6 +341,7 @@ fn a_dictation_without_samples_keeps_no_note_and_shows_no_row() {
             samples: Vec::new(),
             input_silent: false,
             speech: false,
+            timeline: Default::default(),
         }),
         ..Script::default()
     });

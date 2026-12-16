@@ -282,7 +282,7 @@ const cases: Array<[string, () => void]> = [
       );
       const body = source.match(/fn overlay_dimensions[\s\S]*?\n\}/)?.[0] ?? "";
       const states = body.match(/matches!\([\s\S]*?\)\s*\{/)?.[0] ?? "";
-      for (const state of ["clipboard", "ready", "not_ready", "word_list"]) {
+      for (const state of ["clipboard", "ready", "not_ready", "one_profile"]) {
         assert.ok(states.includes(`"${state}"`), state);
       }
       assert.match(body, /\{\s*\(OVERLAY_NOTICE_WIDTH, OVERLAY_HEIGHT\)/);
@@ -1240,6 +1240,119 @@ const cases: Array<[string, () => void]> = [
               assert.ok(fits(recordingPill(name, s, true).width, live));
               assert.ok(within(instructionPill(60, name, s, true), live));
               assert.ok(within(workingPill(label, name, s, true), 394));
+            }
+          }
+        }
+      }
+    },
+  ],
+  // DanyWhere: the collected text pieces' sign (`collected_pill.rs`): a
+  // page before the paperclip, with its number and its length.
+  [
+    "the text pieces' sign widens the pill by its page, number and length where there is room",
+    () => {
+      const s = { named: true, glyph: true, context: false };
+      const text = { ...s, textPieces: { count: 7, length: 34 } };
+      const without = recordingPill(10, s);
+      const shown = recordingPill(10, text);
+      assert.strictEqual(shown.textLength, true);
+      assert.strictEqual(shown.piecesCount, undefined);
+      // 14 + 6 the page, 3 + 7 its number, 4 + 34 its length.
+      assert.strictEqual(shown.width, Math.max(PILL.rest, without.width) + 68);
+      // Without text pieces the layout says nothing of them.
+      assert.strictEqual(without.textLength, undefined);
+      // Both signs: the page and the paperclip, each with its own room.
+      const both = recordingPill(10, {
+        ...text,
+        pieces: { count: 7, length: 34 },
+      });
+      assert.strictEqual(both.length, true);
+      assert.strictEqual(both.width, shown.width + 68);
+    },
+  ],
+  [
+    "too narrow with both signs: the lengths go first, then the name, then the context's number; the text's number never",
+    () => {
+      const all = {
+        named: true,
+        glyph: true,
+        context: true,
+        selection: 30,
+        textPieces: { count: 7, length: 34 },
+        pieces: { count: 7, length: 34 },
+      };
+      // A longer name: both lengths go, the counts stay, the name is cut.
+      const longName = recordingPill(300, all);
+      assert.strictEqual(longName.textLength, false);
+      assert.strictEqual(longName.length, false);
+      assert.strictEqual(longName.piecesCount, undefined);
+      assert.ok(longName.nameMax > 0);
+      assert.ok(fits(longName.width, OVERLAY_WINDOW.session));
+      // The context's length goes before the text's (shown here without
+      // the selection, whose count goes after both lengths).
+      let textOnly = false;
+      for (let name = 0; name <= 300; name += 1) {
+        const l = recordingPill(name, { ...all, selection: null });
+        assert.ok(!(l.length && !l.textLength), `${name}`);
+        if (l.textLength && !l.length) textOnly = true;
+      }
+      assert.ok(textOnly, "somewhere the text's length stays alone");
+      // The working pill with a long label: the name is cut to nothing,
+      // then the context's number goes; the page's number stays.
+      const tight = workingPill(140, 300, all);
+      assert.strictEqual(tight.nameMax, 0);
+      assert.strictEqual(tight.piecesCount, false);
+      assert.strictEqual(tight.textLength, false);
+      // Where the name keeps room, the context's number stays.
+      const roomy = workingPill(LABEL, 0, { ...all, named: false });
+      assert.strictEqual(roomy.piecesCount, undefined);
+    },
+  ],
+  [
+    "every width with every other sign: the text's number shows and the pill fits its window",
+    () => {
+      for (let name = 0; name <= 600; name += 25) {
+        for (const [count, length] of [
+          [7, 7],
+          [14, 34],
+          [22, 60],
+        ]) {
+          for (const pieces of [null, { count, length }]) {
+            for (const [named, glyph, context] of [
+              [true, true, true],
+              [false, false, false],
+            ]) {
+              for (const server of [false, true]) {
+                const s = {
+                  named,
+                  glyph,
+                  context,
+                  selection: 30,
+                  waiting: 14,
+                  textPieces: { count, length },
+                  pieces,
+                  server,
+                };
+                const session = OVERLAY_WINDOW.session;
+                const pills = [
+                  [recordingPill(name, s), session],
+                  [workingPill(LABEL, name, s), session],
+                  [instructionPill(60, name, s), session],
+                  [recordingPill(name, s, true), OVERLAY_WINDOW.live],
+                  [instructionPill(60, name, s, true), OVERLAY_WINDOW.live],
+                ] as const;
+                for (const [l, window] of pills) {
+                  const what = `${name} ${count} ${!!pieces} ${named} ${server} ${window}`;
+                  // The width itself, not a label cut to the least it
+                  // keeps: the signs give way in their order as for the
+                  // cloud, and the page with its number stays.
+                  assert.ok(fits(l.width, window), `${what}: ${l.width}`);
+                  // The page is laid out with its number, whatever gave
+                  // way: `textLength` is there only where the pill keeps
+                  // the text pieces' sign.
+                  assert.notStrictEqual(l.textLength, undefined, what);
+                }
+              }
             }
           }
         }

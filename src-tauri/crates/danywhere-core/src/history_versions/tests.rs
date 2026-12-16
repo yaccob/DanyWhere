@@ -20,6 +20,7 @@ pub fn step(by: VersionAuthor, at: i64) -> VersionStep {
         selection: None,
         request: None,
         server: None,
+        text_pieces: 0,
         added_later: false,
         replaced: None,
     }
@@ -303,6 +304,7 @@ fn the_column_stores_the_whole_stack() {
                 selection: None,
                 request: None,
                 server: None,
+                text_pieces: 0,
                 added_later: false,
                 replaced: None,
             },
@@ -949,6 +951,7 @@ pub fn details() -> AiStepDetails {
             context_entry_ids: vec![3, 7],
         }),
         server: None,
+        text_pieces: 0,
     }
 }
 

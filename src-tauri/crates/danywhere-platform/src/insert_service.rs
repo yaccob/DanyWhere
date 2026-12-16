@@ -1700,9 +1700,17 @@ mod tests {
         assert_eq!(ServiceKind::InsertLastDictation.post_processes(), None);
     }
 
+    /// An installation from before 2026-12-16 with its factory shortcuts
+    /// (variant b): a second hold shortcut on a combination of its own.
+    fn variant_b_settings() -> danywhere_core::settings::AppSettings {
+        danywhere_core::end_keys::with_variant_b_keys(
+            danywhere_core::settings::get_default_settings(),
+        )
+    }
+
     #[test]
     fn the_end_services_stand_for_the_first_start_and_post_processing_hold_shortcut() {
-        let settings = danywhere_core::settings::get_default_settings();
+        let settings = variant_b_settings();
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
             .into_iter()
@@ -1728,7 +1736,7 @@ mod tests {
     /// own, whatever the profile's mode (later for NoAX).
     #[test]
     fn the_post_processing_service_stands_for_the_first_hold_shortcut_of_its_own() {
-        let mut settings = danywhere_core::settings::get_default_settings();
+        let mut settings = variant_b_settings();
         settings.post_process_mode = danywhere_core::settings::PostProcessMode::Never;
         let services = service_bindings(&settings);
         let ids: Vec<(ServiceKind, Option<String>)> = services
@@ -1749,6 +1757,37 @@ mod tests {
                         danywhere_core::start_keys::HOLD_NO_SPACE_ID
                     ))
                 ),
+            ]
+        );
+    }
+
+    /// A new installation (2026-12-16) holds on the start combination
+    /// alone, so the post-processing service stands for no shortcut; on
+    /// Linux the instruction's combination stays a hold shortcut of its
+    /// own, and the service stands for it, as it did before.
+    #[test]
+    fn in_a_new_installation_the_post_processing_service_stands_for_no_shortcut_but_on_linux() {
+        let settings = danywhere_core::settings::get_default_settings();
+        let services = service_bindings(&settings);
+        let ids: Vec<(ServiceKind, Option<String>)> = services
+            .into_iter()
+            .map(|(kind, binding)| (kind, binding.map(|b| b.id)))
+            .collect();
+        let post = match danywhere_core::settings::system_platform() {
+            danywhere_core::append_text::KeyPlatform::Linux => Some(format!(
+                "hold_key:{}",
+                danywhere_core::start_keys::HOLD_NO_SPACE_ID
+            )),
+            _ => None,
+        };
+        assert_eq!(
+            ids,
+            vec![
+                (
+                    ServiceKind::EndDictation,
+                    Some("start_key:start".to_string())
+                ),
+                (ServiceKind::EndDictationWithPostProcess, post),
             ]
         );
     }
@@ -2076,7 +2115,7 @@ mod tests {
     fn without_accessibility_paste_last_refuses_what_a_service_cant_take() {
         let bindings = std::collections::HashMap::from([
             binding("paste_last_transcript", "ctrl+shift+v"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ]);
         assert_eq!(
             check_paste_last_binding(true, "option+shift+v", &bindings, true),
@@ -2084,7 +2123,7 @@ mod tests {
         );
         assert_eq!(
             check_paste_last_binding(true, "ctrl+shift+l", &bindings, true),
-            Err("conflict:cycle_word_list".to_string())
+            Err("conflict:cycle_profile".to_string())
         );
         // Its own combination is no conflict.
         assert_eq!(

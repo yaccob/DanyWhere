@@ -292,6 +292,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // collection a press says that nothing was added or removed.
     app_ports::context_keys::start(app_handle);
     app_handle.manage(tray::TrayState::new());
+    // DanyWhere: the theme the tray's icons follow, taken here on the main
+    // thread and kept at each change (`tray::KeptTheme`).
+    app_handle.manage(tray::KeptTheme::of_window(app_handle));
     // DanyWhere: the person's copies, one after the other, each once no
     // paste is under way (`clipboard_copy`).
     app_handle.manage(danywhere_platform::clipboard_copy::Copies::start(
@@ -441,20 +444,18 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
             }
+            // DanyWhere: the same as the shortcut of that name, with what
+            // the end shortcut appends, the sound and the notice; during a
+            // dictation it ends it onto the clipboard.
             "copy_last_transcript" => {
-                tray::copy_last_transcript(app);
+                crate::app_dictation_keys::copy_last_transcript(
+                    app,
+                    crate::actions::current_recording_session(app),
+                );
             }
-            // DanyWhere: the collected context's lines
-            // (`danywhere_core::context_keys::tray`).
-            "collected_context" => {
-                app_ports::main_window::show_main_window(app);
-            }
-            "remove_newest_collected" => {
-                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveNewest);
-            }
-            "remove_all_collected" => {
-                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveAll);
-            }
+            // DanyWhere: the collected pieces' items
+            // (`tray::collected_menu`).
+            id if tray::collected_menu::clicked(app, id) => {}
             "unload_model" => {
                 let transcription_manager = app.state::<Arc<TranscriptionManager>>();
                 if !transcription_manager.is_model_loaded() {
@@ -577,6 +578,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
+    // DanyWhere: the thread that runs `run` is the main thread, which never
+    // waits for the shortcuts' thread (`shortcut::work`), kept in Tauri's
+    // state below.
+    let shortcut_work = shortcut::work::start_for_app();
     // DanyWhere: every panic from here on leaves its place and message in
     // the log, once the log plugin is up (`panic_log`, review finding 8).
     danywhere_core::panic_log::install();
@@ -857,6 +862,8 @@ pub fn run(cli_args: CliArgs) {
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::remove_all_collected_context,
+            commands::collected_context::place_collected_piece,
+            commands::collected_context::clear_collected_role,
             commands::history::toggle_history_entry_saved,
             commands::history::delete_history_entry,
             commands::history::reprocess_history_entry,
@@ -918,6 +925,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::KeyLockHintChanged,
             app_events::KeyHintShown,
             app_events::CollectedContextChanged,
+            app_events::ShowCollectedPiece,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
             app_events::SettingsChanged,
@@ -941,7 +949,6 @@ pub fn run(cli_args: CliArgs) {
             app_events::overlay::MicLevel,
             app_events::overlay::OverlayNotice,
             app_events::overlay::OverlayReady,
-            app_events::overlay::OverlayWordList,
             app_events::overlay::ProfileSwitchShown,
             app_events::overlay::OverlayDictationProfile,
             app_events::overlay::OverlayDictationContext,
@@ -968,6 +975,7 @@ pub fn run(cli_args: CliArgs) {
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
+        .manage(shortcut_work)
         // DanyWhere: the app's folders, resolved once before every other
         // plugin sets up (`app_paths`, `portable::app_paths_plugin`).
         .plugin(portable::app_paths_plugin())
@@ -1425,6 +1433,11 @@ pub fn run(cli_args: CliArgs) {
             }
             tauri::WindowEvent::ThemeChanged(theme) => {
                 log::info!("Theme changed to: {:?}", theme);
+                if window.label() == "main" {
+                    if let Some(kept) = window.app_handle().try_state::<tray::KeptTheme>() {
+                        kept.keep(*theme);
+                    }
+                }
                 // Re-apply the current tray state with the new theme's icon set
                 tray::refresh_tray_icon(window.app_handle());
             }

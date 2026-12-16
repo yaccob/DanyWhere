@@ -46,6 +46,10 @@ pub struct RecordingSessions {
     turn: Mutex<()>,
     /// An older dictation's notice that waits for the overlay to be free.
     owed: Mutex<Option<Notice>>,
+    /// When the newest session began, in milliseconds since the Unix epoch:
+    /// a text piece collected after it goes after what is spoken in it
+    /// (`context_collection::text`).
+    began_at_ms: std::sync::atomic::AtomicI64,
 }
 
 /// A recording session and the start that began it.
@@ -85,7 +89,15 @@ impl RecordingSessions {
         let mut begun = self.begun.lock().unwrap_or_else(PoisonError::into_inner);
         let session = self.current.fetch_add(1, Ordering::SeqCst) + 1;
         *begun = Begun { session, start };
+        self.began_at_ms
+            .store(chrono::Utc::now().timestamp_millis(), Ordering::SeqCst);
         session
+    }
+
+    /// When the newest session began, in milliseconds since the Unix
+    /// epoch; 0 before the first.
+    pub fn began_at_ms(&self) -> i64 {
+        self.began_at_ms.load(Ordering::SeqCst)
     }
 }
 

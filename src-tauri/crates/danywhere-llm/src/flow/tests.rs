@@ -9,6 +9,7 @@ use std::sync::Mutex;
 
 mod collected;
 mod memory;
+mod parts;
 mod reach;
 mod unanswered;
 mod unchanged;
@@ -263,6 +264,7 @@ fn anthropic_gets_one_message_that_keeps_several_parts_apart() {
     const KEEP_APART: &str = "Where the command keeps the parts apart, as translating them does, put an empty line between two parts.";
     const SAID: &str = "übersetz das ins Englische";
     let block = ContextBlock {
+        text_parts: Vec::new(),
         selection: Some(SelectionUse::Rework),
         selected_text: Some("Der markierte Satz.".to_string()),
         selection_app: Some("Mail".to_string()),
@@ -313,7 +315,11 @@ fn anthropic_gets_one_message_that_keeps_several_parts_apart() {
     );
     assert_eq!(done.request.system, None);
     // The same request to a model with a schema: the list, without it.
-    let model = Scripted::new("openai", true, vec![entries(&[WRITTEN, WRITTEN])]);
+    let model = Scripted::new(
+        "openai",
+        true,
+        vec![entries(&[WRITTEN, "The marked sentence."])],
+    );
     done_text(block_on(run(&request, &model)));
     let (system, user) = structured(&model.asked(), 0);
     assert!(
@@ -985,6 +991,7 @@ fn job() -> Job {
             term: "DanyWhere".to_string(),
         }],
         context: Some(JobContext {
+            parts: Vec::new(),
             earlier: vec!["Gestern war es kalt.".to_string()],
             word_replacements: Vec::new(),
             selection: Some(JobSelection {

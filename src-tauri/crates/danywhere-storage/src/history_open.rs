@@ -142,7 +142,11 @@ impl HistoryManager {
             Availability::recovering(notices, waits),
         );
         let existed = history.db_path().is_file();
-        let start = history.try_open(now);
+        let mut told = Vec::new();
+        let start = history.try_open(now, &mut told);
+        for notice in told {
+            history.availability.raise(notice);
+        }
         // Only a database opened as it was names the recordings beside it
         // (`recordings_without_entry`); one set aside, a new one or one
         // opened later on does not.
@@ -187,7 +191,16 @@ impl HistoryManager {
             bail!("History is unavailable; it is tried again later");
         }
         *last_try = Some(Instant::now());
-        match self.try_open(Local::now().naive_local()) {
+        let mut told = Vec::new();
+        let start = self.try_open(Local::now().naive_local(), &mut told);
+        // DanyWhere: told once the try let go of its lock: a notice goes to
+        // the tray, which may wait for the main thread, and the main thread
+        // comes here too ("Copy Last Transcript" in the tray).
+        drop(last_try);
+        for notice in told {
+            self.availability.raise(notice);
+        }
+        match start {
             HistoryStart::Unavailable => bail!("History is still unavailable"),
             HistoryStart::Opened => {
                 info!("History is available again");
@@ -206,8 +219,9 @@ impl HistoryManager {
 
     /// Prepares the database; moves a file that is no database aside and
     /// starts a new one. Marks History open unless it is unavailable, and
-    /// raises the notice of a file moved aside.
-    fn try_open(&self, now: NaiveDateTime) -> HistoryStart {
+    /// puts the notice of a file moved aside into `told`, for the caller to
+    /// raise once it holds no lock.
+    fn try_open(&self, now: NaiveDateTime, told: &mut Vec<Notice>) -> HistoryStart {
         let start = match self.prepare() {
             Ok(()) => HistoryStart::Opened,
             Err(e) if is_unreadable(&e) => {
@@ -218,7 +232,7 @@ impl HistoryManager {
                             "History's unreadable database is kept as {}",
                             file.display()
                         );
-                        self.availability.raise(
+                        told.push(
                             Notice::new(NoticeCode::HistorySetAside, NoticeSource::History)
                                 .with_detail(file.display().to_string()),
                         );
@@ -569,6 +583,102 @@ mod tests {
         ));
         assert_eq!(entries(&history), 0, "opens once writable");
         assert!(data.join("recordings").is_dir());
+    }
+
+    /// DanyWhere: the notice boards' side of the tray, which may wait for
+    /// the main thread: a notice raised waits until the "main thread" of
+    /// the test ran it, once one is there.
+    #[cfg(unix)]
+    type Task = Box<dyn FnOnce() + Send>;
+
+    #[cfg(unix)]
+    #[derive(Default)]
+    struct OnMain(std::sync::Mutex<Option<std::sync::mpsc::Sender<Task>>>);
+
+    #[cfg(unix)]
+    impl OnMain {
+        fn tell(&self) {
+            let (done, wait) = std::sync::mpsc::channel();
+            let sent = self.0.lock().unwrap().as_ref().map(|main| {
+                main.send(Box::new(move || {
+                    let _ = done.send(());
+                }))
+            });
+            if let Some(Ok(())) = sent {
+                let _ = wait.recv();
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    impl NoticeBoard for OnMain {
+        fn raise(&self, _notice: Notice) {
+            self.tell();
+        }
+        fn raise_without_overlay(&self, _notice: Notice) {
+            self.tell();
+        }
+        fn clear_matching(&self, _source: NoticeSource, _code: Option<NoticeCode>) {
+            self.tell();
+        }
+    }
+
+    /// DanyWhere: a try that sets a file aside tells of it once it let go
+    /// of its lock, which the main thread wants too ("Copy Last Transcript"
+    /// in the tray reads History).
+    #[cfg(unix)]
+    #[test]
+    fn a_try_tells_its_notice_once_it_let_go_of_its_lock() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::sync::mpsc;
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        fs::create_dir(&data).unwrap();
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o500)).unwrap();
+        let board = Arc::new(OnMain::default());
+        let (history, start) = HistoryManager::open_or_recover_with(
+            &data,
+            Arc::new(RecordingSink::default()),
+            limit(),
+            board.clone(),
+            now(),
+            quick(),
+        );
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(start, HistoryStart::Unavailable);
+        fs::write(data.join("history.db"), NOT_A_DATABASE).unwrap();
+
+        let (main, tasks) = mpsc::channel();
+        *board.0.lock().unwrap() = Some(main);
+        let history = Arc::new(history);
+        // A dictation's thread tries again, sets the file aside and tells.
+        let worker = {
+            let history = history.clone();
+            std::thread::spawn(move || history.ensure_available().is_ok())
+        };
+        let (read, read_seen) = mpsc::channel();
+        let main_thread = {
+            let history = history.clone();
+            std::thread::spawn(move || {
+                let told: Task = tasks
+                    .recv_timeout(Duration::from_secs(3))
+                    .expect("the file set aside is told");
+                // The tray's "Copy Last Transcript" reads History.
+                let _ = read.send(history.ensure_available().is_ok());
+                told();
+                while let Ok(task) = tasks.recv_timeout(Duration::from_millis(300)) {
+                    task();
+                }
+            })
+        };
+        let read = read_seen.recv_timeout(Duration::from_secs(3));
+        assert_eq!(
+            read,
+            Ok(true),
+            "the main thread waited for a try that waited for it"
+        );
+        assert!(worker.join().unwrap());
+        main_thread.join().unwrap();
     }
 
     // Together with `recordings_without_entry` (branch

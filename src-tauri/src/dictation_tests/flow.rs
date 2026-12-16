@@ -70,6 +70,7 @@ fn snapshot_of(
     let mut stored = settings;
     ensure_profiles(&mut stored);
     build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: own
             .map(|(id, values)| danywhere_core::app_profiles::DictationProfile { id, values }),
@@ -527,9 +528,8 @@ fn a_dictation_into_the_field_that_hears_nothing_tells_it_so() {
     let silent = FakePorts::new(Script {
         field_waiting: true,
         recording: Some(Recording {
-            samples: Vec::new(),
             input_silent: true,
-            speech: false,
+            ..Recording::default()
         }),
         ..Script::default()
     });
@@ -1522,9 +1522,7 @@ fn an_empty_recording_types_nothing_and_keeps_nothing() {
     for recording in [
         None,
         Some(Recording {
-            samples: Vec::new(),
-            input_silent: false,
-            speech: false,
+            ..Recording::default()
         }),
     ] {
         let ports = FakePorts::new(Script {
@@ -1554,6 +1552,7 @@ fn a_silent_microphone_says_so_instead_of_typing_nothing() {
             samples: vec![0.0; SAMPLES],
             input_silent: true,
             speech: false,
+            timeline: Default::default(),
         }),
         transcription: Ok(String::new()),
         ..Script::default()
@@ -1571,9 +1570,8 @@ fn a_silent_microphone_says_so_instead_of_typing_nothing() {
     // A muted microphone that took nothing at all.
     let ports = FakePorts::new(Script {
         recording: Some(Recording {
-            samples: Vec::new(),
             input_silent: true,
-            speech: false,
+            ..Recording::default()
         }),
         ..Script::default()
     });
@@ -2269,6 +2267,7 @@ fn the_live_overlay_and_the_end_profiles_model_follow_the_snapshot() {
     stored.overlay_style = danywhere_core::settings::OverlayStyle::Live;
     ensure_profiles(&mut stored);
     let snapshot = build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: None,
         end: &post_processing(),
@@ -2342,6 +2341,7 @@ impl EffectRunner for FlowRunner {
 
     fn stop(&mut self, binding_id: &str, _hotkey: &str, end: &EndChoice) {
         let snapshot = build(SnapshotInputs {
+            recording_began_ms: 0,
             stored: &self.settings,
             own_profile: None,
             end,
@@ -3436,6 +3436,7 @@ fn every_end_of_a_dictation_restores_the_input_source_once_after_its_last_insert
             samples: vec![0.0; SAMPLES],
             input_silent: true,
             speech: false,
+            timeline: Default::default(),
         }),
         transcription: Ok(String::new()),
         ..Script::default()
@@ -3471,9 +3472,7 @@ fn every_end_of_a_dictation_restores_the_input_source_once_after_its_last_insert
             "an empty recording".to_string(),
             Script {
                 recording: Some(Recording {
-                    samples: Vec::new(),
-                    input_silent: false,
-                    speech: false,
+                    ..Recording::default()
                 }),
                 ..Script::default()
             },
@@ -3742,20 +3741,18 @@ fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     );
 }
 
-// DanyWhere: a dictation with a spoken instruction, as a whole
-// (`tests/instruction_flow.rs`).
+// DanyWhere: a dictation with a spoken instruction, as a whole.
 mod instruction_flow;
 
-// DanyWhere: a dictation with the selected text, as a whole
-// (`tests/selection_flow.rs`).
+// DanyWhere: a dictation with the selected text, as a whole.
 mod selection_flow;
 
-// DanyWhere: a dictation with collected context, as a whole
-// (`flow/collected_context_flow.rs`).
+// DanyWhere: a dictation with collected context, as a whole.
 mod collected_context_flow;
 
-// DanyWhere: a dictation's language on its way to post-processing
-// (`tests/language_flow.rs`).
+// DanyWhere: text pieces, from the collection to the inserted text.
+mod text_pieces_flow;
+// DanyWhere: a dictation's language on its way to post-processing (`tests/language_flow.rs`).
 mod language_flow;
 
 // DanyWhere: a dictation whose recording broke off before the user ended
@@ -3794,3 +3791,6 @@ mod live_text_flow;
 // what the dictation does (`flow/words_go_flow.rs`,
 // `danywhere_core::words_go`).
 mod words_go_flow;
+
+// DanyWhere: a new installation's dictation, pressed and held, with and without a setup.
+mod new_installation_flow;

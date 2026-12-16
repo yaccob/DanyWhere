@@ -28,7 +28,8 @@
 //! is the way a job's request takes at OpenRouter ([`OPENROUTER_WAY`]),
 //! the second the collected context a job carries ([`COLLECTED_CONTEXT`]),
 //! the third a job that checks the word lists' names instead of
-//! post-processing ([`NAME_CHECK`]).
+//! post-processing ([`NAME_CHECK`]), the fourth a job whose text goes in
+//! parts ([`TEXT_PARTS`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -143,7 +144,16 @@ pub enum ErrorCode {
 /// `requires` ([`required_by`]). A reader skips the fields it doesn't know,
 /// so this is what keeps an older server from running a job without a
 /// value it must not leave out.
-pub const REQUIREMENTS: [&str; 3] = [OPENROUTER_WAY, COLLECTED_CONTEXT, NAME_CHECK];
+pub const REQUIREMENTS: [&str; 4] = [OPENROUTER_WAY, COLLECTED_CONTEXT, NAME_CHECK, TEXT_PARTS];
+
+/// The requirement of a job that carries its text in parts
+/// (`JobContext::parts`: what was spoken and each text piece by itself): a
+/// server that knows them sends each part by itself and joins the answer's
+/// entries. A server that skipped them would post-process the text as one
+/// part and could run its parts together; the app sends a server that
+/// doesn't know them the job without its parts, with the text joined as
+/// before (`PostProcessOffer::knows`).
+pub const TEXT_PARTS: &str = "text_parts";
 
 /// The requirement of a job that checks the word lists' names
 /// (`Job::name_check`, `word_list_check`): a server that knows it asks its
@@ -182,6 +192,13 @@ pub fn required_by(job: &Job) -> Vec<String> {
     }
     if job.name_check.is_some() {
         requires.push(NAME_CHECK.to_string());
+    }
+    let carries_parts = job
+        .context
+        .as_ref()
+        .is_some_and(|context| !context.parts.is_empty());
+    if carries_parts {
+        requires.push(TEXT_PARTS.to_string());
     }
     requires
 }
@@ -1316,7 +1333,12 @@ mod tests {
         let value = serde_json::to_value(&current).expect("JSON");
         assert_eq!(
             value["knows"],
-            serde_json::json!(["openrouter_way", "collected_context", "name_check"])
+            serde_json::json!([
+                "openrouter_way",
+                "collected_context",
+                "name_check",
+                "text_parts"
+            ])
         );
         let read: PostProcessOffer = serde_json::from_value(value).expect("read back");
         assert_eq!(read, current);

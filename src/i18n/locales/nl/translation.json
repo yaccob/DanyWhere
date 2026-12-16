@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} staat niet op deze computer: dictaten wachten in Geschiedenis",
     "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
     "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren.",
-    "collectedContextTally": "Stukjes: {{pieces}} · {{chars}} tekens",
-    "collectedContextEmpty": "Nog geen stukjes",
-    "collectedContextTooltip": "Stukjes: {{pieces}}",
+    "collectedContextTally": "Context: {{pieces}} · {{chars}} tekens",
+    "collectedContextEmpty": "Context: geen stukjes",
     "removeNewestPiece": "Laatste stukje verwijderen",
-    "removeAllPieces": "Alle stukjes verwijderen"
+    "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tekens",
+    "collectedTextEmpty": "Tekst: geen stukjes",
+    "collectedTooltip": "Tekst: {{text}} · Context: {{context}}",
+    "collectedMore": "Nog {{count}} …",
+    "pieceUnknownApp": "Onbekende app",
+    "pieceLookAt": "Bekijken …",
+    "pieceToContext": "Naar context verplaatsen",
+    "pieceToText": "Naar tekst verplaatsen",
+    "pieceUp": "Omhoog",
+    "pieceRemove": "Verwijderen",
+    "clearText": "Tekst leegmaken",
+    "clearContext": "Context leegmaken",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Alles is klaar",
-      "subMac": "DanyWhere staat nu in je menubalk. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
-      "subTray": "DanyWhere staat nu in je systeemvak. Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
+      "placeMac": "DanyWhere staat nu in je menubalk.",
+      "placeTray": "DanyWhere staat nu in je systeemvak.",
+      "howBoth": "Tik in elke app op <keys/>, praat en tik nog eens om je tekst te laten verbeteren, of houd ze ingedrukt terwijl je praat om je woorden in te voegen zoals ze zijn.",
+      "howNoSetup": "Tik in elke app op <keys/>, praat en tik nog eens, of houd ze ingedrukt terwijl je praat, om je woorden in te voegen zoals ze zijn. Stel naverwerking in bij Instellingen om je tekst te laten verbeteren.",
+      "howTap": "Tik in elke app op <keys/>, praat en tik nog eens om je woorden in te voegen zoals ze zijn.",
+      "howOld": "Houd <keys/> ingedrukt of tik erop in elke app om te praten.",
       "hint": "Je kunt dit later wijzigen in de instellingen",
       "highFiveLabel": "High five",
       "atLogin": "DanyWhere starten als ik inlog",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Algemeen",
       "startShortcuts": "Startsneltoetsen",
-      "otherShortcuts": "Overige sneltoetsen",
+      "appShortcuts": "Sneltoetsen voor de hele app",
       "shortcut": {
         "title": "Sneltoetsen",
         "description": "Configureer sneltoetsen om spraak-naar-tekst-opnames te starten",
@@ -617,17 +633,21 @@
             "name": "Beëindigen zonder invoegen",
             "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is."
           },
-          "cycle_word_list": {
-            "name": "Woordenlijst wisselen",
-            "description": "Zet de volgende extra woordenlijst van het actieve profiel aan; na de laatste staat er geen meer aan."
+          "cycle_profile": {
+            "name": "Profiel wisselen",
+            "description": "Wisselt naar het volgende profiel in de volgorde van de instellingen, zoals de keuze in het menu in het systeemvak; na het laatste komen de standaardwaarden weer. In elk profiel hetzelfde."
           },
           "toggle_profile_auto": {
             "name": "Profiel kiezen per app",
             "description": "Zet het kiezen van het profiel per app aan of uit. Werkt zolang er apps aan een profiel zijn toegewezen."
           },
           "add_collected_context": {
-            "name": "Geselecteerde tekst toevoegen",
-            "description": "Voegt de geselecteerde tekst in de app op de voorgrond toe als stukje. Werkt altijd, ook tijdens een dictering, die de stukjes meeneemt die er zijn als de opname eindigt."
+            "name": "Aan context toevoegen",
+            "description": "Voegt de geselecteerde tekst in de app op de voorgrond toe als stukje context: het taalmodel leest het naast wat je dicteert. Werkt altijd, ook tijdens een dictaat, dat de stukjes meeneemt die er zijn als de opname eindigt."
+          },
+          "add_collected_text": {
+            "name": "Aan tekst toevoegen",
+            "description": "Voegt de geselecteerde tekst in de app op de voorgrond toe als stukje van de tekst: het volgende dictaat voegt het in samen met wat je zegt, en de naverwerking werkt met beide. Met alleen de instructietoets geldt de instructie ervoor."
           },
           "remove_newest_collected_context": {
             "name": "Laatste stukje verwijderen",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Alle stukjes verwijderen",
-            "description": "Verwijdert alle stukjes. Standaard geen sneltoets."
+            "description": "Verwijdert alle stukjes uit tekst en context. Staat er alleen zolang het een sneltoets heeft; ‘Tekst leegmaken’ en ‘Context leegmaken’ hebben zijn plaats ingenomen."
+          },
+          "clear_collected_text": {
+            "name": "Tekst leegmaken",
+            "description": "Verwijdert alle stukjes van de tekst; de context blijft. Standaard zonder sneltoets."
+          },
+          "clear_collected_context": {
+            "name": "Context leegmaken",
+            "description": "Verwijdert alle stukjes van de context; de tekst blijft. Standaard zonder sneltoets."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Gebruik ⌘ of ⌃ met een letter, cijfer of leesteken",
-        "conflict": "'{{name}}' gebruikt deze sneltoets al"
+        "conflict": "'{{name}}' gebruikt deze sneltoets al",
+        "conflictIn": "'{{name}}' in '{{profile}}' gebruikt deze sneltoets al"
       },
       "dictationKeyInserts": {
         "label": "Dicteersneltoets voegt ook in",
@@ -782,7 +811,7 @@
       "sendContext": "Context meesturen",
       "contextShort": "Context",
       "sendCollectedContext": "Stukjes meesturen",
-      "sendCollectedContextHint": "Je stukjes gaan mee. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "sendCollectedContextHint": "Je stukjes in de context gaan mee. Dat telt alleen als het dictaat wordt nabewerkt. Stukjes in de tekst gaan mee in het volgende dictaat, aangevinkt of niet.",
       "contextAfterInstruction": "Beide tellen alleen na een instructiesneltoets, die om naverwerking vraagt.",
       "contextOnlyWithPostProcessing": "Context gaat alleen mee als het dictaat wordt nabewerkt. Vink Naverwerken aan om hem mee te sturen.",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Shift+Enter sturen"
       },
       "linuxNoShortcuts": "Op Linux worden de toetsencombinaties van eindsneltoetsen tijdens een opname niet bezet. Een opname eindigt daar wanneer je een vasthoudsneltoets loslaat, of wanneer je opnieuw tikt op een startsneltoets waarvan een eindsneltoets de toetsencombinatie heeft.",
+      "notSetUp": "Naverwerking is nog niet ingesteld: een eindsneltoets met „Naverwerken” aangevinkt voegt de tekst in zoals hij gehoord is, en een melding biedt aan het in te stellen. Bij de eindsneltoets van een nieuwe installatie komt de melding alleen de eerste keer.",
       "linuxNotTaken": "Werkt niet op Linux: deze combinatie is tijdens een opname niet bezet, en geen start- of vasthoudsneltoets heeft haar.",
       "errors": {
         "save": "De eindsneltoetsen konden niet worden opgeslagen: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "\"{{name}}\" geïmporteerd met de API-sleutel voor {{provider}}",
       "droppedAppsTitle": "Apps blijven bij andere profielen",
       "droppedApps": "Al in gebruik door ‘{{name}}’: {{apps}}.",
+      "leftOutKeysTitle": "Weggelaten sneltoetsen",
+      "leftOutKey": "{{name}}: hier horen deze toetsen bij '{{app}}'.",
       "exportFailed": "Profiel kon niet worden geëxporteerd",
       "importFailed": "Profiel kon niet worden geïmporteerd",
       "fileFilter": "DanyWhere-profiel",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Gebruikt de woordenlijsten al bij het herkennen van spraak, maar transcribeert merkbaar trager.",
         "profileDescription": "Woorden die alleen dit profiel toevoegt, vóór de woordenlijst. Zet hier woorden voor één context en woorden die je overal nodig hebt in de woordenlijst van de basisinstellingen.",
         "activeTitle": "Actieve extra lijst",
-        "activeDescription": "De woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijst, die altijd gelden. Wissel met de sneltoets of via het menu in het systeemvak.",
+        "activeDescription": "De woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijst, die altijd gelden. Wissel via het menu in het systeemvak.",
         "onlyGlobal": "Geen",
         "description": "Lijsten met een naam in dit profiel die je er extra bij kunt aanzetten, bijv. één per onderwerp. Steeds maar één.",
         "selectList": "Kies een lijst",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "niets verstaan",
         "audio": "Audio van de gesproken instructie"
       },
+      "textParts": {
+        "label": "Bestaat uit deze delen:",
+        "spoken": "Gesproken",
+        "selected": "Geselecteerd",
+        "selectedIn": "Geselecteerd in {{app}}",
+        "part": "Deel {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Transcriptie annuleren",
       "transcribing": "Transcriberen...",
       "postProcessing": "Naverwerken...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "gesproken instructie",
           "typedInstruction": "je instructie",
           "selection": "geselecteerde tekst",
+          "textPieces_zero": "{{count}} stukjes tekst",
+          "textPieces_one": "{{count}} stukje tekst",
+          "textPieces_two": "{{count}} stukjes tekst",
+          "textPieces_few": "{{count}} stukjes tekst",
+          "textPieces_many": "{{count}} stukjes tekst",
+          "textPieces_other": "{{count}} stukjes tekst",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Toetsenbord direct uitlezen",
           "none": "Geen"
         },
-        "bindingsReset": "Sneltoetsen waren incompatibel en zijn teruggezet naar de standaardwaarden"
+        "bindingsReset": "Sneltoetsen waren incompatibel en zijn teruggezet naar de standaardwaarden",
+        "bindingsWithoutKeys": "Geen toetscombinatie meer: {{names}}"
       },
       "pasteDelay": {
         "title": "Plakvertraging (voor)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Het gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Stukjes verlopen nooit en blijven na een herstart bewaard.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Wordt dat dictaat nabewerkt, dan gaat het stukje ook naar de aanbieder. Stukjes verlopen nooit en blijven na een herstart bewaard.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
-      "emptyWithoutKeys": "Nog geen stukjes. Geselecteerde tekst toevoegen heeft geen sneltoets; stel er een in onder Algemeen › Overige sneltoetsen.",
+      "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
       "setAside": "Je stukjes konden niet worden gelezen en hun bestand is apart gezet. ‘Alles verwijderen’ wist het.",
       "blocked": "Het bestand van de stukjes kan niet worden geopend, dus er kan nu geen stukje worden toegevoegd. ‘Alles verwijderen’ wist het.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Stukje uit {{app}} verwijderen, {{time}}",
       "unknownApp": "Onbekende app",
       "wholeText": "De hele tekst uit {{app}}",
-      "removeFailed": "Stukjes niet verwijderd"
+      "removeFailed": "Stukjes niet verwijderd",
+      "textTitle": "Tekst",
+      "textHint": "Gaat één keer mee in het volgende dictaat en is dan weg.",
+      "contextTitle": "Context",
+      "contextHint": "Het taalmodel leest het naast je dicteringen, tot je het verwijdert.",
+      "listEmpty": "Geen stukjes.",
+      "moveToText": "Naar tekst verplaatsen",
+      "moveToContext": "Naar context verplaatsen",
+      "pieceLabel": "{{collection}}, stukje {{index}} van {{count}}:",
+      "dragHint": "Sleep een stukje aan zijn greep om zijn plaats te veranderen of het naar de andere lijst te verplaatsen; op de greep doen de pijltjestoetsen omhoog en omlaag hetzelfde.",
+      "moved": "Het stukje uit {{app}} is nu stukje {{index}} van {{count}} in {{collection}}.",
+      "clearText": "Tekst leegmaken",
+      "clearContext": "Context leegmaken",
+      "clearQuestion": "{{pieces}} uit {{collection}} verwijderen?",
+      "moveFailed": "Stukje niet verplaatst",
+      "dragHandle": "Stukje uit {{app}} verplaatsen: sleep het, of gebruik de pijltjestoetsen omhoog en omlaag"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus DanyWhere kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
     "postProcessFailedTitle": "Zonder naverwerking",
     "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd.",
+    "postProcessFailedPiecesKept": "De naverwerking is niet voltooid, dus de tekst is alleen wat je zei, zonder de stukjes tekst. Die blijven verzameld voor het volgende dictaat.",
+    "postProcessFailedNothingInserted": "De naverwerking is niet voltooid, dus er is niets ingevoegd. De stukjes tekst blijven verzameld voor het volgende dictaat.",
     "historySetAsideTitle": "Geschiedenisbestand onleesbaar",
     "historySetAside": "DanyWhere kon zijn geschiedenis niet lezen en is met een lege begonnen. Het onleesbare bestand staat hier: {{file}}",
     "historyUnavailableTitle": "Geschiedenis niet beschikbaar",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instructie zonder resultaat",
     "instructionGaveNoTextPieces": "De stukjes gingen mee met de instructie, maar het antwoord kwam leeg terug.",
     "instructionGaveNoTextNothing": "Er was niets om aan te werken: er was niets gedicteerd en er gingen geen stukjes mee.",
+    "instructionGaveNoTextNotPostProcessed": "Dit profiel doet geen naverwerking, dus de instructie is niet uitgevoerd. Er is niets ingevoegd; de stukjes tekst blijven verzameld.",
     "instructionGaveNoTextAddPiece": "Om aan een tekst te werken, selecteer je die en druk je vóór de instructie op {{key}} (‘{{action}}’).",
     "instructionGaveNoTextAddPieceNoKey": "Om aan een tekst te werken, geef je ‘{{action}}’ een sneltoets, selecteer je de tekst en druk je die vóór de instructie in.",
     "settingsRestoredTitle": "Instellingen hersteld uit back-up",
@@ -2748,8 +2813,7 @@
     "ready": "Klaar – {{keys}} om in te voegen",
     "readyNoShortcut": "Klaar – voeg in via het menu Voorzieningen",
     "notReady": "Nog niet klaar",
-    "wordList": "Woordenlijst: {{name}}",
-    "wordListGlobalOnly": "Geen extra lijst",
+    "onlyOneProfile": "Maar één profiel",
     "cancel": "Annuleren",
     "instruction": "Instructie",
     "instructionLine": "Instructie: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} stukjes ({{size}}) gaan niet mee",
     "loadingLocalModel": "Lokaal model laden...",
     "collected": {
-      "addedFrom": "Toegevoegd uit {{app}}: {{chars}} · {{pieces}}",
-      "added": "Toegevoegd: {{chars}} · {{pieces}}",
-      "removedFrom": "Verwijderd uit {{app}}: {{chars}} · {{pieces}} over",
-      "removed": "Verwijderd: {{chars}} · {{pieces}} over",
-      "removedLastFrom": "Verwijderd uit {{app}}: {{chars}} · geen meer",
-      "removedLast": "Verwijderd: {{chars}} · geen meer",
-      "removedAll": "{{pieces}} verwijderd · geen meer",
+      "addedToTextFrom": "Naar de tekst uit {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Naar de tekst: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Naar de context uit {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Naar de context: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} verwijderd · de tekst en de context zijn leeg",
       "empty": "Nog geen stukjes",
       "notAdded": "Niets toegevoegd: stukjes niet op te slaan",
       "notRemoved": "Niets verwijderd: stukjes niet op te slaan",
@@ -2787,9 +2849,23 @@
       "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
       "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
-      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet",
+      "unavailable": "Stukjes toevoegen kan hier nog niet",
       "reading": "Selectie wordt gelezen …",
-      "appChanged": "Niets toegevoegd: een andere app kwam naar voren"
+      "appChanged": "Niets toegevoegd: een andere app kwam naar voren",
+      "noPrimarySelection": "Niets gelezen: dit bureaublad laat DanyWhere de selectie niet lezen",
+      "alreadyAdded": "Niet opnieuw toegevoegd: deze tekst is al het nieuwste stuk",
+      "removedFromTextApp": "Uit de tekst verwijderd ({{app}}): {{chars}} · {{pieces}} over",
+      "removedFromText": "Uit de tekst verwijderd: {{chars}} · {{pieces}} over",
+      "removedLastFromTextApp": "Uit de tekst verwijderd ({{app}}): {{chars}} · de tekst is leeg",
+      "removedLastFromText": "Uit de tekst verwijderd: {{chars}} · de tekst is leeg",
+      "removedFromContextApp": "Uit de context verwijderd ({{app}}): {{chars}} · {{pieces}} over",
+      "removedFromContext": "Uit de context verwijderd: {{chars}} · {{pieces}} over",
+      "removedLastFromContextApp": "Uit de context verwijderd ({{app}}): {{chars}} · de context is leeg",
+      "removedLastFromContext": "Uit de context verwijderd: {{chars}} · de context is leeg",
+      "clearedText": "Tekst leeggemaakt: {{pieces}} verwijderd",
+      "clearedContext": "Context leeggemaakt: {{pieces}} verwijderd",
+      "textEmpty": "De tekst heeft geen stukjes",
+      "contextEmpty": "De context heeft geen stukjes"
     },
     "keyLock": {
       "insert": "Invoegen",
@@ -2826,7 +2902,9 @@
       "alongHere": "Niets ervan verlaat deze computer.",
       "serviceName": "server van DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Tekst bij dit dictaat: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Context: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

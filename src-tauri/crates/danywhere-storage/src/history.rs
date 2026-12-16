@@ -403,6 +403,9 @@ impl HistoryManager {
         // DanyWhere: the collected context's pieces, in tables of their own
         // beside the entries (`context_piece_history`).
         crate::context_piece_history::create_schema(conn)?;
+        // DanyWhere: and the text pieces a dictation put in, beside them
+        // (`text_piece_history`).
+        crate::text_piece_history::create_schema(conn)?;
 
         Ok(())
     }
@@ -506,6 +509,7 @@ impl HistoryManager {
             .flat_map(|version| version.steps.iter())
             .any(|step| step.server.is_some());
         Ok(HistoryEntry {
+            text_parts: Vec::new(),
             id: row.get("id")?,
             file_name: row.get("file_name")?,
             timestamp: row.get("timestamp")?,
@@ -654,6 +658,7 @@ impl HistoryManager {
             danywhere_core::history_versions::mark_spoken_instruction(&mut versions);
         }
         let inserted = self.insert_entry(HistoryEntry {
+            text_parts: Vec::new(),
             id: 0,
             file_name,
             timestamp,
@@ -708,6 +713,7 @@ impl HistoryManager {
     pub fn save_file_entry(&self, file_name: String, source_name: String) -> Result<HistoryEntry> {
         let timestamp = Utc::now().timestamp();
         let entry = self.insert_entry(HistoryEntry {
+            text_parts: Vec::new(),
             id: 0,
             file_name,
             timestamp,
@@ -983,8 +989,22 @@ impl HistoryManager {
         });
     }
 
-    /// Hand `change` to the frontend (the app's sink, or a test's).
-    fn announce(&self, change: HistoryChange) {
+    /// Hand `change` to the frontend (the app's sink, or a test's); an
+    /// entry it carries with the parts of its text, as a page shows them
+    /// (`text_piece_history::show_text_parts`).
+    fn announce(&self, mut change: HistoryChange) {
+        if let HistoryChange::Added { entry } | HistoryChange::Updated { entry } = &mut change {
+            match self.get_connection() {
+                Ok(conn) => crate::text_piece_history::show_text_parts(
+                    &conn,
+                    std::slice::from_mut(entry.as_mut()),
+                ),
+                Err(e) => warn!(
+                    "Can't read the text parts of history entry {}: {e}",
+                    entry.id
+                ),
+            }
+        }
         self.events.send(CoreEvent::History(change));
     }
 
@@ -1134,6 +1154,9 @@ impl HistoryManager {
             entries.pop();
         }
 
+        // DanyWhere: each with the parts of its text, where it had text
+        // pieces.
+        crate::text_piece_history::show_text_parts(&conn, &mut entries);
         Ok(PaginatedHistory { entries, has_more })
     }
 
@@ -1168,6 +1191,28 @@ impl HistoryManager {
 
         let entry = stmt.query_row([], Self::map_history_entry).optional()?;
         Ok(entry)
+    }
+
+    /// DanyWhere: the newest `limit` dictations, the newest first, whatever
+    /// their text; files left out. "Paste Last Transcript" looks among them
+    /// for the newest whose text, with its text pieces, isn't empty
+    /// (`latest_dictation`).
+    pub fn latest_dictations(&self, limit: usize) -> Result<Vec<HistoryEntry>> {
+        let conn = self.get_connection()?;
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {ENTRY_COLUMNS}
+             FROM transcription_history
+             WHERE source_name IS NULL
+             ORDER BY timestamp DESC, id DESC
+             LIMIT ?1"
+        ))?;
+        let entries = stmt
+            .query_map(
+                [i64::try_from(limit).unwrap_or(i64::MAX)],
+                Self::map_history_entry,
+            )?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(entries)
     }
 
     pub async fn toggle_saved_status(&self, id: i64) -> Result<()> {
@@ -1207,7 +1252,11 @@ impl HistoryManager {
              WHERE id = ?1"
         ))?;
 
-        let entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+        let mut entry = stmt.query_row([id], Self::map_history_entry).optional()?;
+        // DanyWhere: with the parts of its text, where it had text pieces.
+        if let Some(entry) = entry.as_mut() {
+            crate::text_piece_history::show_text_parts(&conn, std::slice::from_mut(entry));
+        }
 
         Ok(entry)
     }

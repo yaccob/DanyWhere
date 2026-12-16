@@ -165,7 +165,7 @@ describe("the notice of an app that needs a restart for the input source", () =>
 // nothing says so without speaking of a selection, which no dictation looks
 // at any more (user, 2026-12-16): the pieces went along and the answer was
 // empty, or there was nothing to work on, and how a text gets there by the
-// key "Add Selected Text" has (src/lib/instructionGaveNoText.ts). The detail
+// key "Add to Text" has (src/lib/instructionGaveNoText.ts). The detail
 // never shows as it is.
 describe("the notice of an instruction alone that gave no text", () => {
   const NOTHING =
@@ -188,12 +188,12 @@ describe("the notice of an instruction alone that gave no text", () => {
   test("says there was nothing to work on and names the key that adds a piece", async () => {
     for (const [key, howTo] of [
       [
-        "ctrl+shift+c",
-        "To work on a text, select it and press ⌃⇧C (“Add Selected Text”) before the instruction.",
+        "ctrl+shift+x",
+        "To work on a text, select it and press ⌃⇧X (“Add to Text”) before the instruction.",
       ],
       [
         "",
-        "To work on a text, give “Add Selected Text” a shortcut, then select the text and press it before the instruction.",
+        "To work on a text, give “Add to Text” a shortcut, then select the text and press it before the instruction.",
       ],
     ]) {
       const detail = JSON.stringify({ reason: "nothing-to-work-on", key });
@@ -205,6 +205,18 @@ describe("the notice of an instruction alone that gave no text", () => {
       expect(rawTextIn()).toEqual([]);
       cleanup();
     }
+  });
+
+  test("says that the profile doesn't post-process and the pieces stay", async () => {
+    const detail = JSON.stringify({ reason: "not-post-processed" });
+    await showToast(notice("InstructionGaveNoText", "dictation", detail));
+
+    const text = visibleText();
+    expect(text).toContain(
+      "This profile doesn't post-process, so the instruction wasn't carried out. Nothing was inserted; the pieces of text stay collected.",
+    );
+    expect(text).not.toContain("not-post-processed");
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("a detail it can't read says only that there was nothing to work on", async () => {
@@ -222,14 +234,14 @@ describe("the notice of an instruction alone that gave no text", () => {
     await switchTestLanguage("de");
     const detail = JSON.stringify({
       reason: "nothing-to-work-on",
-      key: "ctrl+shift+c",
+      key: "ctrl+shift+x",
     });
     await showToast(notice("InstructionGaveNoText", "dictation", detail));
 
     const text = visibleText();
     expect(text).toContain("Anweisung ohne Ergebnis");
     expect(text).toContain(
-      "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit. Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung ⌃⇧C („Markierten Text hinzufügen“).",
+      "Es gab nichts zu bearbeiten: Nichts war diktiert, und keine Bausteine gingen mit. Um einen Text zu bearbeiten, markiere ihn und drücke vor der Anweisung ⌃⇧X („Zum Text“).",
     );
     expect(rawTextIn()).toEqual([]);
   });

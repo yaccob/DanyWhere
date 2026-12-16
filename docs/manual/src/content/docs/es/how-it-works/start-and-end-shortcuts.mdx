@@ -59,62 +59,65 @@ Abierta, una entrada tiene estas partes:
 - **Nombre:** cómo la muestra la lista. Un atajo de fin o de instrucción sin nombre propio muestra su combinación de teclas, por ejemplo **⇥**. Un atajo de mantener muestra su combinación con «mantenido», por ejemplo **⌃ Espacio mantenido**, porque sus valores dicen qué pasa al soltarlo.
 - **La combinación de teclas.** Cada entrada necesita una.
 - **Añadir al final:** lo que va detrás del texto. En el campo de texto, `\s` es un espacio, `\n` un salto de línea y `\t` una tabulación; todo lo demás se añade tal como está escrito. Al lado puedes elegir una pulsación de tecla, como Intro, que se envía cuando el texto ya está dentro, y después otra, como Tab y luego Intro: cada pulsación tiene su propia selección, la vacía de después (**Después, una tecla…**) añade una y **Ninguna tecla** quita una. Una línea debajo dice con palabras qué se añadirá.
-- **Posprocesar** (atajos de mantener y de fin): un dictado que termina con esta entrada se posprocesa, como después de un atajo de instrucción, sin que digas ninguna instrucción. Cuenta mientras **Post procesamiento** esté en **A petición**; con **Nunca** o **Siempre** la casilla aparece desactivada y una línea debajo dice por qué. De fábrica, ninguna entrada la tiene marcada.
+- **Posprocesar** (atajos de mantener y de fin): un dictado que termina con esta entrada se posprocesa, como después de un atajo de instrucción, sin que digas ninguna instrucción. Cuenta mientras **Post procesamiento** esté en **A petición**; con **Nunca** o **Siempre** la casilla aparece desactivada y una línea debajo dice por qué. De fábrica, solo la tiene marcada el atajo de fin con la combinación del atajo de inicio.
 - **Prompt** (atajos de mantener y de fin), junto a **Posprocesar**: **Solo los prompts del perfil**, o un prompt de la biblioteca. Ese prompt se suma a los prompts del perfil, en lugar de una instrucción hablada, así que reglas como la de los párrafos siguen valiendo; donde las contradice, gana él, como una instrucción hablada. Si además dices una instrucción, va detrás del prompt. Elegir un prompt marca **Posprocesar**; desmarcar la casilla quita también el prompt. Un prompt borrado después aparece como **Falta el prompt**, y el dictado se posprocesa solo con los prompts del perfil.
 - **Enviar contexto:** los dictados anteriores de la misma ventana o de la misma app se envían también, para que el modelo sepa de qué estás hablando. **Dictados anteriores de**, en **Configuración básica › Post proceso › Contexto de dictados anteriores**, dice cuál de las dos; de fábrica es **la misma ventana**. Solo cuenta cuando el dictado se posprocesa. Lo que tienes seleccionado nunca se envía con él; un texto de otra app va como pieza (**Enviar piezas**).
-- **Enviar piezas:** se envían tus piezas, listadas en **Configuración básica › Post proceso › Piezas**. Viene marcado de fábrica y no depende de **Enviar contexto**. Solo cuenta cuando el dictado se posprocesa. Por eso las dos casillas solo aparecen donde tienen efecto: con **Nunca** no están, y con **A petición**, en una entrada sin **Posprocesar**, solo mientras el nivel tenga un atajo de instrucción con combinación de teclas, con una línea debajo que dice que solo cuentan después de él; sin ninguno, una línea dice que el contexto solo se envía con el posprocesamiento. Una casilla que no se muestra conserva su valor y lo vuelve a tener cuando aparece de nuevo.
+- **Enviar piezas:** se envían tus piezas del contexto, listadas en **Configuración básica › Post proceso › Piezas**. Viene marcado de fábrica y no depende de **Enviar contexto**. Solo cuenta cuando el dictado se posprocesa. Las piezas del texto se insertan con el próximo dictado, marcado o no. Por eso las dos casillas solo aparecen donde tienen efecto: con **Nunca** no están, y con **A petición**, en una entrada sin **Posprocesar**, solo mientras el nivel tenga un atajo de instrucción con combinación de teclas, con una línea debajo que dice que solo cuentan después de él; sin ninguno, una línea dice que el contexto solo se envía con el posprocesamiento. Una casilla que no se muestra conserva su valor y lo vuelve a tener cuando aparece de nuevo.
 
 Si un dictado se posprocesa lo decide **Post procesamiento**, en **Cuándo**, arriba de **Configuración básica › Post proceso**, de fábrica en **A petición**: entonces un dictado se posprocesa cuando pulsas un atajo de instrucción durante la grabación o cuando termina con un atajo de mantener o de fin que tiene marcado **Posprocesar**. **Nunca** y **Siempre** deciden por sí solos. [La instrucción hablada](../spoken-instruction/) muestra las tres opciones.
 
 ## Los atajos de una instalación nueva
 
+Una instalación nueva tiene una sola combinación para todo. Tócala para empezar y vuelve a tocarla para terminar, y el texto se posprocesa antes de entrar. Mantenla mientras hablas y suelta, y el texto entra tal como lo dijiste. Durante una grabación, el atajo de instrucción cambia a una instrucción hablada; termines como termines entonces, el texto se posprocesa con ella. En un Mac y en Windows, <kbd>Esc</kbd> cancela.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-En un Mac, la misma combinación inicia y mantiene, y los atajos de fin siguen una sola regla:
+| Lista | Combinación | Qué va detrás del texto |
+|---|---|---|
+| **Atajos de inicio** | <kbd>⌃ Espacio</kbd> | |
+| **Atajos de mantener** | <kbd>⌃ Espacio</kbd> | un espacio |
+| **Atajos de instrucción** | <kbd>⇥</kbd> (Tab) | un espacio |
+| **Atajos de fin** | <kbd>⌃ Espacio</kbd>, con **Posprocesar** marcado | un espacio |
 
-- <kbd>⇧</kbd> (Mayúsculas) elige la variante pequeña: sin espacio en lugar de un espacio, una línea en lugar de un párrafo.
-- <kbd>↩</kbd> (Retorno) envía, como al escribir: pulsa Intro después del texto.
-- <kbd>⌥</kbd> (Opción) impide que <kbd>↩</kbd> envíe: en su lugar añade un párrafo o una línea.
-
-| Lista | Combinación | Nombre | Qué va detrás del texto |
-|---|---|---|---|
-| **Atajos de inicio** | <kbd>⌃ Espacio</kbd> | | |
-| **Atajos de mantener** | <kbd>⌃ Espacio</kbd> | **⌃ Espacio mantenido** | un espacio |
-| | <kbd>⌃⇧ Espacio</kbd> | **⌃⇧ Espacio mantenido** | nada |
-| **Atajos de instrucción** | <kbd>⇥</kbd> (Tab) | **⇥** | un espacio |
-| **Atajos de fin** | <kbd>⌃ Espacio</kbd> | **Espacio** | un espacio |
-| | <kbd>⌃⇧ Espacio</kbd> | **Sin espacio** | nada |
-| | <kbd>⌥↩</kbd> | **Párrafo** | dos saltos de línea |
-| | <kbd>⌥⇧↩</kbd> | **Línea** | un salto de línea |
-| | <kbd>↩</kbd> | **Enviar Enter** | una pulsación de Intro |
-| | <kbd>⇧↩</kbd> | **Enviar Mayús+Enter** | una pulsación de Mayús+Intro |
-
-Todos tienen marcado **Enviar contexto**, así que un dictado posprocesado ve lo que escribiste antes en la misma ventana.
-
-En la práctica: para un texto largo, toca <kbd>⌃ Espacio</kbd> para empezar y otra vez para terminar, y cada trozo recibe su espacio, listo para el siguiente. En un correo, termina con <kbd>⌥↩</kbd>, y el siguiente párrafo está listo.
+El espacio evita que dos dictados se peguen. El atajo de fin y el atajo de instrucción tienen marcado **Enviar contexto**, así que un dictado posprocesado ve lo que escribiste antes en la misma ventana.
 
 </TabItem>
 <TabItem label="Windows">
 
-Windows empieza con <kbd>Ctrl+Espacio</kbd> como atajo de inicio y de mantener, <kbd>Ctrl+Mayús+Espacio</kbd> como segundo atajo de mantener y <kbd>Tab</kbd> como atajo de instrucción. Dos atajos de fin tienen las combinaciones de los dos atajos de mantener. Ninguno añade nada. Así que, para terminar, vuelves a tocar <kbd>Ctrl+Espacio</kbd>, o lo mantienes y lo sueltas.
+| Lista | Combinación | Qué va detrás del texto |
+|---|---|---|
+| **Atajos de inicio** | <kbd>Ctrl+Espacio</kbd> | |
+| **Atajos de mantener** | <kbd>Ctrl+Espacio</kbd> | nada |
+| **Atajos de instrucción** | <kbd>Tab</kbd> | nada |
+| **Atajos de fin** | <kbd>Ctrl+Espacio</kbd>, con **Posprocesar** marcado | nada |
 
-Solo el atajo de instrucción tiene marcado **Enviar contexto**: un dictado que pules con <kbd>Tab</kbd> ve los dictados anteriores de la misma ventana. Para todo lo demás, añade tus propios atajos de fin, como se explica más abajo.
+Solo el atajo de instrucción tiene marcado **Enviar contexto**.
 
 </TabItem>
 <TabItem label="Linux">
 
-Linux empieza con <kbd>Ctrl+Alt+Espacio</kbd> como atajo de inicio y de mantener y <kbd>Ctrl+Alt+Mayús+Espacio</kbd> como segundo atajo de mantener, que es también el atajo de instrucción. Un atajo de fin tiene la combinación del atajo de inicio. Ninguno añade nada.
+| Lista | Combinación | Qué va detrás del texto |
+|---|---|---|
+| **Atajos de inicio** | <kbd>Ctrl+Alt+Espacio</kbd> | |
+| **Atajos de mantener** | <kbd>Ctrl+Alt+Espacio</kbd> | nada |
+| | <kbd>Ctrl+Alt+Mayús+Espacio</kbd> | nada |
+| **Atajos de instrucción** | <kbd>Ctrl+Alt+Mayús+Espacio</kbd> | nada |
+| **Atajos de fin** | <kbd>Ctrl+Alt+Espacio</kbd>, con **Posprocesar** marcado | nada |
 
-Así que tocas <kbd>Ctrl+Alt+Espacio</kbd> para empezar y otra vez para terminar, o lo mantienes y lo sueltas. Durante una grabación, <kbd>Ctrl+Alt+Mayús+Espacio</kbd> cambia a la instrucción hablada: mantenlo mientras hablas y suéltalo, o tócalo y termina con <kbd>Ctrl+Alt+Espacio</kbd>.
+Linux no ocupa ninguna combinación solo durante una grabación, así que allí <kbd>⇥</kbd> no puede cambiar a la instrucción: lo hace <kbd>Ctrl+Alt+Mayús+Espacio</kbd>, que es también un atajo de mantener. Durante una grabación, mantenlo mientras hablas la instrucción y suéltalo, o tócalo y termina con <kbd>Ctrl+Alt+Espacio</kbd>. En Wayland, DanyWhere solo oye el atajo que le das en los ajustes del escritorio (`danywhere --toggle-transcription` y `danywhere --toggle-post-process`): cada pulsación empieza o termina una grabación; con el primero el texto entra tal como lo dijiste, como al soltar el atajo de mantener, con el segundo se posprocesa. Mantener no funciona.
 
 Ninguno tiene marcado **Enviar contexto**, y en Linux marcarlo no cambia nada: allí DanyWhere no sabe a qué ventana fue un dictado. Consulta también los límites al final de este capítulo.
 
 </TabItem>
 </Tabs>
 
+**Sin el posprocesamiento configurado**, un dictado tocado entra tal como lo dijiste. La primera vez, un aviso dice que el posprocesamiento no está configurado y ofrece configurarlo; después, solo un dictado con una instrucción vuelve a decirlo. Mientras pruebas DanyWhere en su primera configuración, no se dice nada.
+
+Cualquier otro atajo de fin, como <kbd>↩</kbd> para enviar un mensaje de chat o <kbd>⌥↩</kbd> para un párrafo nuevo, lo añades tú cuando lo quieras, como muestran las recetas de abajo.
+
 :::note
-Estos son los ajustes de fábrica de una instalación nueva. Si ya usabas DanyWhere, una actualización conserva tus propios atajos de fin; los doce con los que empezaba un Mac pasan a ser los seis de arriba, y en Linux desaparece el atajo de fin en <kbd>Ctrl+Alt+Mayús+Espacio</kbd>, salvo que lo hayas cambiado. Los nombres se escriben una sola vez, en el idioma que DanyWhere muestra en ese momento, y puedes cambiarlos como quieras.
+Estos son los ajustes de fábrica de una instalación nueva. Si ya usabas DanyWhere, esta actualización deja tus atajos como están; una actualización desde una versión más antigua solo hace en los atajos de fábrica sin cambiar los cambios que hicieron las versiones intermedias. Los de fábrica de antes eran, en un Mac, seis atajos de fin (<kbd>⌃ Espacio</kbd> con un espacio, <kbd>⌃⇧ Espacio</kbd> sin él, <kbd>⌥↩</kbd> un párrafo, <kbd>⌥⇧↩</kbd> una línea, <kbd>↩</kbd> y <kbd>⇧↩</kbd> pulsando Intro) y un segundo atajo de mantener <kbd>⌃⇧ Espacio</kbd>, ninguno de ellos posprocesando.
 :::
 
 ## Añadir o cambiar un atajo
@@ -172,7 +175,7 @@ Si a menudo quieres que tus prompts pulan un dictado sin decir nada al respecto,
 Un atajo de mantener con **Posprocesar** lo indica desde que lo pulsas: la píldora muestra el bocadillo y un modelo local de posprocesamiento empieza a prepararse. Un atajo de inicio lo deja al final que elijas.
 
 :::tip
-En un Mac, una instalación nueva ya lo trae: <kbd>↩</kbd> envía el mensaje. Si antes tocas <kbd>⇥</kbd>, el mensaje se pule primero.
+Una instalación nueva ya lo trae en su única combinación: vuelve a tocar <kbd>⌃ Espacio</kbd> (<kbd>Ctrl+Espacio</kbd> en Windows, <kbd>Ctrl+Alt+Espacio</kbd> en Linux), y el texto se posprocesa antes de entrar.
 :::
 
 ## Límites
@@ -181,7 +184,7 @@ En un Mac, una instalación nueva ya lo trae: <kbd>↩</kbd> envía el mensaje. 
 En Linux, DanyWhere no puede ocupar una combinación solo mientras se graba. Por eso no ocupa la combinación propia de ningún atajo de fin, y un atajo de instrucción necesita la combinación de un atajo de inicio o de mantener. Un atajo de fin cuya combinación no tiene ningún atajo de inicio o de mantener lo dice en naranja bajo su fila. Allí una grabación termina al soltar un atajo de mantener o al volver a tocar un atajo de inicio cuya combinación tiene un atajo de fin; la configuración no te deja quitar el último atajo de fin así. Para la receta de arriba, da la pulsación de Intro a un atajo de fin con la combinación de un atajo de inicio, o a un atajo de mantener. Para un dictado posprocesado con un solo gesto, marca **Posprocesar** en un atajo de mantener: mantenlo mientras hablas y suéltalo.
 :::
 
-**En un Mac sin Accesibilidad**, DanyWhere no puede pulsar teclas, así que no se envía la pulsación de tecla elegida en **Añadir al final**. Si continúas sin el permiso mientras tus atajos de fin siguen siendo los de fábrica, desaparecen los dos que envían Intro o Mayús+Intro, así que allí <kbd>↩</kbd> no termina nada; <kbd>⌥↩</kbd> y <kbd>⌥⇧↩</kbd> siguen terminando con un párrafo o una línea.
+**En un Mac sin Accesibilidad**, DanyWhere no puede pulsar teclas, así que no se envía la pulsación de tecla elegida en **Añadir al final**. Los atajos de una instalación nueva no pulsan ninguna tecla, así que para ellos nada cambia. Si tus atajos de fin siguen siendo los seis con los que antes empezaba un Mac y continúas sin el permiso, desaparecen los dos que envían Intro o Mayús+Intro, así que allí <kbd>↩</kbd> no termina nada; <kbd>⌥↩</kbd> y <kbd>⌥⇧↩</kbd> siguen terminando con un párrafo o una línea.
 
 **macOS usa <kbd>⌃ Espacio</kbd>** para cambiar de fuente de entrada en cuanto tienes más de una. Si cambias así de distribución de teclado, desactiva esa función rápida en Ajustes del Sistema, en Teclado › Funciones rápidas de teclado › Fuentes de entrada, o asigna a DanyWhere otras combinaciones.
 

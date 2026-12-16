@@ -101,6 +101,52 @@ fn post_process_input(
     Ok((entry.versions[input].text.as_str(), hint))
 }
 
+/// DanyWhere: what post-processing `entry` again works on, where it takes
+/// `input` from its version `version` (`None`: the top): the transcript
+/// with the text pieces its dictation put in with it (`pieces`), in that
+/// dictation's order; a version made from the transcript has them in
+/// already, and goes as it is.
+fn with_text_pieces(
+    entry: &HistoryEntry,
+    version: Option<u32>,
+    input: &str,
+    pieces: &danywhere_core::history_entry::EntryTextPieces,
+) -> String {
+    if takes_text_pieces(entry, version) {
+        pieces.text_with(input)
+    } else {
+        input.to_string()
+    }
+}
+
+/// DanyWhere: whether post-processing `entry` again from its version
+/// `version` (`None`: the top) puts its text pieces in: where that version
+/// is a transcript, the newest or one "Transcribe Again" put beneath it,
+/// whose spoken words the pieces stood beside.
+fn takes_text_pieces(entry: &HistoryEntry, version: Option<u32>) -> bool {
+    danywhere_core::history_versions::post_processing_input(&entry.versions, version).is_ok_and(
+        |index| {
+            entry
+                .versions
+                .get(index)
+                .is_some_and(danywhere_core::history_versions::pieces_stand_beside)
+        },
+    )
+}
+
+/// DanyWhere: `processed` as its step in History counts the text pieces its
+/// request carried (`text_pieces`), for the line "Sent"; nothing where it
+/// gave no text.
+fn counting_text_pieces(
+    mut processed: ProcessedTranscription,
+    text_pieces: usize,
+) -> ProcessedTranscription {
+    if processed.post_processed_text.is_some() && text_pieces > 0 {
+        processed.post_process_details.text_pieces = u32::try_from(text_pieces).unwrap_or(u32::MAX);
+    }
+    processed
+}
+
 /// The notice for a post-processing that failed: after a transcription the
 /// new transcript is kept as it is, without one the entry is unchanged.
 /// DanyWhere: it names the reason (`post_process_failure`), and the
@@ -134,6 +180,13 @@ enum Part {
 /// DanyWhere: what transcribing an entry again heard.
 struct HeardAgain {
     text: Transcription,
+    /// What was spoken, in the parts the entry's text pieces cut its
+    /// recording into, as its dictation cut it (`piece_cuts`); one
+    /// part for an entry without a piece inside its recording.
+    parts: Vec<danywhere_core::context_collection::SpokenPart>,
+    /// Where each of the entry's text pieces stands in the recording now
+    /// (`danywhere_core::heard_again`).
+    places: Vec<danywhere_core::piece_cuts::PiecePlace>,
     /// The spoken instruction, heard again from its own audio; `None` when
     /// the entry has none, or its audio is gone or can't be read (the text
     /// the entry has then stays).
@@ -143,33 +196,73 @@ struct HeardAgain {
 /// DanyWhere: hears `entry` again with `transcribe`, as "Transcribe Again"
 /// does: its recording, then the audio of its spoken instruction when it
 /// has one, with the same model and settings (F6 ii). `None`: cancelled.
+#[cfg(test)]
 fn hear_again(
     entry: &HistoryEntry,
     recordings_dir: &Path,
     transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
 ) -> Result<Option<HeardAgain>> {
+    hear_again_in_parts(
+        entry,
+        recordings_dir,
+        &danywhere_core::history_entry::EntryTextPieces::default(),
+        transcribe,
+        &|| false,
+    )
+}
+
+/// DanyWhere: [`hear_again`], the recording cut where `pieces`, the entry's
+/// text pieces, stand in it, at the very samples its dictation cut it, each
+/// part heard by itself (`danywhere_core::heard_again`); where a part fails
+/// and `cancelled` says nothing, the whole recording, its pieces behind it.
+fn hear_again_in_parts(
+    entry: &HistoryEntry,
+    recordings_dir: &Path,
+    pieces: &danywhere_core::history_entry::EntryTextPieces,
+    transcribe: &mut dyn FnMut(Vec<f32>, Part) -> Result<Option<Transcription>>,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Option<HeardAgain>> {
+    use danywhere_core::context_collection::SpokenPart;
     let samples = HistoryManager::recording_samples_in(entry, recordings_dir)
         .map_err(|e| anyhow!("Failed to load audio: {}", e))?;
     let instruction_audio = instruction_samples(entry, recordings_dir);
     // DanyWhere: an entry made of a spoken instruction alone (F5 i) has an
     // empty recording; only its instruction is heard.
-    let text = if samples.is_empty() {
+    let (text, parts, places) = if samples.is_empty() {
         if instruction_audio.is_none() {
             return Err(anyhow!("Recording has no audio samples"));
         }
-        Transcription {
+        let text = Transcription {
             text: String::new(),
             language: None,
             word_replacements: Vec::new(),
             model_id: None,
             takes_vocabulary: false,
             server: None,
-        }
+        };
+        let places = pieces.places(0);
+        let first_from = danywhere_core::piece_cuts::parts_at(0, pieces.spoken_from_ms, &places)
+            .first()
+            .map_or(pieces.spoken_from_ms, |part| part.from_ms);
+        (
+            text,
+            vec![SpokenPart {
+                text: String::new(),
+                from_ms: first_from,
+            }],
+            places,
+        )
     } else {
-        let Some(text) = transcribe(samples, Part::Text)? else {
+        let Some(heard) = danywhere_core::heard_again::hear(
+            samples,
+            pieces,
+            &mut |part| transcribe(part, Part::Text),
+            cancelled,
+        )?
+        else {
             return Ok(None);
         };
-        text
+        (heard.transcription, heard.parts, heard.places)
     };
     let instruction = match instruction_audio {
         Some(samples) => match transcribe(samples, Part::Instruction)? {
@@ -178,7 +271,12 @@ fn hear_again(
         },
         None => None,
     };
-    Ok(Some(HeardAgain { text, instruction }))
+    Ok(Some(HeardAgain {
+        text,
+        parts,
+        places,
+        instruction,
+    }))
 }
 
 /// DanyWhere: the instruction a job of `work` post-processes `entry` with:
@@ -908,13 +1006,19 @@ impl TranscriptionJobManager {
         // nothing): History's line "Sent" names the server all the same
         // (`danywhere_core::sent_recording`).
         tm.collect_audio_at_server();
-        let heard = hear_again(
+        // DanyWhere: the text pieces its dictation put in with what was
+        // spoken stay its own, and go in again with the new transcript, each
+        // where its dictation had it.
+        let text_pieces = hm.entry_text_pieces_or_none(entry.id);
+        let heard = hear_again_in_parts(
             &entry,
             hm.recordings_dir(),
+            &text_pieces,
             &mut |samples, part| match part {
                 Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
                 Part::Instruction => tm.transcribe_in_chunks(samples, &stored, &Quiet(&control)),
             },
+            &|| cancelled.load(Ordering::Acquire),
         );
         let at_server = tm.audio_at_server();
         let keep_recording = || {
@@ -963,6 +1067,8 @@ impl TranscriptionJobManager {
             }
         };
         let Some(HeardAgain {
+            mut parts,
+            places,
             text:
                 Transcription {
                     text,
@@ -982,7 +1088,9 @@ impl TranscriptionJobManager {
         // (else the one the entry keeps), as the dictation was.
         let heard_again = instruction.clone();
         let instruction = instruction_for(&entry, instruction, &work);
-        if nothing_to_work_on(&text, instruction.as_deref()) {
+        if nothing_to_work_on(&text, instruction.as_deref())
+            && text_pieces.heard_nothing_stops(&text, &entry.transcription_text)
+        {
             keep_recording();
             keep_reason(None);
             return Err(anyhow!("Recording contains no speech"));
@@ -1025,11 +1133,14 @@ impl TranscriptionJobManager {
             self.tell_status(entry.id, TranscriptionJobStatus::PostProcessing);
         }
         let mut check_sent = None;
-        let checked = danywhere_core::word_list_check::settle_waiting(
+        // DanyWhere: the names it confirms replaced in each part as in the
+        // whole, as a dictation does.
+        let checked = danywhere_core::word_list_check::settle_waiting_in_parts(
             &*self.host.post_processing,
             &stored,
             &names,
             text,
+            &mut parts,
             &mut word_replacements,
             &|| cancelled.load(Ordering::Acquire),
             &mut check_sent,
@@ -1057,12 +1168,19 @@ impl TranscriptionJobManager {
         // as context when it was dictated with context (`dictation_context`),
         // and the selection it was dictated with (`selected_text`).
         let with_context = post_process && entry.window_context.context_requested;
+        if let [part] = parts.as_mut_slice() {
+            part.text = text.clone();
+        }
+        // DanyWhere: the text with its pieces, each where its dictation had
+        // it, where the transcript alone went; History keeps the transcript
+        // as what was spoken.
+        let joined = text_pieces.text_with_parts(&parts);
         // DanyWhere: with the language the new transcription names.
         let context_query = danywhere_core::dictation_context::redo_query(
             &entry,
             word_replacements.clone(),
             with_context,
-            &text,
+            &joined,
             instruction.as_deref(),
         )
         .with_misheard(names.candidates)
@@ -1077,26 +1195,32 @@ impl TranscriptionJobManager {
             hm.entry_pieces_or_none(entry.id)
         } else {
             Vec::new()
-        });
+        })
+        // DanyWhere: the parts of its text, each by itself, with the new
+        // transcript as what was spoken, in the parts it was heard in.
+        .with_text_parts(text_pieces.parts_of(&parts));
         // DanyWhere: with the prompt of the end it took, as dictated.
         let request = if post_process {
             request_instruction_for(
                 &entry,
                 &work,
                 &stored.post_process_prompts,
-                &text,
+                &joined,
                 instruction.as_deref(),
             )
         } else {
             instruction.clone()
         };
-        let processed = self.host.post_processing.post_process(
-            &stored,
-            &text,
-            post_process,
-            &context_query,
-            prompts,
-            request.as_deref(),
+        let processed = counting_text_pieces(
+            self.host.post_processing.post_process(
+                &stored,
+                &joined,
+                post_process,
+                &context_query,
+                prompts,
+                request.as_deref(),
+            ),
+            text_pieces.pieces.len(),
         );
         let instruction_applied = processed.post_processed_text.is_some()
             && instruction
@@ -1118,6 +1242,7 @@ impl TranscriptionJobManager {
         let context_outcome = processed.context_outcome.clone();
         // DanyWhere: the new transcription goes on top; the versions there
         // stay (`history_versions`).
+        let new_transcript = text.clone();
         hm.add_transcription(
             entry.id,
             NewTranscription {
@@ -1142,6 +1267,13 @@ impl TranscriptionJobManager {
                 server,
             },
         )?;
+        // DanyWhere: its text pieces where they stand in the new transcript.
+        if !text_pieces.is_empty() {
+            let placed = text_pieces.clone().placed(&places, &parts, &new_transcript);
+            if let Err(e) = hm.record_entry_text_pieces(entry.id, &placed) {
+                warn!("Failed to store where the entry's text pieces stand: {e}");
+            }
+        }
         if let Err(e) = hm.record_entry_context(
             entry.id,
             None,
@@ -1187,6 +1319,17 @@ impl TranscriptionJobManager {
         let prompts = work.prompt_ids.as_deref();
         let typed = work.typed_instruction().is_some();
         let (transcript, replacements) = post_process_input(entry, work.version)?;
+        let spoken = transcript;
+        // DanyWhere: the transcript goes with the text pieces its dictation
+        // put in with it; a version made from it has them in already.
+        let text_pieces = hm.entry_text_pieces_or_none(entry.id);
+        let joined = with_text_pieces(entry, work.version, transcript, &text_pieces);
+        let pieces_sent = if takes_text_pieces(entry, work.version) {
+            text_pieces.pieces.len()
+        } else {
+            0
+        };
+        let transcript = joined.as_str();
         // DanyWhere: an entry that reworked its selection has no transcript,
         // and reworks it again with a spoken instruction.
         if nothing_to_post_process(entry, transcript, instruction) {
@@ -1203,9 +1346,17 @@ impl TranscriptionJobManager {
         } else {
             Vec::new()
         };
+        // DanyWhere: the parts of its text, each by itself, where the
+        // pieces go in with what was spoken.
+        let text_parts = if takes_text_pieces(entry, work.version) {
+            text_pieces.parts_with(spoken)
+        } else {
+            Vec::new()
+        };
         let context_query =
             post_process_again_query(entry, transcript, replacements, instruction, with_context)
-                .with_pieces(pieces);
+                .with_pieces(pieces)
+                .with_text_parts(text_parts);
         let settings = match run {
             Some(run) => run.settings.clone(),
             None => self.stored_settings(),
@@ -1231,13 +1382,16 @@ impl TranscriptionJobManager {
                 instruction,
             ),
         };
-        let processed = self.host.post_processing.post_process(
-            &settings,
-            transcript,
-            true,
-            &context_query,
-            prompts,
-            request.as_deref(),
+        let processed = counting_text_pieces(
+            self.host.post_processing.post_process(
+                &settings,
+                transcript,
+                true,
+                &context_query,
+                prompts,
+                request.as_deref(),
+            ),
+            pieces_sent,
         );
         // DanyWhere: whom a request whose text isn't kept went to
         // (`failed_request`).

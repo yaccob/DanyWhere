@@ -23,19 +23,9 @@ import { isChinese } from "@/lib/utils/languageSuggestions";
 // DanyWhere (strand E2): each profile value with its chain and the
 // profiles that deviate from it.
 import { ScopedSetting } from "../profiles/scope/ScopedSetting";
-import { ADD_SELECTED_TEXT_BINDING } from "../collected-context/collectedContext";
-import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
-
-/** The shortcuts of the collected context, in the order they show. */
-const COLLECTED_CONTEXT_BINDINGS = [
-  ADD_SELECTED_TEXT_BINDING,
-  "remove_newest_collected_context",
-  "remove_all_collected_context",
-];
 
 export const GeneralSettings: React.FC = () => {
   const { t } = useTranslation();
-  const readsSelection = useSelectionOnRequest() !== false;
   const { audioFeedbackEnabled, getSetting } = useSettings();
   const isLinux = type() === "linux";
   // Only for Chinese speakers, or anyone who already picked a script.
@@ -45,8 +35,9 @@ export const GeneralSettings: React.FC = () => {
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       {/* DanyWhere: four lists, start, hold, instruction and end shortcuts,
-          follow each other, the other shortcuts come after them (user,
-          2026-11-24; qa 2026-11-26_1713 and 2026-11-26_1841, decisions).
+          follow each other (user, 2026-11-24; qa 2026-11-26_1713 and
+          2026-11-26_1841, decisions). The shortcuts of the whole app are no
+          profile value: Application settings › General shows them.
           What a combination does follows from the lists it stands in. Linux
           takes instruction shortcuts only on a start or hold shortcut's
           combination (user, 2026-11-28); the card says so there. */}
@@ -65,42 +56,6 @@ export const GeneralSettings: React.FC = () => {
           )
         }
       />
-      <SettingsGroup title={t("settings.general.otherShortcuts")}>
-        {/* DanyWhere: the two switches of the mode without Accessibility
-            are in Application settings › Accessibility. */}
-        {/* DanyWhere: without Accessibility, on macOS, the paste shortcut is
-            the "Insert Last Dictation" service's (insert_service.rs). */}
-        <ScopedSetting field="bindings" entry="paste_last_transcript">
-          <ShortcutInput shortcutId="paste_last_transcript" grouped={true} />
-        </ScopedSetting>
-        <ScopedSetting field="bindings" entry="copy_last_transcript">
-          <ShortcutInput shortcutId="copy_last_transcript" grouped={true} />
-        </ScopedSetting>
-        <ScopedSetting field="bindings" entry="cycle_word_list">
-          <ShortcutInput shortcutId="cycle_word_list" grouped={true} />
-        </ScopedSetting>
-        {/* DanyWhere: turns choosing the profile by application on and off. */}
-        <ScopedSetting field="bindings" entry="toggle_profile_auto">
-          <ShortcutInput shortcutId="toggle_profile_auto" grouped={true} />
-        </ScopedSetting>
-        {/* DanyWhere: the collected context: add the selection, remove the
-            newest piece, remove all (context_keys.rs). */}
-        {COLLECTED_CONTEXT_BINDINGS.map((id) => (
-          <ScopedSetting key={id} field="bindings" entry={id}>
-            <ShortcutInput
-              shortcutId={id}
-              grouped={true}
-              // Where no selection can be read they do nothing: switched
-              // off, with the reason (`selection_request`).
-              unavailable={
-                readsSelection
-                  ? undefined
-                  : t("settings.general.shortcut.notOnThisSystem")
-              }
-            />
-          </ScopedSetting>
-        ))}
-      </SettingsGroup>
       <SettingsGroup title={t("settings.languages.title")}>
         <ScopedSetting field="spoken_languages">
           <PreferredLanguages descriptionMode="tooltip" grouped={true} />

@@ -41,7 +41,7 @@ use crate::profiles::ProfileValues;
 use crate::settings::{AppSettings, ShortcutBinding};
 
 mod practice;
-pub use practice::{practice_change, practice_choice};
+pub use practice::{practice_change, practice_choice, practice_keys_asked};
 
 /// The prefix of a start shortcut's binding id while it is registered.
 pub const START_BINDING_PREFIX: &str = "start_key:";
@@ -94,12 +94,29 @@ pub fn factory_start_keys_on(platform: KeyPlatform) -> Vec<StartKey> {
     }]
 }
 
-/// A new installation's hold shortcuts on `platform` (recommendation 2 i of
+/// A new installation's hold shortcuts on `platform` (user, 2026-12-16):
+/// the first of [`variant_b_hold_keys_on`], on the start combination, which
+/// inserts at once, as that hold shortcut did; the end on the same
+/// combination post-processes (`end_keys::factory_end_keys_on`). Linux
+/// keeps the second as well: its combination is the instruction
+/// shortcut's, which reaches DanyWhere there only as a start or hold
+/// shortcut's (`instruction_keys::taken`).
+pub fn factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
+    let mut holds = variant_b_hold_keys_on(platform);
+    if platform != KeyPlatform::Linux {
+        holds.truncate(1);
+    }
+    holds
+}
+
+/// The hold shortcuts a new installation had on `platform` from variant b
+/// until 2026-12-16, which a store that never changed them still holds
+/// (recommendation 2 i of
 /// the sidecar note `2026-11-26_1841`), both unnamed (they follow their
 /// combination): on macOS ⌃Space appends a space and ⌃⇧Space nothing ("⇧
 /// picks the smaller variant"), both with "Send Context" (recommendation 3
 /// i); elsewhere neither appends anything nor sends context, as before.
-pub fn factory_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
+pub fn variant_b_hold_keys_on(platform: KeyPlatform) -> Vec<EndKey> {
     let (first, second) = factory_combinations_on(platform);
     let macos = platform == KeyPlatform::Macos;
     let hold = |id: &str, shortcut: &str, append_text: &str| EndKey {
@@ -148,7 +165,7 @@ pub fn replace_old_factory_holds(hold_keys: &mut Vec<EndKey>, platform: KeyPlatf
         return false;
     }
     log::info!("The factory hold shortcuts take variant b's: ⇧ appends nothing");
-    *hold_keys = factory_hold_keys_on(platform);
+    *hold_keys = variant_b_hold_keys_on(platform);
     true
 }
 
@@ -319,13 +336,32 @@ pub fn roles_now(settings: &AppSettings, frontmost_app: Option<&str>, binding_id
 /// shortcut, locked). With `post_process` it ends as after an instruction
 /// shortcut without an instruction (variant b, user, 2026-11-26): the
 /// profile's prompts, unless it never post-processes.
+///
+/// Without `post_process`, where a press of that start shortcut ends with
+/// post-processing and a hold shortcut on the same combination ends
+/// without, as in a new installation (user, 2026-12-16), it ends as letting
+/// go of that hold does: a command can't be held, and this is its way to
+/// the plain text. An installation from before ends there without
+/// post-processing anyway, and its toggles stay as they were.
 pub fn remote_toggle(values: &ProfileValues, post_process: bool) -> Option<(String, EndChoice)> {
     let as_hold = |hold: &EndKey| (hold_binding_id(&hold.id), EndChoice::Held(hold.id.clone()));
     let (binding_id, end) = match values.start_keys.first() {
-        Some(start) => (
-            start_binding_id(&start.id),
-            EndChoice::Start(start.id.clone()),
-        ),
+        Some(start) => {
+            let binding_id = start_binding_id(&start.id);
+            let plain_hold = (!post_process
+                && crate::end_keys::expected_end(values, &binding_id).post_processes)
+                .then(|| {
+                    values.hold_keys.iter().find(|hold| {
+                        !hold.post_processes && identical_press(&start.shortcut, &hold.shortcut)
+                    })
+                })
+                .flatten();
+            let end = match plain_hold {
+                Some(hold) => EndChoice::Held(hold.id.clone()),
+                None => EndChoice::Start(start.id.clone()),
+            };
+            (binding_id, end)
+        }
         None => values.hold_keys.first().map(as_hold)?,
     };
     Some((binding_id, after_instruction_key_if(end, post_process)))
@@ -670,7 +706,12 @@ pub fn reset_to_factory(
         })
     } else {
         let id = hold_id_of(binding_id)?;
-        let factory = default_hold_keys().into_iter().find(|key| key.id == id)?;
+        // A hold shortcut of variant b's a new installation no longer has
+        // keeps its factory combination too.
+        let factory = default_hold_keys()
+            .into_iter()
+            .chain(variant_b_hold_keys_on(crate::settings::system_platform()))
+            .find(|key| key.id == id)?;
         let key = settings.hold_keys.iter_mut().find(|key| key.id == id)?;
         valid(&factory.shortcut).then(|| {
             key.shortcut = factory.shortcut.clone();
@@ -781,7 +822,7 @@ pub fn set_start_keys(
     start_keys: Vec<StartKey>,
     platform: KeyPlatform,
 ) -> Result<(), String> {
-    let before = ProfileValues::from_settings(settings);
+    let before = crate::app_keys::values_to_check(settings);
     let mut after = before.clone();
     after.start_keys = start_keys;
     check_start_keys(&after, settings.keyboard_implementation)?;
@@ -796,7 +837,7 @@ pub fn set_hold_keys(
     hold_keys: Vec<EndKey>,
     platform: KeyPlatform,
 ) -> Result<(), String> {
-    let before = ProfileValues::from_settings(settings);
+    let before = crate::app_keys::values_to_check(settings);
     let mut after = before.clone();
     after.hold_keys = hold_keys;
     check_hold_keys(&mut after, settings.keyboard_implementation)?;
@@ -1157,14 +1198,14 @@ mod tests {
     // ---- Out of the box ----------------------------------------------------
 
     #[test]
-    fn out_of_the_box_one_start_and_two_hold_shortcuts_on_macos_and_windows() {
+    fn variant_b_had_one_start_and_two_hold_shortcuts_on_macos_and_windows() {
         for platform in [MAC, KeyPlatform::Windows] {
             assert_eq!(
                 factory_start_keys_on(platform),
                 vec![start(FACTORY_START_ID, "ctrl+space")],
                 "{platform:?}"
             );
-            let holds = factory_hold_keys_on(platform);
+            let holds = variant_b_hold_keys_on(platform);
             let ids: Vec<(&str, &str)> = holds
                 .iter()
                 .map(|h| (h.id.as_str(), h.shortcut.as_str()))
@@ -1182,8 +1223,8 @@ mod tests {
     }
 
     #[test]
-    fn on_macos_the_first_hold_shortcut_appends_a_space_the_second_nothing() {
-        let holds = factory_hold_keys_on(MAC);
+    fn in_variant_b_on_macos_the_first_hold_shortcut_appends_a_space_the_second_nothing() {
+        let holds = variant_b_hold_keys_on(MAC);
         assert_eq!(holds.len(), 2);
         assert_eq!(
             (holds[0].append_text.as_str(), holds[0].send_context),
@@ -1194,7 +1235,7 @@ mod tests {
             ("", true)
         );
         for platform in [KeyPlatform::Windows, KeyPlatform::Linux] {
-            let holds = factory_hold_keys_on(platform);
+            let holds = variant_b_hold_keys_on(platform);
             assert_eq!(holds.len(), 2, "{platform:?}");
             assert!(
                 holds
@@ -1430,8 +1471,9 @@ mod tests {
 
     #[test]
     fn another_shortcuts_combination_is_a_conflict() {
-        let v = ProfileValues::from_settings(&get_default_settings());
-        for id in ["cancel", "paste_last_transcript", "cycle_word_list"] {
+        // With the whole app's shortcuts beside the profile's (`app_keys`).
+        let v = crate::app_keys::values_to_check(&get_default_settings());
+        for id in ["cancel", "paste_last_transcript", "cycle_profile"] {
             let taken = v.bindings[id].current_binding.clone();
             for list in [KeyList::Start, KeyList::Hold, KeyList::End] {
                 assert_eq!(
@@ -1613,9 +1655,8 @@ mod tests {
             set_value(&mut s, &Scope::Defaults, "start_keys", twice),
             Err("start-key-shortcut-twice:f13".to_string())
         );
-        let paste = defaults_of(&s).bindings["paste_last_transcript"]
-            .current_binding
-            .clone();
+        // One of the whole app's shortcuts (`app_keys`).
+        let paste = s.bindings["paste_last_transcript"].current_binding.clone();
         assert_eq!(
             set_entry(
                 &mut s,
@@ -1627,15 +1668,15 @@ mod tests {
             Err("conflict:paste_last_transcript".to_string())
         );
         // Another shortcut on a start shortcut's combination.
-        let mut cycle = defaults_of(&s).bindings["cycle_word_list"].clone();
-        cycle.current_binding = defaults_of(&s).start_keys[0].shortcut.clone();
+        let mut cancel = defaults_of(&s).bindings["cancel"].clone();
+        cancel.current_binding = defaults_of(&s).start_keys[0].shortcut.clone();
         assert_eq!(
             set_entry(
                 &mut s,
                 &Scope::Defaults,
                 "bindings",
-                "cycle_word_list",
-                serde_json::to_value(cycle).unwrap()
+                "cancel",
+                serde_json::to_value(cancel).unwrap()
             ),
             Err(format!("conflict:start_key:{FACTORY_START_ID}"))
         );
@@ -1976,23 +2017,23 @@ mod tests {
     }
 
     #[test]
-    fn out_of_the_box_the_hold_shortcuts_are_named_by_what_they_append() {
+    fn variant_bs_hold_shortcuts_are_named_by_what_they_append() {
         assert_eq!(
-            factory_hold_keys_on(MAC),
+            variant_b_hold_keys_on(MAC),
             vec![
                 hold_b(HOLD_SPACE_ID, "ctrl+space", " ", true),
                 hold_b(HOLD_NO_SPACE_ID, "ctrl+shift+space", "", true),
             ]
         );
         assert_eq!(
-            factory_hold_keys_on(KeyPlatform::Windows),
+            variant_b_hold_keys_on(KeyPlatform::Windows),
             vec![
                 hold_b(HOLD_SPACE_ID, "ctrl+space", "", false),
                 hold_b(HOLD_NO_SPACE_ID, "ctrl+shift+space", "", false),
             ]
         );
         assert_eq!(
-            factory_hold_keys_on(KeyPlatform::Linux),
+            variant_b_hold_keys_on(KeyPlatform::Linux),
             vec![
                 hold_b(HOLD_SPACE_ID, "ctrl+alt+space", "", false),
                 hold_b(HOLD_NO_SPACE_ID, "ctrl+alt+shift+space", "", false),
@@ -2105,9 +2146,9 @@ mod tests {
         let mut read = get_default_settings();
         read.start_keys = vec![start("start", "fn+space")];
         read.hold_keys = vec![key("hold", "fn+shift+space"), key("other", "fn+f5")];
-        let cycle = read.bindings["cycle_word_list"].clone();
+        let cycle = read.bindings["cycle_profile"].clone();
         read.bindings
-            .get_mut("cycle_word_list")
+            .get_mut("cycle_profile")
             .unwrap()
             .current_binding = "fn+l".into();
 
@@ -2117,7 +2158,7 @@ mod tests {
         planned.hold_keys[1].shortcut = "ctrl+f5".into();
         planned
             .bindings
-            .insert("cycle_word_list".into(), cycle.clone());
+            .insert("cycle_profile".into(), cycle.clone());
 
         let mut stored = read.clone();
         stored.hold_keys[1].shortcut = "alt+f5".into();
@@ -2127,7 +2168,7 @@ mod tests {
             start_binding_id("start"),
             hold_binding_id("hold"),
             hold_binding_id("other"),
-            "cycle_word_list".into(),
+            "cycle_profile".into(),
         ];
         let carried = keep_planned_resets(&mut stored, &read, &planned, &reset);
 
@@ -2136,14 +2177,14 @@ mod tests {
             [
                 start_binding_id("start"),
                 hold_binding_id("hold"),
-                "cycle_word_list".to_string()
+                "cycle_profile".to_string()
             ]
         );
         assert_eq!(stored.start_keys[0].shortcut, "ctrl+space");
         assert_eq!(stored.hold_keys[0].shortcut, "ctrl+shift+space");
         assert_eq!(stored.hold_keys[1].shortcut, "alt+f5", "changed meanwhile");
         assert_eq!(
-            stored.bindings["cycle_word_list"].current_binding,
+            stored.bindings["cycle_profile"].current_binding,
             cycle.current_binding
         );
         assert_eq!(stored.selected_model, "parakeet-tdt-0.6b-v3");

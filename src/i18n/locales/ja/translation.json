@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} がこのコンピューターにないため、音声入力は履歴で待機します",
     "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。",
     "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。",
-    "collectedContextTally": "ピース: {{pieces}} · {{chars}} 文字",
-    "collectedContextEmpty": "ピースはまだありません",
-    "collectedContextTooltip": "ピース: {{pieces}}",
+    "collectedContextTally": "コンテキスト: {{pieces}} · {{chars}} 文字",
+    "collectedContextEmpty": "コンテキスト: ピースなし",
     "removeNewestPiece": "最後のピースを削除",
-    "removeAllPieces": "すべてのピースを削除"
+    "collectedTextTally": "テキスト: {{pieces}} · {{chars}} 文字",
+    "collectedTextEmpty": "テキスト: ピースなし",
+    "collectedTooltip": "テキスト: {{text}} · コンテキスト: {{context}}",
+    "collectedMore": "ほか {{count}} 個 …",
+    "pieceUnknownApp": "不明なアプリ",
+    "pieceLookAt": "表示 …",
+    "pieceToContext": "コンテキストへ移動",
+    "pieceToText": "テキストへ移動",
+    "pieceUp": "上へ移動",
+    "pieceRemove": "削除",
+    "clearText": "テキストを空にする",
+    "clearContext": "コンテキストを空にする",
+    "pieceInText": "テキスト: {{piece}}",
+    "pieceInContext": "コンテキスト: {{piece}}"
   },
   "sidebar": {
     "general": "一般",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "準備完了です",
-      "subMac": "DanyWhere はメニューバーにいます。どのアプリでも <keys/> を押したまま、またはタップして話してください。",
-      "subTray": "DanyWhere はシステムトレイにいます。どのアプリでも <keys/> を押したまま、またはタップして話してください。",
+      "placeMac": "DanyWhere はメニューバーにいます。",
+      "placeTray": "DanyWhere はシステムトレイにいます。",
+      "howBoth": "どのアプリでも、<keys/> をタップして話し、もう一度タップするとテキストが整えられます。話している間押したままにすると、話した言葉がそのまま挿入されます。",
+      "howNoSetup": "どのアプリでも、<keys/> をタップして話してもう一度タップするか、話している間押したままにすると、話した言葉がそのまま挿入されます。テキストを整えるには、設定で後処理を設定してください。",
+      "howTap": "どのアプリでも、<keys/> をタップして話し、もう一度タップすると、話した言葉がそのまま挿入されます。",
+      "howOld": "どのアプリでも <keys/> を押したまま、またはタップして話してください。",
       "hint": "これらは後から設定で変更できます",
       "highFiveLabel": "ハイタッチ",
       "atLogin": "ログイン時に DanyWhere を起動する",
@@ -594,7 +610,7 @@
     "general": {
       "title": "一般",
       "startShortcuts": "開始ショートカット",
-      "otherShortcuts": "その他のショートカット",
+      "appShortcuts": "アプリ全体のショートカット",
       "shortcut": {
         "title": "DanyWhere ショートカット",
         "description": "音声録音を開始するキーボードショートカットを設定",
@@ -617,17 +633,21 @@
             "name": "挿入せずに終了",
             "description": "最後の文字起こしを挿入せずにクリップボードに入れます。挿入できないアプリなどで使えます。音声入力中は音声入力を終了し、テキストの準備ができ次第クリップボードに入れます。"
           },
-          "cycle_word_list": {
-            "name": "単語リストを切り替え",
-            "description": "有効なプロファイルの次の追加単語リストをオンにします。最後のリストの次はどれもオンになりません。"
+          "cycle_profile": {
+            "name": "プロファイルを切り替え",
+            "description": "設定の順序で次のプロファイルに切り替えます。トレイメニューで選ぶのと同じです。最後の次はデフォルトに戻ります。どのプロファイルでも同じです。"
           },
           "toggle_profile_auto": {
             "name": "アプリごとにプロファイルを選択",
             "description": "アプリごとのプロファイル選択をオン/オフにします。プロファイルにアプリが割り当てられている間だけ働きます。"
           },
           "add_collected_context": {
-            "name": "選択したテキストを追加",
-            "description": "最前面のアプリで選択したテキストをピースとして追加します。いつでも使え、音声入力中でも使えます。音声入力は録音の終了時にあるピースを取り込みます。"
+            "name": "コンテキストに追加",
+            "description": "前面のアプリで選択したテキストをコンテキストのピースとして追加します。言語モデルは口述内容と一緒にそれを読みます。口述中も含め、いつでも使えます。口述は録音の終了時にあるピースを取り込みます。"
+          },
+          "add_collected_text": {
+            "name": "テキストに追加",
+            "description": "前面のアプリで選択したテキストをテキストのピースとして追加します。次の口述で話した内容と一緒に挿入され、後処理は両方を扱います。指示キーだけの場合、指示はこのテキストに適用されます。"
           },
           "remove_newest_collected_context": {
             "name": "最後のピースを削除",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "すべてのピースを削除",
-            "description": "すべてのピースを削除します。初期設定ではショートカットなし。"
+            "description": "テキストとコンテキストのピースをすべて削除します。ショートカットがある間だけ表示されます。「テキストを空にする」と「コンテキストを空にする」が代わりになりました。"
+          },
+          "clear_collected_text": {
+            "name": "テキストを空にする",
+            "description": "テキストのピースをすべて削除します。コンテキストは残ります。初期状態ではショートカットなし。"
+          },
+          "clear_collected_context": {
+            "name": "コンテキストを空にする",
+            "description": "コンテキストのピースをすべて削除します。テキストは残ります。初期状態ではショートカットなし。"
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "⌘ または ⌃ と、文字・数字・記号のいずれかを組み合わせてください",
-        "conflict": "「{{name}}」がすでにこのショートカットを使っています"
+        "conflict": "「{{name}}」がすでにこのショートカットを使っています",
+        "conflictIn": "「{{profile}}」の「{{name}}」がすでにこのショートカットを使っています"
       },
       "dictationKeyInserts": {
         "label": "音声入力のショートカットで挿入もする",
@@ -782,7 +811,7 @@
       "sendContext": "コンテキストを送信",
       "contextShort": "コンテキスト",
       "sendCollectedContext": "ピースを送信",
-      "sendCollectedContextHint": "ピースも一緒に送られます。音声入力が後処理されるときだけ有効です。",
+      "sendCollectedContextHint": "コンテキストのピースも一緒に送られます。音声入力が後処理されるときだけ有効です。テキストのピースは、オンでもオフでも、次の音声入力と一緒に挿入されます。",
       "contextAfterInstruction": "どちらも、後処理を求める指示ショートカットの後でだけ有効です。",
       "contextOnlyWithPostProcessing": "コンテキストは音声入力が後処理されるときだけ送られます。送るには「後処理」をオンにしてください。",
       "sendContextHint": "同じウィンドウまたは同じアプリの以前の音声入力がコンテキストとして送られます。音声入力が後処理されるときだけ有効です。",
@@ -801,6 +830,7 @@
         "shiftEnter": "Shift+Enter を送信"
       },
       "linuxNoShortcuts": "Linux では、録音中に終了ショートカットのキーの組み合わせは割り当てられません。そこでは、長押しショートカットを離したとき、または終了ショートカットと同じキーの組み合わせを持つ開始ショートカットをもう一度タップしたときに録音が終了します。",
+      "notSetUp": "後処理はまだ設定されていません。「後処理」がオンの終了ショートカットは、テキストを聞き取ったまま挿入し、設定を促す通知が表示されます。新しくインストールしたときの終了ショートカットでは、通知は最初の1回だけ表示されます。",
       "linuxNotTaken": "Linux では動作しません。この組み合わせは録音中に割り当てられず、開始ショートカットにも長押しショートカットにもありません。",
       "errors": {
         "save": "終了ショートカットを保存できませんでした：{{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "「{{name}}」を {{provider}} の API キーと一緒に読み込みました",
       "droppedAppsTitle": "他のプロファイルに残ったアプリ",
       "droppedApps": "すでに「{{name}}」で使用中: {{apps}}。",
+      "leftOutKeysTitle": "取り込まなかったショートカット",
+      "leftOutKey": "{{name}}：ここではこのキーは「{{app}}」が使っています。",
       "exportFailed": "プロファイルを書き出せませんでした",
       "importFailed": "プロファイルを読み込めませんでした",
       "fileFilter": "DanyWhere プロファイル",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "音声認識の段階で単語リストを使いますが、文字起こしは目に見えて遅くなります。",
         "profileDescription": "このプロファイルだけが加える単語で、単語リストより先に渡されます。1つの文脈の単語はここに、どこでも必要な単語は基本設定の単語リストに入れてください。",
         "activeTitle": "有効な追加リスト",
-        "activeDescription": "この単語は、常に適用される追加の単語と単語リストより先にモデルに渡されます。ショートカットかトレイメニューで切り替えます。",
+        "activeDescription": "この単語は、常に適用される追加の単語と単語リストより先にモデルに渡されます。トレイメニューで切り替えます。",
         "onlyGlobal": "なし",
         "description": "このプロファイルで追加でオンにできる名前付きリストです(例: トピックごとに1つ)。一度に1つだけです。",
         "selectList": "リストを選択",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "聞き取れませんでした",
         "audio": "音声指示の録音"
       },
+      "textParts": {
+        "label": "次の部分から成ります：",
+        "spoken": "話した内容",
+        "selected": "選択したテキスト",
+        "selectedIn": "{{app}} で選択",
+        "part": "部分 {{number}} · {{origin}}",
+        "item": "{{origin}}："
+      },
       "cancelTranscription": "文字起こしをキャンセル",
       "transcribing": "文字起こし中…",
       "postProcessing": "後処理中…",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "音声指示",
           "typedInstruction": "入力した指示",
           "selection": "選択したテキスト",
+          "textPieces_zero": "テキストのピース {{count}} 件",
+          "textPieces_one": "テキストのピース {{count}} 件",
+          "textPieces_two": "テキストのピース {{count}} 件",
+          "textPieces_few": "テキストのピース {{count}} 件",
+          "textPieces_many": "テキストのピース {{count}} 件",
+          "textPieces_other": "テキストのピース {{count}} 件",
           "prompts_zero": "プロンプト {{count}} 件",
           "prompts_one": "プロンプト",
           "prompts_two": "プロンプト {{count}} 件",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "キーボードを直接読み取る",
           "none": "なし"
         },
-        "bindingsReset": "キーボードショートカットに互換性がなかったため、デフォルトにリセットされました"
+        "bindingsReset": "キーボードショートカットに互換性がなかったため、デフォルトにリセットされました",
+        "bindingsWithoutKeys": "キーの組み合わせがなくなりました: {{names}}"
       },
       "pasteDelay": {
         "title": "貼り付け遅延(前)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "ピース",
-      "description": "ピースとは、任意のアプリから追加したテキストです。削除するまで音声入力と一緒に送られます。ショートカットで「ピースを送信」がオンになっている後処理される音声入力ごとに、プロファイルが使うプロバイダーへ送られます。ピースに期限はなく、再起動後も残ります。",
+      "description": "ピースとは、任意のアプリから追加したテキストです。コンテキストのピースは、削除するまで音声入力と一緒に送られます。ショートカットで「ピースを送信」がオンになっている後処理される音声入力ごとに、プロファイルが使うプロバイダーへ送られます。テキストのピースは、どのショートカットで終えても、後処理の有無にかかわらず、次の音声入力と一緒に一度だけ挿入されます。その音声入力が後処理されるときは、プロバイダーにも送られます。ピースに期限はなく、再起動後も残ります。",
       "emptyWithKeys": "ピースはまだありません。任意のアプリでテキストを選択し、{{keys}} を押すとピースとして追加されます。",
-      "emptyWithoutKeys": "ピースはまだありません。「選択したテキストを追加」にはショートカットがありません。「一般」›「その他のショートカット」で設定してください。",
+      "emptyWithoutKeys": "ピースはまだありません。「コンテキストに追加」にはショートカットがありません。「アプリケーション設定」›「一般」›「アプリ全体のショートカット」で設定してください。",
       "notOnThisSystem": "このシステムではピースの追加はまだ使えません: DanyWhere はここで選択テキストを読み取れません。",
       "setAside": "ピースを読み込めなかったため、そのファイルを別に移しました。「すべて削除」で削除されます。",
       "blocked": "ピースのファイルを開けないため、今はピースを追加できません。「すべて削除」で削除されます。",
@@ -2513,7 +2560,22 @@
       "removePiece": "{{app}} のピースを削除（{{time}}）",
       "unknownApp": "不明なアプリ",
       "wholeText": "{{app}} のテキスト全体",
-      "removeFailed": "ピースを削除できませんでした"
+      "removeFailed": "ピースを削除できませんでした",
+      "textTitle": "テキスト",
+      "textHint": "次の音声入力と一緒に一度だけ挿入され、その後なくなります。",
+      "contextTitle": "コンテキスト",
+      "contextHint": "削除するまで、言語モデルが音声入力と並べて読みます。",
+      "listEmpty": "ピースはありません。",
+      "moveToText": "テキストへ移動",
+      "moveToContext": "コンテキストへ移動",
+      "pieceLabel": "{{collection}}、ピース {{index}} / {{count}}:",
+      "dragHint": "ピースをハンドルでドラッグすると、場所を変えたり、もう一方のリストへ移したりできます。ハンドル上では上下の矢印キーでも同じことができます。",
+      "moved": "{{app}} のピースは {{collection}} の {{index}} / {{count}} 番目になりました。",
+      "clearText": "テキストを空にする",
+      "clearContext": "コンテキストを空にする",
+      "clearQuestion": "{{collection}} から {{pieces}} を削除しますか？",
+      "moveFailed": "ピースを移動できませんでした",
+      "dragHandle": "{{app}} のピースを移動: ドラッグするか、上下の矢印キーを使います"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "アクティブなアプリが管理者として実行されているため、DanyWhere は貼り付けできません。文字起こしは履歴からコピーできます。",
     "postProcessFailedTitle": "後処理なし",
     "postProcessFailed": "後処理が完了しなかったため、文字起こしはそのままです。",
+    "postProcessFailedPiecesKept": "後処理が完了しなかったため、テキストは話した内容だけで、テキストのピースは含まれていません。ピースは次の口述のために残っています。",
+    "postProcessFailedNothingInserted": "後処理が完了しなかったため、何も挿入しませんでした。テキストのピースは次の口述のために残っています。",
     "historySetAsideTitle": "履歴ファイルを読み込めません",
     "historySetAside": "DanyWhere は履歴を読み込めなかったため、空の履歴で開始しました。読み込めなかったファイルはここに保管されています：{{file}}",
     "historyUnavailableTitle": "履歴を利用できません",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "指示に結果がありません",
     "instructionGaveNoTextPieces": "ピースは指示と一緒に送信されましたが、空の応答が返されました。",
     "instructionGaveNoTextNothing": "処理するものがありませんでした。何も音声入力されておらず、ピースも送信されていません。",
+    "instructionGaveNoTextNotPostProcessed": "このプロファイルは後処理を行わないため、指示は実行されませんでした。何も挿入しておらず、テキストのピースは残っています。",
     "instructionGaveNoTextAddPiece": "テキストを処理するには、そのテキストを選択し、指示の前に {{key}}（「{{action}}」）を押してください。",
     "instructionGaveNoTextAddPieceNoKey": "テキストを処理するには、「{{action}}」にショートカットを設定し、テキストを選択して指示の前にそのショートカットを押してください。",
     "settingsRestoredTitle": "バックアップから設定を復元しました",
@@ -2748,8 +2813,7 @@
     "ready": "準備完了 – {{keys}} で挿入",
     "readyNoShortcut": "準備完了 – サービスメニューから挿入",
     "notReady": "まだ準備中です",
-    "wordList": "単語リスト: {{name}}",
-    "wordListGlobalOnly": "追加のリストなし",
+    "onlyOneProfile": "プロファイルは1つだけです",
     "cancel": "キャンセル",
     "instruction": "指示",
     "instructionLine": "指示: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "ピース {{count}} 個（{{size}}）は送信しません",
     "loadingLocalModel": "ローカルモデルを読み込み中…",
     "collected": {
-      "addedFrom": "{{app}} から追加: {{chars}} · {{pieces}}",
-      "added": "追加: {{chars}} · {{pieces}}",
-      "removedFrom": "{{app}} から削除: {{chars}} · 残り {{pieces}}",
-      "removed": "削除: {{chars}} · 残り {{pieces}}",
-      "removedLastFrom": "{{app}} から削除: {{chars}} · 残りなし",
-      "removedLast": "削除: {{chars}} · 残りなし",
-      "removedAll": "{{pieces}} を削除 · 残りなし",
+      "addedToTextFrom": "{{app}} からテキストへ: {{chars}} · {{pieces}}",
+      "addedToText": "テキストへ: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "{{app}} からコンテキストへ: {{chars}} · {{pieces}}",
+      "addedToContext": "コンテキストへ: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} を削除 · テキストとコンテキストは空です",
       "empty": "ピースはまだありません",
       "notAdded": "追加なし: ピースを保存できません",
       "notRemoved": "削除なし: ピースを保存できません",
@@ -2787,9 +2849,23 @@
       "secretField": "追加なし: パスワード欄にフォーカス中",
       "ownApp": "追加なし: DanyWhere 自身からは不可",
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
-      "unavailable": "選択テキストの追加はここではまだ使えません",
+      "unavailable": "ピースの追加はここではまだ使えません",
       "reading": "選択を読み取り中 …",
-      "appChanged": "追加なし: 別のアプリが前面に来ました"
+      "appChanged": "追加なし: 別のアプリが前面に来ました",
+      "noPrimarySelection": "読み取れませんでした: このデスクトップでは DanyWhere が選択範囲を読めません",
+      "alreadyAdded": "再追加しません: このテキストはすでに最新のピースです",
+      "removedFromTextApp": "テキストから削除（{{app}}）: {{chars}} · 残り {{pieces}}",
+      "removedFromText": "テキストから削除: {{chars}} · 残り {{pieces}}",
+      "removedLastFromTextApp": "テキストから削除（{{app}}）: {{chars}} · テキストは空です",
+      "removedLastFromText": "テキストから削除: {{chars}} · テキストは空です",
+      "removedFromContextApp": "コンテキストから削除（{{app}}）: {{chars}} · 残り {{pieces}}",
+      "removedFromContext": "コンテキストから削除: {{chars}} · 残り {{pieces}}",
+      "removedLastFromContextApp": "コンテキストから削除（{{app}}）: {{chars}} · コンテキストは空です",
+      "removedLastFromContext": "コンテキストから削除: {{chars}} · コンテキストは空です",
+      "clearedText": "テキストを空にしました: {{pieces}} を削除",
+      "clearedContext": "コンテキストを空にしました: {{pieces}} を削除",
+      "textEmpty": "テキストにピースはありません",
+      "contextEmpty": "コンテキストにピースはありません"
     },
     "keyLock": {
       "insert": "挿入",
@@ -2826,7 +2902,9 @@
       "alongHere": "このコンピューターの外には何も出ません。",
       "serviceName": "DanyWhere のサーバー（{{country}}）",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "この音声入力と一緒に入るテキスト: {{pieces}}、{{chars}}",
+    "contextPiecesSign": "コンテキスト: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

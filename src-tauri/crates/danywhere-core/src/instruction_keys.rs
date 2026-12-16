@@ -395,7 +395,7 @@ pub fn set_instruction_keys(
     settings: &mut AppSettings,
     instruction_keys: Vec<EndKey>,
 ) -> Result<(), String> {
-    let mut after = ProfileValues::from_settings(settings);
+    let mut after = crate::app_keys::values_to_check(settings);
     after.instruction_keys = instruction_keys;
     check_instruction_keys(&mut after, settings.keyboard_implementation)?;
     settings.instruction_keys = after.instruction_keys;
@@ -487,11 +487,29 @@ mod tests {
     #[test]
     fn every_systems_factory_lists_collide_with_nothing() {
         let names = crate::end_keys::FactoryEndNames::for_locale("en");
-        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+        // A new installation's lists, and those of variant b, which a store
+        // that never changed them holds.
+        let lists = |platform| {
+            [
+                (
+                    crate::start_keys::factory_hold_keys_on(platform),
+                    crate::end_keys::factory_end_keys_on(platform),
+                ),
+                (
+                    crate::start_keys::variant_b_hold_keys_on(platform),
+                    crate::end_keys::variant_b_end_keys_on(platform, &names),
+                ),
+            ]
+        };
+        let systems = [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux];
+        for (platform, (hold_keys, end_keys)) in systems
+            .into_iter()
+            .flat_map(|platform| lists(platform).map(|list| (platform, list)))
+        {
             let mut values = ProfileValues::from_settings(&get_default_settings());
             values.start_keys = crate::start_keys::factory_start_keys_on(platform);
-            values.hold_keys = crate::start_keys::factory_hold_keys_on(platform);
-            values.end_keys = crate::end_keys::factory_end_keys_on(platform, &names);
+            values.hold_keys = hold_keys;
+            values.end_keys = end_keys;
             values.instruction_keys = factory_instruction_keys_on(platform);
             assert!(!values.instruction_keys.is_empty(), "{platform:?}");
             for key in &values.instruction_keys {

@@ -59,62 +59,65 @@ Une fois ouverte, une entrée comporte ces éléments :
 - **Nom** : ce que la liste affiche. Un raccourci de fin ou d'instruction sans nom propre affiche sa combinaison de touches, par exemple **⇥**. Un raccourci de maintien affiche sa combinaison suivie de « maintenu », par exemple **⌃ Espace maintenu**, car ses valeurs disent ce qui se passe au relâchement.
 - **La combinaison de touches.** Chaque entrée en a besoin d'une.
 - **Ajouter à la fin** : ce qui suit le texte. Dans le champ de texte, `\s` est une espace, `\n` un saut de ligne et `\t` une tabulation ; tout le reste est ajouté tel qu'écrit. À côté, vous pouvez choisir une touche, comme Entrée, envoyée une fois le texte inséré, et après elle une autre, comme Tab, puis Entrée : chaque touche a sa propre sélection, la sélection vide qui suit (**Puis une touche…**) en ajoute une, et **Aucune touche** en retire une. Une ligne en dessous dit en mots ce qui sera ajouté.
-- **Post-traiter** (raccourcis de maintien et de fin) : une dictée qui se termine par cette entrée est post-traitée, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Cela compte tant que **Post-traitement** est réglé sur **Sur demande** ; avec **Jamais** ou **Toujours**, la case est grisée et une ligne en dessous dit pourquoi. D'usine, aucune entrée ne l'a cochée.
+- **Post-traiter** (raccourcis de maintien et de fin) : une dictée qui se termine par cette entrée est post-traitée, comme après un raccourci d'instruction, sans que vous disiez d'instruction. Cela compte tant que **Post-traitement** est réglé sur **Sur demande** ; avec **Jamais** ou **Toujours**, la case est grisée et une ligne en dessous dit pourquoi. D'usine, seul le raccourci de fin sur la combinaison du raccourci de début l'a cochée.
 - **Prompt** (raccourcis de maintien et de fin), à côté de **Post-traiter** : **Seulement les prompts du profil**, ou un prompt de la bibliothèque. Ce prompt s'ajoute aux prompts du profil, à la place d'une instruction dite, si bien que des règles comme celle des paragraphes valent toujours ; là où il les contredit, il l'emporte, comme une instruction dite. Si vous dites aussi une instruction, elle suit le prompt. Choisir un prompt coche **Post-traiter** ; décocher la case retire aussi le prompt. Un prompt supprimé depuis s'affiche comme **Prompt manquant**, et la dictée est post-traitée avec les seuls prompts du profil.
 - **Envoyer le contexte** : les dictées précédentes de la même fenêtre ou de la même app sont envoyées aussi, pour que le modèle sache de quoi il est question. **Dictées précédentes de**, sous **Paramètres de base › Post-traitement › Contexte des dictées précédentes**, dit laquelle des deux ; par défaut, c'est **la même fenêtre**. Cela ne compte que si la dictée est post-traitée. Ce que vous avez sélectionné ne part jamais avec ; un texte d'une autre app part comme morceau (**Envoyer les morceaux**).
-- **Envoyer les morceaux** : vos morceaux, listés sous **Paramètres de base › Post-traitement › Morceaux**, sont envoyés aussi. Coché par défaut, indépendamment d'**Envoyer le contexte**. Cela ne compte que si la dictée est post-traitée. C'est pourquoi les deux cases n'apparaissent que là où elles ont un effet : avec **Jamais**, elles disparaissent, et avec **Sur demande**, sur une entrée sans **Post-traiter**, elles n'apparaissent que tant que le niveau a un raccourci d'instruction avec une combinaison de touches, avec une ligne en dessous qui dit qu'elles ne comptent qu'après lui ; sans aucun, une ligne dit que le contexte n'est envoyé qu'avec le post-traitement. Une case masquée garde sa valeur et la retrouve quand elle réapparaît.
+- **Envoyer les morceaux** : vos morceaux du contexte, listés sous **Paramètres de base › Post-traitement › Morceaux**, sont envoyés aussi. Coché par défaut, indépendamment d'**Envoyer le contexte**. Cela ne compte que si la dictée est post-traitée. Les morceaux du texte sont insérés avec la prochaine dictée, coché ou non. C'est pourquoi les deux cases n'apparaissent que là où elles ont un effet : avec **Jamais**, elles disparaissent, et avec **Sur demande**, sur une entrée sans **Post-traiter**, elles n'apparaissent que tant que le niveau a un raccourci d'instruction avec une combinaison de touches, avec une ligne en dessous qui dit qu'elles ne comptent qu'après lui ; sans aucun, une ligne dit que le contexte n'est envoyé qu'avec le post-traitement. Une case masquée garde sa valeur et la retrouve quand elle réapparaît.
 
 C'est **Post-traitement**, sous **Quand** en haut de **Paramètres de base › Post-traitement**, qui décide si une dictée est post-traitée, réglé d'usine sur **Sur demande** : une dictée est alors post-traitée quand vous pressez un raccourci d'instruction pendant l'enregistrement, ou quand elle se termine par un raccourci de maintien ou de fin dont **Post-traiter** est coché. **Jamais** et **Toujours** décident seuls. [L'instruction orale](../spoken-instruction/) présente les trois choix.
 
 ## Les raccourcis d'une nouvelle installation
 
+Une nouvelle installation a une seule combinaison pour tout. Appuyez brièvement dessus pour commencer et à nouveau pour terminer, et le texte est post-traité avant d'entrer. Maintenez-la pendant que vous parlez et relâchez, et le texte entre tel que vous l'avez dit. Pendant un enregistrement, le raccourci d'instruction passe à une instruction orale ; quelle que soit alors la façon de terminer, le texte est post-traité avec elle. Sur un Mac et sous Windows, <kbd>Esc</kbd> annule.
+
 <Tabs syncKey="os">
 <TabItem label="macOS">
 
-Sur un Mac, la même combinaison démarre et maintient, et les raccourcis de fin suivent une seule règle :
+| Liste | Combinaison | Ce qui suit le texte |
+|---|---|---|
+| **Raccourcis de début** | <kbd>⌃ Espace</kbd> | |
+| **Raccourcis de maintien** | <kbd>⌃ Espace</kbd> | une espace |
+| **Raccourcis d'instruction** | <kbd>⇥</kbd> (Tab) | une espace |
+| **Raccourcis de fin** | <kbd>⌃ Espace</kbd>, avec **Post-traiter** coché | une espace |
 
-- <kbd>⇧</kbd> (Maj) choisit la petite variante : pas d'espace au lieu d'une espace, une ligne au lieu d'un paragraphe.
-- <kbd>↩</kbd> (Retour) envoie, comme quand vous tapez : il appuie sur Entrée après le texte.
-- <kbd>⌥</kbd> (Option) empêche <kbd>↩</kbd> d'envoyer : il ajoute à la place un paragraphe ou une ligne.
-
-| Liste | Combinaison | Nom | Ce qui suit le texte |
-|---|---|---|---|
-| **Raccourcis de début** | <kbd>⌃ Espace</kbd> | | |
-| **Raccourcis de maintien** | <kbd>⌃ Espace</kbd> | **⌃ Espace maintenu** | une espace |
-| | <kbd>⌃⇧ Espace</kbd> | **⌃⇧ Espace maintenu** | rien |
-| **Raccourcis d'instruction** | <kbd>⇥</kbd> (Tab) | **⇥** | une espace |
-| **Raccourcis de fin** | <kbd>⌃ Espace</kbd> | **Espace** | une espace |
-| | <kbd>⌃⇧ Espace</kbd> | **Sans espace** | rien |
-| | <kbd>⌥↩</kbd> | **Paragraphe** | deux sauts de ligne |
-| | <kbd>⌥⇧↩</kbd> | **Ligne** | un saut de ligne |
-| | <kbd>↩</kbd> | **Envoyer Entrée** | un appui sur Entrée |
-| | <kbd>⇧↩</kbd> | **Envoyer Maj+Entrée** | un appui sur Maj+Entrée |
-
-Tous ont **Envoyer le contexte** coché, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre.
-
-En pratique : pour un long texte, appuyez brièvement sur <kbd>⌃ Espace</kbd> pour commencer et à nouveau pour terminer, et chaque morceau reçoit son espace, prêt pour le suivant. Dans un e-mail, terminez avec <kbd>⌥↩</kbd>, et le paragraphe suivant est prêt.
+L'espace évite que deux dictées se collent. Le raccourci de fin et le raccourci d'instruction ont **Envoyer le contexte** coché, si bien qu'une dictée post-traitée voit ce que vous avez écrit avant dans la même fenêtre.
 
 </TabItem>
 <TabItem label="Windows">
 
-Windows commence avec <kbd>Ctrl+Espace</kbd> comme raccourci de début et de maintien, <kbd>Ctrl+Maj+Espace</kbd> comme deuxième raccourci de maintien et <kbd>Tab</kbd> comme raccourci d'instruction. Deux raccourcis de fin ont les combinaisons des deux raccourcis de maintien. Aucun n'ajoute rien. Pour terminer, vous appuyez donc à nouveau brièvement sur <kbd>Ctrl+Espace</kbd>, ou vous la maintenez et la relâchez.
+| Liste | Combinaison | Ce qui suit le texte |
+|---|---|---|
+| **Raccourcis de début** | <kbd>Ctrl+Espace</kbd> | |
+| **Raccourcis de maintien** | <kbd>Ctrl+Espace</kbd> | rien |
+| **Raccourcis d'instruction** | <kbd>Tab</kbd> | rien |
+| **Raccourcis de fin** | <kbd>Ctrl+Espace</kbd>, avec **Post-traiter** coché | rien |
 
-Seul le raccourci d'instruction a **Envoyer le contexte** coché : une dictée que vous faites peaufiner avec <kbd>Tab</kbd> voit les dictées précédentes de la même fenêtre. Pour tout le reste, ajoutez vos propres raccourcis de fin, comme expliqué plus bas.
+Seul le raccourci d'instruction a **Envoyer le contexte** coché.
 
 </TabItem>
 <TabItem label="Linux">
 
-Linux commence avec <kbd>Ctrl+Alt+Espace</kbd> comme raccourci de début et de maintien et <kbd>Ctrl+Alt+Maj+Espace</kbd> comme deuxième raccourci de maintien, qui est aussi le raccourci d'instruction. Un raccourci de fin a la combinaison du raccourci de début. Aucun n'ajoute rien.
+| Liste | Combinaison | Ce qui suit le texte |
+|---|---|---|
+| **Raccourcis de début** | <kbd>Ctrl+Alt+Espace</kbd> | |
+| **Raccourcis de maintien** | <kbd>Ctrl+Alt+Espace</kbd> | rien |
+| | <kbd>Ctrl+Alt+Maj+Espace</kbd> | rien |
+| **Raccourcis d'instruction** | <kbd>Ctrl+Alt+Maj+Espace</kbd> | rien |
+| **Raccourcis de fin** | <kbd>Ctrl+Alt+Espace</kbd>, avec **Post-traiter** coché | rien |
 
-Vous appuyez donc brièvement sur <kbd>Ctrl+Alt+Espace</kbd> pour commencer et à nouveau pour terminer, ou vous la maintenez et la relâchez. Pendant un enregistrement, <kbd>Ctrl+Alt+Maj+Espace</kbd> passe à l'instruction orale : maintenez-la pendant que vous parlez et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>.
+Linux ne prend aucune combinaison seulement pendant un enregistrement, donc <kbd>⇥</kbd> ne peut pas y passer à l'instruction : c'est <kbd>Ctrl+Alt+Maj+Espace</kbd> qui le fait, et c'est aussi un raccourci de maintien. Pendant un enregistrement, maintenez-la pendant que vous dites l'instruction et relâchez-la, ou appuyez brièvement dessus et terminez avec <kbd>Ctrl+Alt+Espace</kbd>. Sous Wayland, DanyWhere n'entend que le raccourci que vous lui donnez dans les réglages du bureau (`danywhere --toggle-transcription` et `danywhere --toggle-post-process`) : chaque appui commence ou termine un enregistrement ; avec le premier, le texte entre tel que vous l'avez dit, comme quand vous relâchez le raccourci de maintien, avec le second il est post-traité. Le maintien ne fonctionne pas.
 
-Aucun n'a **Envoyer le contexte** coché, et sous Linux cocher la case ne change rien : DanyWhere n'y sait pas vers quelle fenêtre une dictée est partie. Voyez aussi les limites à la fin de ce chapitre.
+Aucun n'a **Envoyer le contexte** coché, et sous Linux cocher la case ne change rien : DanyWhere n'y sait pas vers quelle fenêtre une dictée est partie. Voyez aussi les limites à la fin de ce chapitre.
 
 </TabItem>
 </Tabs>
 
+**Sans post-traitement configuré**, une dictée terminée par un appui bref entre telle que vous l'avez dite. La première fois, un avis dit que le post-traitement n'est pas configuré et propose de le configurer ; ensuite, seule une dictée avec une instruction le redit. Tant que vous essayez DanyWhere dans sa première configuration, rien n'est dit.
+
+Tout autre raccourci de fin, comme <kbd>↩</kbd> pour envoyer un message de chat ou <kbd>⌥↩</kbd> pour un nouveau paragraphe, vous l'ajoutez vous-même quand vous le voulez, comme le montrent les recettes ci-dessous.
+
 :::note
-Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez déjà DanyWhere, une mise à jour garde vos propres raccourcis de fin ; les douze avec lesquels un Mac commençait deviennent les six ci-dessus, et sous Linux le raccourci de fin sur <kbd>Ctrl+Alt+Maj+Espace</kbd> disparaît, sauf si vous l'avez modifié. Les noms sont écrits une seule fois, dans la langue que DanyWhere affiche à ce moment, et vous pouvez les renommer comme vous voulez.
+Ce sont les réglages d'usine d'une nouvelle installation. Si vous utilisiez déjà DanyWhere, cette mise à jour laisse vos raccourcis tels qu'ils sont ; une mise à jour depuis une version plus ancienne n'apporte aux raccourcis d'usine inchangés que les changements des versions intermédiaires. Ceux d'usine d'avant étaient, sur un Mac, six raccourcis de fin (<kbd>⌃ Espace</kbd> avec une espace, <kbd>⌃⇧ Espace</kbd> sans, <kbd>⌥↩</kbd> un paragraphe, <kbd>⌥⇧↩</kbd> une ligne, <kbd>↩</kbd> et <kbd>⇧↩</kbd> appuyant sur Entrée) et un deuxième raccourci de maintien <kbd>⌃⇧ Espace</kbd>, aucun d'eux ne post-traitant.
 :::
 
 ## Ajouter ou modifier un raccourci
@@ -172,7 +175,7 @@ Si vous voulez souvent qu'une dictée soit peaufinée par vos prompts sans rien 
 Un raccourci de maintien avec **Post-traiter** l'annonce dès que vous l'appuyez : la pastille montre la bulle, et un modèle local de post-traitement commence à se préparer. Un raccourci de début laisse la décision à la fin que vous choisissez.
 
 :::tip
-Sur un Mac, une nouvelle installation le propose déjà : <kbd>↩</kbd> envoie le message. Appuyez avant brièvement sur <kbd>⇥</kbd>, et il est d'abord peaufiné.
+Une nouvelle installation le propose déjà sur sa combinaison unique : appuyez à nouveau brièvement sur <kbd>⌃ Espace</kbd> (<kbd>Ctrl+Espace</kbd> sous Windows, <kbd>Ctrl+Alt+Espace</kbd> sous Linux), et le texte est post-traité avant d'entrer.
 :::
 
 ## Limites
@@ -181,7 +184,7 @@ Sur un Mac, une nouvelle installation le propose déjà : <kbd>↩</kbd> envoie
 Sous Linux, DanyWhere ne peut pas prendre une combinaison seulement pendant un enregistrement. Il ne prend donc la combinaison propre d'aucun raccourci de fin, et un raccourci d'instruction a besoin de la combinaison d'un raccourci de début ou de maintien. Un raccourci de fin dont aucun raccourci de début ou de maintien n'a la combinaison le dit en orange sous sa ligne. Un enregistrement s'y termine quand vous relâchez un raccourci de maintien, ou quand vous appuyez à nouveau brièvement sur un raccourci de début dont un raccourci de fin a la combinaison ; les réglages ne vous laissent pas supprimer le dernier raccourci de fin de ce genre. Pour la recette ci-dessus, confiez donc l'appui sur Entrée à un raccourci de fin qui a la combinaison d'un raccourci de début, ou à un raccourci de maintien. Pour une dictée post-traitée d'un seul geste, cochez **Post-traiter** sur un raccourci de maintien : maintenez-le pendant que vous parlez, puis relâchez.
 :::
 
-**Sur un Mac sans Accessibilité**, DanyWhere ne peut pas appuyer sur des touches, donc la touche choisie sous **Ajouter à la fin** n'est pas envoyée. Si vous continuez sans l'autorisation alors que vos raccourcis de fin sont encore ceux d'usine, les deux qui envoient Entrée ou Maj+Entrée disparaissent, si bien que <kbd>↩</kbd> n'y termine rien ; <kbd>⌥↩</kbd> et <kbd>⌥⇧↩</kbd> terminent toujours par un paragraphe ou une ligne.
+**Sur un Mac sans Accessibilité**, DanyWhere ne peut pas appuyer sur des touches, donc la touche choisie sous **Ajouter à la fin** n'est pas envoyée. Les raccourcis d'une nouvelle installation n'appuient sur aucune touche, donc rien ne change pour eux. Si vos raccourcis de fin sont encore les six avec lesquels un Mac commençait avant, et que vous continuez sans l'autorisation, les deux qui envoient Entrée ou Maj+Entrée disparaissent, si bien que <kbd>↩</kbd> n'y termine rien ; <kbd>⌥↩</kbd> et <kbd>⌥⇧↩</kbd> terminent toujours par un paragraphe ou une ligne.
 
 **macOS utilise lui-même <kbd>⌃ Espace</kbd>** pour changer de source de saisie dès que vous en avez plus d'une. Si vous changez ainsi de disposition de clavier, désactivez ce raccourci dans Réglages Système, sous Clavier › Raccourcis clavier › Sources de saisie, ou donnez d'autres combinaisons à DanyWhere.
 

@@ -8,6 +8,19 @@ use crate::audio_toolkit::{
     vad::{VadFrame, VoiceActivityDetector},
 };
 
+// DanyWhere: where a recording is cut for a text piece.
+use danywhere_core::piece_cuts::Timeline;
+
+/// DanyWhere: now, in milliseconds since the Unix epoch, as a text piece's
+/// press is noted.
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+        })
+}
+
 // DanyWhere: how frames are filtered for one recording, a value of the core
 // since the dictation ports were cleaned (`decode_policy`).
 use danywhere_core::decode_policy::VadPolicy;
@@ -70,6 +83,8 @@ pub struct CapturedAudio {
     /// DanyWhere: the detector heard a voice in it (in its last section,
     /// after a cut): see [`SplitSection::heard_speech`].
     pub heard_speech: bool,
+    /// DanyWhere: when how much of it was kept (its last section's).
+    pub timeline: Timeline,
     /// The detector the recording borrowed, for the next one.
     pub vad: CaptureVad,
 }
@@ -88,6 +103,9 @@ pub struct SplitSection {
     /// don't count (`VoiceActivityDetector::last_frame_voiced`). Without VAD,
     /// any sound counts.
     pub heard_speech: bool,
+    /// DanyWhere: when how many of its samples were kept, so that a text
+    /// piece's press finds its place in them (`piece_cuts`).
+    pub timeline: Timeline,
 }
 
 /// What a sink kept of the section it records into now.
@@ -101,6 +119,8 @@ struct Section {
     heard_sound: bool,
     /// DanyWhere: see [`SplitSection::heard_speech`].
     heard_speech: bool,
+    /// DanyWhere: see [`SplitSection::timeline`].
+    timeline: Timeline,
 }
 
 impl Section {
@@ -108,6 +128,15 @@ impl Section {
     /// no audio arrived at all.
     fn input_silent(&self) -> bool {
         self.got_audio && !self.heard_sound
+    }
+
+    /// DanyWhere: notes, as the section ends, that all its samples were
+    /// kept by now: a mark is noted before each frame, so the last frame's
+    /// samples would otherwise count only from the next frame on.
+    fn close_timeline(&mut self) {
+        if !self.timeline.is_empty() {
+            self.timeline.note(now_ms(), self.samples.len());
+        }
     }
 }
 
@@ -144,11 +173,15 @@ impl RecordingSections {
             return None;
         }
         sections.split = true;
-        let first = std::mem::take(&mut sections.current);
+        let mut first = std::mem::take(&mut sections.current);
+        // DanyWhere: all it kept by now, so that a press after its last
+        // frame stands behind all of it (`piece_cuts`).
+        first.close_timeline();
         Some(SplitSection {
             input_silent: first.input_silent(),
             heard_speech: first.heard_speech,
             samples: first.samples,
+            timeline: first.timeline,
         })
     }
 
@@ -157,7 +190,9 @@ impl RecordingSections {
     fn finish(&self) -> Section {
         let mut sections = self.lock();
         sections.finished = true;
-        std::mem::take(&mut sections.current)
+        let mut last = std::mem::take(&mut sections.current);
+        last.close_timeline();
+        last
     }
 }
 
@@ -248,6 +283,7 @@ impl CaptureSink {
             input_silent: section.input_silent(),
             heard_speech: section.heard_speech,
             samples: section.samples,
+            timeline: section.timeline,
             vad: self.vad,
         }
     }
@@ -278,6 +314,10 @@ impl Sink for CaptureSink {
         // one section, whole (`RecordingSections::split`).
         let mut sections = self.sections.lock();
         let Sections { current, split, .. } = &mut *sections;
+        // DanyWhere: what was kept before this chunk, by the moment it came,
+        // for the place of a text piece's press (`piece_cuts`).
+        let kept_before = current.samples.len();
+        current.timeline.note(now_ms(), kept_before);
         current.got_audio = true;
         if !current.heard_sound && !chunk.is_digital_silence() {
             current.heard_sound = true;
@@ -288,6 +328,12 @@ impl Sink for CaptureSink {
             // DanyWhere: without a detector, any sound counts as speech.
             current.heard_speech |= current.heard_sound;
             Self::emit(current, live, real);
+            // Nobody judged it: a voice by its level, as the cut asks where
+            // nothing was noted, not every noise of the room.
+            let kept = kept_before..current.samples.len();
+            let voiced =
+                danywhere_core::piece_cuts::as_loud_as_a_voice(&current.samples[kept.clone()]);
+            current.timeline.note_kept(kept, voiced);
             return;
         }
 
@@ -307,14 +353,28 @@ impl Sink for CaptureSink {
                 Some(true)
             }
         };
-        // DanyWhere: whether a voice was heard in this section, not only the
-        // hangover of the speech before a cut (`SplitSection::heard_speech`).
-        if !current.heard_speech {
-            current.heard_speech = match voiced {
-                Some(voiced) => voiced,
-                None => self.vad.detector.last_frame_voiced().unwrap_or(true),
-            };
-        }
+        // DanyWhere: whether a voice was heard in this frame, not only the
+        // hangover of the speech before (`SplitSection::heard_speech`): for
+        // the section, and for the samples it kept of it, so that a part
+        // of a recording cut for a text piece counts as heard by its voice
+        // alone (`piece_cuts::Timeline::voice_in`).
+        let voiced_now = match voiced {
+            Some(voiced) => voiced,
+            None => self.vad.detector.last_frame_voiced().unwrap_or(true),
+        };
+        current.heard_speech |= voiced_now;
+        // Where the voice sets in, the detector hands back its prefill
+        // with it: only the frames that set it off count as voice, the
+        // pause before them stays one.
+        let kept = kept_before..current.samples.len();
+        let frame = chunk.samples.len().max(1);
+        let onset = crate::audio_toolkit::vad::frames_for_duration_ms(
+            crate::audio_toolkit::vad::VAD_ONSET_MS,
+            frame,
+        ) * frame;
+        let voice_from = kept.end.saturating_sub(onset.max(frame)).max(kept.start);
+        current.timeline.note_kept(kept.start..voice_from, false);
+        current.timeline.note_kept(voice_from..kept.end, voiced_now);
     }
 }
 

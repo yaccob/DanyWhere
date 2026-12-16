@@ -215,14 +215,14 @@ impl danywhere_core::key_choice::KeysTaken for SystemKeys<'_> {
 /// every 50 ms). Linux only: there the plugin runs global-hotkey's X11 side
 /// (XWayland on Wayland); macOS and Windows let go of a hot key before the
 /// unregister returns, and the call there would only fail.
-fn let_go<E>(unregister_again: impl FnOnce() -> Result<(), E>) {
+pub(crate) fn let_go<E>(unregister_again: impl FnOnce() -> Result<(), E>) {
     if cfg!(target_os = "linux") {
         let _ = unregister_again();
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use danywhere_core::key_combo::accelerator::{accelerator, KEY_NAMES, MODIFIER_NAMES};
     use danywhere_core::key_combo::rules::check_for_tauri as validate_shortcut;
     use tauri_plugin_global_shortcut::Shortcut;
@@ -338,7 +338,7 @@ mod tests {
     /// key again once it is back. Run with an X server, such as
     /// `xvfb-run -a cargo test -p danywhere --lib shortcut::tauri_impl::tests::on_x11 -- --include-ignored`.
     #[cfg(target_os = "linux")]
-    mod on_x11 {
+    pub(crate) mod on_x11 {
         use std::time::{Duration, Instant};
 
         use global_hotkey::hotkey::{Code, HotKey};
@@ -355,15 +355,15 @@ mod tests {
 
         /// The person's application: a window with the focus that hears
         /// the keys pressed in it.
-        struct Window1 {
+        pub(crate) struct Window1 {
             conn: RustConnection,
             root: Window,
             window: Window,
-            enter: u8,
+            pub(crate) enter: u8,
         }
 
         impl Window1 {
-            fn open() -> Self {
+            pub(crate) fn open() -> Self {
                 let (conn, screen) = RustConnection::connect(None).expect("an X server (DISPLAY)");
                 let root = conn.setup().roots[screen].root;
                 let window = conn.generate_id().unwrap();
@@ -403,9 +403,14 @@ mod tests {
 
             /// Presses and releases Enter through XTest, as Enigo does.
             fn press_enter(&self) {
+                self.press(self.enter);
+            }
+
+            /// Presses and releases the key `code` through XTest.
+            pub(crate) fn press(&self, code: u8) {
                 for kind in [KEY_PRESS_EVENT, KEY_RELEASE_EVENT] {
                     self.conn
-                        .xtest_fake_input(kind, self.enter, CURRENT_TIME, self.root, 0, 0, 0)
+                        .xtest_fake_input(kind, code, CURRENT_TIME, self.root, 0, 0, 0)
                         .unwrap();
                 }
                 // Handled by the server once this answer is back.
@@ -413,7 +418,7 @@ mod tests {
             }
 
             /// Whether the window heard an Enter within `time`.
-            fn heard_enter(&self, time: Duration) -> bool {
+            pub(crate) fn heard_enter(&self, time: Duration) -> bool {
                 let until = Instant::now() + time;
                 while Instant::now() < until {
                     match self.conn.poll_for_event().unwrap() {
@@ -427,6 +432,11 @@ mod tests {
                     }
                 }
                 false
+            }
+
+            /// The key code of `keysym` in the window's connection.
+            pub(crate) fn code_of(&self, keysym: u32) -> u8 {
+                keycode_of(&self.conn, keysym)
             }
         }
 

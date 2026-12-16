@@ -8,7 +8,10 @@ import { MANUAL_PAGES } from "@/lib/manual";
 import { RefusalShown } from "@/components/settings/profiles/scope/profileWriter";
 import { keyChoiceText } from "@/lib/keyChoice";
 import { shortcutRefusalText } from "@/lib/shortcutRefusal";
-import { storeKeyRefLabel } from "@/components/settings/end-keys/keyRefLabel";
+import {
+  storeKeyRefLabel,
+  storeLayerName,
+} from "@/components/settings/end-keys/keyRefLabel";
 import {
   getKeyName,
   MODIFIERS,
@@ -28,7 +31,7 @@ const bindingErrorTitle = (
   t: ReturnType<typeof useTranslation>["t"],
   os: string,
 ): string =>
-  shortcutRefusalText(error, t, storeKeyRefLabel(t), os) ??
+  shortcutRefusalText(error, t, storeKeyRefLabel(t), os, storeLayerName(t)) ??
   t("settings.general.shortcut.errors.set", { error });
 
 /**
@@ -193,7 +196,19 @@ export const useShortcutCapture = (
       }
       held.current = "handyKeys";
     } else if (!inert) {
-      await commands.suspendAllBindings().catch(console.error);
+      // The backend asked for the shortcuts back where they didn't go off
+      // in time: a field that listened then could start a dictation.
+      const suspended = await commands
+        .suspendAllBindings()
+        .catch((error) => ({ status: "error" as const, error: String(error) }));
+      if (suspended.status === "error") {
+        notify({
+          title: t("settings.general.shortcut.errors.set", {
+            error: suspended.error,
+          }),
+        });
+        return false;
+      }
       held.current = "bindings";
     }
     setPartial("");

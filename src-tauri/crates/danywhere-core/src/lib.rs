@@ -14,6 +14,7 @@
 //! feature on through their dev-dependency.
 
 pub mod accessibility_choice;
+pub mod app_keys;
 pub mod app_paths;
 pub mod app_profiles;
 pub mod append_text;
@@ -65,6 +66,8 @@ pub mod first_terms;
 // DanyWhere: the height of History's text boxes.
 pub mod helper_rescue;
 pub mod history_box;
+// DanyWhere: an entry heard again in the parts its text pieces cut it into.
+pub mod heard_again;
 pub mod history_entry;
 // DanyWhere: searching History.
 pub mod history_search;
@@ -112,6 +115,7 @@ pub mod model_removal;
 pub mod model_selection;
 pub mod model_spec;
 // DanyWhere: the port through which the adapters raise notices (step 1e-a).
+pub mod not_set_up_notice;
 pub mod notice_board;
 pub mod notices;
 pub mod own_keys;
@@ -121,6 +125,9 @@ pub mod package_fit;
 pub mod openrouter_way;
 pub mod overlay_look;
 pub mod panic_log;
+// DanyWhere: where a recording is cut for the text pieces collected while
+// it ran.
+pub mod piece_cuts;
 // DanyWhere: how loud History's player plays a quiet recording.
 pub mod playback_gain;
 pub mod post_process_effort;

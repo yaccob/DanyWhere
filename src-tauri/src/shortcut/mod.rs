@@ -15,7 +15,9 @@
 //! loop `backend::register_all`. Starting and switching the backend and the
 //! cancel shortcut run against `lifecycle::ShortcutHost`, the shortcuts that
 //! follow the profile through `profile_sync::Following`, so all of it is
-//! tested without the app.
+//! tested without the app. What registers or lets go of them while the app
+//! runs does so on the shortcuts' own thread (`work`), one job after the
+//! other, which the main thread never waits for.
 
 pub(crate) mod backend;
 mod handler;
@@ -24,8 +26,9 @@ mod lifecycle;
 pub mod profile_sync;
 pub mod tauri_impl;
 pub mod typed_keys;
+pub(crate) mod work;
 
-use log::{debug, error, info, warn};
+use log::{info, warn};
 use serde::Serialize;
 use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -96,12 +99,12 @@ pub fn unregister_cancel_shortcut(app: &AppHandle) {
 
 /// Apply the requested cancel state off the calling thread. Start and stop run
 /// on the shortcut handler thread, which must not block on registration, so the
-/// work is spawned. Spawned tasks may run in any order (a very short recording
-/// can see its unregister task run before its register task), so each pass
-/// applies the latest request instead of the action that scheduled it.
+/// work goes to the shortcuts' thread (`work`), in the order it was asked
+/// for; each pass applies the latest request all the same.
 fn schedule_cancel_reconcile(app: &AppHandle) {
+    let work = work::app_work(app);
     let app = app.clone();
-    danywhere_core::runtime::spawn(async move {
+    work.send("reconcile the cancel shortcut", move || {
         reconcile_cancel_shortcut(&app);
     });
 }
@@ -159,23 +162,39 @@ pub(crate) fn take_off_cancel(
 
     #[cfg(not(target_os = "linux"))]
     {
-        let mut registered = CANCEL_REGISTERED.lock().unwrap_or_else(|e| e.into_inner());
-        if !*registered {
-            return Ok(false);
-        }
-        let settings = crate::settings_store::get_settings(app);
-        let Some(cancel) = settings.bindings.get("cancel") else {
-            return Ok(false);
-        };
-        if !danywhere_core::own_keys::heard_by(&cancel.current_binding, key) {
-            return Ok(false);
-        }
-        backend::for_implementation(app, settings.keyboard_implementation)
-            .unregister(cancel)
-            .map_err(|err| format!("cancel: {err}"))?;
-        *registered = false;
-        Ok(true)
+        let work = work::app_work(app);
+        let app = app.clone();
+        work.ask(
+            "take the cancel shortcut off for a key of DanyWhere's",
+            work::WAIT_LIMIT,
+            move || take_off_cancel_here(&app, key),
+        )
+        .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
     }
+}
+
+/// [`take_off_cancel`] on the shortcuts' thread.
+#[cfg(not(target_os = "linux"))]
+fn take_off_cancel_here(
+    app: &AppHandle,
+    key: danywhere_core::append_text::AppendKey,
+) -> Result<bool, String> {
+    let mut registered = CANCEL_REGISTERED.lock().unwrap_or_else(|e| e.into_inner());
+    if !*registered {
+        return Ok(false);
+    }
+    let settings = crate::settings_store::get_settings(app);
+    let Some(cancel) = settings.bindings.get("cancel") else {
+        return Ok(false);
+    };
+    if !danywhere_core::own_keys::heard_by(&cancel.current_binding, key) {
+        return Ok(false);
+    }
+    backend::for_implementation(app, settings.keyboard_implementation)
+        .unregister(cancel)
+        .map_err(|err| format!("cancel: {err}"))?;
+    *registered = false;
+    Ok(true)
 }
 
 /// DanyWhere: whether Escape, registered now, would hear `key` (the cancel
@@ -243,7 +262,8 @@ pub struct BindingResponse {
 
 /// Changes the shortcut of the binding `id` to `binding` and registers it
 /// where it applies; the work of the command `change_binding`
-/// (`commands::shortcuts`).
+/// (`commands::shortcuts`). Waits for the shortcuts' thread
+/// (`work::WAIT_LIMIT`): never call it on the main thread.
 pub fn change_binding_to(
     app: AppHandle,
     id: String,
@@ -329,6 +349,16 @@ pub fn change_binding_to(
         }
     }
 
+    // DanyWhere: one of the whole app's shortcuts may share no press with
+    // another of them nor with a shortcut of the defaults or any profile
+    // (`app_keys`), as a profile's shortcut is checked against them.
+    if danywhere_core::app_keys::is_app_binding(&id) {
+        if let Err(e) = danywhere_core::app_keys::check(&settings, &id, &binding) {
+            warn!("change_binding: refused {binding} for {id}: {e}");
+            return Err(e);
+        }
+    }
+
     // Create an updated binding
     let mut updated_binding = binding_to_modify.clone();
     updated_binding.current_binding = binding;
@@ -339,28 +369,27 @@ pub fn change_binding_to(
         Ok(())
     })?;
     let previous = before.bindings.get(&id).cloned();
+    let tried = updated_binding.current_binding.clone();
 
     // DanyWhere: the shortcuts follow the profile that applies now
     // (`profile_sync`), which unregisters the old keys and registers the new
     // ones where they apply. A change ends a capture in the settings, so the
-    // others come back too.
-    let failures = profile_sync::resume(&app);
-    if let Some((_, e)) = failures.iter().find(|(failed, _)| *failed == id) {
-        let error_msg = format!("Failed to register shortcut: {}", e);
-        error!("change_binding error: {}", error_msg);
-        crate::settings_store::update_settings(&app, |settings| {
-            match previous {
-                Some(old) => settings.bindings.insert(id.clone(), old),
-                None => settings.bindings.remove(&id),
-            };
-            Ok(())
-        })?;
-        profile_sync::sync_now(&app);
-        return Ok(BindingResponse {
-            success: false,
-            binding: None,
-            error: Some(error_msg),
-        });
+    // others come back too. Where the new keys can't be registered, the
+    // shortcuts' thread puts the old ones back in the same job; past the
+    // limit the window hears of that through `SettingsChanged`.
+    match profile_sync::changed(&app, id.clone(), tried, previous) {
+        profile_sync::ChangeOutcome::Registered => {}
+        profile_sync::ChangeOutcome::Failed(e) => {
+            return Ok(BindingResponse {
+                success: false,
+                binding: None,
+                error: Some(format!("Failed to register shortcut: {e}")),
+            });
+        }
+        profile_sync::ChangeOutcome::NotKnownYet => warn!(
+            "change_binding: {id} changed, not known yet whether it registered; \
+             it is put back and the window told where it doesn't"
+        ),
     }
     if !updated_binding.current_binding.is_empty()
         && !backend::registers_binding(
@@ -379,10 +408,18 @@ pub fn change_binding_to(
     crate::app_ports::secure_input::reconcile_fallback(&app);
     // DanyWhere: "Insert Last Dictation" carries "Paste Last Transcript"
     // (the start and hold shortcuts' services follow their own commands).
+    // On the main thread, as every other change of them, without waiting
+    // for it: this runs beside it (`commands::shortcuts`).
     if id == danywhere_platform::insert_service::PASTE_LAST_BINDING {
-        danywhere_platform::insert_service::sync_dictation_service_shortcuts(
-            &crate::app_ports::AppSide::of(&app),
-        );
+        let on_main = app.clone();
+        let handed = app.run_on_main_thread(move || {
+            danywhere_platform::insert_service::sync_dictation_service_shortcuts(
+                &crate::app_ports::AppSide::of(&on_main),
+            );
+        });
+        if let Err(e) = handed {
+            warn!("change_binding: the services' shortcuts weren't brought in line: {e}");
+        }
     }
 
     // Return the updated binding
@@ -395,7 +432,7 @@ pub fn change_binding_to(
 
 /// DanyWhere: whether the shortcut `id` may be without a combination: one
 /// whose factory setting has none, and "End Without Inserting", which has
-/// none where "Add Selected Text" took its combination and may have none
+/// none where "Add to Context" took its combination and may have none
 /// where it kept it (`danywhere_core::context_keys`).
 fn may_have_none(id: &str) -> bool {
     id == danywhere_core::context_keys::COPY_LAST_BINDING
@@ -408,30 +445,56 @@ fn may_have_none(id: &str) -> bool {
 /// Switches to the keyboard implementation named `implementation`, with the
 /// rollback to Tauri when handy-keys can't start (`lifecycle::switch`); the
 /// work of the command `change_keyboard_implementation_setting`.
+/// Runs on the shortcuts' thread (`work`), after the work asked for before
+/// it, and waits for it at most [`SWITCH_LIMIT`]: never call it on the main
+/// thread.
 pub fn switch_keyboard_implementation(
     app: &AppHandle,
     implementation: &str,
 ) -> Result<ImplementationChangeResult, String> {
-    lifecycle::switch(&lifecycle::AppHost(app), implementation)
+    let work = work::app_work(app);
+    let app = app.clone();
+    let implementation = implementation.to_string();
+    work.ask(
+        "switch the keyboard implementation",
+        SWITCH_LIMIT,
+        move || lifecycle::switch(&lifecycle::AppHost(&app), &implementation),
+    )
+    .unwrap_or_else(|| Err("The shortcuts didn't answer in time".to_string()))
 }
+
+/// How long a switch of the keyboard implementation may take: every
+/// shortcut let go of and registered anew.
+const SWITCH_LIMIT: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Unregister every binding while the user is recording a new shortcut in
 /// the UI, so no existing shortcut can fire — or swallow the keystrokes —
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically
 /// by the recording lifecycle.
-pub fn suspend_all_shortcuts(app: &AppHandle) {
-    // DanyWhere: what is registered is the profile's that applies now.
-    profile_sync::suspend(app);
+///
+/// DanyWhere: waits for the shortcuts' thread at most
+/// `work::WAIT_LIMIT`, and fails after it, having asked for them back;
+/// never call it on the main thread.
+pub fn suspend_all_shortcuts(app: &AppHandle) -> Result<(), String> {
+    // DanyWhere: what is registered is the profile's that applies now. A
+    // field that listened while a dictation shortcut may still be
+    // registered would start a dictation with the keys it records.
+    if profile_sync::suspend(app) {
+        Ok(())
+    } else {
+        resume_all_shortcuts(app);
+        Err("The shortcuts didn't go off in time; try again.".to_string())
+    }
 }
 
 /// Re-register every binding from settings after shortcut recording ends.
 /// Registering an already-registered shortcut fails cleanly in both
 /// implementations, so this is idempotent and safe on every exit path.
+///
+/// DanyWhere: on the shortcuts' thread, without waiting for it.
 pub fn resume_all_shortcuts(app: &AppHandle) {
     // DanyWhere: those of the profile that applies now (`profile_sync`).
-    for (id, e) in profile_sync::resume(app) {
-        debug!("resume_all_shortcuts: could not register '{}': {}", id, e);
-    }
+    profile_sync::resume_in_order(app);
 }
 
 // ============================================================================
@@ -590,12 +653,12 @@ mod tests {
     /// Older stores get it too: `get_settings` fills in every default binding
     /// a store doesn't have yet.
     #[test]
-    fn has_a_default_shortcut_to_switch_word_lists() {
+    fn has_a_default_shortcut_to_switch_profiles_and_none_for_word_lists() {
         let settings = danywhere_core::settings::get_default_settings();
         let binding = settings
             .bindings
-            .get("cycle_word_list")
-            .expect("default binding 'cycle_word_list'");
+            .get("cycle_profile")
+            .expect("default binding 'cycle_profile'");
         // Must work with both backends, incl. the one used without Accessibility.
         let raw = &binding.current_binding;
         assert_eq!(
@@ -604,9 +667,12 @@ mod tests {
         );
         assert!(danywhere_core::key_combo::rules::check_for_handy_keys(raw).is_ok());
         assert!(
-            crate::actions::ACTION_MAP.contains_key("cycle_word_list"),
+            crate::actions::ACTION_MAP.contains_key("cycle_profile"),
             "the shortcut has an action"
         );
+        // "Switch Word List" went (`app_keys`).
+        assert!(!crate::actions::ACTION_MAP.contains_key("cycle_word_list"));
+        assert!(!settings.bindings.contains_key("cycle_word_list"));
     }
 
     /// DanyWhere: turns choosing the profile by application on and off.
@@ -670,7 +736,7 @@ mod tests {
             settings.start_keys[0].shortcut = "fn+space".into();
             settings
                 .bindings
-                .get_mut("cycle_word_list")
+                .get_mut("cycle_profile")
                 .unwrap()
                 .current_binding = "fn+l".into();
             settings
@@ -710,13 +776,13 @@ mod tests {
             let reset = apply_no_accessibility_mode(&mut settings);
             let defaults = get_default_settings();
             assert_eq!(
-                settings.bindings["cycle_word_list"].current_binding,
-                defaults.bindings["cycle_word_list"].current_binding
+                settings.bindings["cycle_profile"].current_binding,
+                defaults.bindings["cycle_profile"].current_binding
             );
             assert_eq!(settings.start_keys, defaults.start_keys);
             assert_eq!(
                 reset,
-                vec!["cycle_word_list".to_string(), "start_key:start".to_string()]
+                vec!["cycle_profile".to_string(), "start_key:start".to_string()]
             );
         }
 
@@ -743,7 +809,8 @@ mod tests {
 
         #[test]
         fn drops_the_factory_ends_that_press_a_key() {
-            let mut settings = get_default_settings();
+            let mut settings =
+                danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
             let factory = settings.end_keys.clone();
             apply_no_accessibility_mode(&mut settings);
             assert_eq!(settings.end_keys, without_key_presses(&factory));
@@ -777,6 +844,16 @@ mod tests {
             }
         }
 
+        /// A new installation's one end presses no key and stays
+        /// (2026-12-16).
+        #[test]
+        fn a_new_installations_end_stays() {
+            let mut settings = get_default_settings();
+            let factory = settings.end_keys.clone();
+            apply_no_accessibility_mode(&mut settings);
+            assert_eq!(settings.end_keys, factory);
+        }
+
         #[test]
         fn the_factory_ends_left_without_accessibility_suit_its_backend() {
             let mut settings = get_default_settings();
@@ -799,7 +876,8 @@ mod tests {
         /// now, and a typed name changes nothing an end does.
         #[test]
         fn drops_them_whatever_the_factory_ends_are_named() {
-            let mut settings = get_default_settings();
+            let mut settings =
+                danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
             for end in settings.end_keys.iter_mut() {
                 end.name = format!("Renamed {}", end.id);
             }
@@ -824,7 +902,8 @@ mod tests {
         /// and on to every profile that follows them.
         #[test]
         fn the_defaults_and_the_profiles_following_them_lose_them_too() {
-            let mut settings = get_default_settings();
+            let mut settings =
+                danywhere_core::end_keys::with_variant_b_keys(get_default_settings());
             danywhere_core::profiles::ensure_profiles(&mut settings);
             danywhere_core::profiles::duplicate(
                 &mut settings,
@@ -857,7 +936,7 @@ mod tests {
             settings.start_keys[0].shortcut = "ctrl+shift+d".into();
             settings
                 .bindings
-                .get_mut("cycle_word_list")
+                .get_mut("cycle_profile")
                 .unwrap()
                 .current_binding = "ctrl+shift+l".into();
             let reset = apply_no_accessibility_mode(&mut settings);

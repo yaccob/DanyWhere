@@ -1,7 +1,7 @@
 //! DanyWhere: a dictation and a spoken instruction no longer look at what
 //! is selected (user, 2026-12-16: "während des Diktats oder einer Anweisung
-//! sollte die Markierung nicht beachtet werden"); "Add Selected Text" is
-//! the one way a selection goes along, as a piece. The fake platform here
+//! sollte die Markierung nicht beachtet werden"); "Add to Context" and "Add to Text" are
+//! the ways a selection goes along, as a piece. The fake platform here
 //! still has a selection in the field, read as it was read before: the flow
 //! never asks for it, the request is the one without it, and the text goes
 //! in with the same calls. An instruction alone that comes to nothing says
@@ -12,7 +12,7 @@ use super::collected_context_flow::{collection_in, taking, with_boxes};
 use super::*;
 use crate::dictation_tests::fakes::CancelAt;
 use danywhere_core::context_collection::{CollectedPieces, NoCollection};
-use danywhere_core::context_keys::ADD_BINDING;
+use danywhere_core::context_keys::ADD_TEXT_BINDING;
 use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 use danywhere_core::text_selection::{
     Collapsed, CursorAtEnd, SelectedText, SelectionAnchor, SelectionSource, TextRange,
@@ -98,6 +98,7 @@ fn tone(len: usize) -> Recording {
         samples: vec![0.1; len],
         input_silent: false,
         speech: len > 0,
+        timeline: Default::default(),
     }
 }
 
@@ -396,7 +397,7 @@ fn instruction_alone(snapshot: DictationSnapshot) -> (FakePorts, Vec<Event>) {
 }
 
 /// The snapshot of an instruction alone whose end sends the pieces of
-/// `collected` along, post-processed at `url`, with "Add Selected Text" on
+/// `collected` along, post-processed at `url`, with "Add to Text" on
 /// `add_key`.
 fn ending_with_pieces(
     url: &str,
@@ -404,7 +405,7 @@ fn ending_with_pieces(
     add_key: &str,
 ) -> DictationSnapshot {
     let mut settings = with_boxes(settings_at(url, true), true, true);
-    if let Some(binding) = settings.bindings.get_mut(ADD_BINDING) {
+    if let Some(binding) = settings.bindings.get_mut(ADD_TEXT_BINDING) {
         binding.current_binding = add_key.to_string();
     }
     let snapshot = taking(settings, post_processing(), collected);
@@ -488,7 +489,7 @@ fn pieces_the_end_does_not_send_leave_nothing_to_work_on() {
     let collection = collection_in(dir.path());
     let (url, _requests) = llm_server(vec![("200 OK", NOTHING)]);
     let mut settings = with_boxes(settings_at(&url, true), true, false);
-    if let Some(binding) = settings.bindings.get_mut(ADD_BINDING) {
+    if let Some(binding) = settings.bindings.get_mut(ADD_TEXT_BINDING) {
         binding.current_binding = "ctrl+shift+c".to_string();
     }
     let snapshot = taking(settings, post_processing(), &collection);

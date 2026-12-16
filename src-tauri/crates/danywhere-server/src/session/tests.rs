@@ -1432,6 +1432,7 @@ fn no_line_of_the_log_holds_what_was_said() {
             term: IN_TERM.to_string(),
         }],
         context: Some(JobContext {
+            parts: Vec::new(),
             earlier: vec![format!("Gestern gab es {IN_EARLIER}.")],
             word_replacements: vec![WordReplacement {
                 original: IN_REPLACED.to_string(),

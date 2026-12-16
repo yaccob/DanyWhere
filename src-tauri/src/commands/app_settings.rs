@@ -19,7 +19,13 @@ pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String>
         Ok(())
     })?;
     #[cfg(any(target_os = "windows", target_os = "macos"))]
-    crate::shortcut::apply_window_theme(&app, parsed);
+    {
+        crate::shortcut::apply_window_theme(&app, parsed);
+        // DanyWhere: the tray follows the theme it keeps
+        // (`tray::KeptTheme`); a synchronous command runs on the main
+        // thread, where asking the window waits for nothing.
+        crate::tray::keep_chosen_theme(&app, parsed);
+    }
     // Notify other webviews (the recording overlay) so they re-apply the palette
     // live — they set `data-theme` on their own document and can't see this one.
     let _ = tauri_specta::Event::emit(&crate::app_events::ThemeChanged(parsed), &app);

@@ -2128,7 +2128,7 @@ async getDictationInProgress() : Promise<DictationInProgress | null> {
     return await TAURI_INVOKE("get_dictation_in_progress");
 },
 /**
- * Whether "Add Selected Text" can read a selection on this system
+ * Whether the pieces' adding keys can read a selection on this system
  * (`danywhere_core::selection_request::reads_on_request`); where it
  * can't, the settings show the three shortcuts of the pieces switched off
  * and the group "Pieces" says so.
@@ -2137,8 +2137,8 @@ async getSelectionOnRequest() : Promise<boolean> {
     return await TAURI_INVOKE("get_selection_on_request");
 },
 /**
- * Every piece, the newest first, with the tally and why the file couldn't
- * be used, if it couldn't.
+ * Both collections, each in its order, with their tallies and why the
+ * file couldn't be used, if it couldn't.
  */
 async getCollectedContext() : Promise<CollectedContext> {
     return await TAURI_INVOKE("get_collected_context");
@@ -2162,6 +2162,31 @@ async removeCollectedPiece(id: string) : Promise<Result<CollectedContext, string
 async removeAllCollectedContext() : Promise<Result<CollectedContext, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("remove_all_collected_context") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts the piece with the id `id` into `role` at `index` among that
+ * collection's pieces (past the last: last), as dragging it or its
+ * buttons on the page do, and returns the collection as it is now.
+ */
+async placeCollectedPiece(id: string, role: Role, index: number) : Promise<Result<CollectedContext, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("place_collected_piece", { id, role, index }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes every piece of `role` ("Clear Text", "Clear Context"); the
+ * other collection stays. Returns the collection as it is now.
+ */
+async clearCollectedRole(role: Role) : Promise<Result<CollectedContext, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("clear_collected_role", { role }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2585,7 +2610,6 @@ overlayGivenBack: OverlayGivenBack,
 overlayNotice: OverlayNotice,
 overlayProfile: ProfileSwitchShown,
 overlayReady: OverlayReady,
-overlayWordList: OverlayWordList,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingReady: RecordingReady,
 recordingStateEvent: RecordingStateEvent,
@@ -2593,6 +2617,7 @@ secureInputChanged: SecureInputChanged,
 serverSignChanged: ServerSignChanged,
 serverSignInFinished: ServerSignInFinished,
 settingsChanged: SettingsChanged,
+showCollectedPiece: ShowCollectedPiece,
 showOverlay: ShowOverlay,
 showSettingsPage: ShowSettingsPage,
 streamPhaseEvent: StreamPhaseEvent,
@@ -2635,7 +2660,6 @@ overlayGivenBack: "overlay-given-back",
 overlayNotice: "overlay-notice",
 overlayProfile: "overlay-profile",
 overlayReady: "overlay-ready",
-overlayWordList: "overlay-word-list",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingReady: "recording-ready",
 recordingStateEvent: "recording-state-event",
@@ -2643,6 +2667,7 @@ secureInputChanged: "secure-input-changed",
 serverSignChanged: "server-sign-changed",
 serverSignInFinished: "server-sign-in-finished",
 settingsChanged: "settings-changed",
+showCollectedPiece: "show-collected-piece",
 showOverlay: "show-overlay",
 showSettingsPage: "show-settings-page",
 streamPhaseEvent: "stream-phase-event",
@@ -2968,6 +2993,13 @@ post_process_request_id?: string;
  */
 too_short_hold_told?: number; 
 /**
+ * DanyWhere: whether a dictation said that post-processing isn't set
+ * up (`not_set_up_notice`): from then on a dictation that asks for it
+ * only through its end's box goes in as dictated without saying so
+ * again; one with an instruction still says it.
+ */
+not_set_up_told?: boolean; 
+/**
  * DanyWhere: the programs, by their file, of which the overlay said
  * that DanyWhere can't hear the keys while they are in front, since
  * they run as administrator (Windows; `key_hints::ElevatedFront`):
@@ -3271,22 +3303,26 @@ export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
  */
 export type CollectedContext = { 
 /**
- * The newest first.
+ * The text pieces, in their order: the first goes in first.
  */
-pieces: ListedPiece[]; tally: ContextTally; 
+text: ListedPiece[]; 
+/**
+ * The context pieces, in their order.
+ */
+context: ListedPiece[]; tallies: CollectionTallies; 
 /**
  * Why the file couldn't be used, or that a file set aside by this run
  * or an earlier one is still there.
  */
 unreadable: Unreadable | null }
 /**
- * DanyWhere: the collected context changed
- * (`danywhere_core::context_collection::listing`): how many pieces it
- * holds now, with how many characters, and never a text. The settings'
- * group asks for the list again
+ * DanyWhere: the collected pieces changed
+ * (`danywhere_core::context_collection::listing`): how many pieces each
+ * collection, text and context, holds now, with how many characters, and
+ * never a text. The settings' group asks for the list again
  * (`src/components/settings/collected-context/CollectedContextSettings.tsx`).
  */
-export type CollectedContextChanged = { pieces: number; chars: number }
+export type CollectedContextChanged = { text: ContextTally; context: ContextTally }
 /**
  * DanyWhere: what a shortcut of the collected context did
  * (`danywhere_core::context_keys`), for the overlay's notice
@@ -3300,23 +3336,32 @@ export type CollectedContextNotice = { notice: CollectedNotice }
  */
 export type CollectedNotice = 
 /**
- * A piece of `chars` characters from `app` was added; `pieces` there
- * are now.
+ * A piece of `chars` characters from `app` was added to `role`'s
+ * collection; `pieces` there are in it now.
  */
-{ kind: "added"; app: string | null; chars: number; pieces: number } | 
+{ kind: "added"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
- * The newest piece, of `chars` characters from `app`, was removed;
- * `pieces` are left (0: the collection is empty).
+ * The newest piece, of `chars` characters from `app`, was removed from
+ * `role`'s collection; `pieces` are left in it (0: it is empty).
  */
-{ kind: "removed"; app: string | null; chars: number; pieces: number } | 
+{ kind: "removed"; app: string | null; chars: number; pieces: number; role: Role } | 
 /**
  * Every piece was removed, `pieces` of them; the collection is empty.
  */
 { kind: "removed_all"; pieces: number } | 
 /**
+ * Every piece of `role`'s collection was removed, `pieces` of them;
+ * the other collection is as it was.
+ */
+{ kind: "cleared"; role: Role; pieces: number } | 
+/**
  * There was nothing to remove: the collection is empty.
  */
 { kind: "empty" } | 
+/**
+ * There was nothing to clear: `role`'s collection is empty.
+ */
+{ kind: "role_empty"; role: Role } | 
 /**
  * Nothing was taken, for this reason; the collection is unchanged.
  */
@@ -3335,6 +3380,11 @@ export type CollectedNotice =
  * notice follows.
  */
 { kind: "reading" }
+/**
+ * How many pieces each collection holds, with how many characters: what
+ * the event says, the menu bar's number and the lines above the lists.
+ */
+export type CollectionTallies = { text: ContextTally; context: ContextTally }
 /**
  * Which earlier dictations count as made in the same place as the current
  * one.
@@ -3471,21 +3521,18 @@ textReady: boolean;
  */
 heard: string | null }
 /**
- * The collected context as a dictation's pill shows it.
+ * The collected pieces as a dictation's pill shows them: a sign for each
+ * collection that has pieces.
  */
 export type DictationPieces = { 
 /**
- * How many pieces; never 0 (no pieces: nothing shows).
+ * The text pieces, put in with what was spoken; `None`: none.
  */
-pieces: number; 
+text: PiecesSign | null; 
 /**
- * Their length in characters, all together.
+ * The context pieces (the paperclip); `None`: none.
  */
-chars: number; 
-/**
- * They go along with the dictation's post-processing.
- */
-goes: boolean }
+context: PiecesSign | null }
 /**
  * DanyWhere: the collected context in the pill of the dictation in
  * progress (`danywhere_core::collected_pill`): how many pieces, their
@@ -3821,6 +3868,23 @@ export type EntryContextOutcome =
  */
 { kind: "rework" }
 /**
+ * DanyWhere: a part of an entry's text as History shows it: what was
+ * spoken, or a text piece with the application it came from.
+ */
+export type EntryPart = { 
+/**
+ * It was spoken; else a text piece.
+ */
+spoken: boolean; 
+/**
+ * The application a text piece came from, where that is known.
+ */
+app: string | null; 
+/**
+ * Its text, as it went in.
+ */
+text: string }
+/**
  * A selection as History keeps it with its entry, when it went along.
  */
 export type EntrySelection = { 
@@ -4061,7 +4125,15 @@ dictation?: DictationRecord | null;
  * the recording, whatever becomes of the versions. Empty for an entry
  * whose stack never changed, whose steps still say it.
  */
-recording_servers?: RecordingServer[] }
+recording_servers?: RecordingServer[]; 
+/**
+ * DanyWhere: the parts its dictation's text was made of, where it had
+ * text pieces: what was spoken and each piece, in the dictation's
+ * order, each with where it came from (`EntryTextPieces::shown_parts`).
+ * Empty without text pieces. History's database keeps the pieces;
+ * reading a page of entries fills this.
+ */
+text_parts?: EntryPart[] }
 /**
  * What History is searched for. An empty field asks for nothing.
  */
@@ -4204,7 +4276,13 @@ conflict_provider_id: string | null;
  * Applications of the file's profile that another profile here is
  * already used for, so the new profile doesn't get them.
  */
-dropped_apps: string[] }
+dropped_apps: string[]; 
+/**
+ * DanyWhere: the profile's start, hold, end and instruction shortcuts
+ * left out, since one of the whole app's shortcuts here has their keys
+ * (`app_keys::left_out_for_import`).
+ */
+left_out_keys: LeftOutKey[] }
 /**
  * What happened to the file's API key.
  */
@@ -4501,6 +4579,28 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 /**
+ * A shortcut of an imported profile that was left out, since one of the
+ * whole app's shortcuts here has its keys (`left_out_for_import`).
+ */
+export type LeftOutKey = { 
+/**
+ * Its list: `start`, `hold`, `end` or `instruction`, or `cancel` for
+ * the cancel shortcut.
+ */
+list: string; 
+/**
+ * Its keys.
+ */
+shortcut: string; 
+/**
+ * Its name (empty for a start shortcut and cancel, which have none).
+ */
+name: string; 
+/**
+ * The whole app's shortcut that keeps the keys.
+ */
+app_binding: string }
+/**
  * Whom the line of the tray and the footer names as getting the text,
  * beside where the speech goes (`dictation_place`).
  */
@@ -4544,7 +4644,11 @@ taken_at_ms: number;
 /**
  * The text's length in characters.
  */
-chars: number }
+chars: number; 
+/**
+ * Which collection it is in.
+ */
+role: Role }
 /**
  * What the local model is doing.
  */
@@ -4848,7 +4952,16 @@ export type NotPostProcessed =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | 
+/**
+ * The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
+ */
+"no_primary_selection" | 
+/**
+ * The text is the newest piece already, from a reader whose
+ * selections may be old (`SelectionOnRequest::keeps_old_selections`).
+ */
+"already_added"
 /**
  * A model on this computer with its note.
  */
@@ -5247,11 +5360,6 @@ export type OverlayReady = { keys: string | null }
  */
 export type OverlayStyle = "none" | "minimal" | "live"
 /**
- * The word list switched on, or `None` for none (sent before the state
- * `word_list`).
- */
-export type OverlayWordList = { name: string | null }
-/**
  * A profile's own entries of one list field (P10).
  */
 export type OwnEntries = { 
@@ -5267,6 +5375,23 @@ off?: string[] }
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
 export type PermissionAccess = "allowed" | "denied" | "unknown"
+/**
+ * One collection's sign in a dictation's pill.
+ */
+export type PiecesSign = { 
+/**
+ * How many pieces; never 0 (no pieces: no sign).
+ */
+pieces: number; 
+/**
+ * Their length in characters, all together.
+ */
+chars: number; 
+/**
+ * They go along with the dictation: always for the text, for the
+ * context while its end sends it to post-processing.
+ */
+goes: boolean }
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
  * fixed format; only the custom provider lets the user change it.
@@ -5511,7 +5636,8 @@ post_process_providers: PostProcessProvider[]; post_process_api_keys: SecretMap;
 vad_enabled: boolean; long_form_chunking: boolean; 
 /**
  * The shortcuts (`bindings`), entry by binding id: the start shortcuts
- * apply only while this profile does (`shortcut::profile_sync`).
+ * apply only while this profile does (`shortcut::profile_sync`). The
+ * whole app's shortcuts are never here (`app_keys`).
  */
 bindings: Partial<{ [key in string]: ShortcutBinding }>; 
 /**
@@ -5855,6 +5981,21 @@ export type RightPackage =
  * (`windows_arm_64`), which nothing sends.
  */
 "windows_arm64"
+/**
+ * The two collections a piece can be in.
+ */
+export type Role = 
+/**
+ * What is worked on and put in, together with what was spoken
+ * ([`text::dictation_text`]); used up once a result with it is in
+ * ([`ContextCollection::dictation_over`]).
+ */
+"text" | 
+/**
+ * What the language model should know besides; it stays until the
+ * person removes it.
+ */
+"context"
 /**
  * One window, as History's "same window" filter names it.
  */
@@ -6564,6 +6705,12 @@ export type SetupWay =
 { kind: "local_model"; model: string }
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 /**
+ * DanyWhere: the tray's "Look at It …" of a piece asks the window to show
+ * the page "Pieces" with that piece open
+ * (`src/stores/collectedPieceRequest.ts`). Its id only, never a text.
+ */
+export type ShowCollectedPiece = { id: string }
+/**
  * The overlay is to show `0`, one of its states (`recording`, `streaming`,
  * `transcribing`, `notice`, …), and fade in.
  */
@@ -7120,6 +7267,13 @@ request?: SentRequest | null;
  * column when `None`, so stacks stored without it read the same.
  */
 server?: StepServer | null; 
+/**
+ * DanyWhere: for an AI step, how many text pieces its request carried
+ * with what was spoken (`context_collection::text`), which History's
+ * line "Sent" names; 0 without them, and left out of the column then,
+ * so stacks stored without it read the same.
+ */
+text_pieces?: number; 
 /**
  * DanyWhere: an AI step History or the redo added later, which says
  * nothing of the dictation's own; false for steps kept before this.

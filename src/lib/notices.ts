@@ -287,7 +287,7 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   // DanyWhere: a spoken instruction alone, nothing dictated, came to
   // nothing; the detail says whether pieces went along and, if none did,
-  // the key "Add Selected Text" has (lib/instructionGaveNoText.ts).
+  // the key "Add to Text" has (lib/instructionGaveNoText.ts).
   InstructionGaveNoText: {
     title: "errors.instructionGaveNoTextTitle",
     explanation: (t, detail) => instructionGaveNoText(t, detail, platform()),

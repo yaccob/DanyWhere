@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ Modela {{model}} ni na tem računalniku: nareki čakajo v Zgodovini",
     "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
     "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali.",
-    "collectedContextTally": "Koščki: {{pieces}} · znaki: {{chars}}",
-    "collectedContextEmpty": "Še ni koščkov",
-    "collectedContextTooltip": "Koščki: {{pieces}}",
+    "collectedContextTally": "Kontekst: {{pieces}} · znakov: {{chars}}",
+    "collectedContextEmpty": "Kontekst: ni koščkov",
     "removeNewestPiece": "Odstrani zadnji košček",
-    "removeAllPieces": "Odstrani vse koščke"
+    "collectedTextTally": "Besedilo: {{pieces}} · znakov: {{chars}}",
+    "collectedTextEmpty": "Besedilo: ni koščkov",
+    "collectedTooltip": "Besedilo: {{text}} · Kontekst: {{context}}",
+    "collectedMore": "Še {{count}} …",
+    "pieceUnknownApp": "Neznana aplikacija",
+    "pieceLookAt": "Pokaži …",
+    "pieceToContext": "Premakni v kontekst",
+    "pieceToText": "Premakni v besedilo",
+    "pieceUp": "Premakni gor",
+    "pieceRemove": "Odstrani",
+    "clearText": "Izprazni besedilo",
+    "clearContext": "Izprazni kontekst",
+    "pieceInText": "Besedilo: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Splošno",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Vse je pripravljeno",
-      "subMac": "DanyWhere je zdaj v menijski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
-      "subTray": "DanyWhere je zdaj v sistemski vrstici. Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
+      "placeMac": "DanyWhere je zdaj v menijski vrstici.",
+      "placeTray": "DanyWhere je zdaj v sistemski vrstici.",
+      "howBoth": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova, da se besedilo izboljša, ali jih med govorjenjem pridržite, da se besede vstavijo takšne, kot so.",
+      "howNoSetup": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova ali jih med govorjenjem pridržite, da se besede vstavijo takšne, kot so. Da se besedilo izboljša, v Nastavitvah nastavite naknadno obdelavo.",
+      "howTap": "V kateri koli aplikaciji na kratko pritisnite <keys/>, govorite in pritisnite znova, da se besede vstavijo takšne, kot so.",
+      "howOld": "Pridržite ali na kratko pritisnite <keys/> v kateri koli aplikaciji in govorite.",
       "hint": "To lahko pozneje spremenite v nastavitvah",
       "highFiveLabel": "Petka",
       "atLogin": "Zaženi aplikacijo DanyWhere ob prijavi",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Splošno",
       "startShortcuts": "Bližnjice za začetek",
-      "otherShortcuts": "Druge bližnjice",
+      "appShortcuts": "Bližnjice za vso aplikacijo",
       "shortcut": {
         "title": "Bližnjice aplikacije DanyWhere",
         "description": "Nastavite bližnjice na tipkovnici za snemanje in pretvorbo govora v besedilo",
@@ -617,17 +633,21 @@
             "name": "Končaj brez vstavljanja",
             "description": "Zadnji prepis da v odložišče namesto vstavljanja, npr. za aplikacije, kamor ga ni mogoče vstaviti. Med narekom narek konča in besedilo da v odložišče, ko je pripravljeno."
           },
-          "cycle_word_list": {
-            "name": "Zamenjaj seznam besed",
-            "description": "Vklopi naslednji dodatni seznam besed aktivnega profila; po zadnjem ni vklopljen noben."
+          "cycle_profile": {
+            "name": "Zamenjaj profil",
+            "description": "Preklopi na naslednji profil v vrstnem redu nastavitev, kot izbira v meniju v sistemski vrstici; za zadnjim spet pridejo privzete vrednosti. Enako v vsakem profilu."
           },
           "toggle_profile_auto": {
             "name": "Izbira profila po aplikaciji",
             "description": "Vklopi ali izklopi izbiro profila po aplikaciji. Deluje, dokler so profilu dodeljene aplikacije."
           },
           "add_collected_context": {
-            "name": "Dodaj izbrano besedilo",
-            "description": "Kot košček doda besedilo, izbrano v aplikaciji v ospredju. Deluje kadar koli, tudi med narekom, ki vzame koščke, ki so tam, ko se njegov posnetek konča."
+            "name": "Dodaj v kontekst",
+            "description": "Doda besedilo, izbrano v aplikaciji v ospredju, kot košček konteksta: jezikovni model ga bere ob tem, kar narekujete. Deluje kadar koli, tudi med narekovanjem, ki vzame koščke, ki so tam, ko se njegov posnetek konča."
+          },
+          "add_collected_text": {
+            "name": "Dodaj v besedilo",
+            "description": "Doda besedilo, izbrano v aplikaciji v ospredju, kot košček besedila: naslednje narekovanje ga vstavi skupaj s tem, kar poveste, naknadna obdelava pa dela z obojim. Samo s tipko za navodilo navodilo velja zanj."
           },
           "remove_newest_collected_context": {
             "name": "Odstrani zadnji košček",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Odstrani vse koščke",
-            "description": "Odstrani vse koščke. Privzeto brez bližnjice."
+            "description": "Odstrani vse koščke iz besedila in konteksta. Prikazana je le, dokler ima bližnjico; njeno mesto sta prevzela »Izprazni besedilo« in »Izprazni kontekst«."
+          },
+          "clear_collected_text": {
+            "name": "Izprazni besedilo",
+            "description": "Odstrani vse koščke besedila; kontekst ostane. Privzeto brez bližnjice."
+          },
+          "clear_collected_context": {
+            "name": "Izprazni kontekst",
+            "description": "Odstrani vse koščke konteksta; besedilo ostane. Privzeto brez bližnjice."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Uporabite ⌘ ali ⌃ s črko, števko ali ločilom",
-        "conflict": "Bližnjica je že v uporabi: {{name}}"
+        "conflict": "Bližnjica je že v uporabi: {{name}}",
+        "conflictIn": "Bližnjica je že v uporabi: {{name}} (»{{profile}}«)"
       },
       "dictationKeyInserts": {
         "label": "Bližnjica za narekovanje tudi vstavi",
@@ -782,7 +811,7 @@
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Pošlji koščke",
-      "sendCollectedContextHint": "Vaši koščki se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendCollectedContextHint": "Vaši koščki v kontekstu se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela. Koščki v besedilu se vstavijo z naslednjim narekom, označeno ali ne.",
       "contextAfterInstruction": "Oboje učinkuje samo po bližnjici za navodila, ki zahteva naknadno obdelavo.",
       "contextOnlyWithPostProcessing": "Kontekst se pošlje samo, kadar se narek naknadno obdela. Za pošiljanje označite Naknadno obdelaj.",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Pošlji Shift+Enter"
       },
       "linuxNoShortcuts": "V Linuxu kombinacije tipk bližnjic za konec med snemanjem niso zasedene. Snemanje se tam konča, ko spustite bližnjico za držanje ali ko znova na kratko pritisnete bližnjico za začetek, katere kombinacijo ima tudi kakšna bližnjica za konec.",
+      "notSetUp": "Naknadna obdelava še ni nastavljena: bližnjica za konec z označenim »Naknadno obdelaj« vstavi besedilo tako, kot je bilo slišano, obvestilo pa ponudi nastavitev. Pri bližnjici za konec, ki jo prinese nova namestitev, se obvestilo pokaže le prvič.",
       "linuxNotTaken": "V Linuxu ne deluje: ta kombinacija med snemanjem ni zasedena in je nima nobena bližnjica za začetek ali za držanje.",
       "errors": {
         "save": "Bližnjic za konec ni bilo mogoče shraniti: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "Profil »{{name}}« je uvožen s ključem API za {{provider}}",
       "droppedAppsTitle": "Aplikacije ostanejo pri drugih profilih",
       "droppedApps": "Že uporablja »{{name}}«: {{apps}}.",
+      "leftOutKeysTitle": "Izpuščene bližnjice",
+      "leftOutKey": "{{name}}: te tipke ima tu »{{app}}«.",
       "exportFailed": "Profila ni bilo mogoče izvoziti",
       "importFailed": "Profila ni bilo mogoče uvoziti",
       "fileFilter": "Profil DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Sezname besed uporablja že pri prepoznavanju govora, a prepisuje opazno počasneje.",
         "profileDescription": "Besede, ki jih doda samo ta profil, pred seznamom besed. Sem vpišite besede za določen kontekst, besede, ki jih potrebujete povsod, pa na seznam besed v osnovnih nastavitvah.",
         "activeTitle": "Aktivni dodatni seznam",
-        "activeDescription": "Njegove besede dobi model najprej, pred dodatnimi besedami in seznamom besed, ki veljajo vedno. Preklopite ga z bližnjico ali v meniju v sistemski vrstici.",
+        "activeDescription": "Njegove besede dobi model najprej, pred dodatnimi besedami in seznamom besed, ki veljajo vedno. Preklopite ga v meniju v sistemski vrstici.",
         "onlyGlobal": "Brez",
         "description": "Poimenovani seznami tega profila, ki jih lahko dodatno vklopite, npr. po enega za vsako temo. Vklopljen je lahko samo eden naenkrat.",
         "selectList": "Izberite seznam",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "ničesar ni bilo slišati",
         "audio": "Zvok izgovorjenega navodila"
       },
+      "textParts": {
+        "label": "Sestavljeno iz teh delov:",
+        "spoken": "Narekovano",
+        "selected": "Označeno",
+        "selectedIn": "Označeno v {{app}}",
+        "part": "Del {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Prekliči prepisovanje",
       "transcribing": "Prepisovanje...",
       "postProcessing": "Naknadna obdelava...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "izgovorjeno navodilo",
           "typedInstruction": "vaše navodilo",
           "selection": "označeno besedilo",
+          "textPieces_zero": "koščki besedila: {{count}}",
+          "textPieces_one": "koščki besedila: {{count}}",
+          "textPieces_two": "koščki besedila: {{count}}",
+          "textPieces_few": "koščki besedila: {{count}}",
+          "textPieces_many": "koščki besedila: {{count}}",
+          "textPieces_other": "koščki besedila: {{count}}",
           "prompts_zero": "{{count}} pozivov",
           "prompts_one": "{{count}} poziv",
           "prompts_two": "{{count}} poziva",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Neposredno branje tipkovnice",
           "none": "Brez"
         },
-        "bindingsReset": "Bližnjice na tipkovnici niso bile združljive in so bile ponastavljene na privzete vrednosti"
+        "bindingsReset": "Bližnjice na tipkovnici niso bile združljive in so bile ponastavljene na privzete vrednosti",
+        "bindingsWithoutKeys": "Ni več kombinacije tipk: {{names}}"
       },
       "pasteDelay": {
         "title": "Zakasnitev lepljenja (prej)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Koščki",
-      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Pošilja se z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
+      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Ko se ta narek naknadno obdela, gre košček tudi k ponudniku. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
-      "emptyWithoutKeys": "Še ni koščkov. Dodaj izbrano besedilo nima bližnjice; nastavite jo v Splošno › Druge bližnjice.",
+      "emptyWithoutKeys": "Še ni koščkov. Dodaj v kontekst nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
       "setAside": "Vaših koščkov ni bilo mogoče prebrati, njihova datoteka je bila odložena na stran. »Odstrani vse« jo izbriše.",
       "blocked": "Datoteke s koščki ni mogoče odpreti, zato zdaj ni mogoče dodati nobenega koščka. »Odstrani vse« jo izbriše.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Odstrani košček iz {{app}}, {{time}}",
       "unknownApp": "Neznana aplikacija",
       "wholeText": "Celotno besedilo iz {{app}}",
-      "removeFailed": "Koščki niso odstranjeni"
+      "removeFailed": "Koščki niso odstranjeni",
+      "textTitle": "Besedilo",
+      "textHint": "Vstavi se enkrat, z naslednjim narekom, nato ga ni več.",
+      "contextTitle": "Kontekst",
+      "contextHint": "Jezikovni model ga bere poleg vaših narekov, dokler ga ne odstranite.",
+      "listEmpty": "Ni koščkov.",
+      "moveToText": "Premakni v besedilo",
+      "moveToContext": "Premakni v kontekst",
+      "pieceLabel": "{{collection}}, košček {{index}} od {{count}}:",
+      "dragHint": "Povlecite košček za ročaj, da spremenite njegovo mesto ali ga premaknete na drugi seznam; na ročaju enako naredita puščici gor in dol.",
+      "moved": "Košček iz {{app}} je zdaj košček {{index}} od {{count}} v: {{collection}}.",
+      "clearText": "Izprazni besedilo",
+      "clearContext": "Izprazni kontekst",
+      "clearQuestion": "Odstranim {{pieces}} iz: {{collection}}?",
+      "moveFailed": "Košček ni bil premaknjen",
+      "dragHandle": "Premakni košček iz {{app}}: povlecite ga ali uporabite puščici gor in dol"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Aktivna aplikacija teče s skrbniškimi pravicami, zato aplikacija DanyWhere vanjo ne more lepiti. Prepis lahko kopirate iz zgodovine.",
     "postProcessFailedTitle": "Brez naknadne obdelave",
     "postProcessFailed": "Naknadna obdelava se ni dokončala, zato je prepis nespremenjen.",
+    "postProcessFailedPiecesKept": "Naknadna obdelava se ni dokončala, zato je besedilo le to, kar ste rekli, brez koščkov besedila. Ti ostanejo zbrani za naslednje narekovanje.",
+    "postProcessFailedNothingInserted": "Naknadna obdelava se ni dokončala, zato ni bilo vstavljeno nič. Koščki besedila ostanejo zbrani za naslednje narekovanje.",
     "historySetAsideTitle": "Datoteke zgodovine ni bilo mogoče prebrati",
     "historySetAside": "DanyWhere ni mogel prebrati svoje zgodovine in je začel s prazno. Neberljiva datoteka je shranjena tukaj: {{file}}",
     "historyUnavailableTitle": "Zgodovina ni na voljo",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Navodilo brez rezultata",
     "instructionGaveNoTextPieces": "Koščki so šli zraven z navodilom, a odgovor je prišel prazen.",
     "instructionGaveNoTextNothing": "Ni bilo česa obdelati: nič ni bilo narekovano in noben košček ni šel zraven.",
+    "instructionGaveNoTextNotPostProcessed": "Ta profil ne izvaja naknadne obdelave, zato navodilo ni bilo izvedeno. Nič ni bilo vstavljeno; koščki besedila ostanejo zbrani.",
     "instructionGaveNoTextAddPiece": "Če želite obdelati besedilo, ga označite in pred navodilom pritisnite {{key}} (»{{action}}«).",
     "instructionGaveNoTextAddPieceNoKey": "Če želite obdelati besedilo, dodelite bližnjico za »{{action}}«, nato označite besedilo in jo pritisnite pred navodilom.",
     "settingsRestoredTitle": "Nastavitve obnovljene iz varnostne kopije",
@@ -2748,8 +2813,7 @@
     "ready": "Pripravljeno – {{keys}} za vstavitev",
     "readyNoShortcut": "Pripravljeno – v meniju Storitve",
     "notReady": "Še ni pripravljeno",
-    "wordList": "Seznam besed: {{name}}",
-    "wordListGlobalOnly": "Brez dodatnega seznama",
+    "onlyOneProfile": "Samo en profil",
     "cancel": "Prekliči",
     "instruction": "Navodilo",
     "instructionLine": "Navodilo: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} koščkov ({{size}}) ne gre zraven",
     "loadingLocalModel": "Nalaganje lokalnega modela...",
     "collected": {
-      "addedFrom": "Dodano iz {{app}}: {{chars}} · {{pieces}}",
-      "added": "Dodano: {{chars}} · {{pieces}}",
-      "removedFrom": "Odstranjeno iz {{app}}: {{chars}} · ostane {{pieces}}",
-      "removed": "Odstranjeno: {{chars}} · ostane {{pieces}}",
-      "removedLastFrom": "Odstranjeno iz {{app}}: {{chars}} · ni več",
-      "removedLast": "Odstranjeno: {{chars}} · ni več",
-      "removedAll": "Odstranjeno {{pieces}} · ni več",
+      "addedToTextFrom": "V besedilo iz {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "V besedilo: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "V kontekst iz {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "V kontekst: {{chars}} · {{pieces}}",
+      "removedAll": "Odstranjeno: {{pieces}} · besedilo in kontekst sta prazna",
       "empty": "Še ni koščkov",
       "notAdded": "Nič dodano: ni mogoče shraniti",
       "notRemoved": "Nič odstranjeno: ni mogoče shraniti",
@@ -2787,9 +2849,23 @@
       "secretField": "Nič dodano: fokus je v polju za geslo",
       "ownApp": "Nič dodano: ne iz samega DanyWhere",
       "noAccessibility": "Nič dodano: dovolite DanyWhere v Dostopnosti",
-      "unavailable": "Dodajanje izbranega besedila tu še ni na voljo",
+      "unavailable": "Dodajanje koščkov tu še ni na voljo",
       "reading": "Branje izbora …",
-      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija"
+      "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija",
+      "noPrimarySelection": "Nič prebrano: to namizje DanyWhere ne pusti brati izbire",
+      "alreadyAdded": "Ni ponovno dodano: to besedilo je že najnovejši del",
+      "removedFromTextApp": "Odstranjeno iz besedila ({{app}}): {{chars}} · ostalo: {{pieces}}",
+      "removedFromText": "Odstranjeno iz besedila: {{chars}} · ostalo: {{pieces}}",
+      "removedLastFromTextApp": "Odstranjeno iz besedila ({{app}}): {{chars}} · besedilo je prazno",
+      "removedLastFromText": "Odstranjeno iz besedila: {{chars}} · besedilo je prazno",
+      "removedFromContextApp": "Odstranjeno iz konteksta ({{app}}): {{chars}} · ostalo: {{pieces}}",
+      "removedFromContext": "Odstranjeno iz konteksta: {{chars}} · ostalo: {{pieces}}",
+      "removedLastFromContextApp": "Odstranjeno iz konteksta ({{app}}): {{chars}} · kontekst je prazen",
+      "removedLastFromContext": "Odstranjeno iz konteksta: {{chars}} · kontekst je prazen",
+      "clearedText": "Besedilo izpraznjeno: odstranjeno {{pieces}}",
+      "clearedContext": "Kontekst izpraznjen: odstranjeno {{pieces}}",
+      "textEmpty": "Besedilo nima koščkov",
+      "contextEmpty": "Kontekst nima koščkov"
     },
     "keyLock": {
       "insert": "Vstavi",
@@ -2826,7 +2902,9 @@
       "alongHere": "Nič od tega ne zapusti tega računalnika.",
       "serviceName": "strežnik DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Besedilo s tem narekom: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontekst: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

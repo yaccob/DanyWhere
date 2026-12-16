@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} er ikke på denne computer: dikteringer venter i Historik",
     "serverLetYouIn": "Du kan diktere nu. DanyWheres server har lukket dig ind.",
     "serverWillTellYou": "DanyWhere giver dig besked her, så snart du kan diktere.",
-    "collectedContextTally": "Brikker: {{pieces}} · {{chars}} tegn",
-    "collectedContextEmpty": "Ingen brikker endnu",
-    "collectedContextTooltip": "Brikker: {{pieces}}",
+    "collectedContextTally": "Kontekst: {{pieces}} · {{chars}} tegn",
+    "collectedContextEmpty": "Kontekst: ingen brikker",
     "removeNewestPiece": "Fjern seneste brik",
-    "removeAllPieces": "Fjern alle brikker"
+    "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tegn",
+    "collectedTextEmpty": "Tekst: ingen brikker",
+    "collectedTooltip": "Tekst: {{text}} · Kontekst: {{context}}",
+    "collectedMore": "{{count}} mere …",
+    "pieceUnknownApp": "Ukendt app",
+    "pieceLookAt": "Vis …",
+    "pieceToContext": "Flyt til kontekst",
+    "pieceToText": "Flyt til tekst",
+    "pieceUp": "Flyt op",
+    "pieceRemove": "Fjern",
+    "clearText": "Ryd tekst",
+    "clearContext": "Ryd kontekst",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Generelt",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Så er du klar",
-      "subMac": "DanyWhere ligger nu i din menulinje. Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
-      "subTray": "DanyWhere ligger nu i dit meddelelsesområde. Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
+      "placeMac": "DanyWhere ligger nu i din menulinje.",
+      "placeTray": "DanyWhere ligger nu i dit meddelelsesområde.",
+      "howBoth": "Tryk kort på <keys/> i en vilkårlig app, tal og tryk igen for at få din tekst forbedret, eller hold den nede, mens du taler, for at indsætte dine ord, som de er.",
+      "howNoSetup": "Tryk kort på <keys/> i en vilkårlig app, tal og tryk igen, eller hold den nede, mens du taler, for at indsætte dine ord, som de er. Konfigurer efterbehandling i Indstillinger for at få din tekst forbedret.",
+      "howTap": "Tryk kort på <keys/> i en vilkårlig app, tal og tryk igen for at indsætte dine ord, som de er.",
+      "howOld": "Hold eller tryk kort på <keys/> i en vilkårlig app for at tale.",
       "hint": "Du kan ændre disse senere i Indstillinger",
       "highFiveLabel": "Highfive",
       "atLogin": "Start DanyWhere, når jeg logger ind",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Generelt",
       "startShortcuts": "Startgenveje",
-      "otherShortcuts": "Andre genveje",
+      "appShortcuts": "Genveje for hele appen",
       "shortcut": {
         "title": "DanyWhere-genveje",
         "description": "Konfigurer tastaturgenveje til at udløse tale-til-tekst-optagelse",
@@ -617,17 +633,21 @@
             "name": "Afslut uden at indsætte",
             "description": "Lægger den seneste transskription på udklipsholderen i stedet for at indsætte den, f.eks. til apps, hvor den ikke kan indsættes. Under en diktering afslutter den dikteringen og lægger teksten på udklipsholderen, når den er klar."
           },
-          "cycle_word_list": {
-            "name": "Skift ordliste",
-            "description": "Slår den næste ekstra ordliste i den aktive profil til; efter den sidste er ingen slået til."
+          "cycle_profile": {
+            "name": "Skift profil",
+            "description": "Skifter til den næste profil i indstillingernes rækkefølge, ligesom valget i menuen i statuslinjen; efter den sidste kommer standardværdierne igen. Den samme i alle profiler."
           },
           "toggle_profile_auto": {
             "name": "Vælg profil efter program",
             "description": "Slår valg af profil efter program til eller fra. Virker, så længe programmer er tildelt en profil."
           },
           "add_collected_context": {
-            "name": "Tilføj markeret tekst",
-            "description": "Tilføjer den tekst, der er markeret i appen forrest, som en brik. Virker altid, også under en diktering, som tager de brikker, der er der, når dens optagelse slutter."
+            "name": "Tilføj til kontekst",
+            "description": "Tilføjer den markerede tekst i appen forrest som en brik i konteksten: sprogmodellen læser den ved siden af det, du dikterer. Virker når som helst, også under en diktering, som tager de brikker, der er der, når dens optagelse slutter."
+          },
+          "add_collected_text": {
+            "name": "Tilføj til tekst",
+            "description": "Tilføjer den markerede tekst i appen forrest som en brik i teksten: næste diktering indsætter den sammen med det, du siger, og efterbehandlingen arbejder med begge. Med instruktionstasten alene gælder instruktionen den."
           },
           "remove_newest_collected_context": {
             "name": "Fjern seneste brik",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Fjern alle brikker",
-            "description": "Fjerner alle brikker. Ingen genvej som standard."
+            "description": "Fjerner alle brikker fra tekst og kontekst. Vises kun, så længe den har en genvej; „Ryd tekst“ og „Ryd kontekst“ har taget dens plads."
+          },
+          "clear_collected_text": {
+            "name": "Ryd tekst",
+            "description": "Fjerner alle brikker fra teksten; konteksten bliver. Ingen genvej fra start."
+          },
+          "clear_collected_context": {
+            "name": "Ryd kontekst",
+            "description": "Fjerner alle brikker fra konteksten; teksten bliver. Ingen genvej fra start."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Brug ⌘ eller ⌃ med et bogstav, et tal eller et tegn",
-        "conflict": "»{{name}}« bruger allerede denne genvej"
+        "conflict": "»{{name}}« bruger allerede denne genvej",
+        "conflictIn": "»{{name}}« i »{{profile}}« bruger allerede denne genvej"
       },
       "dictationKeyInserts": {
         "label": "Dikteringsgenvejen indsætter også",
@@ -782,7 +811,7 @@
       "sendContext": "Send kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Send brikker",
-      "sendCollectedContextHint": "Dine brikker sendes med. Det gælder kun, når dikteringen efterbehandles.",
+      "sendCollectedContextHint": "Dine brikker i konteksten sendes med. Det gælder kun, når dikteringen efterbehandles. Brikker i teksten indsættes med næste diktering, markeret eller ej.",
       "contextAfterInstruction": "Begge gælder kun efter en instruktionsgenvej, som beder om efterbehandling.",
       "contextOnlyWithPostProcessing": "Kontekst sendes kun med, når dikteringen efterbehandles. Sæt flueben ved Efterbehandl for at sende den.",
       "sendContextHint": "Tidligere dikteringer fra samme vindue eller samme app sendes med som kontekst. Det gælder kun, når dikteringen efterbehandles.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "På Linux optages afslutningsgenvejenes tastekombinationer ikke under en optagelse. Der slutter en optagelse, når en holdegenvej slippes, eller når der igen trykkes kort på en startgenvej, hvis tastekombination en afslutningsgenvej har.",
+      "notSetUp": "Efterbehandling er ikke sat op endnu: en slutgenvej med „Efterbehandl“ markeret indsætter teksten, som den blev hørt, og en meddelelse tilbyder at sætte det op. Ved den slutgenvej, en ny installation har med, kommer meddelelsen kun første gang.",
       "linuxNotTaken": "Virker ikke på Linux: denne kombination optages ikke under en optagelse, og ingen start- eller holdegenvej har den.",
       "errors": {
         "save": "Afslutningsgenvejene kunne ikke gemmes: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "\"{{name}}\" importeret med API-nøglen til {{provider}}",
       "droppedAppsTitle": "Programmer bliver hos andre profiler",
       "droppedApps": "Bruges allerede af “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Udeladte genveje",
+      "leftOutKey": "{{name}}: her har »{{app}}« disse taster.",
       "exportFailed": "Profilen kunne ikke eksporteres",
       "importFailed": "Profilen kunne ikke importeres",
       "fileFilter": "DanyWhere-profil",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Bruger ordlisterne, mens den genkender talen, men transskriberer mærkbart langsommere.",
         "profileDescription": "Ord, som kun denne profil tilføjer, før ordlisten. Læg ord til én sammenhæng her og ord, du har brug for overalt, i grundindstillingernes ordliste.",
         "activeTitle": "Aktiv ekstra liste",
-        "activeDescription": "Dens ord går først til modellen, før de ekstra ord og ordlisten, som altid gælder. Skift den med genvejen eller fra menuen i statuslinjen.",
+        "activeDescription": "Dens ord går først til modellen, før de ekstra ord og ordlisten, som altid gælder. Skift den fra menuen i statuslinjen.",
         "onlyGlobal": "Ingen",
         "description": "Navngivne lister i denne profil, som du kan slå til derudover, f.eks. én pr. emne. Kun én ad gangen.",
         "selectList": "Vælg en liste",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "intet hørt",
         "audio": "Lyd af den talte instruktion"
       },
+      "textParts": {
+        "label": "Består af disse dele:",
+        "spoken": "Talt",
+        "selected": "Markeret",
+        "selectedIn": "Markeret i {{app}}",
+        "part": "Del {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Annuller transskription",
       "transcribing": "Transskriberer...",
       "postProcessing": "Efterbehandler...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "talt instruktion",
           "typedInstruction": "din instruktion",
           "selection": "markeret tekst",
+          "textPieces_zero": "{{count}} brikker i teksten",
+          "textPieces_one": "{{count}} brik i teksten",
+          "textPieces_two": "{{count}} brikker i teksten",
+          "textPieces_few": "{{count}} brikker i teksten",
+          "textPieces_many": "{{count}} brikker i teksten",
+          "textPieces_other": "{{count}} brikker i teksten",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Læs tastaturet direkte",
           "none": "Ingen"
         },
-        "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard"
+        "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard",
+        "bindingsWithoutKeys": "Ingen tastekombination længere: {{names}}"
       },
       "pasteDelay": {
         "title": "Forsinkelse af indsættelse (før)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Brikker",
-      "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. Den sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. Brikker udløber aldrig og bliver efter en genstart.",
+      "description": "En brik er en tekst, du tilføjer fra en vilkårlig app. En brik i konteksten sendes med dine dikteringer, indtil du fjerner den: med hver efterbehandlet diktering, hvis genvej har »Send brikker« markeret, til den udbyder, profilen bruger. En brik i teksten indsættes én gang med den næste diktering, uanset hvilken genvej der afslutter den, og om den efterbehandles eller ej. Når den diktering efterbehandles, går den også til udbyderen. Brikker udløber aldrig og bliver efter en genstart.",
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
-      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj markeret tekst har ingen genvej; angiv en under Generelt › Andre genveje.",
+      "emptyWithoutKeys": "Ingen brikker endnu. Tilføj til kontekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
       "setAside": "Dine brikker kunne ikke læses, og deres fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med brikkerne kan ikke åbnes, så ingen brik kan tilføjes nu. »Fjern alle« sletter den.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Fjern brikken fra {{app}}, {{time}}",
       "unknownApp": "Ukendt app",
       "wholeText": "Hele teksten fra {{app}}",
-      "removeFailed": "Brikker ikke fjernet"
+      "removeFailed": "Brikker ikke fjernet",
+      "textTitle": "Tekst",
+      "textHint": "Indsættes én gang med den næste diktering og er så væk.",
+      "contextTitle": "Kontekst",
+      "contextHint": "Sprogmodellen læser den ved siden af dine dikteringer, indtil du fjerner den.",
+      "listEmpty": "Ingen brikker.",
+      "moveToText": "Flyt til tekst",
+      "moveToContext": "Flyt til kontekst",
+      "pieceLabel": "{{collection}}, brik {{index}} af {{count}}:",
+      "dragHint": "Træk en brik i dens håndtag for at ændre dens plads eller flytte den til den anden liste; på håndtaget gør piletasterne op og ned det samme.",
+      "moved": "Brikken fra {{app}} er nu brik {{index}} af {{count}} i {{collection}}.",
+      "clearText": "Ryd tekst",
+      "clearContext": "Ryd kontekst",
+      "clearQuestion": "Fjern {{pieces}} fra {{collection}}?",
+      "moveFailed": "Brik ikke flyttet",
+      "dragHandle": "Flyt brikken fra {{app}}: træk den, eller brug piletasterne op og ned"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Det aktive program kører som administrator, så DanyWhere kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
     "postProcessFailedTitle": "Uden efterbehandling",
     "postProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen er uændret.",
+    "postProcessFailedPiecesKept": "Efterbehandlingen blev ikke færdig, så teksten er kun det, du sagde, uden tekstens brikker. De forbliver samlet til næste diktering.",
+    "postProcessFailedNothingInserted": "Efterbehandlingen blev ikke færdig, så intet blev indsat. Tekstens brikker forbliver samlet til næste diktering.",
     "historySetAsideTitle": "Historikfilen kunne ikke læses",
     "historySetAside": "DanyWhere kunne ikke læse sin historik og startede med en tom. Den ulæselige fil ligger her: {{file}}",
     "historyUnavailableTitle": "Historik ikke tilgængelig",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instruktion uden resultat",
     "instructionGaveNoTextPieces": "Brikkerne blev sendt med instruktionen, men svaret kom tomt tilbage.",
     "instructionGaveNoTextNothing": "Der var intet at arbejde med: intet var dikteret, og ingen brikker blev sendt med.",
+    "instructionGaveNoTextNotPostProcessed": "Denne profil efterbehandler ikke, så instruktionen blev ikke udført. Intet blev indsat; tekstens brikker forbliver samlet.",
     "instructionGaveNoTextAddPiece": "For at arbejde med en tekst skal du markere den og trykke {{key}} (»{{action}}«) før instruktionen.",
     "instructionGaveNoTextAddPieceNoKey": "For at arbejde med en tekst skal du give »{{action}}« en genvej, derefter markere teksten og trykke på den før instruktionen.",
     "settingsRestoredTitle": "Indstillinger gendannet fra sikkerhedskopi",
@@ -2748,8 +2813,7 @@
     "ready": "Klar – {{keys}} for at indsætte",
     "readyNoShortcut": "Klar – indsæt fra menuen Tjenester",
     "notReady": "Ikke klar endnu",
-    "wordList": "Ordliste: {{name}}",
-    "wordListGlobalOnly": "Ingen ekstra liste",
+    "onlyOneProfile": "Kun én profil",
     "cancel": "Annuller",
     "instruction": "Instruktion",
     "instructionLine": "Instruktion: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} brikker ({{size}}) sendes ikke med",
     "loadingLocalModel": "Indlæser lokal model...",
     "collected": {
-      "addedFrom": "Tilføjet fra {{app}}: {{chars}} · {{pieces}}",
-      "added": "Tilføjet: {{chars}} · {{pieces}}",
-      "removedFrom": "Fjernet fra {{app}}: {{chars}} · {{pieces}} tilbage",
-      "removed": "Fjernet: {{chars}} · {{pieces}} tilbage",
-      "removedLastFrom": "Fjernet fra {{app}}: {{chars}} · ingen tilbage",
-      "removedLast": "Fjernet: {{chars}} · ingen tilbage",
-      "removedAll": "Fjernet {{pieces}} · ingen tilbage",
+      "addedToTextFrom": "Til teksten fra {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Til teksten: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Til konteksten fra {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Til konteksten: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} fjernet · teksten og konteksten er tomme",
       "empty": "Ingen brikker endnu",
       "notAdded": "Intet tilføjet: brikkerne kan ikke gemmes",
       "notRemoved": "Intet fjernet: brikkerne kan ikke gemmes",
@@ -2787,9 +2849,23 @@
       "secretField": "Intet tilføjet: et adgangskodefelt har fokus",
       "ownApp": "Intet tilføjet: ikke fra DanyWhere selv",
       "noAccessibility": "Intet tilføjet: tillad DanyWhere under Tilgængelighed",
-      "unavailable": "Tilføjelse af markeret tekst er ikke tilgængelig her endnu",
+      "unavailable": "Tilføjelse af brikker er ikke tilgængelig her endnu",
       "reading": "Læser markeringen …",
-      "appChanged": "Intet tilføjet: en anden app kom frem"
+      "appChanged": "Intet tilføjet: en anden app kom frem",
+      "noPrimarySelection": "Intet læst: dette skrivebord lader ikke DanyWhere læse markeringen",
+      "alreadyAdded": "Ikke tilføjet igen: denne tekst er allerede det nyeste stykke",
+      "removedFromTextApp": "Fjernet fra teksten ({{app}}): {{chars}} · {{pieces}} tilbage",
+      "removedFromText": "Fjernet fra teksten: {{chars}} · {{pieces}} tilbage",
+      "removedLastFromTextApp": "Fjernet fra teksten ({{app}}): {{chars}} · teksten er tom",
+      "removedLastFromText": "Fjernet fra teksten: {{chars}} · teksten er tom",
+      "removedFromContextApp": "Fjernet fra konteksten ({{app}}): {{chars}} · {{pieces}} tilbage",
+      "removedFromContext": "Fjernet fra konteksten: {{chars}} · {{pieces}} tilbage",
+      "removedLastFromContextApp": "Fjernet fra konteksten ({{app}}): {{chars}} · konteksten er tom",
+      "removedLastFromContext": "Fjernet fra konteksten: {{chars}} · konteksten er tom",
+      "clearedText": "Teksten ryddet: {{pieces}} fjernet",
+      "clearedContext": "Konteksten ryddet: {{pieces}} fjernet",
+      "textEmpty": "Teksten har ingen brikker",
+      "contextEmpty": "Konteksten har ingen brikker"
     },
     "keyLock": {
       "insert": "Indsæt",
@@ -2826,7 +2902,9 @@
       "alongHere": "Intet af det forlader denne computer.",
       "serviceName": "DanyWheres server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Tekst med denne diktering: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontekst: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

@@ -731,6 +731,12 @@ pub enum Malformed {
     WrongCount { got: usize, parts: usize },
     /// An entry is empty where its part had words.
     EmptyEntry { at: usize },
+    /// Two entries are the same where their parts differ: one part's text
+    /// stands twice, and the other's is lost.
+    SameEntries { first: usize, second: usize },
+    /// An answer without a schema has fewer paragraphs than parts and holds
+    /// no trace of a selected part, the one at `at`.
+    PartLeftOut { at: usize },
 }
 
 /// `content` without the Markdown code fence around all of it, as models
@@ -745,8 +751,14 @@ fn without_fence(content: &str) -> &str {
 }
 
 /// The text of an answer after [`answer_schema`] to a request with
-/// `parts` and a spoken instruction or not (`commanded`): its entries
-/// joined with an empty line.
+/// `parts` and a spoken instruction or not (`commanded`): one entry per
+/// part, or with an instruction one entry for all of them, which stands as
+/// it is; entries per part joined by what the dictation puts between the
+/// parts that went out (`context_collection::join_as`), the tags they had
+/// as they had them ([`restore_tags`]). Invisible characters go before the
+/// check; an empty entry fails it unless its part says nothing
+/// ([`says_nothing`]: a spoken part of fillers), and so do two equal
+/// entries whose parts differ.
 pub fn read_answer(
     content: &str,
     parts: &[Part<'_>],
@@ -763,36 +775,247 @@ pub fn read_answer(
         .get(PARTS_FIELD)
         .and_then(serde_json::Value::as_array)
         .ok_or(Malformed::NoList)?;
-    let entries: Vec<&str> = list
+    // Invisible characters out first: an entry of nothing else is empty.
+    let entries: Vec<String> = list
         .iter()
-        .map(serde_json::Value::as_str)
+        .map(|entry| entry.as_str().map(without_invisible))
         .collect::<Option<_>>()
         .ok_or(Malformed::NoList)?;
     if entries.iter().all(|entry| entry.trim().is_empty()) {
         return Err(Malformed::Empty);
     }
     let count = parts.len().max(1);
-    let fits = if commanded {
-        entries.len() <= count
-    } else {
-        entries.len() == count
-    };
+    // With an instruction one entry or one per part, as the request asks.
+    let fits = entries.len() == count || (commanded && entries.len() == 1);
     if !fits {
         return Err(Malformed::WrongCount {
             got: entries.len(),
             parts: parts.len(),
         });
     }
+    let per_part = entries.len() == parts.len();
     for (at, entry) in entries.iter().enumerate() {
-        let part_had_words = parts
-            .get(at)
-            .map_or(commanded, |part| !part.text.trim().is_empty());
-        let had_words = part_had_words || (commanded && entries.len() == 1);
-        if had_words && entry.trim().is_empty() {
+        let may_be_empty = per_part && parts.get(at).is_some_and(says_nothing);
+        if entry.trim().is_empty() && !may_be_empty {
             return Err(Malformed::EmptyEntry { at });
         }
     }
-    Ok(entries.join("\n\n"))
+    let entries: Vec<&str> = entries.iter().map(String::as_str).collect();
+    // One entry per part: each stands for its part, joined as the
+    // dictation joins the parts that went out.
+    let text = if per_part && parts.len() > 1 {
+        if let Some((first, second)) = same_entries(&entries, parts) {
+            return Err(Malformed::SameEntries { first, second });
+        }
+        joined_as_parts(&entries, parts)
+    } else {
+        entries.join(crate::context_collection::BETWEEN_PARTS)
+    };
+    Ok(restore_tags(&text, parts))
+}
+
+/// Fillers a spoken part may hold without a word that counts, of the
+/// languages DanyWhere dictates most.
+const FILLERS: [&str; 24] = [
+    "um", "umm", "uh", "uhm", "uhh", "hm", "hmm", "hmmm", "mhm", "mm", "ah", "eh", "ehm", "er",
+    "erm", "äh", "ähm", "öh", "öhm", "euh", "eeh", "ehh", "ähem", "mmm",
+];
+
+/// Whether `part` may come back as an empty entry: a part without words,
+/// or a spoken one of fillers only ([`FILLERS`]); a short word ("Ja.",
+/// "10", "不要") counts. A selected part never.
+fn says_nothing(part: &Part<'_>) -> bool {
+    if part.text.trim().is_empty() {
+        return true;
+    }
+    matches!(part.kind, PartKind::Spoken)
+        && part
+            .text
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .all(|word| FILLERS.contains(&word.to_lowercase().as_str()))
+}
+
+/// `text` without the invisible characters some models insert: zero-width
+/// spaces and joiners and the byte order mark.
+pub fn without_invisible(text: &str) -> String {
+    text.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
+}
+
+/// `text`, an answer to a request with `parts`, with the tags of the
+/// parts as they went out: [`clean`] put a blank after the `<` of each
+/// (`<section` went out as `< section`), which a model echoes; where a
+/// part had the tag, the blank goes again.
+pub fn restore_tags(text: &str, parts: &[Part<'_>]) -> String {
+    let mut out = text.to_string();
+    for part in parts {
+        let mut rest = part.text;
+        while let Some(at) = rest.find('<') {
+            let after = &rest[at + 1..];
+            if opens_a_tag(after) {
+                let tag: String = after
+                    .chars()
+                    .take_while(|c| !c.is_whitespace() && *c != '>')
+                    .collect();
+                if !tag.is_empty() {
+                    out = out.replace(&format!("< {tag}"), &format!("<{tag}"));
+                }
+            }
+            rest = after;
+        }
+    }
+    out
+}
+
+/// The text of an answer without a schema (`Answering::Text`) to a request
+/// with `parts` and a spoken instruction or not (`commanded`), with the
+/// tags of the parts as they went out ([`restore_tags`]): a list after all
+/// goes through [`read_answer`]; one part, or an instruction, takes the
+/// answer as it is. Else it fails only where both signs of a lost part
+/// come together: fewer paragraphs than parts (a spoken part of fillers
+/// left out, the paragraphs inside a part not counted) and no trace of a
+/// selected part, none of its words of four letters or more. A translation
+/// leaves no trace and one paragraph may be what a prompt asks for, so
+/// neither alone says anything. An answer with a paragraph per part is
+/// joined as the parts were (`context_collection::join_as`), since the
+/// request asks for an empty line between the parts, also within a
+/// sentence.
+pub fn read_text_answer(
+    content: &str,
+    parts: &[Part<'_>],
+    commanded: bool,
+) -> Result<String, Malformed> {
+    if parts.len() <= 1 {
+        return Ok(restore_tags(content, parts));
+    }
+    let bare = strip_think(content);
+    if is_a_list(without_fence(bare)) {
+        return read_answer(content, parts, commanded);
+    }
+    if commanded {
+        return Ok(restore_tags(content, parts));
+    }
+    let counted: Vec<&Part<'_>> = parts.iter().filter(|part| !says_nothing(part)).collect();
+    let got = paragraph_texts(bare);
+    for like in [parts.iter().collect::<Vec<_>>(), counted.clone()] {
+        if like.len() > 1 && got.len() == like.len() {
+            let like: Vec<crate::context_collection::TextPart> =
+                like.into_iter().map(text_part).collect();
+            let texts: Vec<&str> = got.iter().map(String::as_str).collect();
+            return Ok(restore_tags(
+                &crate::context_collection::join_as(&texts, &like),
+                parts,
+            ));
+        }
+    }
+    if got.len() < counted.len() {
+        let answer_words: std::collections::HashSet<String> = words(bare).collect();
+        for (at, part) in parts.iter().enumerate() {
+            if !matches!(part.kind, PartKind::Selected { .. }) {
+                continue;
+            }
+            let mut long = words(part.text)
+                .filter(|word| word.chars().count() >= 4)
+                .peekable();
+            if long.peek().is_some() && !long.any(|word| answer_words.contains(&word)) {
+                return Err(Malformed::PartLeftOut { at });
+            }
+        }
+    }
+    Ok(restore_tags(content, parts))
+}
+
+/// `content` without a model's think block.
+fn strip_think(content: &str) -> &str {
+    crate::reply_check::strip_think_block(content)
+}
+
+/// Whether `text` is a JSON object with the list `parts` and nothing else.
+fn is_a_list(text: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .and_then(|value| value.as_object().cloned())
+        .is_some_and(|fields| fields.len() == 1 && fields.contains_key(PARTS_FIELD))
+}
+
+/// The words of `text`, in lower case.
+fn words(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+}
+
+/// The paragraphs of `text`: runs of lines with text, apart from each
+/// other by a line without, each with its lines as they were.
+fn paragraph_texts(text: &str) -> Vec<String> {
+    let mut found: Vec<Vec<&str>> = Vec::new();
+    let mut inside = false;
+    for line in text.lines() {
+        let blank = line.trim().is_empty();
+        if !blank {
+            if !inside {
+                found.push(Vec::new());
+            }
+            if let Some(paragraph) = found.last_mut() {
+                paragraph.push(line);
+            }
+        }
+        inside = !blank;
+    }
+    found.into_iter().map(|lines| lines.join("\n")).collect()
+}
+
+/// Whether a provider answers in the list of entries
+/// (`Answering::Entries`): not Apple Intelligence, whose schema holds one
+/// text, so it gets the request for one text.
+pub fn answers_in_entries(provider_id: &str) -> bool {
+    provider_id != crate::settings::APPLE_INTELLIGENCE_PROVIDER_ID
+}
+
+/// The first two of `entries`, one per part of `parts`, that are the same
+/// where their parts are not: parts whose words are the same, whatever
+/// their case and punctuation ("Ja." and "ja"), may well come back the
+/// same, and two empty ones (two fillers) say nothing twice.
+fn same_entries(entries: &[&str], parts: &[Part<'_>]) -> Option<(usize, usize)> {
+    let words: Vec<String> = parts.iter().map(|part| words_of(part.text)).collect();
+    (0..entries.len()).find_map(|first| {
+        (first + 1..entries.len())
+            .find(|&second| {
+                !entries[first].trim().is_empty()
+                    && entries[first].trim() == entries[second].trim()
+                    && words[first] != words[second]
+            })
+            .map(|second| (first, second))
+    })
+}
+
+/// The letters and digits of `text`, in lower case.
+fn words_of(text: &str) -> String {
+    text.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// `entries`, one per part of `parts`, joined by what the dictation puts
+/// between the parts that went out (`context_collection::join_as`), not by
+/// how the model ended each entry.
+fn joined_as_parts(entries: &[&str], parts: &[Part<'_>]) -> String {
+    let like: Vec<crate::context_collection::TextPart> = parts.iter().map(text_part).collect();
+    crate::context_collection::join_as(entries, &like)
+}
+
+/// `part` as a part of the dictation's text.
+fn text_part(part: &Part<'_>) -> crate::context_collection::TextPart {
+    crate::context_collection::TextPart {
+        kind: match part.kind {
+            PartKind::Spoken => crate::context_collection::PartKind::Spoken,
+            PartKind::Selected { app } => crate::context_collection::PartKind::Piece {
+                app: app.map(str::to_string),
+            },
+        },
+        text: part.text.to_string(),
+    }
 }
 
 #[cfg(test)]

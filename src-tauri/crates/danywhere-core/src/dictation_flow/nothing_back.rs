@@ -5,7 +5,7 @@
 //! notice never speaks of a selection (user, 2026-12-16): either collected
 //! pieces went along and the answer was empty, or there was nothing to work
 //! on, and the notice says how a text gets there, with the combination
-//! "Add Selected Text" has. The notice is `InstructionGaveNoText`; its
+//! "Add to Text" has. The notice is `InstructionGaveNoText`; its
 //! detail is [`NothingBack::detail`], which the frontend turns into its
 //! sentences (`src/lib/instructionGaveNoText.ts`).
 
@@ -18,8 +18,11 @@ pub enum NothingBack {
     PiecesGaveNothing,
     /// Collected pieces went along, and the answer was no usable text.
     PiecesNoUsableText,
+    /// Text pieces were there, but the profile it ended with never
+    /// post-processes: nothing went in, and they stay collected.
+    NotPostProcessed,
     /// Neither a dictation nor pieces went along. `add_key`: the
-    /// combination of "Add Selected Text" in the dictation's settings, empty
+    /// combination of "Add to Text" in the dictation's settings, empty
     /// where it has none.
     NothingToWorkOn { add_key: String },
 }
@@ -39,7 +42,7 @@ impl NothingBack {
         }
         let add_key = settings
             .bindings
-            .get(crate::context_keys::ADD_BINDING)
+            .get(crate::context_keys::ADD_TEXT_BINDING)
             .map(|binding| binding.current_binding.trim().to_string())
             .unwrap_or_default();
         Self::NothingToWorkOn { add_key }
@@ -51,6 +54,7 @@ impl NothingBack {
         match self {
             Self::PiecesGaveNothing => serde_json::json!({ "reason": "pieces-gave-nothing" }),
             Self::PiecesNoUsableText => serde_json::json!({ "reason": "pieces-no-usable-text" }),
+            Self::NotPostProcessed => serde_json::json!({ "reason": "not-post-processed" }),
             Self::NothingToWorkOn { add_key } => serde_json::json!({
                 "reason": "nothing-to-work-on",
                 "key": add_key,
@@ -70,12 +74,14 @@ mod tests {
             Some(key) => {
                 settings
                     .bindings
-                    .get_mut(crate::context_keys::ADD_BINDING)
+                    .get_mut(crate::context_keys::ADD_TEXT_BINDING)
                     .expect("the factory settings name it")
                     .current_binding = key.to_string();
             }
             None => {
-                settings.bindings.remove(crate::context_keys::ADD_BINDING);
+                settings
+                    .bindings
+                    .remove(crate::context_keys::ADD_TEXT_BINDING);
             }
         }
         settings

@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use chrono::NaiveDate;
 use danywhere_core::context_collection::{
-    Added, CollectionError, NewPiece, PieceSummary, Removed, Tally, Unreadable,
+    Added, CollectionError, NewPiece, PieceSummary, Removed, Role, Tallies, Tally, Unreadable,
 };
 use serde_json::{json, Value};
 use tempfile::TempDir;
@@ -20,6 +20,14 @@ const MARKERS: [&str; 4] = [
 ];
 
 const AT: i64 = 1_797_000_000_000;
+
+/// What is left when every piece is context.
+fn in_context(context: Tally) -> Tallies {
+    Tallies {
+        text: Tally::default(),
+        context,
+    }
+}
 
 // The crate's one logger of its tests (`crate::log_capture`), which other
 // modules' tests share: a process has one logger.
@@ -185,11 +193,12 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                     id: summary.id.clone(),
                     app_name: Some(apps[index].to_string()),
                     chars: text.chars().count(),
+                    role: Role::Context,
                 },
-                &Tally {
+                &in_context(Tally {
                     pieces: index + 1,
                     chars,
-                }
+                })
             )
         );
         ids.push(summary.id.clone());
@@ -217,11 +226,12 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                 id: ids[2].clone(),
                 app_name: Some("Notes".to_string()),
                 chars: 14,
+                role: Role::Context,
             }],
-            left: Tally {
+            left: in_context(Tally {
                 pieces: 2,
                 chars: 34 + 22,
-            },
+            }),
         }
     );
     expected.pop();
@@ -239,11 +249,12 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                 id: ids[0].clone(),
                 app_name: Some("Calendar".to_string()),
                 chars: 34,
+                role: Role::Context,
             }],
-            left: Tally {
+            left: in_context(Tally {
                 pieces: 1,
                 chars: 22,
-            },
+            }),
         }
     );
     expected.remove(0);
@@ -257,8 +268,9 @@ fn add_three_then_remove_the_newest_one_by_its_id_and_all_on_the_disk() {
                 id: ids[1].clone(),
                 app_name: Some("Mail".to_string()),
                 chars: 22,
+                role: Role::Context,
             }],
-            left: Tally::default(),
+            left: Tallies::default(),
         }
     );
     assert_eq!(collection.pieces(), Vec::new());
@@ -874,4 +886,48 @@ fn counting_what_was_set_aside_counts_only_those_files() {
     assert_eq!(folder.names().len(), 6, "counting removes nothing");
     let missing = ContextFile::in_folder(&folder.path().join("missing"), clock());
     assert_eq!(missing.count_set_aside(), Ok(0));
+}
+
+// ---- the two roles on the disk -----------------------------------------------
+
+#[test]
+fn a_file_of_today_on_the_disk_is_written_again_byte_for_byte_and_a_text_piece_comes_back() {
+    let folder = Folder::new();
+    let (first, _) = folder.open();
+    for index in 0..3 {
+        first
+            .add(
+                piece(&format!("wombatmarker {index}"), "Mail", "narwhalmarker"),
+                AT + index,
+            )
+            .unwrap();
+    }
+    let today = std::fs::read(folder.file()).unwrap();
+    assert!(!contains(&today, b"\"role\""));
+    drop(first);
+    let (again, _) = folder.open();
+    let middle = again.pieces()[1].id.clone();
+    again.move_down(&middle).unwrap();
+    again.move_up(&middle).unwrap();
+    assert_eq!(std::fs::read(folder.file()).unwrap(), today);
+
+    let text = id_of(again.add_as(piece("capybaramarker", "Notes", "x"), Role::Text, AT + 9));
+    drop(again);
+    let (third, _) = folder.open();
+    let taken = third.text_pieces();
+    let ids: Vec<&str> = taken.pieces().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, [text.as_str()]);
+    assert_eq!(third.tallies().context.pieces, 3);
+    third
+        .dictation_over(
+            &taken,
+            danywhere_core::context_collection::Outcome::Inserted,
+        )
+        .unwrap();
+    drop(third);
+    assert_eq!(std::fs::read(folder.file()).unwrap(), today);
+    assert_eq!(
+        folder.files_holding("capybaramarker"),
+        Vec::<PathBuf>::new()
+    );
 }

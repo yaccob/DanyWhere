@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { commands } from "@/bindings";
 
 /**
- * DanyWhere: whether "Add Selected Text" can read a selection on this
+ * DanyWhere: whether the pieces' adding keys can read a selection on this
  * system (`get_selection_on_request`,
  * `danywhere_core::selection_request::reads_on_request`): macOS yes,
  * Windows and Linux not yet. Null while it isn't known, which the settings

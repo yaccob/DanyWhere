@@ -8,8 +8,11 @@ import {
   type ImportConsent,
   type ImportPreview,
   type ImportResult,
+  type LeftOutKey,
   type TransferError,
 } from "@/bindings";
+import { useOsType } from "@/hooks/useOsType";
+import { formatKeyCombination } from "@/lib/utils/keyboard";
 import { useSettings } from "@/hooks/useSettings";
 import { providerName as shownProviderName } from "@/lib/displayNames";
 import { Button } from "../../ui/Button";
@@ -35,6 +38,7 @@ interface PendingImport {
  */
 export const ProfileImportButton: React.FC = () => {
   const { t } = useTranslation();
+  const osType = useOsType();
   const { settings } = useSettings();
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -76,11 +80,47 @@ export const ProfileImportButton: React.FC = () => {
     });
   };
 
+  // DanyWhere: the profile's shortcuts on the keys of one of the whole
+  // app's shortcuts here were left out (`app_keys`); say which.
+  const reportLeftOutKeys = (leftOut: LeftOutKey[]) => {
+    if (leftOut.length === 0) return;
+    notify({
+      title: t("settings.profileTransfer.leftOutKeysTitle"),
+      detail: leftOut
+        .map((key) => {
+          const keys = formatKeyCombination(key.shortcut, osType, t);
+          // Every entry says its keys: the profile no longer has them. A
+          // start shortcut and one without a name are named by them.
+          const name =
+            key.list === "start"
+              ? t("settings.startKeys.refName", { shortcut: keys })
+              : key.list === "cancel"
+                ? `${t("settings.general.shortcut.bindings.cancel.name")} (${keys})`
+                : t(`settings.${key.list}Keys.refName`, {
+                    name: key.name.trim()
+                      ? `${key.name.trim()} (${keys})`
+                      : keys,
+                  });
+          return t("settings.profileTransfer.leftOutKey", {
+            name,
+            app: t(
+              `settings.general.shortcut.bindings.${key.app_binding}.name`,
+              {
+                defaultValue: key.app_binding,
+              },
+            ),
+          });
+        })
+        .join(" "),
+    });
+  };
+
   const finish = (result: ImportResult) => {
     setPending(null);
     setPasswordError(null);
     if (!result.profile) return;
     void reportDroppedApps(result.dropped_apps);
+    reportLeftOutKeys(result.left_out_keys);
     const name = result.profile.name;
     setStatus(
       result.key === "added" || result.key === "replaced"

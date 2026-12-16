@@ -140,6 +140,7 @@ fn a_job_runs_with_the_settings_a_dictation_into_the_application_gets_today() {
         values: profile.values.clone(),
     });
     let dictation = build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: own,
         end: &EndChoice::Key(POST_PROCESS_ID.to_string()),

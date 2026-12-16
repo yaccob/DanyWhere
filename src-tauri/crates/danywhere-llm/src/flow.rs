@@ -165,7 +165,7 @@ pub enum Outcome {
 
 /// Strip invisible Unicode characters that some LLMs may insert
 pub fn strip_invisible_chars(s: &str) -> String {
-    s.replace(['\u{200B}', '\u{200C}', '\u{200D}', '\u{FEFF}'], "")
+    llm_request::without_invisible(s)
 }
 
 /// Build a system prompt from the user's prompt template.
@@ -516,9 +516,11 @@ async fn asked<M: Model>(
     asked_in_the_form(request, spoken_instruction, model, answer_limit).await
 }
 
-/// The parts of the text `request` carries: what was dictated, or the
-/// selection a spoken instruction reworks (`selected_text`); none for an
-/// instruction alone.
+/// The parts of the text `request` carries: what was spoken and each text
+/// piece, each by itself, where the dictation has text pieces
+/// (`ContextBlock::text_parts`), else what was dictated as one part; then
+/// the selection a spoken instruction reworks (`selected_text`); none for
+/// an instruction alone.
 fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
     let rework = request.context.and_then(|block| {
         block
@@ -531,6 +533,16 @@ fn parts_of<'a>(request: &Request<'a>) -> Vec<llm_request::Part<'a>> {
                 text: selection.text,
             })
     });
+    let in_parts = request
+        .context
+        .map_or(&[][..], |block| block.text_parts.as_slice());
+    if !in_parts.is_empty() {
+        return in_parts
+            .iter()
+            .map(danywhere_core::context_collection::TextPart::for_request)
+            .chain(rework)
+            .collect();
+    }
     let spoken = (!is_blank_transcription(request.text)).then_some(llm_request::Part {
         kind: llm_request::PartKind::Spoken,
         text: request.text,
@@ -596,8 +608,14 @@ async fn asked_in_the_form<M: Model>(
 
     if model.structured() && llm_request::takes_schema(provider_id) {
         debug!("Using structured outputs for provider '{provider_id}'");
-        let (system_prompt, user_content) =
-            llm_request::build(&contents, llm_request::Answering::Entries);
+        // DanyWhere: Apple Intelligence's schema holds one text; it is
+        // asked for one, and its answer checked as one without a schema.
+        let answering = if llm_request::answers_in_entries(provider_id) {
+            llm_request::Answering::Entries
+        } else {
+            llm_request::Answering::Text
+        };
+        let (system_prompt, user_content) = llm_request::build(&contents, answering);
         let schema =
             llm_request::answer_schema(parts.len(), commanded, llm_request::counts_at(provider_id));
         let sent = sent_request(Some(&system_prompt), &user_content, context);
@@ -612,7 +630,7 @@ async fn asked_in_the_form<M: Model>(
                 form,
             }) => {
                 let text = match form {
-                    AnswerForm::Text => Some(strip_invisible_chars(&content)),
+                    AnswerForm::Text => Some(text_answer(model, &content, &parts, commanded)?),
                     // DanyWhere: no text may be lost: an answer whose list
                     // doesn't fit the request fails the post-processing,
                     // and the text goes in as it was (`llm_request`).
@@ -674,7 +692,48 @@ async fn asked_in_the_form<M: Model>(
     // DanyWhere: the one message, for History; not the structured request
     // that failed before it.
     let sent = sent_request(None, &processed_prompt, context);
-    ask_one_message(model, processed_prompt, answer_limit, sent, prompt).await
+    let asked = OneMessage {
+        message: processed_prompt,
+        answer_limit,
+        sent,
+        prompt,
+    };
+    ask_one_message(model, asked, &parts, commanded).await
+}
+
+/// DanyWhere: the text of an answer without a schema to a request with
+/// `parts` and a spoken instruction or not (`commanded`), where nothing
+/// shows that a part was lost (`llm_request::read_text_answer`); else the
+/// post-processing fails and the text goes in as it was.
+fn text_answer<M: Model>(
+    model: &M,
+    content: &str,
+    parts: &[llm_request::Part<'_>],
+    commanded: bool,
+) -> Result<String, FailureReason> {
+    match llm_request::read_text_answer(content, parts, commanded) {
+        Ok(text) => Ok(strip_invisible_chars(&text)),
+        Err(llm_request::Malformed::Empty) => {
+            warn!("Post-processing answered with no entry that holds a text; keeping the text as it was");
+            Err(FailureReason::EmptyReply)
+        }
+        Err(malformed) => {
+            model.answer_unusable(content);
+            warn!(
+                "Post-processing answered without every part of the text ({malformed:?}); keeping the text as it was"
+            );
+            Err(FailureReason::ImplausibleReply)
+        }
+    }
+}
+
+/// The one message a request without a schema sends, and what History
+/// keeps of it.
+struct OneMessage {
+    message: String,
+    answer_limit: Option<u64>,
+    sent: SentRequest,
+    prompt: String,
 }
 
 /// After a structured request that failed with `error`: `Ok` where the one
@@ -702,14 +761,20 @@ fn fall_back_or_fail(provider_id: &str, error: AskError) -> Result<(), FailureRe
     }
 }
 
-/// Asks `model` the one message `message`, which went out as `sent`.
+/// Asks `model` the one message of `asked`, for the text of `parts`
+/// (`text_answer`).
 async fn ask_one_message<M: Model>(
     model: &M,
-    message: String,
-    answer_limit: Option<u64>,
-    sent: SentRequest,
-    prompt: String,
+    asked: OneMessage,
+    parts: &[llm_request::Part<'_>],
+    commanded: bool,
 ) -> Result<Answered, FailureReason> {
+    let OneMessage {
+        message,
+        answer_limit,
+        sent,
+        prompt,
+    } = asked;
     let provider_id = model.provider_id();
     match model.ask(message, answer_limit).await {
         Ok(Answer {
@@ -717,7 +782,7 @@ async fn ask_one_message<M: Model>(
             effort_ignored,
             ..
         }) => {
-            let content = strip_invisible_chars(strip_think_block(&content));
+            let content = text_answer(model, strip_think_block(&content), parts, commanded)?;
             debug!(
                 "LLM post-processing succeeded for provider '{provider_id}'. Output length: {} chars",
                 content.len()
@@ -823,7 +888,14 @@ async fn asked_in_its_own_form<M: Model>(
     );
     debug!("Processed prompt length: {} chars", processed_prompt.len());
     let sent = sent_request(None, &processed_prompt, context);
-    ask_one_message(model, processed_prompt, answer_limit, sent, for_history).await
+    let asked = OneMessage {
+        message: processed_prompt,
+        answer_limit,
+        sent,
+        prompt: for_history,
+    };
+    // Its own form has the text as one part.
+    ask_one_message(model, asked, &[], false).await
 }
 
 /// The text of an answer after the schema: its field, or the answer as it

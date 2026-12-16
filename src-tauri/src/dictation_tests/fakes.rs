@@ -75,6 +75,8 @@ pub enum CancelAt {
     Hook,
     /// When the paste thread starts.
     PasteThread,
+    /// While the text is pasted, which goes on.
+    Pasting,
 }
 
 /// What the app does in a test dictation.
@@ -208,6 +210,10 @@ pub struct Script {
     /// was needed (the way from the sign-in to the first dictation,
     /// `first_dictation_tests`). `None`: the script answers.
     pub speech: Option<Arc<dyn Speech>>,
+    /// DanyWhere: hears what is in the samples a run gets, in place of
+    /// `transcription`: a recording cut for its text pieces is heard part
+    /// by part (`spoken_parts`). `None`: the script answers.
+    pub ear: Option<fn(&[f32]) -> String>,
     /// DanyWhere: the server the post-processing asks, as the app hands it
     /// over (`chosen_server::PostProcessServer::port`), in place of
     /// `server_session`.
@@ -270,6 +276,7 @@ impl Default for Script {
                 samples: samples(),
                 input_silent: false,
                 speech: true,
+                timeline: Default::default(),
             }),
             recording_check_fails: false,
             recording_fault: None,
@@ -319,6 +326,7 @@ impl Default for Script {
             post_process_fails: None,
             hold_paste: None,
             speech: None,
+            ear: None,
             server_port: None,
         }
     }
@@ -330,6 +338,8 @@ impl Default for Script {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     StopRecording,
+    /// `Report::not_set_up_told`.
+    NotSetUpTold,
     CancelStream,
     Transcribe {
         samples: usize,
@@ -340,6 +350,12 @@ pub enum Event {
     /// The text section of a cut recording went to transcription.
     TranscribeTextSection {
         samples: usize,
+    },
+    /// DanyWhere: the parts of a recording cut for its text pieces went to
+    /// transcription, each by itself (`Transcribe::transcribe_parts`).
+    TranscribeParts {
+        samples: Vec<usize>,
+        load_end_model: bool,
     },
     /// A spoken instruction went to transcription.
     TranscribeInstruction {
@@ -426,7 +442,11 @@ pub enum Event {
 
 /// What a flow told the pill's paperclip: the recording session, whether
 /// the pieces go along, and what the dictation took at its end.
-pub type CollectedTold = (u64, bool, Option<danywhere_core::context_collection::Tally>);
+pub type CollectedTold = (
+    u64,
+    bool,
+    Option<danywhere_core::context_collection::Tallies>,
+);
 
 pub struct Fake {
     script: Mutex<Script>,
@@ -475,6 +495,12 @@ pub struct Fake {
     raised_twice: Mutex<Vec<Vec<Notice>>>,
     history: HistoryManager,
     _dir: tempfile::TempDir,
+    /// DanyWhere: the collection a dictation's text pieces are given back
+    /// to or used up in ([`FakePorts::with_collection`]); none: they go
+    /// nowhere.
+    collection: Mutex<Option<Arc<danywhere_core::context_collection::ContextCollection>>>,
+    /// DanyWhere: how each dictation with text pieces ended for them.
+    pieces_over: Mutex<Vec<danywhere_core::context_collection::Outcome>>,
     /// DanyWhere: the coordinator the flow tells of its end, as the app's
     /// session does ([`FakePorts::tell`]); weak, as its thread owns these
     /// ports.
@@ -524,6 +550,30 @@ impl EventSink for HistoryEvents {
 pub struct FakePorts(Arc<Fake>);
 
 impl FakePorts {
+    /// DanyWhere: these ports with `collection`, where a dictation's text
+    /// pieces are given back or used up.
+    pub fn with_collection(
+        self,
+        collection: Arc<danywhere_core::context_collection::ContextCollection>,
+    ) -> Self {
+        *self
+            .0
+            .collection
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(collection);
+        self
+    }
+
+    /// DanyWhere: how each dictation with text pieces ended for them, in
+    /// order.
+    pub fn pieces_over(&self) -> Vec<danywhere_core::context_collection::Outcome> {
+        self.0
+            .pieces_over
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
     pub fn new(script: Script) -> Self {
         let dir = tempfile::tempdir().expect("temp dir");
         let events: Arc<Mutex<Vec<Event>>> = Arc::default();
@@ -564,6 +614,8 @@ impl FakePorts {
             raised_twice: Mutex::new(Vec::new()),
             history,
             _dir: dir,
+            collection: Mutex::new(None),
+            pieces_over: Mutex::new(Vec::new()),
             coordinator: Mutex::new(std::sync::Weak::new()),
             held_paste: Mutex::new(None),
             flow_told: Mutex::new(Vec::new()),
@@ -871,6 +923,16 @@ impl Transcribe for FakePorts {
         if let Some(gate) = gate {
             gate.pass();
         }
+        if let Some(ear) = self.script().ear {
+            return Ok(Transcription {
+                text: ear(&samples),
+                language: None,
+                word_replacements: Vec::new(),
+                model_id: Some(MODEL.to_string()),
+                takes_vocabulary: true,
+                server: None,
+            });
+        }
         // Not under the script's lock: it takes its time.
         let speech = self.script().speech.clone();
         if let Some(speech) = speech {
@@ -900,6 +962,36 @@ impl Transcribe for FakePorts {
                 script.server.clone(),
             )),
         }
+    }
+
+    fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Vec<Transcription>> {
+        self.note_settings(settings);
+        self.record(Event::TranscribeParts {
+            samples: parts.iter().map(Vec::len).collect(),
+            load_end_model,
+        });
+        self.cancel_if(CancelAt::Transcribing);
+        let script = self.script();
+        let ear = script.ear.expect("a test that cuts hears with an ear");
+        if let Err(error) = &script.transcription {
+            return Err(anyhow::anyhow!(error.clone()));
+        }
+        Ok(parts
+            .iter()
+            .map(|part| Transcription {
+                text: ear(part),
+                language: None,
+                word_replacements: Vec::new(),
+                model_id: Some(MODEL.to_string()),
+                takes_vocabulary: true,
+                server: None,
+            })
+            .collect())
     }
 
     fn split_recording(&self, _binding_id: &str) -> Option<Recording> {
@@ -1302,6 +1394,14 @@ impl History for FakePorts {
         self.0.history.record_entry_pieces(entry_id, pieces)
     }
 
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &danywhere_core::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()> {
+        self.0.history.record_entry_text_pieces(entry_id, pieces)
+    }
+
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry> {
         entry_in(&self.0.history, entry_id)
     }
@@ -1400,6 +1500,7 @@ impl Deliver for FakePorts {
             values,
             append_text: append_text.to_string(),
         });
+        self.cancel_if(CancelAt::Pasting);
         let script = self.script();
         if sends_keys && !script.input_simulation {
             return Err("Enigo state not initialized".to_string());
@@ -1410,6 +1511,32 @@ impl Deliver for FakePorts {
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String> {
         self.record(Event::LeftOnClipboard(text.to_string()));
         self.script().clipboard.clone()
+    }
+
+    fn text_pieces_over(
+        &self,
+        taken: &danywhere_core::context_collection::TextPieces,
+        outcome: danywhere_core::context_collection::Outcome,
+    ) {
+        self.0
+            .pieces_over
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(outcome);
+        let collection = self
+            .0
+            .collection
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(collection) = collection {
+            danywhere_core::context_collection::listing::dictation_over(
+                &collection,
+                taken,
+                outcome,
+                &danywhere_core::events::testing::RecordingSink::default(),
+            );
+        }
     }
 
     fn deliver_to_waiting_call(&self, text: &str) -> bool {
@@ -1516,7 +1643,7 @@ impl Report for FakePorts {
         &self,
         session: u64,
         goes: bool,
-        taken: Option<danywhere_core::context_collection::Tally>,
+        taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
         self.0
             .collected_told
@@ -1543,6 +1670,10 @@ impl Report for FakePorts {
 
     fn after_text_inserted(&self) {
         self.0.texts_inserted.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn not_set_up_told(&self) {
+        self.record(Event::NotSetUpTold);
     }
 
     fn raise(&self, notice: Notice) {

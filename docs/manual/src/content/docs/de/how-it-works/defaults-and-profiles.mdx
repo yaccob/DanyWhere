@@ -62,7 +62,7 @@ Die Seiten unter **Grundeinstellungen** zeigen und ändern immer die Grundeinste
 
 ## Listen, Eintrag für Eintrag
 
-Manche Einstellungen sind Listen: die Start-, Halte-, Anweisungs- und Endtasten und die anderen Tastenkombinationen, die Wortlisten unter **Zusätzliche Listen** und die Anbieter der Nachbearbeitung mit ihren Modellen. Ein Profil weicht von so einer Liste Eintrag für Eintrag ab: Es ändert einen Eintrag, fügt einen hinzu oder schaltet einen Eintrag der Grundeinstellungen aus. Eine Zeile unter der Liste markiert jeden davon mit **eigen** oder **aus**, mit einem eigenen runden Pfeil. Alle anderen Einträge folgen weiter den Grundeinstellungen, auch solche, die du dort später hinzufügst. Auf dem Mac kann ein Profil für deine Chats so jede Nachricht abschicken, sobald du <kbd>⌃ Leertaste</kbd> loslässt: Es ändert nur die Haltetaste **⌃ Leertaste gehalten**, sodass sie Enter anhängt statt eines Leerzeichens.
+Manche Einstellungen sind Listen: die Start-, Halte-, Anweisungs- und Endtasten, Abbrechen, die Wortlisten unter **Zusätzliche Listen** und die Anbieter der Nachbearbeitung mit ihren Modellen. Ein Profil weicht von so einer Liste Eintrag für Eintrag ab: Es ändert einen Eintrag, fügt einen hinzu oder schaltet einen Eintrag der Grundeinstellungen aus. Eine Zeile unter der Liste markiert jeden davon mit **eigen** oder **aus**, mit einem eigenen runden Pfeil. Alle anderen Einträge folgen weiter den Grundeinstellungen, auch solche, die du dort später hinzufügst. Auf dem Mac kann ein Profil für deine Chats so jede Nachricht abschicken, sobald du <kbd>⌃ Leertaste</kbd> loslässt: Es ändert nur die Haltetaste **⌃ Leertaste gehalten**, sodass sie Enter anhängt statt eines Leerzeichens.
 
 Wörter und Prompts funktionieren ein wenig anders. Die **Wortliste** der Grundeinstellungen gilt in jedem Profil. Ein Profil kann sie als Ganzes ersetzen, meist stellt es ihr aber **Zusätzliche Wörter** voran, die nur es selbst verwendet. Die Prompts gehören allen Profilen; welche davon **Aktiv** sind und in welcher Reihenfolge, gehört zum Profil.
 
@@ -84,7 +84,11 @@ Solange ein Profil gilt, nennt das Overlay es während des Diktats; bei den Grun
 
 Um die Wahl nach Anwendung eine Weile auszuschalten, ohne einem Profil seine Apps wegzunehmen, nimm den Schalter auf **Profileinstellungen**. Sobald ein Profil Apps hat, tun **Nach Anwendung** unter **In Verwendung**, das Tray-Menü und die Tastenkombination **Profil nach Anwendung wählen** dasselbe: <kbd>⌃⇧A</kbd> auf dem Mac, <kbd>Alt+Umschalt+A</kbd> unter Windows. Das Overlay zeigt dann kurz, ob die Wahl an oder aus ist und welches Profil ein Diktat hier bekäme. Solange sie aus ist, gilt überall das Profil unter **In Verwendung**, und das Tray-Symbol zeigt ein Schloss.
 
-Eine Änderung über das Tray oder eine Tastenkombination, etwa der Wechsel zur nächsten Wortliste, geht dorthin, woher der Wert kommt: ins Profil in Verwendung, wenn es dort einen eigenen Wert hat, sonst in die Grundeinstellungen.
+Die Tastenkombination **Profil wechseln** tut, was die Wahl eines Profils unter **Profil** im Tray-Menü tut, ein Profil nach dem anderen in der Reihenfolge der Einstellungen, die Grundeinstellungen zuerst: <kbd>⌃⇧L</kbd> auf dem Mac, <kbd>Alt+Umschalt+L</kbd> unter Windows und Linux. Das Overlay nennt das Profil, zu dem sie gewechselt hat; gibt es neben den Grundeinstellungen kein Profil, sagt es das. Während eine Aufnahme läuft, wechselt sie nichts, wie das Tray-Menü. Solange **Profil nach Anwendung wählen** eingeschaltet ist, nimmt ein Diktat in eine App mit eigenem Profil weiter dieses.
+
+**Profil wechseln**, **Profil nach Anwendung wählen**, **Letzte Transkription einfügen**, **Beenden ohne Einfügen** und die Tasten der Bausteine sind in jedem Profil gleich: Du findest sie einmal, unter **App-Einstellungen › Allgemein › Tasten für die ganze App**, und ein Profil kann sie nicht ändern. Ihre Tasten bleiben angemeldet, welches Profil auch in Verwendung ist.
+
+Eine Änderung über das Tray, etwa die Wahl einer anderen Wortliste, geht dorthin, woher der Wert kommt: ins Profil in Verwendung, wenn es dort einen eigenen Wert hat, sonst in die Grundeinstellungen.
 
 ### Einem Profil seine Apps geben
 
@@ -141,9 +145,9 @@ Darf das Profil nachbearbeiten, steht **Nachbearbeitung** also nicht auf **Nie**
 
 4. Öffne **Profileinstellungen › Terminal › Nachbearbeitung** und klick unter **Wann** auf **Nie**. Dann geht nichts, was du ins Terminal diktierst, an einen Anbieter, und <kbd>⇥</kbd> bleibt dort Tab, auch während einer Aufnahme. Unter den Knöpfen steht jetzt **eigener Wert**.
 
-5. Auf dem Mac öffnest du **Profileinstellungen › Terminal › Allgemein**, scrollst zu **Endtasten**, öffnest mit einem Klick die Zeile **Enter senden** und wählst neben **Anhängen** die Auswahl **Keine Taste**. Dann beendet <kbd>↩</kbd> ein Diktat im Terminal, ohne Enter zu drücken.
+5. Hast du eine Endtaste, die Enter drückt, etwa **Enter senden** auf einem Mac, der DanyWhere schon vor seinen einfacheren Tasten benutzte, dann öffne **Profileinstellungen › Terminal › Allgemein**, scroll zu **Endtasten**, öffne mit einem Klick ihre Zeile und wähl neben **Anhängen** die Auswahl **Keine Taste**. Dann beendet sie ein Diktat im Terminal, ohne Enter zu drücken.
 
-6. Probier es aus: Starte im Terminal ein Diktat, sag einen Befehl und beende mit <kbd>↩</kbd>. Das Overlay nennt **Terminal**, und der Befehl steht da, wie du ihn gesagt hast, und wartet darauf, dass du ihn ausführst.
+6. Probier es aus: Starte im Terminal ein Diktat, sag einen Befehl und beende es. Das Overlay nennt **Terminal**, und der Befehl steht da, wie du ihn gesagt hast, und wartet darauf, dass du ihn ausführst.
 
 </Steps>
 

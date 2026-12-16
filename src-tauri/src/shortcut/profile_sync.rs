@@ -31,10 +31,12 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::AppHandle;
 
 use super::backend::{register_all, unregister_all, ShortcutBackend};
+use super::work::{app_work, ShortcutWork, WAIT_LIMIT};
 use danywhere_core::append_text::KeyPlatform;
 use danywhere_core::key_combo::registration::key_registration;
 use danywhere_core::settings::{AppSettings, KeyboardImplementation, ShortcutBinding};
@@ -365,34 +367,85 @@ impl Following {
     }
 }
 
-/// The shortcuts DanyWhere follows the profile with.
+/// The shortcuts DanyWhere follows the profile with. Locked only on the
+/// shortcuts' thread (`super::work`), and tried without waiting by
+/// [`lies_on`].
 static FOLLOWING: Mutex<Following> = Mutex::new(Following::new());
 /// Whether a recording runs (its end shortcuts are wanted).
 static RECORDING: AtomicBool = AtomicBool::new(false);
 
-fn following_lock() -> std::sync::MutexGuard<'static, Following> {
-    FOLLOWING
+fn lock(following: &Mutex<Following>) -> std::sync::MutexGuard<'_, Following> {
+    following
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+/// Runs `job` with `following` on the thread `work`, after the work asked
+/// for before it, and doesn't wait for it: every change of the table goes
+/// this way, so no caller ever waits for a registration that waits for the
+/// main thread or for handy-keys' thread.
+pub(crate) fn in_order(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    what: &'static str,
+    job: impl FnOnce(&'static Mutex<Following>) + Send + 'static,
+) {
+    work.send(what, move || job(following));
+}
+
+/// [`in_order`] for work whose answer the caller needs: waits at most
+/// `limit`, never on the main thread (`ShortcutWork::ask`).
+pub(crate) fn asked<T: Send + 'static>(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    what: &'static str,
+    limit: Duration,
+    job: impl FnOnce(&'static Mutex<Following>) -> T + Send + 'static,
+) -> Option<T> {
+    work.ask(what, limit, move || job(following))
+}
+
 /// Records a registration made outside this module (the backends' start).
-pub fn note_registered(binding: &ShortcutBinding) {
-    following_lock().note_registered(binding);
+pub fn note_registered(app: &AppHandle, binding: &ShortcutBinding) {
+    let binding = binding.clone();
+    in_order(
+        &app_work(app),
+        &FOLLOWING,
+        "note a registration",
+        move |following| lock(following).note_registered(&binding),
+    );
 }
 
 /// Forgets every registration (the backend is being switched); returns them.
-pub fn take_all() -> Vec<ShortcutBinding> {
-    following_lock().take_all()
+/// Asked on the shortcuts' thread (`shortcut::switch_keyboard_implementation`).
+pub fn take_all(app: &AppHandle) -> Vec<ShortcutBinding> {
+    asked(
+        &app_work(app),
+        &FOLLOWING,
+        "take every registration",
+        WAIT_LIMIT,
+        |following| lock(following).take_all(),
+    )
+    .unwrap_or_default()
 }
 
 /// Registers and unregisters what differs from what should be registered
-/// now. Returns the bindings that could not be registered, with the error.
-/// Never call it on the shortcut handler thread (`off_handler_thread`).
-pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
-    let mut following = following_lock();
+/// now, on the shortcuts' thread after what was asked before; doesn't wait.
+pub fn sync_now(app: &AppHandle) {
+    let work = app_work(app);
+    let app = app.clone();
+    in_order(&work, &FOLLOWING, "follow the profile", move |following| {
+        pass(&app, following);
+    });
+}
+
+/// One pass of [`sync_now`] on the shortcuts' thread. Returns the bindings
+/// that could not be registered, with the error. The table is locked only
+/// while the backend registers; what is told is told once it is let go.
+fn pass(app: &AppHandle, following: &Mutex<Following>) -> Vec<(String, String)> {
+    let mut table = lock(following);
     // Before reading the settings, as ever (`sync` checks it too).
-    if following.suspended {
+    if table.suspended {
         return Vec::new();
     }
     let settings = crate::settings_store::get_settings(app);
@@ -405,11 +458,8 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
     // the same application, past DanyWhere's own window
     // (`dictation_place::FrontFollowed`); told once the lock is let go.
     let front = frontmost.clone();
-    // DanyWhere: the local model is warmed up for the profile that applies
-    // now (`local_llm::prewarm`).
-    crate::commands::local_llm::tell_profile_now(app, &now);
     let backend = super::backend::for_implementation(app, settings.keyboard_implementation);
-    let failures = following.sync(backend.as_ref(), || Target {
+    let failures = table.sync(backend.as_ref(), || Target {
         wanted: desired(
             &now,
             RECORDING.load(Ordering::SeqCst),
@@ -418,7 +468,10 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
         frozen: crate::app_dictation_keys::released_bindings(),
         label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
     });
-    drop(following);
+    drop(table);
+    // DanyWhere: the local model is warmed up for the profile that applies
+    // now (`local_llm::prewarm`).
+    crate::commands::local_llm::tell_profile_now(app, &now);
     crate::dictation_place::front_seen(app, &settings, front);
     let Some(failures) = failures else {
         return Vec::new();
@@ -443,26 +496,35 @@ pub fn sync_profile_shortcuts(app: &AppHandle, before: &AppSettings, after: &App
 }
 
 /// A recording began or ended: its end shortcuts are registered or
-/// unregistered off the calling thread (the coordinator's, which must not
-/// wait for a registration); every pass applies the latest state.
+/// unregistered on the shortcuts' thread (the coordinator's must not wait
+/// for a registration); every pass applies the latest state.
 pub fn set_recording(app: &AppHandle, recording: bool) {
     RECORDING.store(recording, Ordering::SeqCst);
-    let app = app.clone();
-    danywhere_core::runtime::spawn(async move {
-        sync_now(&app);
-    });
+    sync_now(app);
 }
 
 /// DanyWhere: takes off the shortcuts registered now that would hear `key`,
-/// for the moment of a key of DanyWhere's (`shortcut::step_aside`).
+/// for the moment of a key of DanyWhere's (`shortcut::step_aside`); waits
+/// for the shortcuts' thread at most [`WAIT_LIMIT`], and fails after it.
 pub fn take_off(
     app: &AppHandle,
     key: danywhere_core::append_text::AppendKey,
 ) -> Result<bool, String> {
-    let backend = super::backend::active(app);
-    following_lock().take_off(backend.as_ref(), |binding| {
-        danywhere_core::own_keys::heard_by(&binding.current_binding, key)
-    })
+    let work = app_work(app);
+    let app = app.clone();
+    asked(
+        &work,
+        &FOLLOWING,
+        "take shortcuts off for a key of DanyWhere's",
+        WAIT_LIMIT,
+        move |following| {
+            let backend = super::backend::active(&app);
+            lock(following).take_off(backend.as_ref(), |binding| {
+                danywhere_core::own_keys::heard_by(&binding.current_binding, key)
+            })
+        },
+    )
+    .unwrap_or_else(|| Err("the shortcuts' thread didn't answer in time".to_string()))
 }
 
 /// DanyWhere: whether a shortcut registered now would hear `key`, asked
@@ -483,10 +545,22 @@ pub fn lies_on(key: danywhere_core::append_text::AppendKey) -> Option<bool> {
 
 /// DanyWhere: registers what [`take_off`] took off, where it is still
 /// wanted now: not an end shortcut whose recording ended meanwhile, and as
-/// the settings are now.
-pub fn put_back(app: &AppHandle) {
-    following_lock().put_back();
-    once_more_if_failed(|| sync_now(app));
+/// the settings are now; on the shortcuts' thread, then `after`. Waits for
+/// it at most [`WAIT_LIMIT`].
+pub fn put_back(app: &AppHandle, after: impl FnOnce() + Send + 'static) {
+    let work = app_work(app);
+    let app = app.clone();
+    asked(
+        &work,
+        &FOLLOWING,
+        "put shortcuts back",
+        WAIT_LIMIT,
+        move |following| {
+            lock(following).put_back();
+            once_more_if_failed(|| pass(&app, following));
+            after();
+        },
+    );
 }
 
 /// DanyWhere: runs `sync` once more at once when it left a shortcut
@@ -506,16 +580,154 @@ fn once_more_if_failed(mut sync: impl FnMut() -> Vec<(String, String)>) -> Vec<(
 }
 
 /// While a shortcut is recorded in the settings, nothing is registered.
-pub fn suspend(app: &AppHandle) {
-    let mut following = following_lock();
-    let backend = super::backend::active(app);
-    following.suspend(backend.as_ref());
+/// Whether everything is off: waits for the shortcuts' thread at most
+/// [`WAIT_LIMIT`], so the keys the field records next reach no shortcut.
+pub fn suspend(app: &AppHandle) -> bool {
+    let work = app_work(app);
+    let app = app.clone();
+    asked(
+        &work,
+        &FOLLOWING,
+        "suspend the shortcuts",
+        WAIT_LIMIT,
+        move |following| {
+            let backend = super::backend::active(&app);
+            lock(following).suspend(backend.as_ref());
+        },
+    )
+    .is_some()
 }
 
-/// After recording a shortcut: everything that should be registered is.
-pub fn resume(app: &AppHandle) -> Vec<(String, String)> {
-    following_lock().resume();
-    sync_now(app)
+/// What became of a changed shortcut's registration
+/// ([`changed_in_order`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangeOutcome {
+    /// Registered where it applies, or not wanted now.
+    Registered,
+    /// Refused with this error; the shortcut was put back as it was.
+    Failed(String),
+    /// The shortcuts' thread didn't answer within the limit: the change
+    /// stands unless registering fails, which then puts it back as it was
+    /// all the same and tells the window.
+    NotKnownYet,
+}
+
+/// After the shortcut `id` changed: `resume` registers what applies now on
+/// the thread `work`, after what was asked before, and where it couldn't
+/// register `id`, `put_back` puts the shortcut back as it was, there and in
+/// the same job, so nothing asked after it comes between. Waits for the
+/// outcome at most `limit`.
+pub(crate) fn changed_in_order(
+    work: &ShortcutWork,
+    following: &'static Mutex<Following>,
+    limit: Duration,
+    id: String,
+    resume: impl FnOnce(&'static Mutex<Following>) -> Vec<(String, String)> + Send + 'static,
+    put_back: impl FnOnce(&'static Mutex<Following>, &str) + Send + 'static,
+) -> ChangeOutcome {
+    work.ask("register a changed shortcut", limit, move || {
+        let failures = resume(following);
+        match failures.into_iter().find(|(failed, _)| *failed == id) {
+            Some((_, e)) => {
+                put_back(following, &e);
+                ChangeOutcome::Failed(e)
+            }
+            None => ChangeOutcome::Registered,
+        }
+    })
+    .unwrap_or(ChangeOutcome::NotKnownYet)
+}
+
+/// [`changed_in_order`] for the app: after the shortcut `id` changed from
+/// `previous` to `tried`, everything that applies now is registered, and
+/// where `id` couldn't be, `previous` goes back into the settings while
+/// they still hold `tried` (a newer choice stays), the window is told
+/// (`SettingsChanged`) and the shortcuts follow it again.
+pub fn changed(
+    app: &AppHandle,
+    id: String,
+    tried: String,
+    previous: Option<ShortcutBinding>,
+) -> ChangeOutcome {
+    let (resumed, putting_back) = (app.clone(), app.clone());
+    changed_in_order(
+        &app_work(app),
+        &FOLLOWING,
+        WAIT_LIMIT,
+        id.clone(),
+        move |following| {
+            lock(following).resume();
+            pass(&resumed, following)
+        },
+        move |following, e| {
+            let mut put_back = false;
+            let put = crate::settings_store::update_settings(&putting_back, |settings| {
+                put_back = put_back_change(settings, &id, &tried, previous);
+                Ok(())
+            });
+            match put {
+                Err(err) => log::error!(
+                    "change_binding: {id} couldn't be registered ({e}) nor put back: {err}"
+                ),
+                Ok(_) if put_back => log::error!(
+                    "change_binding: {id} couldn't be registered, put back as it was: {e}"
+                ),
+                Ok(_) => {
+                    log::error!(
+                        "change_binding: {id} couldn't be registered ({e}); a newer choice stays"
+                    );
+                    return;
+                }
+            }
+            use crate::app_events::EventSinkExt as _;
+            putting_back.send(danywhere_core::events::CoreEvent::SettingsChanged {
+                setting: "bindings",
+            });
+            pass(&putting_back, following);
+        },
+    )
+}
+
+/// Puts `previous` back as the shortcut `id` in `settings`, after its
+/// change to `tried` couldn't be registered, but only while the stored
+/// keys are still those tried: a newer choice stays, and its own change
+/// registers it. Whether it put it back.
+fn put_back_change(
+    settings: &mut AppSettings,
+    id: &str,
+    tried: &str,
+    previous: Option<ShortcutBinding>,
+) -> bool {
+    let still_tried = settings
+        .bindings
+        .get(id)
+        .is_some_and(|stored| keys_of(stored) == tried.trim().to_lowercase());
+    if !still_tried {
+        return false;
+    }
+    match previous {
+        Some(old) => settings.bindings.insert(id.to_string(), old),
+        None => settings.bindings.remove(id),
+    };
+    true
+}
+
+/// After recording a shortcut: everything that should be registered is,
+/// on the shortcuts' thread, without waiting for it.
+pub fn resume_in_order(app: &AppHandle) {
+    let work = app_work(app);
+    let app = app.clone();
+    in_order(
+        &work,
+        &FOLLOWING,
+        "resume the shortcuts",
+        move |following| {
+            lock(following).resume();
+            for (id, e) in pass(&app, following) {
+                log::debug!("Resuming the shortcuts: could not register '{id}': {e}");
+            }
+        },
+    );
 }
 
 /// Watches which application comes to the front and re-registers then,
@@ -611,6 +823,47 @@ fn observe(_app: &AppHandle, wake: std::sync::mpsc::Sender<()>) {
 
 #[cfg(test)]
 mod tests {
+    /// DanyWhere: a change whose keys couldn't be registered goes back
+    /// only while the stored keys are still those tried: a newer choice
+    /// made meanwhile stays.
+    #[test]
+    fn putting_a_change_back_never_overwrites_a_newer_choice() {
+        let with = |keys: &str| {
+            let mut settings = danywhere_core::settings::get_default_settings();
+            let mut binding = settings.bindings["cancel"].clone();
+            binding.current_binding = keys.to_string();
+            settings.bindings.insert("cancel".to_string(), binding);
+            settings
+        };
+        let previous = with("escape").bindings["cancel"].clone();
+
+        let mut tried_still = with("f13");
+        assert!(super::put_back_change(
+            &mut tried_still,
+            "cancel",
+            "f13",
+            Some(previous.clone())
+        ));
+        assert_eq!(tried_still.bindings["cancel"], previous);
+
+        let mut newer = with("f14");
+        assert!(!super::put_back_change(
+            &mut newer,
+            "cancel",
+            "f13",
+            Some(previous.clone())
+        ));
+        assert_eq!(newer.bindings["cancel"].current_binding, "f14");
+
+        // One that had no binding before goes only while it is the tried.
+        let mut gone = with("f14");
+        assert!(!super::put_back_change(&mut gone, "cancel", "f13", None));
+        assert!(gone.bindings.contains_key("cancel"));
+        let mut tried = with("F13 ");
+        assert!(super::put_back_change(&mut tried, "cancel", "f13", None));
+        assert!(!tried.bindings.contains_key("cancel"));
+    }
+
     use super::*;
     use danywhere_core::end_keys::EndKey;
     use danywhere_core::profiles::ensure_profiles;
@@ -753,12 +1006,12 @@ mod tests {
     fn the_plan_changes_only_what_differs() {
         let registered = set(&[
             ("transcribe", "ctrl+space"),
-            ("cycle_word_list", "ctrl+shift+l"),
+            ("cycle_profile", "ctrl+shift+l"),
             ("end_key:send", "ctrl+enter"),
         ]);
         let wanted = set(&[
             ("transcribe", "option+space"),
-            ("cycle_word_list", "ctrl+shift+l"),
+            ("cycle_profile", "ctrl+shift+l"),
             ("paste_last_transcript", "ctrl+shift+v"),
         ]);
         let plan = plan(&registered, &wanted, &[]);
@@ -806,6 +1059,133 @@ mod tests {
     use crate::shortcut::backend::fake::{CallLog, RecordingBackend};
     use crate::shortcut::backend::NoShortcuts;
 
+    /// Settings as a build before the whole app's shortcuts stored them,
+    /// read as at the start: Work for Terminal and Home for Mail, each with
+    /// a start shortcut of its own and keys of its own for every one of the
+    /// whole app's shortcuts (`app_keys`), and the profile follows the
+    /// application.
+    fn two_profiles_from_before() -> AppSettings {
+        use danywhere_core::app_keys::{APP_BINDINGS, CYCLE_PROFILE_BINDING};
+        let mut s = get_default_settings();
+        ensure_profiles(&mut s);
+        for (id, app, start) in [
+            ("profile_1795300000001", "Terminal", "f13"),
+            ("profile_1795300000002", "Mail", "f14"),
+        ] {
+            let mut profile = danywhere_core::profiles::profile_for_test(&s, id, id, |values| {
+                values.start_keys[0].shortcut = start.to_string();
+            });
+            profile.apps = vec![app.to_string()];
+            s.profiles.push(profile);
+        }
+        s.profile_auto_by_app = true;
+        let mut stored = serde_json::to_value(&s).unwrap();
+        for (index, base) in [(0, 15), (1, 25)] {
+            let profile = &mut stored["profiles"][index];
+            let mut own = Vec::new();
+            for (n, id) in APP_BINDINGS.iter().enumerate() {
+                let id = if *id == CYCLE_PROFILE_BINDING {
+                    "cycle_word_list"
+                } else {
+                    id
+                };
+                let mut binding = s
+                    .bindings
+                    .get(id)
+                    .cloned()
+                    .unwrap_or_else(|| s.bindings[CYCLE_PROFILE_BINDING].clone());
+                binding.id = id.to_string();
+                binding.current_binding = format!("ctrl+alt+f{}", base + n);
+                profile["values"]["bindings"][id] = serde_json::to_value(binding).unwrap();
+                own.push(id);
+            }
+            profile["own_entries"]["bindings"] = serde_json::json!({ "own": own, "off": [] });
+        }
+        danywhere_core::settings::load(&danywhere_core::settings::testing::MemoryFile::holding(
+            stored,
+        ))
+    }
+
+    /// AC 2 of the whole app's shortcuts: with each engine, the application
+    /// in front changing back and forth takes none of them off, not for a
+    /// moment, while the profiles' own start shortcuts change.
+    #[test]
+    fn a_change_of_the_application_in_front_takes_none_of_the_whole_apps_shortcuts_off() {
+        use danywhere_core::app_keys::is_app_binding;
+        let s = two_profiles_from_before();
+        for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
+            for implementation in [
+                KeyboardImplementation::HandyKeys,
+                KeyboardImplementation::Tauri,
+            ] {
+                let log = CallLog::default();
+                let backend = RecordingBackend::new(implementation, &log);
+                let mut following = Following::new();
+                let wanted = |front: Option<&str>| Target {
+                    wanted: desired_through(
+                        &danywhere_core::app_profiles::settings_now(&s, front),
+                        false,
+                        true,
+                        platform,
+                        implementation,
+                    ),
+                    frozen: Vec::new(),
+                    label: format!("{front:?}"),
+                };
+                following.sync(&backend, || wanted(Some("Terminal")));
+                let first = log.lines();
+                let registered_first = first
+                    .iter()
+                    .filter(|line| {
+                        line.contains(": register ")
+                            && line.split_whitespace().nth(2).is_some_and(is_app_binding)
+                    })
+                    .count();
+                assert!(registered_first > 0, "{platform:?} {implementation:?}");
+                for front in [Some("Mail"), None, Some("Terminal"), Some("Mail")] {
+                    following.sync(&backend, || wanted(front));
+                }
+                let later = &log.lines()[first.len()..];
+                let of_the_app: Vec<&String> = later
+                    .iter()
+                    .filter(|line| line.split_whitespace().nth(2).is_some_and(is_app_binding))
+                    .collect();
+                assert_eq!(
+                    of_the_app,
+                    Vec::<&String>::new(),
+                    "{platform:?} {implementation:?}"
+                );
+                // The profiles' own start shortcuts did change.
+                assert!(
+                    later
+                        .iter()
+                        .any(|line| line.contains("unregister start_key")),
+                    "{platform:?} {implementation:?}: {later:?}"
+                );
+            }
+        }
+    }
+
+    /// The same for the Secure Input fallback on macOS (Carbon): what it
+    /// registers with either application in front holds the whole app's
+    /// shortcuts with the same keys.
+    #[test]
+    fn the_carbon_fallback_keeps_the_whole_apps_shortcuts_with_either_application_in_front() {
+        use danywhere_core::app_keys::is_app_binding;
+        let s = two_profiles_from_before();
+        let of_the_app = |front: Option<&str>| -> Vec<(String, String)> {
+            shadows(&s, front, false, true)
+                .into_values()
+                .filter(|binding| is_app_binding(&binding.id))
+                .map(|binding| (binding.id, binding.current_binding))
+                .collect()
+        };
+        let terminal = of_the_app(Some("Terminal"));
+        assert!(!terminal.is_empty());
+        assert_eq!(of_the_app(Some("Mail")), terminal);
+        assert_eq!(of_the_app(None), terminal);
+    }
+
     fn target(bindings: &[(&str, &str)]) -> Target {
         Target {
             wanted: set(bindings),
@@ -839,7 +1219,7 @@ mod tests {
         let failures = following.sync(&backend, || {
             target(&[
                 ("transcribe", "option+space"),
-                ("cycle_word_list", "ctrl+shift+l"),
+                ("cycle_profile", "ctrl+shift+l"),
             ])
         });
         assert_eq!(failures, Some(Vec::new()));
@@ -848,14 +1228,14 @@ mod tests {
             [
                 "handy_keys: unregister end_key:send ctrl+enter",
                 "handy_keys: unregister transcribe ctrl+space",
-                "handy_keys: register cycle_word_list ctrl+shift+l",
+                "handy_keys: register cycle_profile ctrl+shift+l",
                 "handy_keys: register transcribe option+space",
             ]
         );
         assert_eq!(
             registered_keys(&mut following),
             [
-                ("cycle_word_list".to_string(), "ctrl+shift+l".to_string()),
+                ("cycle_profile".to_string(), "ctrl+shift+l".to_string()),
                 ("transcribe".to_string(), "option+space".to_string()),
             ]
         );
@@ -865,20 +1245,20 @@ mod tests {
     fn a_refused_registration_is_reported_and_a_refused_unregistration_forgotten() {
         let log = CallLog::default();
         let backend = RecordingBackend::new(KeyboardImplementation::Tauri, &log)
-            .refusing_register("cycle_word_list")
+            .refusing_register("cycle_profile")
             .refusing_unregister("end_key:send");
         let mut following = following(&[("end_key:send", "ctrl+enter")]);
         let failures = following.sync(&backend, || {
             target(&[
                 ("transcribe", "ctrl+space"),
-                ("cycle_word_list", "ctrl+shift+l"),
+                ("cycle_profile", "ctrl+shift+l"),
             ])
         });
         assert_eq!(
             failures,
             Some(vec![(
-                "cycle_word_list".to_string(),
-                "cycle_word_list refused".to_string()
+                "cycle_profile".to_string(),
+                "cycle_profile refused".to_string()
             )])
         );
         // Gone already after a backend switch, say: forgotten all the same.
@@ -890,13 +1270,13 @@ mod tests {
         let again = following.sync(&backend, || {
             target(&[
                 ("transcribe", "ctrl+space"),
-                ("cycle_word_list", "ctrl+shift+l"),
+                ("cycle_profile", "ctrl+shift+l"),
             ])
         });
         assert!(again.is_some());
         assert_eq!(
             log.lines().last().map(String::as_str),
-            Some("tauri: register cycle_word_list ctrl+shift+l")
+            Some("tauri: register cycle_profile ctrl+shift+l")
         );
     }
 
@@ -906,13 +1286,13 @@ mod tests {
         let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log);
         let mut following = following(&[
             ("transcribe", "ctrl+space"),
-            ("cycle_word_list", "ctrl+shift+l"),
+            ("cycle_profile", "ctrl+shift+l"),
         ]);
         following.suspend(&backend);
         assert_eq!(
             log.lines(),
             [
-                "handy_keys: unregister cycle_word_list ctrl+shift+l",
+                "handy_keys: unregister cycle_profile ctrl+shift+l",
                 "handy_keys: unregister transcribe ctrl+space",
             ]
         );
@@ -972,6 +1352,16 @@ mod tests {
         s
     }
 
+    /// [`factory`] with the end and hold shortcuts of variant b, as an
+    /// installation from before 2026-12-16 holds them.
+    fn variant_b() -> AppSettings {
+        let mut s = danywhere_core::end_keys::with_variant_b_keys(
+            danywhere_core::settings::get_default_settings(),
+        );
+        ensure_profiles(&mut s);
+        s
+    }
+
     fn factory_keys() -> (&'static str, &'static str) {
         danywhere_core::start_keys::factory_combinations_on(
             danywhere_core::append_text::KeyPlatform::current(),
@@ -981,7 +1371,7 @@ mod tests {
     #[test]
     fn start_and_hold_shortcuts_are_taken_also_without_a_recording() {
         let (start, post) = factory_keys();
-        let wanted = desired(&factory(), false, true);
+        let wanted = desired(&variant_b(), false, true);
         assert_eq!(keys(&wanted, "start_key:start").as_deref(), Some(start));
         assert_eq!(
             keys(&wanted, "hold_key:hold_no_space").as_deref(),
@@ -1002,7 +1392,7 @@ mod tests {
             shortcut: keys.to_string(),
             ..send_key(keys)
         };
-        let mut s = factory();
+        let mut s = variant_b();
         s.end_keys = vec![
             end("on_start", start),
             end("on_post", post),
@@ -1126,7 +1516,9 @@ mod tests {
     /// A new installation's settings in `mode`, with a provider and its
     /// model, ⇥ as the instruction key.
     fn with_instruction_key(mode: danywhere_core::settings::PostProcessMode) -> AppSettings {
-        let mut s = danywhere_core::settings::get_default_settings();
+        let mut s = danywhere_core::end_keys::with_variant_b_keys(
+            danywhere_core::settings::get_default_settings(),
+        );
         s.post_process_mode = mode;
         s.post_process_provider_id = "anthropic".to_string();
         s.post_process_models
@@ -1424,7 +1816,7 @@ mod tests {
 
     #[test]
     fn while_a_pass_holds_the_shortcuts_whether_one_lies_on_a_key_isnt_told() {
-        let pass = following_lock();
+        let pass = lock(&FOLLOWING);
         let on_another_thread =
             std::thread::spawn(|| lies_on(danywhere_core::append_text::AppendKey::Enter))
                 .join()

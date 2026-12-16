@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} isn't on this computer: dictations wait in History",
     "serverLetYouIn": "You can dictate now. DanyWhere's server has let you in.",
     "serverWillTellYou": "DanyWhere tells you here as soon as you can dictate.",
-    "collectedContextTally": "Pieces: {{pieces}} · {{chars}} characters",
-    "collectedContextEmpty": "No pieces yet",
-    "collectedContextTooltip": "Pieces: {{pieces}}",
+    "collectedContextTally": "Context: {{pieces}} · {{chars}} characters",
+    "collectedContextEmpty": "Context: no pieces",
     "removeNewestPiece": "Remove Last Piece",
-    "removeAllPieces": "Remove All Pieces"
+    "collectedTextTally": "Text: {{pieces}} · {{chars}} characters",
+    "collectedTextEmpty": "Text: no pieces",
+    "collectedTooltip": "Text: {{text}} · Context: {{context}}",
+    "collectedMore": "{{count}} more …",
+    "pieceUnknownApp": "Unknown app",
+    "pieceLookAt": "Look at It …",
+    "pieceToContext": "Move to Context",
+    "pieceToText": "Move to Text",
+    "pieceUp": "Move Up",
+    "pieceRemove": "Remove",
+    "clearText": "Clear Text",
+    "clearContext": "Clear Context",
+    "pieceInText": "Text: {{piece}}",
+    "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
     "general": "General",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "You're all set",
-      "subMac": "DanyWhere's in your menu bar now. Hold or tap <keys/> in any app to talk.",
-      "subTray": "DanyWhere's in your system tray now. Hold or tap <keys/> in any app to talk.",
+      "placeMac": "DanyWhere's in your menu bar now.",
+      "placeTray": "DanyWhere's in your system tray now.",
+      "howBoth": "In any app, tap <keys/>, talk and tap again to have your text improved, or hold it while you talk to insert your words as they are.",
+      "howNoSetup": "In any app, tap <keys/>, talk and tap again, or hold it while you talk, to insert your words as they are. To have your text improved, set up post-processing in Settings.",
+      "howTap": "In any app, tap <keys/>, talk and tap again to insert your words as they are.",
+      "howOld": "Hold or tap <keys/> in any app to talk.",
       "hint": "You can change these later in Settings",
       "highFiveLabel": "High five",
       "atLogin": "Start DanyWhere when I log in",
@@ -594,7 +610,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Start Shortcuts",
-      "otherShortcuts": "Other Shortcuts",
+      "appShortcuts": "Shortcuts for the Whole App",
       "shortcut": {
         "title": "DanyWhere Shortcuts",
         "description": "Configure keyboard shortcuts to trigger speech-to-text recording",
@@ -617,17 +633,21 @@
             "name": "End Without Inserting",
             "description": "Puts the most recent transcript on the clipboard instead of inserting it, e.g. for apps where it can't be inserted. During a dictation it ends the dictation and puts the text on the clipboard once it's ready."
           },
-          "cycle_word_list": {
-            "name": "Switch Word List",
-            "description": "Switches on the next additional word list of the active profile; after the last one, none is on."
+          "cycle_profile": {
+            "name": "Switch Profile",
+            "description": "Switches to the next profile in the order of the settings, as choosing it in the tray menu does; after the last one come the defaults again. The same in every profile."
           },
           "toggle_profile_auto": {
             "name": "Choose Profile by Application",
             "description": "Turns choosing the profile by application on or off. Works while applications are assigned to a profile."
           },
           "add_collected_context": {
-            "name": "Add Selected Text",
-            "description": "Adds the text selected in the app in front as a piece. Works at any time, also during a dictation, which takes the pieces there are when its recording ends."
+            "name": "Add to Context",
+            "description": "Adds the text selected in the app in front as a piece of context: the language model reads it beside what you dictate. Works at any time, also during a dictation, which takes the pieces there are when its recording ends."
+          },
+          "add_collected_text": {
+            "name": "Add to Text",
+            "description": "Adds the text selected in the app in front as a piece of the text: the next dictation puts it in together with what you say, and post-processing works on both. With the instruction key alone, the instruction works on it."
           },
           "remove_newest_collected_context": {
             "name": "Remove Last Piece",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Remove All Pieces",
-            "description": "Removes every piece. No shortcut out of the box."
+            "description": "Removes every piece of Text and Context. Listed only while it has a shortcut; Clear Text and Clear Context took its place."
+          },
+          "clear_collected_text": {
+            "name": "Clear Text",
+            "description": "Removes every piece of Text; Context stays. No shortcut out of the box."
+          },
+          "clear_collected_context": {
+            "name": "Clear Context",
+            "description": "Removes every piece of Context; Text stays. No shortcut out of the box."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Use ⌘ or ⌃ with a letter, digit or punctuation key",
-        "conflict": "{{name}} already uses this shortcut"
+        "conflict": "{{name}} already uses this shortcut",
+        "conflictIn": "{{name}} in “{{profile}}” already uses this shortcut"
       },
       "dictationKeyInserts": {
         "label": "Dictation Shortcut Also Inserts",
@@ -782,7 +811,7 @@
       "sendContext": "Send Context",
       "contextShort": "Context",
       "sendCollectedContext": "Send Pieces",
-      "sendCollectedContextHint": "Your pieces go along. It counts only when the dictation is post-processed.",
+      "sendCollectedContextHint": "Your context pieces go along. It counts only when the dictation is post-processed. Text pieces go in with the next dictation, ticked or not.",
       "contextAfterInstruction": "Both count only after an instruction shortcut, which asks for post-processing.",
       "contextOnlyWithPostProcessing": "Context goes along only when the dictation is post-processed. Tick Post-process to send it.",
       "sendContextHint": "Earlier dictations from the same window or the same app go along as context. It counts only when the dictation is post-processed.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Send Shift+Enter"
       },
       "linuxNoShortcuts": "On Linux, the combinations of end shortcuts aren't taken while recording. A recording ends there when a hold shortcut is released, or when a start shortcut is tapped again whose combination an end shortcut has.",
+      "notSetUp": "Nothing is set up for post-processing yet: an end shortcut with Post-process ticked inserts the text as heard, and a notice offers to set it up. For the end shortcut a new installation comes with, the notice comes only the first time.",
       "linuxNotTaken": "Doesn't work on Linux: this combination isn't taken during a recording, and no start or hold shortcut has it.",
       "errors": {
         "save": "Couldn't save the end shortcuts: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "\"{{name}}\" imported with the API key for {{provider}}",
       "droppedAppsTitle": "Applications Kept by Other Profiles",
       "droppedApps": "Already used by “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Shortcuts Left Out",
+      "leftOutKey": "{{name}}: “{{app}}” has these keys here.",
       "exportFailed": "Couldn't Export Profile",
       "importFailed": "Couldn't Import Profile",
       "fileFilter": "DanyWhere Profile",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Uses the word lists while it recognizes speech, but transcribes noticeably slower.",
         "profileDescription": "Words only this profile adds, before the word list. Put words for one context here and words you need everywhere in the word list of the defaults.",
         "activeTitle": "Active Additional List",
-        "activeDescription": "Its words go to the model first, before the additional words and the word list, which always apply. Switch it with the shortcut or from the tray menu.",
+        "activeDescription": "Its words go to the model first, before the additional words and the word list, which always apply. Switch it from the tray menu.",
         "onlyGlobal": "None",
         "description": "Named lists of this profile to switch on in addition, e.g. one per topic. One at a time.",
         "selectList": "Select a list",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "nothing heard",
         "audio": "Audio of the spoken instruction"
       },
+      "textParts": {
+        "label": "Made of these parts:",
+        "spoken": "Spoken",
+        "selected": "Selected",
+        "selectedIn": "Selected in {{app}}",
+        "part": "Part {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Cancel transcription",
       "transcribing": "Transcribing...",
       "postProcessing": "Post-processing...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "spoken instruction",
           "typedInstruction": "your instruction",
           "selection": "selected text",
+          "textPieces_zero": "{{count}} pieces of text",
+          "textPieces_one": "{{count}} piece of text",
+          "textPieces_two": "{{count}} pieces of text",
+          "textPieces_few": "{{count}} pieces of text",
+          "textPieces_many": "{{count}} pieces of text",
+          "textPieces_other": "{{count}} pieces of text",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Read the keyboard directly",
           "none": "None"
         },
-        "bindingsReset": "Keyboard shortcuts were incompatible and reset to defaults"
+        "bindingsReset": "Keyboard shortcuts were incompatible and reset to defaults",
+        "bindingsWithoutKeys": "No key combination any more: {{names}}"
       },
       "pasteDelay": {
         "title": "Paste Delay (Before)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Pieces",
-      "description": "A piece is a text you add from any app. It goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. Pieces never expire and stay across restarts.",
+      "description": "A piece is a text you add from any app. A piece in the context goes along with your dictations until you remove it: with every post-processed dictation whose shortcut has “Send Pieces” ticked, to whatever provider the profile uses. A piece in the text goes in once, with the next dictation, whichever shortcut ends it, post-processed or not. When that dictation is post-processed, it goes to the provider too. Pieces never expire and stay across restarts.",
       "emptyWithKeys": "No pieces yet. Select text in any app and press {{keys}} to add it as a piece.",
-      "emptyWithoutKeys": "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.",
+      "emptyWithoutKeys": "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.",
       "notOnThisSystem": "Adding pieces doesn't work on this system yet: DanyWhere can't read the selected text here.",
       "setAside": "Your pieces couldn't be read and their file was set aside. Remove All deletes it.",
       "blocked": "The pieces' file can't be opened, so no piece can be added now. Remove All deletes it.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Remove the piece from {{app}}, {{time}}",
       "unknownApp": "Unknown application",
       "wholeText": "The whole text from {{app}}",
-      "removeFailed": "Pieces Not Removed"
+      "removeFailed": "Pieces Not Removed",
+      "textTitle": "Text",
+      "textHint": "Goes in once, with the next dictation, then it's gone.",
+      "contextTitle": "Context",
+      "contextHint": "The language model reads it beside your dictations, until you remove it.",
+      "listEmpty": "No pieces.",
+      "moveToText": "Move to Text",
+      "moveToContext": "Move to Context",
+      "pieceLabel": "{{collection}}, piece {{index}} of {{count}}:",
+      "dragHint": "Drag a piece by its handle to change its place or to move it to the other list; on the handle, the up and down arrow keys do the same.",
+      "moved": "{{app}}'s piece is now piece {{index}} of {{count}} in {{collection}}.",
+      "clearText": "Clear Text",
+      "clearContext": "Clear Context",
+      "clearQuestion": "Remove {{pieces}} from {{collection}}?",
+      "moveFailed": "Piece Not Moved",
+      "dragHandle": "Move the piece from {{app}}: drag it, or use the up and down arrow keys"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "The active application is running as administrator, so DanyWhere can't paste into it. You can copy the transcript from History.",
     "postProcessFailedTitle": "Without Post-Processing",
     "postProcessFailed": "Post Process didn't finish, so the transcript is unchanged.",
+    "postProcessFailedPiecesKept": "Post Process didn't finish, so the text is only what you said, without the pieces of text. They stay collected for the next dictation.",
+    "postProcessFailedNothingInserted": "Post Process didn't finish, so nothing was inserted. The pieces of text stay collected for the next dictation.",
     "historySetAsideTitle": "History File Was Unreadable",
     "historySetAside": "DanyWhere couldn't read its History and started with an empty one. The unreadable file is kept here: {{file}}",
     "historyUnavailableTitle": "History Not Available",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instruction Gave No Text",
     "instructionGaveNoTextPieces": "The pieces went along with the instruction, but the answer came back empty.",
     "instructionGaveNoTextNothing": "There was nothing to work on: nothing was dictated, and no pieces went along.",
+    "instructionGaveNoTextNotPostProcessed": "This profile doesn't post-process, so the instruction wasn't carried out. Nothing was inserted; the pieces of text stay collected.",
     "instructionGaveNoTextAddPiece": "To work on a text, select it and press {{key}} (“{{action}}”) before the instruction.",
     "instructionGaveNoTextAddPieceNoKey": "To work on a text, give “{{action}}” a shortcut, then select the text and press it before the instruction.",
     "settingsRestoredTitle": "Settings Restored from Backup",
@@ -2748,8 +2813,7 @@
     "ready": "Ready – {{keys}} to insert",
     "readyNoShortcut": "Ready – insert it from the Services menu",
     "notReady": "Not ready yet",
-    "wordList": "Word list: {{name}}",
-    "wordListGlobalOnly": "No additional list",
+    "onlyOneProfile": "Only one profile",
     "cancel": "Cancel",
     "instruction": "Instruction",
     "instructionLine": "Instruction: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} pieces ({{size}}) don't go along",
     "loadingLocalModel": "Loading local model...",
     "collected": {
-      "addedFrom": "Added from {{app}}: {{chars}} · {{pieces}}",
-      "added": "Added: {{chars}} · {{pieces}}",
-      "removedFrom": "Removed from {{app}}: {{chars}} · {{pieces}} left",
-      "removed": "Removed: {{chars}} · {{pieces}} left",
-      "removedLastFrom": "Removed from {{app}}: {{chars}} · none left",
-      "removedLast": "Removed: {{chars}} · none left",
-      "removedAll": "Removed {{pieces}} · none left",
+      "addedToTextFrom": "To the text from {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "To the text: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "To the context from {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "To the context: {{chars}} · {{pieces}}",
+      "removedAll": "Removed {{pieces}} · the text and the context are empty",
       "empty": "No pieces yet",
       "notAdded": "Nothing added: the pieces can't be saved",
       "notRemoved": "Nothing removed: the pieces can't be saved",
@@ -2787,9 +2849,23 @@
       "secretField": "Nothing added: a password field has the focus",
       "ownApp": "Nothing added: not from DanyWhere itself",
       "noAccessibility": "Nothing added: allow DanyWhere under Accessibility",
-      "unavailable": "Adding selected text isn't available here yet",
+      "unavailable": "Adding pieces isn't available here yet",
       "reading": "Reading the selection …",
-      "appChanged": "Nothing added: another app came to the front"
+      "appChanged": "Nothing added: another app came to the front",
+      "noPrimarySelection": "Nothing read: this desktop doesn't let DanyWhere read the selection",
+      "alreadyAdded": "Not added again: this text is already the newest piece",
+      "removedFromTextApp": "Removed from the text ({{app}}): {{chars}} · {{pieces}} left",
+      "removedFromText": "Removed from the text: {{chars}} · {{pieces}} left",
+      "removedLastFromTextApp": "Removed from the text ({{app}}): {{chars}} · the text is empty",
+      "removedLastFromText": "Removed from the text: {{chars}} · the text is empty",
+      "removedFromContextApp": "Removed from the context ({{app}}): {{chars}} · {{pieces}} left",
+      "removedFromContext": "Removed from the context: {{chars}} · {{pieces}} left",
+      "removedLastFromContextApp": "Removed from the context ({{app}}): {{chars}} · the context is empty",
+      "removedLastFromContext": "Removed from the context: {{chars}} · the context is empty",
+      "clearedText": "Cleared the text: {{pieces}} removed",
+      "clearedContext": "Cleared the context: {{pieces}} removed",
+      "textEmpty": "The text has no pieces",
+      "contextEmpty": "The context has no pieces"
     },
     "keyLock": {
       "insert": "Insert",
@@ -2826,7 +2902,9 @@
       "alongHere": "Nothing of it leaves this computer.",
       "serviceName": "DanyWhere's server ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Text with this dictation: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Context: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

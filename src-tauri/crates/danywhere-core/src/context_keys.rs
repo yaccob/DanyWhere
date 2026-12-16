@@ -1,15 +1,23 @@
 //! DanyWhere: the shortcuts of the collected context
-//! ([`crate::context_collection`]): "Add Selected Text", "Remove Newest
-//! Piece" and "Remove All Pieces", each a binding of its own beside the
-//! other general shortcuts.
+//! ([`crate::context_collection`]): "Add to Context" (stored as "Add
+//! Selected Text"), "Add to Text", "Remove Newest Piece", "Clear Text",
+//! "Clear Context" and "Remove All Pieces", each a binding of its own beside
+//! the other general shortcuts. "Clear Text" and "Clear Context" have no
+//! combination out of the box and took the place of "Remove All Pieces",
+//! which a store from before keeps: keys somebody gave it clear both
+//! collections as they did, and the window lists it only while it has
+//! keys. A store from before gets the two once ([`migrate_clear_keys`]).
 //!
 //! Where a selection can be read on request
-//! ([`crate::selection_request::reads_on_request`]: macOS), "Add Selected
-//! Text" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
-//! on macOS, Alt+Shift+C on Windows and Linux), "Remove Last Piece" ⌃⇧⌫ or
-//! Alt+Shift+Backspace, "Remove All Pieces" none, and "Copy Last
-//! Transcript" none ([`migrate`] gives a stored one away once). Where it
-//! can't, none of the three has a combination and "Copy Last Transcript"
+//! ([`crate::selection_request::reads_on_request`]: macOS), "Add to
+//! Context" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
+//! on macOS, Alt+Shift+C on Windows and Linux), "Add to Text" ⌃⇧X or
+//! Alt+Shift+X, "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace, "Remove All
+//! Pieces" none, and "Copy Last Transcript" none ([`migrate`] gives a
+//! stored one away once). A store from before "Add to Text" gets it once,
+//! with its combination only where nothing else of the person's has that
+//! ([`migrate_add_to_text`]). Where a selection can't be read, none of the
+//! four has a combination and "Copy Last Transcript"
 //! keeps its own, so nobody loses a key that worked for one that does
 //! nothing; once a later version reads a selection there, [`migrate`] gives
 //! it away then.
@@ -30,43 +38,67 @@ pub mod tray;
 
 pub use press::{CollectedNotice, ContextKeyHost, ContextKeys};
 
-/// The binding of "Add Selected Text".
+/// The binding of "Add to Context" (named "Add Selected Text" before there
+/// were two).
 pub const ADD_BINDING: &str = "add_collected_context";
+/// The binding of "Add to Text".
+pub const ADD_TEXT_BINDING: &str = "add_collected_text";
 /// The binding of "Remove Last Piece".
 pub const REMOVE_NEWEST_BINDING: &str = "remove_newest_collected_context";
-/// The binding of "Remove All Pieces".
+/// The binding of "Remove All Pieces", which clears both collections.
 pub const REMOVE_ALL_BINDING: &str = "remove_all_collected_context";
+/// The binding of "Clear Text".
+pub const CLEAR_TEXT_BINDING: &str = "clear_collected_text";
+/// The binding of "Clear Context".
+pub const CLEAR_CONTEXT_BINDING: &str = "clear_collected_context";
 /// The binding that gives its factory combination away.
 pub const COPY_LAST_BINDING: &str = "copy_last_transcript";
 
 /// What a shortcut of the collected context does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContextKey {
-    /// Reads the selection and adds it as one more piece.
+    /// Reads the selection and adds it as one more context piece.
     Add,
+    /// Reads the selection and adds it as one more text piece.
+    AddToText,
     /// Removes the newest piece.
     RemoveNewest,
-    /// Removes every piece.
+    /// Removes every piece of both collections.
     RemoveAll,
+    /// Removes every text piece; the context stays.
+    ClearText,
+    /// Removes every context piece; the text stays.
+    ClearContext,
 }
 
 impl ContextKey {
-    /// The key of the binding `id`, if it is one of the three.
+    /// The key of the binding `id`, if it is one of these.
     pub fn of(id: &str) -> Option<Self> {
         match id {
             ADD_BINDING => Some(Self::Add),
+            ADD_TEXT_BINDING => Some(Self::AddToText),
             REMOVE_NEWEST_BINDING => Some(Self::RemoveNewest),
             REMOVE_ALL_BINDING => Some(Self::RemoveAll),
+            CLEAR_TEXT_BINDING => Some(Self::ClearText),
+            CLEAR_CONTEXT_BINDING => Some(Self::ClearContext),
             _ => None,
         }
+    }
+
+    /// Whether it reads the selection and adds it.
+    pub fn adds(self) -> bool {
+        matches!(self, Self::Add | Self::AddToText)
     }
 
     /// Its binding's id.
     pub fn binding(self) -> &'static str {
         match self {
             Self::Add => ADD_BINDING,
+            Self::AddToText => ADD_TEXT_BINDING,
             Self::RemoveNewest => REMOVE_NEWEST_BINDING,
             Self::RemoveAll => REMOVE_ALL_BINDING,
+            Self::ClearText => CLEAR_TEXT_BINDING,
+            Self::ClearContext => CLEAR_CONTEXT_BINDING,
         }
     }
 }
@@ -81,9 +113,14 @@ fn modifier(platform: KeyPlatform) -> &'static str {
 }
 
 /// The combination "Copy Last Transcript" had out of the box up to now,
-/// which "Add Selected Text" has from now on.
+/// which "Add to Context" has from now on.
 pub fn factory_add_keys(platform: KeyPlatform) -> String {
     format!("{}+shift+c", modifier(platform))
+}
+
+/// "Add to Text"'s combination out of the box.
+pub fn factory_add_text_keys(platform: KeyPlatform) -> String {
+    format!("{}+shift+x", modifier(platform))
 }
 
 /// "Remove Last Piece"'s combination out of the box.
@@ -101,7 +138,7 @@ fn binding(id: &str, name: &str, description: &str, keys: &str) -> ShortcutBindi
     }
 }
 
-/// The three bindings as a new installation on `platform` has them;
+/// The bindings as a new installation on `platform` has them;
 /// `reads_selection`: a selection can be read on request there, else none
 /// of them has a combination.
 /// Their names and descriptions go into the settings file as they are;
@@ -117,6 +154,12 @@ pub fn factory_bindings(platform: KeyPlatform, reads_selection: bool) -> Vec<Sho
             &keys(factory_add_keys(platform)),
         ),
         binding(
+            ADD_TEXT_BINDING,
+            "Add to Text",
+            "Adds the selected text to the text of the next dictation.",
+            &keys(factory_add_text_keys(platform)),
+        ),
+        binding(
             REMOVE_NEWEST_BINDING,
             "Remove Newest Piece",
             "Removes the newest piece of the collected context.",
@@ -128,11 +171,41 @@ pub fn factory_bindings(platform: KeyPlatform, reads_selection: bool) -> Vec<Sho
             "Removes every piece of the collected context.",
             "",
         ),
+        binding(
+            CLEAR_TEXT_BINDING,
+            "Clear Text",
+            "Removes every piece of the text.",
+            "",
+        ),
+        binding(
+            CLEAR_CONTEXT_BINDING,
+            "Clear Context",
+            "Removes every piece of the context.",
+            "",
+        ),
     ]
 }
 
+/// The one-time step for settings stored before "Clear Text" and "Clear
+/// Context": the whole app's shortcuts (the flat `bindings`) get both,
+/// without a combination; "Remove All Pieces" keeps what it has. A store
+/// whose flat shortcuts have them already isn't touched. Returns whether
+/// anything changed.
+pub fn migrate_clear_keys(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
+    let mut changed = false;
+    for new in factory_bindings(platform, false) {
+        if (new.id == CLEAR_TEXT_BINDING || new.id == CLEAR_CONTEXT_BINDING)
+            && !settings.bindings.contains_key(&new.id)
+        {
+            settings.bindings.insert(new.id.clone(), new);
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// "Copy Last Transcript" as a new installation on `platform` has it:
-/// without a combination where "Add Selected Text" took it
+/// without a combination where "Add to Context" took it
 /// (`reads_selection`), else with its own.
 pub fn factory_copy_last(platform: KeyPlatform, reads_selection: bool) -> ShortcutBinding {
     let keys = if reads_selection {
@@ -153,7 +226,7 @@ pub fn factory_copy_last(platform: KeyPlatform, reads_selection: bool) -> Shortc
 /// profile whose result differs from the defaults' holds it as its own.
 /// Returns whether anything changed.
 ///
-/// - Once, where the stored flat shortcuts don't have "Add Selected Text"
+/// - Once, where the stored flat shortcuts don't have "Add to Context"
 ///   yet: the three bindings come in. Where a selection can be read
 ///   (`reads_selection`), "Copy Last Transcript" loses its combination
 ///   where it is still the factory one, and each of the three gets its
@@ -161,13 +234,13 @@ pub fn factory_copy_last(platform: KeyPlatform, reads_selection: bool) -> Shortc
 ///   changed or removed combination of "Copy Last Transcript" stays.
 ///   Where none can be read, "Copy Last Transcript" stays as it is and the
 ///   three come in without a combination.
-/// - Where a selection can be read and the flat "Add Selected Text" came
+/// - Where a selection can be read and the flat "Add to Context" came
 ///   in without its factory combination (its `default_binding` is empty: a
 ///   version that couldn't read one here brought it), the same giving
-///   away, once, in each layer that has it: "Add Selected Text" and
+///   away, once, in each layer that has it: "Add to Context" and
 ///   "Remove Last Piece" get their factory combinations where they have
 ///   none and that is free, "Copy Last Transcript" loses the factory one
-///   only where "Add Selected Text" takes it, and keys given by hand stay.
+///   only where "Add to Context" takes it, and keys given by hand stay.
 pub fn migrate(
     settings: &mut AppSettings,
     stored: &serde_json::Value,
@@ -191,6 +264,8 @@ pub fn migrate(
         return false;
     };
     let mut flat = ProfileValues::from_settings(settings);
+    // With the whole app's shortcuts, which the profile values leave out.
+    flat.bindings = settings.bindings.clone();
     step(&mut flat, platform, reads_selection);
     settings.bindings = flat.bindings;
     let Some(defaults) = settings.default_values.as_mut() else {
@@ -207,44 +282,72 @@ pub fn migrate(
     true
 }
 
-/// [`migrate`] for one profile's values read from a file to import: the
-/// first step where they lack the bindings, else the later one where it is
-/// due, as for a stored profile. Where no selection can be read, a file from
-/// a system that reads one brings no key for pieces ([`without_reading`]).
-pub fn prepare_import(values: &mut ProfileValues, platform: KeyPlatform, reads_selection: bool) {
-    if !values.bindings.contains_key(ADD_BINDING) {
-        introduce(values, platform, reads_selection);
-    } else if !reads_selection {
-        without_reading(values, platform);
-    } else if values.bindings[ADD_BINDING].default_binding.is_empty() {
-        give_later(values, platform, reads_selection);
+/// The one-time step for settings stored before "Add to Text": the whole
+/// app's shortcuts (the flat `bindings`, where `app_keys::migrate` keeps
+/// them) get it, with its factory combination where a selection can be read
+/// (`reads_selection`) and no shortcut of the person's, of the app's or of
+/// any profile's or the defaults' lists, has that press; else without one.
+/// A store whose flat shortcuts have it already isn't touched. Run after
+/// `app_keys::migrate`. Returns whether anything changed.
+pub fn migrate_add_to_text(
+    settings: &mut AppSettings,
+    platform: KeyPlatform,
+    reads_selection: bool,
+    taken_before: bool,
+) -> bool {
+    if settings.bindings.contains_key(ADD_TEXT_BINDING) {
+        return false;
     }
+    let Some(mut new) = factory_bindings(platform, reads_selection)
+        .into_iter()
+        .find(|binding| binding.id == ADD_TEXT_BINDING)
+    else {
+        return false;
+    };
+    let keys = new.current_binding.clone();
+    let mut flat = ProfileValues::from_settings(settings);
+    flat.bindings = settings.bindings.clone();
+    let layers_free = settings
+        .default_values
+        .iter()
+        .chain(settings.profiles.iter().map(|profile| &profile.values))
+        .all(|values| free_in(&keys, values, &[]));
+    if taken_before || !(free_in(&keys, &flat, &[]) && layers_free) {
+        log::info!("\"Add to Text\" gets no combination: {keys} is taken by another shortcut");
+        new.current_binding = String::new();
+    }
+    settings.bindings.insert(new.id.clone(), new);
+    true
 }
 
-/// An imported profile's shortcuts where no selection can be read: the three
-/// of the collected context without a combination, since the settings show
-/// them switched off and nobody could take a key off them, and "Copy Last
-/// Transcript" with the factory one again where the file's system had given
-/// it away (its `default_binding` is empty) and it is free. A combination
-/// given to it by hand stays.
-fn without_reading(values: &mut ProfileValues, platform: KeyPlatform) {
-    for binding in factory_bindings(platform, false) {
-        values.bindings.insert(binding.id.clone(), binding);
+/// Whether a store without "Add to Text" has its factory combination in a
+/// layer's shortcuts of the whole app, before `app_keys::migrate` takes them
+/// out of the layers (keeping only one combination per shortcut): a profile
+/// that pasted the last dictation with it keeps that press from "Add to
+/// Text", which then comes without a combination ([`migrate_add_to_text`]'s
+/// `taken_before`).
+pub fn text_keys_in_layers(
+    settings: &AppSettings,
+    platform: KeyPlatform,
+    reads_selection: bool,
+) -> bool {
+    if settings.bindings.contains_key(ADD_TEXT_BINDING) {
+        return false;
     }
-    let factory = factory_copy_last(platform, false);
-    let Some(copy_last) = values.bindings.get(COPY_LAST_BINDING) else {
-        return;
+    let Some(keys) = factory_bindings(platform, reads_selection)
+        .into_iter()
+        .find(|binding| binding.id == ADD_TEXT_BINDING)
+        .map(|binding| binding.current_binding)
+        .filter(|keys| !keys.trim().is_empty())
+    else {
+        return false;
     };
-    let gave_away = copy_last.default_binding.is_empty();
-    let takes = gave_away
-        && copy_last.current_binding.trim().is_empty()
-        && free_in(&factory.default_binding, values, &[COPY_LAST_BINDING]);
-    if let Some(copy_last) = values.bindings.get_mut(COPY_LAST_BINDING) {
-        if takes {
-            copy_last.current_binding = factory.current_binding;
-        }
-        copy_last.default_binding = factory.default_binding;
-    }
+    settings
+        .default_values
+        .iter()
+        .chain(settings.profiles.iter().map(|profile| &profile.values))
+        .flat_map(|values| values.bindings.values())
+        .any(|binding| crate::key_sides::same_press(&binding.current_binding, &keys))
 }
 
 /// One layer's first step of [`migrate`].
@@ -264,7 +367,9 @@ fn introduce(values: &mut ProfileValues, platform: KeyPlatform, reads_selection:
     copy_last.name = new.name;
     copy_last.description = new.description;
     for mut binding in factory_bindings(platform, reads_selection) {
-        if values.bindings.contains_key(&binding.id) {
+        // "Add to Text" comes later, among the whole app's shortcuts alone,
+        // where no layer has its keys (`migrate_add_to_text`).
+        if binding.id == ADD_TEXT_BINDING || values.bindings.contains_key(&binding.id) {
             continue;
         }
         let keys = binding.current_binding.clone();
@@ -289,6 +394,7 @@ fn give_later(values: &mut ProfileValues, platform: KeyPlatform, _: bool) {
     }
     for (id, keys) in [
         (ADD_BINDING, factory.clone()),
+        (ADD_TEXT_BINDING, factory_add_text_keys(platform)),
         (REMOVE_NEWEST_BINDING, factory_remove_newest_keys(platform)),
     ] {
         let Some(binding) = values.bindings.get(id) else {

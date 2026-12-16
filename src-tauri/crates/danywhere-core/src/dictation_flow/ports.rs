@@ -35,7 +35,7 @@ use crate::transcription_coordinator::FlowStep;
 use crate::transcription_result::Transcription;
 
 /// A stopped recording.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Recording {
     pub samples: Vec<f32>,
     /// The microphone sent only digital silence (muted, or the wrong
@@ -46,6 +46,11 @@ pub struct Recording {
     /// spoken instruction without speech isn't transcribed: Whisper makes a
     /// sentence up from silence, and the model would follow it.
     pub speech: bool,
+    /// DanyWhere: when how many of its samples were kept, so that a text
+    /// piece pressed while it ran finds its place in them
+    /// (`piece_cuts`); empty where nothing noted it, and a piece then
+    /// goes behind what was spoken.
+    pub timeline: crate::piece_cuts::Timeline,
 }
 
 /// DanyWhere: how a recording failed before the user ended it, so what it
@@ -112,8 +117,33 @@ pub trait Transcribe {
         settings: &AppSettings,
         load_end_model: bool,
     ) -> anyhow::Result<Transcription>;
+    /// DanyWhere: transcribes the parts of a recording cut for the text
+    /// pieces collected while it ran (`piece_cuts`), in their order,
+    /// each in a run of its own and never from the live decode, which ends
+    /// unused; `settings` and `load_end_model` as for
+    /// [`transcribe`](Self::transcribe). One that fails fails them all.
+    /// The model stays loaded afterwards, whatever "Unload Model" says: the
+    /// caller lets go of it ([`release_model`](Self::release_model)) once
+    /// it is done, after a spoken instruction too. Out of the box each part
+    /// is run as a spoken instruction is.
+    fn transcribe_parts(
+        &self,
+        parts: Vec<Vec<f32>>,
+        settings: &AppSettings,
+        load_end_model: bool,
+    ) -> anyhow::Result<Vec<Transcription>> {
+        self.cancel_stream();
+        parts
+            .into_iter()
+            .enumerate()
+            .map(|(index, part)| {
+                self.transcribe_instruction(part, settings, load_end_model && index == 0)
+            })
+            .collect()
+    }
     /// DanyWhere: the dictation is done with the speech model (both sections
-    /// of a cut recording are transcribed, or one wasn't needed): unloads it
+    /// of a cut recording are transcribed, or one wasn't needed, or the
+    /// parts of a recording cut for its text pieces): unloads it
     /// if it unloads right after use, as [`transcribe`](Self::transcribe)
     /// does after a dictation without a cut
     /// (`TranscriptionManager::maybe_unload_immediately`).
@@ -251,6 +281,14 @@ pub trait History {
         entry_id: i64,
         pieces: &[crate::collected_context::ContextPiece],
     ) -> anyhow::Result<()>;
+    /// DanyWhere: stores the text pieces the entry's dictation put in with
+    /// what was spoken, beside its transcript
+    /// (`HistoryManager::record_entry_text_pieces`).
+    fn record_entry_text_pieces(
+        &self,
+        entry_id: i64,
+        pieces: &crate::history_entry::EntryTextPieces,
+    ) -> anyhow::Result<()>;
     /// The entry `entry_id`; `None` when it is gone or can't be read.
     fn entry(&self, entry_id: i64) -> Option<HistoryEntry>;
     /// Remembers what a saved dictation was made with, for redoing it for
@@ -339,6 +377,15 @@ pub trait Deliver {
     /// Puts a dictation's text, its "Append" text included, on the
     /// clipboard without pasting it (`clipboard::leave_on_clipboard`).
     fn leave_on_clipboard(&self, text: &str) -> Result<(), String>;
+    /// DanyWhere: tells the collection how a dictation that reserved the
+    /// text pieces `taken` ended (`ContextCollection::dictation_over`):
+    /// used up, or given back; and the window and the menu bar of what
+    /// changed.
+    fn text_pieces_over(
+        &self,
+        taken: &crate::context_collection::TextPieces,
+        outcome: crate::context_collection::Outcome,
+    );
     /// Hands `text` to a waiting service call; whether one took it.
     fn deliver_to_waiting_call(&self, text: &str) -> bool;
     /// DanyWhere: History's instruction field waits for this dictation's
@@ -434,7 +481,7 @@ pub trait Report {
         &self,
         session: u64,
         goes: bool,
-        taken: Option<crate::context_collection::Tally>,
+        taken: Option<crate::context_collection::Tallies>,
     );
     /// DanyWhere: whether the dictation of recording session `session` is
     /// post-processed, as its end or the cut for a spoken instruction
@@ -456,6 +503,10 @@ pub trait Report {
     /// window title (`window_capture::ask_pending_consent`), so its dialog
     /// never takes the focus before the text is there.
     fn after_text_inserted(&self);
+    /// DanyWhere: a dictation said that post-processing isn't set up: from
+    /// now on one that asks only through its end's box doesn't say it again
+    /// (`not_set_up_notice`, `AppSettings::not_set_up_told`).
+    fn not_set_up_told(&self);
     /// A dictation notice, in place of the overlay.
     fn raise(&self, notice: Notice);
     /// A dictation notice, leaving the overlay to a newer session.

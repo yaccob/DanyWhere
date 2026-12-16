@@ -213,9 +213,9 @@ describe("in the settings", () => {
 
   test("another shortcut's field asks the same rule", async () => {
     setOsType("linux");
+    // One of the whole app's shortcuts, in no scope.
     await renderPage(<ShortcutInput shortcutId="paste_last_transcript" />, {
       settings: settingsWith({}),
-      scope: DEFAULTS_SCOPE,
     });
     refusing("taken_elsewhere");
 
@@ -225,7 +225,7 @@ describe("in the settings", () => {
     await pressKeys("ControlLeft", "AltLeft", "KeyK");
 
     expect(refusal()).toContain("Another program already uses these keys.");
-    expect(callsOf("setProfileEntry")).toEqual([]);
+    expect(callsOf("changeBinding")).toEqual([]);
     expect(callsOf("checkKeyChoice")).toHaveLength(1);
     expect(lastAsked()).toEqual(["paste_last_transcript", true]);
   });

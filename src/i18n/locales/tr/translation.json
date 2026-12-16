@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} Bu Bilgisayarda Yok: Dikteler Geçmiş'te Bekliyor",
     "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
     "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek.",
-    "collectedContextTally": "Parçalar: {{pieces}} · {{chars}} karakter",
-    "collectedContextEmpty": "Henüz parça yok",
-    "collectedContextTooltip": "Parçalar: {{pieces}}",
+    "collectedContextTally": "Bağlam: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Bağlam: parça yok",
     "removeNewestPiece": "Son Parçayı Kaldır",
-    "removeAllPieces": "Tüm Parçaları Kaldır"
+    "collectedTextTally": "Metin: {{pieces}} · {{chars}} karakter",
+    "collectedTextEmpty": "Metin: parça yok",
+    "collectedTooltip": "Metin: {{text}} · Bağlam: {{context}}",
+    "collectedMore": "{{count}} tane daha …",
+    "pieceUnknownApp": "Bilinmeyen Uygulama",
+    "pieceLookAt": "Göster …",
+    "pieceToContext": "Bağlama Taşı",
+    "pieceToText": "Metne Taşı",
+    "pieceUp": "Yukarı Taşı",
+    "pieceRemove": "Kaldır",
+    "clearText": "Metni Temizle",
+    "clearContext": "Bağlamı Temizle",
+    "pieceInText": "Metin: {{piece}}",
+    "pieceInContext": "Bağlam: {{piece}}"
   },
   "sidebar": {
     "general": "Genel",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Hazırsınız",
-      "subMac": "DanyWhere artık menü çubuğunuzda. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
-      "subTray": "DanyWhere artık sistem tepsinizde. Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
+      "placeMac": "DanyWhere artık menü çubuğunuzda.",
+      "placeTray": "DanyWhere artık sistem tepsinizde.",
+      "howBoth": "Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve metninizin iyileştirilmesi için yeniden dokunun; ya da konuşurken basılı tutun, sözleriniz olduğu gibi eklensin.",
+      "howNoSetup": "Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve yeniden dokunun ya da konuşurken basılı tutun; sözleriniz olduğu gibi eklensin. Metninizin iyileştirilmesi için Ayarlar'da son işlemi kurun.",
+      "howTap": "Herhangi bir uygulamada <keys/> tuşlarına dokunun, konuşun ve yeniden dokunun; sözleriniz olduğu gibi eklensin.",
+      "howOld": "Konuşmak için herhangi bir uygulamada <keys/> tuşlarını basılı tutun veya dokunun.",
       "hint": "Bunları daha sonra Ayarlar'dan değiştirebilirsiniz",
       "highFiveLabel": "Çak bir beşlik",
       "atLogin": "Oturum açtığımda DanyWhere'yi başlat",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Genel",
       "startShortcuts": "Başlatma Kısayolları",
-      "otherShortcuts": "Diğer Kısayollar",
+      "appShortcuts": "Tüm uygulamanın kısayolları",
       "shortcut": {
         "title": "DanyWhere Kısayolları",
         "description": "Sesle yazma kaydını başlatmak için klavye kısayollarını yapılandırın",
@@ -617,17 +633,21 @@
             "name": "Eklemeden Bitir",
             "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar."
           },
-          "cycle_word_list": {
-            "name": "Kelime Listesini Değiştir",
-            "description": "Etkin profilin sonraki ek kelime listesini açar; sonuncusundan sonra hiçbiri açık kalmaz."
+          "cycle_profile": {
+            "name": "Profil değiştir",
+            "description": "Ayarlardaki sıraya göre sonraki profile geçer, tepsi menüsünden seçmek gibi; sonuncudan sonra yeniden varsayılanlar gelir. Her profilde aynıdır."
           },
           "toggle_profile_auto": {
             "name": "Profili uygulamaya göre seç",
             "description": "Profilin uygulamaya göre seçilmesini açar veya kapatır. Bir profile uygulama atanmış olduğu sürece çalışır."
           },
           "add_collected_context": {
-            "name": "Seçili Metni Ekle",
-            "description": "Öndeki uygulamada seçili metni bir parça olarak ekler. Her zaman çalışır, dikte sırasında da; dikte, kaydı bittiğinde var olan parçaları alır."
+            "name": "Bağlama Ekle",
+            "description": "Öndeki uygulamada seçili metni bağlam parçası olarak ekler: dil modeli onu dikte ettiklerinizin yanında okur. Her zaman, dikte sırasında da çalışır; dikte, kaydı bittiğinde var olan parçaları alır."
+          },
+          "add_collected_text": {
+            "name": "Metne Ekle",
+            "description": "Öndeki uygulamada seçili metni metnin parçası olarak ekler: sonraki dikte onu söylediklerinizle birlikte ekler ve son işlem ikisiyle de çalışır. Yalnızca talimat tuşuyla talimat ona uygulanır."
           },
           "remove_newest_collected_context": {
             "name": "Son Parçayı Kaldır",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Tüm Parçaları Kaldır",
-            "description": "Tüm parçaları kaldırır. Varsayılan olarak kısayol yok."
+            "description": "Metindeki ve bağlamdaki tüm parçaları kaldırır. Yalnızca bir kısayolu olduğu sürece görünür; yerini “Metni Temizle” ve “Bağlamı Temizle” aldı."
+          },
+          "clear_collected_text": {
+            "name": "Metni Temizle",
+            "description": "Metnin tüm parçalarını kaldırır; bağlam kalır. Varsayılan olarak kısayolu yoktur."
+          },
+          "clear_collected_context": {
+            "name": "Bağlamı Temizle",
+            "description": "Bağlamın tüm parçalarını kaldırır; metin kalır. Varsayılan olarak kısayolu yoktur."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Bir harf, rakam veya noktalama işaretiyle ⌘ ya da ⌃ kullanın",
-        "conflict": "{{name}} bu kısayolu zaten kullanıyor"
+        "conflict": "{{name}} bu kısayolu zaten kullanıyor",
+        "conflictIn": "“{{profile}}” içindeki {{name}} bu kısayolu zaten kullanıyor"
       },
       "dictationKeyInserts": {
         "label": "Dikte kısayolu ekleme de yapar",
@@ -782,7 +811,7 @@
       "sendContext": "Bağlam Gönder",
       "contextShort": "Bağlam",
       "sendCollectedContext": "Parçaları Gönder",
-      "sendCollectedContextHint": "Parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
+      "sendCollectedContextHint": "Bağlamdaki parçalarınız da gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir. Metindeki parçalar, işaretli olsun ya da olmasın, bir sonraki dikteyle eklenir.",
       "contextAfterInstruction": "İkisi de yalnızca son işlem isteyen bir talimat kısayolundan sonra geçerlidir.",
       "contextOnlyWithPostProcessing": "Bağlam yalnızca dikte son işlemden geçtiğinde gönderilir. Göndermek için Son işle'yi işaretleyin.",
       "sendContextHint": "Aynı penceredeki veya aynı uygulamadaki önceki dikteler bağlam olarak gönderilir. Bu yalnızca dikte son işlemden geçtiğinde geçerlidir.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Shift+Enter gönder"
       },
       "linuxNoShortcuts": "Linux'ta bitirme kısayollarının tuş kombinasyonları kayıt sırasında kullanılmaz. Orada kayıt, bir basılı tutma kısayolu bırakıldığında ya da tuş kombinasyonu bir bitirme kısayolunda da bulunan bir başlatma kısayoluna yeniden dokunulduğunda biter.",
+      "notSetUp": "Son işleme henüz ayarlanmadı: “Son işle” işaretli bir bitiş kısayolu metni duyulduğu gibi ekler ve bir bildirim bunu ayarlamayı önerir. Yeni bir kurulumla gelen bitiş kısayolunda bildirim yalnızca ilk seferde görünür.",
       "linuxNotTaken": "Linux'ta çalışmaz: bu kombinasyon kayıt sırasında kullanılmaz ve hiçbir başlatma veya basılı tutma kısayolunda yoktur.",
       "errors": {
         "save": "Bitirme kısayolları kaydedilemedi: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "\"{{name}}\", {{provider}} API anahtarıyla içe aktarıldı",
       "droppedAppsTitle": "Uygulamalar diğer profillerde kalıyor",
       "droppedApps": "Zaten “{{name}}” kullanıyor: {{apps}}.",
+      "leftOutKeysTitle": "Dışarıda Bırakılan Kısayollar",
+      "leftOutKey": "{{name}}: bu tuşlar burada “{{app}}” için kullanılıyor.",
       "exportFailed": "Profil dışa aktarılamadı",
       "importFailed": "Profil içe aktarılamadı",
       "fileFilter": "DanyWhere profili",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Konuşmayı tanırken kelime listelerini kullanır, ancak belirgin şekilde daha yavaş yazıya döker.",
         "profileDescription": "Yalnızca bu profilin eklediği sözcükler, sözcük listesinden önce. Tek bir bağlamın sözcüklerini buraya, her yerde gereken sözcükleri temel ayarların sözcük listesine koyun.",
         "activeTitle": "Etkin Ek Liste",
-        "activeDescription": "Sözcükleri modele ilk gider, her zaman geçerli olan ek sözcüklerden ve sözcük listesinden önce. Kısayolla veya tepsi menüsünden değiştirin.",
+        "activeDescription": "Sözcükleri modele ilk gider, her zaman geçerli olan ek sözcüklerden ve sözcük listesinden önce. Tepsi menüsünden değiştirin.",
         "onlyGlobal": "Hiçbiri",
         "description": "Bu profile ait, ek olarak açabileceğiniz adlandırılmış listeler, örneğin her konu için bir tane. Aynı anda yalnızca bir tane.",
         "selectList": "Bir liste seçin",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "hiçbir şey duyulmadı",
         "audio": "Sesli talimatın ses kaydı"
       },
+      "textParts": {
+        "label": "Şu parçalardan oluşur:",
+        "spoken": "Söylendi",
+        "selected": "Seçildi",
+        "selectedIn": "{{app}} içinde seçildi",
+        "part": "Parça {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Transkripsiyonu iptal et",
       "transcribing": "Transkribe ediliyor...",
       "postProcessing": "Son işlem uygulanıyor...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "sesli talimat",
           "typedInstruction": "sizin talimatınız",
           "selection": "seçili metin",
+          "textPieces_zero": "{{count}} metin parçası",
+          "textPieces_one": "{{count}} metin parçası",
+          "textPieces_two": "{{count}} metin parçası",
+          "textPieces_few": "{{count}} metin parçası",
+          "textPieces_many": "{{count}} metin parçası",
+          "textPieces_other": "{{count}} metin parçası",
           "prompts_zero": "{{count}} istem",
           "prompts_one": "istem",
           "prompts_two": "{{count}} istem",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Klavyeyi Doğrudan Oku",
           "none": "Yok"
         },
-        "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı"
+        "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı",
+        "bindingsWithoutKeys": "Artık tuş kombinasyonu yok: {{names}}"
       },
       "pasteDelay": {
         "title": "Yapıştırma Gecikmesi (Önce)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Parçalar",
-      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
+      "description": "Parça, herhangi bir uygulamadan eklediğiniz bir metindir. Bağlamdaki bir parça, siz kaldırana kadar diktelerinizle birlikte gider: kısayolunda \"Parçaları Gönder\" işaretli olan, son işlemden geçen her dikteyle birlikte profilin kullandığı sağlayıcıya. Metindeki bir parça, hangi kısayol bitirirse bitirsin ve son işlemden geçsin ya da geçmesin, sonraki dikteyle bir kez eklenir. O dikte son işlemden geçtiğinde parça sağlayıcıya da gider. Parçaların süresi dolmaz ve yeniden başlatmadan sonra da kalır.",
       "emptyWithKeys": "Henüz parça yok. Herhangi bir uygulamada metin seçin ve parça olarak eklemek için {{keys}} tuşuna basın.",
-      "emptyWithoutKeys": "Henüz parça yok. Seçili Metni Ekle için kısayol yok; Genel › Diğer Kısayollar altında bir kısayol belirleyin.",
+      "emptyWithoutKeys": "Henüz parça yok. Bağlama Ekle için kısayol yok; Uygulama Ayarları › Genel › Tüm uygulamanın kısayolları altında bir kısayol belirleyin.",
       "notOnThisSystem": "Parça ekleme bu sistemde henüz çalışmıyor: DanyWhere burada seçili metni okuyamıyor.",
       "setAside": "Parçalarınız okunamadı ve dosyaları kenara kaldırıldı. \"Tümünü Kaldır\" onu siler.",
       "blocked": "Parçaların dosyası açılamıyor, bu yüzden şu anda parça eklenemez. \"Tümünü Kaldır\" onu siler.",
@@ -2513,7 +2560,22 @@
       "removePiece": "{{app}} parçasını kaldır, {{time}}",
       "unknownApp": "Bilinmeyen uygulama",
       "wholeText": "{{app}} metninin tamamı",
-      "removeFailed": "Parçalar Kaldırılamadı"
+      "removeFailed": "Parçalar Kaldırılamadı",
+      "textTitle": "Metin",
+      "textHint": "Bir kez, sonraki dikteyle eklenir ve sonra gider.",
+      "contextTitle": "Bağlam",
+      "contextHint": "Dil modeli onu siz kaldırana kadar diktelerinizin yanında okur.",
+      "listEmpty": "Parça yok.",
+      "moveToText": "Metne Taşı",
+      "moveToContext": "Bağlama Taşı",
+      "pieceLabel": "{{collection}}, parça {{index}} / {{count}}:",
+      "dragHint": "Yerini değiştirmek ya da diğer listeye taşımak için bir parçayı tutamacından sürükleyin; tutamaç üzerinde yukarı ve aşağı ok tuşları da aynısını yapar.",
+      "moved": "{{app}} parçası artık {{collection}} içinde {{index}} / {{count}}.",
+      "clearText": "Metni Temizle",
+      "clearContext": "Bağlamı Temizle",
+      "clearQuestion": "{{collection}} içinden {{pieces}} kaldırılsın mı?",
+      "moveFailed": "Parça Taşınmadı",
+      "dragHandle": "{{app}} parçasını taşı: sürükleyin ya da yukarı ve aşağı ok tuşlarını kullanın"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden DanyWhere içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
     "postProcessFailedTitle": "Son işlem olmadan",
     "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi kaldı.",
+    "postProcessFailedPiecesKept": "Son işlem tamamlanmadı, bu yüzden metin yalnızca söyledikleriniz, metin parçaları olmadan. Parçalar sonraki dikte için toplanmış kalır.",
+    "postProcessFailedNothingInserted": "Son işlem tamamlanmadı, bu yüzden hiçbir şey eklenmedi. Metin parçaları sonraki dikte için toplanmış kalır.",
     "historySetAsideTitle": "Geçmiş dosyası okunamadı",
     "historySetAside": "DanyWhere geçmişini okuyamadı ve boş bir geçmişle başladı. Okunamayan dosya burada saklanıyor: {{file}}",
     "historyUnavailableTitle": "Geçmiş kullanılamıyor",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Talimat sonuç vermedi",
     "instructionGaveNoTextPieces": "Parçalar talimatla birlikte gönderildi, ancak yanıt boş döndü.",
     "instructionGaveNoTextNothing": "Üzerinde çalışılacak bir şey yoktu: hiçbir şey dikte edilmedi ve hiçbir parça gönderilmedi.",
+    "instructionGaveNoTextNotPostProcessed": "Bu profil son işlem yapmıyor, bu yüzden talimat uygulanmadı. Hiçbir şey eklenmedi; metin parçaları toplanmış kalır.",
     "instructionGaveNoTextAddPiece": "Bir metin üzerinde çalışmak için metni seçin ve talimattan önce {{key}} (\"{{action}}\") tuşuna basın.",
     "instructionGaveNoTextAddPieceNoKey": "Bir metin üzerinde çalışmak için \"{{action}}\" için bir kısayol atayın, ardından metni seçip talimattan önce bu kısayola basın.",
     "settingsRestoredTitle": "Ayarlar yedekten geri yüklendi",
@@ -2748,8 +2813,7 @@
     "ready": "Hazır – eklemek için {{keys}}",
     "readyNoShortcut": "Hazır – Servisler menüsünden ekleyin",
     "notReady": "Henüz hazır değil",
-    "wordList": "Kelime listesi: {{name}}",
-    "wordListGlobalOnly": "Ek liste yok",
+    "onlyOneProfile": "Yalnızca bir profil",
     "cancel": "İptal",
     "instruction": "Talimat",
     "instructionLine": "Talimat: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} parça ({{size}}) gönderilmez",
     "loadingLocalModel": "Yerel model yükleniyor...",
     "collected": {
-      "addedFrom": "{{app}} uygulamasından eklendi: {{chars}} · {{pieces}}",
-      "added": "Eklendi: {{chars}} · {{pieces}}",
-      "removedFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · kalan {{pieces}}",
-      "removed": "Kaldırıldı: {{chars}} · kalan {{pieces}}",
-      "removedLastFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · hiç kalmadı",
-      "removedLast": "Kaldırıldı: {{chars}} · hiç kalmadı",
-      "removedAll": "{{pieces}} kaldırıldı · hiç kalmadı",
+      "addedToTextFrom": "{{app}} uygulamasından metne: {{chars}} · {{pieces}}",
+      "addedToText": "Metne: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "{{app}} uygulamasından bağlama: {{chars}} · {{pieces}}",
+      "addedToContext": "Bağlama: {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} kaldırıldı · metin ve bağlam boş",
       "empty": "Henüz parça yok",
       "notAdded": "Eklenmedi: parçalar kaydedilemiyor",
       "notRemoved": "Kaldırılmadı: parçalar kaydedilemiyor",
@@ -2787,9 +2849,23 @@
       "secretField": "Eklenmedi: parola alanı odakta",
       "ownApp": "Eklenmedi: DanyWhere'in kendisinden değil",
       "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
-      "unavailable": "Seçili metni ekleme burada henüz yok",
+      "unavailable": "Parça ekleme burada henüz yok",
       "reading": "Seçim okunuyor …",
-      "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti"
+      "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti",
+      "noPrimarySelection": "Hiçbir şey okunamadı: bu masaüstü DanyWhere'in seçimi okumasına izin vermiyor",
+      "alreadyAdded": "Yeniden eklenmedi: bu metin zaten en yeni parça",
+      "removedFromTextApp": "Metinden kaldırıldı ({{app}}): {{chars}} · {{pieces}} kaldı",
+      "removedFromText": "Metinden kaldırıldı: {{chars}} · {{pieces}} kaldı",
+      "removedLastFromTextApp": "Metinden kaldırıldı ({{app}}): {{chars}} · metin boş",
+      "removedLastFromText": "Metinden kaldırıldı: {{chars}} · metin boş",
+      "removedFromContextApp": "Bağlamdan kaldırıldı ({{app}}): {{chars}} · {{pieces}} kaldı",
+      "removedFromContext": "Bağlamdan kaldırıldı: {{chars}} · {{pieces}} kaldı",
+      "removedLastFromContextApp": "Bağlamdan kaldırıldı ({{app}}): {{chars}} · bağlam boş",
+      "removedLastFromContext": "Bağlamdan kaldırıldı: {{chars}} · bağlam boş",
+      "clearedText": "Metin temizlendi: {{pieces}} kaldırıldı",
+      "clearedContext": "Bağlam temizlendi: {{pieces}} kaldırıldı",
+      "textEmpty": "Metinde parça yok",
+      "contextEmpty": "Bağlamda parça yok"
     },
     "keyLock": {
       "insert": "Ekle",
@@ -2826,7 +2902,9 @@
       "alongHere": "Hiçbiri bu bilgisayardan çıkmaz.",
       "serviceName": "DanyWhere sunucusu ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Bu dikteyle birlikte metin: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Bağlam: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

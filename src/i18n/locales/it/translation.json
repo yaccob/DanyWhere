@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
     "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare.",
-    "collectedContextTally": "Pezzi: {{pieces}} · {{chars}} caratteri",
-    "collectedContextEmpty": "Ancora nessun pezzo",
-    "collectedContextTooltip": "Pezzi: {{pieces}}",
+    "collectedContextTally": "Contesto: {{pieces}} · {{chars}} caratteri",
+    "collectedContextEmpty": "Contesto: nessun pezzo",
     "removeNewestPiece": "Rimuovi l'ultimo pezzo",
-    "removeAllPieces": "Rimuovi tutti i pezzi"
+    "collectedTextTally": "Testo: {{pieces}} · {{chars}} caratteri",
+    "collectedTextEmpty": "Testo: nessun pezzo",
+    "collectedTooltip": "Testo: {{text}} · Contesto: {{context}}",
+    "collectedMore": "Altri {{count}} …",
+    "pieceUnknownApp": "App sconosciuta",
+    "pieceLookAt": "Mostra …",
+    "pieceToContext": "Sposta nel contesto",
+    "pieceToText": "Sposta nel testo",
+    "pieceUp": "Sposta su",
+    "pieceRemove": "Rimuovi",
+    "clearText": "Svuota testo",
+    "clearContext": "Svuota contesto",
+    "pieceInText": "Testo: {{piece}}",
+    "pieceInContext": "Contesto: {{piece}}"
   },
   "sidebar": {
     "general": "Generale",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "È tutto pronto",
-      "subMac": "DanyWhere ora è nella barra dei menu. Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
-      "subTray": "DanyWhere ora è nell'area di notifica. Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
+      "placeMac": "DanyWhere ora è nella barra dei menu.",
+      "placeTray": "DanyWhere ora è nell'area di notifica.",
+      "howBoth": "In qualsiasi app, tocca <keys/>, parla e tocca di nuovo per migliorare il testo, oppure tienilo premuto mentre parli per inserire le parole così come sono.",
+      "howNoSetup": "In qualsiasi app, tocca <keys/>, parla e tocca di nuovo, oppure tienilo premuto mentre parli, per inserire le parole così come sono. Per migliorare il testo, configura la post-elaborazione nelle Impostazioni.",
+      "howTap": "In qualsiasi app, tocca <keys/>, parla e tocca di nuovo per inserire le parole così come sono.",
+      "howOld": "Tieni premuto o tocca <keys/> in qualsiasi app per parlare.",
       "hint": "Puoi cambiare queste scelte più tardi nelle Impostazioni",
       "highFiveLabel": "Batti il cinque",
       "atLogin": "Avvia DanyWhere quando accedo",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Generale",
       "startShortcuts": "Scorciatoie di avvio",
-      "otherShortcuts": "Altre scorciatoie",
+      "appShortcuts": "Scorciatoie di tutta l'app",
       "shortcut": {
         "title": "Scorciatoie di DanyWhere",
         "description": "Configura le scorciatoie per attivare la trascrizione vocale",
@@ -617,17 +633,21 @@
             "name": "Termina senza inserire",
             "description": "Mette l'ultima trascrizione negli appunti invece di inserirla, ad es. per le app in cui non si può inserire. Durante una dettatura la termina e mette il testo negli appunti quando è pronto."
           },
-          "cycle_word_list": {
-            "name": "Cambia elenco di parole",
-            "description": "Attiva l'elenco di parole aggiuntivo successivo del profilo attivo; dopo l'ultimo non ne resta attivo nessuno."
+          "cycle_profile": {
+            "name": "Cambia profilo",
+            "description": "Passa al profilo successivo nell'ordine delle impostazioni, come la scelta nel menu della barra; dopo l'ultimo tornano i valori predefiniti. Uguale in ogni profilo."
           },
           "toggle_profile_auto": {
             "name": "Scegli il profilo in base all'applicazione",
             "description": "Attiva o disattiva la scelta del profilo in base all'applicazione. Funziona finché ci sono applicazioni assegnate a un profilo."
           },
           "add_collected_context": {
-            "name": "Aggiungi testo selezionato",
-            "description": "Aggiunge come pezzo il testo selezionato nell'app in primo piano. Funziona sempre, anche durante una dettatura, che prende i pezzi presenti quando finisce la sua registrazione."
+            "name": "Aggiungi al contesto",
+            "description": "Aggiunge il testo selezionato nell'app in primo piano come pezzo di contesto: il modello linguistico lo legge accanto a ciò che detti. Funziona in qualsiasi momento, anche durante una dettatura, che prende i pezzi presenti quando finisce la sua registrazione."
+          },
+          "add_collected_text": {
+            "name": "Aggiungi al testo",
+            "description": "Aggiunge il testo selezionato nell'app in primo piano come pezzo del testo: la dettatura successiva lo inserisce insieme a ciò che dici, e la post-elaborazione lavora su entrambi. Con il solo tasto istruzione, l'istruzione vale per esso."
           },
           "remove_newest_collected_context": {
             "name": "Rimuovi l'ultimo pezzo",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Rimuovi tutti i pezzi",
-            "description": "Rimuove tutti i pezzi. Nessuna scorciatoia di default."
+            "description": "Rimuove tutti i pezzi del testo e del contesto. Compare solo finché ha una scorciatoia; «Svuota testo» e «Svuota contesto» ne hanno preso il posto."
+          },
+          "clear_collected_text": {
+            "name": "Svuota testo",
+            "description": "Rimuove tutti i pezzi del testo; il contesto resta. Nessuna scorciatoia di fabbrica."
+          },
+          "clear_collected_context": {
+            "name": "Svuota contesto",
+            "description": "Rimuove tutti i pezzi del contesto; il testo resta. Nessuna scorciatoia di fabbrica."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Usa ⌘ o ⌃ con una lettera, una cifra o un segno di punteggiatura",
-        "conflict": "«{{name}}» usa già questa scorciatoia"
+        "conflict": "«{{name}}» usa già questa scorciatoia",
+        "conflictIn": "«{{name}}» di «{{profile}}» usa già questa scorciatoia"
       },
       "dictationKeyInserts": {
         "label": "La scorciatoia di dettatura inserisce anche",
@@ -782,7 +811,7 @@
       "sendContext": "Invia contesto",
       "contextShort": "Contesto",
       "sendCollectedContext": "Invia i pezzi",
-      "sendCollectedContextHint": "I tuoi pezzi vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata.",
+      "sendCollectedContextHint": "I tuoi pezzi del contesto vengono inviati insieme. Conta solo quando la dettatura viene post-elaborata. I pezzi del testo vengono inseriti con la prossima dettatura, spuntato o no.",
       "contextAfterInstruction": "Entrambe contano solo dopo una scorciatoia di istruzione, che chiede la post-elaborazione.",
       "contextOnlyWithPostProcessing": "Il contesto viene inviato solo quando la dettatura viene post-elaborata. Spunta Post-elabora per inviarlo.",
       "sendContextHint": "Le dettature precedenti della stessa finestra o della stessa app vengono inviate come contesto. Conta solo quando la dettatura viene post-elaborata.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Invia Maiusc+Invio"
       },
       "linuxNoShortcuts": "Su Linux le combinazioni delle scorciatoie di fine non vengono occupate durante la registrazione. Lì una registrazione termina quando si rilascia una scorciatoia da tenere premuta, o quando si tocca di nuovo una scorciatoia di avvio la cui combinazione appartiene anche a una scorciatoia di fine.",
+      "notSetUp": "La post-elaborazione non è ancora configurata: una scorciatoia di fine con «Post-elabora» selezionato inserisce il testo così come è stato sentito, e un avviso propone di configurarla. Con la scorciatoia di fine di una nuova installazione, l'avviso compare solo la prima volta.",
       "linuxNotTaken": "Non funziona su Linux: questa combinazione non è occupata durante una registrazione e nessuna scorciatoia di avvio o da tenere premuta ce l'ha.",
       "errors": {
         "save": "Impossibile salvare le scorciatoie di fine: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "«{{name}}» importato con la chiave API per {{provider}}",
       "droppedAppsTitle": "Applicazioni che restano ad altri profili",
       "droppedApps": "Già usate da «{{name}}»: {{apps}}.",
+      "leftOutKeysTitle": "Scorciatoie escluse",
+      "leftOutKey": "{{name}}: qui questi tasti sono di «{{app}}».",
       "exportFailed": "Impossibile esportare il profilo",
       "importFailed": "Impossibile importare il profilo",
       "fileFilter": "Profilo DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Usa gli elenchi di parole mentre riconosce il parlato, ma trascrive in modo sensibilmente più lento.",
         "profileDescription": "Parole che aggiunge solo questo profilo, prima dell'elenco di parole. Metti qui le parole di un contesto e quelle che ti servono ovunque nell'elenco di parole delle impostazioni di base.",
         "activeTitle": "Elenco aggiuntivo attivo",
-        "activeDescription": "Le sue parole arrivano per prime al modello, prima delle parole aggiuntive e dell'elenco di parole, che valgono sempre. Cambialo con la scorciatoia o dal menu della barra.",
+        "activeDescription": "Le sue parole arrivano per prime al modello, prima delle parole aggiuntive e dell'elenco di parole, che valgono sempre. Cambialo dal menu della barra.",
         "onlyGlobal": "Nessuno",
         "description": "Elenchi con nome di questo profilo da attivare in aggiunta, ad esempio uno per argomento. Uno alla volta.",
         "selectList": "Seleziona un elenco",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "nulla di comprensibile",
         "audio": "Audio dell'istruzione vocale"
       },
+      "textParts": {
+        "label": "Composto da queste parti:",
+        "spoken": "Dettato",
+        "selected": "Selezionato",
+        "selectedIn": "Selezionato in {{app}}",
+        "part": "Parte {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Annulla trascrizione",
       "transcribing": "Trascrizione in corso...",
       "postProcessing": "Post-elaborazione in corso...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "istruzione vocale",
           "typedInstruction": "la tua istruzione",
           "selection": "testo selezionato",
+          "textPieces_zero": "{{count}} pezzi del testo",
+          "textPieces_one": "{{count}} pezzo del testo",
+          "textPieces_two": "{{count}} pezzi del testo",
+          "textPieces_few": "{{count}} pezzi del testo",
+          "textPieces_many": "{{count}} pezzi del testo",
+          "textPieces_other": "{{count}} pezzi del testo",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Leggi la tastiera direttamente",
           "none": "Nessuna"
         },
-        "bindingsReset": "Le scorciatoie da tastiera erano incompatibili e sono state ripristinate ai valori predefiniti"
+        "bindingsReset": "Le scorciatoie da tastiera erano incompatibili e sono state ripristinate ai valori predefiniti",
+        "bindingsWithoutKeys": "Nessuna combinazione di tasti: {{names}}"
       },
       "pasteDelay": {
         "title": "Ritardo incolla (prima)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Pezzi",
-      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. I pezzi non scadono e restano dopo un riavvio.",
+      "description": "Un pezzo è un testo che aggiungi da qualsiasi app. Un pezzo del contesto accompagna le tue dettature finché non lo rimuovi: con ogni dettatura post-elaborata la cui scorciatoia ha «Invia i pezzi» spuntato, al fornitore che usa il profilo. Un pezzo del testo viene inserito una volta, con la prossima dettatura, qualunque scorciatoia la termini, post-elaborata o no. Se quella dettatura viene post-elaborata, va anche al fornitore. I pezzi non scadono e restano dopo un riavvio.",
       "emptyWithKeys": "Ancora nessun pezzo. Seleziona del testo in qualsiasi app e premi {{keys}} per aggiungerlo come pezzo.",
-      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi testo selezionato non ha una scorciatoia; impostane una in Generale › Altre scorciatoie.",
+      "emptyWithoutKeys": "Ancora nessun pezzo. Aggiungi al contesto non ha una scorciatoia; impostane una in Impostazioni dell'applicazione › Generale › Scorciatoie di tutta l'app.",
       "notOnThisSystem": "Aggiungere pezzi non funziona ancora su questo sistema: DanyWhere qui non può leggere il testo selezionato.",
       "setAside": "Non è stato possibile leggere i tuoi pezzi e il loro file è stato messo da parte. «Rimuovi tutto» lo elimina.",
       "blocked": "Il file dei pezzi non si può aprire, quindi ora non si può aggiungere nessun pezzo. «Rimuovi tutto» lo elimina.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Rimuovi il pezzo da {{app}}, {{time}}",
       "unknownApp": "App sconosciuta",
       "wholeText": "Il testo completo da {{app}}",
-      "removeFailed": "Pezzi non rimossi"
+      "removeFailed": "Pezzi non rimossi",
+      "textTitle": "Testo",
+      "textHint": "Viene inserito una volta, con la prossima dettatura, poi sparisce.",
+      "contextTitle": "Contesto",
+      "contextHint": "Il modello linguistico lo legge accanto alle tue dettature, finché non lo rimuovi.",
+      "listEmpty": "Nessun pezzo.",
+      "moveToText": "Sposta nel testo",
+      "moveToContext": "Sposta nel contesto",
+      "pieceLabel": "{{collection}}, pezzo {{index}} di {{count}}:",
+      "dragHint": "Trascina un pezzo dalla sua maniglia per cambiarne il posto o spostarlo nell'altro elenco; sulla maniglia, le frecce su e giù fanno lo stesso.",
+      "moved": "Il pezzo da {{app}} è ora il pezzo {{index}} di {{count}} in {{collection}}.",
+      "clearText": "Svuota testo",
+      "clearContext": "Svuota contesto",
+      "clearQuestion": "Rimuovere {{pieces}} da {{collection}}?",
+      "moveFailed": "Pezzo non spostato",
+      "dragHandle": "Sposta il pezzo da {{app}}: trascinalo, oppure usa le frecce su e giù"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi DanyWhere non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
     "postProcessFailedTitle": "Senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è invariata.",
+    "postProcessFailedPiecesKept": "La post-elaborazione non è terminata, quindi il testo è solo ciò che hai detto, senza i pezzi del testo. Restano raccolti per la prossima dettatura.",
+    "postProcessFailedNothingInserted": "La post-elaborazione non è terminata, quindi non è stato inserito nulla. I pezzi del testo restano raccolti per la prossima dettatura.",
     "historySetAsideTitle": "Cronologia illeggibile",
     "historySetAside": "DanyWhere non è riuscito a leggere la cronologia e ne ha iniziata una vuota. Il file illeggibile è conservato qui: {{file}}",
     "historyUnavailableTitle": "Cronologia non disponibile",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Istruzione senza risultato",
     "instructionGaveNoTextPieces": "I pezzi sono stati inviati con l'istruzione, ma la risposta è tornata vuota.",
     "instructionGaveNoTextNothing": "Non c'era niente su cui lavorare: non è stato dettato nulla e non è stato inviato alcun pezzo.",
+    "instructionGaveNoTextNotPostProcessed": "Questo profilo non esegue la post-elaborazione, quindi l'istruzione non è stata eseguita. Non è stato inserito nulla; i pezzi del testo restano raccolti.",
     "instructionGaveNoTextAddPiece": "Per lavorare su un testo, selezionalo e premi {{key}} («{{action}}») prima dell'istruzione.",
     "instructionGaveNoTextAddPieceNoKey": "Per lavorare su un testo, assegna una scorciatoia a «{{action}}», poi seleziona il testo e premila prima dell'istruzione.",
     "settingsRestoredTitle": "Impostazioni ripristinate da un backup",
@@ -2748,8 +2813,7 @@
     "ready": "Pronto – {{keys}} per inserire",
     "readyNoShortcut": "Pronto – inseriscilo dal menu Servizi",
     "notReady": "Non ancora pronto",
-    "wordList": "Elenco di parole: {{name}}",
-    "wordListGlobalOnly": "Nessun elenco aggiuntivo",
+    "onlyOneProfile": "Un solo profilo",
     "cancel": "Annulla",
     "instruction": "Istruzione",
     "instructionLine": "Istruzione: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} pezzi ({{size}}) non vengono inviati",
     "loadingLocalModel": "Caricamento del modello locale...",
     "collected": {
-      "addedFrom": "Aggiunto da {{app}}: {{chars}} · {{pieces}}",
-      "added": "Aggiunto: {{chars}} · {{pieces}}",
-      "removedFrom": "Rimosso da {{app}}: {{chars}} · ne restano {{pieces}}",
-      "removed": "Rimosso: {{chars}} · ne restano {{pieces}}",
-      "removedLastFrom": "Rimosso da {{app}}: {{chars}} · non ne restano",
-      "removedLast": "Rimosso: {{chars}} · non ne restano",
-      "removedAll": "Rimossi {{pieces}} · non ne restano",
+      "addedToTextFrom": "Al testo da {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Al testo: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Al contesto da {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Al contesto: {{chars}} · {{pieces}}",
+      "removedAll": "Rimossi {{pieces}} · il testo e il contesto sono vuoti",
       "empty": "Ancora nessun pezzo",
       "notAdded": "Nulla aggiunto: pezzi non salvabili",
       "notRemoved": "Nulla rimosso: pezzi non salvabili",
@@ -2787,9 +2849,23 @@
       "secretField": "Nulla aggiunto: il focus è su un campo password",
       "ownApp": "Nulla aggiunto: non da DanyWhere stesso",
       "noAccessibility": "Nulla aggiunto: consenti DanyWhere in Accessibilità",
-      "unavailable": "Aggiungere il testo selezionato qui non è ancora disponibile",
+      "unavailable": "Aggiungere pezzi qui non è ancora disponibile",
       "reading": "Lettura della selezione …",
-      "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano"
+      "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano",
+      "noPrimarySelection": "Niente letto: questo desktop non permette a DanyWhere di leggere la selezione",
+      "alreadyAdded": "Non aggiunto di nuovo: questo testo è già il pezzo più recente",
+      "removedFromTextApp": "Rimosso dal testo ({{app}}): {{chars}} · ne restano {{pieces}}",
+      "removedFromText": "Rimosso dal testo: {{chars}} · ne restano {{pieces}}",
+      "removedLastFromTextApp": "Rimosso dal testo ({{app}}): {{chars}} · il testo è vuoto",
+      "removedLastFromText": "Rimosso dal testo: {{chars}} · il testo è vuoto",
+      "removedFromContextApp": "Rimosso dal contesto ({{app}}): {{chars}} · ne restano {{pieces}}",
+      "removedFromContext": "Rimosso dal contesto: {{chars}} · ne restano {{pieces}}",
+      "removedLastFromContextApp": "Rimosso dal contesto ({{app}}): {{chars}} · il contesto è vuoto",
+      "removedLastFromContext": "Rimosso dal contesto: {{chars}} · il contesto è vuoto",
+      "clearedText": "Testo svuotato: {{pieces}} rimossi",
+      "clearedContext": "Contesto svuotato: {{pieces}} rimossi",
+      "textEmpty": "Il testo non ha pezzi",
+      "contextEmpty": "Il contesto non ha pezzi"
     },
     "keyLock": {
       "insert": "Inserisci",
@@ -2826,7 +2902,9 @@
       "alongHere": "Nulla di tutto ciò lascia questo computer.",
       "serviceName": "server di DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Testo con questa dettatura: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contesto: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

@@ -32,6 +32,8 @@ pub fn can_call_a_service(keys: &str) -> bool {
 static RELEASE_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 /// Those released, if they are; the lock also serializes reconciliation.
+/// Taken on the shortcuts' thread only (`shortcut::work`): its passes read
+/// it (`released_bindings`), and its reconciliation runs there.
 static RELEASED: std::sync::Mutex<Option<Vec<ShortcutBinding>>> = std::sync::Mutex::new(None);
 
 /// Whether a locked recording runs, as the coordinator last reported.
@@ -168,13 +170,15 @@ pub fn dictation_went_idle(app: &AppHandle) {
     }
 }
 
-/// Like the cancel shortcut's reconciliation: the work runs off the calling
-/// thread (the coordinator's, which must not block on registration), and
-/// each pass applies the latest request, so passes may run in any order.
+/// Like the cancel shortcut's reconciliation: the work runs on the
+/// shortcuts' thread (`shortcut::work`; the coordinator's must not block on
+/// registration), in the order it was asked for, so only that thread ever
+/// holds [`RELEASED`]; each pass applies the latest request.
 fn request_release(app: &AppHandle, release: bool) {
     RELEASE_REQUESTED.store(release, Ordering::SeqCst);
+    let work = crate::shortcut::work::app_work(app);
     let app = app.clone();
-    danywhere_core::runtime::spawn(async move {
+    work.send("release the dictation shortcuts", move || {
         reconcile_release(&app);
     });
 }
@@ -340,6 +344,25 @@ pub fn show_on_clipboard_notice(
 mod tests {
     use super::*;
 
+    /// "Copy Last Transcript" in the menu bar runs the one function its
+    /// shortcut runs, [`copy_last_transcript`]: with what the end shortcut
+    /// appends, with the sound and the notice; the tray has no copy of its
+    /// own any more.
+    #[test]
+    fn the_menu_bars_copy_last_transcript_is_the_shortcuts() {
+        let lib = include_str!("lib.rs");
+        let item = lib
+            .split("\"copy_last_transcript\" => {")
+            .nth(1)
+            .expect("the menu bar's item");
+        let body = &item[..item.find('}').expect("its end")];
+        assert!(
+            body.contains("crate::app_dictation_keys::copy_last_transcript("),
+            "{body}"
+        );
+        assert!(!include_str!("tray.rs").contains("pub fn copy_last_transcript"));
+    }
+
     /// The service bindings of `pairs`, in order.
     fn services(pairs: &[(&str, &str)]) -> Vec<ShortcutBinding> {
         pairs
@@ -392,13 +415,14 @@ mod tests {
             .map(|key| key.shortcut.as_str())
             .chain(settings.hold_keys.iter().map(|key| key.shortcut.as_str()))
             .collect();
-        assert_eq!(keys, ["ctrl+space", "ctrl+space", "ctrl+shift+space"]);
+        // A new installation has one combination (2026-12-16).
+        assert_eq!(keys, ["ctrl+space", "ctrl+space"]);
         assert_eq!(
             settings.bindings["paste_last_transcript"].default_binding,
             "ctrl+shift+v"
         );
         assert_eq!(
-            settings.bindings["cycle_word_list"].default_binding,
+            settings.bindings["cycle_profile"].default_binding,
             "ctrl+shift+l"
         );
     }
@@ -409,6 +433,15 @@ mod tests {
         let settings = danywhere_core::settings::get_default_settings();
         let services: Vec<ShortcutBinding> =
             danywhere_platform::insert_service::service_bindings(&settings)
+                .into_iter()
+                .filter_map(|(_, binding)| binding)
+                .collect();
+        // One combination since 2026-12-16 (⌃Space), two of variant b.
+        assert_eq!(services.len(), 1);
+        assert_eq!(bindings_to_release(&services, can_call_a_service).len(), 1);
+        let before = danywhere_core::end_keys::with_variant_b_keys(settings);
+        let services: Vec<ShortcutBinding> =
+            danywhere_platform::insert_service::service_bindings(&before)
                 .into_iter()
                 .filter_map(|(_, binding)| binding)
                 .collect();

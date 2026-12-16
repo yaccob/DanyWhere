@@ -1,16 +1,21 @@
-// DanyWhere: the group "Collected Context" on the page Post Process, below
-// "Context from Earlier Dictations". It shows what is collected (pieces of
-// text that go along with later post-processed dictations, to whatever
-// provider a profile uses, and that never expire), lets the person remove
-// one at once or all after a question, and follows changes made elsewhere
-// through the event `collectedContextChanged`. A file that couldn't be read
-// or opened is named in one sentence, and Remove All deletes it.
+// DanyWhere: the group "Pieces" on the page Post Process, below "Context
+// from Earlier Dictations". It shows what is collected in its two
+// collections, Text (put in with the next dictation) and Context (goes
+// along with later post-processed dictations), each a list in its order;
+// lets the person move a piece within a list and into the other by
+// dragging, by the arrow keys and by a button, remove one at once, clear
+// one collection or remove all after a question, and follows changes made
+// elsewhere through the event `collectedContextChanged`. A file that
+// couldn't be read or opened is named in one sentence, and Remove All
+// deletes it.
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import type { CollectedContext, ListedPiece } from "@/bindings";
+import type { CollectedContext, ListedPiece, Role } from "@/bindings";
+import { useCollectedPieceRequest } from "@/stores/collectedPieceRequest";
 import { CollectedContextSettings } from "./CollectedContextSettings";
 import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
-import { binding, defaultValues, settingsWith } from "@/test/fixtures";
+import { appBindings, binding, settingsWith } from "@/test/fixtures";
+import { DEFAULTS_SCOPE } from "@/lib/profileScope";
 import { switchTestLanguage } from "@/test/i18n";
 import { setOsType } from "@/test/tauri-mock";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
@@ -18,12 +23,12 @@ import { isVisible, rawTextIn, visibleText } from "@/test/visible";
 import { expectNotSame, expectSame, expectSameList } from "@/test/same";
 
 const TITLE = "Pieces";
-/** The sentence of an empty collection, with Add Selected Text's
+/** The sentence of an empty collection, with Add to Context's
  * combination out of the box on macOS. */
 const EMPTY =
   "No pieces yet. Select text in any app and press ⌃⇧C to add it as a piece.";
 const EMPTY_WITHOUT_KEYS =
-  "No pieces yet. Add Selected Text has no shortcut; set one under General › Other Shortcuts.";
+  "No pieces yet. Add to Context has no shortcut; set one under App Settings › General › Shortcuts for the Whole App.";
 const SET_ASIDE =
   "Your pieces couldn't be read and their file was set aside. Remove All deletes it.";
 const BLOCKED =
@@ -48,19 +53,36 @@ const piece = (
   window_title: "Re: the quarterly figures",
   taken_at_ms: AT,
   chars: [...text].length,
+  role: "context",
   ...part,
 });
 
+const tallyOf = (pieces: ListedPiece[]) => ({
+  pieces: pieces.length,
+  chars: pieces.reduce((sum, p) => sum + p.chars, 0),
+});
+
+/** The collection with `pieces` in their order, each in its role's list. */
 const collection = (
   pieces: ListedPiece[],
   unreadable: CollectedContext["unreadable"] = null,
-): CollectedContext => ({
-  pieces,
-  tally: {
-    pieces: pieces.length,
-    chars: pieces.reduce((sum, p) => sum + p.chars, 0),
-  },
-  unreadable,
+): CollectedContext => {
+  const text = pieces.filter((p) => p.role === "text");
+  const context = pieces.filter((p) => p.role === "context");
+  return {
+    text,
+    context,
+    tallies: { text: tallyOf(text), context: tallyOf(context) },
+    unreadable,
+  };
+};
+
+const all = (shown: CollectedContext) => [...shown.text, ...shown.context];
+
+/** The event's payload for `shown`: both tallies, never a text. */
+const changed = (shown: CollectedContext) => ({
+  text: shown.tallies.text,
+  context: shown.tallies.context,
 });
 
 const MAIL = piece(
@@ -85,7 +107,7 @@ const hold = (next: CollectedContext) => {
   held = next;
   mockCommand("getCollectedContext", async () => held);
   mockCommand("removeCollectedPiece", async (id) => {
-    const pieces = held.pieces.filter((p) => p.id !== id);
+    const pieces = all(held).filter((p) => p.id !== id);
     held = collection(pieces, held.unreadable);
     return ok(held);
   });
@@ -93,28 +115,54 @@ const hold = (next: CollectedContext) => {
     held = collection([]);
     return ok(held);
   });
+  mockCommand("clearCollectedRole", async (role) => {
+    held = collection(
+      all(held).filter((p) => p.role !== role),
+      held.unreadable,
+    );
+    return ok(held);
+  });
+  // As `ContextCollection::place`: out of its place, then at `index` of
+  // `role`'s pieces.
+  mockCommand("placeCollectedPiece", async (id, role, index) => {
+    const moved = all(held).find((p) => p.id === id);
+    if (!moved) return err("no such piece");
+    const rest = all(held).filter((p) => p.id !== id);
+    const lists: Record<Role, ListedPiece[]> = {
+      text: rest.filter((p) => p.role === "text"),
+      context: rest.filter((p) => p.role === "context"),
+    };
+    lists[role].splice(Math.min(index, lists[role].length), 0, {
+      ...moved,
+      role,
+    });
+    held = collection([...lists.text, ...lists.context], held.unreadable);
+    return ok(held);
+  });
 };
 
 const renderGroup = async (shown: CollectedContext, addKeys?: string) => {
   hold(shown);
-  const bindings = defaultValues().bindings as Record<string, unknown>;
+  // The page Post Process shows the group in the defaults' or a profile's
+  // scope; "Add to Context" is the whole app's shortcut all the same.
   const result = await renderPage(<CollectedContextSettings />, {
     settings: settingsWith(
       addKeys === undefined
         ? {}
         : {
-            defaults: {
+            app: {
               bindings: {
-                ...bindings,
+                ...appBindings(),
                 add_collected_context: binding(
                   "add_collected_context",
                   addKeys,
                   { default_binding: "ctrl+shift+c" },
                 ),
               },
-            },
+            } as never,
           },
     ),
+    scope: DEFAULTS_SCOPE,
   });
   return result;
 };
@@ -170,7 +218,7 @@ describe("what the group shows", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("the newest first, as the backend lists them", async () => {
+  test("in the collection's order, as the backend lists them", async () => {
     await renderGroup(collection([NOTES, CHAT, MAIL]));
     expect(rows().map((row) => row.dataset.piece)).toEqual([
       NOTES.id,
@@ -343,7 +391,7 @@ describe("opening a row", () => {
     // A piece added elsewhere, then another removed elsewhere.
     hold(collection([NOTES, CHAT, MAIL]));
     await act(async () => {
-      emitEvent("collectedContextChanged", { pieces: 3, chars: 74 });
+      emitEvent("collectedContextChanged", changed(held));
     });
     await settle();
     expect(rows().map((row) => row.dataset.piece)).toEqual([
@@ -354,7 +402,7 @@ describe("opening a row", () => {
     expect(wholeTextOf(MAIL.id)!.textContent).toBe(MAIL.text);
     hold(collection([NOTES, MAIL]));
     await act(async () => {
-      emitEvent("collectedContextChanged", { pieces: 2, chars: 60 });
+      emitEvent("collectedContextChanged", changed(held));
     });
     await settle();
     expect(rows().map((row) => row.dataset.piece)).toEqual([NOTES.id, MAIL.id]);
@@ -367,7 +415,7 @@ describe("opening a row", () => {
     expect(visibleText(group())).toContain(EMPTY);
     hold(collection([CHAT]));
     await act(async () => {
-      emitEvent("collectedContextChanged", { pieces: 1, chars: 14 });
+      emitEvent("collectedContextChanged", changed(held));
     });
     await settle();
     expect(rows()).toHaveLength(1);
@@ -540,8 +588,9 @@ describe("the keyboard alone", () => {
     const controls = Array.from(
       group().querySelectorAll<HTMLElement>("button"),
     );
-    // Two toggles, two removes, Remove All.
-    expect(controls).toHaveLength(5);
+    // Per row a grip, a toggle, a move and a remove; Clear Context and
+    // Remove All.
+    expect(controls).toHaveLength(10);
     for (const control of controls) {
       expect(control.tabIndex).toBe(0);
       expect(control.getAttribute("type")).toBe("button");
@@ -586,5 +635,323 @@ describe("where no selection can be read", () => {
     await renderGroup(collection([]));
     expect(visibleText(group())).not.toContain(NOT_HERE);
     expect(visibleText(group())).toContain(EMPTY);
+  });
+});
+
+// DanyWhere: the two collections, each a list of its own.
+const LETTER = piece("7d3c1b0a9e8f6a52", "Thank you for the figures.", {
+  app_name: "Mail",
+  role: "text",
+  taken_at_ms: AT + 180_000,
+});
+const ANSWER = piece("3e9a5f1c0b7d2c84", "See you at noon.", {
+  app_name: "Chat",
+  window_title: null,
+  role: "text",
+  taken_at_ms: AT + 240_000,
+});
+
+const listOf = (role: Role) =>
+  document.querySelector(`[data-collection="${role}"]`) as HTMLElement;
+const idsIn = (role: Role) =>
+  Array.from(listOf(role).querySelectorAll<HTMLElement>("[data-piece]")).map(
+    (row) => row.dataset.piece,
+  );
+const gripOf = (id: string) =>
+  rowOf(id).querySelector("[data-grip]") as HTMLButtonElement;
+const moverOf = (id: string) =>
+  rowOf(id).querySelector("[data-move-other]") as HTMLButtonElement;
+const clearOf = (role: Role) =>
+  document.querySelector(`[data-clear="${role}"]`) as HTMLButtonElement | null;
+const arrow = async (element: HTMLElement, key: "ArrowUp" | "ArrowDown") => {
+  await act(async () => {
+    fireEvent.keyDown(element, { key, code: key });
+  });
+  await settle();
+};
+
+describe("the two collections", () => {
+  test("Text and Context each have their heading, list, tally and sentence", async () => {
+    await renderGroup(collection([LETTER, MAIL, ANSWER, CHAT]));
+    expect(screen.getByRole("heading", { name: "Text" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Context" })).toBeTruthy();
+    expect(idsIn("text")).toEqual([LETTER.id, ANSWER.id]);
+    expect(idsIn("context")).toEqual([MAIL.id, CHAT.id]);
+    expect(visibleText(listOf("text"))).toContain("2 pieces, 42 characters");
+    expect(visibleText(listOf("context"))).toContain("2 pieces, 62 characters");
+    // Each list is named by its heading.
+    const textList = listOf("text").querySelector("ul")!;
+    expect(
+      document.getElementById(textList.getAttribute("aria-labelledby")!)!
+        .textContent,
+    ).toBe("Text");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the group's info tells how a text piece goes, apart from the context", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    const info = screen.getByRole("button", {
+      name: "More information Pieces",
+    });
+    const said = (info.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+    expect(said).toContain(
+      "A piece in the context goes along with your dictations until you remove it",
+    );
+    expect(said).toContain(
+      "A piece in the text goes in once, with the next dictation, whichever shortcut ends it, post-processed or not.",
+    );
+  });
+
+  test("a screen reader hears each piece's collection and place", async () => {
+    await renderGroup(collection([LETTER, MAIL, ANSWER, CHAT]));
+    expect(opener(ANSWER.id).textContent).toStartWith("Text, piece 2 of 2:");
+    expect(opener(MAIL.id).textContent).toStartWith("Context, piece 1 of 2:");
+    expect(gripOf(MAIL.id).getAttribute("aria-label")).toBe(
+      "Move the piece from Mail: drag it, or use the up and down arrow keys",
+    );
+    expect(moverOf(MAIL.id).getAttribute("aria-label")).toStartWith(
+      "Move to Text: Mail",
+    );
+    expect(moverOf(LETTER.id).getAttribute("aria-label")).toStartWith(
+      "Move to Context: Mail",
+    );
+  });
+
+  test("one text piece alone: no sentence of an empty collection, and Context says none", async () => {
+    await renderGroup(collection([LETTER]));
+    expect(visibleText(group())).not.toContain(EMPTY);
+    expect(idsIn("text")).toEqual([LETTER.id]);
+    expect(idsIn("context")).toEqual([]);
+    expect(visibleText(listOf("context"))).toContain("No pieces.");
+    expect(removeAll()).toBeTruthy();
+  });
+
+  test("Remove All with two context pieces and one text piece asks about 3 and removes 3", async () => {
+    await renderGroup(collection([MAIL, LETTER, CHAT]));
+    await press(removeAll()!);
+    const question = screen.getByRole("group", { name: "Remove All" });
+    expect(visibleText(question)).toContain("Remove all 3 pieces?");
+    await press(within(question).getByRole("button", { name: "Remove All" }));
+    expect(callsOf("removeAllCollectedContext")).toHaveLength(1);
+    expectSameList(rows(), []);
+  });
+
+  test("its button moves a piece to the other collection's end, and the focus stays on it", async () => {
+    await renderGroup(collection([LETTER, MAIL, CHAT]));
+    await press(moverOf(LETTER.id));
+    expect(callsOf("placeCollectedPiece")).toEqual([[LETTER.id, "context", 2]]);
+    expect(idsIn("text")).toEqual([]);
+    expect(idsIn("context")).toEqual([MAIL.id, CHAT.id, LETTER.id]);
+    expectSame(focused(), moverOf(LETTER.id));
+    expect(document.querySelector('[role="status"]')!.textContent).toBe(
+      "Mail's piece is now piece 3 of 3 in Context.",
+    );
+    // And back to the text's end.
+    await press(moverOf(LETTER.id));
+    expect(callsOf("placeCollectedPiece")[1]).toEqual([LETTER.id, "text", 0]);
+    expect(idsIn("text")).toEqual([LETTER.id]);
+  });
+
+  test("the arrow keys on the grip move it within its list and across, and the focus stays", async () => {
+    await renderGroup(collection([LETTER, ANSWER, MAIL, CHAT]));
+    gripOf(ANSWER.id).focus();
+    await arrow(gripOf(ANSWER.id), "ArrowUp");
+    expect(idsIn("text")).toEqual([ANSWER.id, LETTER.id]);
+    expectSame(focused(), gripOf(ANSWER.id));
+    // At the top of the text nothing is asked.
+    await arrow(gripOf(ANSWER.id), "ArrowUp");
+    expect(callsOf("placeCollectedPiece")).toHaveLength(1);
+    // Past the text's end into the context's start.
+    await arrow(gripOf(LETTER.id), "ArrowDown");
+    expect(callsOf("placeCollectedPiece")[1]).toEqual([
+      LETTER.id,
+      "context",
+      0,
+    ]);
+    expect(idsIn("context")).toEqual([LETTER.id, MAIL.id, CHAT.id]);
+    expect(document.querySelector('[role="status"]')!.textContent).toBe(
+      "Mail's piece is now piece 1 of 3 in Context.",
+    );
+    // And at the context's bottom nothing more.
+    await arrow(gripOf(CHAT.id), "ArrowDown");
+    expect(callsOf("placeCollectedPiece")).toHaveLength(2);
+  });
+
+  test("dragging a grip drops the piece where the pointer is let go, in either list", async () => {
+    await renderGroup(collection([LETTER, MAIL, CHAT]));
+    // happy-dom lays nothing out: each list and row gets a box here.
+    const boxes = new Map<Element, DOMRect>([
+      [listOf("text").querySelector("ul")!, new DOMRect(0, 0, 400, 40)],
+      [listOf("context").querySelector("ul")!, new DOMRect(0, 100, 400, 80)],
+      [rowOf(LETTER.id), new DOMRect(0, 0, 400, 40)],
+      [rowOf(MAIL.id), new DOMRect(0, 100, 400, 40)],
+      [rowOf(CHAT.id), new DOMRect(0, 140, 400, 40)],
+    ]);
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      return boxes.get(this) ?? original.call(this);
+    };
+    try {
+      await act(async () => {
+        fireEvent.pointerDown(gripOf(LETTER.id), { button: 0, pointerId: 1 });
+      });
+      await act(async () => {
+        fireEvent.pointerMove(window, { clientY: 150 });
+      });
+      // The place it would land is shown before CHAT.
+      expect(rowOf(CHAT.id).className).toContain("inset_0_2px_0_0");
+      await act(async () => {
+        fireEvent.pointerUp(window, {});
+      });
+      await settle();
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
+    expect(callsOf("placeCollectedPiece")).toEqual([[LETTER.id, "context", 1]]);
+    expect(idsIn("context")).toEqual([MAIL.id, LETTER.id, CHAT.id]);
+  });
+
+  test("Escape during a drag leaves the piece where it was", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    await act(async () => {
+      fireEvent.pointerDown(gripOf(LETTER.id), { button: 0, pointerId: 1 });
+    });
+    await act(async () => {
+      fireEvent.pointerMove(window, { clientY: 500 });
+    });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
+    });
+    await act(async () => {
+      fireEvent.pointerUp(window, {});
+    });
+    await settle();
+    expect(callsOf("placeCollectedPiece")).toEqual([]);
+  });
+
+  test("Clear Text asks, naming the text and its count, and leaves the context", async () => {
+    await renderGroup(collection([LETTER, MAIL, ANSWER]));
+    await press(clearOf("text")!);
+    const question = screen.getByRole("group", { name: "Clear Text" });
+    expect(visibleText(question)).toContain("Remove 2 pieces from Text?");
+    await press(within(question).getByRole("button", { name: "Clear Text" }));
+    expect(callsOf("clearCollectedRole")).toEqual([["text"]]);
+    expect(idsIn("text")).toEqual([]);
+    expect(idsIn("context")).toEqual([MAIL.id]);
+    // An empty collection offers no clearing.
+    expectSame(clearOf("text"), null);
+    expect(clearOf("context")).toBeTruthy();
+  });
+
+  test("Clear Context, cancelled, keeps everything and gives the focus back", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    await press(clearOf("context")!);
+    const question = screen.getByRole("group", { name: "Clear Context" });
+    await press(within(question).getByRole("button", { name: "Cancel" }));
+    expect(callsOf("clearCollectedRole")).toEqual([]);
+    expectSame(focused(), clearOf("context"));
+  });
+
+  test("the tray's Look at It opens the piece", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    await act(async () => {
+      useCollectedPieceRequest.getState().request(MAIL.id);
+    });
+    await settle();
+    expect(opener(MAIL.id).getAttribute("aria-expanded")).toBe("true");
+    expect(wholeTextOf(MAIL.id)!.textContent).toBe(MAIL.text);
+    expectSame(focused(), opener(MAIL.id));
+    expect(useCollectedPieceRequest.getState().piece === null).toBe(true);
+  });
+
+  test("a profile's page leaves Look at It to the defaults' page", async () => {
+    // The window shows a profile's Post Process when the tray asks; it
+    // changes to the defaults' page, whose group takes the request.
+    const WORK = "profile_1795300000001";
+    hold(collection([LETTER, MAIL]));
+    const profilePage = await renderPage(<CollectedContextSettings />, {
+      settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }),
+      scope: { kind: "profile", id: WORK },
+    });
+    await act(async () => {
+      useCollectedPieceRequest.getState().request(MAIL.id);
+    });
+    await settle();
+    expect(useCollectedPieceRequest.getState().pending).toBe(true);
+    expect(useCollectedPieceRequest.getState().piece === MAIL.id).toBe(true);
+    expectSame(document.querySelector("[data-whole-text]"), null);
+    profilePage.unmount();
+    await renderGroup(collection([LETTER, MAIL]));
+    await settle();
+    expect(opener(MAIL.id).getAttribute("aria-expanded")).toBe("true");
+    expect(useCollectedPieceRequest.getState().pending).toBe(false);
+  });
+
+  test("a move that fails says so and leaves the focus where it was", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    // A browser takes the focus off a button that is disabled while the
+    // move runs; happy-dom doesn't, so the answer does it here.
+    mockCommand("placeCollectedPiece", async () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      return err("the pieces can't be written: disk full");
+    });
+    moverOf(LETTER.id).focus();
+    await press(moverOf(LETTER.id));
+    expect(raisedNotices()).toEqual([
+      "Piece Not Moved | the pieces can't be written: disk full",
+    ]);
+    expect(idsIn("text")).toEqual([LETTER.id]);
+    expectSame(focused(), moverOf(LETTER.id));
+    // And with the keyboard on the grip.
+    gripOf(LETTER.id).focus();
+    await arrow(gripOf(LETTER.id), "ArrowDown");
+    expectSame(focused(), gripOf(LETTER.id));
+  });
+
+  test("the tray's line of a collection brings the group into view, without a piece", async () => {
+    await renderGroup(collection([LETTER, MAIL]));
+    const scrolled: Element[] = [];
+    const scrollIntoView = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      await act(async () => {
+        useCollectedPieceRequest.getState().request("");
+      });
+      await settle();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    }
+    // Once, with the group's heading "Pieces" at its top.
+    expect(scrolled.length).toBe(1);
+    const heading = screen.getByRole("heading", { name: TITLE });
+    expect(scrolled[0].contains(heading)).toBe(true);
+    expect(scrolled[0].contains(group())).toBe(true);
+    expectSame(focused(), group());
+    expect(useCollectedPieceRequest.getState().pending).toBe(false);
+    // No row opened.
+    expectSame(document.querySelector("[data-whole-text]"), null);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    await renderGroup(collection([LETTER, MAIL]));
+    expect(screen.getByRole("heading", { name: "Text" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Kontext" })).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("right to left, in Hebrew: both lists, no raw keys", async () => {
+    await switchTestLanguage("he");
+    await renderGroup(collection([LETTER, MAIL]));
+    expect(idsIn("text")).toEqual([LETTER.id]);
+    expect(idsIn("context")).toEqual([MAIL.id]);
+    expect(visibleText(group())).not.toContain("Context");
+    expect(screen.getByRole("heading", { name: "הקשר" })).toBeTruthy();
+    expect(rawTextIn()).toEqual([]);
   });
 });

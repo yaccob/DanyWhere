@@ -164,6 +164,10 @@ pub struct ImportResult {
     /// Applications of the file's profile that another profile here is
     /// already used for, so the new profile doesn't get them.
     pub dropped_apps: Vec<String>,
+    /// DanyWhere: the profile's start, hold, end and instruction shortcuts
+    /// left out, since one of the whole app's shortcuts here has their keys
+    /// (`app_keys::left_out_for_import`).
+    pub left_out_keys: Vec<crate::app_keys::LeftOutKey>,
 }
 
 /// A profile as an export file holds it: the profile itself and the texts
@@ -400,6 +404,10 @@ pub fn read_import(
     crate::end_keys::prepare_import(text, &mut profile.values);
     // DanyWhere: key combinations from a file recorded with a side.
     crate::key_sides::prepare_import(&mut profile.values);
+    // DanyWhere: a file from before the whole app's shortcuts holds its
+    // keys for them, which stay out (`app_keys`).
+    let name = profile.profile.name.clone();
+    crate::app_keys::leave_out_of_import(&mut profile.profile.values, &name);
     // DanyWhere: a file from before the prompt library.
     let ExportedProfile {
         profile: inner,
@@ -437,13 +445,6 @@ pub fn prepare_import_values(file_text: &str, values: &mut ProfileValues, settin
     // DanyWhere: a file from before the mode of post-processing takes its
     // switch's (variant b, 2026-11-26).
     crate::post_process_mode::prepare_import(stored, values);
-    // DanyWhere: a file from before the shortcuts of the collected context
-    // gets them as a stored profile did (`context_keys::migrate`).
-    crate::context_keys::prepare_import(
-        values,
-        crate::settings::system_platform(),
-        crate::settings::system_reads_selection(),
-    );
 }
 
 /// `wanted`, or `wanted (2)`, `wanted (3)`, … whichever is not in `taken`.
@@ -533,6 +534,10 @@ pub fn apply_import(
             .post_process_api_keys
             .insert(key.provider_id, key.key);
     }
+    // DanyWhere: the whole app's shortcuts here keep their keys; the
+    // profile's shortcuts one press would fire together with one of them
+    // are left out (`app_keys`).
+    let left_out_keys = crate::app_keys::left_out_for_import(&mut profile.values, settings);
     // DanyWhere: its prompts, reused or added, never overwritten.
     let order = crate::prompt_library::import_prompts(
         settings,
@@ -551,6 +556,7 @@ pub fn apply_import(
         key: imported_key,
         conflict_provider_id: None,
         dropped_apps: dropped,
+        left_out_keys,
     }
 }
 
@@ -873,18 +879,19 @@ mod tests {
             prompt_id: String::new(),
             send_collected_context: true,
         });
+        s.bindings.get_mut("cancel").unwrap().current_binding = "f13".to_string();
         s.bindings
             .get_mut("copy_last_transcript")
             .unwrap()
-            .current_binding = "f13".to_string();
+            .current_binding = "f15".to_string();
         s.start_keys[0].shortcut = "f14".to_string();
         let yaml = export(&s, "default", Some("geheim")).expect("export");
         let (profile, _) = read_import(&yaml, None).expect("import");
         assert_eq!(profile.values.end_keys, s.end_keys);
-        assert_eq!(
-            profile.values.bindings["copy_last_transcript"].current_binding,
-            "f13"
-        );
+        assert_eq!(profile.values.bindings["cancel"].current_binding, "f13");
+        // The whole app's shortcuts stay here (`app_keys`).
+        assert!(!profile.values.bindings.contains_key("copy_last_transcript"));
+        assert!(!yaml.contains("f15"));
         assert_eq!(profile.values.start_keys, s.start_keys);
         assert_eq!(profile.values.hold_keys, s.hold_keys);
     }

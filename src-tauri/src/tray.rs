@@ -24,6 +24,7 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 mod after_change;
+pub mod collected_menu;
 mod place_line;
 
 pub use after_change::AfterChange;
@@ -35,14 +36,12 @@ use danywhere_core::context_collection::ContextCollection;
 use danywhere_core::context_keys::tray::{tray_count, TrayCount};
 use danywhere_core::context_keys::{ContextKey, ContextKeys};
 use danywhere_core::dictation_place::DictationPlace;
-use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
 use danywhere_core::settings;
 use danywhere_core::tray_i18n::get_tray_translations;
 use danywhere_core::words_go::LineRecipient;
-use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
@@ -92,8 +91,8 @@ struct MenuInputs {
     /// (`danywhere_core::words_go::line_recipients`); empty where it stays
     /// here.
     text_to: Vec<LineRecipient>,
-    /// DanyWhere: the collected context's number beside the icon or in the
-    /// tooltip, its menu line and whether it can be removed
+    /// DanyWhere: the collected pieces' numbers beside the icon or in the
+    /// tooltip, and the menu's lists of both collections
     /// (`danywhere_core::context_keys::tray`).
     collected: TrayCount,
 }
@@ -217,17 +216,83 @@ pub fn get_current_theme(app: &AppHandle) -> AppTheme {
             return theme;
         }
 
-        // On other platforms, map system theme to our app theme
-        if let Some(main_window) = app.get_webview_window("main") {
-            match main_window.theme().unwrap_or(Theme::Dark) {
-                Theme::Light => AppTheme::Light,
-                Theme::Dark => AppTheme::Dark,
-                _ => AppTheme::Dark, // Default fallback
-            }
-        } else {
-            AppTheme::Dark
+        // On other platforms, map system theme to our app theme.
+        // DanyWhere: the theme kept ([`KeptTheme`]), never the window's:
+        // asking the window waits for the main thread on macOS, and a sync
+        // runs on any thread, some of which the main thread may be waiting
+        // for.
+        app.try_state::<KeptTheme>()
+            .map_or(AppTheme::Dark, |kept| kept.app_theme())
+    }
+}
+
+/// DanyWhere: the main window's theme as last known, which the tray's icons
+/// follow: taken on the main thread at the start ([`KeptTheme::of_window`])
+/// and kept at each `WindowEvent::ThemeChanged` ([`KeptTheme::keep`]), so a
+/// tray sync never asks the window.
+pub struct KeptTheme(Mutex<Theme>);
+
+impl KeptTheme {
+    pub fn new(theme: Theme) -> Self {
+        Self(Mutex::new(theme))
+    }
+
+    /// The main window's theme now; call it on the main thread. Dark
+    /// without a main window.
+    pub fn of_window(app: &AppHandle) -> Self {
+        Self::new(
+            app.get_webview_window("main")
+                .and_then(|window| window.theme().ok())
+                .unwrap_or(Theme::Dark),
+        )
+    }
+
+    /// The window's theme changed to `theme`.
+    pub fn keep(&self, theme: Theme) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = theme;
+    }
+
+    /// The person chose `chosen` in the app, which the window was just set
+    /// to: on macOS that sends no `ThemeChanged`. "System" is the window's
+    /// theme now (`window_now`, asked on the main thread), else the kept
+    /// one stays. Linux sets no window theme and its tray is colored.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    pub fn keep_chosen(
+        &self,
+        chosen: danywhere_core::settings::Theme,
+        window_now: impl FnOnce() -> Option<Theme>,
+    ) {
+        use danywhere_core::settings::Theme as Chosen;
+        let theme = match chosen {
+            Chosen::Light => Some(Theme::Light),
+            Chosen::Dark => Some(Theme::Dark),
+            Chosen::System => window_now(),
+        };
+        if let Some(theme) = theme {
+            self.keep(theme);
         }
     }
+
+    fn app_theme(&self) -> AppTheme {
+        match *self.0.lock().unwrap_or_else(|e| e.into_inner()) {
+            Theme::Light => AppTheme::Light,
+            _ => AppTheme::Dark,
+        }
+    }
+}
+
+/// DanyWhere: the theme the person chose in the app is kept for the tray
+/// ([`KeptTheme::keep_chosen`]), and the tray's icon follows it. Call it on
+/// the main thread.
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub fn keep_chosen_theme(app: &AppHandle, chosen: danywhere_core::settings::Theme) {
+    if let Some(kept) = app.try_state::<KeptTheme>() {
+        kept.keep_chosen(chosen, || {
+            app.get_webview_window("main")
+                .and_then(|window| window.theme().ok())
+        });
+    }
+    refresh_tray_icon(app);
 }
 
 /// Reads the Windows taskbar theme from the registry.
@@ -475,11 +540,12 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     } else {
         (line.place.clone(), line.text_to.clone())
     };
-    // DanyWhere: read at every look, so the number is right from the
+    // DanyWhere: read at every look, so the numbers are right from the
     // tray's first look after a start on.
     let collected = tray_count(
-        app.try_state::<Arc<ContextCollection>>()
-            .map(|collection| collection.tally())
+        // DanyWhere: the pieces of both collections, text and context.
+        &app.try_state::<Arc<ContextCollection>>()
+            .map(|collection| collection.pieces())
             .unwrap_or_default(),
         KeyPlatform::current(),
         &get_tray_translations(Some(settings.app_language.clone())),
@@ -973,34 +1039,20 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     )?;
     let quit_i = MenuItem::with_id(app, "quit", &strings.quit, true, quit_accelerator)?;
     let separator = || PredefinedMenuItem::separator(app);
-    // DanyWhere: the collected context: its number of pieces and
-    // characters, which opens the settings, and its two removals, greyed
-    // out while it is empty.
-    let collected_line_i = MenuItem::with_id(
-        app,
-        "collected_context",
-        &inputs.collected.line,
-        true,
-        None::<&str>,
-    )?;
-    let remove_newest_i = MenuItem::with_id(
-        app,
-        "remove_newest_collected",
-        &strings.remove_newest_piece,
-        inputs.collected.can_remove,
-        None::<&str>,
-    )?;
-    let remove_all_i = MenuItem::with_id(
-        app,
-        "remove_all_collected",
-        &strings.remove_all_pieces,
-        inputs.collected.can_remove,
-        None::<&str>,
-    )?;
+    // DanyWhere: the collected pieces, both collections with their pieces
+    // and the removals (`collected_menu`), inserted at `collected_at` once
+    // the menu is built.
+    let collected = collected_menu::items(app, &strings, &inputs.collected)?;
+    let insert_collected = |menu: &Menu<tauri::Wry>, at: usize| -> tauri::Result<()> {
+        for (offset, item) in collected.iter().enumerate() {
+            menu.insert(item.as_item(), at + offset)?;
+        }
+        Ok(())
+    };
 
     let menu = if inputs.busy {
         let cancel_i = MenuItem::with_id(app, "cancel", &strings.cancel, true, None::<&str>)?;
-        Menu::with_items(
+        let menu = Menu::with_items(
             app,
             &[
                 &version_i,
@@ -1009,16 +1061,16 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &separator()?,
                 &copy_last_transcript_i,
                 &separator()?,
-                &collected_line_i,
-                &remove_newest_i,
-                &remove_all_i,
                 &separator()?,
                 &settings_i,
                 &check_updates_i,
                 &separator()?,
                 &quit_i,
             ],
-        )?
+        )?;
+        // Between the two separators after "Copy Last Transcript".
+        insert_collected(&menu, 6)?;
+        menu
     } else {
         // Build model submenu — label is the active model name
         let submenu_label = inputs
@@ -1052,9 +1104,6 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &separator()?,
                 &copy_last_transcript_i,
                 &separator()?,
-                &collected_line_i,
-                &remove_newest_i,
-                &remove_all_i,
                 &separator()?,
                 &model_submenu,
                 &unload_model_i,
@@ -1065,13 +1114,16 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &quit_i,
             ],
         )?;
+        // Between the two separators after "Copy Last Transcript".
+        insert_collected(&menu, 4)?;
         // Right below the model submenu: version, separator, copy,
-        // separator, the collected context's three lines, separator, model.
-        let mut position = 9;
+        // separator, the collected pieces' items, separator, model.
+        let model_at = 5 + collected.len();
+        let mut position = model_at + 1;
         // DanyWhere: the profile right above the model, since it decides the
         // model, the language and the word lists.
         if let Some(profiles) = &inputs.profiles {
-            menu.insert(&profile_submenu(app, &strings, profiles)?, 8)?;
+            menu.insert(&profile_submenu(app, &strings, profiles)?, model_at)?;
             position += 1;
         }
         if let Some(language) = &inputs.language {
@@ -1131,12 +1183,6 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     Ok((menu, tooltip))
 }
 
-pub(crate) fn last_transcript_text(entry: &HistoryEntry) -> &str {
-    // DanyWhere: the entry's top version, which the user may have edited in
-    // History (`history_versions`).
-    danywhere_core::history_versions::entry_text(entry)
-}
-
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
     let tray = app.state::<TrayIcon>();
     if let Err(e) = tray.set_visible(visible) {
@@ -1180,34 +1226,15 @@ pub fn press_collected(app: &AppHandle, key: ContextKey) {
     }
 }
 
-/// "Copy Last Transcript" from the tray's menu: the last transcript as
-/// History shows it, without waiting for a paste under way
-/// (`app_delivery::copy_for_person`).
-pub fn copy_last_transcript(app: &AppHandle) {
-    let history_manager = app.state::<Arc<HistoryManager>>();
-    match history_manager.get_latest_completed_entry() {
-        Ok(Some(entry)) => crate::app_delivery::copy_for_person(
-            app,
-            last_transcript_text(&entry).to_string(),
-            false,
-            "the last transcript (tray)",
-        ),
-        Ok(None) => warn!("No completed transcription history entries available for tray copy."),
-        Err(err) => error!("Failed to fetch last completed transcription entry: {err}"),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        active_language_label, get_icon_path, icon_path_for, language_menu, last_transcript_text,
-        load_tray_icon, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu,
-        TrayDesired, WordListMenu,
+        active_language_label, get_icon_path, icon_path_for, language_menu, load_tray_icon,
+        profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu, TrayDesired, WordListMenu,
     };
     use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::context_keys::tray::{tray_count, TrayCount};
     use danywhere_core::dictation_place::DictationPlace;
-    use danywhere_core::history_entry::HistoryEntry;
     use danywhere_core::model_spec::{ModelInfo, ModelSource};
     use danywhere_core::settings::{get_default_settings, AppSettings};
     use danywhere_core::tray_i18n::get_tray_translations;
@@ -1360,39 +1387,6 @@ mod tests {
         );
     }
 
-    fn build_entry(transcription: &str, post_processed: Option<&str>) -> HistoryEntry {
-        HistoryEntry {
-            id: 1,
-            file_name: "handy-1.wav".to_string(),
-            timestamp: 0,
-            saved: false,
-            title: "Recording".to_string(),
-            transcription_text: transcription.to_string(),
-            post_processed_text: post_processed.map(|text| text.to_string()),
-            post_process_prompt: None,
-            post_process_requested: false,
-            own_post_process_requested: None,
-            source_name: None,
-            language: None,
-            language_source: None,
-            transcription_model: None,
-            recording_removed: false,
-            recording_not_saved: false,
-            versions: danywhere_core::history_versions::versions_of_new_entry(
-                transcription,
-                post_processed,
-                None,
-                None,
-            ),
-            window_context: Default::default(),
-            spoken_instruction: None,
-            spoken_instruction_file: None,
-            selection: None,
-            dictation: None,
-            recording_servers: Vec::new(),
-        }
-    }
-
     fn inputs(busy: bool) -> MenuInputs {
         MenuInputs {
             busy,
@@ -1427,52 +1421,96 @@ mod tests {
         assert_ne!(on_server, local);
     }
 
-    // DanyWhere: the collected context's number and line are part of the
-    // menu's inputs, so the menu, its title and its tooltip follow each
-    // change; the texts read in every language, with their numbers in.
+    // DanyWhere: the collected pieces' numbers, lines and lists are part
+    // of the menu's inputs, so the menu, its title and its tooltip follow
+    // each change; the texts read in every language, with their numbers in.
     #[test]
-    fn the_menu_is_built_again_when_the_collected_context_changes() {
-        use danywhere_core::context_collection::Tally;
-        let count = |pieces, chars| {
+    fn the_menu_is_built_again_when_the_collected_pieces_change() {
+        use danywhere_core::context_collection::{CollectedPiece, Role};
+        let piece = |id: &str, text: &str, role: Role| -> CollectedPiece {
+            serde_json::from_value(serde_json::json!({
+                "id": id,
+                "text": text,
+                "app_name": "Mail",
+                "taken_at_ms": 1_797_000_000_000_i64,
+                "role": role,
+            }))
+            .expect("a piece")
+        };
+        let pieces = |text: usize, context: usize| -> Vec<CollectedPiece> {
+            (0..text)
+                .map(|n| piece(&format!("t{n}"), "abcdefg", Role::Text))
+                .chain((0..context).map(|n| piece(&format!("c{n}"), "xyz", Role::Context)))
+                .collect()
+        };
+        let count = |text, context| {
             let mut inputs = inputs(false);
             inputs.collected = tray_count(
-                Tally { pieces, chars },
+                &pieces(text, context),
                 KeyPlatform::Macos,
                 &get_tray_translations(Some("en".to_string())),
             );
             inputs
         };
-        assert_ne!(count(0, 0), count(1, 7));
-        assert_ne!(count(1, 7), count(1, 8));
-        assert_ne!(count(12, 400), count(100, 400));
-        assert_eq!(count(12, 400).collected.title.as_deref(), Some("12"));
+        assert_ne!(count(0, 0), count(1, 0));
+        assert_ne!(count(1, 0), count(0, 1));
+        assert_ne!(count(2, 3), count(3, 2));
+        assert_eq!(count(2, 3).collected.title.as_deref(), Some("2 · 3"));
         assert_eq!(count(0, 0).collected.title, None);
+        // A piece moved within its collection changes the menu too.
+        let mut moved = pieces(2, 0);
+        moved.swap(0, 1);
+        let mut inputs_moved = inputs(false);
+        inputs_moved.collected = tray_count(
+            &moved,
+            KeyPlatform::Macos,
+            &get_tray_translations(Some("en".to_string())),
+        );
+        assert_ne!(count(2, 0), inputs_moved);
         let mut locales: Vec<&str> = vec!["xx"];
         locales.extend(danywhere_core::tray_i18n::TRANSLATIONS.keys().copied());
         for locale in locales {
             let strings = get_tray_translations(Some(locale.to_string()));
             for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
-                for (pieces, chars) in [(0, 0), (1, 7), (12, 1234), (100, 250_000)] {
-                    let shown = tray_count(Tally { pieces, chars }, platform, &strings);
-                    let texts = [Some(shown.line.clone()), shown.tooltip.clone()];
+                for (text, context) in [(0, 0), (1, 0), (0, 12), (12, 3)] {
+                    let shown = tray_count(&pieces(text, context), platform, &strings);
+                    let texts = [
+                        Some(shown.text.line.clone()),
+                        Some(shown.context.line.clone()),
+                        shown.text.more.clone(),
+                        shown.context.more.clone(),
+                        shown.tooltip.clone(),
+                    ];
                     for text in texts.iter().flatten() {
                         assert!(!text.is_empty() && !text.contains("{{"), "{locale}: {text}");
                     }
-                    if pieces > 0 {
+                    if text > 0 {
                         assert!(
-                            shown.line.contains(&pieces.to_string()),
+                            shown.text.line.contains(&(text * 7).to_string()),
                             "{locale}: {}",
-                            shown.line
+                            shown.text.line
                         );
+                    }
+                    if context > 0 {
                         assert!(
-                            shown.line.contains(&chars.to_string()),
+                            shown.context.line.contains(&(context * 3).to_string()),
                             "{locale}: {}",
-                            shown.line
+                            shown.context.line
                         );
                     }
                 }
             }
-            for label in [&strings.remove_newest_piece, &strings.remove_all_pieces] {
+            for label in [
+                &strings.remove_newest_piece,
+                &strings.clear_text,
+                &strings.clear_context,
+                &strings.piece_look_at,
+                &strings.piece_to_text,
+                &strings.piece_to_context,
+                &strings.piece_up,
+                &strings.piece_remove,
+                &strings.piece_unknown_app,
+            ] {
                 assert!(!label.is_empty(), "{locale}");
             }
         }
@@ -1657,40 +1695,6 @@ mod tests {
     }
 
     #[test]
-    fn uses_post_processed_text_when_available() {
-        let entry = build_entry("raw", Some("processed"));
-        assert_eq!(last_transcript_text(&entry), "processed");
-    }
-
-    #[test]
-    fn falls_back_to_raw_transcription() {
-        let entry = build_entry("raw", None);
-        assert_eq!(last_transcript_text(&entry), "raw");
-    }
-
-    // DanyWhere: the top version, which the user may have edited in History,
-    // is what gets pasted again.
-    #[test]
-    fn uses_the_top_version() {
-        use danywhere_core::history_versions::{test_version, VersionAuthor};
-        let mut entry = build_entry("raw", Some("processed"));
-        entry
-            .versions
-            .push(test_version("processed, corrected", VersionAuthor::User));
-        assert_eq!(last_transcript_text(&entry), "processed, corrected");
-    }
-
-    #[test]
-    fn uses_the_users_version_of_the_transcription() {
-        use danywhere_core::history_versions::{test_version, VersionAuthor};
-        let mut entry = build_entry("raw", None);
-        entry
-            .versions
-            .push(test_version("raw, corrected", VersionAuthor::User));
-        assert_eq!(last_transcript_text(&entry), "raw, corrected");
-    }
-
-    #[test]
     fn tray_icon_resolution_failure_is_returned_instead_of_panicking() {
         assert!(load_tray_icon(Err(tauri::Error::UnknownPath)).is_err());
     }
@@ -1738,6 +1742,61 @@ mod tests {
     #[test]
     fn idle_and_busy_menus_differ() {
         assert_ne!(inputs(false), inputs(true));
+    }
+}
+
+/// DanyWhere: the tray's sync runs on any thread, and asking the window for
+/// its theme waits for the main thread on macOS, which may be waiting for
+/// that thread: the tray reads the theme it keeps.
+#[cfg(test)]
+mod kept_theme_tests {
+    use super::{AppTheme, KeptTheme};
+    use danywhere_core::settings::Theme as Chosen;
+    use tauri::Theme;
+
+    /// The body of the function `name` in this file, up to its end at
+    /// `indent`.
+    fn body<'a>(source: &'a str, name: &str, indent: &str) -> &'a str {
+        source
+            .split(&format!("fn {name}("))
+            .nth(1)
+            .and_then(|rest| rest.split(&format!("\n{indent}}}\n")).next())
+            .unwrap_or_default()
+    }
+
+    /// Only the main thread's two places ask the window: the start
+    /// (`KeptTheme::of_window`) and a theme chosen in the app
+    /// (`keep_chosen_theme`, a synchronous command's); the tray's sync
+    /// (`get_current_theme`) reads what is kept.
+    #[test]
+    fn the_tray_asks_the_window_for_its_theme_only_on_the_main_thread() {
+        let source = include_str!("tray.rs");
+        let asks = |line: &str| line.contains(".theme()") && !line.contains("contains(");
+        let on_main = [
+            body(source, "of_window", "    "),
+            body(source, "keep_chosen_theme", ""),
+        ];
+        assert!(on_main.iter().all(|body| body.lines().any(asks)));
+        let elsewhere: Vec<&str> = source
+            .lines()
+            .filter(|line| asks(line))
+            .filter(|line| !on_main.iter().any(|body| body.contains(*line)))
+            .collect();
+        assert_eq!(elsewhere, Vec::<&str>::new());
+        assert!(!body(source, "get_current_theme", "").contains(".theme()"));
+    }
+
+    #[test]
+    fn a_theme_chosen_in_the_app_is_kept() {
+        let kept = KeptTheme::new(Theme::Dark);
+        kept.keep_chosen(Chosen::Light, || panic!("not asked"));
+        assert_eq!(kept.app_theme(), AppTheme::Light);
+        kept.keep_chosen(Chosen::Dark, || panic!("not asked"));
+        assert_eq!(kept.app_theme(), AppTheme::Dark);
+        kept.keep_chosen(Chosen::System, || Some(Theme::Light));
+        assert_eq!(kept.app_theme(), AppTheme::Light);
+        kept.keep_chosen(Chosen::System, || None);
+        assert_eq!(kept.app_theme(), AppTheme::Light);
     }
 }
 

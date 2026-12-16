@@ -1,10 +1,13 @@
 //! DanyWhere: what a press of a shortcut of the collected context does, and
 //! the thread its presses run on, one after the other.
 //!
-//! "Add Selected Text" reads the selection through the port
-//! (`selection_request::SelectionOnRequest`, behind
-//! [`ContextKeyHost::read_selection`]) and adds it as one more piece; the
-//! two others remove. Each press ends with one notice
+//! "Add to Context" and "Add to Text" read the selection the same way,
+//! through the port (`selection_request::SelectionOnRequest`, behind
+//! [`ContextKeyHost::read_selection`]), and add it as one more piece of
+//! their collection ([`Role`]); the others remove: "Remove Last Piece" the
+//! newest of both, "Clear Text" and "Clear Context" one collection,
+//! "Remove All Pieces" both. Each notice names the collection it speaks of
+//! and counts that one. Each press ends with one notice
 //! ([`CollectedNotice`]): in the overlay for a short while, unless a
 //! dictation's session has it, which a press never disturbs. The window and
 //! the menu bar hear of a change through `CollectedContextChanged`
@@ -12,9 +15,10 @@
 //!
 //! A press runs on the thread of [`ContextKeys`]: a second press while the
 //! first still reads waits for it, none is lost and their order holds;
-//! only an "Add Selected Text" made while the overlay said that the first
-//! one waits for its application ([`CollectedNotice::Reading`]) is that
-//! same request again and adds nothing of its own. A press neither starts
+//! only a press of the same adding key made from the first one's press to
+//! the end of its read, however short that was, is that same request again
+//! and adds nothing of its own. The other adding key's press is a request
+//! of its own. A press neither starts
 //! nor ends a dictation, and a dictation takes the pieces there are when
 //! its recording ends.
 //!
@@ -29,7 +33,7 @@ use specta::Type;
 
 use super::ContextKey;
 use crate::context_collection::listing;
-use crate::context_collection::{Added, ContextCollection, Removed};
+use crate::context_collection::{Added, ContextCollection, Removed, Role};
 use crate::events::EventSink;
 use crate::selection_request::{NoSelection, SelectionAnswer};
 
@@ -48,6 +52,11 @@ pub enum NotTaken {
     NoAccessibility,
     Unavailable,
     AppChanged,
+    /// The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
+    NoPrimarySelection,
+    /// The text is the newest piece already, from a reader whose
+    /// selections may be old (`SelectionOnRequest::keeps_old_selections`).
+    AlreadyAdded,
 }
 
 impl From<NoSelection> for NotTaken {
@@ -61,6 +70,7 @@ impl From<NoSelection> for NotTaken {
             NoSelection::NoAccessibility => Self::NoAccessibility,
             NoSelection::Unavailable => Self::Unavailable,
             NoSelection::AppChanged => Self::AppChanged,
+            NoSelection::NoPrimarySelection => Self::NoPrimarySelection,
         }
     }
 }
@@ -70,24 +80,31 @@ impl From<NoSelection> for NotTaken {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CollectedNotice {
-    /// A piece of `chars` characters from `app` was added; `pieces` there
-    /// are now.
+    /// A piece of `chars` characters from `app` was added to `role`'s
+    /// collection; `pieces` there are in it now.
     Added {
         app: Option<String>,
         chars: u32,
         pieces: u32,
+        role: Role,
     },
-    /// The newest piece, of `chars` characters from `app`, was removed;
-    /// `pieces` are left (0: the collection is empty).
+    /// The newest piece, of `chars` characters from `app`, was removed from
+    /// `role`'s collection; `pieces` are left in it (0: it is empty).
     Removed {
         app: Option<String>,
         chars: u32,
         pieces: u32,
+        role: Role,
     },
     /// Every piece was removed, `pieces` of them; the collection is empty.
     RemovedAll { pieces: u32 },
+    /// Every piece of `role`'s collection was removed, `pieces` of them;
+    /// the other collection is as it was.
+    Cleared { role: Role, pieces: u32 },
     /// There was nothing to remove: the collection is empty.
     Empty,
+    /// There was nothing to clear: `role`'s collection is empty.
+    RoleEmpty { role: Role },
     /// Nothing was taken, for this reason; the collection is unchanged.
     NotTaken { reason: NotTaken },
     /// The collection couldn't be written: nothing was added.
@@ -109,6 +126,11 @@ pub trait ContextKeyHost: Send + Sync {
     /// to `selection_request::ANSWER_LIMIT_MS`); `waiting` is called when
     /// the read begins a wait the person should hear of.
     fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer;
+    /// Whether the reader's texts may have been selected long ago
+    /// (`SelectionOnRequest::keeps_old_selections`).
+    fn keeps_old_selections(&self) -> bool {
+        false
+    }
     /// Now, in milliseconds since the Unix epoch.
     fn now_ms(&self) -> i64;
     /// Where the window and the menu bar hear of a change.
@@ -122,17 +144,21 @@ pub trait ContextKeyHost: Send + Sync {
 /// Runs one press of `key` with `host` and returns its notice, which it
 /// has shown unless a dictation's session has the overlay.
 pub fn press(key: ContextKey, host: &dyn ContextKeyHost) -> CollectedNotice {
-    press_noting_wait(key, host, &Cell::new(None))
+    press_noting_wait(key, host, &Cell::new(None), host.now_ms())
 }
 
-/// [`press`], noting in `waited` when its read began to wait.
+/// [`press`] made at `pressed_ms` (milliseconds since the Unix epoch),
+/// noting in `waited` when its read began to wait. A piece it adds is taken
+/// at the press, not at the end of a read that may wait seconds for its
+/// application: so it stands where it was pressed among what is spoken.
 fn press_noting_wait(
     key: ContextKey,
     host: &dyn ContextKeyHost,
     waited: &Cell<Option<Instant>>,
+    pressed_ms: i64,
 ) -> CollectedNotice {
     let notice = match host.collection() {
-        Some(collection) => change(key, &collection, host, waited),
+        Some(collection) => change(key, &collection, host, waited, pressed_ms),
         None => failed(key),
     };
     log::info!("Collected context: {key:?} {}", summary(&notice));
@@ -148,9 +174,14 @@ fn change(
     collection: &ContextCollection,
     host: &dyn ContextKeyHost,
     waited: &Cell<Option<Instant>>,
+    pressed_ms: i64,
 ) -> CollectedNotice {
     match key {
-        ContextKey::Add => {
+        ContextKey::Add | ContextKey::AddToText => {
+            let role = match key {
+                ContextKey::AddToText => Role::Text,
+                _ => Role::Context,
+            };
             let reading = || {
                 if waited.get().is_none() {
                     waited.set(Some(Instant::now()));
@@ -168,11 +199,19 @@ fn change(
                     }
                 }
             };
-            match listing::add(collection, piece, host.now_ms(), host.events()) {
+            // Within the collection the key fills: the same text pressed
+            // into the other one by mistake isn't there yet.
+            if host.keeps_old_selections() && collection.newest_is_in(&piece.text, role) {
+                return CollectedNotice::NotTaken {
+                    reason: NotTaken::AlreadyAdded,
+                };
+            }
+            match listing::add_as(collection, piece, role, pressed_ms, host.events()) {
                 Ok(Added::Piece { piece, left }) => CollectedNotice::Added {
                     app: piece.app_name,
                     chars: count(piece.chars),
-                    pieces: count(left.pieces),
+                    pieces: count(left.of(role).pieces),
+                    role,
                 },
                 Ok(Added::Blank { .. }) => CollectedNotice::NotTaken {
                     reason: NotTaken::NothingSelected,
@@ -188,7 +227,8 @@ fn change(
                 Some(piece) => CollectedNotice::Removed {
                     app: piece.app_name,
                     chars: count(piece.chars),
-                    pieces: count(left.pieces),
+                    pieces: count(left.of(piece.role).pieces),
+                    role: piece.role,
                 },
                 None => CollectedNotice::Empty,
             },
@@ -199,13 +239,14 @@ fn change(
             }
         },
         ContextKey::RemoveAll => {
-            let before = collection.tally();
-            if before.pieces == 0 {
+            let before = collection.tallies();
+            let pieces = before.text.pieces + before.context.pieces;
+            if pieces == 0 {
                 return CollectedNotice::Empty;
             }
             match listing::remove_all(collection, host.events()) {
                 Ok(_) => CollectedNotice::RemovedAll {
-                    pieces: count(before.pieces),
+                    pieces: count(pieces),
                 },
                 Err(error) => {
                     log::warn!("Collected context: nothing removed: {error}");
@@ -213,14 +254,34 @@ fn change(
                 }
             }
         }
+        ContextKey::ClearText => clear(Role::Text, collection, host),
+        ContextKey::ClearContext => clear(Role::Context, collection, host),
     }
 }
 
 /// A press in a run without a collection.
 fn failed(key: ContextKey) -> CollectedNotice {
     match key {
-        ContextKey::Add => CollectedNotice::NotAdded,
-        ContextKey::RemoveNewest | ContextKey::RemoveAll => CollectedNotice::NotRemoved,
+        ContextKey::Add | ContextKey::AddToText => CollectedNotice::NotAdded,
+        ContextKey::RemoveNewest
+        | ContextKey::RemoveAll
+        | ContextKey::ClearText
+        | ContextKey::ClearContext => CollectedNotice::NotRemoved,
+    }
+}
+
+/// "Clear Text" or "Clear Context": every piece of `role` goes.
+fn clear(role: Role, collection: &ContextCollection, host: &dyn ContextKeyHost) -> CollectedNotice {
+    match listing::remove_role(collection, role, host.events()) {
+        Ok(Removed::Pieces { removed, .. }) => CollectedNotice::Cleared {
+            role,
+            pieces: count(removed.len()),
+        },
+        Ok(Removed::Nothing { .. }) => CollectedNotice::RoleEmpty { role },
+        Err(error) => {
+            log::warn!("Collected context: nothing removed: {error}");
+            CollectedNotice::NotRemoved
+        }
     }
 }
 
@@ -228,14 +289,28 @@ fn failed(key: ContextKey) -> CollectedNotice {
 /// name (an excluded one stays unnamed).
 fn summary(notice: &CollectedNotice) -> String {
     match notice {
-        CollectedNotice::Added { chars, pieces, .. } => {
-            format!("added {chars} characters, {pieces} pieces now")
+        CollectedNotice::Added {
+            chars,
+            pieces,
+            role,
+            ..
+        } => {
+            format!("added {chars} characters to {role:?}, {pieces} pieces there now")
         }
-        CollectedNotice::Removed { chars, pieces, .. } => {
-            format!("removed {chars} characters, {pieces} pieces left")
+        CollectedNotice::Removed {
+            chars,
+            pieces,
+            role,
+            ..
+        } => {
+            format!("removed {chars} characters from {role:?}, {pieces} pieces left there")
         }
         CollectedNotice::RemovedAll { pieces } => format!("removed all {pieces} pieces"),
+        CollectedNotice::Cleared { role, pieces } => {
+            format!("cleared {role:?}: {pieces} pieces removed")
+        }
         CollectedNotice::Empty => "nothing to remove".to_string(),
+        CollectedNotice::RoleEmpty { role } => format!("nothing to remove in {role:?}"),
         CollectedNotice::NotTaken { reason } => format!("nothing taken: {reason:?}"),
         CollectedNotice::NotAdded => "nothing added: not written".to_string(),
         CollectedNotice::NotRemoved => "nothing removed: not written".to_string(),
@@ -248,14 +323,16 @@ fn count(n: usize) -> u32 {
 }
 
 enum Job {
-    /// A press, and when it was made.
-    Press(ContextKey, Instant),
+    /// A press, when it was made, and that moment by the host's clock.
+    Press(ContextKey, Instant, i64),
     Flush(mpsc::Sender<()>),
 }
 
 /// The thread the presses run on, one after the other, in their order.
 pub struct ContextKeys {
     jobs: mpsc::Sender<Job>,
+    /// The clock a press is taken by.
+    host: Arc<dyn ContextKeyHost>,
 }
 
 impl ContextKeys {
@@ -263,27 +340,30 @@ impl ContextKeys {
     /// dropped.
     pub fn start(host: Arc<dyn ContextKeyHost>) -> Self {
         let (jobs, inbox) = mpsc::channel::<Job>();
+        let clock = Arc::clone(&host);
         let _ = std::thread::Builder::new()
             .name("collected-context-keys".to_string())
             .spawn(move || {
-                // From when to when the last "Add Selected Text" waited for
-                // its application.
-                let mut last_wait: Option<(Instant, Instant)> = None;
+                // The last adding press: its key, and from its press to the
+                // end of its read.
+                let mut last_read: Option<(ContextKey, Instant, Instant)> = None;
                 for job in inbox {
                     match job {
-                        Job::Press(ContextKey::Add, at)
-                            if last_wait.is_some_and(|(from, to)| from <= at && at <= to) =>
+                        Job::Press(key, at, _)
+                            if last_read.is_some_and(|(read, from, to)| {
+                                read == key && from <= at && at <= to
+                            }) =>
                         {
                             log::info!(
-                                "Collected context: Add pressed again while the selection \
+                                "Collected context: {key:?} pressed again while the selection \
                                  was being read; the same request"
                             );
                         }
-                        Job::Press(key, _) => {
+                        Job::Press(key, at, pressed_ms) => {
                             let waited = Cell::new(None);
-                            press_noting_wait(key, host.as_ref(), &waited);
-                            if key == ContextKey::Add {
-                                last_wait = waited.get().map(|from| (from, Instant::now()));
+                            press_noting_wait(key, host.as_ref(), &waited, pressed_ms);
+                            if key.adds() {
+                                last_read = Some((key, at, Instant::now()));
                             }
                         }
                         Job::Flush(done) => {
@@ -292,12 +372,13 @@ impl ContextKeys {
                     }
                 }
             });
-        Self { jobs }
+        Self { jobs, host: clock }
     }
 
     /// Queues a press of `key`; returns at once.
     pub fn press(&self, key: ContextKey) {
-        if self.jobs.send(Job::Press(key, Instant::now())).is_err() {
+        let pressed = Job::Press(key, Instant::now(), self.host.now_ms());
+        if self.jobs.send(pressed).is_err() {
             log::warn!("Collected context: the shortcuts' thread is gone; {key:?} not run");
         }
     }

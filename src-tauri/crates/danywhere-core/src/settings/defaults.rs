@@ -567,7 +567,7 @@ pub fn get_default_settings() -> AppSettings {
 }
 
 /// The factory bindings on `platform`.
-pub(super) fn default_bindings_on(
+pub fn default_bindings_on(
     platform: KeyPlatform,
     reads_selection: bool,
 ) -> HashMap<String, ShortcutBinding> {
@@ -594,7 +594,7 @@ pub(super) fn default_bindings_on(
     );
     // DanyWhere: puts the last transcript on the clipboard; during a
     // dictation it ends it onto the clipboard ("End Without Inserting").
-    // Its combination ⌃⇧C went to "Add Selected Text" of the collected
+    // Its combination ⌃⇧C went to "Add to Context" of the collected
     // context (`context_keys`), so it has none out of the box, where a
     // selection can be read; elsewhere it keeps it.
     let copy_last = crate::context_keys::factory_copy_last(platform, reads_selection);
@@ -603,24 +603,15 @@ pub(super) fn default_bindings_on(
     for binding in crate::context_keys::factory_bindings(platform, reads_selection) {
         bindings.insert(binding.id.clone(), binding);
     }
-    // DanyWhere: steps through the additional word lists. L for "list";
+    // DanyWhere: goes to the next profile (`app_keys`), with the
+    // combination "Switch Word List" had, which it replaced. L for "list";
     // Control/Alt+Shift like the paste-last shortcut. Not W: on German Mac
     // keyboards Option+Shift+W types the opening quote „ (when it was ⌥).
-    let default_cycle_word_list_shortcut = format!("{modifier}+shift+l");
-
-    bindings.insert(
-        "cycle_word_list".to_string(),
-        ShortcutBinding {
-            id: "cycle_word_list".to_string(),
-            name: "Switch Word List".to_string(),
-            description: "Switches on the next additional word list.".to_string(),
-            default_binding: default_cycle_word_list_shortcut.to_string(),
-            current_binding: default_cycle_word_list_shortcut.to_string(),
-        },
-    );
+    let cycle_profile = crate::app_keys::factory_cycle_profile(modifier);
+    bindings.insert(cycle_profile.id.clone(), cycle_profile);
     // DanyWhere: turns choosing the profile by application on and off
     // (`app_profiles`). A for "application"; Control/Alt+Shift like the
-    // word list shortcut. Registered only while applications are assigned.
+    // profile shortcut. Registered only while applications are assigned.
     let default_toggle_profile_auto_shortcut = format!("{modifier}+shift+a");
 
     bindings.insert(
@@ -652,15 +643,11 @@ pub(super) fn default_bindings_on(
 pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
     let platform = facts.platform();
     let bindings = default_bindings_on(platform, facts.reads_selection());
-    // DanyWhere: this system's factory ends (on macOS the six of variant b,
-    // ↩ sending and ⌥↩ a paragraph, named in the new installation's
-    // language; elsewhere the two unnamed ones with the factory start and
-    // hold combinations).
+    // DanyWhere: this system's factory end (since 2026-12-16 one, on the
+    // start combination, which post-processes; until then on macOS the six
+    // of variant b, `end_keys::variant_b_end_keys_on`).
     let app_language = app_language_from(facts);
-    let end_keys = crate::end_keys::factory_end_keys_on(
-        platform,
-        &crate::end_keys::FactoryEndNames::for_locale(&app_language),
-    );
+    let end_keys = crate::end_keys::factory_end_keys_on(platform);
     AppSettings {
         settings_schema_version: default_settings_schema_version(),
         bindings,
@@ -758,6 +745,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         remove_models_on_server: false,
         post_process_request_id: String::new(),
         too_short_hold_told: 0,
+        not_set_up_told: false,
         elevated_programs_told: Vec::new(),
         extra_recording_buffer_ms: 0,
         vad_enabled: default_vad_enabled(),

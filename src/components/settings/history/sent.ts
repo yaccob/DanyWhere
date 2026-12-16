@@ -77,6 +77,7 @@ export const runsOnThisComputer = (
 /** One kind of thing a request carried, in the order the line names them. */
 export type SentItem =
   | { kind: "dictation" }
+  | { kind: "textPieces"; count: number }
   | { kind: "prompts"; count: number }
   | { kind: "spokenInstruction" }
   | { kind: "typedInstruction" }
@@ -95,18 +96,31 @@ const recorded = (step: VersionStep): boolean =>
   (step.server ?? null) !== null;
 
 /** What AI step `step` sent: the dictation (not when an instruction alone
- * reworked the selected text, `selection_use`), its prompts (one by name
+ * reworked the selected text, `selection_use`, nor for the dictation's own
+ * step where nothing was dictated, an instruction alone with an empty
+ * `transcription_text`; a step History added later sent the version it
+ * worked on), its prompts (one by name
  * for a step from before they were recorded), the instruction spoken or
  * typed, the word lists' terms its recorded request carried as known terms
  * (user, 2026-12-08, "88"; a step without a recorded request says nothing
  * of them), the selected text, and the earlier dictations its recorded
- * request took as context. */
+ * request took as context. DanyWhere: the text pieces its dictation put in
+ * with what was spoken go right after the dictation (`text_pieces`). */
 export const sentItems = (
   step: VersionStep,
-  entry: Pick<HistoryEntry, "spoken_instruction">,
+  entry: Pick<HistoryEntry, "spoken_instruction"> &
+    Partial<Pick<HistoryEntry, "transcription_text">>,
 ): SentItem[] => {
   const items: SentItem[] = [];
-  if (step.selection !== "rework") items.push({ kind: "dictation" });
+  const nothingDictated =
+    step.added_later !== true &&
+    entry.transcription_text !== undefined &&
+    entry.transcription_text.trim() === "";
+  if (step.selection !== "rework" && !nothingDictated) {
+    items.push({ kind: "dictation" });
+  }
+  const textPieces = step.text_pieces ?? 0;
+  if (textPieces > 0) items.push({ kind: "textPieces", count: textPieces });
   const prompts = step.prompts?.length ?? 0;
   if (prompts > 0) items.push({ kind: "prompts", count: prompts });
   else if (!recorded(step) && step.prompt_name?.trim()) {
@@ -305,6 +319,7 @@ export type SentEntry = Pick<
     Pick<
       HistoryEntry,
       | "dictation"
+      | "transcription_text"
       | "post_process_requested"
       | "own_post_process_requested"
       | "recording_servers"

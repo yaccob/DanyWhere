@@ -54,7 +54,7 @@ pub mod windows_formats;
 mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::{
-    capture_general, change_count, is_empty, whole_clipboard, write_back_general,
+    capture_general, change_count, is_empty, primary, whole_clipboard, write_back_general,
     write_dictation_general,
 };
 

@@ -80,6 +80,7 @@ pub(super) fn taking(
     let mut stored = settings;
     ensure_profiles(&mut stored);
     build(SnapshotInputs {
+        recording_began_ms: 0,
         stored: &stored,
         own_profile: None,
         end: &end,
@@ -585,6 +586,7 @@ fn tone(len: usize) -> Recording {
         samples: vec![0.1; len],
         input_silent: false,
         speech: len > 0,
+        timeline: Default::default(),
     }
 }
 
@@ -688,7 +690,10 @@ fn an_instruction_alone_carries_the_pieces_as_what_its_command_works_on() {
     // The pill: plain from the cut on, and what the end took.
     assert_eq!(
         ports.collected_told(),
-        vec![(1, true, None), (1, true, Some(collection.tally()))]
+        vec![
+            (1, true, None),
+            (1, true, Some(context_only(collection.tally())))
+        ]
     );
 }
 
@@ -845,12 +850,22 @@ fn an_instruction_alone_with_pieces_goes_from_the_key_to_the_inserted_text_on_ev
 
 // ---- The pill ---------------------------------------------------------------
 
+/// What the pill keeps of a collection without text pieces.
+fn context_only(
+    tally: danywhere_core::context_collection::Tally,
+) -> danywhere_core::context_collection::Tallies {
+    danywhere_core::context_collection::Tallies {
+        text: Default::default(),
+        context: tally,
+    }
+}
+
 #[test]
 fn the_pill_keeps_what_each_dictation_took_and_whether_it_goes_along() {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_in(dir.path());
-    let taken = collection.tally();
-    assert_eq!(taken.pieces, 2);
+    let taken = context_only(collection.tally());
+    assert_eq!(taken.context.pieces, 2);
     for send_collected in [false, true] {
         let settings = with_boxes(post_process_settings(""), true, send_collected);
         let (ports, _) = two_dictations(settings, &collection);
@@ -869,7 +884,7 @@ fn a_collection_that_cannot_be_counted_leaves_the_pill_empty_and_the_dictation_g
     let settings = with_boxes(post_process_settings(""), false, true);
     let (ports, request) = two_dictations(settings, &Unreadable);
     assert!(request.contains("hello"), "{request}");
-    let nothing = danywhere_core::context_collection::Tally::default();
+    let nothing = danywhere_core::context_collection::Tallies::default();
     assert_eq!(
         ports.collected_told(),
         vec![(1, false, Some(nothing)), (1, true, Some(nothing))]

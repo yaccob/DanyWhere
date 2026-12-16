@@ -39,7 +39,7 @@ const DEVIATE = "Different value for a profile …";
 
 const bindingsWith = (keys: string) => ({
   ...(defaultValues().bindings as Record<string, unknown>),
-  paste_last_transcript: binding("paste_last_transcript", "ctrl+shift+v", {
+  cancel: binding("cancel", "ctrl+shift+v", {
     current_binding: keys,
   }),
 });
@@ -99,18 +99,19 @@ describe("a setting in a profile", () => {
 
   test("an own shortcut names the default's combination, not a count", async () => {
     await render(
-      <ScopedSetting field="bindings" entry="paste_last_transcript">
-        <ShortcutInput shortcutId="paste_last_transcript" />
+      <ScopedSetting field="bindings" entry="cancel">
+        <ShortcutInput shortcutId="cancel" />
       </ScopedSetting>,
       [
         {
           id: WORK,
           name: "Work",
           values: { bindings: bindingsWith("ctrl+alt+e") },
-          ownEntries: { bindings: { own: ["paste_last_transcript"] } },
+          ownEntries: { bindings: { own: ["cancel"] } },
         },
       ],
       IN_WORK,
+      { bindings: { cancel: binding("cancel", "ctrl+shift+v") } },
     );
 
     const text = visibleText();
@@ -122,8 +123,8 @@ describe("a setting in a profile", () => {
     await press(screen.getByRole("button", { name: CHAIN_COUPLE }));
     await press(screen.getByRole("button", { name: "Reset" }));
     expect(callsOf("resetProfileEntry")).toEqual([
-      [WORK, "bindings", "paste_last_transcript"],
-      [WORK, "bindings", "paste_last_transcript"],
+      [WORK, "bindings", "cancel"],
+      [WORK, "bindings", "cancel"],
     ]);
   });
 

@@ -7,6 +7,7 @@ import { Dropdown, type DropdownOption } from "../../ui/Dropdown";
 import { useSettings } from "../../../hooks/useSettings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 /** DanyWhere: the ways to read shortcuts, named by what they do. The values
  * are what the settings store: "tauri" registers the shortcuts with the
@@ -64,15 +65,39 @@ export const KeyboardImplementationSelector: React.FC<
         return;
       }
 
-      // If any bindings were reset due to incompatibility, notify the user
-      if (result.data.reset_bindings.length > 0) {
+      await refreshSettings();
+
+      // If any bindings were reset due to incompatibility, notify the user:
+      // DanyWhere names those that have no keys now (a shortcut of the whole
+      // app whose factory keys another shortcut has, `app_keys`).
+      const reset = result.data.reset_bindings;
+      const stored = useSettingsStore.getState().settings?.bindings ?? {};
+      const withoutKeys = reset.filter(
+        (id) => !stored[id]?.current_binding?.trim(),
+      );
+      if (reset.length > withoutKeys.length) {
         notify({
           title: t("settings.debug.keyboardImplementation.bindingsReset"),
           level: "warning",
         });
       }
-
-      await refreshSettings();
+      if (withoutKeys.length > 0) {
+        notify({
+          title: t(
+            "settings.debug.keyboardImplementation.bindingsWithoutKeys",
+            {
+              names: withoutKeys
+                .map((id) =>
+                  t(`settings.general.shortcut.bindings.${id}.name`, {
+                    defaultValue: stored[id]?.name ?? id,
+                  }),
+                )
+                .join(", "),
+            },
+          ),
+          level: "warning",
+        });
+      }
     } catch (error) {
       console.error("Failed to update keyboard implementation:", error);
       notify({ title: String(error) });

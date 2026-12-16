@@ -487,34 +487,110 @@ describe("the collected context's notice", () => {
     await send("showOverlay", "collected");
   };
 
-  test("says what was added, from where, and how many there are now", async () => {
-    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
-    expect(visibleText()).toBe("Added from Notes: 245 characters · 3 pieces");
+  test("says what was added, from where, into which, and how many there are now", async () => {
+    await collected({
+      kind: "added",
+      app: "Notes",
+      chars: 245,
+      pieces: 3,
+      role: "context",
+    });
+    expect(visibleText()).toBe(
+      "To the context from Notes: 245 characters · 3 pieces",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("a piece added to the text says so", async () => {
+    await collected({
+      kind: "added",
+      app: "Mail",
+      chars: 980,
+      pieces: 1,
+      role: "text",
+    });
+    expect(visibleText()).toBe(
+      "To the text from Mail: 980 characters · 1 piece",
+    );
     expect(rawTextIn()).toEqual([]);
   });
 
   test("one piece, one character, and no application", async () => {
-    await collected({ kind: "added", app: null, chars: 1, pieces: 1 });
-    expect(visibleText()).toBe("Added: 1 character · 1 piece");
+    await collected({
+      kind: "added",
+      app: null,
+      chars: 1,
+      pieces: 1,
+      role: "context",
+    });
+    expect(visibleText()).toBe("To the context: 1 character · 1 piece");
+  });
+
+  test("to the text, without an application", async () => {
+    await collected({
+      kind: "added",
+      app: null,
+      chars: 2,
+      pieces: 2,
+      role: "text",
+    });
+    expect(visibleText()).toBe("To the text: 2 characters · 2 pieces");
   });
 
   test("says what was removed and how many are left, or that it is empty", async () => {
-    await collected({ kind: "removed", app: "Mail", chars: 12, pieces: 2 });
+    await collected({
+      kind: "removed",
+      app: "Mail",
+      chars: 12,
+      pieces: 2,
+      role: "text",
+    });
     expect(visibleText()).toBe(
-      "Removed from Mail: 12 characters · 2 pieces left",
+      "Removed from the text (Mail): 12 characters · 2 pieces left",
     );
   });
 
   test("the last piece removed: empty", async () => {
-    await collected({ kind: "removed", app: "Mail", chars: 1234, pieces: 0 });
+    await collected({
+      kind: "removed",
+      app: "Mail",
+      chars: 1234,
+      pieces: 0,
+      role: "context",
+    });
     expect(visibleText()).toBe(
-      "Removed from Mail: 1,234 characters · none left",
+      "Removed from the context (Mail): 1,234 characters · the context is empty",
     );
   });
 
   test("all removed, and nothing to remove", async () => {
     await collected({ kind: "removed_all", pieces: 12 });
-    expect(visibleText()).toBe("Removed 12 pieces · none left");
+    expect(visibleText()).toBe(
+      "Removed 12 pieces · the text and the context are empty",
+    );
+  });
+
+  test("clearing one collection names it and counts its pieces", async () => {
+    await collected({ kind: "cleared", role: "text", pieces: 3 });
+    expect(visibleText()).toBe("Cleared the text: 3 pieces removed");
+  });
+
+  test("clearing an empty collection names it", async () => {
+    await collected({ kind: "role_empty", role: "context" });
+    expect(visibleText()).toBe("The context has no pieces");
+  });
+
+  test("removing from the text without an application, the last one", async () => {
+    await collected({
+      kind: "removed",
+      app: null,
+      chars: 5,
+      pieces: 0,
+      role: "text",
+    });
+    expect(visibleText()).toBe(
+      "Removed from the text: 5 characters · the text is empty",
+    );
   });
 
   test("every reason for nothing taken has its own sentence", async () => {
@@ -527,6 +603,8 @@ describe("the collected context's notice", () => {
       "no_accessibility",
       "unavailable",
       "app_changed",
+      "no_primary_selection",
+      "already_added",
     ];
     const said = new Set<string>();
     for (const reason of reasons) {
@@ -544,12 +622,26 @@ describe("the collected context's notice", () => {
       expect(text).not.toContain("overlay.");
     }
     await collected({ kind: "not_taken", reason: "unavailable" });
-    expect(visibleText()).toBe("Adding selected text isn't available here yet");
+    expect(visibleText()).toBe("Adding pieces isn't available here yet");
   });
 
   test("says that it reads while a browser builds what it gives away", async () => {
     await collected({ kind: "reading" });
     expect(visibleText()).toBe("Reading the selection …");
+  });
+
+  test("says when the desktop keeps no selection to read (Linux)", async () => {
+    await collected({ kind: "not_taken", reason: "no_primary_selection" });
+    expect(visibleText()).toBe(
+      "Nothing read: this desktop doesn't let DanyWhere read the selection",
+    );
+  });
+
+  test("says when an old selection is the newest piece already", async () => {
+    await collected({ kind: "not_taken", reason: "already_added" });
+    expect(visibleText()).toBe(
+      "Not added again: this text is already the newest piece",
+    );
   });
 
   test("says when another app came to the front meanwhile", async () => {
@@ -559,21 +651,33 @@ describe("the collected context's notice", () => {
 
   test("in German", async () => {
     await switchTestLanguage("de");
-    await collected({ kind: "added", app: "Notizen", chars: 245, pieces: 3 });
+    await collected({
+      kind: "added",
+      app: "Notizen",
+      chars: 245,
+      pieces: 3,
+      role: "text",
+    });
     expect(visibleText()).toBe(
-      "Baustein aus Notizen: 245 Zeichen · 3 Bausteine",
+      "Zum Text aus Notizen: 245 Zeichen · 3 Bausteine",
     );
     expect(rawTextIn()).toEqual([]);
   });
 
   test("right to left, in Arabic", async () => {
     await switchTestLanguage("ar");
-    await collected({ kind: "added", app: "Notes", chars: 245, pieces: 3 });
+    await collected({
+      kind: "added",
+      app: "Notes",
+      chars: 245,
+      pieces: 3,
+      role: "context",
+    });
     expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
       "rtl",
     );
     expect(visibleText()).toContain("Notes");
-    expect(visibleText()).not.toContain("Added");
+    expect(visibleText()).not.toContain("context");
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -590,7 +694,9 @@ describe("the collected context in a dictation's pill", () => {
     shown: { pieces: number; chars: number; goes: boolean } | null,
   ) => {
     await act(async () => {
-      emitEvent("dictationPiecesChanged", { shown });
+      emitEvent("dictationPiecesChanged", {
+        shown: shown && { text: null, context: shown },
+      });
     });
     await settle();
   };
@@ -610,7 +716,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "2 pieces (1.2K characters) go along. Nothing of it leaves this computer.",
+      "Context: 2 pieces (1.2K characters) go along. Nothing of it leaves this computer.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -621,7 +727,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.classList.contains("off")).toBe(true);
     expect(clip()!.textContent).toBe("1· 5");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "1 piece (5 characters) doesn't go along",
+      "Context: 1 piece (5 characters) doesn't go along",
     );
   });
 
@@ -629,11 +735,11 @@ describe("the collected context in a dictation's pill", () => {
     await recording(false, null);
     await pieces({ pieces: 3, chars: 1, goes: false });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "3 pieces (1 character) don't go along",
+      "Context: 3 pieces (1 character) don't go along",
     );
     await pieces({ pieces: 1, chars: 2, goes: true });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "1 piece (2 characters) goes along. Nothing of it leaves this computer.",
+      "Context: 1 piece (2 characters) goes along. Nothing of it leaves this computer.",
     );
   });
 
@@ -716,7 +822,7 @@ describe("the collected context in a dictation's pill", () => {
     await pieces({ pieces: 2, chars: 1234, goes: false });
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1234");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "2 Bausteine (1234 Zeichen) gehen nicht mit",
+      "Kontext: 2 Bausteine (1234 Zeichen) gehen nicht mit",
     );
   });
 
@@ -730,8 +836,108 @@ describe("the collected context in a dictation's pill", () => {
     expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا). لا شيء من ذلك يغادر هذا الحاسوب.",
+      "السياق: تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا). لا شيء من ذلك يغادر هذا الحاسوب.",
     );
+    expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: the collected text pieces in a dictation's pill
+// (`collected_pill.rs`): a page with lines before the paperclip, with how
+// many and their length, never crossed out, since the text goes in with
+// whatever end; it shows beside the paperclip and differs from it by its
+// shape, its class and its name.
+describe("the collected text pieces in a dictation's pill", () => {
+  type Sign = { pieces: number; chars: number; goes: boolean } | null;
+  const page = () => document.querySelector<HTMLElement>(".stxt");
+  const clip = () => document.querySelector<HTMLElement>(".sclip");
+  const signs = async (text: Sign, context: Sign) => {
+    await act(async () => {
+      emitEvent("dictationPiecesChanged", {
+        shown: text || context ? { text, context } : null,
+      });
+    });
+    await settle();
+  };
+
+  test("shows the page with its number and length, and names the text", async () => {
+    await recording(true, null);
+    await signs({ pieces: 2, chars: 1234, goes: true }, null);
+    expect(page()).not.toBeNull();
+    expectSame(clip(), null);
+    expect(page()!.classList.contains("off")).toBe(false);
+    expect(page()!.querySelector(".stxt-count")!.textContent).toBe("2");
+    expect(page()!.querySelector(".stxt-length")!.textContent).toBe("· 1.2K");
+    expect(page()!.getAttribute("aria-label")).toBe(
+      "Text with this dictation: 2 pieces, 1.2K characters",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("stands before the paperclip, each with its own number, glyph and name", async () => {
+    await recording(true, null);
+    await signs(
+      { pieces: 1, chars: 40, goes: true },
+      { pieces: 3, chars: 900, goes: true },
+    );
+    expectSame(page()!.nextElementSibling, clip());
+    expect(page()!.querySelector(".stxt-count")!.textContent).toBe("1");
+    expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("3");
+    // Not the same glyph in another colour: another drawing.
+    expect(page()!.querySelector("svg")!.innerHTML).not.toBe(
+      clip()!.querySelector("svg")!.innerHTML,
+    );
+    expect(page()!.getAttribute("aria-label")).toContain("Text");
+    expect(clip()!.getAttribute("aria-label")).toStartWith("Context: ");
+  });
+
+  test("is never crossed out while the context stays behind", async () => {
+    await recording(false, null);
+    await signs(
+      { pieces: 1, chars: 5, goes: true },
+      { pieces: 1, chars: 5, goes: false },
+    );
+    expect(clip()!.classList.contains("off")).toBe(true);
+    expect(page()!.classList.contains("off")).toBe(false);
+  });
+
+  test("changes with each piece, and goes with the last", async () => {
+    await recording(true, null);
+    await signs({ pieces: 1, chars: 40, goes: true }, null);
+    await signs({ pieces: 2, chars: 8_040, goes: true }, null);
+    expect(page()!.querySelector(".stxt-count")!.textContent).toBe("2");
+    expect(page()!.querySelector(".stxt-length")!.textContent).toBe("· 8K");
+    await signs(null, { pieces: 1, chars: 5, goes: true });
+    expectSame(page(), null);
+    expect(clip()).not.toBeNull();
+  });
+
+  test("shows in the Live look and while a spoken instruction is recorded", async () => {
+    await recording(false, null, "streaming");
+    await signs({ pieces: 4, chars: 900, goes: true }, null);
+    expect(
+      document.querySelector(".scard .sbase .stxt .stxt-count")!.textContent,
+    ).toBe("4");
+    await send("overlayDictationInstruction", {
+      textReady: false,
+      heard: null,
+    });
+    expect(
+      document.querySelector(".sinstr .stxt .stxt-count")!.textContent,
+    ).toBe("4");
+  });
+
+  test("keeps its order right to left, in Arabic", async () => {
+    await switchTestLanguage("ar");
+    await recording(true, null);
+    await signs(
+      { pieces: 2, chars: 1234, goes: true },
+      { pieces: 1, chars: 5, goes: true },
+    );
+    expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
+      "rtl",
+    );
+    expectSame(page()!.nextElementSibling, clip());
     expect(rawTextIn()).toEqual([]);
   });
 });
@@ -847,5 +1053,25 @@ describe("a notice over a running recording", () => {
     await send("recordingReady", null);
     await words("Morgen");
     expect(document.querySelector(".stimer")?.textContent).toBe("0:00");
+  });
+});
+
+describe("Switch Profile with one profile only", () => {
+  test("the overlay says that there is no other profile", async () => {
+    render(<RecordingOverlay />);
+    await settle();
+    await send("showOverlay", "one_profile");
+
+    expect(visibleText()).toBe("Only one profile");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("in German", async () => {
+    await switchTestLanguage("de");
+    render(<RecordingOverlay />);
+    await settle();
+    await send("showOverlay", "one_profile");
+
+    expect(visibleText()).toBe("Nur ein Profil");
   });
 });

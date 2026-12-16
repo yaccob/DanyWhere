@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} n'est pas sur cet ordinateur : les dictées attendent dans l'Historique",
     "serverLetYouIn": "Vous pouvez dicter maintenant. Le serveur de DanyWhere vous a donné accès.",
     "serverWillTellYou": "DanyWhere vous préviendra ici dès que vous pourrez dicter.",
-    "collectedContextTally": "Morceaux : {{pieces}} · {{chars}} caractères",
-    "collectedContextEmpty": "Aucun morceau pour l'instant",
-    "collectedContextTooltip": "Morceaux : {{pieces}}",
+    "collectedContextTally": "Contexte : {{pieces}} · {{chars}} caractères",
+    "collectedContextEmpty": "Contexte : aucun morceau",
     "removeNewestPiece": "Retirer le dernier morceau",
-    "removeAllPieces": "Retirer tous les morceaux"
+    "collectedTextTally": "Texte : {{pieces}} · {{chars}} caractères",
+    "collectedTextEmpty": "Texte : aucun morceau",
+    "collectedTooltip": "Texte : {{text}} · Contexte : {{context}}",
+    "collectedMore": "{{count}} de plus …",
+    "pieceUnknownApp": "Application inconnue",
+    "pieceLookAt": "Afficher …",
+    "pieceToContext": "Déplacer vers le contexte",
+    "pieceToText": "Déplacer vers le texte",
+    "pieceUp": "Monter",
+    "pieceRemove": "Retirer",
+    "clearText": "Vider le texte",
+    "clearContext": "Vider le contexte",
+    "pieceInText": "Texte : {{piece}}",
+    "pieceInContext": "Contexte : {{piece}}"
   },
   "sidebar": {
     "general": "Général",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Tout est prêt",
-      "subMac": "DanyWhere est maintenant dans votre barre des menus. Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
-      "subTray": "DanyWhere est maintenant dans votre zone de notification. Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
+      "placeMac": "DanyWhere est maintenant dans votre barre des menus.",
+      "placeTray": "DanyWhere est maintenant dans votre zone de notification.",
+      "howBoth": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau pour que votre texte soit amélioré, ou maintenez-le pendant que vous parlez pour insérer vos mots tels quels.",
+      "howNoSetup": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau, ou maintenez-le pendant que vous parlez, pour insérer vos mots tels quels. Pour que votre texte soit amélioré, configurez le post-traitement dans les Réglages.",
+      "howTap": "Dans n'importe quelle app, appuyez brièvement sur <keys/>, parlez et appuyez de nouveau pour insérer vos mots tels quels.",
+      "howOld": "Maintenez ou appuyez brièvement sur <keys/> dans n'importe quelle app pour parler.",
       "hint": "Vous pourrez modifier tout cela plus tard dans les Paramètres",
       "highFiveLabel": "Tope là",
       "atLogin": "Lancer DanyWhere à l'ouverture de ma session",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Général",
       "startShortcuts": "Raccourcis de début",
-      "otherShortcuts": "Autres raccourcis",
+      "appShortcuts": "Raccourcis de toute l'application",
       "shortcut": {
         "title": "Raccourcis DanyWhere",
         "description": "Configurer les raccourcis clavier pour déclencher l'enregistrement de la reconnaissance vocale",
@@ -617,17 +633,21 @@
             "name": "Terminer sans insérer",
             "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt."
           },
-          "cycle_word_list": {
-            "name": "Changer de liste de mots",
-            "description": "Active la liste de mots supplémentaire suivante du profil actif ; après la dernière, aucune n'est active."
+          "cycle_profile": {
+            "name": "Changer de profil",
+            "description": "Passe au profil suivant dans l'ordre des réglages, comme le choix dans le menu de la barre d'état ; après le dernier reviennent les valeurs par défaut. Identique dans chaque profil."
           },
           "toggle_profile_auto": {
             "name": "Choisir le profil selon l'application",
             "description": "Active ou désactive le choix du profil selon l'application. Fonctionne tant que des applications sont attribuées à un profil."
           },
           "add_collected_context": {
-            "name": "Ajouter le texte sélectionné",
-            "description": "Ajoute comme morceau le texte sélectionné dans l'application au premier plan. Fonctionne à tout moment, y compris pendant une dictée, qui prend les morceaux présents à la fin de son enregistrement."
+            "name": "Ajouter au contexte",
+            "description": "Ajoute le texte sélectionné dans l'app au premier plan comme morceau de contexte : le modèle de langage le lit à côté de ce que vous dictez. Fonctionne à tout moment, aussi pendant une dictée, qui prend les morceaux présents à la fin de son enregistrement."
+          },
+          "add_collected_text": {
+            "name": "Ajouter au texte",
+            "description": "Ajoute le texte sélectionné dans l'app au premier plan comme morceau du texte : la dictée suivante l'insère avec ce que vous dites, et le post-traitement travaille sur les deux. Avec la seule touche d'instruction, l'instruction porte sur lui."
           },
           "remove_newest_collected_context": {
             "name": "Retirer le dernier morceau",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Retirer tous les morceaux",
-            "description": "Retire tous les morceaux. Pas de raccourci par défaut."
+            "description": "Retire tous les morceaux du texte et du contexte. Affiché seulement tant qu'il a un raccourci ; « Vider le texte » et « Vider le contexte » ont pris sa place."
+          },
+          "clear_collected_text": {
+            "name": "Vider le texte",
+            "description": "Retire tous les morceaux du texte ; le contexte reste. Sans raccourci par défaut."
+          },
+          "clear_collected_context": {
+            "name": "Vider le contexte",
+            "description": "Retire tous les morceaux du contexte ; le texte reste. Sans raccourci par défaut."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Utilisez ⌘ ou ⌃ avec une lettre, un chiffre ou un signe de ponctuation",
-        "conflict": "« {{name}} » utilise déjà ce raccourci"
+        "conflict": "« {{name}} » utilise déjà ce raccourci",
+        "conflictIn": "« {{name}} » de « {{profile}} » utilise déjà ce raccourci"
       },
       "dictationKeyInserts": {
         "label": "Le raccourci de dictée insère aussi",
@@ -782,7 +811,7 @@
       "sendContext": "Envoyer le contexte",
       "contextShort": "Contexte",
       "sendCollectedContext": "Envoyer les morceaux",
-      "sendCollectedContextHint": "Vos morceaux sont envoyés aussi. Cela ne compte que si la dictée est post-traitée.",
+      "sendCollectedContextHint": "Vos morceaux du contexte sont envoyés aussi. Cela ne compte que si la dictée est post-traitée. Les morceaux du texte sont insérés avec la prochaine dictée, coché ou non.",
       "contextAfterInstruction": "Les deux ne comptent qu'après un raccourci d'instruction, qui demande le post-traitement.",
       "contextOnlyWithPostProcessing": "Le contexte n'est envoyé que si la dictée est post-traitée. Cochez Post-traiter pour l'envoyer.",
       "sendContextHint": "Les dictées précédentes de la même fenêtre ou de la même app sont envoyées comme contexte. Cela ne compte que si la dictée est post-traitée.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Envoyer Maj+Entrée"
       },
       "linuxNoShortcuts": "Sous Linux, les combinaisons des raccourcis de fin ne sont pas prises pendant l'enregistrement. Un enregistrement s'y termine quand on relâche un raccourci de maintien, ou par un nouvel appui bref sur un raccourci de début dont un raccourci de fin a la combinaison.",
+      "notSetUp": "Le post-traitement n'est pas encore configuré : un raccourci de fin avec « Post-traiter » coché insère le texte tel qu'il a été entendu, et une notification propose de le configurer. Pour le raccourci de fin d'une nouvelle installation, la notification n'apparaît que la première fois.",
       "linuxNotTaken": "Ne fonctionne pas sous Linux : cette combinaison n'est pas prise pendant un enregistrement, et aucun raccourci de début ou de maintien ne l'a.",
       "errors": {
         "save": "Impossible d'enregistrer les raccourcis de fin : {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "« {{name}} » importé avec la clé API pour {{provider}}",
       "droppedAppsTitle": "Applications conservées par d'autres profils",
       "droppedApps": "Déjà utilisées par « {{name}} » : {{apps}}.",
+      "leftOutKeysTitle": "Raccourcis laissés de côté",
+      "leftOutKey": "{{name}} : ici, ces touches sont à « {{app}} ».",
       "exportFailed": "Impossible d'exporter le profil",
       "importFailed": "Impossible d'importer le profil",
       "fileFilter": "Profil DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Utilise les listes de mots pendant la reconnaissance de la parole, mais transcrit nettement plus lentement.",
         "profileDescription": "Mots que seul ce profil ajoute, avant la liste de mots. Mettez ici les mots d'un contexte et ceux dont vous avez besoin partout dans la liste de mots des réglages de base.",
         "activeTitle": "Liste supplémentaire active",
-        "activeDescription": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et la liste de mots, qui s'appliquent toujours. Changez-la avec le raccourci ou depuis le menu de la barre d'état.",
+        "activeDescription": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et la liste de mots, qui s'appliquent toujours. Changez-la depuis le menu de la barre d'état.",
         "onlyGlobal": "Aucune",
         "description": "Listes nommées de ce profil à activer en plus, par exemple une par sujet. Une seule à la fois.",
         "selectList": "Choisir une liste",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "rien entendu",
         "audio": "Audio de l'instruction orale"
       },
+      "textParts": {
+        "label": "Composé de ces parties :",
+        "spoken": "Dicté",
+        "selected": "Sélectionné",
+        "selectedIn": "Sélectionné dans {{app}}",
+        "part": "Partie {{number}} · {{origin}}",
+        "item": "{{origin}} :"
+      },
       "cancelTranscription": "Annuler la transcription",
       "transcribing": "Transcription en cours...",
       "postProcessing": "Post-traitement en cours...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "instruction orale",
           "typedInstruction": "votre instruction",
           "selection": "texte sélectionné",
+          "textPieces_zero": "{{count}} morceaux du texte",
+          "textPieces_one": "{{count}} morceau du texte",
+          "textPieces_two": "{{count}} morceaux du texte",
+          "textPieces_few": "{{count}} morceaux du texte",
+          "textPieces_many": "{{count}} morceaux du texte",
+          "textPieces_other": "{{count}} morceaux du texte",
           "prompts_zero": "{{count}} prompts",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompts",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Lire le clavier directement",
           "none": "Aucune"
         },
-        "bindingsReset": "Raccourcis clavier étaient incompatibles et ont été réinitialisés aux valeurs par défaut"
+        "bindingsReset": "Raccourcis clavier étaient incompatibles et ont été réinitialisés aux valeurs par défaut",
+        "bindingsWithoutKeys": "Plus de combinaison de touches : {{names}}"
       },
       "pasteDelay": {
         "title": "Délai de collage (avant)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Morceaux",
-      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Il accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Les morceaux n'expirent jamais et restent après un redémarrage.",
+      "description": "Un morceau est un texte que vous ajoutez depuis n'importe quelle application. Un morceau du contexte accompagne vos dictées jusqu'à ce que vous le retiriez : avec chaque dictée post-traitée dont le raccourci a « Envoyer les morceaux » coché, vers le fournisseur qu'utilise le profil. Un morceau du texte est inséré une fois, avec la prochaine dictée, quel que soit le raccourci qui la termine, post-traitée ou non. Si cette dictée est post-traitée, il va aussi au fournisseur. Les morceaux n'expirent jamais et restent après un redémarrage.",
       "emptyWithKeys": "Aucun morceau pour l'instant. Sélectionnez du texte dans n'importe quelle application et appuyez sur {{keys}} pour l'ajouter comme morceau.",
-      "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter le texte sélectionné n'a pas de raccourci ; définissez-en un sous Général › Autres raccourcis.",
+      "emptyWithoutKeys": "Aucun morceau pour l'instant. Ajouter au contexte n'a pas de raccourci ; définissez-en un sous Paramètres de l'application › Général › Raccourcis de toute l'application.",
       "notOnThisSystem": "L'ajout de morceaux ne fonctionne pas encore sur ce système : DanyWhere ne peut pas lire le texte sélectionné ici.",
       "setAside": "Vos morceaux n'ont pas pu être lus et leur fichier a été mis de côté. « Tout retirer » le supprime.",
       "blocked": "Le fichier des morceaux ne peut pas être ouvert, donc aucun morceau ne peut être ajouté pour l'instant. « Tout retirer » le supprime.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Retirer le morceau de {{app}}, {{time}}",
       "unknownApp": "Application inconnue",
       "wholeText": "Le texte entier de {{app}}",
-      "removeFailed": "Morceaux non retirés"
+      "removeFailed": "Morceaux non retirés",
+      "textTitle": "Texte",
+      "textHint": "Inséré une fois, avec la prochaine dictée, puis il disparaît.",
+      "contextTitle": "Contexte",
+      "contextHint": "Le modèle de langage le lit à côté de vos dictées, jusqu'à ce que vous le retiriez.",
+      "listEmpty": "Aucun morceau.",
+      "moveToText": "Déplacer vers le texte",
+      "moveToContext": "Déplacer vers le contexte",
+      "pieceLabel": "{{collection}}, morceau {{index}} sur {{count}} :",
+      "dragHint": "Faites glisser un morceau par sa poignée pour changer sa place ou le déplacer dans l'autre liste ; sur la poignée, les flèches haut et bas font de même.",
+      "moved": "Le morceau de {{app}} est maintenant le morceau {{index}} sur {{count}} dans {{collection}}.",
+      "clearText": "Vider le texte",
+      "clearContext": "Vider le contexte",
+      "clearQuestion": "Retirer {{pieces}} de {{collection}} ?",
+      "moveFailed": "Morceau non déplacé",
+      "dragHandle": "Déplacer le morceau de {{app}} : faites-le glisser, ou utilisez les flèches haut et bas"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "L'application active s'exécute en tant qu'administrateur, DanyWhere ne peut donc pas y coller de texte. Vous pouvez copier la transcription depuis Historique.",
     "postProcessFailedTitle": "Sans post-traitement",
     "postProcessFailed": "Le post-traitement n'a pas abouti, la transcription est donc inchangée.",
+    "postProcessFailedPiecesKept": "Le post-traitement n'a pas abouti, le texte n'est donc que ce que vous avez dit, sans les morceaux du texte. Ils restent collectés pour la prochaine dictée.",
+    "postProcessFailedNothingInserted": "Le post-traitement n'a pas abouti, rien n'a donc été inséré. Les morceaux du texte restent collectés pour la prochaine dictée.",
     "historySetAsideTitle": "Historique illisible",
     "historySetAside": "DanyWhere n'a pas pu lire son historique et a commencé avec un historique vide. Le fichier illisible est conservé ici : {{file}}",
     "historyUnavailableTitle": "Historique indisponible",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Instruction sans résultat",
     "instructionGaveNoTextPieces": "Les morceaux ont été envoyés avec l'instruction, mais la réponse est revenue vide.",
     "instructionGaveNoTextNothing": "Il n'y avait rien à traiter : rien n'a été dicté et aucun morceau n'a été envoyé.",
+    "instructionGaveNoTextNotPostProcessed": "Ce profil ne fait pas de post-traitement, l'instruction n'a donc pas été exécutée. Rien n'a été inséré ; les morceaux du texte restent collectés.",
     "instructionGaveNoTextAddPiece": "Pour traiter un texte, sélectionnez-le et appuyez sur {{key}} (« {{action}} ») avant l'instruction.",
     "instructionGaveNoTextAddPieceNoKey": "Pour traiter un texte, attribuez un raccourci à « {{action}} », puis sélectionnez le texte et appuyez dessus avant l'instruction.",
     "settingsRestoredTitle": "Réglages restaurés depuis une sauvegarde",
@@ -2748,8 +2813,7 @@
     "ready": "Prêt – {{keys}} pour insérer",
     "readyNoShortcut": "Prêt – insérez-le depuis le menu Services",
     "notReady": "Pas encore prêt",
-    "wordList": "Liste de mots : {{name}}",
-    "wordListGlobalOnly": "Aucune liste supplémentaire",
+    "onlyOneProfile": "Un seul profil",
     "cancel": "Annuler",
     "instruction": "Instruction",
     "instructionLine": "Instruction : {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} morceaux ({{size}}) ne sont pas envoyés",
     "loadingLocalModel": "Chargement du modèle local...",
     "collected": {
-      "addedFrom": "Ajouté de {{app}} : {{chars}} · {{pieces}}",
-      "added": "Ajouté : {{chars}} · {{pieces}}",
-      "removedFrom": "Retiré de {{app}} : {{chars}} · reste {{pieces}}",
-      "removed": "Retiré : {{chars}} · reste {{pieces}}",
-      "removedLastFrom": "Retiré de {{app}} : {{chars}} · plus aucun",
-      "removedLast": "Retiré : {{chars}} · plus aucun",
-      "removedAll": "Retirés : {{pieces}} · plus aucun",
+      "addedToTextFrom": "Au texte depuis {{app}} : {{chars}} · {{pieces}}",
+      "addedToText": "Au texte : {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Au contexte depuis {{app}} : {{chars}} · {{pieces}}",
+      "addedToContext": "Au contexte : {{chars}} · {{pieces}}",
+      "removedAll": "{{pieces}} retirés · le texte et le contexte sont vides",
       "empty": "Aucun morceau pour l'instant",
       "notAdded": "Rien d'ajouté : morceaux non enregistrables",
       "notRemoved": "Rien de retiré : morceaux non enregistrables",
@@ -2787,9 +2849,23 @@
       "secretField": "Rien d'ajouté : un champ de mot de passe a le focus",
       "ownApp": "Rien d'ajouté : pas depuis DanyWhere lui-même",
       "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
-      "unavailable": "L'ajout du texte sélectionné n'est pas encore disponible ici",
+      "unavailable": "L'ajout de morceaux n'est pas encore disponible ici",
       "reading": "Lecture de la sélection …",
-      "appChanged": "Rien d'ajouté : une autre appli est passée devant"
+      "appChanged": "Rien d'ajouté : une autre appli est passée devant",
+      "noPrimarySelection": "Rien lu : ce bureau ne laisse pas DanyWhere lire la sélection",
+      "alreadyAdded": "Pas ajouté une seconde fois : ce texte est déjà le morceau le plus récent",
+      "removedFromTextApp": "Retiré du texte ({{app}}) : {{chars}} · {{pieces}} restants",
+      "removedFromText": "Retiré du texte : {{chars}} · {{pieces}} restants",
+      "removedLastFromTextApp": "Retiré du texte ({{app}}) : {{chars}} · le texte est vide",
+      "removedLastFromText": "Retiré du texte : {{chars}} · le texte est vide",
+      "removedFromContextApp": "Retiré du contexte ({{app}}) : {{chars}} · {{pieces}} restants",
+      "removedFromContext": "Retiré du contexte : {{chars}} · {{pieces}} restants",
+      "removedLastFromContextApp": "Retiré du contexte ({{app}}) : {{chars}} · le contexte est vide",
+      "removedLastFromContext": "Retiré du contexte : {{chars}} · le contexte est vide",
+      "clearedText": "Texte vidé : {{pieces}} retirés",
+      "clearedContext": "Contexte vidé : {{pieces}} retirés",
+      "textEmpty": "Le texte n'a aucun morceau",
+      "contextEmpty": "Le contexte n'a aucun morceau"
     },
     "keyLock": {
       "insert": "Insérer",
@@ -2826,7 +2902,9 @@
       "alongHere": "Rien de tout cela ne quitte cet ordinateur.",
       "serviceName": "serveur de DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Texte avec cette dictée : {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contexte : {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

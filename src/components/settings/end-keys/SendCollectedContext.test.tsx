@@ -3,7 +3,7 @@
 // Collected Context go along with a dictation that ends this way
 // (`EndKey::send_collected_context`). It is shown, greyed out and saved as
 // "Send Context" is, and independently of it; its hint says that it counts
-// only when the dictation is post-processed. A new shortcut has it on.
+// only when the dictation is post-processed, and only for the context. A new shortcut has it on.
 import { describe, expect, mock, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import type { EndKey } from "@/bindings";
@@ -18,8 +18,9 @@ import { expectSame } from "@/test/same";
 
 const SEND_COLLECTED = "Send Pieces";
 const SEND_CONTEXT = "Send Context";
+// The box sends the context; the text pieces go in with the next dictation.
 const HINT =
-  "Your pieces go along. It counts only when the dictation is post-processed.";
+  "Your context pieces go along. It counts only when the dictation is post-processed. Text pieces go in with the next dictation, ticked or not.";
 
 const KINDS: EndKeysKind[] = ["end", "hold", "instruction"];
 

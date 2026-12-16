@@ -1,0 +1,187 @@
+//! DanyWhere: the text pieces a dictation took, from the end of its
+//! recording until it is over (`ContextCollection::take_at_end`,
+//! `ContextCollection::dictation_over`).
+
+use std::sync::Arc;
+
+use super::ports::Deliver;
+use crate::dictation_record::DeliveryWay;
+use crate::notices::{Notice, NoticeCode, NoticeSource};
+use crate::post_process_failure::PostProcessFailure;
+
+/// DanyWhere: the notice after a post-processing that failed (`failure`)
+/// once what was spoken went in without the text pieces, which stay
+/// collected; it says so.
+pub(super) fn notice_of_kept(failure: &PostProcessFailure) -> Notice {
+    failure.notice_with_pieces_kept(
+        NoticeCode::PostProcessFailed,
+        NoticeSource::Dictation,
+        false,
+    )
+}
+
+/// DanyWhere: the text pieces a dictation reserved when its recording
+/// ended (`ContextCollection::take_at_end`), until it is over: shared by
+/// its end and its paste thread, and handed back to the collection with
+/// how it ended once both let go, whichever way it ends. Without a result
+/// that went in it ends as failed, which gives them back.
+pub(crate) struct PiecesHeld {
+    pub(super) taken: crate::context_collection::TextPieces,
+    outcome: std::sync::Mutex<crate::context_collection::Outcome>,
+    over: std::sync::Mutex<Option<PiecesOver>>,
+    /// They were left out of the dictation's text ([`Self::left_out`]).
+    left_out: std::sync::atomic::AtomicBool,
+}
+
+type PiecesOver = Box<
+    dyn FnOnce(&crate::context_collection::TextPieces, crate::context_collection::Outcome) + Send,
+>;
+
+impl PiecesHeld {
+    pub(crate) fn new<P: Deliver + Send + 'static>(
+        ports: P,
+        taken: crate::context_collection::TextPieces,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            taken,
+            outcome: std::sync::Mutex::new(crate::context_collection::Outcome::Failed),
+            over: std::sync::Mutex::new(Some(Box::new(move |taken, outcome| {
+                ports.text_pieces_over(taken, outcome)
+            }))),
+            left_out: std::sync::atomic::AtomicBool::new(false),
+        })
+    }
+
+    /// The pieces were left out of the dictation's text (nothing was heard,
+    /// or an instruction alone isn't post-processed): whatever becomes of
+    /// that text, they stay collected.
+    pub(super) fn left_out(&self) {
+        self.left_out
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// How the dictation ended, told once its text went where it goes.
+    pub(super) fn ended(&self, outcome: crate::context_collection::Outcome) {
+        if self.left_out.load(std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        *self
+            .outcome
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = outcome;
+    }
+}
+
+impl Drop for PiecesHeld {
+    fn drop(&mut self) {
+        let over = self
+            .over
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        if let Some(over) = over.filter(|_| !self.taken.is_empty()) {
+            let outcome = *self
+                .outcome
+                .get_mut()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            over(&self.taken, outcome);
+        }
+    }
+}
+
+/// DanyWhere: what becomes of the text pieces of a dictation whose text
+/// went `way`: in, on the clipboard or kept in History, they are used up;
+/// else they stay. A cancel that came while the text went in changes
+/// nothing: `way` says where the text is. After a post-processing that
+/// failed they stay too, since only what was spoken went in
+/// (`pieces_kept`), and after "End Without Inserting" whose text went
+/// nowhere (`copied` false: no copy was made, as something newer was copied
+/// or the copy failed, and no waiting service call took it).
+pub(super) fn pieces_outcome(
+    way: DeliveryWay,
+    pieces_kept: bool,
+    copied: bool,
+) -> crate::context_collection::Outcome {
+    use crate::context_collection::Outcome;
+    if pieces_kept {
+        return Outcome::PostProcessingWithoutResult;
+    }
+    if way == DeliveryWay::Copied && !copied {
+        return Outcome::Failed;
+    }
+    match way {
+        DeliveryWay::InputMethod | DeliveryWay::Pasted | DeliveryWay::Service => Outcome::Inserted,
+        DeliveryWay::Clipboard | DeliveryWay::Copied | DeliveryWay::SelectionKept => {
+            Outcome::Copied
+        }
+        DeliveryWay::Kept => Outcome::Kept,
+        DeliveryWay::Blocked | DeliveryWay::Failed => Outcome::Failed,
+    }
+}
+
+/// DanyWhere: what a dictation's post-processing made of its text pieces
+/// `taken` and what was `spoken`: where it failed, only what was spoken
+/// goes in and the pieces stay (true); where it gave a text, its step in
+/// History counts the pieces its request carried.
+pub(super) fn settle(
+    processed: &mut crate::post_processing::ProcessedTranscription,
+    taken: &crate::context_collection::TextPieces,
+    spoken: &str,
+) -> bool {
+    if taken.is_empty() {
+        return false;
+    }
+    if processed.post_process_failure.is_some() {
+        processed.final_text = spoken.to_string();
+        return true;
+    }
+    if processed.post_processed_text.is_some() {
+        processed.post_process_details.text_pieces =
+            u32::try_from(taken.pieces().len()).unwrap_or(u32::MAX);
+    }
+    false
+}
+
+/// DanyWhere: why a dictation's text pieces were left out of its text: they
+/// go in only with something to go in with, and stay collected for the next
+/// dictation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LeftOut {
+    /// Nothing was heard: the dictation ends as without them, with the
+    /// notice it has today (a muted microphone, say).
+    NothingHeard,
+    /// An instruction alone in a profile that never post-processes would
+    /// put the pieces in as they are: nothing goes in, and the notice says
+    /// why.
+    NotPostProcessed,
+}
+
+impl LeftOut {
+    /// Why `snapshot`'s text pieces are left out, with `spoken` heard and an
+    /// instruction heard after its key if `instruction`; `None`: they go in.
+    pub(super) fn of(
+        snapshot: &crate::dictation_snapshot::DictationSnapshot,
+        spoken: &str,
+        instruction: bool,
+    ) -> Option<Self> {
+        if snapshot.text_pieces.is_empty() || !spoken.trim().is_empty() {
+            return None;
+        }
+        match (instruction, snapshot.post_process) {
+            (false, _) => Some(Self::NothingHeard),
+            (true, false) => Some(Self::NotPostProcessed),
+            (true, true) => None,
+        }
+    }
+
+    /// The notice of a dictation that came to no text this way, where it
+    /// has one of its own.
+    pub(super) fn notice(self) -> Option<crate::notices::Notice> {
+        use crate::notices::{Notice, NoticeCode, NoticeSource};
+        (self == Self::NotPostProcessed).then(|| {
+            log::info!("The instruction alone wasn't post-processed; its text pieces stay.");
+            Notice::new(NoticeCode::InstructionGaveNoText, NoticeSource::Dictation)
+                .with_detail(super::nothing_back::NothingBack::NotPostProcessed.detail())
+        })
+    }
+}

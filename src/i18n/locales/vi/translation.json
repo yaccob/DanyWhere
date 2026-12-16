@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ Mô hình {{model}} không có trên máy tính này: bản đọc chính tả chờ trong Lịch sử",
     "serverLetYouIn": "Bây giờ bạn có thể đọc chính tả. Máy chủ của DanyWhere đã cho bạn vào.",
     "serverWillTellYou": "DanyWhere sẽ báo cho bạn ở đây ngay khi bạn có thể đọc chính tả.",
-    "collectedContextTally": "Các mẩu: {{pieces}} · {{chars}} ký tự",
-    "collectedContextEmpty": "Chưa có mẩu nào",
-    "collectedContextTooltip": "Các mẩu: {{pieces}}",
+    "collectedContextTally": "Ngữ cảnh: {{pieces}} · {{chars}} ký tự",
+    "collectedContextEmpty": "Ngữ cảnh: không có mẩu nào",
     "removeNewestPiece": "Xóa mẩu mới nhất",
-    "removeAllPieces": "Xóa tất cả các mẩu"
+    "collectedTextTally": "Văn bản: {{pieces}} · {{chars}} ký tự",
+    "collectedTextEmpty": "Văn bản: không có mẩu nào",
+    "collectedTooltip": "Văn bản: {{text}} · Ngữ cảnh: {{context}}",
+    "collectedMore": "Thêm {{count}} …",
+    "pieceUnknownApp": "Ứng dụng không xác định",
+    "pieceLookAt": "Xem …",
+    "pieceToContext": "Chuyển sang ngữ cảnh",
+    "pieceToText": "Chuyển sang văn bản",
+    "pieceUp": "Lên trên",
+    "pieceRemove": "Xóa",
+    "clearText": "Dọn văn bản",
+    "clearContext": "Dọn ngữ cảnh",
+    "pieceInText": "Văn bản: {{piece}}",
+    "pieceInContext": "Ngữ cảnh: {{piece}}"
   },
   "sidebar": {
     "general": "Chung",
@@ -383,8 +395,12 @@
     },
     "done": {
       "title": "Mọi thứ đã sẵn sàng",
-      "subMac": "DanyWhere giờ đã ở trên thanh menu. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
-      "subTray": "DanyWhere giờ đã ở trong khay hệ thống. Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
+      "placeMac": "DanyWhere giờ đã ở trên thanh menu.",
+      "placeTray": "DanyWhere giờ đã ở trong khay hệ thống.",
+      "howBoth": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại để văn bản được cải thiện, hoặc giữ trong khi nói để chèn lời của bạn đúng như đã nói.",
+      "howNoSetup": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại, hoặc giữ trong khi nói, để chèn lời của bạn đúng như đã nói. Để văn bản được cải thiện, hãy thiết lập xử lý sau trong Cài đặt.",
+      "howTap": "Trong bất kỳ ứng dụng nào, nhấn nhanh <keys/>, nói rồi nhấn lại để chèn lời của bạn đúng như đã nói.",
+      "howOld": "Giữ hoặc nhấn nhanh <keys/> trong bất kỳ ứng dụng nào để nói.",
       "hint": "Bạn có thể thay đổi những mục này sau trong Cài đặt",
       "highFiveLabel": "Đập tay",
       "atLogin": "Khởi động DanyWhere khi tôi đăng nhập",
@@ -594,7 +610,7 @@
     "general": {
       "title": "Chung",
       "startShortcuts": "Phím tắt bắt đầu",
-      "otherShortcuts": "Phím tắt khác",
+      "appShortcuts": "Phím tắt cho toàn bộ ứng dụng",
       "shortcut": {
         "title": "Phím tắt DanyWhere",
         "description": "Cấu hình phím tắt để kích hoạt ghi âm chuyển đổi giọng nói thành văn bản",
@@ -617,17 +633,21 @@
             "name": "Kết thúc không chèn",
             "description": "Đặt bản chép gần nhất vào bộ nhớ tạm thay vì chèn, ví dụ cho các ứng dụng không chèn được. Trong lúc đọc chính tả, nó kết thúc phiên đọc và đặt văn bản vào bộ nhớ tạm khi sẵn sàng."
           },
-          "cycle_word_list": {
-            "name": "Đổi danh sách từ",
-            "description": "Bật danh sách từ bổ sung tiếp theo của hồ sơ đang dùng; sau danh sách cuối cùng, không danh sách nào được bật."
+          "cycle_profile": {
+            "name": "Chuyển hồ sơ",
+            "description": "Chuyển sang hồ sơ tiếp theo theo thứ tự trong cài đặt, như khi chọn trong menu khay; sau hồ sơ cuối là giá trị mặc định. Giống nhau trong mọi hồ sơ."
           },
           "toggle_profile_auto": {
             "name": "Chọn hồ sơ theo ứng dụng",
             "description": "Bật hoặc tắt việc chọn hồ sơ theo ứng dụng. Có tác dụng khi có ứng dụng được gán cho một hồ sơ."
           },
           "add_collected_context": {
-            "name": "Thêm văn bản đã chọn",
-            "description": "Thêm văn bản đang chọn trong ứng dụng ở phía trước thành một mẩu. Dùng được bất cứ lúc nào, kể cả khi đang đọc chính tả, phiên này lấy các mẩu hiện có khi ghi âm kết thúc."
+            "name": "Thêm vào ngữ cảnh",
+            "description": "Thêm văn bản đã chọn trong ứng dụng phía trước làm một mẩu ngữ cảnh: mô hình ngôn ngữ đọc nó bên cạnh những gì bạn đọc. Dùng được bất cứ lúc nào, kể cả khi đang đọc chính tả; lần đọc chính tả lấy các mẩu hiện có khi ghi âm của nó kết thúc."
+          },
+          "add_collected_text": {
+            "name": "Thêm vào văn bản",
+            "description": "Thêm văn bản đã chọn trong ứng dụng phía trước làm một mẩu của văn bản: lần đọc chính tả tiếp theo chèn nó cùng với những gì bạn nói, và xử lý sau làm việc với cả hai. Chỉ với phím chỉ dẫn, chỉ dẫn áp dụng cho nó."
           },
           "remove_newest_collected_context": {
             "name": "Xóa mẩu mới nhất",
@@ -635,7 +655,15 @@
           },
           "remove_all_collected_context": {
             "name": "Xóa tất cả các mẩu",
-            "description": "Xóa mọi mẩu. Mặc định không có phím tắt."
+            "description": "Xóa mọi mẩu của văn bản và ngữ cảnh. Chỉ hiện khi nó có phím tắt; “Dọn văn bản” và “Dọn ngữ cảnh” đã thay chỗ của nó."
+          },
+          "clear_collected_text": {
+            "name": "Dọn văn bản",
+            "description": "Xóa mọi mẩu của văn bản; ngữ cảnh vẫn giữ. Mặc định không có phím tắt."
+          },
+          "clear_collected_context": {
+            "name": "Dọn ngữ cảnh",
+            "description": "Xóa mọi mẩu của ngữ cảnh; văn bản vẫn giữ. Mặc định không có phím tắt."
           }
         },
         "errors": {
@@ -668,7 +696,8 @@
       },
       "insertService": {
         "invalid": "Dùng ⌘ hoặc ⌃ với một chữ cái, chữ số hoặc dấu câu",
-        "conflict": "{{name}} đã dùng phím tắt này"
+        "conflict": "{{name}} đã dùng phím tắt này",
+        "conflictIn": "{{name}} trong “{{profile}}” đã dùng phím tắt này"
       },
       "dictationKeyInserts": {
         "label": "Phím tắt đọc chính tả cũng chèn văn bản",
@@ -782,7 +811,7 @@
       "sendContext": "Gửi ngữ cảnh",
       "contextShort": "Ngữ cảnh",
       "sendCollectedContext": "Gửi kèm các mẩu",
-      "sendCollectedContextHint": "Các mẩu của bạn được gửi kèm. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
+      "sendCollectedContextHint": "Các mẩu ngữ cảnh của bạn được gửi kèm. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau. Các mẩu văn bản được chèn cùng lần đọc tiếp theo, dù có đánh dấu hay không.",
       "contextAfterInstruction": "Cả hai chỉ có tác dụng sau một phím tắt hướng dẫn, vốn yêu cầu xử lý sau.",
       "contextOnlyWithPostProcessing": "Ngữ cảnh chỉ được gửi kèm khi bản đọc chính tả được xử lý sau. Chọn Xử lý sau để gửi.",
       "sendContextHint": "Các lần đọc chính tả trước từ cùng cửa sổ hoặc cùng ứng dụng được gửi làm ngữ cảnh. Điều này chỉ có tác dụng khi bản đọc chính tả được xử lý sau.",
@@ -801,6 +830,7 @@
         "shiftEnter": "Gửi Shift+Enter"
       },
       "linuxNoShortcuts": "Trên Linux, tổ hợp phím của các phím tắt kết thúc không được chiếm trong khi ghi. Ở đó bản ghi kết thúc khi thả một phím tắt giữ, hoặc khi nhấn nhanh lại một phím tắt bắt đầu có cùng tổ hợp phím với một phím tắt kết thúc.",
+      "notSetUp": "Xử lý sau chưa được thiết lập: phím tắt kết thúc có đánh dấu “Xử lý sau” sẽ chèn văn bản như đã nghe, và một thông báo đề nghị thiết lập. Với phím tắt kết thúc đi kèm bản cài đặt mới, thông báo chỉ xuất hiện lần đầu.",
       "linuxNotTaken": "Không hoạt động trên Linux: tổ hợp này không được chiếm trong khi ghi âm, và không có phím tắt bắt đầu hoặc phím tắt giữ nào có nó.",
       "errors": {
         "save": "Không thể lưu các phím tắt kết thúc: {{error}}",
@@ -900,6 +930,8 @@
       "importDoneWithKey": "Đã nhập \"{{name}}\" cùng khóa API cho {{provider}}",
       "droppedAppsTitle": "Ứng dụng vẫn thuộc hồ sơ khác",
       "droppedApps": "Đã được “{{name}}” sử dụng: {{apps}}.",
+      "leftOutKeysTitle": "Phím tắt bị bỏ qua",
+      "leftOutKey": "{{name}}: ở đây các phím này thuộc về “{{app}}”.",
       "exportFailed": "Không thể xuất hồ sơ",
       "importFailed": "Không thể nhập hồ sơ",
       "fileFilter": "Hồ sơ DanyWhere",
@@ -1308,7 +1340,7 @@
         "switchModelNote": "Dùng danh sách từ ngay khi nhận dạng giọng nói, nhưng chép lời chậm hơn rõ rệt.",
         "profileDescription": "Các từ chỉ hồ sơ này thêm vào, trước danh sách từ. Đặt từ cho một ngữ cảnh ở đây và từ bạn cần ở mọi nơi vào danh sách từ của cài đặt cơ bản.",
         "activeTitle": "Danh sách bổ sung đang dùng",
-        "activeDescription": "Các từ của nó đến mô hình trước, trước các từ bổ sung và danh sách từ luôn áp dụng. Chuyển bằng phím tắt hoặc từ menu khay.",
+        "activeDescription": "Các từ của nó đến mô hình trước, trước các từ bổ sung và danh sách từ luôn áp dụng. Chuyển từ menu khay.",
         "onlyGlobal": "Không có",
         "description": "Các danh sách có tên của hồ sơ này mà bạn có thể bật thêm, ví dụ mỗi chủ đề một danh sách. Mỗi lần chỉ một.",
         "selectList": "Chọn danh sách",
@@ -1876,6 +1908,14 @@
         "nothingHeard": "không nhận dạng được gì",
         "audio": "Âm thanh của hướng dẫn bằng giọng nói"
       },
+      "textParts": {
+        "label": "Gồm các phần sau:",
+        "spoken": "Đã đọc",
+        "selected": "Đã chọn",
+        "selectedIn": "Đã chọn trong {{app}}",
+        "part": "Phần {{number}} · {{origin}}",
+        "item": "{{origin}}:"
+      },
       "cancelTranscription": "Hủy phiên âm",
       "transcribing": "Đang phiên âm...",
       "postProcessing": "Đang xử lý sau...",
@@ -2099,6 +2139,12 @@
           "spokenInstruction": "hướng dẫn bằng giọng nói",
           "typedInstruction": "hướng dẫn của bạn",
           "selection": "văn bản đã chọn",
+          "textPieces_zero": "{{count}} mẩu văn bản",
+          "textPieces_one": "{{count}} mẩu văn bản",
+          "textPieces_two": "{{count}} mẩu văn bản",
+          "textPieces_few": "{{count}} mẩu văn bản",
+          "textPieces_many": "{{count}} mẩu văn bản",
+          "textPieces_other": "{{count}} mẩu văn bản",
           "prompts_zero": "{{count}} prompt",
           "prompts_one": "prompt",
           "prompts_two": "{{count}} prompt",
@@ -2299,7 +2345,8 @@
           "readKeyboard": "Đọc bàn phím trực tiếp",
           "none": "Không có"
         },
-        "bindingsReset": "Các phím tắt không tương thích và đã được đặt lại về mặc định"
+        "bindingsReset": "Các phím tắt không tương thích và đã được đặt lại về mặc định",
+        "bindingsWithoutKeys": "Không còn tổ hợp phím: {{names}}"
       },
       "pasteDelay": {
         "title": "Độ trễ dán (trước)",
@@ -2481,9 +2528,9 @@
     },
     "collectedContext": {
       "title": "Các mẩu",
-      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Nó được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
+      "description": "Một mẩu là một đoạn văn bản bạn thêm từ bất kỳ ứng dụng nào. Một mẩu trong ngữ cảnh được gửi kèm các bản đọc chính tả của bạn cho đến khi bạn xóa nó: kèm mọi bản đọc chính tả được xử lý sau có phím tắt đánh dấu “Gửi kèm các mẩu”, tới nhà cung cấp mà hồ sơ dùng. Một mẩu trong văn bản được chèn một lần, cùng lần đọc tiếp theo, dù phím tắt nào kết thúc nó và dù có được xử lý sau hay không. Khi lần đọc đó được xử lý sau, mẩu cũng được gửi tới nhà cung cấp. Các mẩu không bao giờ hết hạn và vẫn còn sau khi khởi động lại.",
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
-      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm văn bản đã chọn chưa có phím tắt; hãy đặt một phím trong Chung › Phím tắt khác.",
+      "emptyWithoutKeys": "Chưa có mẩu nào. Thêm vào ngữ cảnh chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
       "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
       "setAside": "Không đọc được các mẩu của bạn và tệp của chúng đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
       "blocked": "Không mở được tệp của các mẩu, nên hiện không thể thêm mẩu nào. “Xóa tất cả” sẽ xóa tệp đó.",
@@ -2513,7 +2560,22 @@
       "removePiece": "Xóa mẩu từ {{app}}, {{time}}",
       "unknownApp": "Ứng dụng không xác định",
       "wholeText": "Toàn bộ văn bản từ {{app}}",
-      "removeFailed": "Chưa xóa được các mẩu"
+      "removeFailed": "Chưa xóa được các mẩu",
+      "textTitle": "Văn bản",
+      "textHint": "Được chèn một lần, cùng lần đọc tiếp theo, rồi biến mất.",
+      "contextTitle": "Ngữ cảnh",
+      "contextHint": "Mô hình ngôn ngữ đọc nó bên cạnh các lần đọc của bạn, cho đến khi bạn xóa nó.",
+      "listEmpty": "Không có mẩu nào.",
+      "moveToText": "Chuyển sang văn bản",
+      "moveToContext": "Chuyển sang ngữ cảnh",
+      "pieceLabel": "{{collection}}, mẩu {{index}} trên {{count}}:",
+      "dragHint": "Kéo một mẩu bằng tay cầm để đổi chỗ hoặc chuyển nó sang danh sách kia; trên tay cầm, phím mũi tên lên và xuống cũng làm như vậy.",
+      "moved": "Mẩu từ {{app}} giờ là mẩu {{index}} trên {{count}} trong {{collection}}.",
+      "clearText": "Dọn văn bản",
+      "clearContext": "Dọn ngữ cảnh",
+      "clearQuestion": "Xóa {{pieces}} khỏi {{collection}}?",
+      "moveFailed": "Chưa chuyển được mẩu",
+      "dragHandle": "Di chuyển mẩu từ {{app}}: kéo nó, hoặc dùng phím mũi tên lên và xuống"
     }
   },
   "footer": {
@@ -2586,6 +2648,8 @@
     "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên DanyWhere không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
     "postProcessFailedTitle": "Không qua xử lý sau",
     "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời vẫn giữ nguyên.",
+    "postProcessFailedPiecesKept": "Xử lý sau chưa hoàn tất nên văn bản chỉ là những gì bạn đã nói, không có các mẩu văn bản. Các mẩu vẫn được giữ cho lần đọc chính tả tiếp theo.",
+    "postProcessFailedNothingInserted": "Xử lý sau chưa hoàn tất nên không có gì được chèn. Các mẩu văn bản vẫn được giữ cho lần đọc chính tả tiếp theo.",
     "historySetAsideTitle": "Không đọc được tệp lịch sử",
     "historySetAside": "DanyWhere không đọc được lịch sử của mình nên đã bắt đầu với lịch sử trống. Tệp không đọc được được giữ ở đây: {{file}}",
     "historyUnavailableTitle": "Lịch sử không khả dụng",
@@ -2595,6 +2659,7 @@
     "instructionGaveNoTextTitle": "Hướng dẫn không có kết quả",
     "instructionGaveNoTextPieces": "Các mẩu đã được gửi kèm hướng dẫn, nhưng câu trả lời trả về trống.",
     "instructionGaveNoTextNothing": "Không có gì để xử lý: không có gì được đọc chính tả và không có mẩu nào được gửi kèm.",
+    "instructionGaveNoTextNotPostProcessed": "Hồ sơ này không xử lý sau nên chỉ dẫn không được thực hiện. Không có gì được chèn; các mẩu văn bản vẫn được giữ.",
     "instructionGaveNoTextAddPiece": "Để xử lý một văn bản, hãy chọn văn bản đó và nhấn {{key}} (“{{action}}”) trước hướng dẫn.",
     "instructionGaveNoTextAddPieceNoKey": "Để xử lý một văn bản, hãy gán phím tắt cho “{{action}}”, rồi chọn văn bản và nhấn phím tắt đó trước hướng dẫn.",
     "settingsRestoredTitle": "Đã khôi phục cài đặt từ bản sao lưu",
@@ -2748,8 +2813,7 @@
     "ready": "Sẵn sàng – {{keys}} để chèn",
     "readyNoShortcut": "Sẵn sàng – chèn từ menu Dịch vụ",
     "notReady": "Chưa sẵn sàng",
-    "wordList": "Danh sách từ: {{name}}",
-    "wordListGlobalOnly": "Không có danh sách bổ sung",
+    "onlyOneProfile": "Chỉ có một hồ sơ",
     "cancel": "Hủy",
     "instruction": "Hướng dẫn",
     "instructionLine": "Hướng dẫn: {{text}}",
@@ -2771,13 +2835,11 @@
     "piecesStay_other": "{{count}} mẩu ({{size}}) không được gửi kèm",
     "loadingLocalModel": "Đang tải mô hình cục bộ...",
     "collected": {
-      "addedFrom": "Đã thêm từ {{app}}: {{chars}} · {{pieces}}",
-      "added": "Đã thêm: {{chars}} · {{pieces}}",
-      "removedFrom": "Đã xóa khỏi {{app}}: {{chars}} · còn {{pieces}}",
-      "removed": "Đã xóa: {{chars}} · còn {{pieces}}",
-      "removedLastFrom": "Đã xóa khỏi {{app}}: {{chars}} · đã hết",
-      "removedLast": "Đã xóa: {{chars}} · đã hết",
-      "removedAll": "Đã xóa {{pieces}} · đã hết",
+      "addedToTextFrom": "Vào văn bản từ {{app}}: {{chars}} · {{pieces}}",
+      "addedToText": "Vào văn bản: {{chars}} · {{pieces}}",
+      "addedToContextFrom": "Vào ngữ cảnh từ {{app}}: {{chars}} · {{pieces}}",
+      "addedToContext": "Vào ngữ cảnh: {{chars}} · {{pieces}}",
+      "removedAll": "Đã xóa {{pieces}} · văn bản và ngữ cảnh đều trống",
       "empty": "Chưa có mẩu nào",
       "notAdded": "Chưa thêm gì: không lưu được các mẩu",
       "notRemoved": "Chưa xóa gì: không lưu được các mẩu",
@@ -2787,9 +2849,23 @@
       "secretField": "Chưa thêm gì: đang ở ô mật khẩu",
       "ownApp": "Chưa thêm gì: không phải từ chính DanyWhere",
       "noAccessibility": "Chưa thêm gì: cho phép DanyWhere trong Trợ năng",
-      "unavailable": "Chưa dùng được việc thêm văn bản đã chọn ở đây",
+      "unavailable": "Chưa dùng được việc thêm mẩu ở đây",
       "reading": "Đang đọc vùng chọn …",
-      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước"
+      "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước",
+      "noPrimarySelection": "Không đọc được gì: màn hình nền này không cho DanyWhere đọc vùng chọn",
+      "alreadyAdded": "Không thêm lại: văn bản này đã là mẩu mới nhất",
+      "removedFromTextApp": "Đã xóa khỏi văn bản ({{app}}): {{chars}} · còn {{pieces}}",
+      "removedFromText": "Đã xóa khỏi văn bản: {{chars}} · còn {{pieces}}",
+      "removedLastFromTextApp": "Đã xóa khỏi văn bản ({{app}}): {{chars}} · văn bản trống",
+      "removedLastFromText": "Đã xóa khỏi văn bản: {{chars}} · văn bản trống",
+      "removedFromContextApp": "Đã xóa khỏi ngữ cảnh ({{app}}): {{chars}} · còn {{pieces}}",
+      "removedFromContext": "Đã xóa khỏi ngữ cảnh: {{chars}} · còn {{pieces}}",
+      "removedLastFromContextApp": "Đã xóa khỏi ngữ cảnh ({{app}}): {{chars}} · ngữ cảnh trống",
+      "removedLastFromContext": "Đã xóa khỏi ngữ cảnh: {{chars}} · ngữ cảnh trống",
+      "clearedText": "Đã dọn văn bản: xóa {{pieces}}",
+      "clearedContext": "Đã dọn ngữ cảnh: xóa {{pieces}}",
+      "textEmpty": "Văn bản không có mẩu nào",
+      "contextEmpty": "Ngữ cảnh không có mẩu nào"
     },
     "keyLock": {
       "insert": "Chèn",
@@ -2826,7 +2902,9 @@
       "alongHere": "Không có gì rời khỏi máy tính này.",
       "serviceName": "máy chủ của DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Văn bản với lần đọc này: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Ngữ cảnh: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

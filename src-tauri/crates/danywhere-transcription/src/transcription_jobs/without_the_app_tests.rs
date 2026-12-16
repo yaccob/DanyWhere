@@ -18,6 +18,8 @@ struct FakePostProcessing {
     context_outcome: Option<EntryContextOutcome>,
     /// The collected context's pieces each query carried.
     pieces: Mutex<Vec<Vec<danywhere_core::collected_context::ContextPiece>>>,
+    /// The parts of the text each query carried.
+    text_parts: Mutex<Vec<Vec<danywhere_core::context_collection::TextPart>>>,
 }
 
 impl FakePostProcessing {
@@ -34,6 +36,7 @@ impl FakePostProcessing {
             instructions: Mutex::default(),
             context_outcome,
             pieces: Mutex::default(),
+            text_parts: Mutex::default(),
         })
     }
 }
@@ -91,6 +94,10 @@ impl JobPostProcessing for FakePostProcessing {
     ) -> ProcessedTranscription {
         self.given.lock().unwrap().push(transcription.to_string());
         self.pieces.lock().unwrap().push(context.pieces.clone());
+        self.text_parts
+            .lock()
+            .unwrap()
+            .push(context.text_parts.clone());
         self.instructions
             .lock()
             .unwrap()
@@ -683,4 +690,125 @@ fn a_try_that_fails_keeps_its_own_reason() {
         .dictation
         .and_then(|record| record.server_needed);
     assert_eq!(reason, Some(ServerNeeded::NoServer));
+}
+
+/// DanyWhere: the wand on an entry whose dictation put text pieces in with
+/// what was spoken sends them again, and its step counts them for History's
+/// line "Sent".
+#[test]
+fn the_wand_counts_the_text_pieces_it_sent_for_the_line_sent() {
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    built
+        .history
+        .record_entry_text_pieces(
+            built.entry_id,
+            &danywhere_core::history_entry::EntryTextPieces {
+                pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+                    text: "Der Vertrag läuft bis März.".to_string(),
+                    app: Some("Mail".to_string()),
+                    taken_at_ms: 500,
+                    piece_id: Some("piece_1".to_string()),
+                    recording_place: None,
+                    text_place: None,
+                    text_checksum: None,
+                }],
+                spoken_from_ms: 1_000,
+            },
+        )
+        .expect("kept");
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(
+        *post.given.lock().unwrap(),
+        vec!["Der Vertrag läuft bis März.\n\nhello world"]
+    );
+    // Each part goes to the model by itself.
+    assert_eq!(
+        *post.text_parts.lock().unwrap(),
+        vec![vec![
+            danywhere_core::context_collection::TextPart {
+                kind: danywhere_core::context_collection::PartKind::Piece {
+                    app: Some("Mail".to_string()),
+                },
+                text: "Der Vertrag läuft bis März.".to_string(),
+            },
+            danywhere_core::context_collection::TextPart {
+                kind: danywhere_core::context_collection::PartKind::Spoken,
+                text: "hello world".to_string(),
+            },
+        ]]
+    );
+    let entry = danywhere_core::runtime::block_on(built.history.get_entry_by_id(built.entry_id))
+        .expect("read")
+        .expect("the entry");
+    let step = entry
+        .versions
+        .last()
+        .and_then(|version| version.steps.last())
+        .expect("a step");
+    assert_eq!(step.text_pieces, 1);
+}
+
+/// DanyWhere: the wand on an entry whose dictation cut its recording at a
+/// text piece sends the piece between the two spoken parts, as the
+/// dictation did, and not behind what was spoken.
+#[test]
+fn the_wand_sends_a_piece_in_a_cut_recording_where_it_was_spoken() {
+    use danywhere_core::context_collection::{PartKind, TextPart};
+    let dir = tempfile::tempdir().unwrap();
+    let post = FakePostProcessing::answering(Some("Hello, world."));
+    let built = jobs_without_the_app(dir.path(), post.clone());
+    built
+        .history
+        .record_entry_text_pieces(
+            built.entry_id,
+            &danywhere_core::history_entry::EntryTextPieces {
+                pieces: vec![danywhere_core::history_entry::EntryTextPiece {
+                    text: "dear reader".to_string(),
+                    app: Some("Mail".to_string()),
+                    taken_at_ms: 1_500,
+                    piece_id: Some("piece_1".to_string()),
+                    recording_place: Some(8_000),
+                    // After "hello" in "hello world".
+                    text_place: Some(5),
+                    text_checksum: Some(danywhere_core::history_entry::transcript_checksum(
+                        "hello world",
+                    )),
+                }],
+                spoken_from_ms: 1_000,
+            },
+        )
+        .expect("kept");
+    built
+        .jobs
+        .reprocess(built.entry_id, ReprocessMode::PostProcess, None);
+    assert_eq!(
+        states_until_done(&built.events, built.entry_id),
+        vec![Queued, PostProcessing, Finished]
+    );
+    assert_eq!(*post.given.lock().unwrap(), vec!["hello dear reader world"]);
+    let part = |kind, text: &str| TextPart {
+        kind,
+        text: text.to_string(),
+    };
+    assert_eq!(
+        *post.text_parts.lock().unwrap(),
+        vec![vec![
+            part(PartKind::Spoken, "hello"),
+            part(
+                PartKind::Piece {
+                    app: Some("Mail".to_string())
+                },
+                "dear reader"
+            ),
+            part(PartKind::Spoken, "world"),
+        ]]
+    );
 }

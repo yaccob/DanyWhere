@@ -217,9 +217,25 @@ pub fn with_pieces(
     Some(block)
 }
 
+/// `block` with the parts of the dictation's text `parts`, each by itself
+/// (`ContextBlock::text_parts`); a block of the parts alone where there is
+/// no `block`. Without a part, `block` as it is.
+pub fn with_text_parts(
+    block: Option<ContextBlock>,
+    parts: Vec<crate::context_collection::TextPart>,
+) -> Option<ContextBlock> {
+    if parts.is_empty() {
+        return block;
+    }
+    let mut block = block.unwrap_or_else(empty_block);
+    block.text_parts = parts;
+    Some(block)
+}
+
 /// A block that carries nothing.
 fn empty_block() -> ContextBlock {
     ContextBlock {
+        text_parts: Vec::new(),
         system: String::new(),
         legacy: String::new(),
         entry_ids: Vec::new(),
@@ -252,7 +268,8 @@ fn without_earlier(block: ContextBlock) -> ContextBlock {
 }
 
 /// `dictation_context::context_found` with the query's pieces
-/// ([`with_pieces`]), for a request with `transcript` and
+/// ([`with_pieces`]) and the parts of its text ([`with_text_parts`]), for a
+/// request with `transcript` and
 /// `spoken_instruction`: the block that goes out, with earlier dictations or
 /// without.
 pub fn context_found_with_pieces(
@@ -264,13 +281,14 @@ pub fn context_found_with_pieces(
     spoken_instruction: Option<&str>,
 ) -> crate::dictation_context::ContextFound {
     let found = crate::dictation_context::context_found(history, settings, prompt, query);
+    let block = with_pieces(
+        found.block,
+        query.pieces.clone(),
+        transcript,
+        spoken_instruction,
+    );
     crate::dictation_context::ContextFound {
-        block: with_pieces(
-            found.block,
-            query.pieces.clone(),
-            transcript,
-            spoken_instruction,
-        ),
+        block: with_text_parts(block, query.text_parts.clone()),
         outcome: found.outcome,
     }
 }

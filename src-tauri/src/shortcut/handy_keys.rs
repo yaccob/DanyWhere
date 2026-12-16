@@ -576,35 +576,118 @@ impl ShortcutBackend for HandyKeysState {
         }
         let tap_through = (registration == KeyRegistration::TapThrough)
             .then(|| Duration::from_millis(get_settings(&self.app).hold_threshold_ms));
-        let (tx, rx) = mpsc::channel();
-        self.command_sender
-            .lock()
-            .map_err(|_| "Failed to lock command_sender")?
-            .send(ManagerCommand::Register {
-                binding_id: binding.id.clone(),
-                hotkey_string: binding.current_binding.clone(),
-                tap_through,
-                response: tx,
-            })
-            .map_err(|_| "Failed to send register command")?;
-
-        rx.recv()
-            .map_err(|_| "Failed to receive register response")?
+        register_through(
+            &self.command_sender,
+            &binding.id,
+            &binding.current_binding,
+            tap_through,
+            MANAGER_ANSWERS_WITHIN,
+        )
     }
 
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        let (tx, rx) = mpsc::channel();
-        self.command_sender
-            .lock()
-            .map_err(|_| "Failed to lock command_sender")?
+        unregister_through(&self.command_sender, &binding.id, MANAGER_ANSWERS_WITHIN)
+    }
+}
+
+/// DanyWhere: how long a registration waits for handy-keys' thread to
+/// answer. That thread also runs the shortcuts' actions, which may wait for
+/// another thread of ours meanwhile.
+const MANAGER_ANSWERS_WITHIN: Duration = Duration::from_secs(3);
+
+/// DanyWhere: the answer of handy-keys' thread to `what`, waited for at
+/// most `limit`; the log says what was given up on.
+fn manager_answer(
+    answered: &Receiver<Result<(), String>>,
+    limit: Duration,
+    what: &str,
+) -> Result<(), String> {
+    super::work::wait_for(answered, limit, "handy-keys", what)
+        .ok_or_else(|| format!("{NO_ANSWER}{what}"))?
+}
+
+/// DanyWhere: how an error of [`manager_answer`] begins where handy-keys'
+/// thread didn't answer in time.
+pub(crate) const NO_ANSWER: &str = "handy-keys didn't answer: ";
+
+/// DanyWhere: whether a registration's `error` says it was given up on,
+/// handy-keys' thread not answering in time, rather than refused.
+pub(crate) fn gave_up(error: &str) -> bool {
+    error.starts_with(NO_ANSWER)
+}
+
+/// DanyWhere: has handy-keys' thread register `hotkey_string` as
+/// `binding_id`, waiting at most `limit` for its answer. A registration
+/// given up on is still in that thread's queue and would be carried out
+/// later behind the caller's back, who counts it as failed (an Escape kept
+/// registered that way would swallow every Escape); a release of the same
+/// id goes right after it, so in the end it isn't registered either.
+fn register_through(
+    sender: &Mutex<Sender<ManagerCommand>>,
+    binding_id: &str,
+    hotkey_string: &str,
+    tap_through: Option<Duration>,
+    limit: Duration,
+) -> Result<(), String> {
+    // A clone: nobody who tells that thread something waits for its answer
+    // here (`tell_through`).
+    let sender = sender
+        .lock()
+        .map_err(|_| "Failed to lock command_sender")?
+        .clone();
+    let (tx, rx) = mpsc::channel();
+    sender
+        .send(ManagerCommand::Register {
+            binding_id: binding_id.to_string(),
+            hotkey_string: hotkey_string.to_string(),
+            tap_through,
+            response: tx,
+        })
+        .map_err(|_| "Failed to send register command")?;
+    let answer = manager_answer(&rx, limit, &format!("register {binding_id}"));
+    if matches!(&answer, Err(e) if gave_up(e)) {
+        let (tx, _not_waited_for) = mpsc::channel();
+        if sender
             .send(ManagerCommand::Unregister {
-                binding_id: binding.id.clone(),
+                binding_id: binding_id.to_string(),
                 response: tx,
             })
-            .map_err(|_| "Failed to send unregister command")?;
+            .is_ok()
+        {
+            warn!(
+                "handy-keys: letting go of {binding_id} again once its late registration is done"
+            );
+        }
+    }
+    answer
+}
 
-        rx.recv()
-            .map_err(|_| "Failed to receive unregister response")?
+/// DanyWhere: has handy-keys' thread let go of `binding_id`, waiting at
+/// most `limit` for its answer. A release given up on counts as done: it is
+/// on its way, and the queue keeps the order, so a registration asked for
+/// after it comes after it.
+fn unregister_through(
+    sender: &Mutex<Sender<ManagerCommand>>,
+    binding_id: &str,
+    limit: Duration,
+) -> Result<(), String> {
+    let sender = sender
+        .lock()
+        .map_err(|_| "Failed to lock command_sender")?
+        .clone();
+    let (tx, rx) = mpsc::channel();
+    sender
+        .send(ManagerCommand::Unregister {
+            binding_id: binding_id.to_string(),
+            response: tx,
+        })
+        .map_err(|_| "Failed to send unregister command")?;
+    match manager_answer(&rx, limit, &format!("unregister {binding_id}")) {
+        Err(e) if gave_up(&e) => {
+            warn!("handy-keys: {binding_id} counts as let go of, its release is on its way");
+            Ok(())
+        }
+        answer => answer,
     }
 }
 
@@ -705,14 +788,20 @@ impl HandyKeysState {
     /// DanyWhere: tells the manager thread without waiting for it, so the
     /// coordinator's thread never waits on the keyboard's.
     fn tell(&self, command: ManagerCommand) {
-        match self.command_sender.lock() {
-            Ok(sender) => {
-                if sender.send(command).is_err() {
-                    warn!("handy-keys manager thread is gone");
-                }
+        tell_through(&self.command_sender, command);
+    }
+}
+
+/// DanyWhere: sends `command` to handy-keys' thread through `sender`
+/// without waiting for its answer ([`HandyKeysState::tell`]).
+fn tell_through(sender: &Mutex<Sender<ManagerCommand>>, command: ManagerCommand) {
+    match sender.lock() {
+        Ok(sender) => {
+            if sender.send(command).is_err() {
+                warn!("handy-keys manager thread is gone");
             }
-            Err(_) => warn!("Failed to lock command_sender"),
         }
+        Err(_) => warn!("Failed to lock command_sender"),
     }
 }
 
@@ -790,7 +879,7 @@ pub fn start_recording_for(app: AppHandle, binding_id: String) -> Result<(), Str
 
     // Suspend every registered shortcut so a combo that overlaps an existing
     // binding can't fire it (or have its keys swallowed) mid-capture.
-    super::suspend_all_shortcuts(&app);
+    super::suspend_all_shortcuts(&app)?;
 
     let result = state.start_recording(&app, binding_id);
     if result.is_err() {
@@ -823,6 +912,134 @@ pub fn stop_recording_for(app: AppHandle) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::str::FromStr;
+
+    /// DanyWhere: a registration gives up on handy-keys' thread when it
+    /// doesn't answer, as while it runs an action that waits for the
+    /// thread that registers (a word list switched by its shortcut whose
+    /// tray sync waited for the main thread).
+    #[test]
+    fn a_registration_gives_up_on_a_manager_that_doesnt_answer() {
+        let (answer, answered) = mpsc::channel::<Result<(), String>>();
+        let (done, finished) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = done.send(manager_answer(
+                &answered,
+                MANAGER_ANSWERS_WITHIN,
+                "register transcribe",
+            ));
+        });
+        let given_up = finished.recv_timeout(MANAGER_ANSWERS_WITHIN + Duration::from_secs(3));
+        drop(answer);
+        assert_eq!(
+            given_up,
+            Ok(Err(
+                "handy-keys didn't answer: register transcribe".to_string()
+            ))
+        );
+    }
+
+    /// The ids a fake of handy-keys' thread holds registered.
+    type Kept = std::sync::Arc<Mutex<std::collections::HashSet<String>>>;
+
+    /// DanyWhere: a fake of handy-keys' thread that answers each
+    /// registration and release `late` after it was asked for, and keeps
+    /// what is registered as the real one does.
+    fn late_manager(
+        late: Duration,
+    ) -> (Mutex<Sender<ManagerCommand>>, Kept, thread::JoinHandle<()>) {
+        let (sender, commands) = mpsc::channel::<ManagerCommand>();
+        let registered = std::sync::Arc::new(Mutex::new(std::collections::HashSet::new()));
+        let kept = registered.clone();
+        let thread = thread::spawn(move || {
+            while let Ok(command) = commands.recv() {
+                thread::sleep(late);
+                match command {
+                    ManagerCommand::Register {
+                        binding_id,
+                        response,
+                        ..
+                    } => {
+                        kept.lock().unwrap().insert(binding_id);
+                        let _ = response.send(Ok(()));
+                    }
+                    ManagerCommand::Unregister {
+                        binding_id,
+                        response,
+                    } => {
+                        let known = kept.lock().unwrap().remove(&binding_id);
+                        let _ = response.send(if known {
+                            Ok(())
+                        } else {
+                            Err(format!("'{binding_id}' isn't registered"))
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        });
+        (Mutex::new(sender), registered, thread)
+    }
+
+    /// DanyWhere: a registration handy-keys' thread answers only after the
+    /// caller gave up on it doesn't stay registered behind the caller's
+    /// back: the caller counts it as failed, and so it is in the end (an
+    /// Escape kept registered would swallow every Escape and fail the next
+    /// recording's).
+    #[test]
+    fn a_registration_given_up_on_doesnt_stay_registered() {
+        let (sender, registered, thread) = late_manager(Duration::from_millis(300));
+        let given_up =
+            register_through(&sender, "cancel", "escape", None, Duration::from_millis(50));
+        assert!(given_up.is_err(), "the caller gave up: {given_up:?}");
+        drop(sender);
+        thread.join().unwrap();
+        assert!(
+            registered.lock().unwrap().is_empty(),
+            "registered behind the caller's back: {:?}",
+            registered.lock().unwrap()
+        );
+    }
+
+    /// DanyWhere: a release handy-keys' thread answers only after the
+    /// caller gave up on it counts as done, since it is on its way, and is
+    /// done in the end.
+    #[test]
+    fn a_release_given_up_on_counts_as_done() {
+        let (sender, registered, thread) = late_manager(Duration::from_millis(300));
+        registered.lock().unwrap().insert("cancel".to_string());
+        let released = unregister_through(&sender, "cancel", Duration::from_millis(50));
+        assert_eq!(released, Ok(()));
+        drop(sender);
+        thread.join().unwrap();
+        assert!(registered.lock().unwrap().is_empty());
+    }
+
+    /// DanyWhere: telling handy-keys' thread something (tap-through paused
+    /// at a recording's start and end, the hold time) never waits for a
+    /// registration that waits for that thread's answer.
+    #[test]
+    fn telling_doesnt_wait_for_a_registration_waited_for() {
+        let (sender, _registered, thread) = late_manager(Duration::from_millis(600));
+        let sender = std::sync::Arc::new(sender);
+        let registering = {
+            let sender = sender.clone();
+            thread::spawn(move || {
+                register_through(&sender, "cancel", "escape", None, Duration::from_secs(5))
+            })
+        };
+        // The registration is sent and waits for its answer.
+        thread::sleep(Duration::from_millis(100));
+        let began = std::time::Instant::now();
+        tell_through(&sender, ManagerCommand::SetTapThroughPaused(true));
+        let took = began.elapsed();
+        assert!(
+            took < Duration::from_millis(200),
+            "telling waited {took:?} for the registration"
+        );
+        assert_eq!(registering.join().unwrap(), Ok(()));
+        drop(std::sync::Arc::into_inner(sender));
+        thread.join().unwrap();
+    }
 
     /// Every quoted name in the parser of the core's copy of a handy-keys
     /// type (`key_combo`), read from its source.

@@ -131,12 +131,12 @@ fn whether_a_redo_post_processes_follows_the_profiles_mode() {
     ] {
         values.post_process_mode = mode;
         assert_eq!(
-            post_processes_in(&values, false, &EndKey::default()),
+            post_processes_in(&settings, &values, false, &EndKey::default()),
             without,
             "{mode:?}"
         );
         assert_eq!(
-            post_processes_in(&values, true, &EndKey::default()),
+            post_processes_in(&settings, &values, true, &EndKey::default()),
             with,
             "{mode:?}"
         );
@@ -156,8 +156,8 @@ fn a_redo_takes_the_box_of_the_end_in_the_target() {
         post_processes: true,
         ..made_end.clone()
     };
-    assert!(post_processes_in(&made, false, &boxed));
-    assert!(!post_processes_in(&made, false, &made_end));
+    assert!(post_processes_in(&settings, &made, false, &boxed));
+    assert!(!post_processes_in(&settings, &made, false, &made_end));
     assert_eq!(
         redo_from_with_instruction(&settings, &made, &target, &made_end, &boxed, false),
         RedoFrom::PostProcessing,
@@ -665,6 +665,7 @@ fn transcribing_again_for_a_profile_set_to_never_sends_nothing() {
                 transcription: "hallo".to_string(),
                 post_processed: None,
                 post_process_requested: false,
+                text_pieces: 0,
             },
             RedoCall::RecordContext {
                 entry_id: e.id,
@@ -1079,11 +1080,14 @@ fn a_dictation_ended_by_holding_takes_the_targets_hold_shortcut() {
 }
 
 /// An entry from before hold shortcuts (`held:<start binding>`) ends as
-/// the target's first, or second, hold shortcut.
+/// the target's first, or second, hold shortcut (variant b's two; a new
+/// installation has one since 2026-12-16).
 #[test]
 fn an_older_entry_ended_by_holding_takes_the_targets_hold_shortcut_alike() {
     let settings = settings_with_mail();
-    let target = default_values(&settings);
+    let mut target = default_values(&settings);
+    target.hold_keys =
+        crate::start_keys::variant_b_hold_keys_on(crate::settings::system_platform());
     let old = |id: &str| crate::end_keys::EndKey {
         id: id.to_string(),
         ..Default::default()
@@ -1179,6 +1183,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             selection: None,
             request: None,
             server: None,
+            text_pieces: 0,
             added_later: false,
             replaced: None,
         },
@@ -1195,6 +1200,7 @@ fn a_stack_the_user_rearranged_is_not_redone() {
             selection: None,
             request: None,
             server: None,
+            text_pieces: 0,
             added_later: false,
             replaced: None,
         },
@@ -1498,7 +1504,36 @@ fn the_redo_for_another_profile_sends_the_pieces_the_entry_keeps() {
     }
 }
 
+// DanyWhere: the text pieces an entry's dictation put in with what was
+// spoken.
+mod text_pieces;
+
 // DanyWhere: the word lists' names when the redo transcribes again
 // (`word_list_check::Names`).
 mod names;
 mod sign;
+
+/// A new installation's end goes in as dictated without a setup once the
+/// notice was told (`not_set_up_notice::stays_quiet`): a redo for another
+/// profile, "Paste Last" in another application among them, decides the
+/// same, and doesn't say "not set up" each time.
+#[test]
+fn a_new_installations_end_without_a_setup_stays_quiet_in_a_redo() {
+    let mut settings = crate::settings::get_default_settings();
+    settings.onboarding_completed = true;
+    settings.not_set_up_told = true;
+    let values = default_values(&settings);
+    let press = crate::end_keys::factory_end_keys_on(crate::settings::system_platform()).remove(0);
+    assert_eq!(press.id, crate::end_keys::PRESS_ID);
+    assert!(press.post_processes);
+    assert!(!post_processes_in(&settings, &values, false, &press));
+    assert!(
+        post_processes_in(&settings, &values, true, &press),
+        "an instruction still asks"
+    );
+    settings.not_set_up_told = false;
+    assert!(
+        post_processes_in(&settings, &values, false, &press),
+        "the first time it asks, and says it"
+    );
+}

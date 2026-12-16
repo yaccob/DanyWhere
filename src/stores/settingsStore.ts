@@ -19,6 +19,11 @@ import type {
 } from "@/bindings";
 import { commands, events } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
+import { shortcutRefusalText } from "@/lib/shortcutRefusal";
+import {
+  storeKeyRefLabel,
+  storeLayerName,
+} from "@/components/settings/end-keys/keyRefLabel";
 import { withoutModelOptions } from "@/components/settings/PostProcessingSettingsApi/modelAutoFetch";
 
 interface SettingsStore {
@@ -563,8 +568,8 @@ export const useSettingsStore = create<SettingsStore>()(
       } catch (error) {
         console.error(`Failed to update binding ${id}:`, error);
 
-        // Rollback on error
-        if (originalBinding && get().settings) {
+        // Rollback on error, also to no combination ("").
+        if (originalBinding !== undefined && get().settings) {
           set((state) => ({
             settings: state.settings
               ? {
@@ -596,7 +601,33 @@ export const useSettingsStore = create<SettingsStore>()(
       setUpdating(updateKey, true);
 
       try {
-        await commands.resetBinding(id);
+        const result = await commands.resetBinding(id);
+        const refused =
+          result.status === "error"
+            ? result.error
+            : result.data.success
+              ? null
+              : (result.data.error ?? "");
+        if (refused !== null) {
+          // DanyWhere: why the factory's keys can't be had, as a refused
+          // key says it (`describeShortcutRefusal`).
+          console.error(`Reset of binding ${id} refused: ${refused}`);
+          const t = (key: string, options?: Record<string, unknown>) =>
+            i18n.t(key, options);
+          notify({
+            title:
+              shortcutRefusalText(
+                refused,
+                t,
+                storeKeyRefLabel(t),
+                "",
+                storeLayerName(t),
+              ) ??
+              i18n.t("settings.general.shortcut.errors.set", {
+                error: refused,
+              }),
+          });
+        }
         await refreshSettings();
       } catch (error) {
         console.error(`Failed to reset binding ${id}:`, error);

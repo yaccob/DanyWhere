@@ -39,6 +39,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     stop_time: Instant,
     input_source: DictationInputSource,
     part: instruction::InstructionPart,
+    pieces: std::sync::Arc<super::PiecesHeld>,
 ) {
     let instruction::InstructionPart { key_id, text } = part;
     log::info!("The dictation ends with its spoken instruction (key {key_id})");
@@ -84,9 +85,20 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     );
     let recorded = in_progress_from_now(ports, &file_name);
 
-    let transcripts = if snapshot.transcribed_with_end_values {
+    // DanyWhere: the text section cut where text pieces were collected
+    // while it ran (`spoken_parts`), as a dictation without an instruction.
+    let planned = super::spoken_parts::plan(
+        &snapshot.text_pieces,
+        snapshot.recording_began_ms,
+        &dictated.samples,
+        &dictated.timeline,
+    );
+    let mut spoken_parts = None;
+    let transcripts = if snapshot.transcribed_with_end_values || planned.cuts() {
         // DanyWhere: the profile it ends with transcribes otherwise: the
-        // text again with its values, once the model is free.
+        // text again with its values, once the model is free; and text
+        // pieces collected while it ran cut it into parts, which the text
+        // transcribed at the cut doesn't know.
         if complete_unless_cancelled(text.wait(), || ports.cancelled())
             .await
             .is_none()
@@ -95,6 +107,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
             end_cancelled_once_saved(ports, &file_name, saving).await;
             return;
         }
+        // DanyWhere: or in its parts, each by itself.
         let transcription = if dictated.samples.is_empty() {
             Ok(Transcription {
                 text: String::new(),
@@ -105,7 +118,18 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 server: None,
             })
         } else {
-            ports.transcribe(dictated.samples.clone(), &snapshot.settings, true)
+            let (transcription, parts) = super::spoken_parts::transcribe(
+                ports,
+                dictated.samples.clone(),
+                &planned,
+                snapshot.recording_began_ms,
+                &snapshot.settings,
+                // The model stays for the instruction: it unloads below.
+                (snapshot.transcribed_with_end_values, false),
+                &|| ports.cancelled(),
+            );
+            spoken_parts = Some(parts);
+            transcription
         };
         // ✕ or Escape meanwhile: the instruction isn't transcribed any more.
         if ports.cancelled() {
@@ -118,6 +142,8 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 recording: dictated,
                 transcription,
             },
+            // Loaded whatever the text section's runs left: a fallback to
+            // the whole recording may have let go of the model.
             instruction: instruction::transcribe_instruction(ports, said, &snapshot.settings, true),
         }
     } else {
@@ -184,6 +210,13 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 redact_text(&transcription.text),
                 redact_text(&heard)
             );
+            let spoken_parts = spoken_parts.unwrap_or_else(|| {
+                super::spoken_parts::Spoken::whole(
+                    &transcription.text,
+                    planned.first_from(snapshot.recording_began_ms),
+                    planned.places.clone(),
+                )
+            });
             finish_transcribed(
                 ports,
                 snapshot,
@@ -193,6 +226,8 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                     recorded,
                     wav_saved,
                     transcription,
+                    spoken: spoken_parts,
+                    pieces,
                     instruction: Some(spoken(heard)),
                     input_silent,
                     recording_fault,
