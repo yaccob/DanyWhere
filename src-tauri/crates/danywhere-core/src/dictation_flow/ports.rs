@@ -353,8 +353,7 @@ pub trait Deliver {
     /// Sends `keys`, the "Append" value's key presses, after the text was
     /// inserted through the input method into `window`, the place
     /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).
-    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>)
-        -> Result<(), String>;
+    fn press_keys(&self, keys: Vec<AppendKey>, window: Option<FrontWindow>) -> Result<(), String>;
     /// DanyWhere: the name of the application in front if DanyWhere's input
     /// method can insert into it only after it restarts once
     /// (`input_method::app_to_restart`); removes that application's input

@@ -1285,6 +1285,12 @@ fn deliver_text<P: Deliver>(
     } = insertion
     {
         input_source.hold();
+        // The place the keys after it go to, before the text goes in.
+        let window = if then_keys {
+            crate::delivery::key_window_for(append_text, || ports.key_window())
+        } else {
+            None
+        };
         match input_source
             .input_method()
             .insert(with_append, after_selection)
@@ -1295,9 +1301,6 @@ fn deliver_text<P: Deliver>(
                     inserted.client
                 );
                 if then_keys {
-                    // RED STUB: the place asked after the text.
-                    let window =
-                        crate::delivery::key_window_for(append_text, || ports.key_window());
                     crate::delivery::press_append_keys(append_text, |keys| {
                         ports.press_keys(keys, window)
                     });

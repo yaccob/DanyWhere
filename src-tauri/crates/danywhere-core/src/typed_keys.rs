@@ -135,9 +135,8 @@ pub fn paste_around_typed<T, W>(
     let Some(typed) = typed.filter(|typed| typed.held_before_end() > 0) else {
         return paste(text, append_text);
     };
-    let pasted = paste(text, "")?;
-    // RED STUB: the place asked after the text.
     let place = window();
+    let pasted = paste(text, "")?;
     typed.release_before_end();
     if append_text.is_empty() {
         return Ok(pasted);
