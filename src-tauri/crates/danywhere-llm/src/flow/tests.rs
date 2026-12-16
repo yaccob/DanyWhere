@@ -1,6 +1,6 @@
 use super::*;
 use danywhere_core::dictation_context::{context_from_parts, PromptSelection};
-use danywhere_core::post_process_job::{JobContext, JobMisheard, JobPrompt, JobSelection};
+use danywhere_core::post_process_job::{JobContext, JobPrompt, JobSelection};
 use danywhere_core::prompt_frame::SelectionUse;
 use danywhere_core::runtime::block_on;
 use danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID;
@@ -176,7 +176,6 @@ fn dictation(text: &str) -> Request<'_> {
         prompts: clean_prompts(),
         id: ID,
         known_terms: &[],
-        misheard: &[],
         context: None,
         time_limit: None,
     }
@@ -194,7 +193,6 @@ fn spoken_form(text: &str, answering: llm_request::Answering) -> (String, String
             id: ID,
             prompts: clean_prompts(),
             terms: &[],
-            misheard: &[],
             replaced: &[],
             earlier: &[],
             parts: &parts,
@@ -298,7 +296,6 @@ fn anthropic_gets_one_message_that_keeps_several_parts_apart() {
         id: ID,
         prompts: clean_prompts(),
         terms: &[],
-        misheard: &[],
         replaced: &[],
         earlier: &[],
         parts: &parts,
@@ -793,16 +790,11 @@ fn a_provider_without_answer_schemas_gets_one_message_from_the_start() {
 }
 
 #[test]
-fn the_known_terms_and_the_misheard_words_follow_the_instructions() {
+fn the_known_terms_follow_the_instructions() {
     let terms = ["DanyWhere".to_string(), "Sharplight".to_string()];
-    let misheard = [WordListMatch {
-        heard: "dany wer".to_string(),
-        term: "DanyWhere".to_string(),
-    }];
     let model = Scripted::new("openai", true, vec![json(WRITTEN)]);
     let request = Request {
         known_terms: &terms,
-        misheard: &misheard,
         ..dictation(SPOKEN)
     };
     let done = done(block_on(run(&request, &model)));
@@ -815,7 +807,7 @@ fn the_known_terms_and_the_misheard_words_follow_the_instructions() {
         .expect("the known terms");
     assert!(instructions < terms_at, "{system}");
     assert!(
-        system.contains("<data>\nDanyWhere\nSharplight\n\"dany wer\" (DanyWhere?)\n</data>"),
+        system.contains("<data>\nDanyWhere\nSharplight\n</data>"),
         "{system}"
     );
     // History's prompt is the prompts' instructions, without the terms.
@@ -986,10 +978,6 @@ fn job() -> Job {
             },
         ],
         known_terms: vec!["DanyWhere".to_string()],
-        misheard: vec![JobMisheard {
-            heard: "dany wer".to_string(),
-            term: "DanyWhere".to_string(),
-        }],
         context: Some(JobContext {
             parts: Vec::new(),
             earlier: vec!["Gestern war es kalt.".to_string()],
@@ -1032,10 +1020,6 @@ fn a_job_runs_as_the_values_it_carries() {
         Some(&selected(SelectionUse::Context)),
         &instructions,
     );
-    let misheard = [WordListMatch {
-        heard: "dany wer".to_string(),
-        term: "DanyWhere".to_string(),
-    }];
     let prompts = vec![CLEAN.to_string(), "Write formally.".to_string()];
     let by_hand = Request {
         text: SPOKEN,
@@ -1044,7 +1028,6 @@ fn a_job_runs_as_the_values_it_carries() {
         prompts: &prompts,
         id: ID,
         known_terms: &job.known_terms,
-        misheard: &misheard,
         context: block.as_ref(),
         time_limit: None,
     };
@@ -1059,7 +1042,6 @@ fn a_job_runs_as_the_values_it_carries() {
         CLEAN,
         "Write formally.",
         "DanyWhere",
-        "\"dany wer\" (DanyWhere?)",
         "Gestern war es kalt.",
         "mach es förmlich",
     ] {
@@ -1122,7 +1104,6 @@ fn before_its_dictation(job: &Job) -> Job {
     Job {
         text: String::new(),
         instruction: None,
-        misheard: Vec::new(),
         context: None,
         ..job.clone()
     }
@@ -1216,7 +1197,6 @@ fn every_provider_gets_the_same_request_for_a_spoken_instruction() {
         id: ID,
         prompts: clean_prompts(),
         terms: &[],
-        misheard: &[],
         replaced: &[],
         earlier: &[],
         parts: &parts,
@@ -1279,7 +1259,6 @@ fn the_warm_up_is_word_for_word_what_the_job_s_system_message_begins_with() {
     // besides. A spoken instruction puts its precedence before the
     // prompts: see the next test.
     let asked = Job {
-        misheard: Vec::new(),
         instruction: None,
         ..job()
     };
@@ -1334,8 +1313,6 @@ fn the_warm_up_of_one_prompt_without_terms_is_the_start_too() {
         "the form's beginning and the one prompt, nothing else: {start}"
     );
     assert_eq!(start.matches("<section ").count(), 1, "{start}");
-    // Without terms the misheard words go nowhere, so they change nothing.
-    assert!(!asked.misheard.is_empty());
     for provider in [LOCAL_MODEL_PROVIDER_ID, "openai"] {
         let system = system_of(&asked, provider);
         assert!(system.starts_with(&start), "{provider}: {system}");
@@ -1348,10 +1325,7 @@ fn the_warm_up_of_one_prompt_without_terms_is_the_start_too() {
 // there after the recording; one without, word for word.
 #[test]
 fn a_spoken_instruction_s_request_follows_the_warm_up_up_to_the_roles() {
-    let asked = Job {
-        misheard: Vec::new(),
-        ..job()
-    };
+    let asked = job();
     assert!(asked.instruction.is_some());
     let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
     let first_paragraph = &start[..start.find("\n\n").expect("paragraphs")];
@@ -1369,27 +1343,49 @@ fn a_spoken_instruction_s_request_follows_the_warm_up_up_to_the_roles() {
     }
 }
 
-// The misheard words of a dictation are known only after it: the rule
-// of the terms explains them, before the terms. The request then follows
-// the warm-up up to that rule's own sentences, and the model reads on
-// from there.
+// DanyWhere: the words of a dictation that resemble a term go to no
+// post-processing (user, 2026-12-16: the hint pushed a model to write a
+// term in place of a right name, and mended nothing more). An app of an
+// older build still sends them in its job: the request is the one
+// without them, on every way the job takes, so a dictation with terms
+// follows its whole warm-up.
 #[test]
-fn the_misheard_words_of_a_dictation_come_where_the_warm_up_s_terms_rule_ends() {
-    let asked = Job {
+fn the_misheard_words_an_older_app_sends_go_into_no_request() {
+    let mut wire = serde_json::to_value(Job {
         instruction: None,
         ..job()
+    })
+    .expect("a job writes");
+    wire["misheard"] = serde_json::json!([{"heard": "dany wer", "term": "DanyWhere"}]);
+    let from_older_app: Job = serde_json::from_value(wire.clone()).expect("an older job reads");
+    wire.as_object_mut().expect("an object").remove("misheard");
+    let without: Job = serde_json::from_value(wire).expect("a job reads");
+    assert!(!from_older_app.known_terms.is_empty());
+    let start = warm_up_system(&before_its_dictation(&from_older_app)).expect("a start to read");
+    for provider in [LOCAL_MODEL_PROVIDER_ID, "sharplight", "openai"] {
+        let system = system_of(&from_older_app, provider);
+        assert_eq!(system, system_of(&without, provider), "{provider}");
+        assert!(system.starts_with(&start), "{provider}: {system}");
+        assert!(!system.contains("(DanyWhere?)"), "{provider}: {system}");
+        assert!(
+            !system.contains("may have been misheard"),
+            "{provider}: {system}"
+        );
+    }
+    // A prompt with `${output}` brings its own form, without them too.
+    let own_form = |job: &Job| Job {
+        prompts: vec![JobPrompt {
+            name: "Own".to_string(),
+            text: "Fix this: ${output}".to_string(),
+        }],
+        ..job.clone()
     };
-    assert!(!asked.misheard.is_empty() && !asked.known_terms.is_empty());
-    let start = warm_up_system(&before_its_dictation(&asked)).expect("a start to read");
-    let rule = "however much it resembles a term.";
-    let up_to_the_terms = &start[..start.rfind(rule).expect("the terms' rule") + rule.len()];
-    let system = system_of(&asked, LOCAL_MODEL_PROVIDER_ID);
-    assert!(system.starts_with(up_to_the_terms), "{system}");
-    assert!(!system.starts_with(&start), "{system}");
-    assert!(
-        system[up_to_the_terms.len()..].starts_with(" Lines of the form \"heard\" (term?)"),
-        "{system}"
-    );
+    let model = Scripted::new("openai", true, vec![json_field(WRITTEN)]);
+    done(block_on(run_job(&own_form(&from_older_app), &model)));
+    let asked = format!("{:?}", model.asked());
+    assert!(asked.contains("DanyWhere"), "{asked}");
+    assert!(!asked.contains("Possibly misheard"), "{asked}");
+    assert!(!asked.contains("dany wer"), "{asked}");
 }
 
 #[test]

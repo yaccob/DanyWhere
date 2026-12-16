@@ -50,7 +50,6 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
         id: REFERENCE_ID,
         prompts: &prompts,
         terms: &case.terms,
-        misheard: &[],
         replaced: &[],
         earlier: &case.earlier,
         parts: &parts,
@@ -141,7 +140,6 @@ fn contents<'a>(prompts: &'a [String], parts: &'a [Part<'a>]) -> Contents<'a> {
         id: "ab12cd",
         prompts,
         terms: &[],
-        misheard: &[],
         replaced: &[],
         earlier: &[],
         parts,
@@ -186,52 +184,30 @@ fn an_instruction_without_a_prompt_has_no_section_of_instructions() {
 }
 
 #[test]
-fn the_hints_of_the_word_lists_go_into_the_known_terms() {
+fn the_replacements_of_the_word_lists_go_into_the_known_terms() {
     let prompts = prompts(&["Korrigiere."]);
-    let parts = [spoken("frau burger und die tanne")];
+    let parts = [spoken("frau berger und die tanne")];
     let terms = prompts_terms();
-    let misheard = [WordListMatch {
-        heard: "burger".to_string(),
-        term: "Berger".to_string(),
-    }];
     let replaced = [WordReplacement {
         original: "Danne".to_string(),
         replacement: "Tanne".to_string(),
     }];
     let contents = Contents {
         terms: &terms,
-        misheard: &misheard,
         replaced: &replaced,
         ..contents(&prompts, &parts)
     };
     let (system, _) = build(&contents, Answering::Entries);
     let expected = format!(
-        "<section id=\"ab12cd\" name=\"known_terms\" role=\"reference\">\n<rule>{TERMS_RULE}{MISHEARD_RULE}{REPLACED_RULE}</rule>\n<data>\nBerger\nDanyWhere\n\"burger\" (Berger?)\n\"Danne\" -> \"Tanne\"\n</data>\n</section>"
+        "<section id=\"ab12cd\" name=\"known_terms\" role=\"reference\">\n<rule>{TERMS_RULE}{REPLACED_RULE}</rule>\n<data>\nBerger\nDanyWhere\n\"Danne\" -> \"Tanne\"\n</data>\n</section>"
     );
     assert!(system.contains(&expected), "{system}");
     // The rule explains what the data holds, before it.
-    assert!(MISHEARD_RULE.contains("\"heard\" (term?)"));
     assert!(REPLACED_RULE.contains("\"original\" -> \"replacement\""));
 }
 
 fn prompts_terms() -> Vec<String> {
     vec!["Berger".to_string(), "DanyWhere".to_string()]
-}
-
-#[test]
-fn without_terms_the_misheard_words_have_nothing_to_point_to() {
-    let prompts = prompts(&["Korrigiere."]);
-    let parts = [spoken("x")];
-    let misheard = [WordListMatch {
-        heard: "burger".to_string(),
-        term: "Berger".to_string(),
-    }];
-    let contents = Contents {
-        misheard: &misheard,
-        ..contents(&prompts, &parts)
-    };
-    let (system, _) = build(&contents, Answering::Entries);
-    assert!(!system.contains("known_terms"), "{system}");
 }
 
 #[test]

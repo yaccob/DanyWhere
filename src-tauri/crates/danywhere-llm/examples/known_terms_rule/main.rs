@@ -40,8 +40,6 @@ use danywhere_core::llm_request::TERMS_RULE;
 use danywhere_core::post_process_failure::{classify_provider_error, FailureReason};
 use danywhere_core::prompt_frame::IMPROVE_TRANSCRIPTIONS;
 use danywhere_core::settings::{get_default_settings, PostProcessProvider};
-use danywhere_core::transcript_text::word_list_candidates;
-use danywhere_core::word_list_check::CANDIDATE_THRESHOLD;
 use danywhere_llm::client::{self, ReasoningRequest};
 use danywhere_llm::flow::{self, Answer, AnswerForm, AskError, Outcome};
 use serde_json::json;
@@ -71,7 +69,6 @@ Options:
   --parallel N           requests at once; default 4
   --only ID,ID           only these wordings
   --prompt factory|none|FILE  the profile's prompt; default factory (Improve Transcriptions)
-  --misheard app|none    the hint on words like a term, as the app gives it, or none; default none
   --effort LEVEL         the reasoning effort; default none (the model's own)
   --price-in USD         price per million input tokens, for the cost column
   --price-out USD        price per million output tokens
@@ -93,7 +90,6 @@ pub struct Config {
     pub parallel: usize,
     pub only: Vec<String>,
     pub prompt: Option<String>,
-    pub misheard: bool,
     pub effort: Option<String>,
     pub price_in: Option<f64>,
     pub price_out: Option<f64>,
@@ -128,7 +124,6 @@ impl Config {
             parallel: 4,
             only: Vec::new(),
             prompt: Some(IMPROVE_TRANSCRIPTIONS.to_string()),
-            misheard: false,
             effort: None,
             price_in: None,
             price_out: None,
@@ -173,13 +168,6 @@ impl Config {
                         file => Some(
                             std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?,
                         ),
-                    }
-                }
-                "--misheard" => {
-                    config.misheard = match value()?.as_str() {
-                        "app" => true,
-                        "none" => false,
-                        other => return Err(format!("--misheard: app or none, not {other}")),
                     }
                 }
                 "--effort" => config.effort = Some(value()?),
@@ -333,15 +321,6 @@ async fn ask_once(
     round: usize,
 ) -> Row {
     let terms = cases::terms_for(&case, wording.terms);
-    let misheard = if config.misheard {
-        // As the app finds them: against every term of the lists.
-        word_list_candidates(&case.text, &case.terms, CANDIDATE_THRESHOLD)
-            .into_iter()
-            .filter(|found| terms.contains(&found.term))
-            .collect()
-    } else {
-        Vec::new()
-    };
     let prompts: Vec<String> = config.prompt.iter().cloned().collect();
     let instructions = config.prompt.clone().unwrap_or_default();
     let request = flow::Request {
@@ -351,7 +330,6 @@ async fn ask_once(
         prompts: &prompts,
         id: "measur",
         known_terms: &terms,
-        misheard: &misheard,
         context: None,
         time_limit: Some(TIME_LIMIT),
     };
@@ -458,14 +436,16 @@ fn of_kinds(rows: &[Row], kinds: &[cases::Kind]) -> usize {
 /// out right every time.
 pub fn table(config: &Config, results: &[WordingResult]) -> String {
     use cases::Kind::{Keep, Mend, Neither};
-    let mut out =
-        format!(
-        "provider {} · model {} · {} round(s) per case · prompt {} · hint on misheard words {}\n\n",
+    let mut out = format!(
+        "provider {} · model {} · {} round(s) per case · prompt {}\n\n",
         config.provider.id,
         config.model,
         config.repeat,
-        if config.prompt.is_some() { "yes" } else { "none" },
-        if config.misheard { "as the app" } else { "none" },
+        if config.prompt.is_some() {
+            "yes"
+        } else {
+            "none"
+        },
     );
     out.push_str("| wording | kept rightly | exchanged wrongly | mended rightly | missed | anything else changed | failed | requests | tokens in | tokens out | cost USD |\n");
     out.push_str("|---|---|---|---|---|---|---|---|---|---|---|\n");

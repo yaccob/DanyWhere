@@ -49,9 +49,9 @@ pub struct Warmup {
 /// The fixed start of the post-processing request's system prompt for
 /// `settings`: the fixed form's beginning (`llm_request::warm_up_system`)
 /// with the profile's prompts and their word lists, without earlier
-/// dictations, the spoken instruction or a dictation's possibly misheard
-/// words, which all come after it. A server that keeps
-/// its prompt cache (llama-server, Ollama) reads it while the user speaks;
+/// dictations or the spoken instruction, which come after it. A server
+/// that keeps its prompt cache (llama-server, Ollama) reads it while the
+/// user speaks;
 /// on an M1 Pro that is 2.5 s for the factory prompt and 9 s for a long
 /// one of one's own (sidecar note `2026-11-28_1346_auftrag-lokales-modell`).
 /// `None` for a prompt with `${output}`, which goes in its own form.
@@ -480,7 +480,6 @@ mod tests {
                 id: llm_request::id_of(&settings),
                 prompts: &prompts,
                 terms: &terms,
-                misheard: &[],
                 replaced: &[],
                 earlier,
                 parts: &parts,
@@ -496,7 +495,6 @@ mod tests {
             id: llm_request::id_of(&settings),
             prompts: &prompts,
             terms: &terms,
-            misheard: &[],
             replaced: &[],
             earlier: &earlier,
             parts: &parts,

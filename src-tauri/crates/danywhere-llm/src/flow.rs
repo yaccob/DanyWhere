@@ -30,7 +30,6 @@ use danywhere_core::prompt_frame::{
 use danywhere_core::prompt_library;
 use danywhere_core::reply_check::{self, strip_think_block};
 use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
-use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
 
 mod logged;
@@ -128,8 +127,6 @@ pub struct Request<'a> {
     pub id: &'a str,
     /// The word lists' terms in effect.
     pub known_terms: &'a [String],
-    /// The dictation's words that resemble one of the terms.
-    pub misheard: &'a [WordListMatch],
     /// What goes along as context.
     pub context: Option<&'a ContextBlock>,
     /// How long it may take; `None`: as long as the model takes.
@@ -588,7 +585,6 @@ async fn asked_in_the_form<M: Model>(
         id: request.id,
         prompts: request.prompts,
         terms,
-        misheard: request.misheard,
         replaced: context.map_or(&[], |block| block.word_replacements.as_slice()),
         earlier: context.map_or(&[], |block| block.earlier.as_slice()),
         parts: &parts,
@@ -819,11 +815,7 @@ async fn asked_in_its_own_form<M: Model>(
     let transcription = request.text;
     let context = request.context;
     let provider_id = model.provider_id();
-    let prompt = prompt_frame::append_known_terms(
-        request.instructions,
-        request.known_terms,
-        request.misheard,
-    );
+    let prompt = prompt_frame::append_known_terms(request.instructions, request.known_terms);
     let selection = context.and_then(ContextBlock::request_selection);
     let pieces: &[ContextPiece] = context.map_or(&[], |block| block.pieces.as_slice());
     let for_history = prompt_frame::with_spoken_instruction_carrying(
@@ -938,7 +930,6 @@ fn instructions_of(job: &Job) -> String {
 pub struct JobValues {
     instructions: String,
     prompts: Vec<String>,
-    misheard: Vec<WordListMatch>,
     context: Option<ContextBlock>,
 }
 
@@ -954,7 +945,6 @@ impl JobValues {
         Self {
             instructions,
             prompts: prompts_of(job),
-            misheard: job.misheard.iter().map(WordListMatch::from).collect(),
             context,
         }
     }
@@ -969,7 +959,6 @@ impl JobValues {
             // A job from an app of an older build carries no id.
             id: job.request_id.as_deref().unwrap_or_default(),
             known_terms: &job.known_terms,
-            misheard: &self.misheard,
             context: self.context.as_ref(),
             time_limit: (job.time_limit_ms > 0).then(|| Duration::from_millis(job.time_limit_ms)),
         }
@@ -992,9 +981,8 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 /// What a model can read ahead of `job`, before its dictation has ended:
 /// the fixed start of the system message that [`run_job`] sends for it to a
 /// model that takes a schema. That is the frame and the job's prompts with
-/// its word lists' terms; the context, the spoken instruction and the
-/// dictation's possibly misheard words all come after it, so whatever the
-/// job carries of them is left out. A model that keeps what it has read
+/// its word lists' terms; the context and the spoken instruction come after
+/// it, so whatever the job carries of them is left out. A model that keeps what it has read
 /// (the helper `danywhere-llm-host`) reads this while the user still speaks,
 /// and only the rest once the recording has ended.
 ///
@@ -1003,10 +991,10 @@ pub async fn run_job<M: Model>(job: &Job, model: &M) -> Outcome {
 /// its dictation.
 ///
 /// Two requests begin otherwise than this, and are read from where they
-/// differ: one with misheard words, which go into the block of the terms
-/// before it closes, and a rework of the selected text, whose frame differs
-/// in one sentence (`prompt_frame::frame_text`). The app's own warm-up
-/// (`model_warmup::warmup_system`) has the same two.
+/// differ: one with words a word list replaced, which go into the section
+/// of the terms before it closes, and a rework of the selected text, whose
+/// frame differs in one sentence (`prompt_frame::frame_text`). The app's
+/// own warm-up (`model_warmup::warmup_system`) has the same two.
 pub fn warm_up_system(job: &Job) -> Option<String> {
     let instructions = instructions_of(job);
     if instructions.trim().is_empty() || prompt_frame::uses_output_placeholder(&instructions) {

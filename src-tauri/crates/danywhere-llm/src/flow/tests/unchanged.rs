@@ -79,7 +79,6 @@ fn every_request() -> Vec<(String, String)> {
                                 prompts: &prompts,
                                 id: ID,
                                 known_terms: &terms,
-                                misheard: &[],
                                 context: block.as_ref(),
                                 time_limit: None,
                             };

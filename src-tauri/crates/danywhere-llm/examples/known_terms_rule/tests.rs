@@ -303,17 +303,3 @@ fn an_answer_is_judged_by_its_words() {
     );
     assert_eq!(cases::judge(&neither, None).verdict, Verdict::Failed);
 }
-
-// The app's request has no hint on misheard words unless asked for (user,
-// 2026-12-16: the hint pushed a model to exchange right names).
-#[test]
-fn the_hint_on_misheard_words_is_off_unless_asked_for() {
-    assert!(!config("custom", "yes").misheard);
-    let mut args: Vec<String> = ["--dry-run", "--misheard", "app"]
-        .iter()
-        .map(|arg| arg.to_string())
-        .collect();
-    assert!(Config::from_args(&args).unwrap().misheard);
-    args[2] = "sometimes".to_string();
-    assert!(Config::from_args(&args).is_err());
-}

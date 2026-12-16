@@ -227,7 +227,6 @@ mod tests {
                 "hallo",
                 Some("translate it into Polish"),
                 false,
-                &[],
                 None,
                 |_| None,
             ));

@@ -8,14 +8,11 @@ use std::net::TcpListener;
 use std::pin::Pin;
 use std::time::Duration;
 
-use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::dictation_context::ContextBlock;
 use danywhere_core::history_versions::{SentRequest, ServerPart, StepServer};
 use danywhere_core::openrouter_way::OpenRouterWay;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
-use danywhere_core::post_process_job::{
-    Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt, JobRequest,
-};
+use danywhere_core::post_process_job::{Job, JobContext, JobDone, JobModel, JobPrompt, JobRequest};
 use danywhere_core::post_process_place::testing::FakeServer;
 use danywhere_core::post_process_place::{
     ServerFallback, ServerJobError, ServerOffer, ServerPostProcess, ServerPostProcessing,
@@ -122,17 +119,6 @@ fn process(
     instruction: Option<&str>,
     block: Option<ContextBlock>,
 ) -> ProcessedTranscription {
-    process_with(server, settings, text, instruction, &[], block)
-}
-
-fn process_with(
-    server: &dyn ServerPostProcess,
-    settings: &AppSettings,
-    text: &str,
-    instruction: Option<&str>,
-    misheard: &[WordListMatch],
-    block: Option<ContextBlock>,
-) -> ProcessedTranscription {
     danywhere_core::runtime::block_on(super::super::process_transcription_through(
         Some(server),
         None,
@@ -140,7 +126,6 @@ fn process_with(
         text,
         instruction,
         true,
-        misheard,
         None,
         |_| block,
         None,
@@ -249,18 +234,14 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
         selection: Some(SelectionUse::Context),
         ..marker_block()
     };
-    let misheard = [WordListMatch {
-        heard: "Bethli".to_string(),
-        term: "BeThLi".to_string(),
-    }];
     let server = connected();
     server.answers(Ok(done("Server text.")));
-    let processed = process_with(
+    // "Bethli" resembles the term, and goes along as no hint.
+    let processed = process(
         &server,
         &settings,
         "hallo Bethli",
         Some(SAID),
-        &misheard,
         Some(block.clone()),
     );
     assert_eq!(processed.final_text, "Server text.");
@@ -283,10 +264,6 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
             instruction: Some(SAID.to_string()),
             prompts,
             known_terms: danywhere_core::word_lists::merged_vocabulary(&settings),
-            misheard: vec![JobMisheard {
-                heard: "Bethli".to_string(),
-                term: "BeThLi".to_string(),
-            }],
             context: JobContext::of(&block),
             // A model of the server's own is asked for no effort.
             effort: None,
@@ -299,6 +276,8 @@ fn the_job_carries_what_the_request_from_this_computer_would() {
         }
     );
     assert!(job.known_terms.contains(&"BeThLi".to_string()));
+    let wire = serde_json::to_value(&job).expect("the job writes");
+    assert!(wire.get("misheard").is_none(), "{wire}");
     assert!(job.context.is_some());
     // The server waits as long as the dictation may take.
     assert_eq!(limit, expected_limit);
@@ -826,7 +805,6 @@ fn the_servers_own_model_takes_a_profile_that_has_no_provider_set_up() {
         "hello",
         None,
         true,
-        &[],
         None,
         |instructions| {
             asked.lock().unwrap().push(instructions.to_string());
@@ -1218,7 +1196,6 @@ fn a_wait_for_a_session_is_never_longer_than_the_dictation_may_take() {
         text: "hello",
         instruction: None,
         context: None,
-        misheard: &[],
         limit: Duration::from_secs(1),
     };
     let attempted = danywhere_core::runtime::block_on(attempt(

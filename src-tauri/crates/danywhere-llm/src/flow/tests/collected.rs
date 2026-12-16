@@ -87,7 +87,6 @@ fn expected(
         id: ID,
         prompts: &prompts,
         terms: &[],
-        misheard: &[],
         replaced: &[],
         earlier,
         parts,
