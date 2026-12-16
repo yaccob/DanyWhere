@@ -191,7 +191,8 @@ where
         Err(payload) => {
             error!(
                 "Optional transcription text post-processing panicked: {}; using the raw transcription",
-                panic_payload_message(payload.as_ref())
+                // DanyWhere: without what it quoted of the transcript.
+                danywhere_core::panic_log::without_quoted(&panic_payload_message(payload.as_ref()))
             );
             fallback
         }

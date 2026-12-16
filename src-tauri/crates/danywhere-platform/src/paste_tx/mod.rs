@@ -191,6 +191,32 @@ pub fn send_chord(
     }
 }
 
+/// DanyWhere: the "Append" field's keys once a reliable paste settles.
+/// They go out only after the target read the text (`receipt`): `send`
+/// sends them on the main thread (`own_keys_out::send_on_main_thread`,
+/// which tells the host what came of them), or says why it couldn't reach
+/// Enigo, which the host is told as keys not sent. Without a receipt the
+/// paste itself may have failed and the text may not be in, so nothing is
+/// said of the keys; the log has it.
+pub(crate) fn keys_at_settle(
+    host: &dyn crate::platform_host::PlatformHost,
+    keys: &[danywhere_core::append_text::AppendKey],
+    receipt: bool,
+    send: impl FnOnce() -> Result<(), String>,
+) {
+    if keys.is_empty() {
+        return;
+    }
+    if !receipt {
+        log::info!("[reliable-paste] {keys:?} not sent: the target never read the text");
+        return;
+    }
+    if let Err(why) = send() {
+        log::warn!("[reliable-paste] {keys:?} not sent: {why}");
+        crate::own_keys_out::not_sent(host, keys, danywhere_core::own_keys::Why::Failed(why));
+    }
+}
+
 /// Attempts the receipt-sequenced paste. Returns `Err` before anything has
 /// been published when the platform transaction cannot start, in which case
 /// the caller should fall back to the legacy paste path. On `Ok`, publishing
@@ -202,8 +228,11 @@ pub fn try_reliable_paste(
     host: &crate::platform_host::Host,
     paste_method: &danywhere_core::settings::PasteMethod,
     enigo: &mut enigo::Enigo,
-    // DanyWhere: the "Append" field's key presses instead of auto submit.
+    // DanyWhere: the "Append" field's key presses instead of auto submit,
+    // and the window in front right before the paste, the only one they
+    // may go to (`own_keys_out`).
     append_keys: Vec<danywhere_core::append_text::AppendKey>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
     clipboard_handling: danywhere_core::settings::ClipboardHandling,
 ) -> Result<(), String> {
     platform::run(
@@ -212,6 +241,7 @@ pub fn try_reliable_paste(
         paste_method,
         enigo,
         append_keys,
+        window,
         clipboard_handling,
     )
 }
@@ -219,6 +249,63 @@ pub fn try_reliable_paste(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod keys_at_settle {
+        use danywhere_core::append_text::AppendKey;
+        use danywhere_core::own_keys::{Unsent, Why};
+        use danywhere_core::settings::get_default_settings;
+
+        use crate::platform_host::testing::FakeHost;
+
+        fn settle(receipt: bool, send: Result<(), String>) -> (Vec<Result<(), Unsent>>, bool) {
+            let host = FakeHost::with_settings(&get_default_settings());
+            let mut called = false;
+            super::super::keys_at_settle(&host, &[AppendKey::Enter], receipt, || {
+                called = true;
+                send
+            });
+            let told = host.keys_told.lock().unwrap().clone();
+            (told, called)
+        }
+
+        #[test]
+        fn keys_the_target_read_the_text_for_are_sent() {
+            assert_eq!(settle(true, Ok(())), (Vec::new(), true));
+        }
+
+        #[test]
+        fn keys_that_cant_reach_enigo_are_told_as_not_sent() {
+            assert_eq!(
+                settle(true, Err("input state busy".into())),
+                (
+                    vec![Err(Unsent {
+                        keys: vec![AppendKey::Enter],
+                        why: Why::Failed("input state busy".into())
+                    })],
+                    true
+                )
+            );
+        }
+
+        #[test]
+        fn without_a_receipt_nothing_is_sent_and_nothing_is_said_of_the_keys() {
+            // The paste may have failed and the text may not be in: the
+            // notice "text inserted, key not sent" would be untrue.
+            assert_eq!(settle(false, Ok(())), (Vec::new(), false));
+        }
+
+        #[test]
+        fn without_keys_nothing_happens() {
+            let host = FakeHost::with_settings(&get_default_settings());
+            let mut called = false;
+            super::super::keys_at_settle(&host, &[], true, || {
+                called = true;
+                Ok(())
+            });
+            assert!(!called);
+            assert!(host.keys_told.lock().unwrap().is_empty());
+        }
+    }
 
     fn state_after_publish(published_ago: Duration) -> TxState {
         let mut s = TxState::new();

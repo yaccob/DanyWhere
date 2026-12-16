@@ -221,6 +221,9 @@ pub mod testing {
         /// happens between a restore's look at the clipboard and its write.
         #[allow(clippy::type_complexity)]
         pub after_change_count: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+        /// What came of the keys after each text, in order
+        /// (`PlatformHost::own_keys_sent`).
+        pub keys_told: Mutex<Vec<Result<(), danywhere_core::own_keys::Unsent>>>,
     }
 
     impl FakeHost {
@@ -240,6 +243,7 @@ pub mod testing {
                 answer: None,
                 own_keys: Default::default(),
                 after_change_count: Mutex::new(None),
+                keys_told: Mutex::new(Vec::new()),
             }
         }
 
@@ -426,6 +430,10 @@ pub mod testing {
 
         fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys> {
             Some(self.own_keys.clone())
+        }
+
+        fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
+            self.keys_told.lock().unwrap().push(sent.clone());
         }
 
         #[cfg(target_os = "macos")]

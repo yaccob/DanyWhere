@@ -742,7 +742,12 @@ fn read_events(
                 end_of(current, process, stream, Ok(()));
             }
             Some(HostEvent::Other) => {}
-            None => debug!("speech host: a line that is no event: {line}"),
+            // DanyWhere: an event's line may carry a text: never its words
+            // (`log_without_words`).
+            None => debug!(
+                "speech host: a line that is no event: {}",
+                danywhere_core::log_without_words::words_left_out(&line)
+            ),
         }
     }
     debug!("speech host: process {process} closed its output");

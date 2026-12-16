@@ -74,14 +74,15 @@ impl StepAside for ShortcutsAside {
 }
 
 /// What came of DanyWhere's keys after a text: a key that wasn't sent is
-/// told (`KeyNotSent`), and keys that went out end that notice.
+/// told (`KeyNotSent`), and keys that went out end that notice, unless it
+/// still waits for the overlay and the person hasn't seen it
+/// (`OwnKeys::went_out`).
 pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
     match sent {
         Ok(()) => {
-            if let Some(own) = own_keys(app) {
-                own.told();
+            if own_keys(app).is_none_or(|own| own.went_out()) {
+                notices::clear(&AppSide::of(app), NoticeSource::Keys);
             }
-            notices::clear(&AppSide::of(app), NoticeSource::Keys);
         }
         Err(unsent) => {
             log::warn!("{unsent}");

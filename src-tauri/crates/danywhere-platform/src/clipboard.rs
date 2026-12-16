@@ -696,6 +696,8 @@ fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     {
         Ok(cleanup_output) if !cleanup_output.status.success() => {
             let stderr = String::from_utf8_lossy(&cleanup_output.stderr);
+            // log-words: xdotool's complaint about key names it was given
+            // here, never a text.
             log::warn!(
                 "xdotool modifier cleanup failed with status {:?}: {}",
                 cleanup_output.status.code(),
@@ -1000,11 +1002,16 @@ fn keys_after_paste_for(
 
 /// Sends the "Append" field's `keys` in their order (DanyWhere,
 /// `append_text`), each the way the host's reach lets it reach the
-/// application in front past the shortcuts (`own_keys_out`). Call from a
+/// application in front past the shortcuts (`own_keys_out`), only into
+/// `window`, the one in front right before the text went in. Call from a
 /// worker thread, with [`PASTE_LOCK`] held, so it can't fall into the next
 /// text's paste.
-fn send_keys(host: &Host, keys: &[danywhere_core::append_text::AppendKey]) -> Result<(), String> {
-    crate::own_keys_out::send(host, keys).map_err(|unsent| unsent.to_string())
+fn send_keys(
+    host: &Host,
+    keys: &[danywhere_core::append_text::AppendKey],
+    window: Option<danywhere_core::own_keys::FrontWindow>,
+) -> Result<(), String> {
+    crate::own_keys_out::send(host, keys, window).map_err(|unsent| unsent.to_string())
 }
 
 fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool {
@@ -1071,10 +1078,12 @@ pub fn paste_append_with_values(
     );
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
+        // The text went in before this call; its window is the one now.
+        let window = crate::own_keys_out::front_window();
         std::thread::sleep(Duration::from_millis(50));
         // DanyWhere: the text is in; a key that isn't sent is told as such
         // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
-        if let Err(error) = send_keys(&host, &keys) {
+        if let Err(error) = send_keys(&host, &keys, window) {
             log::warn!("The text is in, but the appended key presses weren't sent: {error}");
         }
     }
@@ -1106,8 +1115,11 @@ pub fn press_keys(
         return Ok(());
     }
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    // The input method inserted the text before this call; its window is
+    // the one now.
+    let window = crate::own_keys_out::front_window();
     std::thread::sleep(Duration::from_millis(50));
-    send_keys(host, &keys)
+    send_keys(host, &keys, window)
 }
 
 fn paste_as_configured(
@@ -1130,6 +1142,15 @@ fn paste_as_configured(
         "Using paste method: {:?}, delay before: {}ms, delay after: {}ms",
         paste_method, paste_delay_ms, paste_delay_after_ms
     );
+
+    // DanyWhere: the window the text goes into, taken right before the
+    // paste, the typing or the script; the keys go only there
+    // (`own_keys_out`).
+    let window = if append_keys.is_empty() {
+        None
+    } else {
+        crate::own_keys_out::front_window()
+    };
 
     // Perform the paste operation
     match paste_method {
@@ -1157,8 +1178,11 @@ fn paste_as_configured(
                 crate::clipboard_restore::settle_now(&*host);
                 // Runs entirely on the main thread, as it requires.
                 let (text, app) = (text.clone(), host.clone());
-                let (append_keys, clipboard_handling) =
-                    (append_keys.clone(), settings.clipboard_handling);
+                let (append_keys, clipboard_handling, window) = (
+                    append_keys.clone(),
+                    settings.clipboard_handling,
+                    window.clone(),
+                );
                 let reliable_result = with_enigo(&host, move |enigo| {
                     crate::paste_tx::try_reliable_paste(
                         &text,
@@ -1166,6 +1190,7 @@ fn paste_as_configured(
                         &paste_method,
                         enigo,
                         append_keys,
+                        window,
                         clipboard_handling,
                     )
                 });
@@ -1197,7 +1222,7 @@ fn paste_as_configured(
     // DanyWhere: the "Append" field's key presses, in their order.
     if should_send_auto_submit(!append_keys.is_empty(), paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        if let Err(error) = send_keys(&host, &append_keys) {
+        if let Err(error) = send_keys(&host, &append_keys, window) {
             log::warn!("Paste succeeded, but the appended key presses failed: {error}");
         }
     }
@@ -1897,6 +1922,31 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
             assert_eq!(
                 press_keys(&host, vec![AppendKey::Enter]),
                 Err("[Enter] not sent: Enigo state not initialized".to_string())
+            );
+        }
+
+        #[test]
+        fn keys_appended_alone_that_arent_sent_leave_the_paste_done_and_are_told() {
+            // The text went in before; only the end shortcut's Enter is left,
+            // and it can't go out (no Enigo). That isn't a failed paste.
+            let mut settings = get_default_settings();
+            settings.keyboard_implementation =
+                danywhere_core::settings::KeyboardImplementation::None;
+            settings.paste_method = PasteMethod::CtrlV;
+            let (fake, host) = FakeHost::with_settings(&settings).host();
+            let pasted =
+                danywhere_core::accessibility_choice::testing::with_system_trusted(true, || {
+                    super::super::paste_append_with_values(host.clone(), None, "{Enter}")
+                });
+            assert_eq!(pasted, Ok(PasteOutcome::Pasted));
+            assert_eq!(
+                *fake.keys_told.lock().unwrap(),
+                vec![Err(danywhere_core::own_keys::Unsent {
+                    keys: vec![AppendKey::Enter],
+                    why: danywhere_core::own_keys::Why::Failed(
+                        "Enigo state not initialized".into()
+                    )
+                })]
             );
         }
 

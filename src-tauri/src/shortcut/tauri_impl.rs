@@ -39,6 +39,13 @@ impl ShortcutBackend for TauriBackend {
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
         unregister_shortcut(&self.app, binding)
     }
+
+    fn let_go(&self, last: &ShortcutBinding) {
+        let Ok(shortcut) = accelerator(&last.current_binding).parse::<Shortcut>() else {
+            return;
+        };
+        let_go(|| self.app.global_shortcut().unregister(shortcut));
+    }
 }
 
 /// Register a shortcut using Tauri's global-shortcut plugin
@@ -145,7 +152,7 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
         }
     };
 
-    ungrabbed(|| app.global_shortcut().unregister(shortcut)).map_err(|e| {
+    app.global_shortcut().unregister(shortcut).map_err(|e| {
         let error_msg = format!(
             "Failed to unregister shortcut '{}': {}",
             binding.current_binding, e
@@ -162,20 +169,21 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
 /// sends what it buffered only when a request waits for its answer; until
 /// then the grab still takes the key, also a key DanyWhere presses right
 /// after taking its shortcuts off (`own_keys`). DanyWhere's own connection
-/// can't send another's buffer, so the same shortcut is unregistered once
-/// more: global-hotkey begins every unregister with `GetKeyboardMapping`,
-/// whose answer it waits for, which sends the first `UngrabKey` and comes
-/// back only once the server handled it. That second call's own
-/// `UngrabKey`, of a key no longer grabbed, changes nothing, and its result
-/// counts for nothing. Linux only: there the plugin runs global-hotkey's
-/// X11 side (XWayland on Wayland); macOS and Windows let go of a hot key
-/// before the call returns, and a second call there would only fail.
-fn ungrabbed<E>(unregister: impl Fn() -> Result<(), E>) -> Result<(), E> {
-    unregister()?;
+/// can't send another's buffer, so the last shortcut unregistered is
+/// unregistered once more (`unregister_again`): global-hotkey begins every
+/// unregister with `GetKeyboardMapping`, whose answer it waits for, which
+/// sends every `UngrabKey` buffered before it, in order, and comes back
+/// only once the server handled them. That call's own `UngrabKey`, of a key
+/// no longer grabbed, changes nothing, and its result counts for nothing.
+/// One such request after several unregistered together is enough; each
+/// takes about one turn of global-hotkey's X11 thread (it looks for work
+/// every 50 ms). Linux only: there the plugin runs global-hotkey's X11 side
+/// (XWayland on Wayland); macOS and Windows let go of a hot key before the
+/// unregister returns, and the call there would only fail.
+fn let_go<E>(unregister_again: impl FnOnce() -> Result<(), E>) {
     if cfg!(target_os = "linux") {
-        let _ = unregister();
+        let _ = unregister_again();
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -429,7 +437,8 @@ mod tests {
                 "the grab keeps it from the window"
             );
 
-            super::super::ungrabbed(|| manager.unregister(enter)).unwrap();
+            manager.unregister(enter).unwrap();
+            super::super::let_go(|| manager.unregister(enter));
             app.press_enter();
             assert!(
                 app.heard_enter(Duration::from_millis(500)),

@@ -187,7 +187,10 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
 
 /// Unregister a shortcut using the appropriate implementation
 pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
-    backend::active(app).unregister(&binding)
+    let backend = backend::active(app);
+    backend.unregister(&binding)?;
+    backend.let_go(&binding);
+    Ok(())
 }
 
 // ============================================================================
