@@ -7,7 +7,12 @@ import { ShowTrayIcon } from "../ShowTrayIcon";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ThemeSelector } from "../ThemeSelector";
 import { ShortcutInput } from "../ShortcutInput";
-import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
+import {
+  APP_BINDINGS,
+  LISTED_WITH_KEYS_ONLY,
+  PIECE_BINDINGS,
+} from "@/lib/appKeys";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 
 /** DanyWhere: Application settings › General (qa 2026-11-19_1711 P11): how
@@ -18,6 +23,12 @@ export const ApplicationGeneralSettings: React.FC = () => {
   // Where no selection can be read, the shortcuts of the pieces do
   // nothing: switched off, with the reason (`selection_request`).
   const readsSelection = useSelectionOnRequest() !== false;
+  const bindings = useSettingsStore((state) => state.settings?.bindings);
+  const listed = APP_BINDINGS.filter(
+    (id) =>
+      !LISTED_WITH_KEYS_ONLY.includes(id) ||
+      Boolean(bindings?.[id]?.current_binding?.trim()),
+  );
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("sidebar.general")}>
@@ -33,7 +44,7 @@ export const ApplicationGeneralSettings: React.FC = () => {
           Accessibility, on macOS, the paste shortcut is the "Insert Last
           Dictation" service's (insert_service.rs). */}
       <SettingsGroup title={t("settings.general.appShortcuts")}>
-        {APP_BINDINGS.map((id) => (
+        {listed.map((id) => (
           <ShortcutInput
             key={id}
             shortcutId={id}

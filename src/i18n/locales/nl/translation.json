@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} staat niet op deze computer: dictaten wachten in Geschiedenis",
     "serverLetYouIn": "Je kunt nu dicteren. De server van DanyWhere heeft je toegelaten.",
     "serverWillTellYou": "DanyWhere laat het je hier weten zodra je kunt dicteren.",
-    "collectedContextTally": "Stukjes: {{pieces}} · {{chars}} tekens",
-    "collectedContextEmpty": "Nog geen stukjes",
-    "collectedContextTooltip": "Stukjes: {{pieces}}",
+    "collectedContextTally": "Context: {{pieces}} · {{chars}} tekens",
+    "collectedContextEmpty": "Context: geen stukjes",
     "removeNewestPiece": "Laatste stukje verwijderen",
-    "removeAllPieces": "Alle stukjes verwijderen"
+    "collectedTextTally": "Tekst: {{pieces}} · {{chars}} tekens",
+    "collectedTextEmpty": "Tekst: geen stukjes",
+    "collectedTooltip": "Tekst: {{text}} · Context: {{context}}",
+    "collectedMore": "Nog {{count}} …",
+    "pieceUnknownApp": "Onbekende app",
+    "pieceLookAt": "Bekijken …",
+    "pieceToContext": "Naar context verplaatsen",
+    "pieceToText": "Naar tekst verplaatsen",
+    "pieceUp": "Omhoog",
+    "pieceRemove": "Verwijderen",
+    "clearText": "Tekst leegmaken",
+    "clearContext": "Context leegmaken",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Context: {{piece}}"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Alle stukjes verwijderen",
-            "description": "Verwijdert alle stukjes. Standaard geen sneltoets."
+            "description": "Verwijdert alle stukjes uit tekst en context. Staat er alleen zolang het een sneltoets heeft; ‘Tekst leegmaken’ en ‘Context leegmaken’ hebben zijn plaats ingenomen."
+          },
+          "clear_collected_text": {
+            "name": "Tekst leegmaken",
+            "description": "Verwijdert alle stukjes van de tekst; de context blijft. Standaard zonder sneltoets."
+          },
+          "clear_collected_context": {
+            "name": "Context leegmaken",
+            "description": "Verwijdert alle stukjes van de context; de tekst blijft. Standaard zonder sneltoets."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Context meesturen",
       "contextShort": "Context",
       "sendCollectedContext": "Stukjes meesturen",
-      "sendCollectedContextHint": "Je stukjes gaan mee. Dat telt alleen als het dictaat wordt nabewerkt.",
+      "sendCollectedContextHint": "Je stukjes in de context gaan mee. Dat telt alleen als het dictaat wordt nabewerkt. Stukjes in de tekst gaan mee in elk dictaat, aangevinkt of niet.",
       "contextAfterInstruction": "Beide tellen alleen na een instructiesneltoets, die om naverwerking vraagt.",
       "contextOnlyWithPostProcessing": "Context gaat alleen mee als het dictaat wordt nabewerkt. Vink Naverwerken aan om hem mee te sturen.",
       "sendContextHint": "Eerdere dictaten uit hetzelfde venster of dezelfde app worden als context meegestuurd. Dat telt alleen als het dictaat wordt nabewerkt.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Stukjes",
-      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Het gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Stukjes verlopen nooit en blijven na een herstart bewaard.",
+      "description": "Een stukje is een tekst die je uit een willekeurige app toevoegt. Een stukje in de context gaat mee met je dicteringen tot je het verwijdert: met elk nabewerkt dictaat waarvan de sneltoets ‘Stukjes meesturen’ aangevinkt heeft, naar de aanbieder die het profiel gebruikt. Een stukje in de tekst gaat één keer mee in het volgende dictaat, welke sneltoets het ook beëindigt, nabewerkt of niet. Stukjes verlopen nooit en blijven na een herstart bewaard.",
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Stukje uit {{app}} verwijderen, {{time}}",
       "unknownApp": "Onbekende app",
       "wholeText": "De hele tekst uit {{app}}",
-      "removeFailed": "Stukjes niet verwijderd"
+      "removeFailed": "Stukjes niet verwijderd",
+      "textTitle": "Tekst",
+      "textHint": "Gaat één keer mee in het volgende dictaat en is dan weg.",
+      "contextTitle": "Context",
+      "contextHint": "Het taalmodel leest het naast je dicteringen, tot je het verwijdert.",
+      "listEmpty": "Geen stukjes.",
+      "moveToText": "Naar tekst verplaatsen",
+      "moveToContext": "Naar context verplaatsen",
+      "pieceLabel": "{{collection}}, stukje {{index}} van {{count}}:",
+      "dragHint": "Sleep een stukje aan zijn greep om zijn plaats te veranderen of het naar de andere lijst te verplaatsen; op de greep doen de pijltjestoetsen omhoog en omlaag hetzelfde.",
+      "moved": "Het stukje uit {{app}} is nu stukje {{index}} van {{count}} in {{collection}}.",
+      "clearText": "Tekst leegmaken",
+      "clearContext": "Context leegmaken",
+      "clearQuestion": "{{pieces}} uit {{collection}} verwijderen?",
+      "moveFailed": "Stukje niet verplaatst",
+      "dragHandle": "Stukje uit {{app}} verplaatsen: sleep het, of gebruik de pijltjestoetsen omhoog en omlaag"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Naar de tekst: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Naar de context uit {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Naar de context: {{chars}} · {{pieces}}",
-      "removedFrom": "Verwijderd uit {{app}}: {{chars}} · {{pieces}} over",
-      "removed": "Verwijderd: {{chars}} · {{pieces}} over",
-      "removedLastFrom": "Verwijderd uit {{app}}: {{chars}} · geen meer",
-      "removedLast": "Verwijderd: {{chars}} · geen meer",
-      "removedAll": "{{pieces}} verwijderd · geen meer",
+      "removedAll": "{{pieces}} verwijderd · de tekst en de context zijn leeg",
       "empty": "Nog geen stukjes",
       "notAdded": "Niets toegevoegd: stukjes niet op te slaan",
       "notRemoved": "Niets verwijderd: stukjes niet op te slaan",
@@ -2809,7 +2840,19 @@
       "reading": "Selectie wordt gelezen …",
       "appChanged": "Niets toegevoegd: een andere app kwam naar voren",
       "noPrimarySelection": "Niets gelezen: dit bureaublad laat DanyWhere de selectie niet lezen",
-      "alreadyAdded": "Niet opnieuw toegevoegd: deze tekst is al het nieuwste stuk"
+      "alreadyAdded": "Niet opnieuw toegevoegd: deze tekst is al het nieuwste stuk",
+      "removedFromTextApp": "Uit de tekst verwijderd ({{app}}): {{chars}} · {{pieces}} over",
+      "removedFromText": "Uit de tekst verwijderd: {{chars}} · {{pieces}} over",
+      "removedLastFromTextApp": "Uit de tekst verwijderd ({{app}}): {{chars}} · de tekst is leeg",
+      "removedLastFromText": "Uit de tekst verwijderd: {{chars}} · de tekst is leeg",
+      "removedFromContextApp": "Uit de context verwijderd ({{app}}): {{chars}} · {{pieces}} over",
+      "removedFromContext": "Uit de context verwijderd: {{chars}} · {{pieces}} over",
+      "removedLastFromContextApp": "Uit de context verwijderd ({{app}}): {{chars}} · de context is leeg",
+      "removedLastFromContext": "Uit de context verwijderd: {{chars}} · de context is leeg",
+      "clearedText": "Tekst leeggemaakt: {{pieces}} verwijderd",
+      "clearedContext": "Context leeggemaakt: {{pieces}} verwijderd",
+      "textEmpty": "De tekst heeft geen stukjes",
+      "contextEmpty": "De context heeft geen stukjes"
     },
     "keyLock": {
       "insert": "Invoegen",
@@ -2846,7 +2889,9 @@
       "alongHere": "Niets ervan verlaat deze computer.",
       "serviceName": "server van DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Tekst bij dit dictaat: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Context: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

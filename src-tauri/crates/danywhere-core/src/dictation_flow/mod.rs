@@ -125,7 +125,7 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
     ports.collected_context(
         snapshot.session,
         snapshot.pieces_go(),
-        Some(snapshot.collected_tally),
+        Some(snapshot.taken_tallies()),
     );
     // DanyWhere: ➤ follows the end it took (`server_sign::told`).
     ports.text_decided(snapshot.session, snapshot.post_process);

@@ -73,8 +73,17 @@ export interface PillLayout {
   nameMax: number;
   /** The selection's count fits after its glyph. */
   count: boolean;
-  /** The collected pieces' length fits after their number. */
+  /** The collected context pieces' length fits after their number. */
   length: boolean;
+  /** With text pieces (`DictationSegment.textPieces`): whether their
+   * length fits after their number; left out without them. */
+  textLength?: boolean;
+  /** False where the context pieces' number gave way beside the text
+   * pieces' sign (the last thing before the pill would stick out of its
+   * window: after the lengths and the profile's name); left out where it
+   * shows. The text pieces' number never gives way, nor the paperclip's
+   * without text pieces. */
+  piecesCount?: boolean;
   /** A pill with a label (working, instruction) and the paperclip or the
    * cloud: how wide the label may get. It is cut only where the pill
    * wouldn't fit its window even with the name cut to nothing, since the
@@ -110,9 +119,10 @@ export type GivenWay =
   | "text";
 
 /**
- * The order in which the signs give way to the cloud once the pieces'
- * length, the selection's count, the profile's name and the label are cut
- * as far as they go: the keys that wait, the selection's glyph, the speech
+ * The order in which the signs give way to the cloud, and to the text
+ * pieces' page, once the pieces' lengths, the selection's count, the
+ * profile's name, the paperclip's number and the label are cut as far as
+ * they go: the keys that wait, the selection's glyph, the speech
  * bubble, the profile (its glyph and what is left of its name), the
  * paperclip with its number, ➤ for the text; the cloud goes last of all,
  * since it says where the person's voice goes. The ✕ and the level never
@@ -203,9 +213,14 @@ export interface DictationSegment {
   /** The keys that wait for the text ("Forward Typed Keys"): the measured
    * width of their number; null or left out: none wait. */
   waiting?: number | null;
-  /** The collected context's pieces: the measured widths of their number
-   * and of their length with its dot; null or left out: none. */
+  /** The collected context's pieces (the paperclip): the measured widths
+   * of their number and of their length with its dot; null or left out:
+   * none. */
   pieces?: { count: number; length: number } | null;
+  /** The collected text pieces, which the dictation puts in: the measured
+   * widths of their number and of their length with its dot; null or left
+   * out: none. */
+  textPieces?: { count: number; length: number } | null;
   /** The cloud: the dictation's audio goes to a server
    * (`server_sign.rs`); false or left out: this computer transcribes. */
   server?: boolean;
@@ -332,6 +347,14 @@ export function piecesGlyph(shown: DictationPieces | null): PiecesGlyph | null {
   return shown.goes ? "pieces" : "pieces-off";
 }
 
+/** The two signs of the collected pieces as the overlay hears of them
+ * (`collected_pill::DictationPieces`): the text's and the context's, each
+ * left out without pieces. */
+export interface CollectedSigns {
+  text: DictationPieces | null;
+  context: DictationPieces | null;
+}
+
 /** How many pieces, in the language's digits; empty without any. */
 export function piecesCount(pieces: number, lang: string): string {
   if (pieces <= 0) return "";
@@ -356,6 +379,16 @@ const PIECES_LENGTH_GAP = 4; // .sclip-length: 4px before it
 
 const hasPieces = (s: DictationSegment) =>
   s.pieces !== undefined && s.pieces !== null;
+
+// DanyWhere: the collected text pieces, which the dictation puts in: a
+// page with lines, before the paperclip, with their number and length as
+// the paperclip has them. Their number never gives way.
+const TEXT_PIECES = 20; // .stxt-glyph: 14px; .stxt: 6px after it
+const TEXT_PIECES_COUNT_GAP = 3; // .stxt-count: 3px before it
+const TEXT_PIECES_LENGTH_GAP = 4; // .stxt-length: 4px before it
+
+const hasTextPieces = (s: DictationSegment) =>
+  s.textPieces !== undefined && s.textPieces !== null;
 
 // DanyWhere: the dictation's audio goes to a server (`server_sign.rs`): a
 // cloud, last in the segment, crossed out while the recording waits in
@@ -383,16 +416,32 @@ const hasSegment = (s: DictationSegment) =>
   hasSelection(s) ||
   hasWaiting(s) ||
   hasPieces(s) ||
+  hasTextPieces(s) ||
   s.server === true ||
   hasText(s);
 
+/** What of the collected pieces' signs shows: their lengths and the
+ * context's number. */
+interface PiecesShown {
+  length: boolean;
+  textLength: boolean;
+  contextCount: boolean;
+}
+
+const ALL_PIECES: PiecesShown = {
+  length: true,
+  textLength: true,
+  contextCount: true,
+};
+
 /** The segment's width without the name, which `layout` adds; with or
- * without the selection's count, the pieces' length and the receiver's
- * name behind ➤. The paperclip always has its number. */
+ * without the selection's count, the pieces' lengths, the context's number
+ * and the receiver's name behind ➤. The text pieces' sign always has its
+ * number. */
 const segmentChrome = (
   s: DictationSegment,
   count = false,
-  length = false,
+  pieces: PiecesShown = { ...ALL_PIECES, length: false, textLength: false },
   textName = 0,
 ) =>
   (s.named ? segment(s.glyph) : SEPARATOR) +
@@ -400,11 +449,16 @@ const segmentChrome = (
   (hasSelection(s)
     ? SELECTION + (count ? SELECTION_COUNT_GAP + (s.selection ?? 0) : 0)
     : 0) +
+  (s.textPieces
+    ? TEXT_PIECES +
+      TEXT_PIECES_COUNT_GAP +
+      s.textPieces.count +
+      (pieces.textLength ? TEXT_PIECES_LENGTH_GAP + s.textPieces.length : 0)
+    : 0) +
   (s.pieces
     ? PIECES +
-      PIECES_COUNT_GAP +
-      s.pieces.count +
-      (length ? PIECES_LENGTH_GAP + s.pieces.length : 0)
+      (pieces.contextCount ? PIECES_COUNT_GAP + s.pieces.count : 0) +
+      (pieces.length ? PIECES_LENGTH_GAP + s.pieces.length : 0)
     : 0) +
   (hasWaiting(s) ? WAITING + WAITING_COUNT_GAP + (s.waiting ?? 0) : 0) +
   (s.server ? SERVER : 0) +
@@ -412,13 +466,16 @@ const segmentChrome = (
 
 /**
  * `base` and the segment, then the name, cut at `nameCap` and at the edge
- * of `content`. The pieces' length, then the selection's count, show when
- * they still leave the name `NAME_KEPT` and fit; the length gives way
- * first. The receiver's name behind ➤ takes only the room left after all
- * of that and the whole name, cut down to `TEXT_NAME_KEPT`, so it gives
- * way before anything else. The paperclip
- * with its number never gives way: the name is cut for it. A pill without
- * a segment (`segmented` false) is `base` alone.
+ * of `content`. The pieces' lengths (the text's first, then the
+ * context's), then the selection's count, show when they still leave the
+ * name `NAME_KEPT` and fit; the lengths give way first. The receiver's
+ * name behind ➤ takes only the room left after all of that and the whole
+ * name, cut down to `TEXT_NAME_KEPT`, so it gives way before anything
+ * else. Then the profile's name is cut, to nothing where it must, and only
+ * then, beside the text pieces' sign, does the context's number give way;
+ * the paperclip stays, and the text pieces' sign with its number never
+ * gives way. A pill without a
+ * segment (`segmented` false) is `base` alone.
  */
 function segmentLayout(
   base: number,
@@ -429,28 +486,45 @@ function segmentLayout(
   min: number,
   segmented = true,
 ): PillLayout {
-  const chromeOf = (count: boolean, length: boolean, textName = 0) =>
-    base + (segmented ? segmentChrome(s, count, length, textName) : 0);
+  const chromeOf = (count: boolean, pieces: PiecesShown, textName = 0) =>
+    base + (segmented ? segmentChrome(s, count, pieces, textName) : 0);
   const name = s.named ? nameWidth : 0;
-  const fits = (count: boolean, length: boolean) =>
-    chromeOf(count, length) + Math.min(name, NAME_KEPT) <= content;
-  const count = segmented && hasSelection(s) && fits(true, false);
-  const length = segmented && hasPieces(s) && fits(count, true);
+  const fits = (count: boolean, pieces: PiecesShown) =>
+    chromeOf(count, pieces) + Math.min(name, NAME_KEPT) <= content;
+  const none = { length: false, textLength: false, contextCount: true };
+  const count = segmented && hasSelection(s) && fits(true, none);
+  const textLength =
+    segmented && hasTextPieces(s) && fits(count, { ...none, textLength: true });
+  const length =
+    segmented &&
+    hasPieces(s) &&
+    fits(count, { ...none, textLength, length: true });
+  // Beside the text pieces' sign, the context's number gives way last,
+  // once the name is cut to nothing; the paperclip alone keeps it, as it
+  // did before there were two collections.
+  const contextCount =
+    !segmented ||
+    !hasPieces(s) ||
+    !hasTextPieces(s) ||
+    chromeOf(count, { length, textLength, contextCount: true }) <= content;
+  const pieces = { length, textLength, contextCount };
   // The receiver's name: what is left once the profile's name is whole.
   const wanted = Math.min(s.text ?? 0, TEXT_NAME_MAX);
   const room =
-    content - chromeOf(count, length) - Math.min(name, nameCap) - TEXT_NAME_GAP;
+    content - chromeOf(count, pieces) - Math.min(name, nameCap) - TEXT_NAME_GAP;
   const textNameMax = Math.min(wanted, room);
   const textName =
     segmented &&
     hasText(s) &&
     wanted > 0 &&
     textNameMax >= Math.min(wanted, TEXT_NAME_KEPT);
-  const chrome = chromeOf(count, length, textName ? textNameMax : 0);
-  const shown = {
+  const chrome = chromeOf(count, pieces, textName ? textNameMax : 0);
+  const shown: PillLayout = {
     ...layout(chrome, name, Math.min(nameCap, content - chrome), min),
     count,
     length,
+    ...(hasTextPieces(s) ? { textLength } : {}),
+    ...(contextCount ? {} : { piecesCount: false }),
   };
   return hasText(s)
     ? {
@@ -496,7 +570,9 @@ function withCloud(
   content: number,
   pill: (s: DictationSegment) => PillLayout,
 ): PillLayout {
-  if (!s.server && !hasText(s)) return pill(s);
+  // The text pieces' page, whose number never gives way, makes the others
+  // give way in the same order where the pill wouldn't fit its window.
+  if (!s.server && !hasText(s) && !hasTextPieces(s)) return pill(s);
   let kept = s;
   let shown = pill(kept);
   const gone: GivenWay[] = [];
@@ -609,7 +685,8 @@ function cutLabel(
   labelWidth: number,
   content: number,
 ): PillLayout {
-  if (!hasPieces(s) && !s.server && !hasText(s)) return pill;
+  if (!hasPieces(s) && !hasTextPieces(s) && !s.server && !hasText(s))
+    return pill;
   const over = Math.min(
     Math.max(0, labelWidth - LABEL_KEPT),
     Math.max(0, pill.width - content),

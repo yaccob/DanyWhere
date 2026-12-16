@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ النموذج {{model}} غير موجود على هذا الحاسوب: الإملاءات تنتظر في السجل",
     "serverLetYouIn": "يمكنك الإملاء الآن. لقد سمح لك خادم DanyWhere بالدخول.",
     "serverWillTellYou": "سيخبرك DanyWhere هنا حالما يمكنك الإملاء.",
-    "collectedContextTally": "القطع: {{pieces}} · الأحرف: {{chars}}",
-    "collectedContextEmpty": "لا توجد قطع بعد",
-    "collectedContextTooltip": "القطع: {{pieces}}",
+    "collectedContextTally": "السياق: {{pieces}} · {{chars}} حرفًا",
+    "collectedContextEmpty": "السياق: لا توجد قطع",
     "removeNewestPiece": "إزالة آخر قطعة",
-    "removeAllPieces": "إزالة كل القطع"
+    "collectedTextTally": "النص: {{pieces}} · {{chars}} حرفًا",
+    "collectedTextEmpty": "النص: لا توجد قطع",
+    "collectedTooltip": "النص: {{text}} · السياق: {{context}}",
+    "collectedMore": "{{count}} أخرى …",
+    "pieceUnknownApp": "تطبيق غير معروف",
+    "pieceLookAt": "عرض …",
+    "pieceToContext": "نقل إلى السياق",
+    "pieceToText": "نقل إلى النص",
+    "pieceUp": "نقل لأعلى",
+    "pieceRemove": "إزالة",
+    "clearText": "إفراغ النص",
+    "clearContext": "إفراغ السياق",
+    "pieceInText": "النص: {{piece}}",
+    "pieceInContext": "السياق: {{piece}}"
   },
   "sidebar": {
     "general": "عام",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "إزالة كل القطع",
-            "description": "يزيل كل القطع. بلا اختصار افتراضيًا."
+            "description": "يزيل كل قطع النص والسياق. لا يظهر إلا ما دام له اختصار؛ وقد حلّ محله «إفراغ النص» و«إفراغ السياق»."
+          },
+          "clear_collected_text": {
+            "name": "إفراغ النص",
+            "description": "يزيل كل قطع النص؛ ويبقى السياق. بلا اختصار افتراضيًا."
+          },
+          "clear_collected_context": {
+            "name": "إفراغ السياق",
+            "description": "يزيل كل قطع السياق؛ ويبقى النص. بلا اختصار افتراضيًا."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "إرسال السياق",
       "contextShort": "السياق",
       "sendCollectedContext": "إرسال القطع",
-      "sendCollectedContextHint": "تُرسَل قطعك معه. ولا يُؤخذ ذلك في الحسبان إلا إذا عولج الإملاء معالجة لاحقة.",
+      "sendCollectedContextHint": "تُرسَل قطع السياق معه. ولا يُؤخذ ذلك في الحسبان إلا إذا عولج الإملاء معالجة لاحقة. أما قطع النص فتُدرَج مع كل إملاء، مفعّلًا كان أم لا.",
       "contextAfterInstruction": "لا يُؤخذ كلاهما في الحسبان إلا بعد اختصار تعليمات، فهو يطلب المعالجة اللاحقة.",
       "contextOnlyWithPostProcessing": "لا يُرسَل السياق إلا إذا عولج الإملاء معالجة لاحقة. فعّل «معالجة لاحقة» لإرساله.",
       "sendContextHint": "تُرسل الإملاءات السابقة من النافذة نفسها أو التطبيق نفسه كسياق. ولا يُؤخذ ذلك في الحسبان إلا إذا عولج الإملاء معالجة لاحقة.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "القطع",
-      "description": "القطعة نص تضيفه من أي تطبيق. تُرسَل مع إملاءاتك حتى تزيلها: مع كل إملاء يُعالَج معالجة لاحقة ويكون «إرسال القطع» مفعّلًا في اختصاره، إلى المزوّد الذي يستخدمه الملف الشخصي. لا تنتهي صلاحية القطع وتبقى بعد إعادة التشغيل.",
+      "description": "القطعة نص تضيفه من أي تطبيق. تُرسَل قطعة السياق مع إملاءاتك حتى تزيلها: مع كل إملاء يُعالَج معالجة لاحقة ويكون «إرسال القطع» مفعّلًا في اختصاره، إلى المزوّد الذي يستخدمه الملف الشخصي. أما قطعة النص فتُدرَج مرة واحدة مع الإملاء التالي، أيًّا كان الاختصار الذي ينهيه، عولج معالجة لاحقة أم لا. لا تنتهي صلاحية القطع وتبقى بعد إعادة التشغيل.",
       "emptyWithKeys": "لا توجد قطع بعد. حدّد نصًا في أي تطبيق واضغط {{keys}} لإضافته كقطعة.",
       "emptyWithoutKeys": "لا توجد قطع بعد. «إضافة إلى السياق» بلا اختصار؛ عيّن واحدًا ضمن إعدادات التطبيق › عام › اختصارات التطبيق كله.",
       "notOnThisSystem": "إضافة القطع لا تعمل على هذا النظام بعد: لا يستطيع DanyWhere قراءة النص المحدد هنا.",
@@ -2527,7 +2547,22 @@
       "removePiece": "إزالة القطعة من {{app}}، {{time}}",
       "unknownApp": "تطبيق غير معروف",
       "wholeText": "النص الكامل من {{app}}",
-      "removeFailed": "لم تُزَل القطع"
+      "removeFailed": "لم تُزَل القطع",
+      "textTitle": "النص",
+      "textHint": "يُدرَج مرة واحدة مع الإملاء التالي، ثم يختفي.",
+      "contextTitle": "السياق",
+      "contextHint": "يقرؤه النموذج اللغوي بجانب إملاءاتك، حتى تزيله.",
+      "listEmpty": "لا توجد قطع.",
+      "moveToText": "نقل إلى النص",
+      "moveToContext": "نقل إلى السياق",
+      "pieceLabel": "{{collection}}، القطعة {{index}} من {{count}}:",
+      "dragHint": "اسحب القطعة من مقبضها لتغيير مكانها أو لنقلها إلى القائمة الأخرى؛ وعلى المقبض تفعل مفاتيح الأسهم لأعلى ولأسفل الشيء نفسه.",
+      "moved": "قطعة {{app}} هي الآن القطعة {{index}} من {{count}} في {{collection}}.",
+      "clearText": "إفراغ النص",
+      "clearContext": "إفراغ السياق",
+      "clearQuestion": "إزالة {{pieces}} من {{collection}}؟",
+      "moveFailed": "لم تُنقل القطعة",
+      "dragHandle": "نقل القطعة من {{app}}: اسحبها، أو استخدم مفاتيح الأسهم لأعلى ولأسفل"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "إلى النص: {{chars}} · {{pieces}}",
       "addedToContextFrom": "إلى السياق من {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "إلى السياق: {{chars}} · {{pieces}}",
-      "removedFrom": "أُزيل من {{app}}: {{chars}} · المتبقي {{pieces}}",
-      "removed": "أُزيل: {{chars}} · المتبقي {{pieces}}",
-      "removedLastFrom": "أُزيل من {{app}}: {{chars}} · لم تبقَ قطع",
-      "removedLast": "أُزيل: {{chars}} · لم تبقَ قطع",
-      "removedAll": "أُزيل {{pieces}} · لم تبقَ قطع",
+      "removedAll": "أُزيل {{pieces}} · النص والسياق فارغان",
       "empty": "لا توجد قطع بعد",
       "notAdded": "لم يُضف شيء: تعذّر حفظ القطع",
       "notRemoved": "لم يُزل شيء: تعذّر حفظ القطع",
@@ -2809,7 +2840,19 @@
       "reading": "جارٍ قراءة التحديد …",
       "appChanged": "لم تتم إضافة شيء: انتقل تطبيق آخر إلى الواجهة",
       "noPrimarySelection": "لم تتم قراءة شيء: سطح المكتب هذا لا يسمح لـ DanyWhere بقراءة التحديد",
-      "alreadyAdded": "لم تتم الإضافة مرة أخرى: هذا النص هو أحدث قطعة بالفعل"
+      "alreadyAdded": "لم تتم الإضافة مرة أخرى: هذا النص هو أحدث قطعة بالفعل",
+      "removedFromTextApp": "أُزيلت من النص ({{app}}): {{chars}} · بقي {{pieces}}",
+      "removedFromText": "أُزيلت من النص: {{chars}} · بقي {{pieces}}",
+      "removedLastFromTextApp": "أُزيلت من النص ({{app}}): {{chars}} · النص فارغ",
+      "removedLastFromText": "أُزيلت من النص: {{chars}} · النص فارغ",
+      "removedFromContextApp": "أُزيلت من السياق ({{app}}): {{chars}} · بقي {{pieces}}",
+      "removedFromContext": "أُزيلت من السياق: {{chars}} · بقي {{pieces}}",
+      "removedLastFromContextApp": "أُزيلت من السياق ({{app}}): {{chars}} · السياق فارغ",
+      "removedLastFromContext": "أُزيلت من السياق: {{chars}} · السياق فارغ",
+      "clearedText": "أُفرغ النص: أُزيل {{pieces}}",
+      "clearedContext": "أُفرغ السياق: أُزيل {{pieces}}",
+      "textEmpty": "لا توجد قطع في النص",
+      "contextEmpty": "لا توجد قطع في السياق"
     },
     "keyLock": {
       "insert": "إدراج",
@@ -2846,7 +2889,9 @@
       "alongHere": "لا شيء من ذلك يغادر هذا الحاسوب.",
       "serviceName": "خادم DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "النص مع هذا الإملاء: {{pieces}}، {{chars}}",
+    "contextPiecesSign": "السياق: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",

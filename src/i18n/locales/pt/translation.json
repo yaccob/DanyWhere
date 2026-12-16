@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ {{model}} não está neste computador: os ditados aguardam no Histórico",
     "serverLetYouIn": "Agora você pode ditar. O servidor do DanyWhere liberou você.",
     "serverWillTellYou": "O DanyWhere avisará você aqui assim que você puder ditar.",
-    "collectedContextTally": "Peças: {{pieces}} · {{chars}} caracteres",
-    "collectedContextEmpty": "Ainda não há peças",
-    "collectedContextTooltip": "Peças: {{pieces}}",
+    "collectedContextTally": "Contexto: {{pieces}} · {{chars}} caracteres",
+    "collectedContextEmpty": "Contexto: nenhuma peça",
     "removeNewestPiece": "Remover a Última Peça",
-    "removeAllPieces": "Remover Todas as Peças"
+    "collectedTextTally": "Texto: {{pieces}} · {{chars}} caracteres",
+    "collectedTextEmpty": "Texto: nenhuma peça",
+    "collectedTooltip": "Texto: {{text}} · Contexto: {{context}}",
+    "collectedMore": "Mais {{count}} …",
+    "pieceUnknownApp": "App Desconhecido",
+    "pieceLookAt": "Ver …",
+    "pieceToContext": "Mover para o Contexto",
+    "pieceToText": "Mover para o Texto",
+    "pieceUp": "Mover para Cima",
+    "pieceRemove": "Remover",
+    "clearText": "Limpar Texto",
+    "clearContext": "Limpar Contexto",
+    "pieceInText": "Texto: {{piece}}",
+    "pieceInContext": "Contexto: {{piece}}"
   },
   "sidebar": {
     "general": "Geral",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Remover Todas as Peças",
-            "description": "Remove todas as peças. Sem atalho por padrão."
+            "description": "Remove todas as peças do texto e do contexto. Aparece só enquanto tiver um atalho; “Limpar Texto” e “Limpar Contexto” tomaram o seu lugar."
+          },
+          "clear_collected_text": {
+            "name": "Limpar Texto",
+            "description": "Remove todas as peças do texto; o contexto fica. Sem atalho de fábrica."
+          },
+          "clear_collected_context": {
+            "name": "Limpar Contexto",
+            "description": "Remove todas as peças do contexto; o texto fica. Sem atalho de fábrica."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Enviar contexto",
       "contextShort": "Contexto",
       "sendCollectedContext": "Enviar peças",
-      "sendCollectedContextHint": "Suas peças vão junto. Só conta quando o ditado é pós-processado.",
+      "sendCollectedContextHint": "Suas peças do contexto vão junto. Só conta quando o ditado é pós-processado. As peças do texto entram com cada ditado, marcado ou não.",
       "contextAfterInstruction": "Ambas só contam depois de um atalho de instrução, que pede o pós-processamento.",
       "contextOnlyWithPostProcessing": "O contexto só é enviado quando o ditado é pós-processado. Marque Pós-processar para enviá-lo.",
       "sendContextHint": "Os ditados anteriores da mesma janela ou do mesmo app são enviados como contexto. Só conta quando o ditado é pós-processado.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Peças",
-      "description": "Uma peça é um texto que você adiciona de qualquer app. Ela vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. As peças nunca expiram e permanecem após reiniciar.",
+      "description": "Uma peça é um texto que você adiciona de qualquer app. Uma peça do contexto vai junto com seus ditados até você removê-la: com cada ditado pós-processado cujo atalho tenha “Enviar peças” marcado, ao provedor que o perfil usa. Uma peça do texto entra uma vez, com o próximo ditado, seja qual for o atalho que o encerra, pós-processado ou não. As peças nunca expiram e permanecem após reiniciar.",
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Remover a peça de {{app}}, {{time}}",
       "unknownApp": "Aplicativo desconhecido",
       "wholeText": "O texto inteiro de {{app}}",
-      "removeFailed": "Peças não removidas"
+      "removeFailed": "Peças não removidas",
+      "textTitle": "Texto",
+      "textHint": "Entra uma vez, com o próximo ditado, e depois some.",
+      "contextTitle": "Contexto",
+      "contextHint": "O modelo de linguagem o lê junto com seus ditados, até você removê-lo.",
+      "listEmpty": "Nenhuma peça.",
+      "moveToText": "Mover para o Texto",
+      "moveToContext": "Mover para o Contexto",
+      "pieceLabel": "{{collection}}, peça {{index}} de {{count}}:",
+      "dragHint": "Arraste uma peça pela alça para mudar seu lugar ou movê-la para a outra lista; na alça, as setas para cima e para baixo fazem o mesmo.",
+      "moved": "A peça de {{app}} agora é a peça {{index}} de {{count}} em {{collection}}.",
+      "clearText": "Limpar Texto",
+      "clearContext": "Limpar Contexto",
+      "clearQuestion": "Remover {{pieces}} de {{collection}}?",
+      "moveFailed": "Peça Não Movida",
+      "dragHandle": "Mover a peça de {{app}}: arraste-a ou use as setas para cima e para baixo"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Ao texto: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Ao contexto de {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Ao contexto: {{chars}} · {{pieces}}",
-      "removedFrom": "Removida de {{app}}: {{chars}} · restam {{pieces}}",
-      "removed": "Removida: {{chars}} · restam {{pieces}}",
-      "removedLastFrom": "Removida de {{app}}: {{chars}} · nenhuma restante",
-      "removedLast": "Removida: {{chars}} · nenhuma restante",
-      "removedAll": "Removidas {{pieces}} · nenhuma restante",
+      "removedAll": "{{pieces}} removidas · o texto e o contexto estão vazios",
       "empty": "Ainda não há peças",
       "notAdded": "Nada adicionado: não foi possível salvar",
       "notRemoved": "Nada removido: não foi possível salvar",
@@ -2809,7 +2840,19 @@
       "reading": "Lendo a seleção …",
       "appChanged": "Nada adicionado: outro app veio para a frente",
       "noPrimarySelection": "Nada lido: este ambiente de trabalho não deixa o DanyWhere ler a seleção",
-      "alreadyAdded": "Não adicionado de novo: este texto já é o bloco mais recente"
+      "alreadyAdded": "Não adicionado de novo: este texto já é o bloco mais recente",
+      "removedFromTextApp": "Removida do texto ({{app}}): {{chars}} · restam {{pieces}}",
+      "removedFromText": "Removida do texto: {{chars}} · restam {{pieces}}",
+      "removedLastFromTextApp": "Removida do texto ({{app}}): {{chars}} · o texto está vazio",
+      "removedLastFromText": "Removida do texto: {{chars}} · o texto está vazio",
+      "removedFromContextApp": "Removida do contexto ({{app}}): {{chars}} · restam {{pieces}}",
+      "removedFromContext": "Removida do contexto: {{chars}} · restam {{pieces}}",
+      "removedLastFromContextApp": "Removida do contexto ({{app}}): {{chars}} · o contexto está vazio",
+      "removedLastFromContext": "Removida do contexto: {{chars}} · o contexto está vazio",
+      "clearedText": "Texto limpo: {{pieces}} removidas",
+      "clearedContext": "Contexto limpo: {{pieces}} removidas",
+      "textEmpty": "O texto não tem peças",
+      "contextEmpty": "O contexto não tem peças"
     },
     "keyLock": {
       "insert": "Inserir",
@@ -2846,7 +2889,9 @@
       "alongHere": "Nada disso sai deste computador.",
       "serviceName": "servidor do DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Texto com este ditado: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contexto: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pode estar bloqueando 1 atalho",

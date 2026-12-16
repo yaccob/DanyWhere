@@ -1,7 +1,12 @@
 //! DanyWhere: the shortcuts of the collected context
 //! ([`crate::context_collection`]): "Add to Context" (stored as "Add
-//! Selected Text"), "Add to Text", "Remove Newest Piece" and "Remove All
-//! Pieces", each a binding of its own beside the other general shortcuts.
+//! Selected Text"), "Add to Text", "Remove Newest Piece", "Clear Text",
+//! "Clear Context" and "Remove All Pieces", each a binding of its own beside
+//! the other general shortcuts. "Clear Text" and "Clear Context" have no
+//! combination out of the box and took the place of "Remove All Pieces",
+//! which a store from before keeps: keys somebody gave it clear both
+//! collections as they did, and the window lists it only while it has
+//! keys. A store from before gets the two once ([`migrate_clear_keys`]).
 //!
 //! Where a selection can be read on request
 //! ([`crate::selection_request::reads_on_request`]: macOS), "Add to
@@ -40,8 +45,12 @@ pub const ADD_BINDING: &str = "add_collected_context";
 pub const ADD_TEXT_BINDING: &str = "add_collected_text";
 /// The binding of "Remove Last Piece".
 pub const REMOVE_NEWEST_BINDING: &str = "remove_newest_collected_context";
-/// The binding of "Remove All Pieces".
+/// The binding of "Remove All Pieces", which clears both collections.
 pub const REMOVE_ALL_BINDING: &str = "remove_all_collected_context";
+/// The binding of "Clear Text".
+pub const CLEAR_TEXT_BINDING: &str = "clear_collected_text";
+/// The binding of "Clear Context".
+pub const CLEAR_CONTEXT_BINDING: &str = "clear_collected_context";
 /// The binding that gives its factory combination away.
 pub const COPY_LAST_BINDING: &str = "copy_last_transcript";
 
@@ -54,18 +63,24 @@ pub enum ContextKey {
     AddToText,
     /// Removes the newest piece.
     RemoveNewest,
-    /// Removes every piece.
+    /// Removes every piece of both collections.
     RemoveAll,
+    /// Removes every text piece; the context stays.
+    ClearText,
+    /// Removes every context piece; the text stays.
+    ClearContext,
 }
 
 impl ContextKey {
-    /// The key of the binding `id`, if it is one of the three.
+    /// The key of the binding `id`, if it is one of these.
     pub fn of(id: &str) -> Option<Self> {
         match id {
             ADD_BINDING => Some(Self::Add),
             ADD_TEXT_BINDING => Some(Self::AddToText),
             REMOVE_NEWEST_BINDING => Some(Self::RemoveNewest),
             REMOVE_ALL_BINDING => Some(Self::RemoveAll),
+            CLEAR_TEXT_BINDING => Some(Self::ClearText),
+            CLEAR_CONTEXT_BINDING => Some(Self::ClearContext),
             _ => None,
         }
     }
@@ -82,6 +97,8 @@ impl ContextKey {
             Self::AddToText => ADD_TEXT_BINDING,
             Self::RemoveNewest => REMOVE_NEWEST_BINDING,
             Self::RemoveAll => REMOVE_ALL_BINDING,
+            Self::ClearText => CLEAR_TEXT_BINDING,
+            Self::ClearContext => CLEAR_CONTEXT_BINDING,
         }
     }
 }
@@ -121,7 +138,7 @@ fn binding(id: &str, name: &str, description: &str, keys: &str) -> ShortcutBindi
     }
 }
 
-/// The four bindings as a new installation on `platform` has them;
+/// The bindings as a new installation on `platform` has them;
 /// `reads_selection`: a selection can be read on request there, else none
 /// of them has a combination.
 /// Their names and descriptions go into the settings file as they are;
@@ -154,7 +171,37 @@ pub fn factory_bindings(platform: KeyPlatform, reads_selection: bool) -> Vec<Sho
             "Removes every piece of the collected context.",
             "",
         ),
+        binding(
+            CLEAR_TEXT_BINDING,
+            "Clear Text",
+            "Removes every piece of the text.",
+            "",
+        ),
+        binding(
+            CLEAR_CONTEXT_BINDING,
+            "Clear Context",
+            "Removes every piece of the context.",
+            "",
+        ),
     ]
+}
+
+/// The one-time step for settings stored before "Clear Text" and "Clear
+/// Context": the whole app's shortcuts (the flat `bindings`) get both,
+/// without a combination; "Remove All Pieces" keeps what it has. A store
+/// whose flat shortcuts have them already isn't touched. Returns whether
+/// anything changed.
+pub fn migrate_clear_keys(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
+    let mut changed = false;
+    for new in factory_bindings(platform, false) {
+        if (new.id == CLEAR_TEXT_BINDING || new.id == CLEAR_CONTEXT_BINDING)
+            && !settings.bindings.contains_key(&new.id)
+        {
+            settings.bindings.insert(new.id.clone(), new);
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// "Copy Last Transcript" as a new installation on `platform` has it:

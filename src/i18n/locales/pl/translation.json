@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ Modelu {{model}} nie ma na tym komputerze: dyktowania czekają w Historii",
     "serverLetYouIn": "Możesz już dyktować. Serwer DanyWhere Cię wpuścił.",
     "serverWillTellYou": "DanyWhere da Ci tu znać, gdy tylko dyktowanie będzie możliwe.",
-    "collectedContextTally": "Kawałki: {{pieces}} · znaki: {{chars}}",
-    "collectedContextEmpty": "Nie ma jeszcze kawałków",
-    "collectedContextTooltip": "Kawałki: {{pieces}}",
+    "collectedContextTally": "Kontekst: {{pieces}} · znaków: {{chars}}",
+    "collectedContextEmpty": "Kontekst: brak kawałków",
     "removeNewestPiece": "Usuń ostatni kawałek",
-    "removeAllPieces": "Usuń wszystkie kawałki"
+    "collectedTextTally": "Tekst: {{pieces}} · znaków: {{chars}}",
+    "collectedTextEmpty": "Tekst: brak kawałków",
+    "collectedTooltip": "Tekst: {{text}} · Kontekst: {{context}}",
+    "collectedMore": "Jeszcze {{count}} …",
+    "pieceUnknownApp": "Nieznana aplikacja",
+    "pieceLookAt": "Pokaż …",
+    "pieceToContext": "Przenieś do kontekstu",
+    "pieceToText": "Przenieś do tekstu",
+    "pieceUp": "Przesuń w górę",
+    "pieceRemove": "Usuń",
+    "clearText": "Wyczyść tekst",
+    "clearContext": "Wyczyść kontekst",
+    "pieceInText": "Tekst: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Ogólne",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Usuń wszystkie kawałki",
-            "description": "Usuwa wszystkie kawałki. Domyślnie bez skrótu."
+            "description": "Usuwa wszystkie kawałki z tekstu i kontekstu. Widoczny tylko, dopóki ma skrót; jego miejsce zajęły „Wyczyść tekst” i „Wyczyść kontekst”."
+          },
+          "clear_collected_text": {
+            "name": "Wyczyść tekst",
+            "description": "Usuwa wszystkie kawałki tekstu; kontekst zostaje. Domyślnie bez skrótu."
+          },
+          "clear_collected_context": {
+            "name": "Wyczyść kontekst",
+            "description": "Usuwa wszystkie kawałki kontekstu; tekst zostaje. Domyślnie bez skrótu."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Wysyłaj kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Wysyłaj kawałki",
-      "sendCollectedContextHint": "Twoje kawałki są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
+      "sendCollectedContextHint": "Twoje kawałki w kontekście są wysyłane razem z nim. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane. Kawałki w tekście są wstawiane z każdym dyktowaniem, zaznaczone czy nie.",
       "contextAfterInstruction": "Oba działają tylko po skrócie instrukcji, który prosi o przetworzenie.",
       "contextOnlyWithPostProcessing": "Kontekst jest wysyłany tylko wtedy, gdy dyktowanie jest przetwarzane. Zaznacz Przetwórz, aby go wysłać.",
       "sendContextHint": "Wcześniejsze dyktowania z tego samego okna lub tej samej aplikacji są wysyłane jako kontekst. Ma to znaczenie tylko wtedy, gdy dyktowanie jest przetwarzane.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Kawałki",
-      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
+      "description": "Kawałek to tekst, który dodajesz z dowolnej aplikacji. Kawałek w kontekście jest wysyłany z twoimi dyktowaniami, dopóki go nie usuniesz: z każdym przetwarzanym dyktowaniem, którego skrót ma zaznaczone „Wysyłaj kawałki”, do dostawcy używanego przez profil. Kawałek w tekście jest wstawiany raz, z następnym dyktowaniem, niezależnie od skrótu, który je kończy, i od tego, czy jest przetwarzane. Kawałki nie wygasają i zostają po ponownym uruchomieniu.",
       "emptyWithKeys": "Nie ma jeszcze kawałków. Zaznacz tekst w dowolnej aplikacji i naciśnij {{keys}}, aby dodać go jako kawałek.",
       "emptyWithoutKeys": "Nie ma jeszcze kawałków. Dodaj do kontekstu nie ma skrótu; ustaw go w Ustawienia aplikacji › Ogólne › Skróty całej aplikacji.",
       "notOnThisSystem": "Dodawanie kawałków w tym systemie jeszcze nie działa: DanyWhere nie może tu odczytać zaznaczonego tekstu.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Usuń kawałek z {{app}}, {{time}}",
       "unknownApp": "Nieznana aplikacja",
       "wholeText": "Cały tekst z {{app}}",
-      "removeFailed": "Nie usunięto kawałków"
+      "removeFailed": "Nie usunięto kawałków",
+      "textTitle": "Tekst",
+      "textHint": "Wstawiany raz, z następnym dyktowaniem, potem znika.",
+      "contextTitle": "Kontekst",
+      "contextHint": "Model językowy czyta go obok twoich dyktowań, dopóki go nie usuniesz.",
+      "listEmpty": "Brak kawałków.",
+      "moveToText": "Przenieś do tekstu",
+      "moveToContext": "Przenieś do kontekstu",
+      "pieceLabel": "{{collection}}, kawałek {{index}} z {{count}}:",
+      "dragHint": "Przeciągnij kawałek za uchwyt, aby zmienić jego miejsce lub przenieść go na drugą listę; na uchwycie to samo robią strzałki w górę i w dół.",
+      "moved": "Kawałek z {{app}} jest teraz kawałkiem {{index}} z {{count}} w: {{collection}}.",
+      "clearText": "Wyczyść tekst",
+      "clearContext": "Wyczyść kontekst",
+      "clearQuestion": "Usunąć {{pieces}} z: {{collection}}?",
+      "moveFailed": "Kawałek nie został przeniesiony",
+      "dragHandle": "Przenieś kawałek z {{app}}: przeciągnij go lub użyj strzałek w górę i w dół"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "Do tekstu: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Do kontekstu z {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Do kontekstu: {{chars}} · {{pieces}}",
-      "removedFrom": "Usunięto z {{app}}: {{chars}} · zostało {{pieces}}",
-      "removed": "Usunięto: {{chars}} · zostało {{pieces}}",
-      "removedLastFrom": "Usunięto z {{app}}: {{chars}} · nic nie zostało",
-      "removedLast": "Usunięto: {{chars}} · nic nie zostało",
-      "removedAll": "Usunięto {{pieces}} · nic nie zostało",
+      "removedAll": "Usunięto: {{pieces}} · tekst i kontekst są puste",
       "empty": "Nie ma jeszcze kawałków",
       "notAdded": "Nic nie dodano: nie można zapisać",
       "notRemoved": "Nic nie usunięto: nie można zapisać",
@@ -2809,7 +2840,19 @@
       "reading": "Odczytywanie zaznaczenia …",
       "appChanged": "Nic nie dodano: inna aplikacja wysunęła się na pierwszy plan",
       "noPrimarySelection": "Nic nie odczytano: ten pulpit nie pozwala DanyWhere odczytać zaznaczenia",
-      "alreadyAdded": "Nie dodano ponownie: ten tekst jest już najnowszym fragmentem"
+      "alreadyAdded": "Nie dodano ponownie: ten tekst jest już najnowszym fragmentem",
+      "removedFromTextApp": "Usunięto z tekstu ({{app}}): {{chars}} · pozostało: {{pieces}}",
+      "removedFromText": "Usunięto z tekstu: {{chars}} · pozostało: {{pieces}}",
+      "removedLastFromTextApp": "Usunięto z tekstu ({{app}}): {{chars}} · tekst jest pusty",
+      "removedLastFromText": "Usunięto z tekstu: {{chars}} · tekst jest pusty",
+      "removedFromContextApp": "Usunięto z kontekstu ({{app}}): {{chars}} · pozostało: {{pieces}}",
+      "removedFromContext": "Usunięto z kontekstu: {{chars}} · pozostało: {{pieces}}",
+      "removedLastFromContextApp": "Usunięto z kontekstu ({{app}}): {{chars}} · kontekst jest pusty",
+      "removedLastFromContext": "Usunięto z kontekstu: {{chars}} · kontekst jest pusty",
+      "clearedText": "Wyczyszczono tekst: usunięto {{pieces}}",
+      "clearedContext": "Wyczyszczono kontekst: usunięto {{pieces}}",
+      "textEmpty": "Tekst nie ma kawałków",
+      "contextEmpty": "Kontekst nie ma kawałków"
     },
     "keyLock": {
       "insert": "Wstaw",
@@ -2846,7 +2889,9 @@
       "alongHere": "Nic z tego nie opuszcza tego komputera.",
       "serviceName": "serwer DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Tekst z tym dyktowaniem: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontekst: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",

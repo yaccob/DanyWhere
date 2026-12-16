@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ Modela {{model}} ni na tem računalniku: nareki čakajo v Zgodovini",
     "serverLetYouIn": "Zdaj lahko narekujete. Strežnik DanyWhere vas je spustil noter.",
     "serverWillTellYou": "DanyWhere vam bo tukaj sporočil, ko boste lahko narekovali.",
-    "collectedContextTally": "Koščki: {{pieces}} · znaki: {{chars}}",
-    "collectedContextEmpty": "Še ni koščkov",
-    "collectedContextTooltip": "Koščki: {{pieces}}",
+    "collectedContextTally": "Kontekst: {{pieces}} · znakov: {{chars}}",
+    "collectedContextEmpty": "Kontekst: ni koščkov",
     "removeNewestPiece": "Odstrani zadnji košček",
-    "removeAllPieces": "Odstrani vse koščke"
+    "collectedTextTally": "Besedilo: {{pieces}} · znakov: {{chars}}",
+    "collectedTextEmpty": "Besedilo: ni koščkov",
+    "collectedTooltip": "Besedilo: {{text}} · Kontekst: {{context}}",
+    "collectedMore": "Še {{count}} …",
+    "pieceUnknownApp": "Neznana aplikacija",
+    "pieceLookAt": "Pokaži …",
+    "pieceToContext": "Premakni v kontekst",
+    "pieceToText": "Premakni v besedilo",
+    "pieceUp": "Premakni gor",
+    "pieceRemove": "Odstrani",
+    "clearText": "Izprazni besedilo",
+    "clearContext": "Izprazni kontekst",
+    "pieceInText": "Besedilo: {{piece}}",
+    "pieceInContext": "Kontekst: {{piece}}"
   },
   "sidebar": {
     "general": "Splošno",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Odstrani vse koščke",
-            "description": "Odstrani vse koščke. Privzeto brez bližnjice."
+            "description": "Odstrani vse koščke iz besedila in konteksta. Prikazana je le, dokler ima bližnjico; njeno mesto sta prevzela »Izprazni besedilo« in »Izprazni kontekst«."
+          },
+          "clear_collected_text": {
+            "name": "Izprazni besedilo",
+            "description": "Odstrani vse koščke besedila; kontekst ostane. Privzeto brez bližnjice."
+          },
+          "clear_collected_context": {
+            "name": "Izprazni kontekst",
+            "description": "Odstrani vse koščke konteksta; besedilo ostane. Privzeto brez bližnjice."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Pošlji kontekst",
       "contextShort": "Kontekst",
       "sendCollectedContext": "Pošlji koščke",
-      "sendCollectedContextHint": "Vaši koščki se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela.",
+      "sendCollectedContextHint": "Vaši koščki v kontekstu se pošljejo zraven. Učinkuje samo, kadar se narek naknadno obdela. Koščki v besedilu se vstavijo z vsakim narekom, označeno ali ne.",
       "contextAfterInstruction": "Oboje učinkuje samo po bližnjici za navodila, ki zahteva naknadno obdelavo.",
       "contextOnlyWithPostProcessing": "Kontekst se pošlje samo, kadar se narek naknadno obdela. Za pošiljanje označite Naknadno obdelaj.",
       "sendContextHint": "Prejšnji nareki iz istega okna ali iste aplikacije se pošljejo zraven kot kontekst. Učinkuje samo, kadar se narek naknadno obdela.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Koščki",
-      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Pošilja se z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
+      "description": "Košček je besedilo, ki ga dodate iz katere koli aplikacije. Košček v kontekstu se pošilja z vašimi nareki, dokler ga ne odstranite: z vsakim naknadno obdelanim narekom, katerega bližnjica ima označeno »Pošlji koščke«, ponudniku, ki ga uporablja profil. Košček v besedilu se vstavi enkrat, z naslednjim narekom, ne glede na bližnjico, ki ga konča, in ne glede na to, ali se naknadno obdela. Koščki nikoli ne potečejo in ostanejo tudi po ponovnem zagonu.",
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
       "emptyWithoutKeys": "Še ni koščkov. Dodaj v kontekst nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
@@ -2527,7 +2547,22 @@
       "removePiece": "Odstrani košček iz {{app}}, {{time}}",
       "unknownApp": "Neznana aplikacija",
       "wholeText": "Celotno besedilo iz {{app}}",
-      "removeFailed": "Koščki niso odstranjeni"
+      "removeFailed": "Koščki niso odstranjeni",
+      "textTitle": "Besedilo",
+      "textHint": "Vstavi se enkrat, z naslednjim narekom, nato ga ni več.",
+      "contextTitle": "Kontekst",
+      "contextHint": "Jezikovni model ga bere poleg vaših narekov, dokler ga ne odstranite.",
+      "listEmpty": "Ni koščkov.",
+      "moveToText": "Premakni v besedilo",
+      "moveToContext": "Premakni v kontekst",
+      "pieceLabel": "{{collection}}, košček {{index}} od {{count}}:",
+      "dragHint": "Povlecite košček za ročaj, da spremenite njegovo mesto ali ga premaknete na drugi seznam; na ročaju enako naredita puščici gor in dol.",
+      "moved": "Košček iz {{app}} je zdaj košček {{index}} od {{count}} v: {{collection}}.",
+      "clearText": "Izprazni besedilo",
+      "clearContext": "Izprazni kontekst",
+      "clearQuestion": "Odstranim {{pieces}} iz: {{collection}}?",
+      "moveFailed": "Košček ni bil premaknjen",
+      "dragHandle": "Premakni košček iz {{app}}: povlecite ga ali uporabite puščici gor in dol"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "V besedilo: {{chars}} · {{pieces}}",
       "addedToContextFrom": "V kontekst iz {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "V kontekst: {{chars}} · {{pieces}}",
-      "removedFrom": "Odstranjeno iz {{app}}: {{chars}} · ostane {{pieces}}",
-      "removed": "Odstranjeno: {{chars}} · ostane {{pieces}}",
-      "removedLastFrom": "Odstranjeno iz {{app}}: {{chars}} · ni več",
-      "removedLast": "Odstranjeno: {{chars}} · ni več",
-      "removedAll": "Odstranjeno {{pieces}} · ni več",
+      "removedAll": "Odstranjeno: {{pieces}} · besedilo in kontekst sta prazna",
       "empty": "Še ni koščkov",
       "notAdded": "Nič dodano: ni mogoče shraniti",
       "notRemoved": "Nič odstranjeno: ni mogoče shraniti",
@@ -2809,7 +2840,19 @@
       "reading": "Branje izbora …",
       "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija",
       "noPrimarySelection": "Nič prebrano: to namizje DanyWhere ne pusti brati izbire",
-      "alreadyAdded": "Ni ponovno dodano: to besedilo je že najnovejši del"
+      "alreadyAdded": "Ni ponovno dodano: to besedilo je že najnovejši del",
+      "removedFromTextApp": "Odstranjeno iz besedila ({{app}}): {{chars}} · ostalo: {{pieces}}",
+      "removedFromText": "Odstranjeno iz besedila: {{chars}} · ostalo: {{pieces}}",
+      "removedLastFromTextApp": "Odstranjeno iz besedila ({{app}}): {{chars}} · besedilo je prazno",
+      "removedLastFromText": "Odstranjeno iz besedila: {{chars}} · besedilo je prazno",
+      "removedFromContextApp": "Odstranjeno iz konteksta ({{app}}): {{chars}} · ostalo: {{pieces}}",
+      "removedFromContext": "Odstranjeno iz konteksta: {{chars}} · ostalo: {{pieces}}",
+      "removedLastFromContextApp": "Odstranjeno iz konteksta ({{app}}): {{chars}} · kontekst je prazen",
+      "removedLastFromContext": "Odstranjeno iz konteksta: {{chars}} · kontekst je prazen",
+      "clearedText": "Besedilo izpraznjeno: odstranjeno {{pieces}}",
+      "clearedContext": "Kontekst izpraznjen: odstranjeno {{pieces}}",
+      "textEmpty": "Besedilo nima koščkov",
+      "contextEmpty": "Kontekst nima koščkov"
     },
     "keyLock": {
       "insert": "Vstavi",
@@ -2846,7 +2889,9 @@
       "alongHere": "Nič od tega ne zapusti tega računalnika.",
       "serviceName": "strežnik DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Besedilo s tem narekom: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontekst: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} morda blokira 1 bližnjico",

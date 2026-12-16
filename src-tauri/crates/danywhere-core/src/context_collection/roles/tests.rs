@@ -310,6 +310,67 @@ fn the_first_doesnt_move_up_and_the_last_doesnt_move_down() {
 }
 
 #[test]
+fn a_piece_placed_by_dragging_lands_at_that_place_in_either_role() {
+    let file = FakeFile::default();
+    let (collection, ids) = five(&file);
+    // t3 to the text's top.
+    assert!(matches!(
+        collection.place(&ids[4], Role::Text, 0).unwrap(),
+        Moved::Piece { .. }
+    ));
+    assert_eq!(
+        order(&collection),
+        (strings(&["t3", "t1", "t2"]), strings(&["c1", "c2"]))
+    );
+    // t1 between c1 and c2.
+    collection.place(&ids[0], Role::Context, 1).unwrap();
+    assert_eq!(
+        order(&collection),
+        (strings(&["t3", "t2"]), strings(&["c1", "t1", "c2"]))
+    );
+    // c2 to the text's end, by an index past it.
+    collection.place(&ids[3], Role::Text, 99).unwrap();
+    assert_eq!(
+        order(&collection),
+        (strings(&["t3", "t2", "c2"]), strings(&["c1", "t1"]))
+    );
+    // Down within the context: t1 behind c1 is index 1 once it left.
+    collection.place(&ids[1], Role::Context, 1).unwrap();
+    assert_eq!(
+        order(&collection),
+        (strings(&["t3", "t2", "c2"]), strings(&["t1", "c1"]))
+    );
+    assert_eq!(order(&file.load().0), order(&collection));
+}
+
+#[test]
+fn a_piece_placed_where_it_is_or_into_an_empty_role_and_unknown_ids() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    let only = add(&collection, "t1", Role::Text, AT);
+    let writes = file.state().writes;
+    assert!(matches!(
+        collection.place(&only, Role::Text, 0).unwrap(),
+        Moved::Nothing { .. }
+    ));
+    assert!(matches!(
+        collection.place(&only, Role::Text, 7).unwrap(),
+        Moved::Nothing { .. }
+    ));
+    assert!(matches!(
+        collection.place("gone", Role::Context, 0).unwrap(),
+        Moved::Nothing { .. }
+    ));
+    assert_eq!(file.state().writes, writes);
+    // Into the context, which has none.
+    collection.place(&only, Role::Context, 3).unwrap();
+    assert_eq!(order(&collection), (strings(&[]), strings(&["t1"])));
+    file.state().write_fails = true;
+    assert!(collection.place(&only, Role::Text, 0).is_err());
+    assert_eq!(order(&collection), (strings(&[]), strings(&["t1"])));
+}
+
+#[test]
 fn a_move_that_cant_be_written_leaves_everything_as_it_was() {
     let file = FakeFile::default();
     let (collection, ids) = five(&file);

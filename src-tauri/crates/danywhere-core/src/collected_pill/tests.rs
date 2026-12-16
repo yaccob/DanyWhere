@@ -6,6 +6,11 @@ use crate::surface::testing::{RecordingSurface, SurfaceCall};
 /// read (`fails`).
 struct Collection {
     lengths: Mutex<Vec<usize>>,
+    /// The text pieces' lengths.
+    text: Mutex<Vec<usize>>,
+    /// How many of the text pieces a running dictation reserved, the first
+    /// ones.
+    reserved: Mutex<usize>,
     fails: bool,
 }
 
@@ -13,6 +18,8 @@ impl Collection {
     fn holding(lengths: &[usize]) -> Self {
         Self {
             lengths: Mutex::new(lengths.to_vec()),
+            text: Mutex::new(Vec::new()),
+            reserved: Mutex::new(0),
             fails: false,
         }
     }
@@ -20,31 +27,44 @@ impl Collection {
     fn unreadable() -> Self {
         Self {
             lengths: Mutex::new(vec![12, 30]),
+            text: Mutex::new(vec![5]),
+            reserved: Mutex::new(0),
             fails: true,
         }
     }
 
-    fn tally_now(&self) -> Tally {
-        let lengths = self.lengths.lock().unwrap();
-        Tally {
+    fn tally_now(&self) -> Tallies {
+        let of = |lengths: &[usize]| Tally {
             pieces: lengths.len(),
             chars: lengths.iter().sum(),
+        };
+        Tallies {
+            text: of(&self.text.lock().unwrap()),
+            context: of(&self.lengths.lock().unwrap()),
         }
     }
 
-    /// A piece added, as the shortcut does it; the tally the event carries.
-    fn add(&self, chars: usize) -> Tally {
+    /// A context piece added, as the shortcut does it; the tallies the
+    /// event carries.
+    fn add(&self, chars: usize) -> Tallies {
         self.lengths.lock().unwrap().push(chars);
         self.tally_now()
     }
 
-    fn remove_newest(&self) -> Tally {
+    /// A text piece added.
+    fn add_text(&self, chars: usize) -> Tallies {
+        self.text.lock().unwrap().push(chars);
+        self.tally_now()
+    }
+
+    fn remove_newest(&self) -> Tallies {
         self.lengths.lock().unwrap().pop();
         self.tally_now()
     }
 
-    fn remove_all(&self) -> Tally {
+    fn remove_all(&self) -> Tallies {
         self.lengths.lock().unwrap().clear();
+        self.text.lock().unwrap().clear();
         self.tally_now()
     }
 }
@@ -70,15 +90,53 @@ impl CollectedPieces for Collection {
         if self.fails {
             return Err("the collection's lock is gone".to_string());
         }
+        Ok(self.tally_now().context)
+    }
+
+    fn tallies(&self) -> Result<Tallies, String> {
+        if self.fails {
+            return Err("the collection's lock is gone".to_string());
+        }
         Ok(self.tally_now())
+    }
+
+    fn free_tallies(&self) -> Result<Tallies, String> {
+        let mut tallies = self.tallies()?;
+        let text = self.text.lock().unwrap();
+        let free = &text[(*self.reserved.lock().unwrap()).min(text.len())..];
+        tallies.text = Tally {
+            pieces: free.len(),
+            chars: free.iter().sum(),
+        };
+        Ok(tallies)
     }
 }
 
+/// The pill with context pieces only.
 fn shown(pieces: u32, chars: u32, goes: bool) -> SurfaceCall {
     SurfaceCall::DictationPieces(Some(DictationPieces {
-        pieces,
-        chars,
-        goes,
+        text: None,
+        context: Some(PiecesSign {
+            pieces,
+            chars,
+            goes,
+        }),
+    }))
+}
+
+/// The pill with `text` pieces and characters and `context` ones.
+fn both(text: Option<(u32, u32)>, context: Option<(u32, u32, bool)>) -> SurfaceCall {
+    SurfaceCall::DictationPieces(Some(DictationPieces {
+        text: text.map(|(pieces, chars)| PiecesSign {
+            pieces,
+            chars,
+            goes: true,
+        }),
+        context: context.map(|(pieces, chars, goes)| PiecesSign {
+            pieces,
+            chars,
+            goes,
+        }),
     }))
 }
 
@@ -210,9 +268,12 @@ fn two_dictations_in_a_row_each_show_their_own_pieces() {
         &surface,
         1,
         false,
-        Some(Tally {
-            pieces: 1,
-            chars: 300,
+        Some(Tallies {
+            text: Tally::default(),
+            context: Tally {
+                pieces: 1,
+                chars: 300,
+            },
         }),
     );
     assert!(surface.take().is_empty());
@@ -242,7 +303,7 @@ fn a_collection_that_cannot_be_read_shows_nothing_and_the_dictation_goes_on() {
     pill.begin(&surface, 11, &Collection::unreadable(), true);
     assert_eq!(surface.take(), vec![NONE]);
     // Its end still decides, with what it took: nothing.
-    pill.decide(&surface, 11, true, Some(Tally::default()));
+    pill.decide(&surface, 11, true, Some(Tallies::default()));
     assert_eq!(surface.take(), vec![NONE]);
 }
 
@@ -252,9 +313,15 @@ fn a_change_before_any_dictation_shows_nothing() {
     let pill = CollectedPill::default();
     pill.changed(
         &surface,
-        Tally {
-            pieces: 3,
-            chars: 30,
+        Tallies {
+            text: Tally {
+                pieces: 1,
+                chars: 4,
+            },
+            context: Tally {
+                pieces: 3,
+                chars: 30,
+            },
         },
     );
     pill.decide(&surface, 0, true, None);
@@ -263,30 +330,60 @@ fn a_change_before_any_dictation_shows_nothing() {
 
 #[test]
 fn the_pill_carries_numbers_only() {
-    let shown = DictationPieces::of(
-        Tally {
-            pieces: 2,
-            chars: 1200,
-        },
-        false,
-    )
-    .unwrap();
+    let context_only = |pieces, chars| Tallies {
+        text: Tally::default(),
+        context: Tally { pieces, chars },
+    };
+    let shown = DictationPieces::of(context_only(2, 1200), false).unwrap();
     let json = serde_json::to_value(shown).unwrap();
     assert_eq!(
         json,
-        serde_json::json!({ "pieces": 2, "chars": 1200, "goes": false })
+        serde_json::json!({
+            "text": null,
+            "context": { "pieces": 2, "chars": 1200, "goes": false }
+        })
     );
-    assert_eq!(DictationPieces::of(Tally::default(), true), None);
+    assert_eq!(DictationPieces::of(Tallies::default(), true), None);
     // Counts past u32 read as its largest.
-    let huge = DictationPieces::of(
-        Tally {
-            pieces: 1,
-            chars: usize::MAX,
-        },
-        true,
-    )
-    .unwrap();
-    assert_eq!(huge.chars, u32::MAX);
+    let huge = DictationPieces::of(context_only(1, usize::MAX), true).unwrap();
+    assert_eq!(huge.context.unwrap().chars, u32::MAX);
+}
+
+#[test]
+fn text_pieces_get_a_sign_of_their_own_which_goes_in_whatever_the_end_says() {
+    let surface = RecordingSurface::default();
+    let pill = CollectedPill::default();
+    let collection = Collection::holding(&[]);
+    collection.add_text(1240);
+    pill.begin(&surface, 21, &collection, false);
+    assert_eq!(surface.take(), vec![both(Some((1, 1240)), None)]);
+    // Context added while it records: both signs; the context stays behind
+    // at this end, the text never does.
+    pill.changed(&surface, collection.add(8900));
+    pill.changed(&surface, collection.add_text(312));
+    assert_eq!(
+        surface.take(),
+        vec![
+            both(Some((1, 1240)), Some((1, 8900, false))),
+            both(Some((2, 1552)), Some((1, 8900, false))),
+        ]
+    );
+    // The end takes the two text pieces and goes along with the context.
+    pill.decide(&surface, 21, true, Some(collection.tally_now()));
+    assert_eq!(
+        surface.take(),
+        vec![both(Some((2, 1552)), Some((1, 8900, true)))]
+    );
+    // Once it ended, a text piece added belongs to the next dictation.
+    pill.changed(&surface, collection.add_text(9));
+    assert!(surface.take().is_empty());
+    // The context removed by the next dictation's start: the text alone.
+    collection.remove_newest();
+    pill.begin(&surface, 22, &collection, true);
+    assert_eq!(surface.take(), vec![both(Some((3, 1561)), None)]);
+    // Both emptied: nothing.
+    pill.changed(&surface, collection.remove_all());
+    assert_eq!(surface.take(), vec![NONE]);
 }
 
 #[test]
@@ -308,4 +405,30 @@ fn the_tally_of_pieces_counts_characters_not_bytes() {
             chars: 8
         }
     );
+}
+
+#[test]
+fn the_next_dictation_counts_no_text_piece_a_running_one_took() {
+    let surface = RecordingSurface::default();
+    let pill = CollectedPill::default();
+    let collection = Collection::holding(&[]);
+    collection.add_text(40);
+    collection.add_text(7);
+    *collection.reserved.lock().unwrap() = 1;
+    pill.begin(&surface, 3, &collection, true);
+    assert_eq!(
+        surface.take(),
+        vec![SurfaceCall::DictationPieces(Some(DictationPieces {
+            text: Some(PiecesSign {
+                pieces: 1,
+                chars: 7,
+                goes: true
+            }),
+            context: None,
+        }))]
+    );
+    // All text pieces taken by the running one: no sign.
+    *collection.reserved.lock().unwrap() = 2;
+    pill.begin(&surface, 4, &collection, true);
+    assert_eq!(surface.take(), vec![NONE]);
 }

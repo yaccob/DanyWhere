@@ -115,6 +115,8 @@ export const appBindings = (): Record<string, unknown> => ({
     "remove_newest_collected_context",
     "ctrl+shift+backspace",
   ),
+  clear_collected_text: binding("clear_collected_text", ""),
+  clear_collected_context: binding("clear_collected_context", ""),
   remove_all_collected_context: binding("remove_all_collected_context", ""),
 });
 

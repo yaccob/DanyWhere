@@ -43,11 +43,23 @@
     "noServerNoFiles": "⚠ A(z) {{model}} nincs ezen a számítógépen: a diktálások az Előzményekben várnak",
     "serverLetYouIn": "Most már diktálhat. A DanyWhere szervere beengedte Önt.",
     "serverWillTellYou": "A DanyWhere itt szól Önnek, amint diktálhat.",
-    "collectedContextTally": "Darabok: {{pieces}} · {{chars}} karakter",
-    "collectedContextEmpty": "Még nincs egy darab sem",
-    "collectedContextTooltip": "Darabok: {{pieces}}",
+    "collectedContextTally": "Kontextus: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Kontextus: nincs darab",
     "removeNewestPiece": "Az utolsó darab eltávolítása",
-    "removeAllPieces": "Az összes darab eltávolítása"
+    "collectedTextTally": "Szöveg: {{pieces}} · {{chars}} karakter",
+    "collectedTextEmpty": "Szöveg: nincs darab",
+    "collectedTooltip": "Szöveg: {{text}} · Kontextus: {{context}}",
+    "collectedMore": "Még {{count}} …",
+    "pieceUnknownApp": "Ismeretlen alkalmazás",
+    "pieceLookAt": "Megtekintés …",
+    "pieceToContext": "Áthelyezés a kontextusba",
+    "pieceToText": "Áthelyezés a szövegbe",
+    "pieceUp": "Feljebb",
+    "pieceRemove": "Eltávolítás",
+    "clearText": "Szöveg ürítése",
+    "clearContext": "Kontextus ürítése",
+    "pieceInText": "Szöveg: {{piece}}",
+    "pieceInContext": "Kontextus: {{piece}}"
   },
   "sidebar": {
     "general": "Általános",
@@ -639,7 +651,15 @@
           },
           "remove_all_collected_context": {
             "name": "Az összes darab eltávolítása",
-            "description": "Eltávolítja az összes darabot. Alapból nincs billentyűparancs."
+            "description": "Eltávolítja a szöveg és a kontextus összes darabját. Csak addig látszik, amíg van billentyűparancsa; a helyét a „Szöveg ürítése” és a „Kontextus ürítése” vette át."
+          },
+          "clear_collected_text": {
+            "name": "Szöveg ürítése",
+            "description": "Eltávolítja a szöveg összes darabját; a kontextus marad. Alapból nincs billentyűparancsa."
+          },
+          "clear_collected_context": {
+            "name": "Kontextus ürítése",
+            "description": "Eltávolítja a kontextus összes darabját; a szöveg marad. Alapból nincs billentyűparancsa."
           }
         },
         "errors": {
@@ -787,7 +807,7 @@
       "sendContext": "Kontextus küldése",
       "contextShort": "Kontextus",
       "sendCollectedContext": "Darabok küldése",
-      "sendCollectedContextHint": "A darabjaid is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
+      "sendCollectedContextHint": "A kontextus darabjai is vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át. A szöveg darabjai minden diktálással bekerülnek, bejelölve vagy sem.",
       "contextAfterInstruction": "Mindkettő csak egy utasításbillentyű után számít, amely utófeldolgozást kér.",
       "contextOnlyWithPostProcessing": "A kontextus csak akkor megy vele, ha a diktálás utófeldolgozáson megy át. Jelöld be az Utófeldolgozást, hogy elküldje.",
       "sendContextHint": "Az ugyanabból az ablakból vagy ugyanabból az appból származó korábbi diktálások kontextusként vele mennek. Csak akkor számít, ha a diktálás utófeldolgozáson megy át.",
@@ -2495,7 +2515,7 @@
     },
     "collectedContext": {
       "title": "Darabok",
-      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A darabok nem járnak le, és újraindítás után is megmaradnak.",
+      "description": "Egy darab egy szöveg, amelyet bármelyik alkalmazásból hozzáadsz. A kontextus egy darabja a diktálásaiddal megy, amíg el nem távolítod: minden utófeldolgozott diktálással, amelynek billentyűparancsánál be van jelölve a „Darabok küldése”, ahhoz a szolgáltatóhoz, amelyet a profil használ. A szöveg egy darabja egyszer kerül be, a következő diktálással, bármelyik billentyűparancs fejezi is be, utófeldolgozással vagy anélkül. A darabok nem járnak le, és újraindítás után is megmaradnak.",
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
       "emptyWithoutKeys": "Még nincs egy darab sem. A Kijelölt szöveg hozzáadásához nincs billentyűparancs; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "notOnThisSystem": "Darabok hozzáadása ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget.",
@@ -2527,7 +2547,22 @@
       "removePiece": "A(z) {{app}} darabjának eltávolítása, {{time}}",
       "unknownApp": "Ismeretlen alkalmazás",
       "wholeText": "A teljes szöveg innen: {{app}}",
-      "removeFailed": "A darabok nem lettek eltávolítva"
+      "removeFailed": "A darabok nem lettek eltávolítva",
+      "textTitle": "Szöveg",
+      "textHint": "Egyszer kerül be, a következő diktálással, aztán eltűnik.",
+      "contextTitle": "Kontextus",
+      "contextHint": "A nyelvi modell a diktálásaid mellett olvassa, amíg el nem távolítod.",
+      "listEmpty": "Nincs darab.",
+      "moveToText": "Áthelyezés a szövegbe",
+      "moveToContext": "Áthelyezés a kontextusba",
+      "pieceLabel": "{{collection}}, {{index}}. darab / {{count}}:",
+      "dragHint": "Húzz egy darabot a fogantyújánál fogva, hogy megváltoztasd a helyét, vagy átvidd a másik listába; a fogantyún a fel és le nyíl ugyanezt teszi.",
+      "moved": "A(z) {{app}} darabja most a(z) {{index}}. / {{count}} itt: {{collection}}.",
+      "clearText": "Szöveg ürítése",
+      "clearContext": "Kontextus ürítése",
+      "clearQuestion": "Eltávolítod innen: {{collection}}? ({{pieces}})",
+      "moveFailed": "A darab nem lett áthelyezve",
+      "dragHandle": "A(z) {{app}} darabjának áthelyezése: húzd, vagy használd a fel és le nyilat"
     }
   },
   "footer": {
@@ -2791,11 +2826,7 @@
       "addedToText": "A szöveghez: {{chars}} · {{pieces}}",
       "addedToContextFrom": "A kontextushoz innen: {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "A kontextushoz: {{chars}} · {{pieces}}",
-      "removedFrom": "Eltávolítva innen: {{app}}: {{chars}} · maradt {{pieces}}",
-      "removed": "Eltávolítva: {{chars}} · maradt {{pieces}}",
-      "removedLastFrom": "Eltávolítva innen: {{app}}: {{chars}} · több nincs",
-      "removedLast": "Eltávolítva: {{chars}} · több nincs",
-      "removedAll": "Eltávolítva {{pieces}} · több nincs",
+      "removedAll": "{{pieces}} eltávolítva · a szöveg és a kontextus üres",
       "empty": "Még nincs egy darab sem",
       "notAdded": "Nem lett hozzáadva semmi: a darabok nem menthetők",
       "notRemoved": "Nem lett eltávolítva semmi: a darabok nem menthetők",
@@ -2809,7 +2840,19 @@
       "reading": "A kijelölés olvasása …",
       "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe",
       "noPrimarySelection": "Semmi sem olvasható: ez az asztali környezet nem engedi, hogy a DanyWhere olvassa a kijelölést",
-      "alreadyAdded": "Nem lett újra hozzáadva: ez a szöveg már a legújabb darab"
+      "alreadyAdded": "Nem lett újra hozzáadva: ez a szöveg már a legújabb darab",
+      "removedFromTextApp": "Eltávolítva a szövegből ({{app}}): {{chars}} · {{pieces}} maradt",
+      "removedFromText": "Eltávolítva a szövegből: {{chars}} · {{pieces}} maradt",
+      "removedLastFromTextApp": "Eltávolítva a szövegből ({{app}}): {{chars}} · a szöveg üres",
+      "removedLastFromText": "Eltávolítva a szövegből: {{chars}} · a szöveg üres",
+      "removedFromContextApp": "Eltávolítva a kontextusból ({{app}}): {{chars}} · {{pieces}} maradt",
+      "removedFromContext": "Eltávolítva a kontextusból: {{chars}} · {{pieces}} maradt",
+      "removedLastFromContextApp": "Eltávolítva a kontextusból ({{app}}): {{chars}} · a kontextus üres",
+      "removedLastFromContext": "Eltávolítva a kontextusból: {{chars}} · a kontextus üres",
+      "clearedText": "Szöveg kiürítve: {{pieces}} eltávolítva",
+      "clearedContext": "Kontextus kiürítve: {{pieces}} eltávolítva",
+      "textEmpty": "A szövegnek nincs darabja",
+      "contextEmpty": "A kontextusnak nincs darabja"
     },
     "keyLock": {
       "insert": "Beszúrás",
@@ -2846,7 +2889,9 @@
       "alongHere": "Semmi sem hagyja el ezt a számítógépet.",
       "serviceName": "DanyWhere szervere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Szöveg ezzel a diktálással: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontextus: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkolhat 1 billentyűparancsot",

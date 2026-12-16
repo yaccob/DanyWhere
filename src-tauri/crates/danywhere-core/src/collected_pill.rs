@@ -1,8 +1,12 @@
-//! DanyWhere: the collected context in a dictation's pill: a paperclip with
-//! how many pieces there are and their length, plain while they go along
-//! with the dictation's post-processing, crossed out while they stay behind
-//! (its end doesn't send them, or it isn't post-processed). Nothing shows
-//! without pieces.
+//! DanyWhere: the collected pieces in a dictation's pill, one sign for each
+//! of the two collections that has pieces ([`DictationPieces`]): the text's,
+//! which the dictation puts in with what was spoken, and the context's (the
+//! paperclip), each with how many pieces there are and their length. The
+//! context's is plain while it goes along with the dictation's
+//! post-processing, crossed out while it stays behind (its end doesn't send
+//! it, or it isn't post-processed); the text always goes in with the
+//! dictation, so its sign is never crossed out. Nothing shows without
+//! pieces.
 //!
 //! The collection never expires, so a piece forgotten hours ago would go to
 //! a provider with the next dictation; the pill says so before it does.
@@ -26,28 +30,50 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::context_collection::{CollectedPieces, Tally};
+use crate::context_collection::{CollectedPieces, Tallies, Tally};
 use crate::surface::Surface;
 
-/// The collected context as a dictation's pill shows it.
+/// One collection's sign in a dictation's pill.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub struct DictationPieces {
-    /// How many pieces; never 0 (no pieces: nothing shows).
+pub struct PiecesSign {
+    /// How many pieces; never 0 (no pieces: no sign).
     pub pieces: u32,
     /// Their length in characters, all together.
     pub chars: u32,
-    /// They go along with the dictation's post-processing.
+    /// They go along with the dictation: always for the text, for the
+    /// context while its end sends it to post-processing.
     pub goes: bool,
 }
 
-impl DictationPieces {
-    /// What the pill shows for `tally`: nothing without pieces.
-    pub fn of(tally: Tally, goes: bool) -> Option<Self> {
+impl PiecesSign {
+    fn of(tally: Tally, goes: bool) -> Option<Self> {
         (tally.pieces > 0).then(|| Self {
             pieces: saturating(tally.pieces),
             chars: saturating(tally.chars),
             goes,
         })
+    }
+}
+
+/// The collected pieces as a dictation's pill shows them: a sign for each
+/// collection that has pieces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct DictationPieces {
+    /// The text pieces, put in with what was spoken; `None`: none.
+    pub text: Option<PiecesSign>,
+    /// The context pieces (the paperclip); `None`: none.
+    pub context: Option<PiecesSign>,
+}
+
+impl DictationPieces {
+    /// What the pill shows for `tallies`, the context going along where
+    /// `goes`: nothing without pieces in either collection.
+    pub fn of(tallies: Tallies, goes: bool) -> Option<Self> {
+        let shown = Self {
+            text: PiecesSign::of(tallies.text, true),
+            context: PiecesSign::of(tallies.context, goes),
+        };
+        (shown.text.is_some() || shown.context.is_some()).then_some(shown)
     }
 }
 
@@ -70,7 +96,7 @@ struct State {
     /// Its recording runs: changes of the collection show.
     live: bool,
     goes: bool,
-    tally: Tally,
+    tallies: Tallies,
 }
 
 /// The number in the pill of the dictation the overlay shows. The app's
@@ -94,28 +120,29 @@ impl CollectedPill {
         collection: &dyn CollectedPieces,
         goes: bool,
     ) {
-        let tally = collection.tally().unwrap_or_else(|reason| {
+        // The text pieces a running dictation took are that one's.
+        let tallies = collection.free_tallies().unwrap_or_else(|reason| {
             log::warn!("The collected context can't be counted for the pill: {reason}");
-            Tally::default()
+            Tallies::default()
         });
         let mut state = self.lock();
         *state = State {
             session: Some(session),
             live: true,
             goes,
-            tally,
+            tallies,
         };
         show(surface, &state);
     }
 
-    /// The collection changed to `tally`: the pill shows it while the
+    /// The collection changed to `tallies`: the pill shows it while the
     /// recording runs, and not after its end.
-    pub fn changed(&self, surface: &dyn Surface, tally: Tally) {
+    pub fn changed(&self, surface: &dyn Surface, tallies: Tallies) {
         let mut state = self.lock();
         if !state.live {
             return;
         }
-        state.tally = tally;
+        state.tallies = tallies;
         show(surface, &state);
     }
 
@@ -124,7 +151,7 @@ impl CollectedPill {
     /// (`taken`), which the pill keeps from then on. `taken` is `None` at a
     /// cut for a spoken instruction, where the recording runs on. Nothing
     /// changes for another session than the one the pill shows.
-    pub fn decide(&self, surface: &dyn Surface, session: u64, goes: bool, taken: Option<Tally>) {
+    pub fn decide(&self, surface: &dyn Surface, session: u64, goes: bool, taken: Option<Tallies>) {
         let mut state = self.lock();
         if state.session != Some(session) {
             return;
@@ -132,7 +159,7 @@ impl CollectedPill {
         state.goes = goes;
         if let Some(taken) = taken {
             state.live = false;
-            state.tally = taken;
+            state.tallies = taken;
         }
         show(surface, &state);
     }
@@ -145,7 +172,7 @@ impl CollectedPill {
 }
 
 fn show(surface: &dyn Surface, state: &State) {
-    surface.set_dictation_pieces(DictationPieces::of(state.tally, state.goes));
+    surface.set_dictation_pieces(DictationPieces::of(state.tallies, state.goes));
 }
 
 #[cfg(test)]

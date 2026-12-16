@@ -453,17 +453,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     crate::actions::current_recording_session(app),
                 );
             }
-            // DanyWhere: the collected context's lines
-            // (`danywhere_core::context_keys::tray`).
-            "collected_context" => {
-                app_ports::main_window::show_main_window(app);
-            }
-            "remove_newest_collected" => {
-                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveNewest);
-            }
-            "remove_all_collected" => {
-                tray::press_collected(app, danywhere_core::context_keys::ContextKey::RemoveAll);
-            }
+            // DanyWhere: the collected pieces' items
+            // (`tray::collected_menu`).
+            id if tray::collected_menu::clicked(app, id) => {}
             "unload_model" => {
                 let transcription_manager = app.state::<Arc<TranscriptionManager>>();
                 if !transcription_manager.is_model_loaded() {
@@ -870,6 +862,8 @@ pub fn run(cli_args: CliArgs) {
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::remove_all_collected_context,
+            commands::collected_context::place_collected_piece,
+            commands::collected_context::clear_collected_role,
             commands::history::toggle_history_entry_saved,
             commands::history::delete_history_entry,
             commands::history::reprocess_history_entry,
@@ -931,6 +925,7 @@ pub fn run(cli_args: CliArgs) {
             app_events::KeyLockHintChanged,
             app_events::KeyHintShown,
             app_events::CollectedContextChanged,
+            app_events::ShowCollectedPiece,
             app_events::CollectedContextNotice,
             app_events::DictationPiecesChanged,
             app_events::SettingsChanged,

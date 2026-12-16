@@ -4,8 +4,10 @@
 //! "Add to Context" and "Add to Text" read the selection the same way,
 //! through the port (`selection_request::SelectionOnRequest`, behind
 //! [`ContextKeyHost::read_selection`]), and add it as one more piece of
-//! their collection ([`Role`]); the two others remove, "Remove Last Piece"
-//! the newest of both. Each press ends with one notice
+//! their collection ([`Role`]); the others remove: "Remove Last Piece" the
+//! newest of both, "Clear Text" and "Clear Context" one collection,
+//! "Remove All Pieces" both. Each notice names the collection it speaks of
+//! and counts that one. Each press ends with one notice
 //! ([`CollectedNotice`]): in the overlay for a short while, unless a
 //! dictation's session has it, which a press never disturbs. The window and
 //! the menu bar hear of a change through `CollectedContextChanged`
@@ -87,8 +89,7 @@ pub enum CollectedNotice {
         role: Role,
     },
     /// The newest piece, of `chars` characters from `app`, was removed from
-    /// `role`'s collection; `pieces` are left in both (0: the collection is
-    /// empty).
+    /// `role`'s collection; `pieces` are left in it (0: it is empty).
     Removed {
         app: Option<String>,
         chars: u32,
@@ -97,8 +98,13 @@ pub enum CollectedNotice {
     },
     /// Every piece was removed, `pieces` of them; the collection is empty.
     RemovedAll { pieces: u32 },
+    /// Every piece of `role`'s collection was removed, `pieces` of them;
+    /// the other collection is as it was.
+    Cleared { role: Role, pieces: u32 },
     /// There was nothing to remove: the collection is empty.
     Empty,
+    /// There was nothing to clear: `role`'s collection is empty.
+    RoleEmpty { role: Role },
     /// Nothing was taken, for this reason; the collection is unchanged.
     NotTaken { reason: NotTaken },
     /// The collection couldn't be written: nothing was added.
@@ -221,7 +227,7 @@ fn change(
                 Some(piece) => CollectedNotice::Removed {
                     app: piece.app_name,
                     chars: count(piece.chars),
-                    pieces: count(left.text.pieces + left.context.pieces),
+                    pieces: count(left.of(piece.role).pieces),
                     role: piece.role,
                 },
                 None => CollectedNotice::Empty,
@@ -248,6 +254,8 @@ fn change(
                 }
             }
         }
+        ContextKey::ClearText => clear(Role::Text, collection, host),
+        ContextKey::ClearContext => clear(Role::Context, collection, host),
     }
 }
 
@@ -255,7 +263,25 @@ fn change(
 fn failed(key: ContextKey) -> CollectedNotice {
     match key {
         ContextKey::Add | ContextKey::AddToText => CollectedNotice::NotAdded,
-        ContextKey::RemoveNewest | ContextKey::RemoveAll => CollectedNotice::NotRemoved,
+        ContextKey::RemoveNewest
+        | ContextKey::RemoveAll
+        | ContextKey::ClearText
+        | ContextKey::ClearContext => CollectedNotice::NotRemoved,
+    }
+}
+
+/// "Clear Text" or "Clear Context": every piece of `role` goes.
+fn clear(role: Role, collection: &ContextCollection, host: &dyn ContextKeyHost) -> CollectedNotice {
+    match listing::remove_role(collection, role, host.events()) {
+        Ok(Removed::Pieces { removed, .. }) => CollectedNotice::Cleared {
+            role,
+            pieces: count(removed.len()),
+        },
+        Ok(Removed::Nothing { .. }) => CollectedNotice::RoleEmpty { role },
+        Err(error) => {
+            log::warn!("Collected context: nothing removed: {error}");
+            CollectedNotice::NotRemoved
+        }
     }
 }
 
@@ -277,10 +303,14 @@ fn summary(notice: &CollectedNotice) -> String {
             role,
             ..
         } => {
-            format!("removed {chars} characters from {role:?}, {pieces} pieces left")
+            format!("removed {chars} characters from {role:?}, {pieces} pieces left there")
         }
         CollectedNotice::RemovedAll { pieces } => format!("removed all {pieces} pieces"),
+        CollectedNotice::Cleared { role, pieces } => {
+            format!("cleared {role:?}: {pieces} pieces removed")
+        }
         CollectedNotice::Empty => "nothing to remove".to_string(),
+        CollectedNotice::RoleEmpty { role } => format!("nothing to remove in {role:?}"),
         CollectedNotice::NotTaken { reason } => format!("nothing taken: {reason:?}"),
         CollectedNotice::NotAdded => "nothing added: not written".to_string(),
         CollectedNotice::NotRemoved => "nothing removed: not written".to_string(),

@@ -428,7 +428,11 @@ pub enum Event {
 
 /// What a flow told the pill's paperclip: the recording session, whether
 /// the pieces go along, and what the dictation took at its end.
-pub type CollectedTold = (u64, bool, Option<danywhere_core::context_collection::Tally>);
+pub type CollectedTold = (
+    u64,
+    bool,
+    Option<danywhere_core::context_collection::Tallies>,
+);
 
 pub struct Fake {
     script: Mutex<Script>,
@@ -1585,7 +1589,7 @@ impl Report for FakePorts {
         &self,
         session: u64,
         goes: bool,
-        taken: Option<danywhere_core::context_collection::Tally>,
+        taken: Option<danywhere_core::context_collection::Tallies>,
     ) {
         self.0
             .collected_told

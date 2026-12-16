@@ -939,12 +939,10 @@ mod tests {
                 assert!(!wanted.contains_key(COPY_LAST_BINDING));
             }
         }
-        for id in [
-            ADD_BINDING,
-            REMOVE_NEWEST_BINDING,
-            REMOVE_ALL_BINDING,
-            COPY_LAST_BINDING,
-        ] {
+        // Every shortcut of the whole app has an action: a key registered
+        // without one would be taken from the application in front and do
+        // nothing.
+        for id in danywhere_core::app_keys::APP_BINDINGS {
             assert!(
                 crate::actions::ACTION_MAP.contains_key(id),
                 "{id} has an action"

@@ -55,22 +55,17 @@ export function collectedNoticeText(
         values,
       );
     }
+    // From which collection, and what is left in it.
     case "removed": {
-      const last = notice.pieces === 0;
+      const which = notice.role === "text" ? "Text" : "Context";
+      const last = notice.pieces === 0 ? "Last" : "";
       const values = {
         app: notice.app ?? "",
         chars: chars(notice.chars),
         pieces: pieces(notice.pieces),
       };
-      if (notice.app)
-        return t(
-          last
-            ? "overlay.collected.removedLastFrom"
-            : "overlay.collected.removedFrom",
-          values,
-        );
       return t(
-        last ? "overlay.collected.removedLast" : "overlay.collected.removed",
+        `overlay.collected.removed${last}From${which}${notice.app ? "App" : ""}`,
         values,
       );
     }
@@ -78,6 +73,19 @@ export function collectedNoticeText(
       return t("overlay.collected.removedAll", {
         pieces: pieces(notice.pieces),
       });
+    case "cleared":
+      return t(
+        notice.role === "text"
+          ? "overlay.collected.clearedText"
+          : "overlay.collected.clearedContext",
+        { pieces: pieces(notice.pieces) },
+      );
+    case "role_empty":
+      return t(
+        notice.role === "text"
+          ? "overlay.collected.textEmpty"
+          : "overlay.collected.contextEmpty",
+      );
     case "empty":
       return t("overlay.collected.empty");
     case "not_taken":

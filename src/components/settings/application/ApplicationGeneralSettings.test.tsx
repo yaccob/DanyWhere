@@ -25,7 +25,8 @@ const NAMES = [
   "Add to Context",
   "Add to Text",
   "Remove Last Piece",
-  "Remove All Pieces",
+  "Clear Text",
+  "Clear Context",
 ];
 
 /** The names of the whole app's shortcuts the page shows, top to bottom. */
@@ -58,8 +59,34 @@ describe("the shortcuts of the whole app", () => {
     expect(shownNames()).toEqual(NAMES);
     expect(keysOf("Switch Profile")).toBe("⌃⇧L");
     expect(keysOf("Paste Last Transcript")).toBe("⌃⇧V");
-    expect(keysOf("Remove All Pieces")).toBe("None");
+    expect(keysOf("Clear Text")).toBe("None");
+    expect(keysOf("Clear Context")).toBe("None");
+    // "Remove All Pieces" without keys isn't listed: the two took its place.
+    expect(visibleTexts()).not.toContain("Remove All Pieces");
     expect(rawTextIn()).toEqual([]);
+  });
+
+  test("Remove All Pieces is listed, last, while somebody gave it keys", async () => {
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          bindings: {
+            ...appBindings(),
+            remove_all_collected_context: binding(
+              "remove_all_collected_context",
+              "ctrl+shift+f9",
+              { default_binding: "" },
+            ),
+          },
+        } as never,
+      }),
+    });
+    const texts = visibleTexts();
+    expect(texts).toContain("Remove All Pieces");
+    expect(texts.indexOf("Remove All Pieces")).toBeGreaterThan(
+      texts.indexOf("Clear Context"),
+    );
+    expect(keysOf("Remove All Pieces")).toBe("⌃⇧F9");
   });
 
   test("belong to no profile: no chain, no own value, no profile that deviates", async () => {
@@ -151,7 +178,7 @@ describe("the shortcuts of the whole app", () => {
     expect(keysOf("Add to Context")).toBe("Alt+Shift+C");
     expect(keysOf("Add to Text")).toBe("Alt+Shift+X");
     expect(keysOf("Remove Last Piece")).toBe("Alt+Shift+Backspace");
-    expect(keysOf("Remove All Pieces")).toBe("None");
+    expect(keysOf("Clear Text")).toBe("None");
   });
 
   test("right to left, in Arabic: the rows by name, no raw keys or ids", async () => {
@@ -164,7 +191,8 @@ describe("the shortcuts of the whole app", () => {
       "إضافة إلى السياق",
       "إضافة إلى النص",
       "إزالة آخر قطعة",
-      "إزالة كل القطع",
+      "إفراغ النص",
+      "إفراغ السياق",
     ]) {
       expect(texts).toContain(name);
     }
@@ -204,7 +232,7 @@ describe("the shortcuts of the whole app", () => {
 
 // DanyWhere: where the pieces' adding keys can't read a selection
 // (`selection_request::reads_on_request`: Windows for now), the
-// four shortcuts of the pieces are switched off and say so; keys given
+// shortcuts of the pieces are switched off and say so; keys given
 // to them by hand stay, and "End Without Inserting" keeps its own.
 const NOT_HERE =
   "Doesn't work on this system yet: DanyWhere can't read the selected text here.";
@@ -212,7 +240,8 @@ const PIECE_NAMES = [
   "Add to Context",
   "Add to Text",
   "Remove Last Piece",
-  "Remove All Pieces",
+  "Clear Text",
+  "Clear Context",
 ];
 
 const fieldOf = (name: string) =>
@@ -221,7 +250,7 @@ const fieldOf = (name: string) =>
   }) as HTMLButtonElement;
 
 describe("where no selection can be read", () => {
-  test("the four shortcuts of the pieces are switched off and say why, once each", async () => {
+  test("the shortcuts of the pieces are switched off and say why, once each", async () => {
     mockCommand("getSelectionOnRequest", async () => false);
     setOsType("windows");
     await renderPage(<ApplicationGeneralSettings />, {
@@ -253,7 +282,9 @@ describe("where no selection can be read", () => {
       expect([name, fieldOf(name).disabled]).toEqual([name, false]);
     }
     expect(keysOf("End Without Inserting")).toBe("Alt+Shift+C");
-    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(4);
+    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(
+      PIECE_NAMES.length,
+    );
     // No description that promises what the shortcut does.
     expect(visibleTexts().join(" ")).not.toContain(
       "Adds the text selected in the app in front",
