@@ -14,6 +14,15 @@
 //! [`OWED_AT_MOST_MS`] in any case, so that a recording that never ends by
 //! a fault doesn't keep the models for ever.
 //!
+//! A History job ("Transcribe Again", a file) loads the model once, at its
+//! beginning, and holds it from its queueing to its end (`job_active`):
+//! neither unload lets the dictation's model or the models beside it go
+//! while one is, past [`OWED_AT_MOST_MS`] too. Each decides under the lock
+//! every load takes, as the unload after idle time does, so a job whose
+//! start found the model loaded keeps it. The job's end asks for
+//! "Immediately"'s unload itself, or the watcher's next look makes up for
+//! the one owed; a job ends, since each of its pieces has its time limit.
+//!
 //! The lock of the owed unload is also the gate between the preview's
 //! begin ([`TranscriptionManager::begin_preview`]) and its unload: the
 //! check that no recording runs and the unload are one step against the
@@ -96,6 +105,9 @@ impl TranscriptionManager {
 
     /// "Immediately"'s unload after a transcription: at once, unless a
     /// recording runs, which keeps both models until its dictation is over.
+    /// A History job holds them too: looked at again under the lock its
+    /// load takes, so one that was queued meanwhile and found the model
+    /// loaded keeps it; its own end asks for this unload again.
     pub(super) fn unload_unasked(&self) {
         let now_ms = Self::now_ms();
         if self.recording_under_way() {
@@ -103,52 +115,79 @@ impl TranscriptionManager {
             return;
         }
         // Not waited for: this may run on the event loop.
-        let _letting_go = self.unload_dictation_model();
-        self.unload_beside_unless(|| self.recording_under_way(), now_ms);
+        let (_letting_go, last) = {
+            let _is_loading = self
+                .is_loading
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if self.job_active() {
+                return;
+            }
+            (
+                self.unload_dictation_model(),
+                self.last_activity.load(Ordering::Relaxed),
+            )
+        };
+        self.unload_beside_unless(
+            || {
+                self.recording_under_way()
+                    || self.job_active()
+                    || self.last_activity.load(Ordering::Relaxed) != last
+            },
+            now_ms,
+        );
     }
 
     /// The idle watcher's look at an owed unload at `now_ms`: made up for
-    /// once no recording runs and no dictation is under way, or once it was
-    /// owed for [`OWED_AT_MOST_MS`].
+    /// once no recording runs, no dictation is under way and no History job
+    /// is queued or running, or, past [`OWED_AT_MOST_MS`], once no History
+    /// job is. A job holds the model from its queueing to its end, also
+    /// past that limit, since it loads it only at its beginning; its end
+    /// asks for the unload itself, or the next look makes it up.
     pub(super) fn make_up_for_owed_unload(&self, now_ms: u64) {
         let Some(owed) = *self.owed_unload() else {
             return;
         };
         let overdue = now_ms.saturating_sub(owed.since_ms) >= OWED_AT_MOST_MS;
-        let busy = || self.recording_under_way() || self.host.surface.dictation_in_progress();
-        if !overdue && busy() {
+        let busy = || {
+            self.job_active()
+                || !overdue
+                    && (self.recording_under_way() || self.host.surface.dictation_in_progress())
+        };
+        if busy() {
             return;
         }
-        info!(
-            "Making up for the unload a recording put off{}",
-            if overdue {
-                " (the recording didn't end in time)"
-            } else {
-                ""
-            }
-        );
-        let letting_go = if owed.whole && self.is_model_loaded() {
+        // Decided as the unload after idle time is, under the lock every
+        // load takes: a use that begins before the decision calls it off,
+        // one that begins after it loads the model again, and the models
+        // beside the dictation's stay where a use began meanwhile.
+        let (letting_go, last) = {
             let is_loading = self
                 .is_loading
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner);
             // A load under way is a use; the next look sees to it.
-            if *is_loading {
+            if *is_loading || busy() {
                 return;
             }
-            if !overdue && busy() {
-                return;
-            }
-            Some(self.unload_dictation_model())
-        } else {
-            None
+            info!(
+                "Making up for the unload a recording put off{}",
+                if overdue {
+                    " (the recording didn't end in time)"
+                } else {
+                    ""
+                }
+            );
+            let letting_go =
+                (owed.whole && self.is_model_loaded()).then(|| self.unload_dictation_model());
+            (letting_go, self.last_activity.load(Ordering::Relaxed))
         };
-        let last = self.last_activity.load(Ordering::Relaxed);
         self.unload_beside_unless(
             || {
-                !overdue
-                    && (self.recording_under_way()
-                        || self.last_activity.load(Ordering::Relaxed) != last)
+                self.job_active()
+                    || !overdue
+                        && (self.recording_under_way()
+                            || self.last_activity.load(Ordering::Relaxed) != last)
             },
             now_ms,
         );
