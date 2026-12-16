@@ -652,7 +652,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.classList.contains("off")).toBe(true);
     // All removed.
     await pieces(null);
-    expect(clip()).toBeNull();
+    expectSame(clip(), null);
   });
 
   test("stays at what the dictation took while it is transcribed and post-processed", async () => {
@@ -694,8 +694,8 @@ describe("the collected context in a dictation's pill", () => {
     await recording(true, { chars: 342, truncated: false });
     await pieces({ pieces: 2, chars: 100, goes: true });
     await waiting(3);
-    expect(document.querySelector(".ssel")!.nextElementSibling).toBe(clip());
-    expect(clip()!.nextElementSibling).toBe(document.querySelector(".skeys"));
+    expectSame(document.querySelector(".ssel")!.nextElementSibling, clip());
+    expectSame(clip()!.nextElementSibling, document.querySelector(".skeys"));
     // Each says its own: the selection goes along as context, plain too.
     expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
       false,
@@ -723,8 +723,8 @@ describe("the collected context in a dictation's pill", () => {
   test("shows nothing, and leaves no gap, without pieces", async () => {
     await recording(false, null);
     await pieces(null);
-    expect(clip()).toBeNull();
-    expect(document.querySelector(".sprofile")).toBeNull();
+    expectSame(clip(), null);
+    expectSame(document.querySelector(".sprofile"), null);
     expect(card()!.style.width).toBe("");
   });
 
@@ -745,7 +745,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(document.querySelector(".ov-stage")!.getAttribute("dir")).toBe(
       "rtl",
     );
-    expect(document.querySelector(".sctx")!.nextElementSibling).toBe(clip());
+    expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
       "السياق المجمّع (2 نصان، 1.2\u00a0ألف حرفًا) يُرسل",
