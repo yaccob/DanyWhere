@@ -1,4 +1,5 @@
 // Re-export all audio components
+pub mod arrival_gaps;
 mod decode;
 mod device;
 #[cfg(any(test, feature = "test-support"))]

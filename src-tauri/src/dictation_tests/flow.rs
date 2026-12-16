@@ -3734,16 +3734,13 @@ fn escape_while_transcribing_leaves_restoring_the_source_to_the_dictation() {
     );
 }
 
-// DanyWhere: a dictation with a spoken instruction, as a whole
-// (`tests/instruction_flow.rs`).
+// DanyWhere: a dictation with a spoken instruction, as a whole.
 mod instruction_flow;
 
-// DanyWhere: a dictation with the selected text, as a whole
-// (`tests/selection_flow.rs`).
+// DanyWhere: a dictation with the selected text, as a whole.
 mod selection_flow;
 
-// DanyWhere: a dictation with collected context, as a whole
-// (`flow/collected_context_flow.rs`).
+// DanyWhere: a dictation with collected context, as a whole.
 mod collected_context_flow;
 
 // DanyWhere: text pieces, from the collection to the inserted text.
@@ -3767,13 +3764,13 @@ mod record_flow;
 // didn't take (`flow/server_needed_flow.rs`).
 mod server_needed_flow;
 
-// DanyWhere: a dictation between its recording's end and its entry (`flow/in_progress_flow.rs`).
+// DanyWhere: a dictation between the end of its recording and its entry
+// (`flow/in_progress_flow.rs`).
 mod in_progress_flow;
 
-// DanyWhere: the word lists' names alike on every way to a transcript (`word_list_check::Names`).
+// DanyWhere: the word lists' names alike on every way to a transcript
+// (`word_list_check::Names`).
 mod names_flow;
-// DanyWhere: a new installation's dictation (`flow/new_installation_flow.rs`).
-mod new_installation_flow;
 
 // DanyWhere: the coordinator as the one place that knows how far a
 // dictation is, with the flow telling it (`flow/one_state_flow.rs`).
@@ -3787,3 +3784,6 @@ mod live_text_flow;
 // what the dictation does (`flow/words_go_flow.rs`,
 // `danywhere_core::words_go`).
 mod words_go_flow;
+
+// DanyWhere: a new installation's dictation, pressed and held, with and without a setup.
+mod new_installation_flow;

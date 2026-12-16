@@ -393,6 +393,12 @@ pub(super) fn apply_settings_migrations_with(
         updated = true;
     }
 
+    // DanyWhere: "Add to Text" of a build in between moves from ⌃⇧X to
+    // ⌃⇧T once, where it still has the keys it came with.
+    if crate::context_keys::migrate_text_keys(settings, facts.platform()) {
+        updated = true;
+    }
+
     // DanyWhere: "Clear Text" and "Clear Context" come in once, without a
     // combination, among the whole app's shortcuts.
     if crate::context_keys::migrate_clear_keys(settings, facts.platform()) {

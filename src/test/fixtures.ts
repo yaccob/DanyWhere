@@ -110,7 +110,7 @@ export const appBindings = (): Record<string, unknown> => ({
   cycle_profile: binding("cycle_profile", "ctrl+shift+l"),
   toggle_profile_auto: binding("toggle_profile_auto", "ctrl+shift+a"),
   add_collected_context: binding("add_collected_context", "ctrl+shift+c"),
-  add_collected_text: binding("add_collected_text", "ctrl+shift+x"),
+  add_collected_text: binding("add_collected_text", "ctrl+shift+t"),
   remove_newest_collected_context: binding(
     "remove_newest_collected_context",
     "ctrl+shift+backspace",
