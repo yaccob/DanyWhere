@@ -129,6 +129,9 @@ const RecordingOverlay: React.FC = () => {
   const [phase, setPhase] = useState<StreamPhase>("listening");
   const [workKind, setWorkKind] = useState<StreamWorkKind>("transcribing");
   const [elapsed, setElapsed] = useState(0);
+  // DanyWhere: when the recording's first samples came, so its time is the
+  // recording's also after a notice covered the panel and gave it back.
+  const readyAtRef = useRef<number | null>(null);
   // Bumped on each new streaming session so the Live card remounts fresh (replays
   // the pop-in, and never animates in from the previous panel's open size).
   const [session, setSession] = useState(0);
@@ -316,6 +319,17 @@ const RecordingOverlay: React.FC = () => {
         setIsVisible(true);
       });
 
+      // DanyWhere: a notice that covered the running recording is over
+      // (`danywhere_core::dictation_state::notice_return`): its pill or Live
+      // panel comes back as the recording left it, with its time, words and
+      // signs; nothing is reset as for a new recording.
+      const unlistenReturn = await events.overlayGivenBack.listen((event) => {
+        clearTimeout(fadeTimerRef.current);
+        setNotice(null);
+        setState(event.payload.live ? "streaming" : "recording");
+        setIsVisible(true);
+      });
+
       const unlistenHide = await listen("hide-overlay", () => {
         setIsVisible(false);
         setCaptureReady(false);
@@ -330,6 +344,7 @@ const RecordingOverlay: React.FC = () => {
       });
 
       const unlistenReady = await listen("recording-ready", () => {
+        readyAtRef.current = Date.now();
         setElapsed(0);
         setCaptureReady(true);
       });
@@ -413,6 +428,7 @@ const RecordingOverlay: React.FC = () => {
         unlistenServerSign();
         unlistenInsertKeys();
         unlistenShow();
+        unlistenReturn();
         unlistenHide();
         unlistenReady();
         unlistenLevel();
@@ -430,8 +446,17 @@ const RecordingOverlay: React.FC = () => {
 
   // Elapsed capture timer starts only once microphone samples are flowing.
   useEffect(() => {
+    // DanyWhere: measured from the first samples, not counted while it
+    // shows, so a notice in between doesn't hold the time up.
     if (state !== "streaming" || !isVisible || !captureReady) return;
-    const id = setInterval(() => setElapsed((e) => e + 1), 1000);
+    const tick = () => {
+      const readyAt = readyAtRef.current;
+      if (readyAt !== null) {
+        setElapsed(Math.max(0, Math.floor((Date.now() - readyAt) / 1000)));
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
   }, [state, isVisible, captureReady]);
 
