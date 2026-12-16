@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import assert from "node:assert/strict";
 import type { EndKey } from "@/bindings";
 import { doneHow, type DoneSettings } from "./doneText";
 
@@ -25,48 +25,64 @@ const newInstallation = (finished: boolean): DoneSettings => ({
   server_post_processing: { kind: "off" },
 });
 
-describe("what the last screen of the setup says", () => {
-  test("set up, a tap improves and a hold inserts as said", () => {
-    expect(doneHow(newInstallation(true), KEYS, false)).toBe("both");
-  });
+const cases: [string, () => void][] = [];
+const test = (name: string, check: () => void) => cases.push([name, check]);
 
-  test("put off with Later, it doesn't promise an improved text", () => {
-    expect(doneHow(newInstallation(false), KEYS, false)).toBe("noSetup");
-  });
-
-  test("a server's own model counts as set up", () => {
-    const settings: DoneSettings = {
-      ...newInstallation(false),
-      server_kind: "sharplight",
-      server_enabled: true,
-      sharplight_address: "https://sharplight.example/v1",
-      server_post_processing: { kind: "model", id: "gemma" },
-    };
-    expect(doneHow(settings, KEYS, false)).toBe("both");
-  });
-
-  test("where only a tap works, it says a tap only, which inserts as said", () => {
-    expect(doneHow(newInstallation(true), KEYS, true)).toBe("tap");
-    expect(doneHow(newInstallation(false), KEYS, true)).toBe("tap");
-  });
-
-  test("the keys of an installation from before hold or tap to talk", () => {
-    const before: DoneSettings = {
-      ...newInstallation(true),
-      end_keys: [end("direct_space", KEYS, false)],
-    };
-    expect(doneHow(before, KEYS, false)).toBe("old");
-  });
-
-  test("keys practised elsewhere than the one combination", () => {
-    expect(doneHow(newInstallation(true), "ctrl+alt+f9", false)).toBe("old");
-  });
-
-  test("with Never, a tap improves nothing", () => {
-    const never: DoneSettings = {
-      ...newInstallation(true),
-      post_process_mode: "never",
-    };
-    expect(doneHow(never, KEYS, false)).toBe("old");
-  });
+test("set up, a tap improves and a hold inserts as said", () => {
+  assert.equal(doneHow(newInstallation(true), KEYS, false), "both");
 });
+
+test("put off with Later, it doesn't promise an improved text", () => {
+  assert.equal(doneHow(newInstallation(false), KEYS, false), "noSetup");
+});
+
+test("a server's own model counts as set up", () => {
+  const settings: DoneSettings = {
+    ...newInstallation(false),
+    server_kind: "sharplight",
+    server_enabled: true,
+    sharplight_address: "https://sharplight.example/v1",
+    server_post_processing: { kind: "model", id: "gemma" },
+  };
+  assert.equal(doneHow(settings, KEYS, false), "both");
+});
+
+test("where only a tap works, it says a tap only, which inserts as said", () => {
+  assert.equal(doneHow(newInstallation(true), KEYS, true), "tap");
+  assert.equal(doneHow(newInstallation(false), KEYS, true), "tap");
+});
+
+test("the keys of an installation from before hold or tap to talk", () => {
+  const before: DoneSettings = {
+    ...newInstallation(true),
+    end_keys: [end("direct_space", KEYS, false)],
+  };
+  assert.equal(doneHow(before, KEYS, false), "old");
+});
+
+test("keys practised elsewhere than the one combination", () => {
+  assert.equal(doneHow(newInstallation(true), "ctrl+alt+f9", false), "old");
+});
+
+test("with Never, a tap improves nothing", () => {
+  const never: DoneSettings = {
+    ...newInstallation(true),
+    post_process_mode: "never",
+  };
+  assert.equal(doneHow(never, KEYS, false), "old");
+});
+
+let failed = 0;
+for (const [name, check] of cases) {
+  try {
+    check();
+  } catch (error) {
+    failed += 1;
+    console.error(`FAIL ${name}: ${(error as Error).message.split("\n")[0]}`);
+  }
+}
+if (failed > 0) {
+  console.error(`doneText: ${failed} of ${cases.length} checks failed`);
+  process.exit(1);
+}
+console.log(`doneText: all ${cases.length} checks passed`);
