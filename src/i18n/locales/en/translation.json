@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · text to {{to}}",
     "danywhereServerName": "DanyWhere's server",
     "viaServer": "{{provider}} via {{server}}",
+    "onRequest": "{{to}} on request",
     "serverDoesNotOfferNoFiles": "⚠ Server doesn't offer {{model}}: dictations wait in History",
     "localServerDown": "⚠ {{reason}}: local dictation (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: dictations wait in History",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "Your dictations go to {{name}}, {{country}}, for post-processing.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "{{provider}} passes them on to other providers.",
-            "byRegion": "Where {{provider}} processes them depends on its region.",
             "ownAddress": "Your dictations go to the server at {{host}} for post-processing.",
+            "localNetwork": "Your dictations go to the server at {{host}} in your local network for post-processing.",
             "stays": "Your dictations stay on this computer for post-processing.",
             "nameCheckServer": "For the check of the names from your word lists, your dictations go to {{server}}.",
             "nameCheckServerOnTo": "For the check of the names from your word lists, your dictations go to {{server}}, and from there on to {{provider}}.",
             "nameCheckService": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}).",
-            "nameCheckServiceOnTo": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}), and from there on to {{provider}}."
+            "nameCheckServiceOnTo": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}), and from there on to {{provider}}.",
+            "serverDoes": "Your server {{server}} does the post-processing now.",
+            "serviceDoes": "DanyWhere's server ({{country}}) does the post-processing now.",
+            "serverHandsOn": "Your dictations go to your server {{server}}, which hands them on to {{provider}} for post-processing.",
+            "serviceHandsOn": "Your dictations go to DanyWhere's server ({{country}}), which hands them on to {{provider}} for post-processing.",
+            "ifItCant": "If it can't: {{recipient}}."
           },
           "custom": "Custom",
           "local": "DanyWhere (local)"

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, events, type CheckAsks } from "../../bindings";
-import { DEFAULTS_SCOPE, type Scope } from "../../lib/profileScope";
+import { commands, type CheckAsks } from "../../bindings";
+import { type Scope } from "../../lib/profileScope";
+import { useAskedScope } from "../../hooks/useAskedScope";
 import { useModelStore } from "../../stores/modelStore";
 import { usePostProcessSetupStore } from "../../stores/postProcessSetupStore";
 import { useSettings } from "../../hooks/useSettings";
@@ -33,23 +34,9 @@ export const VOCABULARY_MODEL_ID = "whisper-large-v3-turbo";
  * (a sign-in, the server reached); `null` until it answered. Outside a
  * scope, for the values in use. */
 const useCheckAsks = (): CheckAsks | null => {
-  const scope = useSettingsScope();
-  const { settings } = useSettings();
-  const activeProfile = settings?.active_profile_id;
-  const asked: Scope =
-    scope ??
-    (activeProfile ? { kind: "profile", id: activeProfile } : DEFAULTS_SCOPE);
-  const key = JSON.stringify(asked);
+  const { scope, settings, placeChanged } = useAskedScope();
+  const key = JSON.stringify(scope);
   const [asks, setAsks] = useState<CheckAsks | null>(null);
-  const [placeChanged, setPlaceChanged] = useState(0);
-  useEffect(() => {
-    const unlisten = events.dictationPlaceChanged.listen(() =>
-      setPlaceChanged((n) => n + 1),
-    );
-    return () => {
-      void unlisten.then((stop) => stop());
-    };
-  }, []);
   useEffect(() => {
     let current = true;
     void commands

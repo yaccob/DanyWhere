@@ -3,9 +3,11 @@
 import assert from "node:assert";
 import {
   APPLE_INTELLIGENCE_PROVIDER_ID,
+  hostAndReachOfUrl,
   isLocalBaseUrl,
   providerLocation,
 } from "./providerLocation";
+import table from "../../src-tauri/crates/danywhere-core/src/address_reach_cases.json";
 
 const LOCAL = [
   "http://localhost:11434/v1",
@@ -84,6 +86,18 @@ const cases: Array<[string, () => void]> = [
         "local",
       ),
   ],
+  // The table the core's test reads too (`proxy_bypass`,
+  // `address_reach_cases`): one rule for where an address lies.
+  ...table.cases.map((c): [string, () => void] => [
+    `"${c.url}" is ${c.reach ?? "unreadable"} at ${c.host ?? "no host"}`,
+    () =>
+      assert.deepStrictEqual(
+        hostAndReachOfUrl(c.url),
+        c.host === null || c.reach === null
+          ? null
+          : { host: c.host, reach: c.reach },
+      ),
+  ]),
 ];
 
 let failed = 0;

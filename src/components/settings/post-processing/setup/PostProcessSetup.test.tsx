@@ -757,7 +757,7 @@ describe("post-processing setup: where the text goes", () => {
     expect(visibleText()).toContain(
       "Your dictations go to Groq, United States, for post-processing.",
     );
-    expect(callsOf("getPostProcessRecipient")).toContainEqual(["groq"]);
+    expect(callsOf("getPostProcessGoes").map(([, id]) => id)).toContain("groq");
   });
 
   test("the connected card says it, OpenRouter without a country", async () => {

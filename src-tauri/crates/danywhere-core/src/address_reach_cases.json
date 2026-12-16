@@ -1,0 +1,141 @@
+{
+  "about": "Where the host of a provider's address lies, read by the core (`proxy_bypass::host_and_reach_of_url`, its test `address_reach_cases`) and by the window (`src/lib/providerLocation.ts`, `src/lib/providerLocation.test.ts`) alike. `reach` is null where the address can't be read; `host` is the host as both name it.",
+  "cases": [
+    {
+      "url": "http://localhost:11434/v1",
+      "host": "localhost",
+      "reach": "this_computer"
+    },
+    {
+      "url": "http://LOCALHOST:1234/v1/",
+      "host": "localhost",
+      "reach": "this_computer"
+    },
+    {
+      "url": "http://127.0.0.1:54321/v1",
+      "host": "127.0.0.1",
+      "reach": "this_computer"
+    },
+    {
+      "url": "http://127.8.9.10/",
+      "host": "127.8.9.10",
+      "reach": "this_computer"
+    },
+    {
+      "url": "http://[::1]:8080/v1",
+      "host": "[::1]",
+      "reach": "this_computer"
+    },
+    {
+      "url": "HTTP://LocalHost./v1",
+      "host": "localhost",
+      "reach": "this_computer"
+    },
+    {
+      "url": "  http://localhost:11434/v1  ",
+      "host": "localhost",
+      "reach": "this_computer"
+    },
+    {
+      "url": "http://192.168.1.10:11434/v1",
+      "host": "192.168.1.10",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://10.1:1234/v1",
+      "host": "10.0.0.1",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://172.16.5.4/v1",
+      "host": "172.16.5.4",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://169.254.10.20:8080/v1",
+      "host": "169.254.10.20",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://100.101.102.103:11434/v1",
+      "host": "100.101.102.103",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://[fd12:3456:789a::1]:11434/v1",
+      "host": "[fd12:3456:789a::1]",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://[fe80::1]:11434/v1",
+      "host": "[fe80::1]",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://nas.local:11434/v1",
+      "host": "nas.local",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://Studio-Mac.local./v1",
+      "host": "studio-mac.local",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://ollama:11434/v1",
+      "host": "ollama",
+      "reach": "local_network"
+    },
+    {
+      "url": "http://ollama.home.arpa:11434/v1",
+      "host": "ollama.home.arpa",
+      "reach": "local_network"
+    },
+    {
+      "url": "HTTPS://llm.example.org/v1",
+      "host": "llm.example.org",
+      "reach": "elsewhere"
+    },
+    {
+      "url": "https://LLM.Example.ORG./v1",
+      "host": "llm.example.org",
+      "reach": "elsewhere"
+    },
+    {
+      "url": "https://name:password@llm.example.org/v1",
+      "host": "llm.example.org",
+      "reach": "elsewhere"
+    },
+    {
+      "url": "https://localhost:secret@llm.example.org/v1",
+      "host": "llm.example.org",
+      "reach": "elsewhere"
+    },
+    {
+      "url": "http://llm.example.org@localhost/v1",
+      "host": "localhost",
+      "reach": "this_computer"
+    },
+    {
+      "url": "https://api.openai.com/v1",
+      "host": "api.openai.com",
+      "reach": "elsewhere"
+    },
+    { "url": "http://8.8.8.8/v1", "host": "8.8.8.8", "reach": "elsewhere" },
+    {
+      "url": "https://localhost.example.org/v1",
+      "host": "localhost.example.org",
+      "reach": "elsewhere"
+    },
+    {
+      "url": "https://127.0.0.1.example.org/v1",
+      "host": "127.0.0.1.example.org",
+      "reach": "elsewhere"
+    },
+    { "url": "", "host": null, "reach": null },
+    { "url": "llm.example.org/v1", "host": null, "reach": null },
+    { "url": "ftp://llm.example.org/v1", "host": null, "reach": null },
+    { "url": "https://", "host": null, "reach": null },
+    { "url": "http://[::1/v1", "host": null, "reach": null }
+  ]
+}

@@ -30,7 +30,7 @@ import type {
 } from "@/bindings";
 import { ServerSettings } from "./application/ServerSettings";
 import { ServerPostProcessing, type ServerUse } from "./ServerPostProcessing";
-import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import {
@@ -1099,6 +1099,58 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     await press(chosen(FALLBACK));
     await press(screen.getByRole("option", { name: PROFILE_PROVIDER }));
     expect(callsOf("getServerTextHands").length).toBeGreaterThan(asked);
+  });
+
+  test("another server entered: asked again, DanyWhere's server no longer named", async () => {
+    // What the backend says follows the server in use.
+    let backend: "service" | "studio" = "service";
+    mockCommand("getServerTextHands", async () => ({
+      to:
+        backend === "service"
+          ? {
+              kind: "provider",
+              provider: OPENAI,
+            }
+          : { kind: "own_model" },
+      fallback: null,
+    }));
+    mockCommand("getNameCheckServer", async () =>
+      backend === "service"
+        ? {
+            kind: "server",
+            server: { kind: "danywhere_service", country: "DE" },
+          }
+        : null,
+    );
+    const group = await renderGroup(connected([], ["openai"]), {
+      server_post_processing: { kind: "forward" },
+    });
+    expect(theLine()).toContain("DanyWhere's server (Germany)");
+    // The person enters another server: the page's next answer names it.
+    backend = "studio";
+    await group.hands(
+      state("connected", {
+        server: "Studio 2",
+        version: "0.9.6",
+        post_process_models: [GEMMA],
+        post_process_forwards: [],
+      }),
+    );
+    await settle();
+    expect(theLine()).not.toContain("DanyWhere's server");
+  });
+
+  test("asked again when the place of a dictation changes (a sign-in, the link)", async () => {
+    mockCommand("getServerTextHands", async () => null);
+    await renderGroup(connected([GEMMA]), MODEL);
+    const asked = callsOf("getServerTextHands").length;
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
+    });
+    await settle();
+    expect(callsOf("getServerTextHands").length).toBeGreaterThan(asked);
+    const checks = callsOf("getNameCheckServer");
+    expect(checks[checks.length - 1]).toEqual([null]);
   });
 
   test("the names' check through the server is said too", async () => {

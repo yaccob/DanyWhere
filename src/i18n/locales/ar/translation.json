@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · النص إلى {{to}}",
     "danywhereServerName": "خادم DanyWhere",
     "viaServer": "{{provider}} عبر {{server}}",
+    "onRequest": "{{to}} عند الطلب",
     "serverDoesNotOfferNoFiles": "⚠ الخادم لا يوفّر النموذج {{model}}: الإملاءات تنتظر في السجل",
     "localServerDown": "⚠ {{reason}}: إملاء محلي (النموذج {{model}})",
     "waitsInHistory": "⚠ {{reason}}: الإملاءات تنتظر في السجل",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "تُرسل إملاءاتك إلى {{name}}، {{country}}، للمعالجة اللاحقة.",
             "withCountry": "{{name}} ({{country}})",
             "passesOn": "يمرّرها {{provider}} إلى مزوّدين آخرين.",
-            "byRegion": "يعتمد مكان معالجة {{provider}} لها على المنطقة.",
             "ownAddress": "تُرسل إملاءاتك إلى الخادم على {{host}} للمعالجة اللاحقة.",
+            "localNetwork": "تُرسل إملاءاتك للمعالجة اللاحقة إلى الخادم {{host}} في شبكتك المحلية.",
             "stays": "تبقى إملاءاتك على هذا الكمبيوتر للمعالجة اللاحقة.",
             "nameCheckServer": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى {{server}}.",
             "nameCheckServerOnTo": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى {{server}}، ومن هناك إلى {{provider}}.",
             "nameCheckService": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى خادم DanyWhere ({{country}}).",
-            "nameCheckServiceOnTo": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى خادم DanyWhere ({{country}})، ومن هناك إلى {{provider}}."
+            "nameCheckServiceOnTo": "لفحص الأسماء من قوائم كلماتك، تُرسل إملاءاتك إلى خادم DanyWhere ({{country}})، ومن هناك إلى {{provider}}.",
+            "serverDoes": "يتولى خادمك {{server}} المعالجة اللاحقة الآن.",
+            "serviceDoes": "يتولى خادم DanyWhere ({{country}}) المعالجة اللاحقة الآن.",
+            "serverHandsOn": "تُرسل إملاءاتك إلى خادمك {{server}} الذي يمررها إلى {{provider}} للمعالجة اللاحقة.",
+            "serviceHandsOn": "تُرسل إملاءاتك إلى خادم DanyWhere ({{country}}) الذي يمررها إلى {{provider}} للمعالجة اللاحقة.",
+            "ifItCant": "إن لم يستطع: {{recipient}}."
           },
           "custom": "مزود مخصص",
           "local": "DanyWhere (محلي)"

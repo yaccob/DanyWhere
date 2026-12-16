@@ -401,6 +401,10 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
         &danywhere_platform::window_capture::SystemFrontmost,
     );
     let now = danywhere_core::app_profiles::settings_now(&settings, frontmost.as_deref());
+    // DanyWhere: the line about a dictation as it would start now follows
+    // the same application, past DanyWhere's own window
+    // (`dictation_place::FrontFollowed`); told once the lock is let go.
+    let front = frontmost.clone();
     // DanyWhere: the local model is warmed up for the profile that applies
     // now (`local_llm::prewarm`).
     crate::commands::local_llm::tell_profile_now(app, &now);
@@ -415,6 +419,7 @@ pub fn sync_now(app: &AppHandle) -> Vec<(String, String)> {
         label: frontmost.unwrap_or_else(|| "the active profile".to_string()),
     });
     drop(following);
+    crate::dictation_place::front_seen(app, &settings, front);
     let Some(failures) = failures else {
         return Vec::new();
     };

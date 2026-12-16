@@ -24,6 +24,7 @@
     "lineTextTo": "{{line}} · 文字傳往 {{to}}",
     "danywhereServerName": "DanyWhere 的伺服器",
     "viaServer": "經 {{server}} 傳往 {{provider}}",
+    "onRequest": "依需求傳送到 {{to}}",
     "serverDoesNotOfferNoFiles": "⚠ 伺服器不提供 {{model}}：聽寫在歷史紀錄中等待",
     "localServerDown": "⚠ {{reason}}：本機聽寫（模型 {{model}}）",
     "waitsInHistory": "⚠ {{reason}}：聽寫在歷史紀錄中等待",
@@ -1383,13 +1384,18 @@
             "providerWithCountry": "你的聽寫會傳送到 {{name}}（{{country}}）進行後處理。",
             "withCountry": "{{name}}（{{country}}）",
             "passesOn": "{{provider}} 會將其轉交給其他供應商。",
-            "byRegion": "{{provider}} 在何處處理取決於其區域。",
             "ownAddress": "你的聽寫會傳送到 {{host}} 的伺服器進行後處理。",
+            "localNetwork": "你的聽寫會傳送到本機網路中位於 {{host}} 的伺服器進行後處理。",
             "stays": "你的聽寫在後處理時保留在這台電腦上。",
             "nameCheckServer": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 {{server}}。",
             "nameCheckServerOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 {{server}}，再由那裡轉給 {{provider}}。",
             "nameCheckService": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}）。",
-            "nameCheckServiceOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}），再由那裡轉給 {{provider}}。"
+            "nameCheckServiceOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}），再由那裡轉給 {{provider}}。",
+            "serverDoes": "現在由你的伺服器 {{server}} 進行後處理。",
+            "serviceDoes": "現在由 DanyWhere 的伺服器（{{country}}）進行後處理。",
+            "serverHandsOn": "你的聽寫會傳送到你的伺服器 {{server}}，再由它轉交給 {{provider}} 進行後處理。",
+            "serviceHandsOn": "你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}），再由它轉交給 {{provider}} 進行後處理。",
+            "ifItCant": "如果它無法處理：{{recipient}}。"
           },
           "custom": "自訂供應商",
           "local": "DanyWhere（本機）"
