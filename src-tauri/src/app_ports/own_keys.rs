@@ -11,21 +11,24 @@ use tauri::{AppHandle, Manager};
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::append_text::{AppendKey, KeyPlatform};
 use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
-use danywhere_core::own_keys::{OwnKeys, Reach, StepAside, Tell, Unsent, Why};
+use danywhere_core::own_keys::{KeyWay, OwnKeys, Reach, StepAside, Tell, Unsent, Why};
 
 use super::AppSide;
 
-/// How the keys DanyWhere sends reach the application now: by the stored
-/// backend, and taken while Carbon hot keys may hold the shortcuts (Secure
-/// Input on, or the fallback's hot keys not let go of yet).
-pub fn reach(app: &AppHandle) -> Reach {
+/// How the keys DanyWhere sends by the first of `ways` that takes them
+/// reach the application now: by the stored backend and those ways
+/// (`Reach::of_ways`), and taken while Carbon hot keys may hold the
+/// shortcuts (Secure Input on, or the fallback's hot keys not let go of
+/// yet).
+pub fn reach(app: &AppHandle, ways: &[KeyWay]) -> Reach {
     let carbon = danywhere_platform::secure_input::is_enabled_now()
         || app
             .try_state::<danywhere_platform::secure_input::SecureInput>()
             .is_some_and(|monitor| danywhere_platform::secure_input::holds_hot_keys(&monitor));
-    Reach::of(
+    Reach::of_ways(
         crate::settings_store::get_settings(app).keyboard_implementation,
         KeyPlatform::current(),
+        ways,
     )
     .with_carbon_hot_keys(carbon)
 }

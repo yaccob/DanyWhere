@@ -110,14 +110,19 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
     /// no shortcut takes it for the person's if it still comes back.
     fn own_keys(&self) -> Option<danywhere_core::own_keys::OwnKeys>;
 
-    /// How the keys DanyWhere sends reach the application now: by the
-    /// stored shortcut backend on this system, and taken while macOS's
+    /// How the keys DanyWhere sends by the first of `ways` that takes them
+    /// reach the application now: by the stored shortcut backend on this
+    /// system and those ways (`Reach::of_ways`), and taken while macOS's
     /// Secure Input is on. The app also counts the Carbon hot keys
     /// handy-keys' fallback still holds.
-    fn own_key_reach(&self) -> danywhere_core::own_keys::Reach {
-        danywhere_core::own_keys::Reach::of(
+    fn own_key_reach(
+        &self,
+        ways: &[danywhere_core::own_keys::KeyWay],
+    ) -> danywhere_core::own_keys::Reach {
+        danywhere_core::own_keys::Reach::of_ways(
             danywhere_core::settings_access::read(self).keyboard_implementation,
             danywhere_core::append_text::KeyPlatform::current(),
+            ways,
         )
         .with_carbon_hot_keys(crate::secure_input::is_enabled_now())
     }

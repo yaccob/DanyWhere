@@ -89,12 +89,14 @@ use crate::notices::{self, NoticeSource, NoticeStoreHost};
 use crate::settings::KeyboardImplementation;
 
 mod send;
+mod way;
 mod window;
 
 pub use send::{
     CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside, Unsent, Why,
     MODIFIER_POLL,
 };
+pub use way::KeyWay;
 pub use window::{FocusedWindow, FrontWindow, Place, SameWindow};
 
 /// How long after the shortcuts came back a key DanyWhere sent may still
