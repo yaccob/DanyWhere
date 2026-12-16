@@ -759,7 +759,12 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
     disk.write(settings("model-b"));
     let writer = {
         let disk = disk.clone();
-        std::thread::spawn(move || disk.flush())
+        // Late, as under load: after the writer of the change itself
+        // (`SAVE_DELAY`) failed and told.
+        std::thread::spawn(move || {
+            std::thread::sleep(SAVE_DELAY * 3);
+            disk.flush()
+        })
     };
     let (ended, end_seen) = mpsc::channel();
     let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -787,12 +792,14 @@ fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
         })
     };
     let finished = end_seen.recv_timeout(Duration::from_secs(3)).is_ok();
-    set_mode(folder.dir.path(), 0o700);
     assert!(
         finished,
         "the app's end waited for a writer that waited for it"
     );
+    // The rights open again only once the writer is done, however late it
+    // started.
     let written = writer.join().unwrap();
+    set_mode(folder.dir.path(), 0o700);
     done.store(true, std::sync::atomic::Ordering::SeqCst);
     assert!(written.is_err());
     main_thread.join().unwrap();

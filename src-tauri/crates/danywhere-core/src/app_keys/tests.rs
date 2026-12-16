@@ -972,13 +972,85 @@ fn a_fallback_never_takes_the_keys_another_one_has_of_its_own() {
         .any(|key| key.shortcut == "f13"));
 }
 
+#[test]
+fn every_ones_key_that_counts_goes_before_the_keys_of_the_profiles() {
+    // "Work", in use, starts with "Paste Last"'s factory keys and has
+    // "Paste Last" on F13; the defaults have "End Without Inserting" on F13.
+    let paste_factory = get_default_settings().bindings[PASTE_LAST_BINDING]
+        .current_binding
+        .clone();
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let mut stored = old_store(|layer, bindings| match layer {
+        Some(WORK) => {
+            bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, "f13"));
+            bindings.insert(copy.into(), keys(copy, ""));
+        }
+        _ => {
+            bindings.insert(copy.into(), keys(copy, "f13"));
+        }
+    });
+    own(&mut stored, WORK, PASTE_LAST_BINDING);
+    own(&mut stored, WORK, copy);
+    own_start_key(&mut stored, WORK, &paste_factory);
+    in_use(&mut stored, WORK);
+    let settings = read(stored);
+    // Its own keys count and are free: they stay.
+    assert_eq!(current(&settings, copy), "f13");
+    // "Paste Last"'s keys that count start a dictation in "Work", those of
+    // "Work" are "End Without Inserting"'s: none.
+    assert_eq!(current(&settings, PASTE_LAST_BINDING), "");
+}
+
+#[test]
+fn three_of_them_each_one_key_further_on_in_a_profile_keep_their_own() {
+    // The defaults: "Paste Last" on F16, where "Work" starts, "End Without
+    // Inserting" on F13, "Switch Profile" on F14; "Work" has each one key
+    // further on: F13, F14, F15.
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    let ranks = [
+        (PASTE_LAST_BINDING, "f16", "f13"),
+        (copy, "f13", "f14"),
+        (CYCLE_PROFILE_BINDING, "f14", "f15"),
+    ];
+    let mut stored = old_store(|layer, bindings| {
+        for (id, counts, in_work) in ranks {
+            let keys_here = if layer == Some(WORK) { in_work } else { counts };
+            bindings.insert(id.into(), keys(id, keys_here));
+        }
+        bindings.remove(RETIRED_CYCLE_WORD_LIST);
+    });
+    for (id, _, _) in ranks {
+        own(&mut stored, WORK, id);
+    }
+    own_start_key(&mut stored, WORK, "f16");
+    in_use(&mut stored, WORK);
+    let settings = read(stored);
+    assert_eq!(current(&settings, copy), "f13");
+    assert_eq!(current(&settings, CYCLE_PROFILE_BINDING), "f14");
+    // F13 is taken by the one it counts for: "Paste Last" falls back to
+    // its factory keys, which are free.
+    assert_eq!(
+        current(&settings, PASTE_LAST_BINDING),
+        get_default_settings().bindings[PASTE_LAST_BINDING].current_binding
+    );
+}
+
 /// The default settings with one of the whole app's shortcuts on F13, and
 /// a profile to import made of the defaults' values, `change`d.
 fn importing(
     app_binding: &str,
     change: impl FnOnce(&mut ProfileValues),
 ) -> (AppSettings, crate::profile_transfer::ImportResult) {
-    let mut settings = get_default_settings();
+    importing_into(get_default_settings(), app_binding, change)
+}
+
+/// [`importing`] into `settings`, such as a new installation's of another
+/// system.
+fn importing_into(
+    mut settings: AppSettings,
+    app_binding: &str,
+    change: impl FnOnce(&mut ProfileValues),
+) -> (AppSettings, crate::profile_transfer::ImportResult) {
     profiles::ensure_profiles(&mut settings);
     settings
         .bindings
