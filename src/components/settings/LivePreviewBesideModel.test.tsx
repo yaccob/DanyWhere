@@ -168,7 +168,7 @@ describe("the preview beside any speech model, on Advanced", () => {
     // and what it is for.
     const row = screen.getByText(TITLE).closest<HTMLElement>(".px-4");
     const info = within(row!).getByRole("button", {
-      name: "More information",
+      name: `More information ${TITLE}`,
     });
     await act(async () => {
       fireEvent.pointerDown(info);
@@ -432,7 +432,7 @@ describe("the download of the preview's model, in the row", () => {
     // Its description is behind the info button again.
     const row = screen.getByText(TITLE).closest<HTMLElement>(".px-4");
     expect(
-      within(row!).getByRole("button", { name: "More information" }),
+      within(row!).getByRole("button", { name: `More information ${TITLE}` }),
     ).not.toBeNull();
     expect(theSwitch().disabled).toBe(false);
   });

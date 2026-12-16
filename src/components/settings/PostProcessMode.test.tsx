@@ -64,7 +64,10 @@ const pressed = (name: string) => modeButton(name).getAttribute("aria-pressed");
 
 /** What the info behind a section's title says once its button is pressed:
  * the text of the tooltip the button then names as its description. */
-const infoBehind = async (title: string, label = "More information") => {
+const infoBehind = async (
+  title: string,
+  label = `More information ${title}`,
+) => {
   const heading = screen.getByRole("heading", { level: 2, name: title });
   const info = within(heading.parentElement!).getByRole("button", {
     name: label,
@@ -110,7 +113,7 @@ describe("When: three buttons at the top of Post Process", () => {
     await renderPostProcess();
     const heading = screen.getByRole("heading", { level: 2, name: "When" });
     const info = within(heading.parentElement!).getByRole("button", {
-      name: "More information",
+      name: "More information When",
     });
     await act(async () => {
       fireEvent.pointerDown(info);
@@ -471,7 +474,7 @@ describe("When, with a model of the DanyWhere server's own", () => {
     await switchTestLanguage("de");
     await renderPostProcess({ app: SERVER_MODEL });
 
-    expect(await infoBehind("Wann", "Weitere Informationen")).toBe(
+    expect(await infoBehind("Wann", "Weitere Informationen Wann")).toBe(
       "Wann der Server ein Diktat nachbearbeitet. Nie: kein Diktat, Anweisungstasten sind nicht belegt. Auf Wunsch: ein Diktat, in dem eine Anweisungstaste gedrückt wurde oder das mit einer End- oder Haltetaste endet, bei der „Nachbearbeiten“ angehakt ist. Immer: jedes Diktat; eine Anweisungstaste fügt eine Anweisung hinzu.",
     );
     expect(rawTextIn()).toEqual([]);
