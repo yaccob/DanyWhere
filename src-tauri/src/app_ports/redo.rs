@@ -163,6 +163,7 @@ impl RedoPorts for AppSide {
         prompt: Option<String>,
         made_with: TranscribedWith,
         post_process_requested: bool,
+        text_pieces: usize,
     ) -> anyhow::Result<()> {
         self.history()
             .update_transcription(
@@ -173,7 +174,14 @@ impl RedoPorts for AppSide {
                 made_with,
                 post_process_requested,
             )
-            .map(|_| ())
+            .and_then(|_| {
+                if text_pieces == 0 {
+                    return Ok(());
+                }
+                self.history()
+                    .count_text_pieces_on_top(entry_id, text_pieces)
+                    .map(|_| ())
+            })
     }
 }
 

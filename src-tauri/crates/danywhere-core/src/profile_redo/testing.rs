@@ -44,6 +44,7 @@ pub enum RedoCall {
         transcription: String,
         post_processed: Option<String>,
         post_process_requested: bool,
+        text_pieces: usize,
     },
     Remember {
         entry_id: i64,
@@ -478,6 +479,7 @@ impl RedoPorts for FakeRedo {
         _prompt: Option<String>,
         made_with: TranscribedWith,
         post_process_requested: bool,
+        text_pieces: usize,
     ) -> anyhow::Result<()> {
         self.servers
             .lock()
@@ -488,6 +490,7 @@ impl RedoPorts for FakeRedo {
             transcription,
             post_processed,
             post_process_requested,
+            text_pieces,
         });
         Ok(())
     }
