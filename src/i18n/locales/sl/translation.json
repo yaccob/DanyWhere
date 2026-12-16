@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "Besedilo gre k {{recipient}} v naknadno obdelavo.",
       "postProcessingService": "Besedilo gre na strežnik DanyWhere ({{country}}) v naknadno obdelavo.",
-      "nameCheck": "Besedilo gre k {{recipient}} za preverjanje imen iz tvojih seznamov besed.",
-      "nameCheckService": "Besedilo gre na strežnik DanyWhere ({{country}}) za preverjanje imen iz tvojih seznamov besed.",
+      "mayCheckNames": "Besedilo lahko gre k {{recipient}} za preverjanje imen iz tvojih seznamov besed.",
+      "mayCheckNamesService": "Besedilo lahko gre na strežnik DanyWhere ({{country}}) za preverjanje imen iz tvojih seznamov besed.",
       "via": "Gre prek {{server}}.",
       "viaService": "Gre prek strežnika DanyWhere ({{country}}).",
       "fallback": "Strežnik ga ni obdelal, zato ta računalnik vpraša ponudnika profila.",
       "withAudio": {
         "postProcessing": "Besedilo gre tudi tja, v naknadno obdelavo.",
-        "nameCheck": "Besedilo gre tudi tja, za preverjanje imen iz tvojih seznamov besed."
+        "mayCheckNames": "Besedilo lahko gre tudi tja, za preverjanje imen iz tvojih seznamov besed."
       },
       "along": "Prejemnik: {{recipient}}.",
       "alongVia": "Prejemnik: {{recipient}}, prek {{server}}.",

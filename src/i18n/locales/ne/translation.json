@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "पाठ पोस्ट प्रोसेसिङका लागि {{recipient}} मा जान्छ।",
       "postProcessingService": "पाठ पोस्ट प्रोसेसिङका लागि DanyWhere को सर्भर ({{country}}) मा जान्छ।",
-      "nameCheck": "पाठ तपाईंका शब्द सूचीहरूका नाम जाँच्न {{recipient}} मा जान्छ।",
-      "nameCheckService": "पाठ तपाईंका शब्द सूचीहरूका नाम जाँच्न DanyWhere को सर्भर ({{country}}) मा जान्छ।",
+      "mayCheckNames": "पाठ तपाईंका शब्द सूचीहरूका नाम जाँच्न {{recipient}} मा जान सक्छ।",
+      "mayCheckNamesService": "पाठ तपाईंका शब्द सूचीहरूका नाम जाँच्न DanyWhere को सर्भर ({{country}}) मा जान सक्छ।",
       "via": "यो {{server}} हुँदै जान्छ।",
       "viaService": "यो DanyWhere को सर्भर ({{country}}) हुँदै जान्छ।",
       "fallback": "सर्भरले पोस्ट प्रोसेसिङ गरेन, त्यसैले यो कम्प्युटरले प्रोफाइलको प्रदायकलाई सोध्छ।",
       "withAudio": {
         "postProcessing": "पाठ पनि त्यहीँ जान्छ, पोस्ट प्रोसेसिङका लागि।",
-        "nameCheck": "पाठ पनि त्यहीँ जान्छ, तपाईंका शब्द सूचीहरूका नाम जाँच्न।"
+        "mayCheckNames": "पाठ त्यहाँ पनि जान सक्छ, तपाईंका शब्द सूचीहरूका नाम जाँच्न।"
       },
       "along": "प्रापक: {{recipient}}।",
       "alongVia": "प्रापक: {{recipient}}, {{server}} हुँदै।",

@@ -307,3 +307,102 @@ fn redo_sign_at_a_dictations_end_counts_what_went_out() {
         board.told()
     );
 }
+
+/// Settings in which the server post-processes with a model of its own,
+/// the way back to the profile's provider, OpenAI, is on, and Mail's
+/// profile post-processes with other prompts than the defaults.
+fn falling_back() -> AppSettings {
+    let mut settings = choosing_mail(|mail| {
+        formal(mail);
+        mail.selected_model = on_server();
+        mail.overlay_style = OverlayStyle::Live;
+        mail.post_process_provider_id = "openai".to_string();
+        mail.post_process_models
+            .insert("openai".to_string(), "gpt-5-mini".to_string());
+        mail.post_process_providers =
+            crate::settings::get_default_settings().post_process_providers;
+        mail.post_process_api_keys
+            .insert("openai".to_string(), "sk-test".to_string());
+    });
+    settings.overlay_style = OverlayStyle::Live;
+    settings.selected_model = on_server();
+    settings.server_kind = ServerKind::Sharplight;
+    settings.sharplight_address = "https://sharplight.example/v1".to_string();
+    settings.server_post_processing = crate::post_process_place::ServerPostProcessing::Model {
+        id: "gemma-4-26b".to_string(),
+    };
+    settings.server_post_processing_fallback =
+        crate::post_process_place::ServerFallback::ProfileProvider;
+    settings.post_process_providers =
+        crate::settings::get_default_settings().post_process_providers;
+    settings.post_process_provider_id = "openai".to_string();
+    settings
+        .post_process_models
+        .insert("openai".to_string(), "gpt-5-mini".to_string());
+    settings
+        .post_process_api_keys
+        .insert("openai".to_string(), "sk-test".to_string());
+    settings
+}
+
+/// The last dictation, recording session 7, post-processed in the
+/// defaults; inserted into Mail, whose profile post-processes again.
+fn redone_in_mail(settings: &AppSettings, board: &Arc<SignBoard>) -> (FakeRedo, HistoryEntry) {
+    let e = entry(vec![
+        transcription("hallo"),
+        test_version("Hallo.", VersionAuthor::Ai),
+    ]);
+    let mut made = made_in_defaults(settings, e.id, end_with(false), true);
+    made.session = Some(7);
+    let mut ports = FakeRedo::new(settings.clone(), Some(MAIL), Some(made));
+    ports.server_falls_back = true;
+    ports.surface.tell_signs_to(board.clone());
+    (ports, e)
+}
+
+/// At a dictation's own end the redo for the application it goes into
+/// post-processes again; the server doesn't, and the profile's provider
+/// takes over from this computer: ➤ says so and names that provider, as on
+/// a dictation's ordinary way.
+#[test]
+fn redo_sign_at_a_dictations_end_names_the_provider_on_the_way_back() {
+    let settings = falling_back();
+    let board = board();
+    let (ports, e) = redone_in_mail(&settings, &board);
+    let insert = for_insert(&ports, &e, &settings, &|_| {}).expect("choosing");
+    assert_eq!(insert.text.as_deref(), Some("POLISHED"));
+    assert_eq!(ports.way_backs(), vec![Some(7)]);
+    let Some(sent) = board.text_shown().and_then(|text| text.sent) else {
+        panic!("no ➤; told: {:?}", board.signs());
+    };
+    assert!(sent.fallback, "told: {:?}", board.signs());
+    assert!(
+        matches!(&sent.receiver.to, crate::words_go::Recipient::Provider { id, .. } if id == "openai"),
+        "{sent:?}"
+    );
+}
+
+/// "Paste Last Transcript" outside a dictation tells no dictation's ➤.
+#[test]
+fn redo_sign_outside_a_dictation_tells_no_way_back() {
+    let settings = falling_back();
+    let board = board();
+    let (ports, e) = redone_in_mail(&settings, &board);
+    assert!(for_insert_outside_dictation(&ports, &e).is_some());
+    assert_eq!(ports.way_backs(), vec![None]);
+}
+
+/// A dictation's entry knows its recording session, and a redo of it keeps
+/// it: a later "Paste Last Transcript" counts its audio for that dictation
+/// (`TranscriptionManager::runs_of_redone`).
+#[test]
+fn redo_keeps_the_session_of_the_dictation_it_redoes() {
+    let settings = falling_back();
+    let board = board();
+    let (ports, e) = redone_in_mail(&settings, &board);
+    assert!(for_insert(&ports, &e, &settings, &|_| {}).is_some());
+    assert_eq!(
+        ports.made.lock().unwrap().as_ref().map(|made| made.session),
+        Some(Some(7))
+    );
+}

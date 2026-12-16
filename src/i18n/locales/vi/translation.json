@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "Văn bản được gửi đến {{recipient}} để xử lý sau.",
       "postProcessingService": "Văn bản được gửi đến máy chủ của DanyWhere ({{country}}) để xử lý sau.",
-      "nameCheck": "Văn bản được gửi đến {{recipient}} để kiểm tra tên trong danh sách từ của bạn.",
-      "nameCheckService": "Văn bản được gửi đến máy chủ của DanyWhere ({{country}}) để kiểm tra tên trong danh sách từ của bạn.",
+      "mayCheckNames": "Văn bản có thể được gửi đến {{recipient}} để kiểm tra tên trong danh sách từ của bạn.",
+      "mayCheckNamesService": "Văn bản có thể được gửi đến máy chủ của DanyWhere ({{country}}) để kiểm tra tên trong danh sách từ của bạn.",
       "via": "Văn bản đi qua {{server}}.",
       "viaService": "Văn bản đi qua máy chủ của DanyWhere ({{country}}).",
       "fallback": "Máy chủ không xử lý sau, nên máy tính này hỏi nhà cung cấp của hồ sơ.",
       "withAudio": {
         "postProcessing": "Văn bản cũng được gửi đến đó, để xử lý sau.",
-        "nameCheck": "Văn bản cũng được gửi đến đó, để kiểm tra tên trong danh sách từ của bạn."
+        "mayCheckNames": "Văn bản cũng có thể được gửi đến đó, để kiểm tra tên trong danh sách từ của bạn."
       },
       "along": "Người nhận: {{recipient}}.",
       "alongVia": "Người nhận: {{recipient}}, qua {{server}}.",

@@ -70,7 +70,16 @@ impl RedoPorts for AppSide {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
+        way_back: Option<u64>,
     ) -> ProcessedTranscription {
+        // As a dictation's own post-processing tells it
+        // (`app_ports::dictation_flow`): ➤ names the profile's provider once
+        // it takes over from the server.
+        let way_back = way_back.map(|session| {
+            let app = self.0.clone();
+            Box::new(move || crate::dictation_place::fell_back(&app, session))
+                as crate::actions::WayBack
+        });
         danywhere_core::runtime::block_on(crate::actions::process_transcription_output_with(
             &self.0,
             settings,
@@ -79,6 +88,7 @@ impl RedoPorts for AppSide {
             query,
             None,
             instruction,
+            way_back,
         ))
     }
 

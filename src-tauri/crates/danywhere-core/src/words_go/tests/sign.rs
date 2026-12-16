@@ -14,6 +14,9 @@ use crate::server_sign::{ServerSign, SignPort, SignRun, SignTold, Signs};
 struct Overlay {
     cloud: Option<ServerSign>,
     server: ServerSide,
+    /// The dictation's speech model takes the word lists when it decodes
+    /// on this computer.
+    takes_vocabulary: bool,
     told: Mutex<Vec<Signs>>,
 }
 
@@ -38,20 +41,14 @@ impl SignPort for Overlay {
         post_process: bool,
         audio: Option<&ServerSign>,
     ) -> TextGoes {
-        // As the app asks it: the server got the audio where the cloud says
-        // so.
-        let server = ServerSide {
-            offer: self.server.offer.clone(),
-            heard_there: crate::words_go::sign::audio_at_server(audio),
-            shut_out: false,
-        };
-        text_goes(
+        // As the app asks it.
+        crate::words_go::sign::text_of_run(
             settings,
-            &server,
-            Asked::Running {
-                post_process,
-                takes_vocabulary: false,
-            },
+            self.server.offer.clone(),
+            false,
+            post_process,
+            audio,
+            self.takes_vocabulary,
         )
     }
     fn tell(&self, signs: &Signs) -> bool {
@@ -151,6 +148,7 @@ fn words_go_the_overlays_sign_for_each_case_of_the_table() {
                 let overlay = Overlay {
                     cloud: at_server.then(cloud),
                     server: case.server.clone(),
+                    takes_vocabulary: false,
                     told: Mutex::new(Vec::new()),
                 };
                 let told = SignTold::default();
@@ -266,4 +264,93 @@ fn words_go_the_overlays_sign_names_the_receiver() {
     );
     // Nothing goes out: nothing shows.
     assert_eq!(text_sign(&stays(), None, false), TextSign::default());
+}
+
+/// The overlay of a dictation whose audio has the cloud `cloud`, with a
+/// server that offers `offer`; `takes_vocabulary`: its speech model takes
+/// the word lists when it decodes on this computer.
+fn overlay_of(cloud: ServerSign, offer: ServerOffer, takes_vocabulary: bool) -> Overlay {
+    Overlay {
+        cloud: Some(cloud),
+        server: ServerSide {
+            offer: Some(offer),
+            heard_there: false,
+            shut_out: false,
+        },
+        takes_vocabulary,
+        told: Mutex::new(Vec::new()),
+    }
+}
+
+/// The live preview ran in the server while this computer writes the
+/// text: the server never had the transcript, and the check doesn't count
+/// it as heard there (`ServerSide::of`). A server the app chose by itself
+/// doesn't get the check then, the provider does, and ➤ names it.
+#[test]
+fn words_go_the_names_check_after_a_preview_on_the_server_names_the_provider() {
+    let settings = checked(server_model(on_other_sharplight(openai())));
+    let overlay = overlay_of(
+        ServerSign::PartlySent {
+            to: crate::server_sign::SentTo::Server {
+                name: "the server".to_string(),
+            },
+        },
+        offer("the server"),
+        false,
+    );
+    // What the check asks at the end: the transcript was written here.
+    assert_eq!(
+        crate::word_list_check::asker(
+            &settings,
+            false,
+            &ServerSide::of(Some(offer("the server")), None)
+        ),
+        Some(crate::word_list_check::Asker::Provider)
+    );
+    let told = SignTold::default();
+    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    let sent = overlay.text().sent.expect("➤");
+    assert_eq!(
+        (sent.receiver.to, sent.purpose),
+        (openai_recipient(), Purpose::NameCheck)
+    );
+    assert_eq!(overlay.text().with_audio, None);
+}
+
+/// Whisper takes the word lists when it decodes on this computer; a
+/// DanyWhere server that writes the text never gets them (a server's run
+/// takes its language and nothing else), so the check runs after it, and ➤
+/// names whom it asks.
+#[test]
+fn words_go_the_names_check_after_whisper_on_a_danywhere_server_names_the_provider() {
+    let settings = checked(on_danywhere_server(openai()));
+    let overlay = overlay_of(
+        ServerSign::Server {
+            name: "Studio".to_string(),
+        },
+        offer("Studio"),
+        true,
+    );
+    let told = SignTold::default();
+    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    let sent = overlay.text().sent.expect("➤");
+    assert_eq!(
+        (sent.receiver.to, sent.purpose),
+        (openai_recipient(), Purpose::NameCheck)
+    );
+}
+
+/// The same Whisper on this computer takes the word lists: no check, no ➤.
+#[test]
+fn words_go_no_names_check_after_whisper_here() {
+    let settings = checked(on_danywhere_server(openai()));
+    let overlay = Overlay {
+        cloud: None,
+        server: ServerSide::default(),
+        takes_vocabulary: true,
+        told: Mutex::new(Vec::new()),
+    };
+    let told = SignTold::default();
+    told.begin(SignRun::dictation(&settings, Some(false)), true, &overlay);
+    assert_eq!(overlay.text(), TextSign::default());
 }

@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "A szöveg utófeldolgozásra megy ide: {{recipient}}.",
       "postProcessingService": "A szöveg utófeldolgozásra a DanyWhere szerverére megy ({{country}}).",
-      "nameCheck": "A szöveg ide megy a szólistáid neveinek ellenőrzésére: {{recipient}}.",
-      "nameCheckService": "A szöveg a DanyWhere szerverére megy ({{country}}) a szólistáid neveinek ellenőrzésére.",
+      "mayCheckNames": "A szöveg ide mehet a szólistáid neveinek ellenőrzésére: {{recipient}}.",
+      "mayCheckNamesService": "A szöveg a DanyWhere szerverére mehet ({{country}}) a szólistáid neveinek ellenőrzésére.",
       "via": "Ezen keresztül megy: {{server}}.",
       "viaService": "A DanyWhere szerverén keresztül megy ({{country}}).",
       "fallback": "A szerver nem végezte el az utófeldolgozást, ezért ez a számítógép a profil szolgáltatóját kérdezi.",
       "withAudio": {
         "postProcessing": "A szöveg oda is megy, utófeldolgozásra.",
-        "nameCheck": "A szöveg oda is megy, a szólistáid neveinek ellenőrzésére."
+        "mayCheckNames": "A szöveg oda is mehet, a szólistáid neveinek ellenőrzésére."
       },
       "along": "Címzett: {{recipient}}.",
       "alongVia": "Címzett: {{recipient}}, ezen keresztül: {{server}}.",

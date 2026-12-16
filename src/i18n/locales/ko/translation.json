@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "텍스트가 후처리를 위해 {{recipient}}(으)로 전송됩니다.",
       "postProcessingService": "텍스트가 후처리를 위해 DanyWhere 서버({{country}})로 전송됩니다.",
-      "nameCheck": "텍스트가 단어 목록의 이름을 확인하기 위해 {{recipient}}(으)로 전송됩니다.",
-      "nameCheckService": "텍스트가 단어 목록의 이름을 확인하기 위해 DanyWhere 서버({{country}})로 전송됩니다.",
+      "mayCheckNames": "텍스트가 단어 목록의 이름을 확인하기 위해 {{recipient}}(으)로 전송될 수 있습니다.",
+      "mayCheckNamesService": "텍스트가 단어 목록의 이름을 확인하기 위해 DanyWhere 서버({{country}})로 전송될 수 있습니다.",
       "via": "{{server}}을(를) 거쳐 갑니다.",
       "viaService": "DanyWhere 서버({{country}})를 거쳐 갑니다.",
       "fallback": "서버가 후처리하지 않아 이 컴퓨터가 프로필의 제공업체에 요청합니다.",
       "withAudio": {
         "postProcessing": "텍스트도 후처리를 위해 그곳으로 전송됩니다.",
-        "nameCheck": "텍스트도 단어 목록의 이름을 확인하기 위해 그곳으로 전송됩니다."
+        "mayCheckNames": "텍스트도 단어 목록의 이름을 확인하기 위해 그곳으로 전송될 수 있습니다."
       },
       "along": "받는 곳: {{recipient}}.",
       "alongVia": "받는 곳: {{recipient}}, {{server}} 경유.",

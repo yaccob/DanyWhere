@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "文本将发送至 {{recipient}} 进行后处理。",
       "postProcessingService": "文本将发送至 DanyWhere 的服务器（{{country}}）进行后处理。",
-      "nameCheck": "文本将发送至 {{recipient}}，以检查词汇列表中的名称。",
-      "nameCheckService": "文本将发送至 DanyWhere 的服务器（{{country}}），以检查词汇列表中的名称。",
+      "mayCheckNames": "文本可能会发送至 {{recipient}}，以检查词汇列表中的名称。",
+      "mayCheckNamesService": "文本可能会发送至 DanyWhere 的服务器（{{country}}），以检查词汇列表中的名称。",
       "via": "途经 {{server}}。",
       "viaService": "途经 DanyWhere 的服务器（{{country}}）。",
       "fallback": "服务器未进行后处理，因此本机改为询问配置文件的提供商。",
       "withAudio": {
         "postProcessing": "文本也会发送到那里进行后处理。",
-        "nameCheck": "文本也会发送到那里，以检查词汇列表中的名称。"
+        "mayCheckNames": "文本也可能会发送到那里，以检查词汇列表中的名称。"
       },
       "along": "接收方：{{recipient}}。",
       "alongVia": "接收方：{{recipient}}，途经 {{server}}。",

@@ -1700,6 +1700,35 @@ const cases: Array<[string, () => void]> = [
       assert.match(cssRule(".splane-name"), /margin-inline-start: 3px;/);
     },
   ],
+  [
+    "while another program holds the keys, the receiver's name gives way before the Insert button and before the profile's name",
+    () => {
+      const shrink = (selector: string) => {
+        const match = cssRule(selector).match(/flex-shrink: ([0-9]+);/);
+        return match ? Number(match[1]) : 0;
+      };
+      // ➤ itself is `flex: none` elsewhere: in the locked card it shrinks,
+      // its name cut with an ellipsis (`.splane-name`), far sooner than
+      // the profile's name.
+      const profile = shrink(
+        ".scard.locked .sprofile,\n.scard.locked .sprofile-name",
+      );
+      assert.strictEqual(profile, 1, "the profile's name gives way");
+      assert.ok(
+        shrink(".scard.locked .splane") > 10 * profile,
+        "➤ gives way first",
+      );
+      // Never below its plane, 14px as `.splane-glyph`.
+      assert.match(cssRule(".scard.locked .splane"), /min-width: 14px;/);
+      assert.match(cssRule(".splane-glyph"), /width: 14px;/);
+      assert.match(cssRule(".splane-name"), /text-overflow: ellipsis;/);
+      // The button keeps its room: a column of its own.
+      assert.match(
+        cssRule(".scard.locked .sbase"),
+        /grid-template-columns: auto minmax\(0, 1fr\) auto;/,
+      );
+    },
+  ],
 ];
 
 let failed = 0;

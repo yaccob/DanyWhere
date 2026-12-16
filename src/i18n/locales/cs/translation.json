@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "Text jde k {{recipient}} k následnému zpracování.",
       "postProcessingService": "Text jde na server DanyWhere ({{country}}) k následnému zpracování.",
-      "nameCheck": "Text jde k {{recipient}} ke kontrole jmen z tvých seznamů slov.",
-      "nameCheckService": "Text jde na server DanyWhere ({{country}}) ke kontrole jmen z tvých seznamů slov.",
+      "mayCheckNames": "Text může jít k {{recipient}} ke kontrole jmen z tvých seznamů slov.",
+      "mayCheckNamesService": "Text může jít na server DanyWhere ({{country}}) ke kontrole jmen z tvých seznamů slov.",
       "via": "Jde přes {{server}}.",
       "viaService": "Jde přes server DanyWhere ({{country}}).",
       "fallback": "Server text nezpracoval, proto se tento počítač ptá poskytovatele profilu.",
       "withAudio": {
         "postProcessing": "Text jde i tam, k následnému zpracování.",
-        "nameCheck": "Text jde i tam, ke kontrole jmen z tvých seznamů slov."
+        "mayCheckNames": "Text může jít i tam, ke kontrole jmen z tvých seznamů slov."
       },
       "along": "Příjemce: {{recipient}}.",
       "alongVia": "Příjemce: {{recipient}}, přes {{server}}.",

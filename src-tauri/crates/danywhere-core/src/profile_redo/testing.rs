@@ -108,9 +108,26 @@ pub struct FakeRedo {
     /// the overlay's sign.
     pub switch_while_transcribing: Option<AppSettings>,
     switched: Mutex<Option<AppSettings>>,
+    /// DanyWhere: the server was to post-process and didn't, and the
+    /// profile's provider takes it over from this computer: each
+    /// post-processing tells the overlay's ➤ where it is given a session to
+    /// tell (`RedoPorts::post_process`'s `way_back`), as the app does.
+    pub server_falls_back: bool,
+    /// DanyWhere: the session each post-processing was to tell the way
+    /// back to, in order.
+    way_backs: Mutex<Vec<Option<u64>>>,
 }
 
 impl FakeRedo {
+    /// The session each post-processing was to tell the way back to
+    /// (`RedoPorts::post_process`), in order.
+    pub fn way_backs(&self) -> Vec<Option<u64>> {
+        self.way_backs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     /// `settings` stored, `front` in front and `made` the last
     /// dictation; a post-processing gives "POLISHED", transcribing
     /// again hears "hallo".
@@ -137,6 +154,8 @@ impl FakeRedo {
             pieces: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
+            server_falls_back: false,
+            way_backs: Mutex::new(Vec::new()),
             switch_while_transcribing: None,
             switched: Mutex::new(None),
             outcomes: Mutex::new(Vec::new()),
@@ -292,7 +311,15 @@ impl RedoPorts for FakeRedo {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
+        way_back: Option<u64>,
     ) -> ProcessedTranscription {
+        self.way_backs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(way_back);
+        if self.server_falls_back && post_process && way_back.is_some() {
+            self.surface.sign_fell_back();
+        }
         self.push(RedoCall::PostProcess {
             transcription: transcription.to_string(),
             post_process,

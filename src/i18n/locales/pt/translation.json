@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "O texto vai para {{recipient}} para o pós-processamento.",
       "postProcessingService": "O texto vai para o servidor do DanyWhere ({{country}}) para o pós-processamento.",
-      "nameCheck": "O texto vai para {{recipient}} para verificar os nomes das suas listas de palavras.",
-      "nameCheckService": "O texto vai para o servidor do DanyWhere ({{country}}) para verificar os nomes das suas listas de palavras.",
+      "mayCheckNames": "O texto pode ir para {{recipient}} para verificar os nomes das suas listas de palavras.",
+      "mayCheckNamesService": "O texto pode ir para o servidor do DanyWhere ({{country}}) para verificar os nomes das suas listas de palavras.",
       "via": "Passa por {{server}}.",
       "viaService": "Passa pelo servidor do DanyWhere ({{country}}).",
       "fallback": "O servidor não fez o pós-processamento, por isso este computador pergunta ao fornecedor do perfil.",
       "withAudio": {
         "postProcessing": "O texto também vai para lá, para o pós-processamento.",
-        "nameCheck": "O texto também vai para lá, para verificar os nomes das suas listas de palavras."
+        "mayCheckNames": "O texto também pode ir para lá, para verificar os nomes das suas listas de palavras."
       },
       "along": "Destinatário: {{recipient}}.",
       "alongVia": "Destinatário: {{recipient}}, por meio de {{server}}.",

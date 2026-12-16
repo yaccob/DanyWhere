@@ -97,7 +97,7 @@ describe("➤, where the dictation's text goes", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
-  test("names the check of the word lists' names as its purpose", async () => {
+  test("says that the text may go out for the check of the word lists' names", async () => {
     await recording(null, {
       sent: {
         receiver: { to: OPENAI, via: null },
@@ -108,7 +108,7 @@ describe("➤, where the dictation's text goes", () => {
       along: null,
     });
     expect(plane()!.getAttribute("aria-label")).toBe(
-      "The text goes to OpenAI (United States) to check the names in your word lists.",
+      "The text may go to OpenAI (United States) to check the names in your word lists.",
     );
   });
 
@@ -173,6 +173,18 @@ describe("➤, where the dictation's text goes", () => {
     );
     expect(cloud()!.getAttribute("title")).toBe(
       cloud()!.getAttribute("aria-label"),
+    );
+  });
+
+  test("the cloud says that the text may go there too for the check", async () => {
+    await recording(OWN, {
+      sent: null,
+      with_audio: "name_check",
+      along: null,
+    });
+    expectSame(plane(), null);
+    expect(cloud()!.getAttribute("aria-label")).toBe(
+      "Dictation via DanyWhere's server. The text may go there too, to check the names in your word lists.",
     );
   });
 

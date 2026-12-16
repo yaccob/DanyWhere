@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "Текст іде до {{recipient}} для постобробки.",
       "postProcessingService": "Текст іде на сервер DanyWhere ({{country}}) для постобробки.",
-      "nameCheck": "Текст іде до {{recipient}} для перевірки імен із ваших списків слів.",
-      "nameCheckService": "Текст іде на сервер DanyWhere ({{country}}) для перевірки імен із ваших списків слів.",
+      "mayCheckNames": "Текст може піти до {{recipient}} для перевірки імен із ваших списків слів.",
+      "mayCheckNamesService": "Текст може піти на сервер DanyWhere ({{country}}) для перевірки імен із ваших списків слів.",
       "via": "Він іде через {{server}}.",
       "viaService": "Він іде через сервер DanyWhere ({{country}}).",
       "fallback": "Сервер не виконав постобробку, тому цей комп'ютер звертається до провайдера профілю.",
       "withAudio": {
         "postProcessing": "Текст теж іде туди, для постобробки.",
-        "nameCheck": "Текст теж іде туди, для перевірки імен із ваших списків слів."
+        "mayCheckNames": "Текст може піти й туди, для перевірки імен із ваших списків слів."
       },
       "along": "Отримувач: {{recipient}}.",
       "alongVia": "Отримувач: {{recipient}}, через {{server}}.",

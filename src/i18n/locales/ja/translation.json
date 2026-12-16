@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "テキストは後処理のため {{recipient}} に送られます。",
       "postProcessingService": "テキストは後処理のため DanyWhere のサーバー（{{country}}）に送られます。",
-      "nameCheck": "テキストは単語リストの名前を確認するため {{recipient}} に送られます。",
-      "nameCheckService": "テキストは単語リストの名前を確認するため DanyWhere のサーバー（{{country}}）に送られます。",
+      "mayCheckNames": "テキストは単語リストの名前を確認するため {{recipient}} に送られることがあります。",
+      "mayCheckNamesService": "テキストは単語リストの名前を確認するため DanyWhere のサーバー（{{country}}）に送られることがあります。",
       "via": "{{server}} を経由します。",
       "viaService": "DanyWhere のサーバー（{{country}}）を経由します。",
       "fallback": "サーバーが後処理しなかったため、このコンピューターがプロフィールのプロバイダーに問い合わせます。",
       "withAudio": {
         "postProcessing": "テキストも後処理のためそこに送られます。",
-        "nameCheck": "テキストも単語リストの名前を確認するためそこに送られます。"
+        "mayCheckNames": "テキストも単語リストの名前を確認するためそこに送られることがあります。"
       },
       "along": "送信先: {{recipient}}。",
       "alongVia": "送信先: {{recipient}}（{{server}} 経由）。",

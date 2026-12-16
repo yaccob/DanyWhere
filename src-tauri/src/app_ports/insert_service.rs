@@ -40,7 +40,9 @@ fn redo_for_caller(
         .name("insert-redo".into())
         .spawn(move || {
             let transcription = tauri::Manager::state::<Arc<TranscriptionManager>>(&worker_app);
-            let _runs = transcription.runs_of_newest_dictation();
+            // Its audio is the entry's dictation's, not one that runs now.
+            let _runs = transcription
+                .runs_of_redone(crate::app_delivery::session_of_entry(&worker_app, entry.id));
             let _ = sender.send(danywhere_core::profile_redo::for_insert_outside_dictation(
                 &AppSide::of(&worker_app),
                 &entry,

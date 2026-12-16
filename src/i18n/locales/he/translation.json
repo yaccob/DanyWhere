@@ -2825,14 +2825,14 @@
     "textSign": {
       "postProcessing": "הטקסט נשלח אל {{recipient}} לעיבוד משלים.",
       "postProcessingService": "הטקסט נשלח לשרת של DanyWhere ({{country}}) לעיבוד משלים.",
-      "nameCheck": "הטקסט נשלח אל {{recipient}} כדי לבדוק את השמות ברשימות המילים שלך.",
-      "nameCheckService": "הטקסט נשלח לשרת של DanyWhere ({{country}}) כדי לבדוק את השמות ברשימות המילים שלך.",
+      "mayCheckNames": "הטקסט עשוי להישלח אל {{recipient}} כדי לבדוק את השמות ברשימות המילים שלך.",
+      "mayCheckNamesService": "הטקסט עשוי להישלח לשרת של DanyWhere ({{country}}) כדי לבדוק את השמות ברשימות המילים שלך.",
       "via": "הוא עובר דרך {{server}}.",
       "viaService": "הוא עובר דרך השרת של DanyWhere ({{country}}).",
       "fallback": "השרת לא ביצע עיבוד משלים, ולכן המחשב הזה פונה לספק של הפרופיל.",
       "withAudio": {
         "postProcessing": "הטקסט נשלח גם לשם, לעיבוד משלים.",
-        "nameCheck": "הטקסט נשלח גם לשם, כדי לבדוק את השמות ברשימות המילים שלך."
+        "mayCheckNames": "הטקסט עשוי להישלח גם לשם, כדי לבדוק את השמות ברשימות המילים שלך."
       },
       "along": "נמען: {{recipient}}.",
       "alongVia": "נמען: {{recipient}}, דרך {{server}}.",
