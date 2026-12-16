@@ -23,7 +23,7 @@
     "localServerDownTextTo": "⚠ {{reason}}: veu aquí (model {{model}}) · text cap a {{to}}",
     "lineTextTo": "{{line}} · text cap a {{to}}",
     "danywhereServerName": "el servidor de DanyWhere",
-    "viaServer": "{{provider}} a través de {{server}}",
+    "viaServer": "{{provider}} mitjançant {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofereix {{model}}: els dictats esperen a l'Historial",
     "localServerDown": "⚠ {{reason}}: dictat local (model {{model}})",
     "waitsInHistory": "⚠ {{reason}}: els dictats esperen a l'Historial",

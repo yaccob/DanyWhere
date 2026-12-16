@@ -23,7 +23,7 @@
     "localServerDownTextTo": "⚠ {{reason}}: voz aquí (modelo {{model}}) · texto para {{to}}",
     "lineTextTo": "{{line}} · texto para {{to}}",
     "danywhereServerName": "el servidor de DanyWhere",
-    "viaServer": "{{provider}} a través de {{server}}",
+    "viaServer": "{{provider}} mediante {{server}}",
     "serverDoesNotOfferNoFiles": "⚠ El servidor no ofrece {{model}}: los dictados esperan en el Historial",
     "localServerDown": "⚠ {{reason}}: dictado local (modelo {{model}})",
     "waitsInHistory": "⚠ {{reason}}: los dictados esperan en el Historial",
