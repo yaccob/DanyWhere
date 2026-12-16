@@ -210,7 +210,8 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
             vec![Answer::json(status, r#"{"error":"upstream"}"#)],
         );
         client.set_target(SharplightTarget::from_settings(&front.base(), KEY));
-        until(&format!("{status}: unreachable"), || {
+        // An ask of the front before, which is gone, may still run.
+        until_within(&format!("{status}: unreachable"), REFUSED_WITHIN, || {
             client.settings_state().status == ServerStatus::Unreachable
         });
     }
@@ -218,7 +219,7 @@ fn a_busy_server_says_so_and_a_front_that_lost_it_doesnt_answer() {
     // Once the server answers, it is there again.
     stub.answer("/v1/models", vec![Answer::json(200, MODELS)]);
     client.set_target(SharplightTarget::from_settings(&stub.base(), KEY));
-    until("there again", || connected(&client));
+    until_within("there again", REFUSED_WITHIN, || connected(&client));
 }
 
 #[test]
