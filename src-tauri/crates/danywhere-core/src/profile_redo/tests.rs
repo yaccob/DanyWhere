@@ -352,6 +352,47 @@ fn a_redo_that_transcribes_again_keeps_what_the_server_had_to_do_with_it() {
     assert_eq!(ports.servers_kept(), [Some(part)]);
 }
 
+/// DanyWhere: a redo whose transcription gave no text, because it failed
+/// or heard no speech, keeps that a server got the recording all the same
+/// (`sent_recording`): History's line "Sent" names it.
+#[test]
+fn a_redo_whose_transcription_gave_no_text_keeps_where_the_recording_went() {
+    use crate::failed_request::{Reached, RequestKind};
+    use crate::history_versions::{ServerPart, StepServer};
+    use testing::FakeRedo;
+    for fails in [true, false] {
+        let settings = choosing_mail(|mail| {
+            mail.selected_model = "whisper".to_string();
+        });
+        let e = entry(vec![
+            transcription("hallo"),
+            test_version("Hallo.", VersionAuthor::Ai),
+        ]);
+        let made = made_in_defaults(&settings, e.id, end_with(false), true);
+        let mut ports = FakeRedo::new(settings.clone(), Some("com.apple.mail"), Some(made));
+        ports.heard_by = Some(StepServer::here(
+            Some("trooper-frankfurt".to_string()),
+            ServerPart::Failed,
+            true,
+        ));
+        if fails {
+            ports.transcription_fails = true;
+        } else {
+            ports.heard = String::new();
+        }
+        for_insert(&ports, &e, &settings, &|_| {});
+        let kept = ports.failed_requests_kept();
+        assert_eq!(kept.len(), 1, "fails: {fails}");
+        let (id, request) = &kept[0];
+        assert_eq!(*id, e.id);
+        assert_eq!(request.kind, RequestKind::Recording);
+        assert!(!request.from_history);
+        let server = request.server.as_ref().expect("the server");
+        assert_eq!(server.name.as_deref(), Some("trooper-frankfurt"));
+        assert_eq!(server.reached, Reached::Yes);
+    }
+}
+
 /// DanyWhere: what became of the context from earlier dictations goes
 /// with the entry at every post-processing a redo runs, whether or not
 /// the target's end sends context (History says why none went along).

@@ -25,6 +25,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use log::{debug, info, warn};
 
 use crate::dictation_context::WordReplacement;
+use crate::failed_request::{ReachLog, Reached};
 use crate::settings::{AppSettings, PostProcessProvider, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::transcript_text::{word_list_candidates, WordListMatch};
 
@@ -163,7 +164,7 @@ impl Names {
 pub fn apply(
     settings: &AppSettings,
     text: &str,
-    checked: Result<Vec<WordListMatch>, String>,
+    checked: Result<Vec<WordListMatch>, CheckFailed>,
 ) -> (String, Vec<WordReplacement>) {
     match checked {
         Ok(confirmed) => {
@@ -186,7 +187,7 @@ pub fn apply(
         Err(e) => {
             warn!(
                 "The word list check failed, keeping the transcript as heard: {}",
-                crate::log_without_words::error_without_words(&e)
+                crate::log_without_words::error_without_words(&e.error)
             );
             (text.to_string(), Vec::new())
         }
@@ -212,7 +213,7 @@ pub async fn settle<F>(
     cancelled: impl Fn() -> bool,
 ) -> Option<(String, Vec<WordReplacement>)>
 where
-    F: std::future::Future<Output = Result<Vec<WordListMatch>, String>>,
+    F: std::future::Future<Output = Result<Vec<WordListMatch>, CheckFailed>>,
 {
     let checked = crate::cancellation::complete_unless_cancelled(asked, cancelled).await?;
     Some(apply(settings, text, checked))
@@ -220,8 +221,39 @@ where
 
 /// The check's answer as a port without a dictation's ports gives it.
 pub type CheckAnswer<'a> = std::pin::Pin<
-    Box<dyn std::future::Future<Output = Result<Vec<WordListMatch>, String>> + Send + 'a>,
+    Box<dyn std::future::Future<Output = Result<Vec<WordListMatch>, CheckFailed>> + Send + 'a>,
 >;
+
+/// DanyWhere: why the check gave nothing to go by, and how far its request
+/// got to the provider, decided as post-processing decides it
+/// (`FailureReason::reached`): an answer of any kind reached it, a
+/// connection never made sent nothing, a request without an answer may
+/// have; of two tries the furthest counts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CheckFailed {
+    /// What went wrong, for the log (`log_without_words`).
+    pub error: String,
+    pub reached: Reached,
+}
+
+impl CheckFailed {
+    pub fn new(error: impl Into<String>, reached: Reached) -> Self {
+        Self {
+            error: error.into(),
+            reached,
+        }
+    }
+}
+
+/// How far a check that ended as `checked` says got: an answer reached the
+/// provider; a failure as far as it says. A check that didn't end (a
+/// cancel) may have reached it: no `checked` to read then.
+pub fn reached_by(checked: &Result<Vec<WordListMatch>, CheckFailed>) -> Reached {
+    match checked {
+        Ok(_) => Reached::Yes,
+        Err(failed) => failed.reached,
+    }
+}
 
 /// The check as the ways without a dictation ask it ("Transcribe Again",
 /// the redo): in the app [`check`] with the provider of `settings`, in
@@ -255,18 +287,22 @@ pub fn settle_waiting(
     if !names.checks {
         return Some(text);
     }
-    let answered = std::sync::atomic::AtomicBool::new(false);
+    let reached = std::sync::Mutex::new(Reached::Maybe);
     let asked = port.check_names(settings, &text, &names.candidates);
     let checked = async {
         let checked = asked.await;
-        answered.store(checked.is_ok(), std::sync::atomic::Ordering::Release);
+        *reached
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = reached_by(&checked);
         checked
     };
     let settled = crate::runtime::block_on(settle(settings, &text, checked, cancelled));
     *sent = request_kept(
         settings,
         &names.candidates,
-        answered.load(std::sync::atomic::Ordering::Acquire),
+        reached
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
         chrono::Utc::now().timestamp(),
     );
     let (checked, replaced) = settled?;
@@ -398,11 +434,11 @@ pub async fn check<A: AskProvider>(
     settings: &AppSettings,
     text: &str,
     candidates: &[WordListMatch],
-) -> Result<Vec<WordListMatch>, String> {
+) -> Result<Vec<WordListMatch>, CheckFailed> {
     if candidates.is_empty() {
         return Ok(Vec::new());
     }
-    let (provider, model) = asked(settings)?;
+    let (provider, model) = asked(settings).map_err(|e| CheckFailed::new(e, Reached::No))?;
     let api_key = settings
         .post_process_api_keys
         .get(&provider.id)
@@ -415,22 +451,29 @@ pub async fn check<A: AskProvider>(
         provider.id,
         model
     );
+    // DanyWhere: how far the tries got, also when the time runs out.
+    let log = ReachLog::default();
+    let failed = |error: String| CheckFailed::new(error, log.reached().unwrap_or(Reached::No));
     // As post-processing: starting the local model's server doesn't count.
     let content = crate::llm_timeouts::within_limit_once_ready(
         limit,
         ask(
             provider_port,
             settings,
-            &provider,
-            &api_key,
-            &model,
+            Asked {
+                provider: &provider,
+                api_key: &api_key,
+                model: &model,
+                log: &log,
+            },
             text,
             candidates,
         ),
     )
     .await
-    .map_err(|_| format!("no answer within {limit:?}"))??;
-    let mut numbers = confirmed_numbers(&content, candidates.len())?;
+    .map_err(|_| failed(format!("no answer within {limit:?}")))?
+    .map_err(failed)?;
+    let mut numbers = confirmed_numbers(&content, candidates.len()).map_err(failed)?;
     numbers.sort_unstable();
     let confirmed: Vec<WordListMatch> = numbers
         .into_iter()
@@ -467,19 +510,20 @@ fn asked(settings: &AppSettings) -> Result<(PostProcessProvider, String), String
 }
 
 /// DanyWhere: what History keeps of a check of `candidates` with
-/// `settings` that ended as `answered` says (`Ok`: an answer came, which
-/// no version's step keeps), at `at`: the transcript went to the provider
+/// `settings` whose request got as far as `reached` ([`reached_by`]; no
+/// version's step keeps it), at `at`: the transcript went to the provider
 /// the check asks (`RequestKind::WordCheck`), surely where it answered,
 /// maybe where it didn't (a time-out, a connection that broke, an error
-/// that doesn't say). `None` where nothing was sent: no candidates, a check
-/// that asks nobody, or a provider on this computer, which keeps it here.
+/// that doesn't say), not where no connection was made. `None` where
+/// nothing was begun: no candidates, a check that asks nobody, or a
+/// provider on this computer, which keeps it here.
 pub fn request_kept(
     settings: &AppSettings,
     candidates: &[WordListMatch],
-    answered: bool,
+    reached: Reached,
     at: i64,
 ) -> Option<crate::failed_request::FailedRequest> {
-    use crate::failed_request::{FailedRequest, ProviderReached, Reached, RequestKind};
+    use crate::failed_request::{FailedRequest, ProviderReached, RequestKind};
     if candidates.is_empty() {
         return None;
     }
@@ -492,11 +536,7 @@ pub fn request_kept(
         provider: Some(ProviderReached {
             id: provider.id,
             model: Some(model).filter(|model| !model.trim().is_empty()),
-            reached: if answered {
-                Reached::Yes
-            } else {
-                Reached::Maybe
-            },
+            reached,
             through_server: false,
         }),
         ..FailedRequest::new(at)
@@ -523,12 +563,28 @@ fn time_limit(settings: &AppSettings, text: &str) -> std::time::Duration {
 async fn ask<A: AskProvider>(
     provider_port: &A,
     settings: &AppSettings,
-    provider: &PostProcessProvider,
-    api_key: &str,
-    model: &str,
+    asked: Asked<'_>,
     text: &str,
     candidates: &[WordListMatch],
 ) -> Result<String, String> {
+    let Asked {
+        provider,
+        api_key,
+        model,
+        log,
+    } = asked;
+    // DanyWhere: each try's end, as post-processing reads it.
+    let tried = |answer: &Result<Option<String>, String>| {
+        log.end(match answer {
+            Ok(_) => Reached::Yes,
+            Err(e) => crate::post_process_failure::classify_provider_error(
+                &provider.id,
+                e,
+                !api_key.trim().is_empty(),
+            )
+            .reached(),
+        })
+    };
     let user = user_content(text, candidates);
     let skip_reasoning = matches!(provider.id.as_str(), "custom" | "openrouter");
     if provider.supports_structured_output {
@@ -541,7 +597,10 @@ async fn ask<A: AskProvider>(
             user: user.clone(),
             skip_reasoning,
         };
-        match provider_port.ask(settings, structured).await {
+        log.begin();
+        let answer = provider_port.ask(settings, structured).await;
+        tried(&answer);
+        match answer {
             Ok(Some(content)) => return Ok(content),
             Ok(None) => return Err("the provider's answer has no content".to_string()),
             Err(e) => warn!(
@@ -561,10 +620,18 @@ async fn ask<A: AskProvider>(
         user: format!("{SYSTEM_PROMPT}\n\n{user}"),
         skip_reasoning,
     };
-    provider_port
-        .ask(settings, one_message)
-        .await?
-        .ok_or_else(|| "the provider's answer has no content".to_string())
+    log.begin();
+    let answer = provider_port.ask(settings, one_message).await;
+    tried(&answer);
+    answer?.ok_or_else(|| "the provider's answer has no content".to_string())
+}
+
+/// Whom [`ask`] asks, and where it notes how far its tries got.
+struct Asked<'a> {
+    provider: &'a PostProcessProvider,
+    api_key: &'a str,
+    model: &'a str,
+    log: &'a ReachLog,
 }
 
 /// An [`AskProvider`] for tests, and the settings the tests check with.
@@ -1348,6 +1415,13 @@ mod tests {
         );
     }
 
+    /// A request that found no connection, as `llm_client` says it.
+    const NO_CONNECTION: &str = "HTTP request failed (kind: request, connect, url: http://127.0.0.1:9/chat/completions): caused by: error sending request -> client error (Connect) -> tcp connect error -> Connection refused (os error 61)";
+
+    /// An error answer, as `llm_client` says it.
+    const STATUS_400: &str =
+        r#"API request failed with status 400 Bad Request: {"error":{"message":"no schema"}}"#;
+
     #[test]
     fn the_checks_request_is_kept_as_far_as_it_got() {
         use super::testing::HEARD;
@@ -1363,6 +1437,23 @@ mod tests {
                 vec![Err("refused".to_string()), Err("refused".to_string())],
                 Reached::Maybe,
             ),
+            // DanyWhere: as post-processing decides it
+            // (`FailureReason::reached`): no connection sent nothing ...
+            (
+                vec![
+                    Err(NO_CONNECTION.to_string()),
+                    Err(NO_CONNECTION.to_string()),
+                ],
+                Reached::No,
+            ),
+            // ... an answer of either try reached the provider ...
+            (
+                vec![Err(STATUS_400.to_string()), Err(NO_CONNECTION.to_string())],
+                Reached::Yes,
+            ),
+            // ... and so did an answer that can't be read.
+            (vec![Ok(Some("no numbers".to_string()))], Reached::Yes),
+            (vec![Ok(None), Ok(None)], Reached::Yes),
         ] {
             let mut sent = None;
             settle_waiting(
@@ -1396,7 +1487,10 @@ mod tests {
             "gemma-4-e2b".to_string(),
         );
         assert!(asked(&local).is_ok(), "the check would ask the local model");
-        assert_eq!(request_kept(&local, &names.candidates, true, 1), None);
-        assert_eq!(request_kept(&settings, &[], true, 1), None);
+        assert_eq!(
+            request_kept(&local, &names.candidates, Reached::Yes, 1),
+            None
+        );
+        assert_eq!(request_kept(&settings, &[], Reached::Yes, 1), None);
     }
 }

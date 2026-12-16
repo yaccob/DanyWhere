@@ -158,13 +158,14 @@ pub trait PostProcess {
 pub trait CheckWordList {
     /// Which of `candidates` the post-processing provider of `settings`
     /// confirms as meant in the sentence `text` (`word_list_check::check`);
-    /// an error when it can't be asked or its answer can't be read.
+    /// an error when it can't be asked or its answer can't be read, with
+    /// how far its request got.
     fn check_word_list(
         &self,
         settings: &AppSettings,
         text: &str,
         candidates: &[WordListMatch],
-    ) -> impl Future<Output = Result<Vec<WordListMatch>, String>> + Send;
+    ) -> impl Future<Output = Result<Vec<WordListMatch>, crate::word_list_check::CheckFailed>> + Send;
 }
 
 /// History: the dictation is saved there, and its earlier entries go along

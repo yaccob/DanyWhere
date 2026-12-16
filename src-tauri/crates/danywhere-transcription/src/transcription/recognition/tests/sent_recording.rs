@@ -53,6 +53,50 @@ fn a_run_the_server_got_and_failed_says_it_got_the_recording() {
     }
 }
 
+/// The server got a run of `transcribe` and failed it: the error says it
+/// got the recording, and the error under it is the one the caller reads.
+fn a_failed_run_says_the_server_got_it(
+    transcribe: impl Fn(
+        &WithServer,
+    ) -> anyhow::Result<danywhere_core::transcription_result::Transcription>,
+) {
+    let with = held_by_the_server_alone();
+    with.remote
+        .answer_run(Err(RunError::Failed("the server ran nothing".to_string())));
+
+    let Err(error) = transcribe(&with) else {
+        panic!("no text");
+    };
+
+    let (error, server) = RecordingSent::split(error);
+    let server = server.expect("the server got it");
+    assert!(server.sent);
+    assert_ne!(server.part, ServerPart::Ran);
+    assert!(error.downcast_ref::<ServerNeededForModel>().is_some());
+}
+
+/// A spoken instruction's text section, as `dictation_flow::instruction`
+/// transcribes it.
+#[test]
+fn a_text_section_the_server_got_and_failed_says_it_got_the_recording() {
+    a_failed_run_says_the_server_got_it(|with| {
+        with.test
+            .manager
+            .transcribe_text_section(vec![0.0; 2 * SECOND], &with.test.settings)
+    });
+}
+
+/// A spoken instruction's audio, or the redo for another application's
+/// profile (`profile_redo`).
+#[test]
+fn a_batch_the_server_got_and_failed_says_it_got_the_recording() {
+    a_failed_run_says_the_server_got_it(|with| {
+        with.test
+            .manager
+            .transcribe_batch(vec![0.0; 2 * SECOND], &with.test.settings)
+    });
+}
+
 #[test]
 fn a_run_that_never_reached_the_server_says_nothing_of_it() {
     let with = held_by_the_server_alone();
