@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { SettingContainer } from "./SettingContainer";
+import { danyWhereClipboard } from "@/lib/clipboard";
 
 interface TextDisplayProps {
   label: string;
@@ -30,7 +31,7 @@ export const TextDisplay: React.FC<TextDisplayProps> = ({
     if (!value || !copyable) return;
 
     try {
-      await navigator.clipboard.writeText(value);
+      await danyWhereClipboard.writeText(value);
       setShowCopied(true);
       setTimeout(() => setShowCopied(false), 1500);
       if (onCopy) {

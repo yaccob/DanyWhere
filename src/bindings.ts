@@ -241,6 +241,19 @@ async getEndKeyInsertions(scope: Scope | null) : Promise<EndKeyInsertionOf[]> {
     return await TAURI_INVOKE("get_end_key_insertions", { scope });
 },
 /**
+ * Puts `text` on the clipboard for the window's copy buttons (History,
+ * the log), as "Copy Last Transcript" does: once no paste is under way,
+ * and as the clipboard that stays (`clipboard_copy`).
+ */
+async copyToClipboard(text: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("copy_to_clipboard", { text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * What the dictation shortcuts' services do when nothing records: start a
  * recording or nothing.
  */
@@ -4084,7 +4097,7 @@ chars: number }
  */
 export type LocalModelActivity = 
 /**
- * Not in memory (never loaded, stopped, or unloaded by the helper after its idle time): the next request loads it.
+ * Not in memory (never loaded, stopped, or its helper ended after its idle time): the next request loads it.
  */
 { state: "idle" } | 
 /**
@@ -4099,6 +4112,11 @@ export type LocalModelActivity =
  * Loaded; answers right away.
  */
 { state: "ready" } | 
+/**
+ * The app ends the helper to free its memory (the model wasn't used for
+ * `server::IDLE_UNLOAD`); not loaded once it has ended.
+ */
+{ state: "unloading" } | 
 /**
  * The last start or preparation failed; `reason` is the backend's error text (English, shown as a detail).
  */

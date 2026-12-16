@@ -18,6 +18,7 @@
 
 pub mod accessibility;
 pub mod clipboard;
+pub mod clipboard_copy;
 pub mod clipboard_probe;
 pub mod clipboard_restore;
 pub mod clipboard_snapshot;

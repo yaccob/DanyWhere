@@ -136,6 +136,18 @@ pub fn settle_now(host: &dyn PlatformHost) {
     }
 }
 
+/// Something the person copied is on the clipboard now
+/// (`clipboard_copy`): a restore still due doesn't come over it. Call with
+/// the paste lock held.
+pub(crate) fn forget(host: &dyn PlatformHost) {
+    let Some(pending) = host.pending_restore() else {
+        return;
+    };
+    if pending.lock().take().is_some() {
+        info!("A copy came before the previous clipboard was put back; the copy stays");
+    }
+}
+
 /// Puts `p`'s clipboard back, unless something else was put on the
 /// clipboard since its paste.
 fn put_back(host: &dyn PlatformHost, p: Pending) {

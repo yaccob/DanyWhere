@@ -120,23 +120,28 @@ pub fn switch_keys(platform: KeyPlatform) -> &'static [&'static str] {
 /// typed meanwhile: in one go when nothing waits from before the end key
 /// (or nothing is held at all), else the text, then those keys, then the
 /// end key's part (`paste_append`). What was typed after the end key goes
-/// out later, when the delivery ends ([`TypedKeys::delivery_ends`]).
-pub fn paste_around_typed<T>(
+/// out later, when the delivery ends ([`TypedKeys::delivery_ends`]). The
+/// end key's part gets the place the text went into (`window`, asked right
+/// before the text), which its key presses go only to after a wait
+/// (`own_keys`); in one go the paste takes it itself.
+pub fn paste_around_typed<T, W>(
     typed: Option<&dyn TypedKeys>,
     text: String,
     append_text: &str,
+    window: impl FnOnce() -> W,
     mut paste: impl FnMut(String, &str) -> Result<T, String>,
-    mut paste_append: impl FnMut(&str) -> Result<T, String>,
+    paste_append: impl FnOnce(&str, W) -> Result<T, String>,
 ) -> Result<T, String> {
     let Some(typed) = typed.filter(|typed| typed.held_before_end() > 0) else {
         return paste(text, append_text);
     };
+    let place = window();
     let pasted = paste(text, "")?;
     typed.release_before_end();
     if append_text.is_empty() {
         return Ok(pasted);
     }
-    paste_append(append_text)
+    paste_append(append_text, place)
 }
 
 /// One paste thread's part in [`Keeper`]: begun when the thread is about to
@@ -381,19 +386,29 @@ mod tests {
 
     /// Runs [`paste_around_typed`] and returns what went in, in order.
     fn paste_with(typed: &Waiting, held: bool, append: &str) -> Vec<String> {
-        let (log, log2) = (Arc::clone(&typed.log), Arc::clone(&typed.log));
+        let (log, log2, log3) = (
+            Arc::clone(&typed.log),
+            Arc::clone(&typed.log),
+            Arc::clone(&typed.log),
+        );
         let result = paste_around_typed(
             held.then_some(typed as &dyn TypedKeys),
             "Hallo Bernhard".to_string(),
             append,
+            move || {
+                log3.lock().unwrap().push("the place".to_string());
+                "the chat"
+            },
             move |text, append| {
                 log.lock()
                     .unwrap()
                     .push(format!("paste {text:?} + {append:?}"));
                 Ok(())
             },
-            move |append| {
-                log2.lock().unwrap().push(format!("append {append:?}"));
+            move |append, window| {
+                log2.lock()
+                    .unwrap()
+                    .push(format!("append {append:?} into {window}"));
                 Ok(())
             },
         );
@@ -423,10 +438,12 @@ mod tests {
         assert_eq!(
             paste_with(&typed, true, "\\n\\n"),
             vec![
+                "the place".to_string(),
                 r#"paste "Hallo Bernhard" + """#.to_string(),
                 "typed before the end key".to_string(),
-                r#"append "\\n\\n""#.to_string(),
-            ]
+                r#"append "\\n\\n" into the chat"#.to_string(),
+            ],
+            "the place is taken before the text goes in"
         );
     }
 
@@ -437,8 +454,9 @@ mod tests {
             Some(&typed as &dyn TypedKeys),
             "Hallo".to_string(),
             "{Enter}",
+            || (),
             |_, _| Err::<(), _>("no app in front".to_string()),
-            |_| panic!("nothing to append after a failed paste"),
+            |_, ()| panic!("nothing to append after a failed paste"),
         );
         assert!(result.is_err());
         assert!(typed.log().is_empty(), "they go out when the delivery ends");

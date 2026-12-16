@@ -36,8 +36,9 @@ pub const HEALTH_PATH: &str = "/health/live";
 /// (`llm_timeouts::local_answer_limit`).
 pub const CONTEXT_TOKENS: u32 = danywhere_core::llm_timeouts::LOCAL_CONTEXT_TOKENS;
 
-/// The app's helper unloads the model after this long without a request
-/// ([`arguments`]).
+/// The app ends its helper, and with it the model, after this long without
+/// a request (the app's `local_llm/server/idle.rs`); the helper itself
+/// never unloads it ([`arguments`]).
 pub const IDLE_UNLOAD: Duration = Duration::from_secs(30 * 60);
 
 /// Sharplight's slots in the app's helper: one. Since Sharplight
@@ -88,12 +89,14 @@ impl std::fmt::Debug for Endpoint {
 
 /// The helper's arguments for `spec` (its contract, sidecar note
 /// `2026-12-01_0914_sharplight-einbinden`): only this computer can reach it,
-/// with a key; the context, one slot, the KV cache in 8 bits; it unloads
-/// the model after [`IDLE_UNLOAD`] and ends when its standard input closes.
+/// with a key; the context, one slot, the KV cache in 8 bits; it never
+/// unloads the model by itself (`--idle-timeout 0`: the app ends it after
+/// [`IDLE_UNLOAD`] and so knows at every moment whether the model is
+/// loaded) and ends when its standard input closes.
 /// It limits an answer to 2048 tokens by itself: a local model can run away
 /// and write until the request times out.
 pub fn arguments(spec: &LaunchSpec) -> Vec<String> {
-    arguments_unloading_after(spec, Some(IDLE_UNLOAD))
+    arguments_unloading_after(spec, None)
 }
 
 /// [`arguments`] for a helper that unloads the model after `idle` without a
@@ -471,7 +474,7 @@ mod tests {
         assert_eq!(value_after(&args, "--slots"), Some("1"));
         assert_eq!(value_after(&args, "--kv-tokens"), Some("8192"));
         assert_eq!(value_after(&args, "--kv-type"), Some("q8_0"));
-        assert_eq!(value_after(&args, "--idle-timeout"), Some("1800"));
+        assert_eq!(value_after(&args, "--idle-timeout"), Some("0"));
         assert_eq!(args.last().map(String::as_str), Some("--exit-on-stdin-eof"));
     }
 
@@ -668,25 +671,17 @@ mod tests {
         assert!(!launcher.pid_file().exists());
     }
 
-    // New with the move: a program that serves others (`danywhere-server`)
-    // keeps its model for as long as it runs.
+    // A program that serves others (`danywhere-server`) keeps its model for
+    // as long as it runs; the app's helper never unloads it by itself
+    // either, since the app ends it after its idle time and so always knows
+    // whether the model is loaded.
     #[test]
     fn a_helper_that_is_told_no_time_never_unloads_its_model() {
         let kept = arguments_unloading_after(&spec(), None);
         assert_eq!(value_after(&kept, "--idle-timeout"), Some("0"));
-        // Nothing else differs from the app's arguments.
-        let unloading = arguments(&spec());
-        let without_time = |args: &[String]| -> Vec<String> {
-            let at = args.iter().position(|arg| arg == "--idle-timeout").unwrap();
-            let mut args = args.to_vec();
-            args.remove(at + 1);
-            args
-        };
-        assert_eq!(without_time(&kept), without_time(&unloading));
-        assert_eq!(
-            arguments_unloading_after(&spec(), Some(IDLE_UNLOAD)),
-            unloading
-        );
+        assert_eq!(kept, arguments(&spec()));
+        let unloading = arguments_unloading_after(&spec(), Some(IDLE_UNLOAD));
+        assert_eq!(value_after(&unloading, "--idle-timeout"), Some("1800"));
     }
 
     #[test]

@@ -135,12 +135,13 @@ pub fn holds_hot_keys(monitor: &SecureInput) -> bool {
 
 /// DanyWhere: takes off the Carbon hot keys whose combination `hears`, for
 /// the moment of a key of DanyWhere's (`own_keys::StepAside`);
-/// [`reconcile_fallback`] puts back what is wanted then. An error names
-/// the first that couldn't be taken off; those before it are off.
+/// [`reconcile_fallback`] puts back what is wanted then. Whether one was
+/// there to take off; an error names the first that couldn't be taken off,
+/// and those before it are off.
 pub fn take_off_hot_keys(
     monitor: &SecureInput,
     hears: &dyn Fn(&str) -> bool,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     imp::take_off_hot_keys(&monitor.0, hears)
 }
 
@@ -700,7 +701,7 @@ mod imp {
     pub fn take_off_hot_keys(
         state: &Arc<SecureInputState>,
         hears: &dyn Fn(&str) -> bool,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let _operation = state.fallback_operation.lock().unwrap();
         let off: Vec<ShortcutBinding> = state
             .fallback
@@ -711,6 +712,7 @@ mod imp {
             .filter(|binding| hears(&binding.current_binding))
             .cloned()
             .collect();
+        let any = !off.is_empty();
         for binding in off {
             match state.host.unregister(&binding) {
                 Ok(()) => {
@@ -728,7 +730,7 @@ mod imp {
                 Err(e) => return Err(format!("'{}': {e}", binding.current_binding)),
             }
         }
-        Ok(())
+        Ok(any)
     }
 
     fn schedule_reconcile(state: &Arc<SecureInputState>) {
@@ -1036,7 +1038,7 @@ mod fallback_tests {
         let (state, calls) = held_and_asked();
         imp::reconcile_fallback(&state);
         taken(&calls);
-        assert_eq!(imp::take_off_hot_keys(&state, &|_| true), Ok(()));
+        assert_eq!(imp::take_off_hot_keys(&state, &|_| true), Ok(true));
         let during = taken(&calls);
         assert!(
             during.iter().all(|call| call != "free"),
@@ -1054,13 +1056,28 @@ mod fallback_tests {
         taken(&calls);
         let hears_return =
             |combination: &str| danywhere_core::own_keys::heard_by(combination, AppendKey::Enter);
-        assert_eq!(imp::take_off_hot_keys(&state, &hears_return), Ok(()));
+        assert_eq!(
+            imp::take_off_hot_keys(&state, &hears_return),
+            Ok(true),
+            "Return's was in the way"
+        );
+        imp::reconcile_fallback(&state);
+        taken(&calls);
+        let hears_tab =
+            |combination: &str| danywhere_core::own_keys::heard_by(combination, AppendKey::Tab);
+        assert_eq!(
+            imp::take_off_hot_keys(&state, &hears_tab),
+            Ok(false),
+            "none on Tab"
+        );
+        assert_eq!(taken(&calls), Vec::<String>::new());
+        assert_eq!(imp::take_off_hot_keys(&state, &hears_return), Ok(true));
         assert_eq!(taken(&calls), ["-end_key:return"], "only Return's");
         imp::reconcile_fallback(&state);
         assert_eq!(taken(&calls), ["+end_key:return return"], "back");
 
         // The recording ended in the moment: it stays off.
-        assert_eq!(imp::take_off_hot_keys(&state, &hears_return), Ok(()));
+        assert_eq!(imp::take_off_hot_keys(&state, &hears_return), Ok(true));
         assert_eq!(taken(&calls), ["-end_key:return"]);
         state.record_for_test(false);
         imp::reconcile_fallback(&state);
@@ -1133,8 +1150,8 @@ mod imp {
     pub fn take_off_hot_keys(
         _state: &Arc<SecureInputState>,
         _hears: &dyn Fn(&str) -> bool,
-    ) -> Result<(), String> {
-        Ok(())
+    ) -> Result<bool, String> {
+        Ok(false)
     }
 
     pub async fn run_diagnostic(_duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {

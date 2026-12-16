@@ -36,7 +36,10 @@ public sealed class ContractTests : IDisposable
         Assert.Equal(_model, parsed.Model);
         Assert.Equal("http://127.0.0.1:54321", parsed.Listen);
         Assert.Equal("k3y", parsed.ApiKey);
-        Assert.Equal(1800, parsed.IdleTimeoutSeconds);
+        // DanyWhere unloads the model itself, by ending this helper once it wasn't used for its idle time
+        // (src-tauri/src/local_llm/server/idle.rs): the helper never unloads it on its own, so the app knows at every moment
+        // whether the model is loaded.
+        Assert.Equal(0, parsed.IdleTimeoutSeconds);
         Assert.True(parsed.ExitOnStdinEof);
         Assert.Equal("auto", parsed.Device);
         Assert.Equal(!OperatingSystem.IsMacOS(), parsed.CpuOffload);
