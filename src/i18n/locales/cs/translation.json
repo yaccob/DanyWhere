@@ -2701,7 +2701,9 @@
       "secretField": "Nic nepřidáno: aktivní je pole pro heslo",
       "ownApp": "Nic nepřidáno: ne z DanyWhere samotného",
       "noAccessibility": "Nic nepřidáno: povolte DanyWhere v Usnadnění",
-      "unavailable": "Přidání vybraného textu zde zatím není k dispozici"
+      "unavailable": "Přidání vybraného textu zde zatím není k dispozici",
+      "reading": "Čtení výběru …",
+      "appChanged": "Nic nepřidáno: do popředí se dostala jiná aplikace"
     },
     "keyLock": {
       "insert": "Vložit",

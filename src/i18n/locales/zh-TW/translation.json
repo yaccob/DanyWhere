@@ -2704,7 +2704,9 @@
       "secretField": "未加入：焦點在密碼欄位",
       "ownApp": "未加入：不能來自 DanyWhere 本身",
       "noAccessibility": "未加入：請在輔助使用中允許 DanyWhere",
-      "unavailable": "此處暫不支援加入所選文字"
+      "unavailable": "此處暫不支援加入所選文字",
+      "reading": "正在讀取所選內容 …",
+      "appChanged": "未新增：另一個 App 切換到了前景"
     },
     "keyLock": {
       "insert": "插入",

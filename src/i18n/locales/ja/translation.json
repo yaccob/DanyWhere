@@ -2704,7 +2704,9 @@
       "secretField": "追加なし: パスワード欄にフォーカス中",
       "ownApp": "追加なし: DanyWhere 自身からは不可",
       "noAccessibility": "追加なし: アクセシビリティで DanyWhere を許可",
-      "unavailable": "選択テキストの追加はここではまだ使えません"
+      "unavailable": "選択テキストの追加はここではまだ使えません",
+      "reading": "選択を読み取り中 …",
+      "appChanged": "追加なし: 別のアプリが前面に来ました"
     },
     "keyLock": {
       "insert": "挿入",

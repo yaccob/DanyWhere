@@ -1437,6 +1437,9 @@ pub fn run(cli_args: CliArgs) {
             {
                 recorder.put_back_at_exit();
             }
+            // DanyWhere: a browser's accessibility flag a press of "Add
+            // Selected Text" switched on goes off again.
+            app_ports::context_keys::put_back_at_exit(app);
             // DanyWhere: a paste's pending restore would end with the
             // process and leave the dictation on the clipboard.
             danywhere_platform::clipboard_restore::settle_now(&*app_ports::platform::host(app));

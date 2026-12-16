@@ -2704,7 +2704,9 @@
       "secretField": "Niets toegevoegd: wachtwoordveld heeft focus",
       "ownApp": "Niets toegevoegd: niet uit DanyWhere zelf",
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
-      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet"
+      "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet",
+      "reading": "Selectie wordt gelezen …",
+      "appChanged": "Niets toegevoegd: een andere app kwam naar voren"
     },
     "keyLock": {
       "insert": "Invoegen",

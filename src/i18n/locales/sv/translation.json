@@ -2704,7 +2704,9 @@
       "secretField": "Inget tillagt: ett lösenordsfält har fokus",
       "ownApp": "Inget tillagt: inte från DanyWhere själv",
       "noAccessibility": "Inget tillagt: tillåt DanyWhere under Hjälpmedel",
-      "unavailable": "Att lägga till markerad text finns inte här än"
+      "unavailable": "Att lägga till markerad text finns inte här än",
+      "reading": "Läser markeringen …",
+      "appChanged": "Inget tillagt: en annan app kom fram"
     },
     "keyLock": {
       "insert": "Infoga",

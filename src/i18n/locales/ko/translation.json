@@ -2704,7 +2704,9 @@
       "secretField": "추가 안 됨: 비밀번호 입력란에 포커스",
       "ownApp": "추가 안 됨: DanyWhere 자체에서는 불가",
       "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
-      "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다"
+      "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다",
+      "reading": "선택 영역을 읽는 중 …",
+      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다"
     },
     "keyLock": {
       "insert": "삽입",

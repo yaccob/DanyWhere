@@ -13,6 +13,7 @@ const REASON_KEYS: Record<NotTaken, string> = {
   own_app: "overlay.collected.ownApp",
   no_accessibility: "overlay.collected.noAccessibility",
   unavailable: "overlay.collected.unavailable",
+  app_changed: "overlay.collected.appChanged",
 };
 
 /** The notice's one line in `t`'s language; `language` writes the
@@ -71,5 +72,7 @@ export function collectedNoticeText(
       return t("overlay.collected.notAdded");
     case "not_removed":
       return t("overlay.collected.notRemoved");
+    case "reading":
+      return t("overlay.collected.reading");
   }
 }

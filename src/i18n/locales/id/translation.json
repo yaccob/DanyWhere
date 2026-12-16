@@ -2704,7 +2704,9 @@
       "secretField": "Tidak ada yang ditambahkan: kolom sandi sedang fokus",
       "ownApp": "Tidak ada yang ditambahkan: bukan dari DanyWhere sendiri",
       "noAccessibility": "Tidak ada yang ditambahkan: izinkan DanyWhere di Aksesibilitas",
-      "unavailable": "Menambah teks terpilih belum tersedia di sini"
+      "unavailable": "Menambah teks terpilih belum tersedia di sini",
+      "reading": "Membaca pilihan …",
+      "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan"
     },
     "keyLock": {
       "insert": "Sisipkan",

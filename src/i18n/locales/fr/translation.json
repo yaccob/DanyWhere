@@ -2704,7 +2704,9 @@
       "secretField": "Rien d'ajouté : un champ de mot de passe a le focus",
       "ownApp": "Rien d'ajouté : pas depuis DanyWhere lui-même",
       "noAccessibility": "Rien d'ajouté : autorisez DanyWhere dans Accessibilité",
-      "unavailable": "L'ajout du texte sélectionné n'est pas encore disponible ici"
+      "unavailable": "L'ajout du texte sélectionné n'est pas encore disponible ici",
+      "reading": "Lecture de la sélection …",
+      "appChanged": "Rien d'ajouté : une autre appli est passée devant"
     },
     "keyLock": {
       "insert": "Insérer",

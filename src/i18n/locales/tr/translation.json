@@ -2704,7 +2704,9 @@
       "secretField": "Eklenmedi: parola alanı odakta",
       "ownApp": "Eklenmedi: DanyWhere'in kendisinden değil",
       "noAccessibility": "Eklenmedi: Erişilebilirlik'te DanyWhere'e izin verin",
-      "unavailable": "Seçili metni ekleme burada henüz yok"
+      "unavailable": "Seçili metni ekleme burada henüz yok",
+      "reading": "Seçim okunuyor …",
+      "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti"
     },
     "keyLock": {
       "insert": "Ekle",

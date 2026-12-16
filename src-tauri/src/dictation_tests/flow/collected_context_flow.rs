@@ -852,7 +852,10 @@ impl danywhere_core::context_keys::ContextKeyHost for PressingHost {
         Some(self.collection.clone())
     }
 
-    fn read_selection(&self) -> danywhere_core::selection_request::SelectionAnswer {
+    fn read_selection(
+        &self,
+        _waiting: &dyn Fn(),
+    ) -> danywhere_core::selection_request::SelectionAnswer {
         let text = self.selected.lock().unwrap().remove(0);
         danywhere_core::selection_request::SelectionAnswer::Text(NewPiece {
             text: text.to_string(),

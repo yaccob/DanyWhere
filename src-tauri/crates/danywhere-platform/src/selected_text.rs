@@ -371,32 +371,96 @@ pub fn cut_came(session: u64) {
 /// The selection of the application in front, read now on request for the
 /// collected context (`danywhere_core::selection_request`): through
 /// Accessibility only, never with a key press or the clipboard. Blocks the
-/// calling thread for up to [`on_request::ANSWER_LIMIT`] (2.3 s) when the
-/// application doesn't answer, so it belongs on a thread of its own, never
-/// the main thread. Only macOS reads; Windows and Linux answer
-/// "unavailable".
-pub struct RequestedSelection;
+/// calling thread for up to [`on_request::ANSWER_LIMIT`] (6.3 s) when the
+/// application doesn't answer or builds its tree late, so it belongs on a
+/// thread of its own, never the main thread. It remembers which
+/// applications it asked (`selection_request::patience`) and notes a
+/// browser's flag it switched on in a file ([`on_request::SwitchedOn`]),
+/// so that [`RequestedSelection::put_back`] switches it off at the app's end
+/// and at the next start after a crash. Only macOS reads; Windows and Linux
+/// answer "unavailable".
+pub struct RequestedSelection {
+    state: std::sync::Arc<on_request::RequestState>,
+}
+
+/// The file in the app's data folder that notes a browser's
+/// `AXEnhancedUserInterface` a request switched on, until it is off again.
+pub const SWITCHED_ON_FILE: &str = "browser_accessibility.txt";
+
+impl RequestedSelection {
+    /// Noting a browser's flag in `note` (none: in memory only).
+    pub fn new(note: Option<std::path::PathBuf>) -> Self {
+        #[cfg(target_os = "macos")]
+        let held: Box<dyn Fn(i32) -> bool + Send + Sync> =
+            Box::new(|pid| MEMORY.holds_enhanced_of(pid));
+        #[cfg(not(target_os = "macos"))]
+        let held: Box<dyn Fn(i32) -> bool + Send + Sync> = Box::new(|_| false);
+        Self {
+            state: std::sync::Arc::new(on_request::RequestState::new(
+                on_request::SwitchedOn::new(note),
+                held,
+            )),
+        }
+    }
+
+    /// Switches off every browser flag a request holds now or a run before
+    /// left noted, in each process still running as that browser; at the
+    /// start (after a crash) and at the end (`closing`: none goes on after
+    /// it). Waits for the applications, so not on the main thread at the
+    /// start; at the end it is the last thing done.
+    pub fn put_back(&self, closing: bool) {
+        if !self.holds_any() {
+            // Nothing to switch off; at the end, none may go on after it.
+            self.state.switched.put_back(&|_| None, &|_| {}, closing);
+            return;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            use reader::SelectionPlatform;
+            let platform = macos::MacPlatform::new();
+            self.state.switched.put_back(
+                &macos::app_id_of,
+                &|pid| platform.reset_enhanced(pid),
+                closing,
+            );
+        }
+        #[cfg(not(target_os = "macos"))]
+        self.state.switched.put_back(&|_| None, &|_| {}, closing);
+    }
+}
+
+impl RequestedSelection {
+    /// Whether a browser's flag is noted as on, by this run or one before.
+    pub fn holds_any(&self) -> bool {
+        self.state.switched.any()
+    }
+}
 
 impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelection {
     fn read_now(
         &self,
         excluded: &[String],
         accessibility_granted: bool,
+        waiting: &dyn Fn(),
     ) -> danywhere_core::selection_request::SelectionAnswer {
         #[cfg(target_os = "macos")]
         {
             on_request::read_within(
                 macos::MacPlatform::new,
-                std::process::id() as i32,
-                excluded.to_vec(),
-                accessibility_granted,
+                self.state.clone(),
+                (
+                    std::process::id() as i32,
+                    excluded.to_vec(),
+                    accessibility_granted,
+                ),
                 on_request::ANSWER_LIMIT,
+                waiting,
             )
         }
         #[cfg(not(target_os = "macos"))]
         {
-            let _ = (excluded, accessibility_granted);
-            danywhere_core::selection_request::NoSelectionReading.read_now(&[], false)
+            let _ = (excluded, accessibility_granted, &self.state);
+            danywhere_core::selection_request::NoSelectionReading.read_now(&[], false, waiting)
         }
     }
 }
@@ -750,7 +814,9 @@ mod by_hand {
         eprintln!("Select text in another application now; reading in 5 s.");
         std::thread::sleep(std::time::Duration::from_secs(5));
         let started = std::time::Instant::now();
-        let answer = super::RequestedSelection.read_now(&[], true);
+        let answer = super::RequestedSelection::new(None).read_now(&[], true, &|| {
+            eprintln!("waiting for the application ({:?})", started.elapsed())
+        });
         eprintln!("answered after {:?}", started.elapsed());
         match answer {
             SelectionAnswer::Text(piece) => eprintln!(
@@ -761,6 +827,22 @@ mod by_hand {
                 piece.window_title.as_deref().map(|t| t.chars().count())
             ),
             SelectionAnswer::None(reason) => eprintln!("no text: {reason:?}"),
+        }
+    }
+
+    /// `scripts/selection-probe.sh`: which way gave which answer after how
+    /// many milliseconds, for the application in front; lengths only.
+    #[test]
+    #[ignore = "probes the application in front; needs Accessibility"]
+    fn probe_front_app_by_hand() {
+        let delay = std::env::var("DANYWHERE_PROBE_DELAY_S")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(5);
+        eprintln!("Bring the application to the front and select text; probing in {delay} s.");
+        std::thread::sleep(std::time::Duration::from_secs(delay));
+        for line in super::on_request::probe::probe(&super::macos::MacPlatform::new()) {
+            println!("{line}");
         }
     }
 }

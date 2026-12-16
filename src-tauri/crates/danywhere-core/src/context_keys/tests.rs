@@ -361,6 +361,9 @@ struct FakeHost {
     collection: Option<Arc<ContextCollection>>,
     answers: Mutex<Vec<SelectionAnswer>>,
     read_time: Duration,
+    /// The read says that it waits for its application, before its time.
+    waits: bool,
+    reads: AtomicI64,
     clock: AtomicI64,
     sink: RecordingSink,
     busy: AtomicBool,
@@ -376,6 +379,8 @@ impl FakeHost {
             collection: Some(Arc::new(collection)),
             answers: Mutex::new(Vec::new()),
             read_time: Duration::ZERO,
+            waits: false,
+            reads: AtomicI64::new(0),
             clock: AtomicI64::new(1_797_000_000_000),
             sink: RecordingSink::default(),
             busy: AtomicBool::new(false),
@@ -406,7 +411,13 @@ impl FakeHost {
         std::mem::take(&mut *self.shown.lock().unwrap())
             .into_iter()
             .map(|(notice, time)| {
-                assert_eq!(time, press::NOTICE_TIME);
+                let expected = match notice {
+                    CollectedNotice::Reading => {
+                        Duration::from_millis(crate::selection_request::ANSWER_LIMIT_MS)
+                    }
+                    _ => press::NOTICE_TIME,
+                };
+                assert_eq!(time, expected, "{notice:?}");
                 notice
             })
             .collect()
@@ -429,7 +440,11 @@ impl ContextKeyHost for FakeHost {
     fn collection(&self) -> Option<Arc<ContextCollection>> {
         self.collection.clone()
     }
-    fn read_selection(&self) -> SelectionAnswer {
+    fn read_selection(&self, waiting: &dyn Fn()) -> SelectionAnswer {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        if self.waits {
+            waiting();
+        }
         std::thread::sleep(self.read_time);
         let mut answers = self.answers.lock().unwrap_or_else(PoisonError::into_inner);
         if answers.is_empty() {
@@ -583,6 +598,7 @@ fn every_reason_for_no_text_has_its_notice_and_changes_nothing() {
         (OwnApp, NotTaken::OwnApp),
         (NoAccessibility, NotTaken::NoAccessibility),
         (Unavailable, NotTaken::Unavailable),
+        (AppChanged, NotTaken::AppChanged),
     ];
     let host = FakeHost::new().answering(vec![selected("Schon da", Some("Notes"))]);
     press(ContextKey::Add, &host);
@@ -722,6 +738,72 @@ fn a_press_on_the_thread_never_waits_for_the_reading() {
     );
     assert!(keys.flush(Duration::from_secs(10)));
     assert_eq!(host.texts(), ["Langsam"]);
+}
+
+#[test]
+fn a_read_that_waits_for_its_application_says_so_first() {
+    let mut host = FakeHost::new().answering(vec![selected("Seite", Some("Chrome"))]);
+    host.waits = true;
+    press(ContextKey::Add, &host);
+    assert_eq!(
+        host.shown(),
+        vec![
+            CollectedNotice::Reading,
+            CollectedNotice::Added {
+                app: Some("Chrome".to_string()),
+                chars: 5,
+                pieces: 1
+            }
+        ]
+    );
+    // Not while a dictation has the overlay.
+    let mut host = FakeHost::new().answering(vec![selected("Seite", Some("Chrome"))]);
+    host.waits = true;
+    host.busy.store(true, Ordering::SeqCst);
+    press(ContextKey::Add, &host);
+    assert_eq!(host.shown(), Vec::new());
+    assert_eq!(host.texts(), ["Seite"]);
+}
+
+#[test]
+fn an_add_pressed_while_the_first_waits_for_its_application_is_the_same_request() {
+    let host = Arc::new({
+        let mut host = FakeHost::new().answering(vec![
+            selected("Seite", Some("Chrome")),
+            selected("Seite", Some("Chrome")),
+        ]);
+        host.waits = true;
+        host.read_time = Duration::from_millis(400);
+        host
+    });
+    let keys = ContextKeys::start(host.clone());
+    keys.press(ContextKey::Add);
+    std::thread::sleep(Duration::from_millis(150));
+    keys.press(ContextKey::Add);
+    assert!(keys.flush(Duration::from_secs(10)));
+    assert_eq!(host.texts(), ["Seite"]);
+    assert_eq!(host.reads.load(Ordering::SeqCst), 1);
+    // A press after that read ended reads again.
+    keys.press(ContextKey::Add);
+    assert!(keys.flush(Duration::from_secs(10)));
+    assert_eq!(host.texts(), ["Seite", "Seite"]);
+    assert_eq!(host.reads.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_remove_pressed_while_an_add_waits_still_runs_after_it() {
+    let host = Arc::new({
+        let mut host = FakeHost::new().answering(vec![selected("Seite", Some("Chrome"))]);
+        host.waits = true;
+        host.read_time = Duration::from_millis(300);
+        host
+    });
+    let keys = ContextKeys::start(host.clone());
+    keys.press(ContextKey::Add);
+    std::thread::sleep(Duration::from_millis(100));
+    keys.press(ContextKey::RemoveNewest);
+    assert!(keys.flush(Duration::from_secs(10)));
+    assert_eq!(host.texts(), Vec::<String>::new());
 }
 
 #[test]

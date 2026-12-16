@@ -624,6 +624,13 @@ impl SelectionPlatform for MacPlatform {
     }
 }
 
+/// The bundle identifier of the running process `pid`; `None` when no
+/// application runs as it.
+pub(super) fn app_id_of(pid: i32) -> Option<String> {
+    let app = objc2_app_kit::NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
+    Some(app.bundleIdentifier()?.to_string())
+}
+
 /// The application in front, from NSWorkspace (no Accessibility needed).
 fn front_app_now() -> Option<FrontApp> {
     let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
