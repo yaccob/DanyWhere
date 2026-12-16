@@ -217,6 +217,10 @@ pub mod testing {
         pub answer: Option<String>,
         /// The keys sent (`PlatformHost::own_keys`).
         pub own_keys: danywhere_core::own_keys::OwnKeys,
+        /// Runs once, right after the next read of the change count: what
+        /// happens between a restore's look at the clipboard and its write.
+        #[allow(clippy::type_complexity)]
+        pub after_change_count: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     }
 
     impl FakeHost {
@@ -235,6 +239,7 @@ pub mod testing {
                 shown: Mutex::new(Vec::new()),
                 answer: None,
                 own_keys: Default::default(),
+                after_change_count: Mutex::new(None),
             }
         }
 
@@ -397,8 +402,14 @@ pub mod testing {
         }
 
         fn clipboard_change_count(&self) -> Option<i64> {
-            self.counts_changes
-                .then(|| self.changes.load(Ordering::SeqCst))
+            let count = self
+                .counts_changes
+                .then(|| self.changes.load(Ordering::SeqCst));
+            let hook = self.after_change_count.lock().unwrap().take();
+            if let Some(hook) = hook {
+                hook();
+            }
+            count
         }
 
         fn pending_restore(&self) -> Option<&PendingRestore> {
