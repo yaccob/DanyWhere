@@ -2592,5 +2592,10 @@
     "clickTextField": "Fai clic in un normale campo di testo di {{name}}.",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
+  },
+  "signInBrowser": {
+    "replaced": "Questa pagina appartiene a un tentativo precedente. Continua nella scheda più recente.",
+    "signedIn": "Questo accesso è stato completato. Puoi chiudere questa finestra.",
+    "ended": "Questo accesso è terminato. Avvialo di nuovo in DanyWhere."
   }
 }

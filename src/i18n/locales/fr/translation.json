@@ -2592,5 +2592,10 @@
     "clickTextField": "Cliquez dans un champ de texte ordinaire de {{name}}.",
     "recorderBlocked": "Impossible d'enregistrer un raccourci pour le moment : Secure Input de macOS bloque les événements clavier. Résolvez d'abord l'avertissement Secure Input.",
     "dismiss": "Ignorer"
+  },
+  "signInBrowser": {
+    "replaced": "Cette page appartient à une tentative précédente. Continuez dans l'onglet le plus récent.",
+    "signedIn": "Cette connexion a abouti. Vous pouvez fermer cette fenêtre.",
+    "ended": "Cette connexion est terminée. Recommencez-la dans DanyWhere."
   }
 }

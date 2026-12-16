@@ -2592,5 +2592,10 @@
     "clickTextField": "Klikněte do běžného textového pole v {{name}}.",
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
+  },
+  "signInBrowser": {
+    "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
+    "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
+    "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
   }
 }

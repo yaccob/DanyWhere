@@ -2592,5 +2592,10 @@
     "clickTextField": "V {{name}} kliknite v navadno besedilno polje.",
     "recorderBlocked": "Bližnjic trenutno ni mogoče nastaviti – macOS Secure Input blokira pritiske tipk. Najprej odpravite opozorilo Secure Input.",
     "dismiss": "Opusti"
+  },
+  "signInBrowser": {
+    "replaced": "Ta stran pripada prejšnjemu poskusu. Nadaljujte v novejšem zavihku.",
+    "signedIn": "Ta prijava je opravljena. To okno lahko zaprete.",
+    "ended": "Ta prijava se je končala. Znova jo začnite v aplikaciji DanyWhere."
   }
 }

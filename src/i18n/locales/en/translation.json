@@ -2592,5 +2592,10 @@
     "clickTextField": "Click an ordinary text field in {{name}}.",
     "recorderBlocked": "Can't record shortcuts right now — macOS Secure Input is blocking key events. Resolve the Secure Input warning first.",
     "dismiss": "Dismiss"
+  },
+  "signInBrowser": {
+    "replaced": "This page belongs to an earlier try. Go on in the newer tab.",
+    "signedIn": "This sign-in is done. You can close this window.",
+    "ended": "This sign-in has ended. Start it again in DanyWhere."
   }
 }

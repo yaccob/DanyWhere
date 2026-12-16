@@ -2592,5 +2592,10 @@
     "clickTextField": "{{name}} の通常のテキストフィールドをクリックしてください。",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "signInBrowser": {
+    "replaced": "このページは以前の試行のものです。後から開いたタブで続けてください。",
+    "signedIn": "このサインインは完了しています。このウィンドウは閉じてかまいません。",
+    "ended": "このサインインは終了しました。DanyWhere でもう一度始めてください。"
   }
 }

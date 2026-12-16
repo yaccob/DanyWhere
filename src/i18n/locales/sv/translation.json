@@ -2592,5 +2592,10 @@
     "clickTextField": "Klicka i ett vanligt textfält i {{name}}.",
     "recorderBlocked": "Det går inte att spela in kortkommandon just nu — macOS Secure Input blockerar tangenthändelser. Lös varningen om Secure Input först.",
     "dismiss": "Avfärda"
+  },
+  "signInBrowser": {
+    "replaced": "Den här sidan hör till ett tidigare försök. Fortsätt i den nyare fliken.",
+    "signedIn": "Den här inloggningen är klar. Du kan stänga det här fönstret.",
+    "ended": "Den här inloggningen har avslutats. Starta den igen i DanyWhere."
   }
 }

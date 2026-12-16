@@ -2592,5 +2592,10 @@
     "clickTextField": "請點按 {{name}} 中的一般文字欄位。",
     "recorderBlocked": "目前無法錄製快捷鍵——macOS 的 Secure Input 正在阻擋按鍵事件。請先解決 Secure Input 警告。",
     "dismiss": "關閉"
+  },
+  "signInBrowser": {
+    "replaced": "此頁面屬於先前的一次嘗試。請在較新的分頁中繼續。",
+    "signedIn": "這次登入已完成。可以關閉這個視窗。",
+    "ended": "這次登入已結束。請在 DanyWhere 中重新開始。"
   }
 }

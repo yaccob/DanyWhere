@@ -2592,5 +2592,10 @@
     "clickTextField": "{{name}} içinde normal bir metin alanına tıklayın.",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
+  },
+  "signInBrowser": {
+    "replaced": "Bu sayfa önceki bir denemeye ait. Daha yeni sekmede devam edin.",
+    "signedIn": "Bu oturum açma işlemi tamamlandı. Bu pencereyi kapatabilirsiniz.",
+    "ended": "Bu oturum açma işlemi sona erdi. DanyWhere uygulamasında yeniden başlatın."
   }
 }

@@ -2592,5 +2592,10 @@
     "clickTextField": "Haz clic en un campo de texto normal de {{name}}.",
     "recorderBlocked": "Ahora mismo no se pueden grabar atajos: Secure Input de macOS está bloqueando los eventos de teclado. Resuelve primero el aviso de Secure Input.",
     "dismiss": "Descartar"
+  },
+  "signInBrowser": {
+    "replaced": "Esta página es de un intento anterior. Sigue en la pestaña más reciente.",
+    "signedIn": "Este inicio de sesión ya está hecho. Puedes cerrar esta ventana.",
+    "ended": "Este inicio de sesión ha terminado. Vuelve a empezarlo en DanyWhere."
   }
 }

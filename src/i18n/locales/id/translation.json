@@ -2592,5 +2592,10 @@
     "clickTextField": "Klik bidang teks biasa di {{name}}.",
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
+  },
+  "signInBrowser": {
+    "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
+    "signedIn": "Proses masuk ini sudah selesai. Anda dapat menutup jendela ini.",
+    "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
   }
 }

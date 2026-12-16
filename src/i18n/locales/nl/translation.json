@@ -2592,5 +2592,10 @@
     "clickTextField": "Klik in {{name}} in een gewoon tekstveld.",
     "recorderBlocked": "Sneltoetsen kunnen nu niet worden opgenomen — Secure Input van macOS blokkeert toetsgebeurtenissen. Los eerst de Secure Input-waarschuwing op.",
     "dismiss": "Sluiten"
+  },
+  "signInBrowser": {
+    "replaced": "Deze pagina hoort bij een eerdere poging. Ga verder in het nieuwere tabblad.",
+    "signedIn": "Deze aanmelding is voltooid. Je kunt dit venster sluiten.",
+    "ended": "Deze aanmelding is afgelopen. Start haar opnieuw in DanyWhere."
   }
 }

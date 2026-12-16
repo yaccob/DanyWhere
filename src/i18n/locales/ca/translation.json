@@ -2592,5 +2592,10 @@
     "clickTextField": "Fes clic en un camp de text normal de {{name}}.",
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
+  },
+  "signInBrowser": {
+    "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
+    "signedIn": "Aquest inici de sessió s'ha completat. Podeu tancar aquesta finestra.",
+    "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
   }
 }

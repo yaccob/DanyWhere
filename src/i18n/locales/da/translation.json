@@ -2592,5 +2592,10 @@
     "clickTextField": "Klik i et almindeligt tekstfelt i {{name}}.",
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
+  },
+  "signInBrowser": {
+    "replaced": "Denne side hører til et tidligere forsøg. Fortsæt i den nyere fane.",
+    "signedIn": "Dette login er gennemført. Du kan lukke dette vindue.",
+    "ended": "Dette login er afsluttet. Start det igen i DanyWhere."
   }
 }

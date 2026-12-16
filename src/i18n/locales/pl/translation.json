@@ -2592,5 +2592,10 @@
     "clickTextField": "Kliknij zwykłe pole tekstowe w {{name}}.",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
+  },
+  "signInBrowser": {
+    "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
+    "signedIn": "To logowanie zostało ukończone. Możesz zamknąć to okno.",
+    "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
   }
 }
