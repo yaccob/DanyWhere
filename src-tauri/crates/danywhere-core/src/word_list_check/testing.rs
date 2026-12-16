@@ -69,7 +69,7 @@ pub const SERVICE: &str = "api.danywhere.net";
 /// The chat model the service post-processes with as it comes.
 pub const GEMMA: &str = crate::server_post_process_choice::PREFERRED_MODEL;
 
-/// Somebody new on DanyWhere's service (user, 2026-12-15, on 134): a
+/// Somebody new on DanyWhere's service (user, 2026-12-15): a
 /// Sharplight server in use at the factory's address, the switch on,
 /// "DanyWhere" and "Build" in the global word list, no provider of
 /// their own set up (the factory's provider without a key), and the
@@ -88,7 +88,8 @@ pub fn service_settings() -> AppSettings {
 }
 
 /// What the service offers for post-processing: [`GEMMA`], or no
-/// model at all.
+/// model at all; as every Sharplight server's offer, it knows what a job
+/// may require (`sharplight_server::post_process_offer_of`).
 pub fn service_offer(with_model: bool) -> ServerOffer {
     ServerOffer {
         server: SERVICE.to_string(),
@@ -100,6 +101,7 @@ pub fn service_offer(with_model: bool) -> ServerOffer {
             } else {
                 Vec::new()
             },
+            knows: PostProcessOffer::known_requirements(),
             ..PostProcessOffer::default()
         },
     }
@@ -275,7 +277,7 @@ pub fn way_cases() -> Vec<WayCase> {
         text: "DanyWhere zeigt das Bild.",
         asked: true,
     };
-    // User, 2026-12-15, on 134: the service writes the text with
+    // User, 2026-12-15: the service writes the text with
     // Parakeet, and its language model checks the names.
     let service = WayCase {
         name: "the service checks a name",

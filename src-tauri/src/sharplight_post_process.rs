@@ -495,7 +495,7 @@ mod tests {
         }
     }
 
-    /// The word list check over the service (user, 2026-12-15, on 134): a
+    /// The word list check over the service (user, 2026-12-15): a
     /// job that checks the names asks the server's chat the check's own
     /// question, with the transcript and the candidates alone, and the
     /// check reads the confirmed numbers out of the answer; a refused
@@ -510,7 +510,14 @@ mod tests {
         let stub = HttpStub::start();
         stub.exchange().reply(Reply::completion(FIRST_CONFIRMED));
         let server = Fixed(access_to(&stub));
-        let confirmed = block_on(check_on_server(&server, gemma(), LIMIT, HEARD, &found));
+        let confirmed = block_on(check_on_server(
+            &server,
+            gemma(),
+            None,
+            LIMIT,
+            HEARD,
+            &found,
+        ));
         assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
         let asked = stub.exchange().asked();
         assert_eq!(asked.len(), 1, "{asked:?}");
@@ -533,6 +540,7 @@ mod tests {
         let refused = block_on(check_on_server(
             &Fixed(access_to(&stub)),
             gemma(),
+            None,
             LIMIT,
             HEARD,
             &found,

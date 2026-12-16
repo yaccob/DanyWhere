@@ -1,5 +1,5 @@
 //! The check over the language model of the server in use (user,
-//! 2026-12-15, on 134): whom it asks ([`whom`]), the job it hands the
+//! 2026-12-15): whom it asks ([`whom`]), the job it hands the
 //! server ([`check_on_server`]), and what History keeps of it.
 
 use super::*;
@@ -77,6 +77,7 @@ fn somebody_new_on_the_service_has_the_services_model_check_the_names() {
         CheckAsks::Server {
             name: SERVICE.to_string(),
             own_service: true,
+            provider_id: None,
         }
     );
 }
@@ -177,14 +178,29 @@ fn a_server_without_a_language_model_is_asked_nothing() {
 
 #[test]
 fn a_server_that_was_to_post_process_and_cant_lets_the_provider_in_only_with_the_way_back() {
-    // The server doesn't offer the model the setting names; the person
-    // keeps the text then, so nothing goes to the provider.
+    // The server wrote the transcript and doesn't offer the model the
+    // setting names; the person keeps the text then, so nothing goes to
+    // the provider.
     let settings = service_with_provider();
-    assert_eq!(whom(&settings, &heard_here(false)), Whom::Missing);
+    assert_eq!(whom(&settings, &heard_there(false)), Whom::Missing);
     let mut way_back = settings.clone();
     way_back.server_post_processing_fallback = ServerFallback::ProfileProvider;
     assert_eq!(
-        whom(&way_back, &heard_here(false)),
+        whom(&way_back, &heard_there(false)),
+        Whom::Asks(Asker::Provider)
+    );
+    // Transcribed here, the server chosen by the person: the same.
+    let mut chosen = settings.clone();
+    chosen.server_post_processing_chosen = true;
+    assert_eq!(whom(&chosen, &heard_here(false)), Whom::Missing);
+    // Transcribed here, the model filled in by the app: the server wasn't
+    // to check it, and the provider is asked as with the server able to.
+    assert_eq!(
+        whom(&settings, &heard_here(false)),
+        whom(&settings, &heard_here(true))
+    );
+    assert_eq!(
+        whom(&settings, &heard_here(false)),
         Whom::Asks(Asker::Provider)
     );
 }
@@ -213,6 +229,7 @@ fn a_danywhere_server_with_a_model_of_its_own_checks_what_it_transcribed() {
                 models: vec![OfferedLlm {
                     id: "qwen-3.5-9b".to_string(),
                 }],
+                knows: PostProcessOffer::known_requirements(),
                 ..PostProcessOffer::default()
             },
         }),
@@ -233,8 +250,10 @@ fn a_danywhere_server_with_a_model_of_its_own_checks_what_it_transcribed() {
 fn the_servers_part_in_a_transcription_says_whether_it_heard_it() {
     use crate::history_versions::{ServerPart, StepServer};
     assert!(ServerSide::of(None, Some(&StepServer::ran(None))).heard_there);
+    // The server took the run and failed it: this computer wrote the
+    // text, and the server never wrote it.
     assert!(
-        ServerSide::of(
+        !ServerSide::of(
             None,
             Some(&StepServer::here(None, ServerPart::Failed, true))
         )
@@ -283,6 +302,7 @@ fn the_services_model_corrects_what_it_confirms() {
         JobModel::Own {
             id: GEMMA.to_string(),
         },
+        None,
         limit,
         HEARD,
         &found,
@@ -357,6 +377,7 @@ fn no_candidate_hands_the_server_no_job() {
         JobModel::Own {
             id: GEMMA.to_string(),
         },
+        None,
         Duration::from_secs(60),
         "hello",
         &[],
@@ -397,6 +418,7 @@ fn whatever_the_server_does_wrong_leaves_the_text_and_says_how_far_it_got() {
             JobModel::Own {
                 id: GEMMA.to_string(),
             },
+            None,
             Duration::from_secs(60),
             HEARD,
             &found,
@@ -426,6 +448,7 @@ fn a_server_that_never_answers_ends_the_check_at_its_limit() {
         JobModel::Own {
             id: GEMMA.to_string(),
         },
+        None,
         Duration::from_millis(300),
         HEARD,
         &found,
@@ -527,4 +550,341 @@ fn no_line_of_the_log_holds_a_word_of_the_text_or_the_lists_over_a_server() {
         let leaking: Vec<&String> = lines.iter().filter(|line| line.contains(word)).collect();
         assert!(leaking.is_empty(), "lines with {word:?}: {leaking:?}");
     }
+}
+
+// ---- Only a server that wrote the whole transcript heard it ---------------
+
+/// A long dictation whose first piece the server wrote while this computer
+/// wrote the rest after a failure, and one transcribed here whose live
+/// preview alone ran over the server: neither server heard the
+/// transcript, and neither gets it for the check.
+#[test]
+fn a_server_that_wrote_a_part_or_showed_the_preview_did_not_hear_the_transcript() {
+    use crate::history_versions::{ServerPart, StepServer};
+    let service = || Some(SERVICE.to_string());
+    let first_piece_there = StepServer::of_runs([
+        Some(StepServer::ran(service())),
+        Some(StepServer::here(service(), ServerPart::Failed, true)),
+    ]);
+    let preview_only =
+        StepServer::heard_by_a_server(Some(StepServer::here(None, ServerPart::NotAsked, false)));
+    let preview_beside_nothing = StepServer::heard_by_a_server(None);
+    for (name, step) in [
+        ("the first piece there", first_piece_there),
+        ("the preview only", preview_only),
+        ("the preview beside no step", preview_beside_nothing),
+    ] {
+        let side = ServerSide::of(Some(service_offer(true)), step.as_ref());
+        assert!(!side.heard_there, "{name}");
+        // Signed in only: nobody checks, as for a dictation transcribed
+        // here.
+        let settings = service_settings();
+        let names = Names::of(&settings, HEARD, false, false, &side);
+        assert_eq!(names.asks, None, "{name}");
+        // With a provider of one's own: the provider, from here.
+        let names = Names::of(&service_with_provider(), HEARD, false, false, &side);
+        assert_eq!(names.asks, Some(Asker::Provider), "{name}");
+    }
+    // Every piece written there, and a preview beside it: heard there.
+    let whole = StepServer::of_runs([
+        Some(StepServer::ran(service())),
+        Some(StepServer::ran(service())),
+    ]);
+    assert!(ServerSide::of(None, whole.as_ref()).heard_there);
+    let whole_with_preview = StepServer::heard_by_a_server(whole);
+    assert!(ServerSide::of(None, whole_with_preview.as_ref()).heard_there);
+}
+
+// ---- OpenRouter behind a DanyWhere server -----------------------------------
+
+/// Settings that hand post-processing on to OpenRouter through a DanyWhere
+/// server, signed in to OpenRouter for its free models.
+fn forwarding_to_openrouter() -> (AppSettings, Asker) {
+    let mut settings = check_settings("http://localhost", true);
+    settings.post_process_provider_id = "openrouter".to_string();
+    settings.post_process_models.insert(
+        "openrouter".to_string(),
+        "openrouter/free-model".to_string(),
+    );
+    settings
+        .post_process_api_keys
+        .insert("openrouter".to_string(), "test-key".to_string());
+    settings.openrouter_connection = Some(crate::post_process_stored::OpenRouterConnection {
+        free_tier: true,
+        limit_usd: None,
+        free_models: vec!["openrouter/free-model".to_string()],
+        checked_at: 1_795_300_000,
+        paid_only: false,
+        free_only: true,
+    });
+    settings.server_address = "wss://server.example:8443".to_string();
+    settings.server_enabled = true;
+    settings.server_post_processing = ServerPostProcessing::Forward;
+    let asker = Asker::Server {
+        name: "Office".to_string(),
+        model: JobModel::Forwarded {
+            provider: "openrouter".to_string(),
+            model: "openrouter/free-model".to_string(),
+            api_key: Secret::new("test-key"),
+        },
+    };
+    (settings, asker)
+}
+
+#[test]
+fn a_check_handed_on_to_openrouter_says_its_way_as_post_processing_does() {
+    let (settings, asker) = forwarding_to_openrouter();
+    let checker = FakeChecker::new(FakeProvider::answering(Vec::new()), FakeServer::default());
+    checker.server.connected(
+        "Office",
+        PostProcessOffer {
+            forwards: vec!["openrouter".to_string()],
+            ..PostProcessOffer::default()
+        },
+    );
+    checker.server.answers(server_answer(FIRST_CONFIRMED));
+    let found = candidates();
+    let confirmed = crate::runtime::block_on(checker.ask(&settings, &asker, HEARD, &found));
+    assert_eq!(confirmed, Ok(vec![pair("Deniware", "DanyWhere")]));
+    let (_, job, _) = checker.server.ran()[0].clone();
+    let way = crate::openrouter_way::OpenRouterWay::for_provider(&settings, "openrouter");
+    assert!(way.is_some());
+    assert_eq!(job.openrouter_way, way);
+    // A job that says its way is one the server hands on.
+    assert!(job.says_its_way_to("openrouter"));
+    // The rest is what it was: the text, the pairs, the model.
+    assert_eq!(job.text, HEARD);
+    assert_eq!(
+        job.name_check.as_ref().map(|check| check.candidates.len()),
+        Some(2)
+    );
+    assert!(job.prompts.is_empty() && job.known_terms.is_empty() && job.context.is_none());
+}
+
+#[test]
+fn a_job_the_server_refused_reached_no_provider() {
+    let (settings, asker) = forwarding_to_openrouter();
+    let names = Names {
+        candidates: candidates(),
+        asks: Some(asker),
+    };
+    for (answer, server, provider) in [
+        (
+            Err(ServerJobError::Refused(ErrorCode::NotForwarded)),
+            Reached::Yes,
+            Reached::No,
+        ),
+        (
+            Err(ServerJobError::NotSent(ErrorCode::RequestTooLarge)),
+            Reached::No,
+            Reached::No,
+        ),
+        (
+            Err(ServerJobError::Failed(
+                crate::post_process_failure::FailureReason::KeyRefused,
+            )),
+            Reached::Yes,
+            crate::post_process_failure::FailureReason::KeyRefused.reached(),
+        ),
+        (
+            Err(ServerJobError::TimedOut),
+            Reached::Maybe,
+            Reached::Maybe,
+        ),
+        (
+            Err(ServerJobError::Lost { sent: true }),
+            Reached::Maybe,
+            Reached::Maybe,
+        ),
+        (server_answer(FIRST_CONFIRMED), Reached::Yes, Reached::Yes),
+    ] {
+        let checker = FakeChecker::new(FakeProvider::answering(Vec::new()), FakeServer::default());
+        checker.server.connected(
+            "Office",
+            PostProcessOffer {
+                forwards: vec!["openrouter".to_string()],
+                ..PostProcessOffer::default()
+            },
+        );
+        checker.server.answers(answer.clone());
+        let mut sent = None;
+        settle_waiting(
+            &checker,
+            &settings,
+            &names,
+            HEARD.to_string(),
+            &mut Vec::new(),
+            &|| false,
+            &mut sent,
+        )
+        .expect("not cancelled");
+        let sent = sent.expect("the check is kept");
+        let kept_server = sent.server.clone().expect("the server");
+        assert_eq!(kept_server.reached, server, "{answer:?}");
+        assert_eq!(kept_server.with_key, server != Reached::No, "{answer:?}");
+        let kept_provider = sent.provider.clone().expect("the provider");
+        assert!(kept_provider.through_server);
+        assert_eq!(kept_provider.reached, provider, "{answer:?}");
+    }
+}
+
+// ---- A server of an older build ---------------------------------------------
+
+#[test]
+fn a_danywhere_server_that_doesnt_say_it_checks_names_is_not_asked() {
+    let mut settings = check_settings("http://localhost", true);
+    settings.server_address = "wss://server.example:8443".to_string();
+    settings.server_enabled = true;
+    settings.server_post_processing = ServerPostProcessing::Model {
+        id: "qwen-3.5-9b".to_string(),
+    };
+    settings.server_post_processing_chosen = true;
+    let side = |offer: serde_json::Value| ServerSide {
+        offer: Some(ServerOffer {
+            server: "Office".to_string(),
+            post_process: serde_json::from_value(offer).expect("an offer"),
+        }),
+        heard_there: true,
+    };
+    // The offer of a server from before the check: it would refuse the
+    // job, after it got the text.
+    let older = side(serde_json::json!({ "models": [{ "id": "qwen-3.5-9b" }] }));
+    // The server was to post-process and can't take the check: as with a
+    // server out of reach, the person's fallback decides. Kept text, as it
+    // comes, lets nothing go to another provider, here and on the page.
+    assert_eq!(
+        settings.server_post_processing_fallback,
+        ServerFallback::KeepText
+    );
+    assert_eq!(whom(&settings, &older), Whom::Missing);
+    assert_eq!(CheckAsks::of(&settings, &older), CheckAsks::Missing);
+    let mut way_back = settings.clone();
+    way_back.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    assert_eq!(asker(&way_back, false, &older), Some(Asker::Provider));
+    assert_eq!(
+        CheckAsks::of(&way_back, &older),
+        CheckAsks::Provider {
+            provider_id: way_back.post_process_provider_id.clone()
+        }
+    );
+    let mut without_provider = way_back.clone();
+    without_provider.post_process_api_keys.clear();
+    assert_eq!(whom(&without_provider, &older), Whom::Missing);
+    // A model the app filled in by itself, for a dictation written here:
+    // the server was never to have it, and the provider is asked.
+    let mut filled_in = settings.clone();
+    filled_in.server_post_processing_chosen = false;
+    let mut written_here = older.clone();
+    written_here.heard_there = false;
+    assert_eq!(
+        asker(&filled_in, false, &written_here),
+        Some(Asker::Provider)
+    );
+    // One that says it knows the check.
+    let newer = side(serde_json::json!({
+        "models": [{ "id": "qwen-3.5-9b" }],
+        "knows": ["openrouter_way", "collected_context", "name_check"],
+    }));
+    assert_eq!(
+        asker(&settings, false, &newer),
+        Some(Asker::Server {
+            name: "Office".to_string(),
+            model: JobModel::Own {
+                id: "qwen-3.5-9b".to_string()
+            },
+        })
+    );
+}
+
+// ---- The service out of reach -------------------------------------------------
+
+#[test]
+fn the_service_out_of_reach_leaves_the_check_where_it_would_go_with_the_service_there() {
+    let settings = service_with_provider();
+    let out_of_reach = ServerSide {
+        offer: None,
+        heard_there: false,
+    };
+    assert_eq!(
+        whom(&settings, &heard_here(true)),
+        Whom::Asks(Asker::Provider)
+    );
+    assert_eq!(whom(&settings, &out_of_reach), Whom::Asks(Asker::Provider));
+    // Chosen by the person for post-processing, who keeps the text where
+    // the server can't: nothing goes to another provider.
+    let mut chosen = settings.clone();
+    chosen.server_post_processing_chosen = true;
+    assert_eq!(whom(&chosen, &out_of_reach), Whom::Missing);
+    let mut way_back = chosen.clone();
+    way_back.server_post_processing_fallback = ServerFallback::ProfileProvider;
+    assert_eq!(whom(&way_back, &out_of_reach), Whom::Asks(Asker::Provider));
+}
+
+// ---- The check's time limit --------------------------------------------------
+
+#[test]
+fn the_check_waits_no_longer_than_post_processings_setting_also_for_a_long_text() {
+    let settings = service_settings();
+    let setting = crate::llm_timeouts::post_process_timeout(&settings);
+    assert_eq!(setting, Duration::from_secs(60));
+    let long = "Deniware zeigt das Bild, und noch viel mehr dazu. ".repeat(4000);
+    assert_eq!(time_limit(&settings, &long), setting);
+    let checker = FakeChecker::new(FakeProvider::answering(Vec::new()), FakeServer::default());
+    checker
+        .server
+        .connected(SERVICE, service_offer(true).post_process);
+    checker.server.answers(server_answer(FIRST_CONFIRMED));
+    let found = candidates();
+    let asker = service_model();
+    crate::runtime::block_on(checker.ask(&settings, &asker, &long, &found)).expect("checked");
+    let (_, job, limit) = checker.server.ran()[0].clone();
+    assert_eq!(limit, setting);
+    assert_eq!(job.time_limit_ms, 60_000);
+}
+
+// ---- What the page says of a server that hands on -----------------------------
+
+#[test]
+fn the_page_names_the_provider_a_server_hands_the_dictation_on_to() {
+    let (settings, _) = forwarding_to_openrouter();
+    let side = ServerSide {
+        offer: Some(ServerOffer {
+            server: "Office".to_string(),
+            post_process: serde_json::from_value(serde_json::json!({
+                "forwards": ["openrouter"],
+                "knows": ["openrouter_way", "collected_context", "name_check"],
+            }))
+            .expect("an offer"),
+        }),
+        heard_there: true,
+    };
+    let page = serde_json::to_value(CheckAsks::of(&settings, &side)).expect("the page's value");
+    assert_eq!(
+        page,
+        serde_json::json!({
+            "kind": "server",
+            "name": "Office",
+            "own_service": false,
+            "provider_id": "openrouter",
+        })
+    );
+    // A model of the server's own has nobody behind it.
+    let mut own = settings.clone();
+    own.server_post_processing = ServerPostProcessing::Model {
+        id: "qwen-3.5-9b".to_string(),
+    };
+    own.server_post_processing_chosen = true;
+    let own_side = ServerSide {
+        offer: Some(ServerOffer {
+            server: "Office".to_string(),
+            post_process: serde_json::from_value(serde_json::json!({
+                "models": [{ "id": "qwen-3.5-9b" }],
+                "knows": ["name_check"],
+            }))
+            .expect("an offer"),
+        }),
+        heard_there: true,
+    };
+    let page = serde_json::to_value(CheckAsks::of(&own, &own_side)).expect("the page's value");
+    assert_eq!(page.get("provider_id"), Some(&serde_json::Value::Null));
 }

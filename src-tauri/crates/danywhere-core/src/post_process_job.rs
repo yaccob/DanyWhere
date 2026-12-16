@@ -121,6 +121,23 @@ impl Job {
     }
 }
 
+/// The way a job for `model` with `settings` says it takes at OpenRouter
+/// (`Job::openrouter_way`): by what the profile's sign-in was for
+/// (`OpenRouterWay::for_provider`) where the job is handed on to OpenRouter,
+/// and none for a model of the server's own or another provider. Every job
+/// that is handed on sets it by this one function, a post-processing's and
+/// the word lists' check's alike: a server refuses a job for OpenRouter that
+/// says none.
+pub fn openrouter_way_of(
+    settings: &crate::settings::AppSettings,
+    model: &JobModel,
+) -> Option<OpenRouterWay> {
+    match model {
+        JobModel::Own { .. } => None,
+        JobModel::Forwarded { provider, .. } => OpenRouterWay::for_provider(settings, provider),
+    }
+}
+
 /// A prompt of a job, as it was when the job was made.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobPrompt {

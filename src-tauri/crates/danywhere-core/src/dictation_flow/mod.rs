@@ -650,7 +650,9 @@ async fn finish_transcribed<P: DictationPorts>(
         if note.word_check.is_some() {
             ports.keep_note(&file_name, &note);
         }
-        let reached = std::sync::Mutex::new(crate::failed_request::Reached::Maybe);
+        let reached = std::sync::Mutex::new(crate::word_list_check::CheckReach::from(
+            crate::failed_request::Reached::Maybe,
+        ));
         let asked = ports.check_word_list(
             &snapshot.settings,
             &asker,

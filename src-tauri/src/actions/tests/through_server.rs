@@ -50,6 +50,7 @@ fn offer(forwards: &[&str]) -> PostProcessOffer {
         forwards: forwards.iter().map(|id| id.to_string()).collect(),
         queue: 8,
         request_bytes: 262_144,
+        knows: PostProcessOffer::known_requirements(),
     }
 }
 

@@ -44,7 +44,7 @@ fn a_dictation_gives_the_text_every_way_gives() {
 /// DanyWhere: the check sends the transcript to the provider or the server,
 /// also without post-processing, and no step keeps it: the entry's record
 /// does, so History's line "Sent" names whom it asked
-/// (`RequestKind::WordCheck`; the server, user, 2026-12-15, on 134).
+/// (`RequestKind::WordCheck`; the server, user, 2026-12-15).
 #[test]
 fn a_dictation_keeps_whom_its_word_list_check_asked() {
     use danywhere_core::failed_request::RequestKind;

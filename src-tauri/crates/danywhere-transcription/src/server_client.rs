@@ -1056,6 +1056,7 @@ mod tests {
             forwards: vec!["openai".to_string(), "anthropic".to_string()],
             queue: 8,
             request_bytes: 262_144,
+            knows: PostProcessOffer::known_requirements(),
         };
         let connected = LinkState::Connected(Hello {
             post_process,

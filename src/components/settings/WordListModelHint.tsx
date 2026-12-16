@@ -229,6 +229,15 @@ export const WordListLlmCheck: React.FC<WordListLlmCheckProps> = React.memo(
             provider: provider(asks.provider_id),
           });
         case "server":
+          // A server that hands the dictation on (a DanyWhere server; the
+          // service hands nothing on): it and the provider behind it, with
+          // the key that goes along.
+          if (asks.provider_id) {
+            return t(
+              "settings.advanced.wordLists.llmCheckDescriptionServerForward",
+              { server: asks.name, provider: provider(asks.provider_id) },
+            );
+          }
           return asks.own_service
             ? t("settings.advanced.wordLists.llmCheckDescriptionOwnServer")
             : t("settings.advanced.wordLists.llmCheckDescriptionServer", {

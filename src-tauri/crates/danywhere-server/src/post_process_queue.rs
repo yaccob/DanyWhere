@@ -460,6 +460,9 @@ impl PostProcessing for PostProcessQueue {
                 .unwrap_or_default(),
             queue: self.limits.waiting,
             request_bytes: self.limits.request_bytes,
+            // What a job may require of it, so that the app asks it nothing
+            // it would refuse after it got the text.
+            knows: PostProcessOffer::known_requirements(),
         }
     }
 
@@ -1486,8 +1489,12 @@ mod tests {
                 forwards: vec!["anthropic".to_string(), "openai".to_string()],
                 queue: 8,
                 request_bytes: 262_144,
+                knows: PostProcessOffer::known_requirements(),
             }
         );
+        // It says that it knows the word lists' check, so that the app asks
+        // it that.
+        assert!(offer.knows(danywhere_core::server_protocol::NAME_CHECK));
         // The offer takes what the queue takes.
         assert!(offer.takes(&own(GEMMA)) && offer.takes(&at("openai")));
         assert!(!offer.takes(&own("anthropic")) && !offer.takes(&at("openrouter")));
@@ -1502,6 +1509,7 @@ mod tests {
             hands_on.offer(),
             PostProcessOffer {
                 forwards: vec!["openai".to_string()],
+                knows: PostProcessOffer::known_requirements(),
                 ..PostProcessOffer::default()
             }
         );

@@ -315,6 +315,14 @@ pub struct AppSettings {
     /// before 2026-12-11 reads as never set.
     #[serde(default)]
     pub server_post_processing_chosen: bool,
+    /// DanyWhere: the person's choices of `server_post_processing`, each
+    /// with the server it was made on
+    /// (`server_post_process_choice::follow_server`): back on that server,
+    /// its choice counts again. A setting stored before has none, and its
+    /// `server_post_processing_chosen` is the choice for the server set
+    /// then.
+    #[serde(default)]
+    pub server_post_processing_choices: Vec<crate::server_post_process_choice::ServerChoice>,
     /// DanyWhere: what follows when the server was to post-process a
     /// dictation and didn't (`post_process_place`, user, 2026-12-08). As it
     /// comes, the dictation's text goes out as dictated, with a notice;
@@ -534,9 +542,16 @@ pub fn update(
         &SETTINGS_CHANGE,
         || load(file),
         |settings| store(file, settings),
-        |settings| match file.window_marks() {
-            Some(marks) => secrets::change_keeping_secrets(settings, marks, change),
-            None => change(settings),
+        |settings| {
+            let before = settings.clone();
+            match file.window_marks() {
+                Some(marks) => secrets::change_keeping_secrets(settings, marks, change)?,
+                None => change(settings)?,
+            }
+            // A choice of the server's post-processing belongs to the server
+            // it was made on.
+            crate::server_post_process_choice::follow_server(&before, settings);
+            Ok(())
         },
     )
 }

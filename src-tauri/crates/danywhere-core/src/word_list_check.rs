@@ -16,18 +16,21 @@
 //!
 //! Whom it asks, [`whom`] decides, and the page Word Lists shows the same
 //! answer: the model that would post-process the dictation
-//! (`post_process_place`), else the server that transcribed it, which got
-//! its audio already. A server is asked over the way its post-processing
-//! takes there (`ServerPostProcess`), with a job that carries the
-//! transcript and the candidates only (`post_process_job::NameCheck`). A
-//! dictation transcribed on this computer goes to a server for the check
-//! only where the person chose that server for post-processing.
+//! (`post_process_place`), else the server that wrote the whole transcript.
+//! A server is asked over the way its post-processing takes there
+//! (`ServerPostProcess`), with a job that carries the transcript and the
+//! candidates only (`post_process_job::NameCheck`), and for OpenRouter the
+//! way its request takes there, as a post-processing's job says it. A
+//! dictation transcribed on this computer, all or in part, goes to a
+//! server for the check only where the person chose that server for
+//! post-processing, and only to a server that says it knows the check.
 //!
-//! The check never costs a dictation its text: it has post-processing's
-//! time limit (`llm_timeouts::post_process_timeout_for`, 60 s as it comes),
-//! waits for no session with a server, and where the model can't be asked,
-//! takes too long or answers without its numbers, the text goes on as it
-//! was heard.
+//! The check never costs a dictation its text: it waits no longer than
+//! post-processing's setting (`llm_timeouts::post_process_timeout`, 60 s
+//! as it comes; never the longer limit a model of DanyWhere's own gets for
+//! a long text), waits for no session with a server, and where the model
+//! can't be asked, takes too long or answers without its numbers, the text
+//! goes on as it was heard.
 //!
 //! The rule is [`Names`], and every way to a transcript of a dictation
 //! follows it: the dictation itself (`dictation_flow`), "Transcribe Again"
@@ -134,7 +137,7 @@ impl Names {
     pub fn request_kept(
         &self,
         settings: &AppSettings,
-        reached: Reached,
+        reached: impl Into<CheckReach>,
         at: i64,
     ) -> Option<crate::failed_request::FailedRequest> {
         request_kept(settings, self.asks.as_ref()?, &self.candidates, reached, at)
@@ -226,7 +229,11 @@ pub type CheckAnswer<'a> = std::pin::Pin<
 pub struct CheckFailed {
     /// What went wrong, for the log (`log_without_words`).
     pub error: String,
+    /// How far it got to whom the check asked: the provider, or the server.
     pub reached: Reached,
+    /// How far a job the server was to hand on got to that provider, where
+    /// that is known apart from the server ([`CheckReach::handed_on`]).
+    pub handed_on: Option<Reached>,
 }
 
 impl CheckFailed {
@@ -234,17 +241,53 @@ impl CheckFailed {
         Self {
             error: error.into(),
             reached,
+            handed_on: None,
         }
     }
 }
 
+/// How far a check's request got: to whom it asked (`reached`: the
+/// provider from here, or the server), and for a job the server was to
+/// hand on, to that provider (`handed_on`; `None`: not known apart from
+/// the server, which counts as maybe as far as the server got).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CheckReach {
+    pub reached: Reached,
+    pub handed_on: Option<Reached>,
+}
+
+impl From<Reached> for CheckReach {
+    fn from(reached: Reached) -> Self {
+        Self {
+            reached,
+            handed_on: None,
+        }
+    }
+}
+
+impl CheckReach {
+    /// How far a job the server was to hand on got to its provider: as the
+    /// server's answer said, else as far as the server got, at most maybe.
+    fn to_provider(self) -> Reached {
+        self.handed_on
+            .unwrap_or_else(|| self.reached.min(Reached::Maybe))
+    }
+}
+
 /// How far a check that ended as `checked` says got: an answer reached the
-/// provider; a failure as far as it says. A check that didn't end (a
-/// cancel) may have reached it: no `checked` to read then.
-pub fn reached_by(checked: &Result<Vec<WordListMatch>, CheckFailed>) -> Reached {
+/// provider, and the provider behind the server; a failure as far as it
+/// says. A check that didn't end (a cancel) may have reached it: no
+/// `checked` to read then.
+pub fn reached_by(checked: &Result<Vec<WordListMatch>, CheckFailed>) -> CheckReach {
     match checked {
-        Ok(_) => Reached::Yes,
-        Err(failed) => failed.reached,
+        Ok(_) => CheckReach {
+            reached: Reached::Yes,
+            handed_on: Some(Reached::Yes),
+        },
+        Err(failed) => CheckReach {
+            reached: failed.reached,
+            handed_on: failed.handed_on,
+        },
     }
 }
 
@@ -288,7 +331,7 @@ pub fn settle_waiting(
     let Some(asker) = &names.asks else {
         return Some(text);
     };
-    let reached = std::sync::Mutex::new(Reached::Maybe);
+    let reached = std::sync::Mutex::new(CheckReach::from(Reached::Maybe));
     let asked = port.check_names(settings, asker, &text, &names.candidates);
     let checked = async {
         let checked = asked.await;
@@ -425,10 +468,10 @@ pub trait AskProvider: Sync {
 }
 
 /// Asks the post-processing provider of `settings`, through `provider_port`,
-/// which `candidates` the sentence `text` means, within post-processing's
-/// time limit (`llm_timeouts::post_process_timeout`). The confirmed ones,
-/// in the order of `candidates`; an error when the provider can't be asked
-/// or its answer can't be read. Logs counts only, never text.
+/// which `candidates` the sentence `text` means, within the check's time
+/// limit ([`time_limit`]). The confirmed ones, in the order of
+/// `candidates`; an error when the provider can't be asked or its answer
+/// can't be read. Logs counts only, never text.
 pub async fn check<A: AskProvider>(
     provider_port: &A,
     settings: &AppSettings,
@@ -506,6 +549,7 @@ pub async fn check_by<A: AskProvider>(
                 check_on_server(
                     server,
                     model.clone(),
+                    crate::post_process_job::openrouter_way_of(settings, model),
                     time_limit(settings, text),
                     text,
                     candidates,
@@ -518,14 +562,19 @@ pub async fn check_by<A: AskProvider>(
 }
 
 /// Asks the server's `model` which `candidates` the sentence `text` means,
-/// with a job that carries the two alone (`post_process_job::NameCheck`),
-/// `limit` at most: the server is given the limit, and the check stops
-/// waiting at it too. The confirmed ones, in the order of `candidates`; an
-/// error with how far the job got when the server didn't run it, failed
-/// it, took too long or answered without the numbers. Logs counts only.
+/// with a job that carries the two alone (`post_process_job::NameCheck`)
+/// and, handed on to OpenRouter, the way its request takes there
+/// (`openrouter_way`, `post_process_job::openrouter_way_of`, which a
+/// post-processing's job takes too), `limit` at most: the server is given
+/// the limit, and the check stops waiting at it too. The confirmed ones,
+/// in the order of `candidates`; an error with how far the job got, to the
+/// server and to the provider it was to hand it on to, when the server
+/// didn't run it, failed it, took too long or answered without the
+/// numbers. Logs counts only.
 pub async fn check_on_server(
     server: &dyn ServerPostProcess,
     model: JobModel,
+    openrouter_way: Option<crate::openrouter_way::OpenRouterWay>,
     limit: std::time::Duration,
     text: &str,
     candidates: &[WordListMatch],
@@ -544,6 +593,7 @@ pub async fn check_on_server(
                 })
                 .collect(),
         }),
+        openrouter_way,
         time_limit_ms: u64::try_from(limit.as_millis()).unwrap_or(u64::MAX),
         ..Job::default()
     };
@@ -559,21 +609,21 @@ pub async fn check_on_server(
     );
     let answer = match tokio::time::timeout(limit, server.run(model, job, limit)).await {
         Ok(answer) => answer,
-        Err(_) => {
-            return Err(CheckFailed::new(
-                format!("no answer from the server within {limit:?}"),
-                Reached::Maybe,
-            ))
-        }
+        Err(_) => Err(ServerJobError::TimedOut),
+    };
+    let (reached, handed_on) = crate::post_process_place::reached_through_server(&answer);
+    let failed = |error: String| CheckFailed {
+        error,
+        reached,
+        handed_on,
     };
     let done = answer.map_err(|error| {
-        CheckFailed::new(
-            format!("the server gave no answer ({})", server_error_kind(&error)),
-            server_reached(&error),
-        )
+        failed(format!(
+            "the server gave no answer ({})",
+            server_error_kind(&error)
+        ))
     })?;
-    let mut numbers = confirmed_numbers(&done.text, candidates.len())
-        .map_err(|error| CheckFailed::new(error, Reached::Yes))?;
+    let mut numbers = confirmed_numbers(&done.text, candidates.len()).map_err(failed)?;
     numbers.sort_unstable();
     let confirmed: Vec<WordListMatch> = numbers
         .into_iter()
@@ -585,17 +635,6 @@ pub async fn check_on_server(
         candidates.len()
     );
     Ok(confirmed)
-}
-
-/// How far a job that ended in `error` got to the server: an answer of any
-/// kind reached it; one not sent didn't; one lost after a session took it,
-/// or one that ran out of time, may have.
-fn server_reached(error: &ServerJobError) -> Reached {
-    match error {
-        ServerJobError::Refused(_) | ServerJobError::Failed(_) => Reached::Yes,
-        ServerJobError::NotSent(_) | ServerJobError::Lost { sent: false } => Reached::No,
-        ServerJobError::Lost { sent: true } | ServerJobError::TimedOut => Reached::Maybe,
-    }
 }
 
 /// What kind of failure `error` is, for the log: without a word of the
@@ -633,22 +672,26 @@ fn asked(settings: &AppSettings) -> Result<(PostProcessProvider, String), String
 }
 
 /// DanyWhere: what History keeps of a check of `candidates` by `asker`
-/// with `settings` whose request got as far as `reached` ([`reached_by`];
+/// with `settings` whose request got as far as `reach` ([`reached_by`];
 /// no version's step keeps it), at `at`: the transcript went to the
 /// provider or the server the check asks (`RequestKind::WordCheck`), surely
 /// where it answered, maybe where it didn't (a time-out, a connection that
 /// broke, an error that doesn't say), not where no connection was made. A
 /// server that was to hand it on to the profile's provider got the key
-/// along. `None` where nothing was begun: no candidates, a check that asks
-/// nobody, or a provider on this computer, which keeps it here.
+/// along, and the provider only what is known of it: nothing of a job the
+/// server refused or never got. `None` where nothing was begun: no
+/// candidates, a check that asks nobody, or a provider on this computer,
+/// which keeps it here.
 pub fn request_kept(
     settings: &AppSettings,
     asker: &Asker,
     candidates: &[WordListMatch],
-    reached: Reached,
+    reach: impl Into<CheckReach>,
     at: i64,
 ) -> Option<crate::failed_request::FailedRequest> {
     use crate::failed_request::{FailedRequest, ProviderReached, RequestKind, ServerReached};
+    let reach = reach.into();
+    let reached = reach.reached;
     if candidates.is_empty() {
         return None;
     }
@@ -659,7 +702,7 @@ pub fn request_kept(
             } => Some(ProviderReached {
                 id: provider.clone(),
                 model: Some(model.clone()).filter(|model| !model.trim().is_empty()),
-                reached,
+                reached: reach.to_provider(),
                 through_server: true,
             }),
             JobModel::Own { .. } => None,
@@ -669,7 +712,8 @@ pub fn request_kept(
             server: Some(ServerReached {
                 name: Some(name.clone()).filter(|name| !name.trim().is_empty()),
                 reached,
-                with_key: forwarded.is_some(),
+                // The key went as far as the job did.
+                with_key: forwarded.is_some() && reached != Reached::No,
             }),
             provider: forwarded,
             ..FailedRequest::new(at)
@@ -691,17 +735,13 @@ pub fn request_kept(
     })
 }
 
-/// How long the check of `text` may take: post-processing's limit, which
-/// for the local model grows with the text it reads
-/// (`llm_timeouts::post_process_timeout_for`); the answer is a few numbers.
-fn time_limit(settings: &AppSettings, text: &str) -> std::time::Duration {
-    crate::llm_timeouts::post_process_timeout_for(
-        settings,
-        crate::llm_timeouts::RequestSize {
-            read_bytes: text.len(),
-            answer_bytes: 0,
-        },
-    )
+/// How long the check of `text` may take: post-processing's setting
+/// (`llm_timeouts::post_process_timeout`, 60 s as it comes), as the manual
+/// says, whoever is asked. Unlike a post-processing, it doesn't grow with
+/// the text for a model of DanyWhere's own: the check may never hold a
+/// dictation up for longer, and its answer is a few numbers.
+fn time_limit(settings: &AppSettings, _text: &str) -> std::time::Duration {
+    crate::llm_timeouts::post_process_timeout(settings)
 }
 
 /// The request, the way post-processing sends one: with structured output
@@ -1147,16 +1187,17 @@ mod tests {
         assert_eq!(provider.asked()[0].provider_id, LOCAL_MODEL_PROVIDER_ID);
     }
 
-    // User, 2026-12-05: the local model's time limit grows with the
-    // dictation; the check reads the whole of it.
+    // The check has a limit of its own: post-processing's setting, which
+    // the manual names, also for the local model and a long dictation (a
+    // post-processing's limit grows there since 2026-12-05). The check may
+    // never hold a dictation up for longer.
     #[test]
-    fn the_local_model_gets_longer_to_check_a_longer_dictation() {
+    fn the_check_waits_as_long_as_the_setting_says_for_a_longer_dictation_too() {
         let mut settings = check_settings("http://localhost", true);
         settings.post_process_provider_id = crate::settings::LOCAL_MODEL_PROVIDER_ID.to_string();
         let ten_minutes = "Deniware ".repeat(1022);
-        assert_eq!(time_limit(&settings, "Deniware").as_secs(), 61);
-        assert_eq!(time_limit(&settings, &ten_minutes).as_secs(), 60 + 128);
-        // Another provider, or a limit the user set, stays as it is.
+        assert_eq!(time_limit(&settings, "Deniware").as_secs(), 60);
+        assert_eq!(time_limit(&settings, &ten_minutes).as_secs(), 60);
         let cloud = check_settings("http://localhost", true);
         assert_eq!(time_limit(&cloud, &ten_minutes).as_secs(), 60);
         settings.post_process_timeout_secs = 45;
