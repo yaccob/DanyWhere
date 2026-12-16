@@ -2517,6 +2517,7 @@
       "notSetUpTitle": "Son işlem ayarlanmadı",
       "rateLimited": "{{provider}}: dakikada gönderilebilecek miktarı sınırlıyor; biraz bekleyip yeniden dikte edin.",
       "localModelMissing": "Bu bilgisayardaki model indirilmemiş; Son İşlem altında yeniden ayarlayın.",
+      "tooLittleMemory": "Yeterli boş grafik belleği yok: başka bir program kullanıyor.",
       "serverDidNotPostProcess": "Sunucu yanıt vermedi veya bunu yapamadı. Metin dikte edildiği gibi kaldı ve başka bir sağlayıcıya hiçbir şey gönderilmedi.",
       "actions": {
         "setUp": "Ayarla",

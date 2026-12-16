@@ -45,6 +45,7 @@ fn reasons() -> Vec<FailureReason> {
         FailureReason::TooLongForLocalModel,
         FailureReason::Unavailable,
         FailureReason::LocalModelMissing,
+        FailureReason::TooLittleMemory,
         FailureReason::ServerDidNotPostProcess,
         FailureReason::other("connection reset by peer"),
         FailureReason::Unknown,
@@ -78,6 +79,7 @@ fn tested(reason: &FailureReason) -> bool {
         | FailureReason::TooLongForLocalModel
         | FailureReason::Unavailable
         | FailureReason::LocalModelMissing
+        | FailureReason::TooLittleMemory
         | FailureReason::ServerDidNotPostProcess
         | FailureReason::Other(_)
         | FailureReason::Unknown => true,
@@ -167,7 +169,7 @@ fn every_listed_reason_is_one_the_notice_is_for() {
     assert!(listed.iter().all(tested));
     assert_eq!(
         listed.len(),
-        26,
+        27,
         "every reason but the two of got_nothing_back"
     );
 }

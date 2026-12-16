@@ -176,6 +176,19 @@ const REASONS: [string, Record<string, unknown>, string][] = [
     },
     "The dictation is too long for the model on this computer; dictate in shorter parts, or use an online provider for long dictations.",
   ],
+  [
+    // DanyWhere: a game or another model holds the graphics memory, and
+    // the model on this computer couldn't load or answer, also when asked
+    // once more (src-tauri/crates/danywhere-core/src/memory_shortage.rs).
+    "the model on this computer without memory",
+    {
+      reason: "too-little-memory",
+      providerId: "local",
+      provider: "DanyWhere (local)",
+      model: "gemma-4-12b",
+    },
+    "Not enough graphics memory free: another program is using it.",
+  ],
 ];
 
 // ---- the sentence per reason -----------------------------------------------
@@ -223,6 +236,16 @@ check("German: a dictation too long for the model on this computer", () =>
       }),
     ),
     "BASE Das Diktat ist zu lang für das Modell auf diesem Computer; diktiere in kürzeren Teilen oder nimm für lange Diktate einen Anbieter im Internet.",
+  ),
+);
+check("German: the model on this computer without memory", () =>
+  assert.equal(
+    withPostProcessFailureReason(
+      de,
+      "BASE",
+      detail({ reason: "too-little-memory", providerId: "local" }),
+    ),
+    "BASE Zu wenig Grafikspeicher frei: Ein anderes Programm belegt ihn.",
   ),
 );
 check("German: the model on this computer is missing", () =>
