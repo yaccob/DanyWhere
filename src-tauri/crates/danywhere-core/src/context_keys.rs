@@ -11,16 +11,17 @@
 //! Where a selection can be read on request
 //! ([`crate::selection_request::reads_on_request`]: macOS), "Add to
 //! Context" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
-//! on macOS, Alt+Shift+C on Windows and Linux), "Add to Text" ⌃⇧X or
-//! Alt+Shift+X, "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace, "Remove All
-//! Pieces" none, and "Copy Last Transcript" none ([`migrate`] gives a
-//! stored one away once). A store from before "Add to Text" gets it once,
-//! with its combination only where nothing else of the person's has that
-//! ([`migrate_add_to_text`]). Where a selection can't be read, none of the
-//! four has a combination and "Copy Last Transcript"
-//! keeps its own, so nobody loses a key that worked for one that does
-//! nothing; once a later version reads a selection there, [`migrate`] gives
-//! it away then.
+//! on macOS, Alt+Shift+C on Windows and Linux), "Add to Text" ⌃⇧T (T for
+//! text) or Alt+Shift+X, "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace,
+//! "Remove All Pieces" none, and "Copy Last Transcript" none ([`migrate`]
+//! gives a stored one away once). A store from before "Add to Text" gets it
+//! once, with its combination only where nothing else of the person's has
+//! that ([`migrate_add_to_text`]); a store of a build in between, whose "Add
+//! to Text" came with ⌃⇧X, moves to ⌃⇧T once ([`migrate_text_keys`]).
+//! Where a selection can't be read, none of the four has a combination and
+//! "Copy Last Transcript" keeps its own, so nobody loses a key that worked
+//! for one that does nothing; once a later version reads a selection there,
+//! [`migrate`] gives it away then.
 //!
 //! What a press does is [`press`]; the presses run one after the other on
 //! a thread of their own ([`ContextKeys`]), so that the reading of a
@@ -118,8 +119,20 @@ pub fn factory_add_keys(platform: KeyPlatform) -> String {
     format!("{}+shift+c", modifier(platform))
 }
 
-/// "Add to Text"'s combination out of the box.
+/// "Add to Text"'s combination out of the box: T for text on macOS (⌃⇧T);
+/// Windows and Linux keep Alt+Shift+X until collecting is switched on
+/// there.
 pub fn factory_add_text_keys(platform: KeyPlatform) -> String {
+    match platform {
+        KeyPlatform::Macos => "ctrl+shift+t".to_string(),
+        KeyPlatform::Windows | KeyPlatform::Linux => earlier_add_text_keys(platform),
+    }
+}
+
+/// "Add to Text"'s combination out of the box in the builds between its
+/// coming and [`factory_add_text_keys`]; no released version had it on
+/// macOS.
+fn earlier_add_text_keys(platform: KeyPlatform) -> String {
     format!("{}+shift+x", modifier(platform))
 }
 
@@ -317,6 +330,53 @@ pub fn migrate_add_to_text(
         new.current_binding = String::new();
     }
     settings.bindings.insert(new.id.clone(), new);
+    true
+}
+
+/// The one-time step for a store of a build in between, in which "Add to
+/// Text" came with [`earlier_add_text_keys`] (its `default_binding`): its
+/// factory combination becomes [`factory_add_text_keys`], so that a reset
+/// gives that, and where it still has the combination it came with and no
+/// other shortcut of the person's, of the app's or of the defaults' or any
+/// profile's lists has the new press, it gets the new one. A combination of
+/// the person's own stays, an empty one too, and so does the earlier one
+/// where the new one is taken. Nothing happens where the two are the same
+/// (Windows and Linux). Run after [`migrate_add_to_text`]. Returns whether
+/// anything changed.
+pub fn migrate_text_keys(settings: &mut AppSettings, platform: KeyPlatform) -> bool {
+    let earlier = earlier_add_text_keys(platform);
+    let now = factory_add_text_keys(platform);
+    if crate::key_sides::identical_press(&earlier, &now) {
+        return false;
+    }
+    let came_with_earlier = settings
+        .bindings
+        .get(ADD_TEXT_BINDING)
+        .is_some_and(|text| crate::key_sides::identical_press(&text.default_binding, &earlier));
+    if !came_with_earlier {
+        return false;
+    }
+    let mut flat = ProfileValues::from_settings(settings);
+    flat.bindings = settings.bindings.clone();
+    let free = free_in(&now, &flat, &[ADD_TEXT_BINDING])
+        && settings
+            .default_values
+            .iter()
+            .chain(settings.profiles.iter().map(|profile| &profile.values))
+            .all(|values| free_in(&now, values, &[ADD_TEXT_BINDING]));
+    let text = settings
+        .bindings
+        .get_mut(ADD_TEXT_BINDING)
+        .expect("looked at above");
+    text.default_binding = now.clone();
+    if crate::key_sides::identical_press(&text.current_binding, &earlier) {
+        if free {
+            log::info!("\"Add to Text\" moves from {earlier} to {now}");
+            text.current_binding = now;
+        } else {
+            log::info!("\"Add to Text\" keeps {earlier}: {now} is taken by another shortcut");
+        }
+    }
     true
 }
 
