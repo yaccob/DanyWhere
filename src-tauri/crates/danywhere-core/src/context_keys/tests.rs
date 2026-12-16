@@ -1342,8 +1342,16 @@ fn a_second_press_of_the_same_key_during_a_short_read_joins_it() {
         assert_eq!(host.texts(), ["Seite"], "{key:?}");
         assert_eq!(host.reads.load(Ordering::SeqCst), 1, "{key:?}");
         // Pressed at once, before the read even began: the same request.
+        // The gate holds that read too, so both presses come before its end
+        // whatever the load.
+        let (release, released) = std::sync::mpsc::channel();
+        *host.gate.lock().unwrap() = Some(released);
         keys.press(key);
         keys.press(key);
+        read_began
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the second read began");
+        release.send(()).unwrap();
         assert!(keys.flush(Duration::from_secs(10)));
         assert_eq!(host.reads.load(Ordering::SeqCst), 2, "{key:?}");
     }
