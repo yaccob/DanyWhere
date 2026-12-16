@@ -10,8 +10,8 @@ use tauri::{AppHandle, Manager};
 
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::append_text::{AppendKey, KeyPlatform};
-use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource};
-use danywhere_core::own_keys::{OwnKeys, Reach, StepAside, Tell, Unsent};
+use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource, NoticeStoreHost};
+use danywhere_core::own_keys::{OwnKeys, Reach, StepAside, Tell, Unsent, Why};
 
 use super::AppSide;
 
@@ -108,19 +108,45 @@ fn any_lies_on(answers: [Option<bool>; 3]) -> Option<bool> {
 }
 
 /// What came of DanyWhere's keys after a text: a key that wasn't sent is
-/// told (`KeyNotSent`), and keys that went out end that notice, unless it
-/// still waits for the overlay and the person hasn't seen it
-/// (`OwnKeys::went_out`).
+/// told (`KeyNotSent`, or `PasteFailed` where the paste keys before it
+/// couldn't be sent and the text isn't in), and keys that went out end that
+/// notice, unless it still waits for the overlay and the person hasn't seen
+/// it (`OwnKeys::went_out`).
 pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
+    if let Some(code) = after_keys(&AppSide::of(app), own_keys(app).as_ref(), sent) {
+        tell_not_sent(app, code);
+    }
+}
+
+/// [`sent`] on the notices of `side`, with the app's ledger `own`: the
+/// notice to raise, where keys weren't sent.
+fn after_keys<A: NoticeStoreHost>(
+    side: &A,
+    own: Option<&OwnKeys>,
+    sent: &Result<(), Unsent>,
+) -> Option<NoticeCode> {
     match sent {
-        Ok(()) => match own_keys(app) {
-            Some(own) => own.keys_went_out(&AppSide::of(app)),
-            None => notices::clear(&AppSide::of(app), NoticeSource::Keys),
-        },
+        Ok(()) => {
+            match own {
+                Some(own) => own.keys_went_out(side),
+                None => notices::clear(side, NoticeSource::Keys),
+            }
+            None
+        }
         Err(unsent) => {
             log::warn!("{unsent}");
-            tell_not_sent(app);
+            Some(notice_for(&unsent.why))
         }
+    }
+}
+
+/// The notice for keys not sent for `why`: the paste failed where its own
+/// keys couldn't be sent, since the text isn't in; else the text is in and
+/// the key isn't.
+fn notice_for(why: &Why) -> NoticeCode {
+    match why {
+        Why::PasteFailed => NoticeCode::PasteFailed,
+        _ => NoticeCode::KeyNotSent,
     }
 }
 
@@ -128,10 +154,11 @@ pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {
 /// it from the application.
 pub fn taken(app: &AppHandle, key: AppendKey, binding_id: &str) {
     log::warn!("{key:?}, which DanyWhere sent, was taken by the shortcut '{binding_id}'");
-    tell_not_sent(app);
+    tell_not_sent(app, NoticeCode::KeyNotSent);
 }
 
-/// The overlay was hidden: a `KeyNotSent` that a recording kept from it
+/// The overlay was hidden: a `KeyNotSent` (or `PasteFailed`, source
+/// `Keys`) that a recording kept from it
 /// shows there now, while no recording runs and the person hasn't
 /// dismissed it.
 pub fn overlay_hidden(app: &AppHandle) {
@@ -152,12 +179,12 @@ pub fn overlay_hidden(app: &AppHandle) {
     }
 }
 
-/// Raises `KeyNotSent`: on the overlay unless a recording or a dictation's
-/// session has it, and then on the overlay once it is free
-/// ([`overlay_hidden`]).
-fn tell_not_sent(app: &AppHandle) {
+/// Raises `code` (`KeyNotSent` or `PasteFailed`) as the keys' notice: on
+/// the overlay unless a recording or a dictation's session has it, and
+/// then on the overlay once it is free ([`overlay_hidden`]).
+fn tell_not_sent(app: &AppHandle, code: NoticeCode) {
     let side = AppSide::of(app);
-    let notice = Notice::new(NoticeCode::KeyNotSent, NoticeSource::Keys);
+    let notice = Notice::new(code, NoticeSource::Keys);
     let taken = recording(app) || crate::overlay::is_session_showing();
     let tell = match own_keys(app) {
         Some(own) => own.not_sent(taken),
@@ -181,7 +208,11 @@ fn own_keys(app: &AppHandle) -> Option<OwnKeys> {
 
 #[cfg(test)]
 mod tests {
-    use super::any_lies_on;
+    use super::{after_keys, any_lies_on, notice_for};
+    use danywhere_core::append_text::AppendKey;
+    use danywhere_core::fake_app::FakeApp;
+    use danywhere_core::notices::{self, Notice, NoticeCode, NoticeSource};
+    use danywhere_core::own_keys::{OwnKeys, Unsent, Why};
 
     #[test]
     fn a_shortcut_on_the_key_decides_and_one_untold_leaves_it_untold() {
@@ -198,31 +229,82 @@ mod tests {
         }
     }
 
-    /// Keys that went out end the notice of keys not sent only through
-    /// `OwnKeys::keys_went_out`, which leaves one still owed to the overlay
-    /// (tested in the core); only without the dictation state, where
-    /// nothing can be owed, is it cleared as it is.
+    fn not_sent() -> Result<(), Unsent> {
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::ModifiersHeld,
+        })
+    }
+
+    fn keys_notice(app: &FakeApp) -> Option<NoticeCode> {
+        notices::active(&app.notices)
+            .into_iter()
+            .find(|notice| notice.source == NoticeSource::Keys)
+            .map(|notice| notice.code)
+    }
+
+    /// Raises what [`after_keys`] asks for, as `tell_not_sent` does with
+    /// a recording on the overlay (`own`'s notice owed to it).
+    fn tell(app: &FakeApp, own: &OwnKeys, sent: &Result<(), Unsent>, recording: bool) {
+        if let Some(code) = after_keys(app, Some(own), sent) {
+            own.not_sent(recording);
+            notices::raise_without_overlay(app, Notice::new(code, NoticeSource::Keys));
+        }
+    }
+
     #[test]
-    fn keys_that_went_out_leave_a_notice_still_owed_to_the_core() {
-        let source = include_str!("own_keys.rs");
-        let start = source
-            .find("pub fn sent(app: &AppHandle, sent: &Result<(), Unsent>) {")
-            .expect("sent");
-        let body = &source[start..];
-        let body = &body[..body.find("\n}\n").expect("its end")];
-        let went_out = &body[..body.find("Err(unsent)").expect("the other arm")];
-        assert!(
-            went_out.contains("Some(own) => own.keys_went_out(&AppSide::of(app)),"),
-            "{went_out}"
-        );
+    fn keys_that_went_out_dont_end_a_notice_the_person_never_saw() {
+        // A key wasn't sent while the next recording had the overlay; the
+        // next dictation's keys went out before the overlay was free.
+        let app = FakeApp::default();
+        let own = OwnKeys::new();
+        tell(&app, &own, &not_sent(), true);
+        assert_eq!(keys_notice(&app), Some(NoticeCode::KeyNotSent));
+        assert_eq!(after_keys(&app, Some(&own), &Ok(())), None);
         assert_eq!(
-            went_out.matches("notices::clear(").count(),
-            1,
-            "a clear of its own only where there is no dictation state: {went_out}"
+            keys_notice(&app),
+            Some(NoticeCode::KeyNotSent),
+            "still owed to the overlay"
         );
-        assert!(
-            went_out.contains("None => notices::clear(&AppSide::of(app), NoticeSource::Keys),"),
-            "{went_out}"
+        // Shown once the overlay was free: keys that go out end it.
+        assert!(own.overlay_free(false));
+        after_keys(&app, Some(&own), &Ok(()));
+        assert_eq!(keys_notice(&app), None);
+    }
+
+    #[test]
+    fn keys_that_went_out_end_a_notice_shown_and_without_a_ledger_any() {
+        let app = FakeApp::default();
+        let own = OwnKeys::new();
+        tell(&app, &own, &not_sent(), false);
+        after_keys(&app, Some(&own), &Ok(()));
+        assert_eq!(keys_notice(&app), None);
+
+        tell(&app, &own, &not_sent(), true);
+        after_keys(&app, None, &Ok(()));
+        assert_eq!(keys_notice(&app), None, "nothing can be owed");
+    }
+
+    #[test]
+    fn a_paste_whose_own_keys_failed_is_told_as_a_failed_paste() {
+        // Not "Text Inserted, Key Not Sent": the text isn't in.
+        let app = FakeApp::default();
+        let failed = Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::PasteFailed,
+        });
+        assert_eq!(
+            after_keys(&app, Some(&OwnKeys::new()), &failed),
+            Some(NoticeCode::PasteFailed)
         );
+        for why in [
+            Why::ModifiersHeld,
+            Why::ShortcutsStay("busy".into()),
+            Why::WindowChanged,
+            Why::WindowUnknown,
+            Why::Failed("refused".into()),
+        ] {
+            assert_eq!(notice_for(&why), NoticeCode::KeyNotSent, "{why:?}");
+        }
     }
 }

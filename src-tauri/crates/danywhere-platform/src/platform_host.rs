@@ -131,6 +131,12 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         ))
     }
 
+    /// The place in front now, as a text goes in there and a key after it
+    /// is compared with it (`own_keys_out::front_window`).
+    fn front_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
+        crate::own_keys_out::front_window()
+    }
+
     /// Whether a shortcut registered now would hear DanyWhere's `key`,
     /// asked on the main thread, where nothing can step aside
     /// (`own_keys_out::send_on_main_thread`): never waiting for a lock;
@@ -233,6 +239,10 @@ pub mod testing {
         /// What came of the keys after each text, in order
         /// (`PlatformHost::own_keys_sent`).
         pub keys_told: Mutex<Vec<Result<(), danywhere_core::own_keys::Unsent>>>,
+        /// What `PlatformHost::front_window` answers; `None` without one.
+        #[allow(clippy::type_complexity)]
+        pub front:
+            Mutex<Option<Box<dyn FnMut() -> Option<danywhere_core::own_keys::FrontWindow> + Send>>>,
     }
 
     impl FakeHost {
@@ -253,6 +263,7 @@ pub mod testing {
                 own_keys: Default::default(),
                 after_change_count: Mutex::new(None),
                 keys_told: Mutex::new(Vec::new()),
+                front: Mutex::new(None),
             }
         }
 
@@ -443,6 +454,14 @@ pub mod testing {
 
         fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
             self.keys_told.lock().unwrap().push(sent.clone());
+        }
+
+        fn front_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
+            self.front
+                .lock()
+                .unwrap()
+                .as_mut()
+                .and_then(|front| front())
         }
 
         #[cfg(target_os = "macos")]
