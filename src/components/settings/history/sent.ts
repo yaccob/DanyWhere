@@ -198,8 +198,10 @@ export interface ContextSend {
 /** DanyWhere: a recording a DanyWhere server got, for its text or for the
  * words it showed while the recording ran (`VersionStep.server.sent`). */
 export interface RecordingSend {
-  /** The version its transcription made, its index in the stack. */
-  version: number;
+  /** The version its transcription made, its index in the stack; null
+   * for one the entry keeps apart from its versions
+   * (`HistoryEntry.recording_servers`). */
+  version: number | null;
   /** The server's name; null where it isn't known. */
   server: string | null;
   /** When, in seconds; null where it isn't known. */
@@ -248,6 +250,9 @@ export interface SentSummary {
    * A server counts as outside this computer wherever it runs: the app
    * can't tell, and it is the safer thing to say. */
   recordings: RecordingSend[];
+  /** DanyWhere: the servers the entry keeps that may have got the
+   * recording (`RecordingServer.unsure`). */
+  recordingsMaybe: RecordingSend[];
   /** The DanyWhere servers the recordings and the requests went to, and the
    * entry as context of later dictations, each once, the recordings' first,
    * then the requests', then first use first; null for one whose name isn't
@@ -299,7 +304,10 @@ export type SentEntry = Pick<
   Partial<
     Pick<
       HistoryEntry,
-      "dictation" | "post_process_requested" | "own_post_process_requested"
+      | "dictation"
+      | "post_process_requested"
+      | "own_post_process_requested"
+      | "recording_servers"
     >
   >;
 
@@ -519,6 +527,28 @@ export const sentSummary = (
     }
   });
 
+  // DanyWhere: the servers the entry keeps that got its recording, apart
+  // from its versions (`recording_servers`): a version deleted, the same
+  // text transcribed again or a stack started anew took the step that
+  // said so. A server a step still names is said there, with its version;
+  // one that may have got it only says so.
+  const recordingServers = new Set(recordings.map((r) => r.server));
+  const recordingsMaybe: RecordingSend[] = [];
+  for (const kept of entry.recording_servers ?? []) {
+    const server = filled(kept.name);
+    if (recordingServers.has(server)) continue;
+    recordingServers.add(server);
+    const send: RecordingSend = {
+      version: null,
+      server,
+      atSeconds:
+        kept.at === null || kept.at === undefined
+          ? null
+          : Math.floor(kept.at / 1000),
+    };
+    (kept.unsure === true ? recordingsMaybe : recordings).push(send);
+  }
+
   // DanyWhere: as context the entry went where the later dictation's own
   // request went, a DanyWhere server included (user, 2026-12-08, "79").
   const groups = new Map<string, ContextSend>();
@@ -626,6 +656,7 @@ export const sentSummary = (
     ),
   ]);
   const maybeServers = once([
+    ...recordingsMaybe.map((recording) => recording.server),
     ...requests.flatMap((request) =>
       request.server?.maybe === true ? [request.server.name] : [],
     ),
@@ -650,6 +681,7 @@ export const sentSummary = (
     ) ||
     contextFallbackAt !== null;
   const perhaps =
+    recordingsMaybe.length > 0 ||
     failed.length > 0 ||
     requests.some((r) => r.server?.maybe === true) ||
     maybeContext.some((g) => !g.local || g.server !== null) ||
@@ -665,6 +697,7 @@ export const sentSummary = (
 
   return {
     recordings,
+    recordingsMaybe,
     servers: [...servers, ...maybeServers],
     requests,
     failed,
