@@ -53,6 +53,14 @@ pub trait KeySender {
     fn press(&mut self, key: AppendKey, marked: bool) -> Result<(), String>;
     /// Whether a modifier key is held now.
     fn modifiers_held(&mut self) -> bool;
+    /// Whether a modifier key the person holds joins a key sent now, so
+    /// that the key waits for it to go up ([`Pace::modifiers_wait`]):
+    /// Windows' `SendInput` and X11's XTest send into the keyboard's state
+    /// as it is, held keys included. Not where each event carries the
+    /// modifiers it is sent with and no others (macOS, where Enigo sets
+    /// every event's flags itself): there no key waits for the modifiers,
+    /// and so none looks at the window.
+    fn held_modifiers_join(&mut self) -> bool;
     /// Waits `time`.
     fn pause(&mut self, time: Duration);
 }
@@ -76,6 +84,37 @@ pub struct CannotStepAside(pub &'static str);
 impl StepAside for CannotStepAside {
     fn take_off(&mut self, _key: AppendKey) -> Result<bool, String> {
         Err(self.0.to_string())
+    }
+
+    fn put_back(&mut self) {}
+}
+
+/// Whether a shortcut registered now lies on a key, asked where nothing can
+/// be taken off (the main thread, [`StayPut`]).
+pub trait ShortcutsOnKey {
+    /// Whether a shortcut registered now would hear `key`; `None` where
+    /// that can't be told now without waiting.
+    fn on_key(&mut self, key: AppendKey) -> Option<bool>;
+}
+
+/// A [`StepAside`] that takes nothing off, with why (`why`): a key no
+/// shortcut lies on needs nothing taken off and goes out; one a shortcut
+/// lies on, or of which that can't be told now, doesn't.
+pub struct StayPut<S> {
+    pub why: &'static str,
+    pub shortcuts: S,
+}
+
+impl<S: ShortcutsOnKey> StepAside for StayPut<S> {
+    fn take_off(&mut self, key: AppendKey) -> Result<bool, String> {
+        match self.shortcuts.on_key(key) {
+            Some(false) => Ok(false),
+            Some(true) => Err(format!("{}, and a shortcut lies on it", self.why)),
+            None => Err(format!(
+                "{}, and whether a shortcut lies on it can't be told now",
+                self.why
+            )),
+        }
     }
 
     fn put_back(&mut self) {}
@@ -165,9 +204,11 @@ impl OwnKeys {
                 keys: keys[index..].to_vec(),
                 why,
             };
-            match modifiers_up(sender, pace.modifiers_wait) {
-                Some(waited) => front.waited |= waited,
-                None => return Err(unsent(Why::ModifiersHeld)),
+            if sender.held_modifiers_join() {
+                match modifiers_up(sender, pace.modifiers_wait) {
+                    Some(waited) => front.waited |= waited,
+                    None => return Err(unsent(Why::ModifiersHeld)),
+                }
             }
             let reach = match sender.reach() {
                 Reach::Marked if !sender.can_mark() => {
@@ -204,7 +245,8 @@ impl OwnKeys {
         front: &mut Front,
     ) -> Result<(), Why> {
         let back = Back(aside);
-        front.waited |= back.0.take_off(key).map_err(Why::ShortcutsStay)?;
+        // A few milliseconds, no time to switch windows: no wait.
+        back.0.take_off(key).map_err(Why::ShortcutsStay)?;
         front.after_a_wait(sender)?;
         let outgoing = self.sending(key);
         let marked = sender.can_mark();
@@ -230,8 +272,9 @@ fn modifiers_up(sender: &mut dyn KeySender, wait: Duration) -> Option<bool> {
     Some(waited > Duration::ZERO)
 }
 
-/// The window the text went into, and whether a key waited since: for the
-/// modifier keys, or for a shortcut on its combination to step aside.
+/// The window the text went into, and whether a key waited since for the
+/// modifier keys. Taking a shortcut off for a key isn't a wait: it takes a
+/// few milliseconds, no time to switch windows.
 struct Front {
     window: Option<FrontWindow>,
     waited: bool,

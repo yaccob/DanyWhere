@@ -30,18 +30,28 @@
 //!   the key ([`StepAside`]): taken off, the key pressed, [`Pace::settle`]
 //!   waited, and put back as they are to be then, after an error too. A
 //!   press of the person's in that moment goes to the application. Where
-//!   they can't be taken off, the key isn't sent at all.
+//!   they can't be taken off, the key isn't sent at all; where nothing can
+//!   be taken off (the main thread, [`StayPut`]), a key no shortcut lies on
+//!   goes out all the same.
 //!
 //! Every key waits first until no modifier key is held
 //! ([`Pace::modifiers_wait`]), so an Enter doesn't arrive as Shift+Enter; one
-//! still held then keeps it from going out. The way a key takes is decided
-//! after that wait, for each key ([`KeySender::reach`]): the shortcuts may
-//! have changed meanwhile. Where nothing was waited for, neither a modifier
-//! key nor a shortcut on the key's combination ([`StepAside::take_off`]),
-//! the key goes out at once without a look at the window, as it did before
-//! DanyWhere compared windows: the person had no time to switch, and the
-//! paste may itself have opened a window in front, such as a list of
-//! suggestions. After a wait the key goes out only where the text went in
+//! still held then keeps it from going out. Not where each of the key's
+//! events carries the modifiers it is sent with and no others
+//! ([`KeySender::held_modifiers_join`]: macOS, where Enigo sets every
+//! event's flags), so that a modifier the person holds for the next
+//! dictation keeps nothing there. On Windows and X11 a held modifier joins
+//! the key, and letting it go and pressing it again around the key isn't
+//! safe: a real release in that moment would be lost, and the press put
+//! back would leave the modifier down although the person let go. The way
+//! a key takes is decided after that wait, for each key
+//! ([`KeySender::reach`]): the shortcuts may have changed meanwhile. Where
+//! no modifier key was waited for, the key goes out at once without a look
+//! at the window, as it did before DanyWhere compared windows: the person
+//! had no time to switch, and the paste may itself have opened a window in
+//! front, such as a list of suggestions. Taking a shortcut off for the key
+//! ([`StepAside::take_off`]) takes a few milliseconds and counts as no
+//! wait. After a wait the key goes out only where the text went in
 //! ([`FrontWindow::still`]): the caller takes the place right before its
 //! paste, typing or script and hands it over, and it must be the same right
 //! before the key ([`KeySender::front_window`]): the same application or
@@ -75,7 +85,10 @@ use crate::settings::KeyboardImplementation;
 mod send;
 mod window;
 
-pub use send::{CannotStepAside, KeySender, Pace, StepAside, Unsent, Why, MODIFIER_POLL};
+pub use send::{
+    CannotStepAside, KeySender, Pace, ShortcutsOnKey, StayPut, StepAside, Unsent, Why,
+    MODIFIER_POLL,
+};
 pub use window::{FocusedWindow, FrontWindow, SameWindow};
 
 /// How long after the shortcuts came back a key DanyWhere sent may still

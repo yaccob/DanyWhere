@@ -137,6 +137,10 @@ impl PlatformHost for AppSide {
         Box::new(super::own_keys::ShortcutsAside::new(&self.0))
     }
 
+    fn shortcuts_on_key(&self, key: danywhere_core::append_text::AppendKey) -> Option<bool> {
+        super::own_keys::shortcuts_on_key(&self.0, key)
+    }
+
     fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {
         super::own_keys::sent(&self.0, sent);
     }

@@ -73,6 +73,8 @@ struct Script {
     take_off_fails: bool,
     /// Whether a shortcut is on the key, to be taken off.
     in_the_way: bool,
+    /// The key's events carry only their own modifiers (macOS).
+    own_flags: bool,
 }
 
 impl Default for Script {
@@ -86,6 +88,7 @@ impl Default for Script {
             press_fails: false,
             take_off_fails: false,
             in_the_way: true,
+            own_flags: false,
         }
     }
 }
@@ -137,6 +140,9 @@ impl KeySender for Script {
         let now = *held > 0;
         *held = held.saturating_sub(1);
         now
+    }
+    fn held_modifiers_join(&mut self) -> bool {
+        !self.own_flags
     }
     fn pause(&mut self, time: Duration) {
         self.note(Pause(time));
@@ -190,7 +196,6 @@ fn a_taken_key_has_its_shortcuts_step_aside_for_the_moment_of_the_key() {
             Modifiers,
             AskReach,
             TakeOff(AppendKey::Enter),
-            Window,
             Press(AppendKey::Enter, true),
             Pause(PACE.settle),
             PutBack,
@@ -216,7 +221,6 @@ fn each_taken_key_has_a_moment_of_its_own() {
             Modifiers,
             AskReach,
             TakeOff(AppendKey::Tab),
-            Window,
             Press(AppendKey::Tab, true),
             Pause(PACE.settle),
             PutBack,
@@ -224,7 +228,6 @@ fn each_taken_key_has_a_moment_of_its_own() {
             Modifiers,
             AskReach,
             TakeOff(AppendKey::Enter),
-            Window,
             Press(AppendKey::Enter, true),
             Pause(PACE.settle),
             PutBack,
@@ -259,7 +262,6 @@ fn the_shortcuts_come_back_after_a_failed_press() {
             Modifiers,
             AskReach,
             TakeOff(AppendKey::Enter),
-            Window,
             Press(AppendKey::Enter, true),
             Pause(PACE.settle),
             PutBack,
@@ -318,6 +320,9 @@ fn the_shortcuts_come_back_after_a_panic_too() {
         fn modifiers_held(&mut self) -> bool {
             false
         }
+        fn held_modifiers_join(&mut self) -> bool {
+            true
+        }
         fn pause(&mut self, _: Duration) {}
     }
     let script = Script::default();
@@ -367,7 +372,6 @@ fn a_key_that_cant_carry_the_mark_never_goes_out_plainly_past_the_shortcuts() {
             Modifiers,
             AskReach,
             TakeOff(AppendKey::Enter),
-            Window,
             Press(AppendKey::Enter, false),
             Pause(PACE.settle),
             PutBack,
@@ -493,6 +497,114 @@ fn where_nothing_can_step_aside_no_key_goes_out() {
         })
     );
     assert_eq!(script.calls(), vec![Window, Modifiers, AskReach]);
+}
+
+/// What a test says lies on each key, writing each question down.
+struct Lies(Script, Option<bool>);
+
+impl ShortcutsOnKey for Lies {
+    fn on_key(&mut self, key: AppendKey) -> Option<bool> {
+        self.0.note(TakeOff(key));
+        self.1
+    }
+}
+
+fn send_from_main_thread(script: &Script, own: &OwnKeys, lies: Option<bool>) -> Result<(), Unsent> {
+    let mut sender = script.clone();
+    let mut aside = StayPut {
+        why: "on the main thread",
+        shortcuts: Lies(script.clone(), lies),
+    };
+    own.send(
+        &[AppendKey::Enter],
+        sender.front_window(),
+        &mut sender,
+        &mut aside,
+        Pace::MAIN_THREAD,
+    )
+}
+
+#[test]
+fn on_the_main_thread_a_taken_key_no_shortcut_lies_on_goes_out() {
+    // "Reliable Paste" with Tauri's shortcuts or under Secure Input: the
+    // way is Taken, nothing can be taken off, and nothing needs to be.
+    let script = Script::default();
+    let own = OwnKeys::new();
+    assert_eq!(send_from_main_thread(&script, &own, Some(false)), Ok(()));
+    assert_eq!(
+        script.calls(),
+        vec![
+            Window,
+            Modifiers,
+            AskReach,
+            TakeOff(AppendKey::Enter),
+            Press(AppendKey::Enter, true),
+            Pause(Pace::MAIN_THREAD.settle),
+        ]
+    );
+    assert!(
+        own.is_own("enter", DOWN, Instant::now()),
+        "a shortcut registered meanwhile that takes it is told"
+    );
+}
+
+#[test]
+fn on_the_main_thread_a_key_a_shortcut_lies_on_is_not_sent() {
+    for lies in [Some(true), None] {
+        let script = Script::default();
+        let own = OwnKeys::new();
+        let unsent = send_from_main_thread(&script, &own, lies).unwrap_err();
+        assert!(
+            matches!(&unsent.why, Why::ShortcutsStay(why) if why.contains("on the main thread")),
+            "{lies:?}: {unsent}"
+        );
+        assert!(
+            !script.calls().iter().any(|call| matches!(call, Press(..))),
+            "{lies:?}"
+        );
+    }
+}
+
+#[test]
+fn where_a_keys_events_carry_only_their_own_modifiers_a_held_one_keeps_nothing() {
+    // macOS: Enigo sets each event's flags itself, so the next dictation's
+    // Ctrl, held already, doesn't make the Enter a Ctrl+Enter.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script {
+            own_flags: true,
+            in_the_way: false,
+            ..Script::default()
+        }
+        .held_for(usize::MAX)
+        .windows(&[mail()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter, AppendKey::Tab],
+                chat(),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Ok(()),
+            "{reach:?}"
+        );
+        let calls = script.calls();
+        assert!(
+            !calls.contains(&Modifiers) && !calls.contains(&Window),
+            "{reach:?}: nothing waited for, no window asked: {calls:?}"
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|call| matches!(call, Press(..)))
+                .count(),
+            2,
+            "{reach:?}"
+        );
+    }
 }
 
 // The window: the key goes only where the text went.
@@ -646,6 +758,9 @@ fn a_later_key_that_waited_isnt_sent_where_the_window_is_unknown() {
             self.1 += 1;
             self.0.note(Modifiers);
             self.1 == 2
+        }
+        fn held_modifiers_join(&mut self) -> bool {
+            true
         }
         fn pause(&mut self, time: Duration) {
             self.0.pause(time)
@@ -856,17 +971,17 @@ fn where_nothing_was_waited_for_a_key_goes_out_without_a_look_at_the_window() {
 }
 
 #[test]
-fn a_shortcut_in_the_keys_way_counts_as_a_wait() {
+fn a_shortcut_taken_off_is_no_wait() {
+    // Taking a shortcut off takes a few milliseconds: no time to switch
+    // windows. Another window in front, as a list of suggestions the paste
+    // opened would be, doesn't keep the key.
     let script = Script::default().windows(&[mail()]);
     let own = OwnKeys::new();
     let mut sender = script.clone().reaches(&[Reach::Taken]);
     let mut aside = Aside(script.clone());
     assert_eq!(
         own.send(&[AppendKey::Enter], chat(), &mut sender, &mut aside, PACE),
-        Err(Unsent {
-            keys: vec![AppendKey::Enter],
-            why: Why::WindowChanged
-        })
+        Ok(())
     );
     assert_eq!(
         script.calls(),
@@ -874,10 +989,52 @@ fn a_shortcut_in_the_keys_way_counts_as_a_wait() {
             Modifiers,
             AskReach,
             TakeOff(AppendKey::Enter),
-            Window,
+            Press(AppendKey::Enter, true),
+            Pause(PACE.settle),
             PutBack
         ],
-        "the window is asked once the shortcut is off"
+        "the window isn't asked"
+    );
+}
+
+#[test]
+fn where_the_system_doesnt_say_the_window_a_shortcut_taken_off_doesnt_keep_the_key() {
+    // Wayland with Tauri's shortcuts: the person's end shortcut on Enter,
+    // the next recording running. The window is unknown, and nothing but
+    // the shortcut was in the way.
+    let script = Script::default().windows(&[None]);
+    let own = OwnKeys::new();
+    assert_eq!(
+        send_with(
+            &script,
+            &own,
+            &[AppendKey::Enter, AppendKey::Tab],
+            Reach::Taken
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        script
+            .calls()
+            .iter()
+            .filter(|call| matches!(call, Press(..)))
+            .count(),
+        2
+    );
+    assert!(own.is_own("enter", DOWN, Instant::now()), "in the ledger");
+}
+
+#[test]
+fn where_the_window_is_unknown_only_a_modifier_waited_for_keeps_a_key_and_says_so() {
+    // The shortcut taken off and a modifier waited for: the modifier is
+    // what keeps it, and the log says a modifier was waited for.
+    let script = Script::default().windows(&[None]).held_for(1);
+    let own = OwnKeys::new();
+    let unsent = send_with(&script, &own, &[AppendKey::Enter], Reach::Taken).unwrap_err();
+    assert_eq!(unsent.why, Why::WindowUnknown);
+    assert!(
+        unsent.to_string().contains("a modifier key was waited for"),
+        "{unsent}"
     );
 }
 

@@ -19,19 +19,21 @@
 //! - The modifier keys held now ([`modifiers_held`]): macOS asks the HID
 //!   system's state key by key, Windows `GetAsyncKeyState`, X11 the
 //!   keyboard's map against its modifier mapping; Wayland can't be asked
-//!   and counts as none held.
+//!   and counts as none held. macOS doesn't wait for them at all
+//!   ([`HELD_MODIFIERS_JOIN`]): Enigo sets each event's flags itself.
 //! - [`send`] sends from a worker thread, each press on the main thread as
 //!   every Enigo call; the shortcuts step aside there through the app
 //!   ([`PlatformHost::step_aside`]). [`send_on_main_thread`] is for a paste
 //!   that runs there with Enigo in hand: nothing steps aside and nothing
 //!   waits for the person, since a shortcut's registration may itself wait
-//!   for the main thread.
+//!   for the main thread; a key no shortcut lies on goes out all the same
+//!   ([`PlatformHost::shortcuts_on_key`]).
 
 use std::time::Duration;
 
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::own_keys::{
-    CannotStepAside, FrontWindow, KeySender, OwnKeys, Pace, Reach, Unsent, Why,
+    FrontWindow, KeySender, OwnKeys, Pace, Reach, ShortcutsOnKey, StayPut, Unsent, Why,
 };
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
@@ -59,8 +61,10 @@ pub fn send(host: &Host, keys: &[AppendKey], window: Option<FrontWindow>) -> Res
 }
 
 /// [`send`] from the main thread with `enigo` in hand (the receipt
-/// sequenced paste): a key that would need its shortcuts to step aside, or
-/// meets a modifier held, isn't sent.
+/// sequenced paste): nothing steps aside and nothing waits for the person.
+/// A key a shortcut lies on now, or of which the app can't tell that
+/// without waiting (`PlatformHost::shortcuts_on_key`), isn't sent; nor is
+/// one that meets a modifier held where held modifiers join a key.
 pub fn send_on_main_thread(
     enigo: &mut Enigo,
     host: &dyn PlatformHost,
@@ -69,10 +73,28 @@ pub fn send_on_main_thread(
 ) -> Result<(), Unsent> {
     let own: OwnKeys = host.own_keys().unwrap_or_default();
     let mut sender = MainKeys { host, plain: enigo };
-    let mut aside = CannotStepAside("the shortcuts can't step aside from the main thread");
+    let mut aside = main_thread_aside(host);
     let sent = own.send(keys, window, &mut sender, &mut aside, Pace::MAIN_THREAD);
     host.own_keys_sent(&sent);
     sent
+}
+
+/// The shortcuts as a key from the main thread meets them: none can step
+/// aside there, since a registration may itself wait for the main thread.
+fn main_thread_aside(host: &dyn PlatformHost) -> StayPut<OnKey<'_>> {
+    StayPut {
+        why: "the shortcuts can't step aside from the main thread",
+        shortcuts: OnKey(host),
+    }
+}
+
+/// Asks the app whether a shortcut lies on a key.
+struct OnKey<'a>(&'a dyn PlatformHost);
+
+impl ShortcutsOnKey for OnKey<'_> {
+    fn on_key(&mut self, key: AppendKey) -> Option<bool> {
+        self.0.shortcuts_on_key(key)
+    }
 }
 
 /// Tells `host` that `keys` weren't sent, for `why`: where a paste never
@@ -127,6 +149,10 @@ impl KeySender for WorkerKeys<'_> {
         modifiers_held()
     }
 
+    fn held_modifiers_join(&mut self) -> bool {
+        HELD_MODIFIERS_JOIN
+    }
+
     fn pause(&mut self, time: Duration) {
         std::thread::sleep(time);
     }
@@ -165,10 +191,28 @@ impl KeySender for MainKeys<'_> {
         modifiers_held()
     }
 
+    fn held_modifiers_join(&mut self) -> bool {
+        HELD_MODIFIERS_JOIN
+    }
+
     fn pause(&mut self, time: Duration) {
         std::thread::sleep(time);
     }
 }
+
+/// Whether a modifier key the person holds joins a key Enigo sends now
+/// (`KeySender::held_modifiers_join`). Not on macOS: Enigo sets every
+/// keyboard event's flags itself, to the modifiers it pressed and no
+/// others, so a Return it sends while the person holds Control for the next
+/// dictation arrives as Return (a test reads it from the pinned Enigo's
+/// source). Windows' `SendInput` and X11's XTest go into the keyboard's
+/// state as it is: an Enter sent while Control is held arrives as
+/// Control+Enter. Letting the modifier go and pressing it again around the
+/// key isn't done there: a release of the person's in that moment would be
+/// lost and the press put back would keep the modifier down after they let
+/// go, and the release sent would reach a shortcut that listens for it.
+/// Wayland can't be asked whether one is held (`modifiers_held`).
+const HELD_MODIFIERS_JOIN: bool = !cfg!(target_os = "macos");
 
 /// Whether this system's backend reads a mark on a key (handy-keys on
 /// macOS and Windows); on Linux nothing does.
@@ -457,5 +501,165 @@ mod tests {
                 "{implementation:?}"
             );
         }
+    }
+
+    /// The pinned Enigo's source for macOS, as Cargo unpacked it: the
+    /// version Cargo.lock names, in Cargo's registry.
+    fn pinned_enigo_on_macos() -> String {
+        let workspace = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let lock = std::fs::read_to_string(workspace.join("Cargo.lock")).expect("Cargo.lock");
+        let version = lock
+            .split("[[package]]")
+            .find(|package| package.contains("name = \"enigo\""))
+            .and_then(|package| package.lines().find(|line| line.starts_with("version = ")))
+            .map(|line| {
+                line.trim_start_matches("version = ")
+                    .trim_matches('"')
+                    .to_string()
+            })
+            .expect("enigo in Cargo.lock");
+        let cargo_home = std::env::var_os("CARGO_HOME")
+            .map(std::path::PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .or_else(|| std::env::var_os("USERPROFILE"))
+                    .map(|home| std::path::PathBuf::from(home).join(".cargo"))
+            })
+            .expect("Cargo's home");
+        let registry = cargo_home.join("registry").join("src");
+        let file = std::fs::read_dir(&registry)
+            .expect("Cargo's registry")
+            .flatten()
+            .map(|index| {
+                index
+                    .path()
+                    .join(format!("enigo-{version}"))
+                    .join("src")
+                    .join("macos")
+                    .join("macos_impl.rs")
+            })
+            .find(|path| path.is_file())
+            .unwrap_or_else(|| panic!("no enigo {version} in {registry:?}"));
+        std::fs::read_to_string(file).expect("Enigo's source for macOS")
+    }
+
+    /// Why no key waits for the modifiers on macOS: every keyboard event
+    /// the pinned Enigo posts gets its flags from Enigo's own state, which
+    /// starts without a modifier and changes only with the modifier keys
+    /// Enigo itself presses and releases. A Control the person holds is in
+    /// the keyboard's state, never in those flags.
+    #[test]
+    fn the_pinned_enigo_sets_each_keyboard_events_flags_on_macos() {
+        assert_eq!(HELD_MODIFIERS_JOIN, !cfg!(target_os = "macos"));
+        let source = pinned_enigo_on_macos();
+        let flags_of = |code: &str| -> Vec<String> {
+            code.split("CGEvent::new_keyboard_event(")
+                .skip(1)
+                .map(|after| {
+                    let event = &after[..after.find(".post(").expect("each event is posted")];
+                    let set = event.find("event.set_flags(").unwrap_or_else(|| {
+                        panic!("a keyboard event posted with the flags it was made with: {event}")
+                    });
+                    event[set..event[set..].find(';').map_or(event.len(), |end| set + end)]
+                        .to_string()
+                })
+                .collect()
+        };
+        // Every keyboard event: text with none, keys with Enigo's own.
+        for set in flags_of(&source) {
+            assert!(
+                set == "event.set_flags(self.event_flags)"
+                    || set == "event.set_flags(CGEventFlags::CGEventFlagNull)",
+                "{set}"
+            );
+        }
+        // A key such as Return goes through `raw`, which posts its press and
+        // its release with Enigo's own flags.
+        assert!(
+            source.contains("self.raw(keycode, direction)?;"),
+            "key → raw"
+        );
+        let raw = &source[source.find("fn raw(").expect("fn raw")..];
+        let raw = &raw[..raw.find("\n    }\n").expect("its end")];
+        assert_eq!(
+            flags_of(raw),
+            ["event.set_flags(self.event_flags)"; 2],
+            "the press and the release"
+        );
+        assert!(
+            source.contains("let mut event_flags = CGEventFlags::CGEventFlagNonCoalesced;"),
+            "Enigo's flags start without a modifier"
+        );
+        let changes: Vec<&str> = source
+            .lines()
+            .filter(|line| line.contains("self.event_flags") && !line.contains("set_flags("))
+            .map(str::trim)
+            .collect();
+        assert_eq!(
+            changes,
+            ["flag_fn(&mut self.event_flags, event_flag);"],
+            "only the modifier keys Enigo presses change them (add_event_flag)"
+        );
+    }
+
+    /// The event itself: a keyboard event made from the session's combined
+    /// state, as Enigo makes it, carries exactly the flags set on it, the
+    /// ones of a modifier held then gone (`CGEventSetFlags` replaces them).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn on_macos_a_keyboard_events_flags_are_the_ones_set_on_it() {
+        use std::ffi::c_void;
+        #[link(name = "CoreGraphics", kind = "framework")]
+        extern "C" {
+            fn CGEventSourceCreate(state: i32) -> *const c_void;
+            fn CGEventCreateKeyboardEvent(
+                source: *const c_void,
+                key: u16,
+                down: bool,
+            ) -> *const c_void;
+            fn CGEventSetFlags(event: *const c_void, flags: u64);
+            fn CGEventGetFlags(event: *const c_void) -> u64;
+        }
+        #[link(name = "CoreFoundation", kind = "framework")]
+        extern "C" {
+            fn CFRelease(object: *const c_void);
+        }
+        const COMBINED_SESSION_STATE: i32 = 0;
+        const RETURN: u16 = 0x24;
+        const SHIFT: u64 = 0x0002_0000;
+        const CONTROL: u64 = 0x0004_0000;
+        const ALTERNATE: u64 = 0x0008_0000;
+        const COMMAND: u64 = 0x0010_0000;
+        // Enigo's flags with no modifier pressed (`Enigo::new`).
+        const ENIGOS: u64 = 0x0000_0100 | 0x2000_0000;
+        // SAFETY: Core Graphics' C API with the objects it made; each is
+        // released once. A null source (no window server) is allowed.
+        unsafe {
+            let source = CGEventSourceCreate(COMBINED_SESSION_STATE);
+            let event = CGEventCreateKeyboardEvent(source, RETURN, true);
+            assert!(!event.is_null(), "a keyboard event");
+            CGEventSetFlags(event, ENIGOS | CONTROL);
+            CGEventSetFlags(event, ENIGOS);
+            let flags = CGEventGetFlags(event);
+            CFRelease(event);
+            if !source.is_null() {
+                CFRelease(source);
+            }
+            assert_eq!(flags, ENIGOS);
+            assert_eq!(flags & (SHIFT | CONTROL | ALTERNATE | COMMAND), 0);
+        }
+    }
+
+    #[test]
+    fn from_the_main_thread_a_key_goes_only_where_the_app_says_no_shortcut_lies() {
+        use crate::platform_host::testing::FakeHost;
+        use danywhere_core::own_keys::StepAside;
+        use danywhere_core::settings::get_default_settings;
+        // Without the app nothing can tell: as before, nothing goes.
+        let host = FakeHost::with_settings(&get_default_settings());
+        let error = main_thread_aside(&host)
+            .take_off(AppendKey::Enter)
+            .unwrap_err();
+        assert!(error.contains("can't be told"), "{error}");
     }
 }
