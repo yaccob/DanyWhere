@@ -240,9 +240,13 @@ impl AtServer {
         FailedRequest {
             server,
             provider,
-            // What came back from the provider this computer asked and
-            // couldn't be used without losing text (`llm_request`).
-            answer: self.provider.came_back(),
+            // What came back and couldn't be used without losing text
+            // (`llm_request`): from the provider this computer asked, or
+            // from the server's model (`ServerJobError::Unusable`).
+            answer: self
+                .provider
+                .came_back()
+                .or_else(|| self.server.came_back()),
             ..FailedRequest::new(at)
         }
     }
@@ -420,6 +424,11 @@ pub(super) async fn attempt(
         // It ran and failed, or ran out of the dictation's time: a failed
         // post-processing, as it would be from this computer.
         Err(ServerJobError::Failed(reason)) => on_server(reason),
+        // What came back goes to History, as from a provider here.
+        Err(ServerJobError::Unusable { reason, answer }) => {
+            at_server.server.answer_unusable(answer.text());
+            on_server(reason)
+        }
         Err(ServerJobError::TimedOut) => on_server(FailureReason::Timeout),
         // The server's own doing: the setting says what follows.
         Err(ServerJobError::Refused(code)) => {
