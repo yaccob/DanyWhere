@@ -98,6 +98,9 @@ fn in_use(stored: &mut Value, id: &str) {
         .unwrap()
         .clone();
     stored["bindings"] = profile["values"]["bindings"].clone();
+    for list in ["start_keys", "hold_keys", "end_keys", "instruction_keys"] {
+        stored[list] = profile["values"][list].clone();
+    }
 }
 
 fn read(stored: Value) -> AppSettings {
@@ -240,6 +243,7 @@ fn switch_profile_has_the_factory_combination_switch_word_list_had() {
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
         let settings = get_default_settings_for(&SystemFacts {
             platform: Some(platform),
+            selection_on_request: Some(true),
             ..SystemFacts::default()
         });
         let modifier = if platform == KeyPlatform::Macos {
@@ -438,23 +442,40 @@ fn a_profile_with_keys_of_its_own_for_each_is_named_in_the_log_and_keeps_the_res
     stored["profiles"][0]["values"]["selected_language"] = json!("fr");
     stored["profiles"][0]["own"] = json!(["selected_language"]);
     let before: AppSettings = serde_json::from_value(stored.clone()).unwrap();
+    let defaults_have = |id: &str| {
+        let id = if id == CYCLE_PROFILE_BINDING {
+            RETIRED_CYCLE_WORD_LIST
+        } else {
+            id
+        };
+        !before.default_values.as_ref().unwrap().bindings[id]
+            .current_binding
+            .is_empty()
+    };
     let settings = read(stored);
     let lines = crate::log_capture::mine();
     for (n, id) in APP_BINDINGS.iter().enumerate() {
-        let line = format!(
-            "Profile \"Work\" had f{} for {id}; the whole app's shortcut has ",
-            13 + n
-        );
+        let theirs = format!("f{}", 13 + n);
+        if !defaults_have(id) {
+            // The defaults have none: Work's own count, and Home, which
+            // had none, is named.
+            assert_eq!(current(&settings, id), theirs, "{id}");
+            let line = format!(
+                "Profile \"Home\" had none for {id}; the whole app's shortcut has {theirs} now"
+            );
+            assert!(lines.contains(&line), "{line} in {lines:#?}");
+            continue;
+        }
+        let line = format!("Profile \"Work\" had {theirs} for {id}; the whole app's shortcut has ");
         assert!(
             lines.iter().any(|logged| logged.starts_with(&line)),
             "{line} in {lines:#?}"
         );
         // The defaults' keys count.
-        assert_ne!(current(&settings, id), format!("f{}", 13 + n), "{id}");
+        assert_ne!(current(&settings, id), theirs, "{id}");
+        let home = format!("Profile \"Home\" had none for {id}");
+        assert!(!lines.iter().any(|line| line.starts_with(&home)), "{home}");
     }
-    assert!(!lines
-        .iter()
-        .any(|line| line.starts_with("Profile \"Home\"")));
     let work = profile(&settings, WORK);
     let old_work = before.profiles.iter().find(|p| p.id == WORK).unwrap();
     assert_eq!(work.values.selected_language, "fr");
@@ -486,7 +507,14 @@ fn two_profiles_that_differ_end_with_the_same_keys() {
     own(&mut stored, HOME, crate::context_keys::ADD_BINDING);
     in_use(&mut stored, WORK);
     let settings = read(stored);
-    let factory = format!("{}+shift+c", modifier());
+    // The defaults' combination, the factory's. Where no selection can be
+    // read they have none (`context_keys`), and the profile in use counts.
+    let mut expected = get_default_settings().bindings[crate::context_keys::ADD_BINDING]
+        .current_binding
+        .clone();
+    if expected.is_empty() {
+        expected = "f13".to_string();
+    }
     for id in [WORK, HOME, DEFAULT_PROFILE_ID] {
         let now = crate::app_profiles::with_values(
             &settings,
@@ -494,7 +522,7 @@ fn two_profiles_that_differ_end_with_the_same_keys() {
         );
         assert_eq!(
             current(&now, crate::context_keys::ADD_BINDING),
-            factory,
+            expected,
             "{id}"
         );
     }
@@ -564,7 +592,8 @@ fn a_second_read_changes_nothing() {
     let mut again = second.clone();
     assert!(!migrate(
         &mut again,
-        &serde_json::to_value(&second).unwrap()
+        &serde_json::to_value(&second).unwrap(),
+        &get_default_settings().bindings,
     ));
 }
 
@@ -661,13 +690,13 @@ fn one_of_them_on_the_keys_of_any_profiles_shortcut_is_refused() {
     let start_id = profile(&settings, HOME).values.start_keys[0].id.clone();
     assert_eq!(
         check(&settings, PASTE_LAST_BINDING, "f16"),
-        Err(format!("conflict:start_key:{start_id}"))
+        Err(format!("conflict:start_key:{start_id}@{HOME}"))
     );
     // Another of the whole app's.
-    let add = current(&settings, crate::context_keys::ADD_BINDING);
+    let toggle = current(&settings, crate::app_profiles::TOGGLE_BINDING);
     assert_eq!(
-        check(&settings, PASTE_LAST_BINDING, &add),
-        Err(format!("conflict:{}", crate::context_keys::ADD_BINDING))
+        check(&settings, PASTE_LAST_BINDING, &toggle),
+        Err(format!("conflict:{}", crate::app_profiles::TOGGLE_BINDING))
     );
     // Its own keys and free ones are fine, and so is none.
     let own = current(&settings, PASTE_LAST_BINDING);
@@ -675,3 +704,242 @@ fn one_of_them_on_the_keys_of_any_profiles_shortcut_is_refused() {
     assert_eq!(check(&settings, PASTE_LAST_BINDING, "f17"), Ok(()));
     assert_eq!(check(&settings, PASTE_LAST_BINDING, ""), Ok(()));
 }
+
+// ---- The keys that count when they move --------------------------------
+
+#[test]
+fn an_empty_combination_in_the_defaults_leaves_the_profile_in_uses_own() {
+    let stored = || {
+        let mut stored = old_store(|layer, bindings| {
+            let given = match layer {
+                None => "",
+                Some(WORK) => "f14",
+                Some(_) => "f15",
+            };
+            bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, given));
+        });
+        own(&mut stored, WORK, PASTE_LAST_BINDING);
+        own(&mut stored, HOME, PASTE_LAST_BINDING);
+        stored
+    };
+    let mut home = stored();
+    in_use(&mut home, HOME);
+    assert_eq!(current(&read(home), PASTE_LAST_BINDING), "f15");
+    // With the defaults in use, the first profile that has some.
+    assert_eq!(current(&read(stored()), PASTE_LAST_BINDING), "f14");
+}
+
+/// `stored` with a start shortcut on `keys` of profile `id`'s own.
+fn own_start_key(stored: &mut Value, id: &str, keys: &str) {
+    let index = if id == WORK { 0 } else { 1 };
+    let profile = &mut stored["profiles"][index];
+    let mut start = profile["values"]["start_keys"][0].clone();
+    start["id"] = json!("start_1795307930035");
+    start["shortcut"] = json!(keys);
+    profile["values"]["start_keys"]
+        .as_array_mut()
+        .unwrap()
+        .push(start);
+    profile["own_entries"]["start_keys"] = json!({ "own": ["start_1795307930035"], "off": [] });
+}
+
+#[test]
+fn a_start_shortcut_on_the_defaults_keys_keeps_its_meaning() {
+    // The defaults have "Paste Last" on the factory's keys; "Work", in
+    // use, has it on F13 and a start shortcut on the factory's keys.
+    let factory = get_default_settings().bindings[PASTE_LAST_BINDING]
+        .current_binding
+        .clone();
+    let mut stored = old_store(|layer, bindings| {
+        if layer == Some(WORK) {
+            bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, "f13"));
+        }
+    });
+    own(&mut stored, WORK, PASTE_LAST_BINDING);
+    own_start_key(&mut stored, WORK, &factory);
+    in_use(&mut stored, WORK);
+    let settings = read(stored);
+    assert!(profile(&settings, WORK)
+        .values
+        .start_keys
+        .iter()
+        .any(|key| key.shortcut == factory));
+    // The profile in use's own keys are free, and count.
+    assert_eq!(current(&settings, PASTE_LAST_BINDING), "f13");
+}
+
+#[test]
+fn where_every_combination_is_a_dictations_the_whole_apps_shortcut_has_none() {
+    let factory = get_default_settings().bindings[PASTE_LAST_BINDING]
+        .current_binding
+        .clone();
+    let mut stored = old_store(|layer, bindings| {
+        if layer == Some(WORK) {
+            bindings.insert(PASTE_LAST_BINDING.into(), keys(PASTE_LAST_BINDING, "f13"));
+        }
+    });
+    own(&mut stored, WORK, PASTE_LAST_BINDING);
+    own_start_key(&mut stored, HOME, "f13");
+    // The factory's keys are an end shortcut's in "Work".
+    let mut end = stored["profiles"][0]["values"]["end_keys"][0].clone();
+    end["id"] = json!("end_1795307930035");
+    end["shortcut"] = json!(factory);
+    stored["profiles"][0]["values"]["end_keys"]
+        .as_array_mut()
+        .unwrap()
+        .push(end);
+    stored["profiles"][0]["own_entries"]["end_keys"] =
+        json!({ "own": ["end_1795307930035"], "off": [] });
+    in_use(&mut stored, WORK);
+    let settings = read(stored);
+    assert_eq!(current(&settings, PASTE_LAST_BINDING), "");
+    assert!(
+        profile(&settings, WORK)
+            .values
+            .end_keys
+            .iter()
+            .any(|end| end.shortcut == factory),
+        "{:?}",
+        profile(&settings, WORK).values.end_keys
+    );
+}
+
+#[test]
+fn reading_again_changes_nothing_with_sides_told_apart_from_one_of_them() {
+    // The defaults in use start on the left Ctrl with ⇧V, "Paste Last"
+    // has the right one; "Home" has a start shortcut of its own on the
+    // left Ctrl too.
+    let mut settings = get_default_settings();
+    profiles::ensure_profiles(&mut settings);
+    settings
+        .bindings
+        .get_mut(PASTE_LAST_BINDING)
+        .unwrap()
+        .current_binding = "ctrl_right+shift+v".to_string();
+    settings.start_keys[0].shortcut = "ctrl_left+shift+v".to_string();
+    settings.default_values.as_mut().unwrap().start_keys[0].shortcut =
+        "ctrl_left+shift+v".to_string();
+    settings
+        .profiles
+        .push(profile_for_test(&settings, HOME, "Home", |values| {
+            values.start_keys[0].id = "start_1795307930035".to_string();
+        }));
+    let file = MemoryFile::holding(serde_json::to_value(&settings).unwrap());
+    let first = crate::settings::load(&file);
+    let writes = file.writes();
+    let second = crate::settings::load(&file);
+    assert_eq!(file.writes(), writes, "written again on the second read");
+    assert_eq!(
+        serde_json::to_value(&first).unwrap(),
+        serde_json::to_value(&second).unwrap()
+    );
+    for s in [&first, &second] {
+        assert_eq!(s.start_keys[0].shortcut, "ctrl_left+shift+v");
+        assert_eq!(
+            s.default_values.as_ref().unwrap().start_keys[0].shortcut,
+            "ctrl_left+shift+v"
+        );
+        assert_eq!(
+            profile(s, HOME).values.start_keys[0].shortcut,
+            "ctrl_left+shift+v"
+        );
+        assert_eq!(current(s, PASTE_LAST_BINDING), "ctrl_right+shift+v");
+    }
+}
+
+#[test]
+fn one_of_them_on_an_end_shortcuts_keys_is_refused_and_the_layer_named() {
+    let mut stored = old_store(|_, _| {});
+    let mut end = stored["profiles"][1]["values"]["end_keys"][0].clone();
+    end["id"] = json!("end_1795307930035");
+    end["shortcut"] = json!("f16");
+    stored["profiles"][1]["values"]["end_keys"]
+        .as_array_mut()
+        .unwrap()
+        .push(end);
+    stored["profiles"][1]["own_entries"]["end_keys"] =
+        json!({ "own": ["end_1795307930035"], "off": [] });
+    let settings = read(stored);
+    assert_eq!(
+        check(&settings, PASTE_LAST_BINDING, "f16"),
+        Err(format!("conflict:end_key:end_1795307930035@{HOME}"))
+    );
+    // The factory's start shortcut has one id in every layer: the
+    // refusal names the defaults.
+    let start = &profiles::default_values(&settings).start_keys[0];
+    assert_eq!(
+        check(&settings, PASTE_LAST_BINDING, &start.shortcut),
+        Err(format!(
+            "conflict:start_key:{}@{DEFAULT_PROFILE_ID}",
+            start.id
+        ))
+    );
+}
+
+#[test]
+fn an_imported_profiles_dictation_shortcut_on_one_of_their_keys_is_left_out_and_named() {
+    let mut settings = get_default_settings();
+    profiles::ensure_profiles(&mut settings);
+    let paste = current(&settings, PASTE_LAST_BINDING);
+    let mut values = profiles::default_values(&settings);
+    let mut start = values.start_keys[0].clone();
+    start.id = "start_1795307930035".to_string();
+    start.shortcut = paste.clone();
+    values.start_keys.push(start);
+    let mut end = values.end_keys[0].clone();
+    end.id = "end_1795307930035".to_string();
+    end.name = "Senden".to_string();
+    end.shortcut = paste.clone();
+    values.end_keys.push(end);
+    let imported = Profile::new("profile_1795300000009", "Mitgebracht", values);
+    let result = crate::profile_transfer::apply_import(
+        &mut settings,
+        imported,
+        None,
+        crate::profile_transfer::KeyConflictChoice::Keep,
+        "Standard",
+        1_795_300_000_009,
+    );
+    let profile = result.profile.clone().expect("imported");
+    for shortcut in profile
+        .values
+        .start_keys
+        .iter()
+        .map(|key| &key.shortcut)
+        .chain(profile.values.end_keys.iter().map(|end| &end.shortcut))
+    {
+        assert!(
+            !crate::key_sides::same_press(shortcut, &paste),
+            "{shortcut} still in the profile"
+        );
+    }
+    assert!(!profile.values.end_keys.is_empty());
+    assert_eq!(current(&settings, PASTE_LAST_BINDING), paste);
+    // The import says which it left out.
+    let said = serde_json::to_value(&result).unwrap();
+    assert_eq!(
+        said["left_out_keys"],
+        json!([
+            { "list": "start", "shortcut": paste, "name": "", "app_binding": PASTE_LAST_BINDING },
+            { "list": "end", "shortcut": paste, "name": "Senden", "app_binding": PASTE_LAST_BINDING },
+        ])
+    );
+}
+
+#[test]
+fn two_presses_of_switch_profile_one_right_after_the_other_are_two_steps() {
+    let settings = with_profiles(&[WORK, HOME]);
+    let app = crate::fake_app::FakeApp::with(&settings);
+    // A store a first read already wrote back: a read that migrates reads
+    // again under the lock, which would hide the race.
+    let _ = crate::settings_access::read(&app);
+    // The other press goes from the defaults to "Work" right as this one
+    // reads the settings.
+    app.file.change_at_next_read(|stored| {
+        stored["active_profile_id"] = json!(WORK);
+    });
+    switch_to_next(&app);
+    assert_eq!(app.settings().active_profile_id, HOME);
+}
+
+mod table;

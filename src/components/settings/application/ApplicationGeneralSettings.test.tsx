@@ -7,10 +7,10 @@ import { screen } from "@testing-library/react";
 import { ApplicationGeneralSettings } from "./ApplicationGeneralSettings";
 import { GeneralSettings } from "../general/GeneralSettings";
 import { DEFAULTS_SCOPE } from "@/lib/profileScope";
-import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
-import { appBindings, binding, settingsWith } from "@/test/fixtures";
+import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { appBindings, binding, settingsWith, startKey } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, pressKeys, renderPage } from "@/test/render";
+import { press, pressKeys, raisedNotices, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, readableTexts, visibleTexts } from "@/test/visible";
 
@@ -194,5 +194,170 @@ describe("the shortcuts of the whole app", () => {
     });
     expect(shownNames()).toEqual([]);
     expect(readableTexts().join(" ")).not.toContain("Other Shortcuts");
+  });
+});
+
+// DanyWhere: where "Add Selected Text" can't read a selection
+// (`selection_request::reads_on_request`: Windows for now), the
+// three shortcuts of the pieces are switched off and say so; keys given
+// to them by hand stay, and "End Without Inserting" keeps its own.
+const NOT_HERE =
+  "Doesn't work on this system yet: DanyWhere can't read the selected text here.";
+const PIECE_NAMES = [
+  "Add Selected Text",
+  "Remove Last Piece",
+  "Remove All Pieces",
+];
+
+const fieldOf = (name: string) =>
+  screen.getByRole("button", {
+    name: new RegExp(`^Change ${name},`),
+  }) as HTMLButtonElement;
+
+describe("where no selection can be read", () => {
+  test("the three shortcuts of the pieces are switched off and say why, once each", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          bindings: {
+            ...appBindings(),
+            copy_last_transcript: binding(
+              "copy_last_transcript",
+              "alt+shift+c",
+            ),
+            add_collected_context: binding("add_collected_context", "", {
+              default_binding: "",
+            }),
+            remove_newest_collected_context: binding(
+              "remove_newest_collected_context",
+              "",
+              { default_binding: "" },
+            ),
+          },
+        } as never,
+      }),
+    });
+
+    for (const name of PIECE_NAMES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, true]);
+    }
+    for (const name of NAMES.filter((n) => !PIECE_NAMES.includes(n))) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, false]);
+    }
+    expect(keysOf("End Without Inserting")).toBe("Alt+Shift+C");
+    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(3);
+    // No description that promises what the shortcut does.
+    expect(visibleTexts().join(" ")).not.toContain(
+      "Adds the text selected in the app in front",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("keys given by hand stay and show, switched off", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: settingsWith({
+        app: {
+          bindings: {
+            ...appBindings(),
+            add_collected_context: binding("add_collected_context", "f13", {
+              default_binding: "",
+            }),
+          },
+        } as never,
+      }),
+    });
+
+    expect(keysOf("Add Selected Text")).toBe("F13");
+    expect(fieldOf("Add Selected Text").disabled).toBe(true);
+    await press(fieldOf("Add Selected Text"));
+    expect(callsOf("changeBinding")).toEqual([]);
+  });
+
+  test("where it can be read, nothing is switched off", async () => {
+    await renderPage(<ApplicationGeneralSettings />, { settings: twoProfiles });
+
+    for (const name of NAMES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, false]);
+    }
+    expect(visibleTexts()).not.toContain(NOT_HERE);
+  });
+});
+
+describe("a change of one of them that the backend refuses", () => {
+  // "Private", not in use, starts on ⌃⇧X with the factory's start
+  // shortcut, whose id every layer shares.
+  const privateStarts = settingsWith({
+    profiles: [
+      { id: WORK, name: "Work" },
+      {
+        id: "profile_1795300000002",
+        name: "Private",
+        values: { start_keys: [startKey("start", "ctrl+shift+x")] },
+        ownEntries: { start_keys: { own: ["start"] } },
+      },
+    ],
+    activeProfileId: WORK,
+  });
+
+  test("goes back to no combination where it had none", async () => {
+    mockCommand("changeBinding", async () =>
+      err("conflict:start_key:start@profile_1795300000002"),
+    );
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: privateStarts,
+    });
+    expect(keysOf("End Without Inserting")).toBe("None");
+
+    await press(
+      screen.getByRole("button", { name: /^Change End Without Inserting,/ }),
+    );
+    await pressKeys("ControlLeft", "ShiftLeft", "KeyX");
+
+    expect(callsOf("changeBinding")).toEqual([
+      ["copy_last_transcript", "ctrl+shift+x"],
+    ]);
+    expect(keysOf("End Without Inserting")).toBe("None");
+  });
+
+  test("names the shortcut in the way with its keys and its profile", async () => {
+    mockCommand("changeBinding", async () =>
+      err("conflict:start_key:start@profile_1795300000002"),
+    );
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: privateStarts,
+    });
+
+    await press(
+      screen.getByRole("button", { name: /^Change End Without Inserting,/ }),
+    );
+    await pressKeys("ControlLeft", "ShiftLeft", "KeyX");
+
+    expect(raisedNotices()).toContain(
+      "Start shortcut ⌃⇧X in “Private” already uses this shortcut",
+    );
+  });
+
+  test("the factory button says why it can't", async () => {
+    mockCommand("resetBinding", async () =>
+      err("conflict:start_key:start@default"),
+    );
+    await renderPage(<ApplicationGeneralSettings />, {
+      settings: privateStarts,
+    });
+
+    await press(
+      screen.getByRole("button", {
+        name: "Reset Paste Last Transcript to the factory setting",
+      }),
+    );
+
+    expect(callsOf("resetBinding")).toEqual([["paste_last_transcript"]]);
+    expect(raisedNotices()).toContain(
+      "Start shortcut ⌃ Space in “Defaults” already uses this shortcut",
+    );
   });
 });

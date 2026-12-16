@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Uporabite ⌘ ali ⌃ s črko, števko ali ločilom",
-        "conflict": "Bližnjica je že v uporabi: {{name}}"
+        "conflict": "Bližnjica je že v uporabi: {{name}}",
+        "conflictIn": "Bližnjica je že v uporabi: {{name}} (»{{profile}}«)"
       },
       "dictationKeyInserts": {
         "label": "Bližnjica za narekovanje tudi vstavi",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "Profil »{{name}}« je uvožen s ključem API za {{provider}}",
       "droppedAppsTitle": "Aplikacije ostanejo pri drugih profilih",
       "droppedApps": "Že uporablja »{{name}}«: {{apps}}.",
+      "leftOutKeysTitle": "Izpuščene bližnjice",
+      "leftOutKey": "{{name}}: te tipke ima tu »{{app}}«.",
       "exportFailed": "Profila ni bilo mogoče izvoziti",
       "importFailed": "Profila ni bilo mogoče uvoziti",
       "fileFilter": "Profil DanyWhere",

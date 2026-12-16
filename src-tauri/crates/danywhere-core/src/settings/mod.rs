@@ -660,14 +660,18 @@ pub mod testing {
     pub struct MemoryFile {
         stored: Mutex<Option<serde_json::Value>>,
         writes: Mutex<usize>,
+        at_next_read: Mutex<Option<OtherChange>>,
     }
+
+    /// A change another thread stores, as JSON.
+    type OtherChange = Box<dyn FnOnce(&mut serde_json::Value) + Send>;
 
     impl MemoryFile {
         /// A file that holds `stored`, as an older version wrote it.
         pub fn holding(stored: serde_json::Value) -> Self {
             Self {
                 stored: Mutex::new(Some(stored)),
-                writes: Mutex::new(0),
+                ..Self::default()
             }
         }
 
@@ -678,11 +682,41 @@ pub mod testing {
         pub fn writes(&self) -> usize {
             *self.writes.lock().unwrap()
         }
+
+        /// `change`, stored by another thread at the moment of the next
+        /// read: where that read is under the lock of [`super::update`],
+        /// the other change waited for the lock and landed before; else it
+        /// lands right after the read, as a change between a read and a
+        /// change of the settings would.
+        pub fn change_at_next_read(
+            &self,
+            change: impl FnOnce(&mut serde_json::Value) + Send + 'static,
+        ) {
+            *self.at_next_read.lock().unwrap() = Some(Box::new(change));
+        }
+    }
+
+    /// Whether this thread holds the lock of [`super::update`].
+    fn change_lock_held() -> bool {
+        let address = &super::SETTINGS_CHANGE as *const std::sync::Mutex<()> as usize;
+        super::HELD_LOCKS.with(|held| held.borrow().contains(&address))
     }
 
     impl SettingsFile for MemoryFile {
         fn read(&self) -> Option<serde_json::Value> {
-            self.stored()
+            let Some(other) = self.at_next_read.lock().unwrap().take() else {
+                return self.stored();
+            };
+            let mut stored = self.stored.lock().unwrap();
+            let read = stored.clone();
+            if let Some(value) = stored.as_mut() {
+                other(value);
+            }
+            if change_lock_held() {
+                stored.clone()
+            } else {
+                read
+            }
         }
 
         fn write(&self, value: serde_json::Value) {

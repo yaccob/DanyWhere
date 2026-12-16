@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "⌘ 또는 ⌃와 문자, 숫자 또는 문장 부호를 함께 사용하세요",
-        "conflict": "‘{{name}}’에서 이미 이 단축키를 사용합니다"
+        "conflict": "‘{{name}}’에서 이미 이 단축키를 사용합니다",
+        "conflictIn": "‘{{profile}}’의 ‘{{name}}’에서 이미 이 단축키를 사용합니다"
       },
       "dictationKeyInserts": {
         "label": "받아쓰기 단축키로 삽입도 하기",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\"을(를) {{provider}} API 키와 함께 가져옴",
       "droppedAppsTitle": "다른 프로필에 남은 앱",
       "droppedApps": "이미 “{{name}}”에서 사용 중: {{apps}}.",
+      "leftOutKeysTitle": "제외된 단축키",
+      "leftOutKey": "{{name}}: 여기서는 이 키를 ‘{{app}}’에서 사용합니다.",
       "exportFailed": "프로필을 내보낼 수 없음",
       "importFailed": "프로필을 가져올 수 없음",
       "fileFilter": "DanyWhere 프로필",

@@ -7,13 +7,17 @@ import { ShowTrayIcon } from "../ShowTrayIcon";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ThemeSelector } from "../ThemeSelector";
 import { ShortcutInput } from "../ShortcutInput";
-import { APP_BINDINGS } from "@/lib/appKeys";
+import { APP_BINDINGS, PIECE_BINDINGS } from "@/lib/appKeys";
+import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 
 /** DanyWhere: Application settings › General (qa 2026-11-19_1711 P11): how
  * the app starts and looks, and the shortcuts of the whole app. Formerly
  * in Advanced › App and About. */
 export const ApplicationGeneralSettings: React.FC = () => {
   const { t } = useTranslation();
+  // Where no selection can be read, the shortcuts of the pieces do
+  // nothing: switched off, with the reason (`selection_request`).
+  const readsSelection = useSelectionOnRequest() !== false;
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("sidebar.general")}>
@@ -30,7 +34,16 @@ export const ApplicationGeneralSettings: React.FC = () => {
           Dictation" service's (insert_service.rs). */}
       <SettingsGroup title={t("settings.general.appShortcuts")}>
         {APP_BINDINGS.map((id) => (
-          <ShortcutInput key={id} shortcutId={id} grouped={true} />
+          <ShortcutInput
+            key={id}
+            shortcutId={id}
+            grouped={true}
+            unavailable={
+              !readsSelection && PIECE_BINDINGS.includes(id)
+                ? t("settings.general.shortcut.notOnThisSystem")
+                : undefined
+            }
+          />
         ))}
       </SettingsGroup>
     </div>

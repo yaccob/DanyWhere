@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Använd ⌘ eller ⌃ med en bokstav, siffra eller ett skiljetecken",
-        "conflict": "”{{name}}” använder redan det här kortkommandot"
+        "conflict": "”{{name}}” använder redan det här kortkommandot",
+        "conflictIn": "”{{name}}” i ”{{profile}}” använder redan det här kortkommandot"
       },
       "dictationKeyInserts": {
         "label": "Kortkommandot för diktering infogar också",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "”{{name}}” importerad med API-nyckeln för {{provider}}",
       "droppedAppsTitle": "Appar stannar hos andra profiler",
       "droppedApps": "Används redan av ”{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Utelämnade kortkommandon",
+      "leftOutKey": "{{name}}: här har ”{{app}}” de här tangenterna.",
       "exportFailed": "Profilen kunde inte exporteras",
       "importFailed": "Profilen kunde inte importeras",
       "fileFilter": "DanyWhere-profil",

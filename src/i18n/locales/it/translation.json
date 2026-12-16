@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Usa ⌘ o ⌃ con una lettera, una cifra o un segno di punteggiatura",
-        "conflict": "«{{name}}» usa già questa scorciatoia"
+        "conflict": "«{{name}}» usa già questa scorciatoia",
+        "conflictIn": "«{{name}}» di «{{profile}}» usa già questa scorciatoia"
       },
       "dictationKeyInserts": {
         "label": "La scorciatoia di dettatura inserisce anche",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "«{{name}}» importato con la chiave API per {{provider}}",
       "droppedAppsTitle": "Applicazioni che restano ad altri profili",
       "droppedApps": "Già usate da «{{name}}»: {{apps}}.",
+      "leftOutKeysTitle": "Scorciatoie escluse",
+      "leftOutKey": "{{name}}: qui questi tasti sono di «{{app}}».",
       "exportFailed": "Impossibile esportare il profilo",
       "importFailed": "Impossibile importare il profilo",
       "fileFilter": "Profilo DanyWhere",

@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "請使用 ⌘ 或 ⌃ 加一個字母、數字或標點",
-        "conflict": "「{{name}}」已在使用此快速鍵"
+        "conflict": "「{{name}}」已在使用此快速鍵",
+        "conflictIn": "「{{profile}}」中的「{{name}}」已在使用此快速鍵"
       },
       "dictationKeyInserts": {
         "label": "聽寫快捷鍵也會插入",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "已匯入「{{name}}」及 {{provider}} 的 API 金鑰",
       "droppedAppsTitle": "保留在其他設定檔中的應用程式",
       "droppedApps": "已由「{{name}}」使用：{{apps}}。",
+      "leftOutKeysTitle": "未匯入的快速鍵",
+      "leftOutKey": "{{name}}：此處這些按鍵屬於「{{app}}」。",
       "exportFailed": "無法匯出設定檔",
       "importFailed": "無法匯入設定檔",
       "fileFilter": "DanyWhere 設定檔",

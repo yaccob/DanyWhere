@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Dùng ⌘ hoặc ⌃ với một chữ cái, chữ số hoặc dấu câu",
-        "conflict": "{{name}} đã dùng phím tắt này"
+        "conflict": "{{name}} đã dùng phím tắt này",
+        "conflictIn": "{{name}} trong “{{profile}}” đã dùng phím tắt này"
       },
       "dictationKeyInserts": {
         "label": "Phím tắt đọc chính tả cũng chèn văn bản",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "Đã nhập \"{{name}}\" cùng khóa API cho {{provider}}",
       "droppedAppsTitle": "Ứng dụng vẫn thuộc hồ sơ khác",
       "droppedApps": "Đã được “{{name}}” sử dụng: {{apps}}.",
+      "leftOutKeysTitle": "Phím tắt bị bỏ qua",
+      "leftOutKey": "{{name}}: ở đây các phím này thuộc về “{{app}}”.",
       "exportFailed": "Không thể xuất hồ sơ",
       "importFailed": "Không thể nhập hồ sơ",
       "fileFilter": "Hồ sơ DanyWhere",

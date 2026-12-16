@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Usa ⌘ o ⌃ con una letra, un número o un signo de puntuación",
-        "conflict": "«{{name}}» ya usa este atajo"
+        "conflict": "«{{name}}» ya usa este atajo",
+        "conflictIn": "«{{name}}» de «{{profile}}» ya usa este atajo"
       },
       "dictationKeyInserts": {
         "label": "El atajo de dictado también inserta",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "«{{name}}» importado con la clave API para {{provider}}",
       "droppedAppsTitle": "Aplicaciones que se quedan en otros perfiles",
       "droppedApps": "Ya las usa «{{name}}»: {{apps}}.",
+      "leftOutKeysTitle": "Atajos omitidos",
+      "leftOutKey": "{{name}}: aquí estas teclas son de «{{app}}».",
       "exportFailed": "No se pudo exportar el perfil",
       "importFailed": "No se pudo importar el perfil",
       "fileFilter": "Perfil de DanyWhere",

@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "השתמש ב־⌘ או ⌃ עם אות, ספרה או סימן פיסוק",
-        "conflict": "{{name}} כבר משתמש בקיצור זה"
+        "conflict": "{{name}} כבר משתמש בקיצור זה",
+        "conflictIn": "{{name}} ב„{{profile}}” כבר משתמש בקיצור זה"
       },
       "dictationKeyInserts": {
         "label": "קיצור ההכתבה גם מוסיף",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\" יובא עם מפתח ה-API עבור {{provider}}",
       "droppedAppsTitle": "יישומים שנשארים בפרופילים אחרים",
       "droppedApps": "כבר בשימוש של „{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "קיצורים שהושמטו",
+      "leftOutKey": "{{name}}: כאן המקשים האלה שייכים ל„{{app}}”.",
       "exportFailed": "לא ניתן לייצא את הפרופיל",
       "importFailed": "לא ניתן לייבא את הפרופיל",
       "fileFilter": "פרופיל DanyWhere",

@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Gebruik ⌘ of ⌃ met een letter, cijfer of leesteken",
-        "conflict": "'{{name}}' gebruikt deze sneltoets al"
+        "conflict": "'{{name}}' gebruikt deze sneltoets al",
+        "conflictIn": "'{{name}}' in '{{profile}}' gebruikt deze sneltoets al"
       },
       "dictationKeyInserts": {
         "label": "Dicteersneltoets voegt ook in",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\" geïmporteerd met de API-sleutel voor {{provider}}",
       "droppedAppsTitle": "Apps blijven bij andere profielen",
       "droppedApps": "Al in gebruik door ‘{{name}}’: {{apps}}.",
+      "leftOutKeysTitle": "Weggelaten sneltoetsen",
+      "leftOutKey": "{{name}}: hier horen deze toetsen bij '{{app}}'.",
       "exportFailed": "Profiel kon niet worden geëxporteerd",
       "importFailed": "Profiel kon niet worden geïmporteerd",
       "fileFilter": "DanyWhere-profiel",

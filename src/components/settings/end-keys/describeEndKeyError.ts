@@ -5,7 +5,7 @@ import type { KeyChoiceProblem } from "@/bindings";
 import { keyChoiceText } from "@/lib/keyChoice";
 import { shortcutRefusalText, type Translate } from "@/lib/shortcutRefusal";
 import type { KeyProblem } from "@/lib/keyProblems";
-import { storeKeyRefLabel } from "./keyRefLabel";
+import { storeKeyRefLabel, storeLayerName } from "./keyRefLabel";
 
 /**
  * DanyWhere: a refusal of the backend for start, hold, instruction or end
@@ -22,8 +22,13 @@ export const useDescribeEndKeyError = (
   const { t } = useTranslation();
   return useCallback(
     (error: string): string =>
-      shortcutRefusalText(error, t, storeKeyRefLabel(t)) ??
-      t(saveKey, { error }),
+      shortcutRefusalText(
+        error,
+        t,
+        storeKeyRefLabel(t),
+        "",
+        storeLayerName(t),
+      ) ?? t(saveKey, { error }),
     [t, saveKey],
   );
 };

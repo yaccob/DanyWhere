@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Brug ⌘ eller ⌃ med et bogstav, et tal eller et tegn",
-        "conflict": "»{{name}}« bruger allerede denne genvej"
+        "conflict": "»{{name}}« bruger allerede denne genvej",
+        "conflictIn": "»{{name}}« i »{{profile}}« bruger allerede denne genvej"
       },
       "dictationKeyInserts": {
         "label": "Dikteringsgenvejen indsætter også",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\" importeret med API-nøglen til {{provider}}",
       "droppedAppsTitle": "Programmer bliver hos andre profiler",
       "droppedApps": "Bruges allerede af “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Udeladte genveje",
+      "leftOutKey": "{{name}}: her har »{{app}}« disse taster.",
       "exportFailed": "Profilen kunne ikke eksporteres",
       "importFailed": "Profilen kunne ikke importeres",
       "fileFilter": "DanyWhere-profil",

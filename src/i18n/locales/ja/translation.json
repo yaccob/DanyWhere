@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "⌘ または ⌃ と、文字・数字・記号のいずれかを組み合わせてください",
-        "conflict": "「{{name}}」がすでにこのショートカットを使っています"
+        "conflict": "「{{name}}」がすでにこのショートカットを使っています",
+        "conflictIn": "「{{profile}}」の「{{name}}」がすでにこのショートカットを使っています"
       },
       "dictationKeyInserts": {
         "label": "音声入力のショートカットで挿入もする",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "「{{name}}」を {{provider}} の API キーと一緒に読み込みました",
       "droppedAppsTitle": "他のプロファイルに残ったアプリ",
       "droppedApps": "すでに「{{name}}」で使用中: {{apps}}。",
+      "leftOutKeysTitle": "取り込まなかったショートカット",
+      "leftOutKey": "{{name}}：ここではこのキーは「{{app}}」が使っています。",
       "exportFailed": "プロファイルを書き出せませんでした",
       "importFailed": "プロファイルを読み込めませんでした",
       "fileFilter": "DanyWhere プロファイル",

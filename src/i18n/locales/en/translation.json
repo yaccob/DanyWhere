@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Use ⌘ or ⌃ with a letter, digit or punctuation key",
-        "conflict": "{{name}} already uses this shortcut"
+        "conflict": "{{name}} already uses this shortcut",
+        "conflictIn": "{{name}} in “{{profile}}” already uses this shortcut"
       },
       "dictationKeyInserts": {
         "label": "Dictation Shortcut Also Inserts",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\" imported with the API key for {{provider}}",
       "droppedAppsTitle": "Applications Kept by Other Profiles",
       "droppedApps": "Already used by “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Shortcuts Left Out",
+      "leftOutKey": "{{name}}: “{{app}}” has these keys here.",
       "exportFailed": "Couldn't Export Profile",
       "importFailed": "Couldn't Import Profile",
       "fileFilter": "DanyWhere Profile",

@@ -137,10 +137,12 @@ pub fn take_back(values: &mut ProfileValues, lent: Vec<String>) {
 /// Checks `shortcut` for the whole app's shortcut `id` against every other
 /// shortcut it would share a press with (`key_sides::same_press`): the
 /// whole app's others, and in the defaults and every profile their
-/// shortcuts, start, hold and instruction shortcuts, as a change of a
+/// shortcuts, start, hold, end and instruction shortcuts, as a change of a
 /// profile's shortcut is checked (`profile_layers`). The error names the
 /// other one as there (`conflict:<binding id>`, `conflict:start_key:<id>`
-/// …). No combination is always fine.
+/// …), and for one of a layer the layer after an `@` (`@default` for the
+/// defaults, else the profile's id), since the factory's start shortcut has
+/// the same id in every layer. No combination is always fine.
 pub fn check(settings: &AppSettings, id: &str, shortcut: &str) -> Result<(), String> {
     let shortcut = shortcut.trim();
     if shortcut.is_empty() {
@@ -153,17 +155,135 @@ pub fn check(settings: &AppSettings, id: &str, shortcut: &str) -> Result<(), Str
         .map(|(other, binding)| (other.clone(), binding.clone()))
         .collect();
     crate::end_keys::check_against_bindings(shortcut, &others)?;
-    let layers = std::iter::once(profiles::default_values(settings)).chain(
+    for (layer, values) in layers(settings) {
+        taken_in(shortcut, &values).map_err(|conflict| format!("{conflict}@{layer}"))?;
+    }
+    Ok(())
+}
+
+/// The defaults (by [`DEFAULT_PROFILE_ID`]) and every profile (by its id),
+/// each with its values.
+fn layers(settings: &AppSettings) -> Vec<(String, ProfileValues)> {
+    std::iter::once((
+        DEFAULT_PROFILE_ID.to_string(),
+        profiles::default_values(settings),
+    ))
+    .chain(
         settings
             .profiles
             .iter()
-            .map(|profile| profile.values.clone()),
-    );
-    for values in layers {
-        crate::end_keys::check_against_bindings(shortcut, &profile_bindings(&values.bindings))?;
-        crate::start_keys::check_binding_against_keys(shortcut, &values)?;
+            .map(|profile| (profile.id.clone(), profile.values.clone())),
+    )
+    .collect()
+}
+
+/// Whether one of the shortcuts of `values` that belong to a profile, a
+/// shortcut such as cancel or a start, hold, end or instruction shortcut,
+/// shares a press with `keys` (`key_sides::same_press`); the conflict's
+/// code names it.
+fn taken_in(keys: &str, values: &ProfileValues) -> Result<(), String> {
+    crate::end_keys::check_against_bindings(keys, &profile_bindings(&values.bindings))?;
+    crate::start_keys::check_binding_against_keys(keys, values)?;
+    match values.end_keys.iter().find(|end| {
+        !end.shortcut.trim().is_empty() && crate::key_sides::same_press(&end.shortcut, keys)
+    }) {
+        Some(end) => Err(format!(
+            "conflict:{}{}",
+            crate::end_keys::BINDING_PREFIX,
+            end.id
+        )),
+        None => Ok(()),
     }
-    Ok(())
+}
+
+/// A shortcut of an imported profile that was left out, since one of the
+/// whole app's shortcuts here has its keys (`left_out_for_import`).
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq, specta::Type)]
+pub struct LeftOutKey {
+    /// Its list: `start`, `hold`, `end` or `instruction`.
+    pub list: String,
+    /// Its keys.
+    pub shortcut: String,
+    /// Its name (empty for a start shortcut, which has none).
+    pub name: String,
+    /// The whole app's shortcut that keeps the keys.
+    pub app_binding: String,
+}
+
+/// An imported profile's start, hold, end and instruction shortcuts that
+/// one press would fire together with one of the whole app's shortcuts of
+/// `settings` (`key_sides::same_press`) are left out: the whole app's
+/// keeps its keys here, as before the import, and the import says which
+/// it left out. Where that leaves no end shortcut, the profile takes the
+/// defaults' end shortcuts that are free, so that it can end a recording.
+pub fn left_out_for_import(values: &mut ProfileValues, settings: &AppSettings) -> Vec<LeftOutKey> {
+    let app: Vec<(&str, &str)> = APP_BINDINGS
+        .iter()
+        .filter_map(|id| {
+            settings
+                .bindings
+                .get(*id)
+                .map(|binding| (*id, binding.current_binding.trim()))
+        })
+        .filter(|(_, keys)| !keys.is_empty())
+        .collect();
+    let holder = |shortcut: &str| -> Option<String> {
+        let shortcut = shortcut.trim();
+        if shortcut.is_empty() {
+            return None;
+        }
+        app.iter()
+            .find(|(_, keys)| crate::key_sides::same_press(keys, shortcut))
+            .map(|(id, _)| id.to_string())
+    };
+    let mut left_out = Vec::new();
+    let mut note = |list: &str, shortcut: &str, name: &str, app_binding: String| {
+        log::info!(
+            "Imported profile: its {list} shortcut {shortcut} is left out; {app_binding} has those keys here"
+        );
+        left_out.push(LeftOutKey {
+            list: list.to_string(),
+            shortcut: shortcut.to_string(),
+            name: name.to_string(),
+            app_binding,
+        });
+    };
+    values.start_keys.retain(|key| match holder(&key.shortcut) {
+        Some(app_binding) => {
+            note("start", &key.shortcut, "", app_binding);
+            false
+        }
+        None => true,
+    });
+    for (list, keys) in [
+        ("hold", &mut values.hold_keys),
+        ("end", &mut values.end_keys),
+    ] {
+        keys.retain(|key| match holder(&key.shortcut) {
+            Some(app_binding) => {
+                note(list, &key.shortcut, &key.name, app_binding);
+                false
+            }
+            None => true,
+        });
+    }
+    values
+        .instruction_keys
+        .retain(|key| match holder(&key.shortcut) {
+            Some(app_binding) => {
+                note("instruction", &key.shortcut, &key.name, app_binding);
+                false
+            }
+            None => true,
+        });
+    if values.end_keys.is_empty() && !left_out.is_empty() {
+        values.end_keys = profiles::default_values(settings)
+            .end_keys
+            .into_iter()
+            .filter(|end| holder(&end.shortcut).is_none())
+            .collect();
+    }
+    left_out
 }
 
 /// A profile's file to import, from before the whole app's shortcuts: its
@@ -200,28 +320,40 @@ fn keys_for_log(keys: &str) -> &str {
 /// The one-time step for settings stored while these shortcuts were
 /// profile values; on every read, and a store without any of them in a
 /// layer is left as it is, so a second read changes nothing. Run after the
-/// other steps of the shortcuts (`context_keys::migrate`).
+/// other steps of the shortcuts (`context_keys::migrate`). `factory`: the
+/// bindings of a new installation on this system.
 ///
 /// - "Switch Word List" becomes "Switch Profile" in the flat values, the
 ///   defaults and every profile, with the keys it had, changed or removed
 ///   (a profile that had switched it off has it switched off); where
 ///   "Switch Profile" is there already (an older DanyWhere wrote the
 ///   store again), "Switch Word List" just goes.
-/// - Each of the whole app's shortcuts takes the keys of the defaults;
-///   where the defaults have none, those of the profile in use, else those
-///   of the first profile that has it; where none has it but one switched
-///   it off, it has no combination. A profile whose keys differ from what
-///   counts now is named in the log with the shortcut and its keys.
+/// - Each of the whole app's shortcuts, in the order of [`APP_BINDINGS`],
+///   takes the first of these combinations that no shortcut of the
+///   defaults or any profile shares a press with (a start, hold, end or
+///   instruction shortcut, cancel, …; `key_sides::same_press`), nor one
+///   of the whole app's shortcuts that took its keys before: the
+///   defaults'; the profile in use's; those of the other profiles, in
+///   their order; the factory's. An empty combination is none of them,
+///   so a profile's own keys count where the defaults have none. Where
+///   none is free it has no combination: a dictation's shortcut never
+///   changes what it does. Where none has it but one switched it off, it
+///   has no combination. A profile whose keys differ from what counts now
+///   is named in the log with the shortcut and its keys.
 /// - The defaults and every profile lose them, with their marks of own
 ///   and switched-off entries; nothing else of a profile changes.
 ///
 /// Returns whether anything changed.
-pub fn migrate(settings: &mut AppSettings, stored: &serde_json::Value) -> bool {
+pub fn migrate(
+    settings: &mut AppSettings,
+    stored: &serde_json::Value,
+    factory: &HashMap<String, ShortcutBinding>,
+) -> bool {
     let renamed_before = stored
         .get("bindings")
         .and_then(|bindings| bindings.get(CYCLE_PROFILE_BINDING))
         .is_some();
-    let renamed = rename_cycle(settings, renamed_before);
+    let renamed = rename_cycle(settings, renamed_before, factory);
     let layers_hold_them = settings
         .default_values
         .iter()
@@ -236,8 +368,9 @@ pub fn migrate(settings: &mut AppSettings, stored: &serde_json::Value) -> bool {
     if !layers_hold_them {
         return renamed;
     }
+    let mut given = Vec::new();
     for id in APP_BINDINGS {
-        take_over(settings, id);
+        take_over(settings, id, factory.get(id), &mut given);
     }
     if let Some(defaults) = settings.default_values.as_mut() {
         defaults.bindings.retain(|id, _| !kept_out(id));
@@ -257,12 +390,21 @@ pub fn migrate(settings: &mut AppSettings, stored: &serde_json::Value) -> bool {
 
 /// "Switch Word List" to "Switch Profile" in every layer and its marks;
 /// see [`migrate`]. Returns whether anything changed.
-fn rename_cycle(settings: &mut AppSettings, renamed_before: bool) -> bool {
-    let modifier = match crate::settings::system_platform() {
-        crate::append_text::KeyPlatform::Macos => "ctrl",
-        _ => "alt",
-    };
-    let factory = factory_cycle_profile(modifier);
+fn rename_cycle(
+    settings: &mut AppSettings,
+    renamed_before: bool,
+    factory: &HashMap<String, ShortcutBinding>,
+) -> bool {
+    let factory = factory
+        .get(CYCLE_PROFILE_BINDING)
+        .cloned()
+        .unwrap_or_else(|| {
+            let modifier = match crate::settings::system_platform() {
+                crate::append_text::KeyPlatform::Macos => "ctrl",
+                _ => "alt",
+            };
+            factory_cycle_profile(modifier)
+        });
     let rename = |bindings: &mut HashMap<String, ShortcutBinding>| -> bool {
         let Some(old) = bindings.remove(RETIRED_CYCLE_WORD_LIST) else {
             return false;
@@ -296,11 +438,39 @@ fn rename_cycle(settings: &mut AppSettings, renamed_before: bool) -> bool {
 
 /// The keys that count for the whole app's shortcut `id`, into the flat
 /// values, and the log's lines for the profiles that had others; see
-/// [`migrate`].
-fn take_over(settings: &mut AppSettings, id: &str) {
-    let defaults = profiles::default_values(settings);
+/// [`migrate`]. `factory`: its binding in a new installation; `given`: the
+/// keys the whole app's shortcuts before it took, to which its own are
+/// added.
+fn take_over(
+    settings: &mut AppSettings,
+    id: &str,
+    factory: Option<&ShortcutBinding>,
+    given: &mut Vec<String>,
+) {
+    let layers = layers(settings);
+    let own = |values: &ProfileValues| {
+        values
+            .bindings
+            .get(id)
+            .filter(|binding| !binding.current_binding.trim().is_empty())
+            .cloned()
+    };
+    let defaults = &layers[0].1;
     let in_use = profiles::active_profile(settings).map(|profile| &profile.values);
-    let chosen = defaults
+    let mut candidates: Vec<ShortcutBinding> = own(defaults)
+        .into_iter()
+        .chain(in_use.and_then(own))
+        .chain(
+            settings
+                .profiles
+                .iter()
+                .filter_map(|profile| own(&profile.values)),
+        )
+        .collect();
+    let has_own = !candidates.is_empty();
+    // The binding as the layers have it (its name, description and factory
+    // keys), the keys aside.
+    let template = defaults
         .bindings
         .get(id)
         .or_else(|| in_use.and_then(|values| values.bindings.get(id)))
@@ -311,24 +481,62 @@ fn take_over(settings: &mut AppSettings, id: &str) {
                 .find_map(|profile| profile.values.bindings.get(id))
         })
         .cloned();
+    if has_own {
+        if let Some(factory) = factory.filter(|f| !f.current_binding.trim().is_empty()) {
+            let mut binding = template.clone().unwrap_or_else(|| factory.clone());
+            binding.current_binding = factory.current_binding.clone();
+            candidates.push(binding);
+        }
+    }
+    let free = |keys: &str| {
+        let keys = keys.trim();
+        keys.is_empty()
+            || (!given
+                .iter()
+                .any(|taken| crate::key_sides::same_press(taken, keys))
+                && layers
+                    .iter()
+                    .all(|(_, values)| taken_in(keys, values).is_ok()))
+    };
     let switched_off = settings.profiles.iter().any(|profile| {
         profile
             .own_entries
             .get("bindings")
             .is_some_and(|held| held.off.contains(id))
     });
-    let counts = match (chosen, settings.bindings.get(id)) {
-        (Some(chosen), _) => Some(chosen),
-        (None, flat) if switched_off => flat
-            .cloned()
-            .or_else(|| crate::settings::get_default_settings().bindings.remove(id))
-            .map(|mut binding| {
-                binding.current_binding = String::new();
-                binding
-            }),
-        // Nobody has it: the flat values keep theirs, or get the factory's
-        // with the bindings a new version brings (`settings::load`).
-        (None, flat) => flat.cloned(),
+    let without_keys = |binding: Option<ShortcutBinding>| {
+        binding.map(|mut binding| {
+            binding.current_binding = String::new();
+            binding
+        })
+    };
+    let counts = match candidates
+        .iter()
+        .find(|binding| free(&binding.current_binding))
+    {
+        Some(chosen) => Some(chosen.clone()),
+        None if has_own => {
+            log::warn!(
+                "{id}: every combination it had is a dictation's shortcut's somewhere; it has none now"
+            );
+            without_keys(template)
+        }
+        // None has keys for it: an empty one stays empty.
+        None if template.is_some() => template,
+        None if switched_off => without_keys(
+            settings
+                .bindings
+                .get(id)
+                .cloned()
+                .or_else(|| factory.cloned()),
+        ),
+        // Nobody has it: the flat values keep theirs where they are free,
+        // or get the factory's with the bindings a new version brings
+        // (`settings::load`).
+        None => match settings.bindings.get(id) {
+            Some(flat) if !free(&flat.current_binding) => without_keys(Some(flat.clone())),
+            flat => flat.cloned(),
+        },
     };
     let keys = counts
         .as_ref()
@@ -351,6 +559,9 @@ fn take_over(settings: &mut AppSettings, id: &str) {
             keys_for_log(&theirs),
             keys_for_log(&keys),
         );
+    }
+    if !keys.trim().is_empty() {
+        given.push(keys);
     }
     if let Some(binding) = counts {
         settings.bindings.insert(id.to_string(), binding);
@@ -381,21 +592,26 @@ const ONE_PROFILE_NOTICE: std::time::Duration = std::time::Duration::from_millis
 /// in use as choosing it in the menu bar does (`profiles::select_from_tray`:
 /// the overlay names it, refused while a dictation runs, whether the
 /// profile follows the application or not); with no profile beside the
-/// defaults, the overlay says so, unless a dictation has it.
+/// defaults, the overlay says so, unless a dictation has it. The next
+/// profile is worked out under the lock of the change
+/// (`profiles::switch_stored_by`), so two presses in a row are two steps.
 pub fn switch_to_next<A: ProfilePorts>(app: &A) {
-    let settings = crate::settings_access::read(app);
-    match next_profile(&settings) {
-        Some(id) => {
-            if let Err(e) = profiles::select_from_tray(app, &id) {
-                log::warn!("Switch Profile: {e}");
-            }
-        }
-        None => {
+    let mut only_one = false;
+    let switched = profiles::switch_stored_by(app, |settings| {
+        next_profile(settings).ok_or_else(|| {
+            only_one = true;
+            "there is only one profile".to_string()
+        })
+    });
+    match switched {
+        Ok(_) => {}
+        Err(_) if only_one => {
             log::info!("Switch Profile: there is only one profile");
             if !app.overlay_session_showing() {
                 app.show_one_profile_notice(ONE_PROFILE_NOTICE);
             }
         }
+        Err(e) => log::warn!("Switch Profile: {e}"),
     }
 }
 

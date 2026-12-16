@@ -288,8 +288,9 @@ fn a_profile_with_its_own_combination_keeps_it() {
                 .current_binding = "alt+f12".into()
         },
     );
-    // The defaults' keys count for the whole app (`app_keys`).
-    assert_eq!(keys_after(&stored, COPY_LAST_BINDING), "");
+    // The defaults have none now, so the profile's own count for the
+    // whole app (`app_keys`).
+    assert_eq!(keys_after(&stored, COPY_LAST_BINDING), "alt+f12");
     assert_eq!(keys_after(&stored, ADD_BINDING), all(&add_keys()));
 }
 
@@ -316,11 +317,19 @@ fn an_end_shortcut_on_the_combination_keeps_it_and_add_gets_none() {
     assert_eq!(keys_after(&stored, COPY_LAST_BINDING), all("f13"));
     let s = read(stored.clone());
     assert!(s.end_keys.iter().any(|end| end.shortcut == add_keys()));
-    // In the profile alone: the defaults' keys count for the whole app
-    // (`app_keys`).
+    // In the profile alone: the end shortcut keeps its keys and its
+    // meaning there, so the whole app's "Add Selected Text" gets none, and
+    // "Copy Last Transcript" the profile's own F13 (`app_keys`).
     let stored = old_store(|_| {}, end_on_add_keys);
     let s = read(stored);
-    assert_eq!(keys_in(&s, ADD_BINDING), add_keys());
+    assert_eq!(keys_in(&s, ADD_BINDING), "");
+    assert_eq!(keys_in(&s, COPY_LAST_BINDING), "f13");
+    let profile = s.profiles.iter().find(|p| p.id == PROFILE).unwrap();
+    assert!(profile
+        .values
+        .end_keys
+        .iter()
+        .any(|end| end.shortcut == add_keys()));
 }
 
 // --- Presses -------------------------------------------------------------

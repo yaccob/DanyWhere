@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Használja a ⌘ vagy ⌃ billentyűt egy betűvel, számjeggyel vagy írásjellel",
-        "conflict": "Ezt a billentyűparancsot már használja: {{name}}"
+        "conflict": "Ezt a billentyűparancsot már használja: {{name}}",
+        "conflictIn": "Ezt a billentyűparancsot már használja: {{name}} („{{profile}}”)"
       },
       "dictationKeyInserts": {
         "label": "A diktálási billentyűparancs be is szúr",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "„{{name}}” importálva a(z) {{provider}} API-kulcsával",
       "droppedAppsTitle": "Más profiloknál maradó appok",
       "droppedApps": "Már a(z) „{{name}}” profil használja: {{apps}}.",
+      "leftOutKeysTitle": "Kihagyott billentyűparancsok",
+      "leftOutKey": "{{name}}: itt ezeket a billentyűket a(z) „{{app}}” használja.",
       "exportFailed": "Nem sikerült exportálni a profilt",
       "importFailed": "Nem sikerült importálni a profilt",
       "fileFilter": "DanyWhere-profil",

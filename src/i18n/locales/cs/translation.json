@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Použijte ⌘ nebo ⌃ s písmenem, číslicí nebo interpunkčním znakem",
-        "conflict": "„{{name}}“ už tuto zkratku používá"
+        "conflict": "„{{name}}“ už tuto zkratku používá",
+        "conflictIn": "„{{name}}“ v profilu „{{profile}}“ už tuto zkratku používá"
       },
       "dictationKeyInserts": {
         "label": "Zkratka diktování také vkládá",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "„{{name}}“ importován s API klíčem pro {{provider}}",
       "droppedAppsTitle": "Aplikace zůstávají u jiných profilů",
       "droppedApps": "Již používá „{{name}}“: {{apps}}.",
+      "leftOutKeysTitle": "Vynechané zkratky",
+      "leftOutKey": "{{name}}: tyto klávesy tu patří „{{app}}“.",
       "exportFailed": "Profil se nepodařilo exportovat",
       "importFailed": "Profil se nepodařilo importovat",
       "fileFilter": "Profil DanyWhere",

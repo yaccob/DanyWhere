@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Feu servir ⌘ o ⌃ amb una lletra, un dígit o un signe de puntuació",
-        "conflict": "«{{name}}» ja fa servir aquesta drecera"
+        "conflict": "«{{name}}» ja fa servir aquesta drecera",
+        "conflictIn": "«{{name}}» de «{{profile}}» ja fa servir aquesta drecera"
       },
       "dictationKeyInserts": {
         "label": "La drecera de dictat també insereix",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "«{{name}}» importat amb la clau API per a {{provider}}",
       "droppedAppsTitle": "Aplicacions que es queden en altres perfils",
       "droppedApps": "Ja les fa servir «{{name}}»: {{apps}}.",
+      "leftOutKeysTitle": "Dreceres omeses",
+      "leftOutKey": "{{name}}: aquí aquestes tecles són de «{{app}}».",
       "exportFailed": "No s'ha pogut exportar el perfil",
       "importFailed": "No s'ha pogut importar el perfil",
       "fileFilter": "Perfil de DanyWhere",

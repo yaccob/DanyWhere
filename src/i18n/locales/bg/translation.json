@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Използвайте ⌘ или ⌃ с буква, цифра или препинателен знак",
-        "conflict": "„{{name}}“ вече използва тази комбинация"
+        "conflict": "„{{name}}“ вече използва тази комбинация",
+        "conflictIn": "„{{name}}“ в „{{profile}}“ вече използва тази комбинация"
       },
       "dictationKeyInserts": {
         "label": "Бързият клавиш за диктовка и вмъква",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "„{{name}}“ е импортиран с API ключа за {{provider}}",
       "droppedAppsTitle": "Приложения остават при други профили",
       "droppedApps": "Вече се използват от „{{name}}“: {{apps}}.",
+      "leftOutKeysTitle": "Пропуснати клавишни комбинации",
+      "leftOutKey": "{{name}}: тук тези клавиши са на „{{app}}“.",
       "exportFailed": "Профилът не може да бъде експортиран",
       "importFailed": "Профилът не може да бъде импортиран",
       "fileFilter": "Профил на DanyWhere",

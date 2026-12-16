@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Gunakan ⌘ atau ⌃ dengan huruf, angka, atau tanda baca",
-        "conflict": "{{name}} sudah memakai pintasan ini"
+        "conflict": "{{name}} sudah memakai pintasan ini",
+        "conflictIn": "{{name}} di “{{profile}}” sudah memakai pintasan ini"
       },
       "dictationKeyInserts": {
         "label": "Pintasan dikte juga menyisipkan",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\" diimpor dengan kunci API untuk {{provider}}",
       "droppedAppsTitle": "Aplikasi tetap di profil lain",
       "droppedApps": "Sudah dipakai oleh “{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Pintasan yang Dilewati",
+      "leftOutKey": "{{name}}: di sini tombol ini milik “{{app}}”.",
       "exportFailed": "Profil Tidak Dapat Diekspor",
       "importFailed": "Profil Tidak Dapat Diimpor",
       "fileFilter": "Profil DanyWhere",

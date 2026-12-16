@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "استخدم ⌘ أو ⌃ مع حرف أو رقم أو علامة ترقيم",
-        "conflict": "«{{name}}» يستخدم هذا الاختصار بالفعل"
+        "conflict": "«{{name}}» يستخدم هذا الاختصار بالفعل",
+        "conflictIn": "«{{name}}» في «{{profile}}» يستخدم هذا الاختصار بالفعل"
       },
       "dictationKeyInserts": {
         "label": "اختصار الإملاء يُدرج أيضًا",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "تم استيراد \"{{name}}\" مع مفتاح API لـ {{provider}}",
       "droppedAppsTitle": "تطبيقات تبقى مع ملفات شخصية أخرى",
       "droppedApps": "مستخدمة بالفعل في «{{name}}»: {{apps}}.",
+      "leftOutKeysTitle": "اختصارات لم تُستورد",
+      "leftOutKey": "{{name}}: «{{app}}» يستخدم هذه المفاتيح هنا.",
       "exportFailed": "تعذّر تصدير الملف الشخصي",
       "importFailed": "تعذّر استيراد الملف الشخصي",
       "fileFilter": "ملف شخصي لـ DanyWhere",

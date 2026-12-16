@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "⌘ वा ⌃ सँग अक्षर, अङ्क वा विराम चिह्न प्रयोग गर्नुहोस्",
-        "conflict": "{{name}} ले यो सर्टकट पहिले नै प्रयोग गर्छ"
+        "conflict": "{{name}} ले यो सर्टकट पहिले नै प्रयोग गर्छ",
+        "conflictIn": "“{{profile}}” को {{name}} ले यो सर्टकट पहिले नै प्रयोग गर्छ"
       },
       "dictationKeyInserts": {
         "label": "डिक्टेसन सर्टकटले घुसाउँछ पनि",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\" {{provider}} को API कुञ्जीसहित आयात भयो",
       "droppedAppsTitle": "अरू प्रोफाइलमा रहने एप्लिकेसनहरू",
       "droppedApps": "पहिल्यै “{{name}}” ले प्रयोग गरिरहेको: {{apps}}।",
+      "leftOutKeysTitle": "छोडिएका सर्टकटहरू",
+      "leftOutKey": "{{name}}: यहाँ यी कुञ्जीहरू “{{app}}” का हुन्।",
       "exportFailed": "प्रोफाइल निर्यात गर्न सकिएन",
       "importFailed": "प्रोफाइल आयात गर्न सकिएन",
       "fileFilter": "DanyWhere प्रोफाइल",

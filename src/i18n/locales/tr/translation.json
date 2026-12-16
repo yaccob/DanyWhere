@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Bir harf, rakam veya noktalama işaretiyle ⌘ ya da ⌃ kullanın",
-        "conflict": "{{name}} bu kısayolu zaten kullanıyor"
+        "conflict": "{{name}} bu kısayolu zaten kullanıyor",
+        "conflictIn": "“{{profile}}” içindeki {{name}} bu kısayolu zaten kullanıyor"
       },
       "dictationKeyInserts": {
         "label": "Dikte kısayolu ekleme de yapar",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "\"{{name}}\", {{provider}} API anahtarıyla içe aktarıldı",
       "droppedAppsTitle": "Uygulamalar diğer profillerde kalıyor",
       "droppedApps": "Zaten “{{name}}” kullanıyor: {{apps}}.",
+      "leftOutKeysTitle": "Dışarıda Bırakılan Kısayollar",
+      "leftOutKey": "{{name}}: bu tuşlar burada “{{app}}” için kullanılıyor.",
       "exportFailed": "Profil dışa aktarılamadı",
       "importFailed": "Profil içe aktarılamadı",
       "fileFilter": "DanyWhere profili",

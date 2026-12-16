@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Utilisez ⌘ ou ⌃ avec une lettre, un chiffre ou un signe de ponctuation",
-        "conflict": "« {{name}} » utilise déjà ce raccourci"
+        "conflict": "« {{name}} » utilise déjà ce raccourci",
+        "conflictIn": "« {{name}} » de « {{profile}} » utilise déjà ce raccourci"
       },
       "dictationKeyInserts": {
         "label": "Le raccourci de dictée insère aussi",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "« {{name}} » importé avec la clé API pour {{provider}}",
       "droppedAppsTitle": "Applications conservées par d'autres profils",
       "droppedApps": "Déjà utilisées par « {{name}} » : {{apps}}.",
+      "leftOutKeysTitle": "Raccourcis laissés de côté",
+      "leftOutKey": "{{name}} : ici, ces touches sont à « {{app}} ».",
       "exportFailed": "Impossible d'exporter le profil",
       "importFailed": "Impossible d'importer le profil",
       "fileFilter": "Profil DanyWhere",

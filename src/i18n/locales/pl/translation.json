@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "Użyj ⌘ lub ⌃ z literą, cyfrą lub znakiem interpunkcyjnym",
-        "conflict": "„{{name}}” już używa tego skrótu"
+        "conflict": "„{{name}}” już używa tego skrótu",
+        "conflictIn": "„{{name}}” w „{{profile}}” już używa tego skrótu"
       },
       "dictationKeyInserts": {
         "label": "Skrót dyktowania również wstawia",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "Zaimportowano „{{name}}” z kluczem API dla {{provider}}",
       "droppedAppsTitle": "Aplikacje zostają przy innych profilach",
       "droppedApps": "Już używane przez „{{name}}”: {{apps}}.",
+      "leftOutKeysTitle": "Pominięte skróty",
+      "leftOutKey": "{{name}}: tutaj te klawisze należą do „{{app}}”.",
       "exportFailed": "Nie udało się wyeksportować profilu",
       "importFailed": "Nie udało się zaimportować profilu",
       "fileFilter": "Profil DanyWhere",

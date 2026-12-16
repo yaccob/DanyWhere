@@ -667,7 +667,8 @@
       },
       "insertService": {
         "invalid": "请使用 ⌘ 或 ⌃ 加一个字母、数字或标点",
-        "conflict": "“{{name}}”已在使用此快捷键"
+        "conflict": "“{{name}}”已在使用此快捷键",
+        "conflictIn": "“{{profile}}”中的“{{name}}”已在使用此快捷键"
       },
       "dictationKeyInserts": {
         "label": "听写快捷键也会插入",
@@ -900,6 +901,8 @@
       "importDoneWithKey": "已导入“{{name}}”及 {{provider}} 的 API 密钥",
       "droppedAppsTitle": "保留在其他配置文件中的应用",
       "droppedApps": "已被“{{name}}”使用：{{apps}}。",
+      "leftOutKeysTitle": "未导入的快捷键",
+      "leftOutKey": "{{name}}：此处这些按键属于“{{app}}”。",
       "exportFailed": "无法导出配置文件",
       "importFailed": "无法导入配置文件",
       "fileFilter": "DanyWhere 配置文件",

@@ -366,7 +366,11 @@ pub(super) fn apply_settings_migrations_with(
     // DanyWhere: the shortcuts of the whole app leave the defaults and the
     // profiles, and "Switch Word List" becomes "Switch Profile" (`app_keys`);
     // after the steps of the shortcuts above, which still see them there.
-    if crate::app_keys::migrate(settings, settings_value) {
+    if crate::app_keys::migrate(
+        settings,
+        settings_value,
+        &super::default_bindings_on(facts.platform(), facts.reads_selection()),
+    ) {
         updated = true;
     }
 
