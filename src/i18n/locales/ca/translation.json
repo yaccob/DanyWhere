@@ -2688,5 +2688,10 @@
     "stays": "La configuració, els models i l'historial es queden com estan: les dues versions fan servir les mateixes carpetes.",
     "download": "Baixa la versió correcta",
     "computerCard": "No amb aquesta versió de DanyWhere: és la d'un altre processador."
+  },
+  "signInBrowser": {
+    "replaced": "Aquesta pàgina és d'un intent anterior. Continueu a la pestanya més nova.",
+    "signedIn": "Aquest inici de sessió s'ha completat. Podeu tancar aquesta finestra.",
+    "ended": "Aquest inici de sessió ha acabat. Torneu-lo a començar a DanyWhere."
   }
 }

@@ -267,14 +267,13 @@ async fn a_second_start_replaces_the_first_without_an_event_for_it() {
         )
         .unwrap();
     assert_ne!(first, second);
-    // The first one's listener closes.
+    // The first one's port only says to go on in the newer tab.
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(
-        play_browser(&first, "callback_url", &[("code", "c")])
-            .await
-            .is_err(),
-        "the first sign-in still listens"
-    );
+    let (status, body) = browser_page(&first, "callback_url", &[("code", "c")])
+        .await
+        .expect("the first sign-in's port answers");
+    assert_eq!(status, 200);
+    assert!(body.contains("Go on in the newer tab."), "{body}");
     play_browser(&second, "callback_url", &[("code", "c")])
         .await
         .unwrap();
@@ -333,5 +332,219 @@ async fn a_browser_that_cannot_open_leaves_no_sign_in() {
     let error = started.expect_err("no browser, no sign-in");
     assert!(error.contains("no browser"), "{error}");
     assert_eq!(sign_ins.in_progress(), None);
+    no_more_events(&mut events).await;
+}
+
+// --- the tab of a try that is over ------------------------------------------
+
+/// How often the sign-in stored a key or a session.
+fn stored(host: &FakeHost) -> usize {
+    host.calls
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|call| call.starts_with("store_"))
+        .count()
+}
+
+/// Starts an OpenRouter sign-in against `base` with `timeout`.
+fn start_openrouter(
+    sign_ins: &SignIns,
+    host: &Arc<FakeHost>,
+    base: &str,
+    timeout: Duration,
+) -> String {
+    sign_ins
+        .start(
+            SignInProvider::Openrouter,
+            page(),
+            None,
+            host.clone(),
+            endpoints(base, base),
+            timeout,
+        )
+        .unwrap()
+}
+
+/// The tab of `auth_url` calls back with a code that looks valid: the
+/// page it gets.
+async fn old_tab(auth_url: &str) -> String {
+    let (status, body) = browser_page(auth_url, "callback_url", &[("code", "valid-looking")])
+        .await
+        .expect("the old try's port answers");
+    assert_eq!(status, 200, "{body}");
+    assert!(!body.contains("valid-looking"), "{body}");
+    body
+}
+
+#[tokio::test]
+async fn the_tab_of_a_replaced_try_says_to_go_on_in_the_newer_one_and_signs_nobody_in() {
+    let (base, seen) = serve(openrouter_handler(true, "200 OK")).await;
+    let (host, mut events) = fake_host(None, false);
+    let sign_ins = SignIns::default();
+    let first = start_openrouter(&sign_ins, &host, &base, WAIT);
+    let second = start_openrouter(&sign_ins, &host, &base, WAIT);
+
+    let body = old_tab(&first).await;
+    assert!(body.contains("Go on in the newer tab."), "{body}");
+    // Nothing exchanged, stored or told.
+    no_more_events(&mut events).await;
+    assert!(lines(&seen).is_empty(), "{:?}", lines(&seen));
+    assert_eq!(stored(&host), 0);
+    assert_eq!(sign_ins.in_progress(), Some(SignInProvider::Openrouter));
+
+    // The newer try still signs in.
+    play_browser(&second, "callback_url", &[("code", "c2")])
+        .await
+        .unwrap();
+    let event = next_event(&mut events).await;
+    assert!(event.ok, "{event:?}");
+    assert_eq!(
+        lines(&seen)
+            .iter()
+            .filter(|line| *line == "POST /api/v1/auth/keys")
+            .count(),
+        1
+    );
+    assert_eq!(stored(&host), 1);
+    no_more_events(&mut events).await;
+}
+
+#[tokio::test]
+async fn the_tab_of_a_try_that_signed_in_says_so_when_it_is_reloaded() {
+    let (base, seen) = serve(openrouter_handler(true, "200 OK")).await;
+    let (host, mut events) = fake_host(None, false);
+    let sign_ins = SignIns::default();
+    let auth_url = start_openrouter(&sign_ins, &host, &base, WAIT);
+    play_browser(&auth_url, "callback_url", &[("code", "c1")])
+        .await
+        .unwrap();
+    assert!(next_event(&mut events).await.ok);
+    let exchanged = lines(&seen).len();
+
+    // Reload, with the same code and state.
+    let body = old_tab(&auth_url).await;
+    assert!(body.contains("This sign-in is done."), "{body}");
+    no_more_events(&mut events).await;
+    assert_eq!(lines(&seen).len(), exchanged, "nothing asked again");
+    assert_eq!(stored(&host), 1);
+    assert_eq!(*host.fronted.lock().unwrap(), 1);
+}
+
+#[tokio::test]
+async fn the_tab_of_a_cancelled_try_says_it_has_ended_and_a_newer_try_still_signs_in() {
+    let (base, seen) = serve(openrouter_handler(true, "200 OK")).await;
+    let (host, mut events) = fake_host(None, false);
+    let sign_ins = SignIns::default();
+    let cancelled = start_openrouter(&sign_ins, &host, &base, WAIT);
+    sign_ins.cancel();
+    assert_eq!(
+        next_event(&mut events).await.error,
+        Some(SignInFailure::Cancelled)
+    );
+
+    let newer = start_openrouter(&sign_ins, &host, &base, WAIT);
+    let body = old_tab(&cancelled).await;
+    assert!(body.contains("This sign-in has ended."), "{body}");
+    no_more_events(&mut events).await;
+    assert!(lines(&seen).is_empty(), "{:?}", lines(&seen));
+    assert_eq!(stored(&host), 0);
+
+    play_browser(&newer, "callback_url", &[("code", "c2")])
+        .await
+        .unwrap();
+    assert!(next_event(&mut events).await.ok);
+    assert_eq!(stored(&host), 1);
+}
+
+#[tokio::test]
+async fn the_tab_of_a_try_out_of_time_says_it_has_ended_and_a_newer_try_still_signs_in() {
+    let (base, seen) = serve(openrouter_handler(true, "200 OK")).await;
+    let (host, mut events) = fake_host(None, false);
+    let sign_ins = SignIns::default();
+    let late = start_openrouter(&sign_ins, &host, &base, Duration::from_millis(300));
+    assert_eq!(
+        next_event(&mut events).await.error,
+        Some(SignInFailure::TimedOut)
+    );
+
+    let body = old_tab(&late).await;
+    assert!(body.contains("This sign-in has ended."), "{body}");
+    no_more_events(&mut events).await;
+    assert!(lines(&seen).is_empty(), "{:?}", lines(&seen));
+
+    let newer = start_openrouter(&sign_ins, &host, &base, WAIT);
+    play_browser(&newer, "callback_url", &[("code", "c2")])
+        .await
+        .unwrap();
+    assert!(next_event(&mut events).await.ok);
+    assert_eq!(stored(&host), 1);
+}
+
+#[tokio::test]
+async fn the_tab_of_a_try_whose_exchange_failed_says_it_has_ended() {
+    let (base, _seen) = serve(failing_handler("500 Internal Server Error")).await;
+    let (host, mut events) = fake_host(None, false);
+    let sign_ins = SignIns::default();
+    let auth_url = start_openrouter(&sign_ins, &host, &base, WAIT);
+    play_browser(&auth_url, "callback_url", &[("code", "c1")])
+        .await
+        .unwrap();
+    assert!(!next_event(&mut events).await.ok);
+    let body = old_tab(&auth_url).await;
+    assert!(body.contains("This sign-in has ended."), "{body}");
+    no_more_events(&mut events).await;
+}
+
+#[tokio::test]
+async fn a_try_replaced_while_its_code_is_exchanged_stores_nothing_and_its_tab_says_so() {
+    let sign_ins = SignIns::default();
+    let (host, mut events) = fake_host(None, false);
+    let newer: Arc<Mutex<Option<String>>> = Arc::default();
+    let base_of_fake: Arc<Mutex<String>> = Arc::default();
+    // The fake's exchange starts the newer try while the first one waits
+    // for its answer.
+    let handler: Handler = {
+        let (sign_ins, host) = (sign_ins.clone(), host.clone());
+        let (newer, base_of_fake) = (newer.clone(), base_of_fake.clone());
+        let openrouter = openrouter_handler(true, "200 OK");
+        Arc::new(move |seen: &Seen| {
+            if seen.line == "POST /api/v1/auth/keys" {
+                let mut newer = newer.lock().unwrap();
+                if newer.is_none() {
+                    let base = base_of_fake.lock().unwrap().clone();
+                    *newer = Some(start_openrouter(&sign_ins, &host, &base, WAIT));
+                }
+            }
+            openrouter(seen)
+        })
+    };
+    let (base, seen) = serve(handler).await;
+    *base_of_fake.lock().unwrap() = base.clone();
+
+    let first = start_openrouter(&sign_ins, &host, &base, WAIT);
+    play_browser(&first, "callback_url", &[("code", "c1")])
+        .await
+        .unwrap();
+    // The first try's port is kept once it is over.
+    let body = old_tab(&first).await;
+    assert!(body.contains("Go on in the newer tab."), "{body}");
+    assert_eq!(stored(&host), 0);
+    no_more_events(&mut events).await;
+    assert_eq!(sign_ins.in_progress(), Some(SignInProvider::Openrouter));
+
+    let newer = newer.lock().unwrap().clone().expect("the newer try began");
+    play_browser(&newer, "callback_url", &[("code", "c2")])
+        .await
+        .unwrap();
+    assert!(next_event(&mut events).await.ok);
+    assert_eq!(stored(&host), 1);
+    assert_eq!(
+        lines(&seen)
+            .iter()
+            .filter(|line| *line == "POST /api/v1/auth/keys")
+            .count(),
+        2
+    );
     no_more_events(&mut events).await;
 }

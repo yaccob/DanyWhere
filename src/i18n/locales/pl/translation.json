@@ -2688,5 +2688,10 @@
     "stays": "Twoje ustawienia, modele i historia zostają bez zmian: obie wersje używają tych samych folderów.",
     "download": "Pobierz właściwą wersję",
     "computerCard": "Nie w tej wersji DanyWhere: jest ona przeznaczona dla innego procesora."
+  },
+  "signInBrowser": {
+    "replaced": "Ta strona należy do wcześniejszej próby. Kontynuuj w nowszej karcie.",
+    "signedIn": "To logowanie zostało ukończone. Możesz zamknąć to okno.",
+    "ended": "To logowanie się zakończyło. Rozpocznij je ponownie w DanyWhere."
   }
 }

@@ -2688,5 +2688,10 @@
     "stays": "Vaše nastavení, modely a historie zůstanou, jak jsou: obě verze používají stejné složky.",
     "download": "Stáhnout správnou verzi",
     "computerCard": "Ne s touto verzí DanyWhere: je to verze pro jiný procesor."
+  },
+  "signInBrowser": {
+    "replaced": "Tato stránka patří k dřívějšímu pokusu. Pokračujte na novější kartě.",
+    "signedIn": "Toto přihlášení je hotové. Toto okno můžete zavřít.",
+    "ended": "Toto přihlášení skončilo. Začněte ho znovu v DanyWhere."
   }
 }

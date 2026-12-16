@@ -2688,5 +2688,10 @@
     "stays": "Pengaturan, model, dan riwayat Anda tetap seperti semula: kedua versi memakai folder yang sama.",
     "download": "Unduh Versi yang Tepat",
     "computerCard": "Tidak dengan versi DanyWhere ini: ini versi untuk prosesor lain."
+  },
+  "signInBrowser": {
+    "replaced": "Halaman ini milik percobaan sebelumnya. Lanjutkan di tab yang lebih baru.",
+    "signedIn": "Proses masuk ini sudah selesai. Anda dapat menutup jendela ini.",
+    "ended": "Proses masuk ini sudah berakhir. Mulai lagi di DanyWhere."
   }
 }

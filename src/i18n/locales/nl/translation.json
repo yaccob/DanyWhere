@@ -2688,5 +2688,10 @@
     "stays": "Je instellingen, modellen en geschiedenis blijven zoals ze zijn: beide versies gebruiken dezelfde mappen.",
     "download": "Juiste versie downloaden",
     "computerCard": "Niet met deze versie van DanyWhere: het is die voor een andere processor."
+  },
+  "signInBrowser": {
+    "replaced": "Deze pagina hoort bij een eerdere poging. Ga verder in het nieuwere tabblad.",
+    "signedIn": "Deze aanmelding is voltooid. Je kunt dit venster sluiten.",
+    "ended": "Deze aanmelding is afgelopen. Start haar opnieuw in DanyWhere."
   }
 }
