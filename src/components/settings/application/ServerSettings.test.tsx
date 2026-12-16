@@ -1906,6 +1906,33 @@ describe("a Sharplight server, on the page Server", () => {
       });
     }
 
+    // 4, 6 and 8 in the pieces alone: the model list answers, and the
+    // server refused the dictation's pieces. The link keeps why for a while.
+    const piecesAlone: [string, ServerNeeded, string][] = [
+      ["4, busy", "busy", BUSY],
+      ["6, something in between", "unreachable", UNREACHABLE],
+      ["8, no longer let in", "not_unlocked", NOT_LET_IN],
+    ];
+    for (const [name, reason, sentence] of piecesAlone) {
+      test(`state ${name}, with the model list answering`, async () => {
+        for (const [place, meanwhile] of [
+          [here(reason), LOCAL],
+          [waits(reason), HISTORY],
+        ] as const) {
+          await backend({
+            ...sharplightConnected([PREVIEW_MODEL], [ULTRA]),
+            reason,
+          });
+          mockCommand("getDictationPlace", async () => place);
+          const { unmount } = await renderServer(CHOSEN);
+          expect(stateText()).toBe(`${sentence} ${meanwhile}`);
+          expect(stateKind()).toBe("down");
+          expect(rawTextIn()).toEqual([]);
+          unmount();
+        }
+      });
+    }
+
     test("in German", async () => {
       await switchTestLanguage("de");
       await backend(state("busy", { reason: "busy" }));

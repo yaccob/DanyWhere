@@ -154,6 +154,19 @@ pub fn of(
         return missing();
     }
     match place_of(link, model.id)? {
+        // The server answers and offers the model, and refused the last
+        // piece all the same (busy, a page in between, a token): why, as
+        // the dictation's notice says it.
+        ServerModelPlace::Server if why_down.is_some() => {
+            if model.files_here {
+                why_down.map(|reason| DictationPlace::LocalServerDown {
+                    model: named(),
+                    reason,
+                })
+            } else {
+                missing()
+            }
+        }
         ServerModelPlace::Server => Some(if own_service(settings) {
             DictationPlace::DanywhereServer
         } else {
@@ -280,6 +293,39 @@ mod tests {
         other_kind.server_kind = ServerKind::Danywhere;
         assert!(!own_service(&other_kind));
         assert!(!own_service(&danywhere_server()));
+    }
+
+    #[test]
+    fn dictation_place_names_why_the_server_refused_the_last_piece() {
+        let settings = sharplight_at("https://api.danywhere.net/v1");
+        let link = serving_text();
+        for refused in [
+            ServerDown::Busy,
+            ServerDown::Unreachable,
+            ServerDown::Unauthorized,
+        ] {
+            link.piece_refused(Some(refused));
+            let reason = with_key(refused);
+            assert_eq!(
+                of(&settings, Some(&link), &model(app_id(TEXT), true)),
+                Some(DictationPlace::LocalServerDown {
+                    model: NAME.to_string(),
+                    reason
+                }),
+                "{refused:?}, files here"
+            );
+            assert_eq!(
+                of(&settings, Some(&link), &model(app_id(TEXT), false)),
+                Some(DictationPlace::WaitsInHistory { reason }),
+                "{refused:?}, no files"
+            );
+        }
+        // A piece went through since: the server writes again.
+        link.piece_refused(None);
+        assert_eq!(
+            of(&settings, Some(&link), &model(app_id(TEXT), false)),
+            Some(DictationPlace::DanywhereServer)
+        );
     }
 
     #[test]

@@ -92,9 +92,7 @@ use danywhere_core::recognition::{
     LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
 };
 use danywhere_core::server_protocol::{Limits, OfferedModel, Refused};
-use danywhere_core::sharplight_server::{
-    post_process_offer_of, vocabulary_prompt, wait_after_busy, Endpoint, ListedModel,
-};
+use danywhere_core::sharplight_server::{post_process_offer_of, Endpoint, ListedModel};
 use danywhere_core::speech_model_map::{MapModel, SpeechModelMap};
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 use log::{error, info};
@@ -103,13 +101,13 @@ use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use crate::server_client::{Down, Hello, LinkState, ServerState};
-use form::{
-    boundary_for, end_of_form, file_head, form_field, multipart, samples_of, wav_head, wav_of,
-};
+use form::{boundary_for, end_of_form, file_head, form_field, samples_of, wav_head};
+use piece::{fields_of, text_of, token_of, Piece};
 
 mod form;
 mod known;
 mod live;
+mod piece;
 #[cfg(test)]
 mod reason_tests;
 mod spoken;
@@ -533,6 +531,12 @@ struct Status {
     /// was down, or knew nothing yet), or the link forgot a failure
     /// nothing asks about any more: [`ServerLink::when_reached_again`].
     reached_anew: bool,
+    /// Why the server refused a dictation's last piece while its model
+    /// list answered (busy, a page in between, a token refused), and when:
+    /// what the person reads while the link has the server answering, until
+    /// a piece goes through, the link's state changes or [`PIECE_FAULT_HOLDS`]
+    /// passed ([`SharplightClient::piece_refused`]).
+    piece_fault: Option<(ServerDown, std::time::Instant)>,
     /// The names the server's model list gave last.
     listed: Vec<String>,
     /// Which model writes and shows which language, as far as the server
@@ -558,6 +562,7 @@ impl Status {
             use_waits: false,
             for_use: false,
             reached_anew: false,
+            piece_fault: None,
             listed: Vec::new(),
             map: no_map(),
         }
@@ -570,6 +575,24 @@ impl Status {
         } else {
             self.state.server_down()
         }
+    }
+
+    /// Why no dictation goes to the server as the link last found it: its
+    /// state's reason, a failure a dictation's start set aside included,
+    /// or, while the server answers, why it refused the last piece.
+    fn last_down(&self) -> Option<ServerDown> {
+        self.state.server_down().or_else(|| {
+            matches!(self.state, LinkState::Connected(_))
+                .then_some(self.piece_fault)
+                .flatten()
+                .map(|(fault, _)| fault)
+        })
+    }
+
+    /// What a follower of the link's state shows: the state, and why a
+    /// piece was refused while it holds.
+    fn shown(&self) -> (LinkState, Option<ServerDown>) {
+        (self.state.clone(), self.last_down())
     }
 
     /// Whether the link knows that the server isn't reached, from an ask
@@ -868,11 +891,38 @@ impl SharplightClient {
         }
     }
 
-    /// The server, or the sign-in, refused a piece of a dictation although
-    /// the link had it answering: the link asks at once, for the dictation,
-    /// so the tray's and the footer's line say why, as the notice does.
-    fn piece_refused(&self) {
-        self.about_to_use(Duration::ZERO);
+    /// The server, the sign-in or something in between refused a piece of
+    /// a dictation as `fault` says: the link keeps why for
+    /// [`PIECE_FAULT_HOLDS`] (a server whose model list answers names it
+    /// then, [`ServerLink::last_down`]) and, where `ask`, asks at once, for
+    /// the dictation, so the tray's and the footer's line say why where
+    /// the list doesn't answer either, as the notice does.
+    fn piece_refused(&self, fault: ServerDown, ask: bool) {
+        let at = std::time::Instant::now();
+        self.0.status.send_modify(|status| {
+            status.piece_fault = Some((fault, at));
+        });
+        let status = self.0.status.clone();
+        self.0.tasks.spawn(async move {
+            tokio::time::sleep(PIECE_FAULT_HOLDS).await;
+            status.send_if_modified(|status| {
+                let ended = status.piece_fault.is_some_and(|(_, since)| since == at);
+                if ended {
+                    status.piece_fault = None;
+                }
+                ended
+            });
+        });
+        if ask {
+            self.about_to_use(Duration::ZERO);
+        }
+    }
+
+    /// The server wrote a piece: a refusal before it no longer says why.
+    fn piece_taken(&self) {
+        self.0
+            .status
+            .send_if_modified(|status| status.piece_fault.take().is_some());
     }
 
     /// Asks the server once more, for a run nothing else could take, and
@@ -981,7 +1031,7 @@ impl SharplightClient {
     /// that subscribed before is told of it however soon after that it runs.
     fn follow_states(&self, told: impl Fn()) -> impl std::future::Future<Output = ()> {
         let mut status = self.0.status.subscribe();
-        let seen = status.borrow_and_update().state.clone();
+        let seen = status.borrow_and_update().shown();
         each_state(status, seen, told)
     }
 
@@ -1192,9 +1242,11 @@ impl ServerLink for SharplightClient {
         self.0.status.borrow().down()
     }
 
-    /// Also a failure a dictation's start set aside: the tray's line stays.
+    /// Also a failure a dictation's start set aside: the tray's line stays;
+    /// and while the server answers, why it refused the last piece
+    /// ([`SharplightClient::piece_refused`]).
     fn last_down(&self) -> Option<ServerDown> {
-        self.0.status.borrow().state.server_down()
+        self.0.status.borrow().last_down()
     }
 
     /// Each ask a dictation waited for ([`SharplightClient::before_use`])
@@ -1763,13 +1815,17 @@ fn state_line(
 
 /// Calls `told` each time `status` says that the link's state is another
 /// one than `seen`, the one it was told of last, until the link's task ends.
-async fn each_state(mut status: watch::Receiver<Status>, mut seen: LinkState, told: impl Fn()) {
-    if status.borrow_and_update().state != seen {
-        seen = status.borrow().state.clone();
+async fn each_state(
+    mut status: watch::Receiver<Status>,
+    mut seen: (LinkState, Option<ServerDown>),
+    told: impl Fn(),
+) {
+    if status.borrow_and_update().shown() != seen {
+        seen = status.borrow().shown();
         told();
     }
     while status.changed().await.is_ok() {
-        let now = status.borrow_and_update().state.clone();
+        let now = status.borrow_and_update().shown();
         if now != seen {
             seen = now;
             told();
@@ -2070,8 +2126,9 @@ impl RunEngine for SharplightRuns {
         // out by itself, which a server that takes the connection and never
         // answers would make it wait for its whole limit.
         let lost = self.0.client.until_unreachable();
-        // The server, or the sign-in, said why it doesn't take the piece.
-        let refused = Arc::new(AtomicBool::new(false));
+        // The server, the sign-in or something in between said why the
+        // piece isn't taken.
+        let refused = Arc::new(Mutex::new(None));
         let refusal = Arc::clone(&refused);
         let outcome = self
             .0
@@ -2102,6 +2159,7 @@ impl RunEngine for SharplightRuns {
                 ))
             })
             ;
+        let fault = *refused.lock().unwrap_or_else(PoisonError::into_inner);
         if let Err(error) = &outcome {
             let lost = matches!(error, RunError::Unreachable { .. });
             if lost {
@@ -2114,14 +2172,17 @@ impl RunEngine for SharplightRuns {
             // server, a hotel's page) and not "can't take it now". A piece
             // nothing else runs waits for that answer (the dictation's end
             // reads the link at once); one this computer runs anyway doesn't.
-            if refused.load(Ordering::SeqCst) {
+            if let Some(fault) = fault {
+                self.0
+                    .client
+                    .piece_refused(fault, !request.only_there && !lost);
                 if request.only_there {
                     let answered = self.0.client.reached_after_all();
                     let _ = self.0.client.wait_for(answered);
-                } else if !lost {
-                    self.0.client.piece_refused();
                 }
             }
+        } else {
+            self.0.client.piece_taken();
         }
         outcome
     }
@@ -2156,186 +2217,13 @@ impl RunEngine for SharplightRuns {
 /// refused connection), and says then that its audio didn't go out.
 const LOST_GRACE: Duration = Duration::from_millis(100);
 
+/// How long the link names why the server refused a dictation's piece
+/// while its model list answers, unless a piece goes through before: as
+/// long as somebody may still look at the tray after the dictation.
+pub const PIECE_FAULT_HOLDS: Duration = Duration::from_secs(60);
+
 /// How long a run waits before it tries once more to connect.
 const CONNECT_AGAIN_AFTER: Duration = Duration::from_millis(300);
-
-/// One piece as it goes out: where to, and the form with its WAV.
-struct Piece {
-    translate: bool,
-    boundary: String,
-    body: Vec<u8>,
-}
-
-impl Piece {
-    fn of(model: &MapModel, request: &RunRequest, pcm: &[f32]) -> Self {
-        let boundary = boundary_for(pcm.len());
-        Self {
-            translate: request.translate && model.translates,
-            body: multipart(&boundary, &fields_of(model, request), &wav_of(pcm)),
-            boundary,
-        }
-    }
-
-    /// Sends the piece to `target` and reads its text: once more, `again`
-    /// later, after a connection that couldn't be made, and once more after a
-    /// busy model. `unsent` says, for a caller whose limit ends first,
-    /// that the audio didn't reach the server: no connection was tried yet,
-    /// since the sign-in was still giving its token, or the server refused
-    /// the last connection that was tried. A try that is still connecting
-    /// then counts as refused too: the server refused a moment ago. A first
-    /// try that hangs without being refused can't be told from one whose
-    /// audio went out.
-    ///
-    /// `refused` says that the server, the sign-in or something in between
-    /// said at once why the piece isn't taken: a token the sign-in doesn't
-    /// give, a token the server refuses (401, 403), a server busy again
-    /// after the wait (429, 503), a page of something in between.
-    async fn send(
-        &self,
-        http: &reqwest::Client,
-        target: &SharplightTarget,
-        again: Duration,
-        unsent: &AtomicBool,
-        refused: &AtomicBool,
-    ) -> Result<RunText, RunError> {
-        let url = if self.translate {
-            target.endpoint.translations()
-        } else {
-            target.endpoint.transcriptions()
-        };
-        // Once per piece: a token holds for minutes at least. Until it is
-        // there, nothing has gone out.
-        unsent.store(true, Ordering::SeqCst);
-        let bearer = token_of(target).await.inspect_err(|error| {
-            if matches!(error, RunError::Failed(_)) {
-                refused.store(true, Ordering::SeqCst);
-            }
-        })?;
-        unsent.store(false, Ordering::SeqCst);
-        let mut connected_again = false;
-        let mut asked_again = false;
-        loop {
-            let sent = authorized(http.post(&url), bearer.as_deref())
-                .header(
-                    reqwest::header::CONTENT_TYPE,
-                    format!("multipart/form-data; boundary={}", self.boundary),
-                )
-                .body(self.body.clone())
-                .send()
-                .await;
-            let response = match sent {
-                Err(error) if error.is_connect() && !connected_again => {
-                    unsent.store(true, Ordering::SeqCst);
-                    connected_again = true;
-                    tokio::time::sleep(again).await;
-                    continue;
-                }
-                Err(error) => {
-                    return Err(RunError::Unreachable {
-                        reason: format!(
-                            "the Sharplight server wasn't reached ({})",
-                            kind_of(&error)
-                        ),
-                        sent: !error.is_connect(),
-                    });
-                }
-                Ok(response) => {
-                    unsent.store(false, Ordering::SeqCst);
-                    response
-                }
-            };
-            let status = response.status().as_u16();
-            // Busy: a full model (429) or a server that can't take more
-            // now (503), not something in between.
-            let busy = matches!(status, 429 | 503) && !in_between(&response);
-            if busy && !asked_again {
-                asked_again = true;
-                let seconds = response
-                    .headers()
-                    .get(reqwest::header::RETRY_AFTER)
-                    .and_then(|value| value.to_str().ok())
-                    .and_then(|value| value.trim().parse().ok());
-                tokio::time::sleep(wait_after_busy(seconds)).await;
-                continue;
-            }
-            if busy || matches!(status, 401 | 403) || in_between(&response) {
-                refused.store(true, Ordering::SeqCst);
-            }
-            return text_of(response).await;
-        }
-    }
-}
-
-/// The form's text fields for a piece `model` runs as `request` says.
-fn fields_of(model: &MapModel, request: &RunRequest) -> Vec<(&'static str, String)> {
-    let mut fields = vec![
-        ("model", model.name.clone()),
-        ("response_format", "verbose_json".to_string()),
-    ];
-    if let Some(language) = request
-        .language
-        .as_deref()
-        .filter(|language| !language.is_empty())
-    {
-        fields.push(("language", language.to_string()));
-    }
-    if model.takes_prompt {
-        if let Some(prompt) = vocabulary_prompt(&request.vocabulary) {
-            fields.push(("prompt", prompt));
-        }
-    }
-    fields
-}
-
-/// The token a piece goes to `target` with.
-async fn token_of(target: &SharplightTarget) -> Result<Option<String>, RunError> {
-    target.bearer().await.map_err(|fault| match fault {
-        BearerFault::Unreachable => RunError::Unreachable {
-            reason: "the sign-in gives no token (unreachable)".to_string(),
-            sent: false,
-        },
-        other => RunError::Failed(format!("the sign-in gives no token ({other:?})")),
-    })
-}
-
-/// The text of a piece from the server's answer, or the answer's status and
-/// error code; an answer of something in between ([`in_between`]) is one of
-/// a server that wasn't reached.
-async fn text_of(response: reqwest::Response) -> Result<RunText, RunError> {
-    if in_between(&response) {
-        // The audio went out, to whatever answered: never the server.
-        return Err(RunError::Unreachable {
-            reason: format!(
-                "something in between answered {} in the Sharplight server's place",
-                response.status().as_u16()
-            ),
-            sent: true,
-        });
-    }
-    let status = response.status();
-    if !status.is_success() {
-        let code = response
-            .json::<ErrorBody>()
-            .await
-            .ok()
-            .and_then(|body| body.error.code)
-            .filter(|code| is_code(code));
-        return Err(RunError::Failed(match code {
-            Some(code) => format!(
-                "the Sharplight server answered {} ({code})",
-                status.as_u16()
-            ),
-            None => format!("the Sharplight server answered {}", status.as_u16()),
-        }));
-    }
-    let text: Transcript = response.json().await.map_err(|_| {
-        RunError::Failed("the Sharplight server's answer holds no text".to_string())
-    })?;
-    Ok(RunText {
-        text: text.text,
-        language: text.language.filter(|language| !language.is_empty()),
-    })
-}
 
 /// What failed on the way, without anything of the request.
 fn kind_of(error: &reqwest::Error) -> &'static str {

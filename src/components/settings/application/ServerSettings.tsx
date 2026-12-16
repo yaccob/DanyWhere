@@ -222,7 +222,9 @@ const meanwhileText = (place: DictationPlace | null): string | null => {
  * Sharplight server has no session and names no build: connected, the line
  * names its host. Signed out, not let in, a refused key, a busy server or
  * one not reached say the sentence a dictation's notice says for it
- * (`state.reason`), and what becomes of a dictation meanwhile (`place`). A
+ * (`state.reason`), and what becomes of a dictation meanwhile (`place`);
+ * so does a server whose model list answers while it refused the
+ * dictation's last piece (`state.reason` while connected). A
  * Sharplight server that refuses the app says nothing here while the
  * sign-in's own line says why (`signIn`, see `sharplightRefusal`).
  */
@@ -243,18 +245,27 @@ const stateLineFor = (
     const refusal = sharplightRefusal(signIn);
     if (refusal === "wait" || refusal === "said_above") return null;
   }
+  const saidAsReason = (reason: ServerNeeded): StateLine => {
+    const meanwhile = meanwhileText(place);
+    const sentence = reasonSentence(t, reason);
+    return {
+      kind: "down",
+      text: meanwhile
+        ? `${sentence}${sentence.endsWith("。") ? "" : " "}${t(meanwhile)}`
+        : sentence,
+    };
+  };
+  // Connected, and the server refused the dictation's last piece all the
+  // same (busy, a page in between, a token refused): why, as the notice
+  // says it, while the link keeps it.
+  if (state.status === "connected" && state.reason) {
+    return saidAsReason(state.reason);
+  }
   if (state.status !== "connected") {
     const reason =
       state.reason ?? reasonAsItComes(state.status, stored.kind, signIn);
     if (reason && state.status in SAID_AS_REASON) {
-      const meanwhile = meanwhileText(place);
-      const sentence = reasonSentence(t, reason);
-      return {
-        kind: "down",
-        text: meanwhile
-          ? `${sentence}${sentence.endsWith("。") ? "" : " "}${t(meanwhile)}`
-          : sentence,
-      };
+      return saidAsReason(reason);
     }
     const status = state.status as keyof typeof STATUS_TEXT;
     const text =

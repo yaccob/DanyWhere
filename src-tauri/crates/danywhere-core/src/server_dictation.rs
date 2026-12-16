@@ -210,8 +210,17 @@ pub fn without_files(
     if model_id.is_empty() {
         return without_model(link, credential).map(Err);
     }
-    takes_without_files(link, model_id)
-        .map(|takes| takes.map_err(|blocked| why(blocked, credential)))
+    let takes = takes_without_files(link, model_id)?;
+    // The server answers and offers the model, and still refused the
+    // dictation's last piece: why, as the link keeps it
+    // (`ServerLink::last_down`).
+    let refused = link
+        .filter(|link| link.offer().is_some())
+        .and_then(|link| link.last_down());
+    Some(match (takes, refused) {
+        (Ok(()), Some(down)) => Err(why(Blocked::Down(down), credential)),
+        (takes, _) => takes.map_err(|blocked| why(blocked, credential)),
+    })
 }
 
 /// Why the server behind `link` writes nothing for a dictation with no
@@ -429,6 +438,54 @@ mod tests {
             );
             assert_eq!(said(Blocked::NotOffered), ServerNeeded::NotOffered);
         }
+    }
+
+    #[test]
+    fn without_files_names_why_the_server_refused_the_last_piece() {
+        use ServerCredential::*;
+        let link = FakeLink::default();
+        link.connected(vec![offered(ULTRA, false, true)]);
+        assert_eq!(
+            without_files(Some(&link), PastedKey, app_id(ULTRA)),
+            Some(Ok(()))
+        );
+        for (refused, credential, reason) in [
+            (ServerDown::Busy, PastedKey, ServerNeeded::Busy),
+            (ServerDown::Unreachable, SignedIn, ServerNeeded::Unreachable),
+            (
+                ServerDown::Unauthorized,
+                SignedIn,
+                ServerNeeded::NotUnlocked,
+            ),
+            (
+                ServerDown::Unauthorized,
+                Expired,
+                ServerNeeded::SignInExpired,
+            ),
+        ] {
+            link.piece_refused(Some(refused));
+            assert_eq!(
+                without_files(Some(&link), credential, app_id(ULTRA)),
+                Some(Err(reason)),
+                "{refused:?}"
+            );
+            // The next dictation still tries the server.
+            assert_eq!(
+                takes_without_files(Some(&link), app_id(ULTRA)),
+                Some(Ok(()))
+            );
+        }
+        // A model the server doesn't offer stays what it is.
+        assert_eq!(
+            without_files(Some(&link), PastedKey, app_id(PREVIEW)),
+            Some(Err(ServerNeeded::NotOffered))
+        );
+        // A piece that went through since: nothing to say.
+        link.piece_refused(None);
+        assert_eq!(
+            without_files(Some(&link), PastedKey, app_id(ULTRA)),
+            Some(Ok(()))
+        );
     }
 
     #[test]

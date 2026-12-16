@@ -590,3 +590,41 @@ fn state_8_a_failure_after_the_start_says_the_same_as_before_it() {
         )
     });
 }
+
+// 4 and 6 in the pieces alone: the model list answers, and only the
+// dictation's pieces are refused (a limit on transcriptions, a full queue,
+// a page in between for the uploads). The link's ask after the piece finds
+// the server answering; the reason is the piece's all the same.
+
+#[test]
+fn state_4_a_server_busy_with_pieces_alone_says_busy() {
+    for (status, retry_after) in [(429, None), (429, Some("1")), (503, None)] {
+        both(|| {
+            let answer = Answer::json(status, BUSY);
+            let answer = match retry_after {
+                Some(seconds) => answer.with_header("Retry-After", seconds),
+                None => answer,
+            };
+            State::new(
+                "busy with pieces alone",
+                vec![Answer::json(200, MODELS)],
+                ServerNeeded::Busy,
+            )
+            .pieces(vec![answer])
+        });
+    }
+}
+
+#[test]
+fn state_6_a_page_in_between_for_pieces_alone_says_not_reached() {
+    for status in [200, 500] {
+        both(|| {
+            State::new(
+                "a page in between for pieces alone",
+                vec![Answer::json(200, MODELS)],
+                ServerNeeded::Unreachable,
+            )
+            .pieces(vec![Answer::html(status)])
+        });
+    }
+}

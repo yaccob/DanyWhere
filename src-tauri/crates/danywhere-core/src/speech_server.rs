@@ -53,7 +53,11 @@ pub trait ServerLink: Send + Sync {
     /// Why no session is open as the link last found it, a failure that a
     /// dictation's start set aside included ([`down`](Self::down) leaves
     /// that out until the link asked again): for what shows where a
-    /// dictation goes, which doesn't change at each start.
+    /// dictation goes, which doesn't change at each start. While a session
+    /// is open, why the server refused a dictation's last piece, where the
+    /// link keeps that (a Sharplight server's: busy, a page in between, a
+    /// token refused, for a while): what the person reads, though the next
+    /// dictation still goes to the server ([`down`](Self::down) is `None`).
     fn last_down(&self) -> Option<ServerDown> {
         self.down()
     }
@@ -177,8 +181,10 @@ impl ServerRecognition {
 
     /// Why the server didn't take a dictation just now, as the link knows
     /// it and in the words a dictation without the model's files reads
-    /// (`server_dictation::why`): `Unknown` where the link knows it
-    /// answering (it failed a run, or doesn't offer the model).
+    /// (`server_dictation::why`), a refused piece's reason included
+    /// ([`ServerLink::last_down`]): `Unknown` where the link knows it
+    /// answering and nothing more (it failed a run, or doesn't offer the
+    /// model).
     pub fn reason(&self) -> ServerNeeded {
         match self.link.last_down() {
             Some(down) => why(Blocked::Down(down), (self.credential)()),
@@ -474,6 +480,8 @@ pub mod testing {
         offer: Option<Vec<OfferedModel>>,
         /// Why no session is open, once the link knows.
         down: Option<ServerDown>,
+        /// Why the server refused the last piece while a session is open.
+        piece_refused: Option<ServerDown>,
     }
 
     /// A link to a server that a test sets, opens, changes and loses. As it
@@ -510,6 +518,16 @@ pub mod testing {
             known.down = Some(why);
         }
 
+        /// The session stays open, and the server refused a dictation's
+        /// last piece for `why` ([`ServerLink::last_down`]); `None`: a piece
+        /// went through since.
+        pub fn piece_refused(&self, why: Option<ServerDown>) {
+            self.0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .piece_refused = why;
+        }
+
         /// No server is set (any more), and no session is open.
         pub fn off(&self) {
             let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -538,6 +556,14 @@ pub mod testing {
 
         fn down(&self) -> Option<ServerDown> {
             self.0.lock().unwrap_or_else(PoisonError::into_inner).down
+        }
+
+        fn last_down(&self) -> Option<ServerDown> {
+            let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            match known.offer {
+                Some(_) => known.piece_refused,
+                None => known.down,
+            }
         }
     }
 
