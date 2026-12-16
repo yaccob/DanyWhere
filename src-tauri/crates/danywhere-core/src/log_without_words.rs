@@ -21,7 +21,8 @@
 use std::fmt;
 
 use crate::post_process_failure::{
-    PLAN_NOT_ELIGIBLE_PREFIX, SIGN_IN_EXPIRED_PREFIX, STATUS_ERROR_PREFIX, TRUNCATED_ERROR_PREFIX,
+    INCOMPLETE_PREFIX, PLAN_NOT_ELIGIBLE_PREFIX, SIGN_IN_EXPIRED_PREFIX, STATUS_ERROR_PREFIX,
+    STREAM_FAILED_PREFIX, TRUNCATED_ERROR_PREFIX,
 };
 
 /// The longest code a log line names.
@@ -70,6 +71,12 @@ impl fmt::Debug for WordsLeftOut<'_> {
 ///   `API request failed with status 429 Too Many Requests: [96 characters
 ///   left out, code rate_limit_exceeded]`;
 /// - `sign-in-expired: …` gives `sign-in-expired: [… left out]`;
+/// - a failure in the stream of ChatGPT's plan keeps its code
+///   (`Response failed: server_error: [… left out]`), one that ended
+///   incomplete its reason (`Response incomplete: content_filter`), each
+///   only where it has the form of a code ([`is_code`]);
+/// - an empty answer after a status keeps the status (`…502 Bad Gateway:
+///   [nothing]`);
 /// - an error that names the kinds of a failed request gives them
 ///   (`[87 characters left out] (kind: connect)`);
 /// - anything else is left out as a whole: whose words it holds can't be
@@ -77,10 +84,28 @@ impl fmt::Debug for WordsLeftOut<'_> {
 pub fn error_without_words(error: &str) -> String {
     let error = error.trim();
     if let Some(answer) = error.strip_prefix(STATUS_ERROR_PREFIX) {
-        let (status, body) = answer.split_once(": ").unwrap_or((answer, ""));
+        // An empty answer: the blank after the colon went with the trim.
+        let (status, body) = answer
+            .split_once(": ")
+            .unwrap_or((answer.strip_suffix(':').unwrap_or(answer), ""));
         if is_status_line(status) {
             return format!("{STATUS_ERROR_PREFIX}{status}: {}", words_left_out(body));
         }
+    }
+    if let Some(failure) = error.strip_prefix(STREAM_FAILED_PREFIX.trim_end()) {
+        let failure = failure.trim_start();
+        let (code, message) = failure.split_once(": ").unwrap_or((failure, ""));
+        if is_code(code) {
+            return format!("{STREAM_FAILED_PREFIX}{code}: {}", words_left_out(message));
+        }
+        return format!("{STREAM_FAILED_PREFIX}{}", words_left_out(failure));
+    }
+    if let Some(reason) = error.strip_prefix(INCOMPLETE_PREFIX.trim_end()) {
+        let reason = reason.trim_start();
+        if is_code(reason) {
+            return format!("{INCOMPLETE_PREFIX}{reason}");
+        }
+        return format!("{INCOMPLETE_PREFIX}{}", words_left_out(reason));
     }
     for prefix in [
         SIGN_IN_EXPIRED_PREFIX,
@@ -276,6 +301,42 @@ mod tests {
         assert_eq!(
             known_code(&code("model.v1-b_2")).as_deref(),
             Some("model.v1-b_2")
+        );
+    }
+
+    #[test]
+    fn an_empty_error_answer_keeps_its_status() {
+        assert_eq!(
+            error_without_words(&format!("{STATUS_ERROR_PREFIX}502 Bad Gateway: ")),
+            format!("{STATUS_ERROR_PREFIX}502 Bad Gateway: [nothing]")
+        );
+        assert_eq!(
+            error_without_words(&format!("{STATUS_ERROR_PREFIX}503 Service Unavailable")),
+            format!("{STATUS_ERROR_PREFIX}503 Service Unavailable: [nothing]")
+        );
+    }
+
+    #[test]
+    fn a_failure_in_the_plan_s_stream_keeps_its_code_and_reason() {
+        let failed = format!("{STREAM_FAILED_PREFIX}server_error: You said: {MARK}");
+        assert_eq!(
+            error_without_words(&failed),
+            format!("{STREAM_FAILED_PREFIX}server_error: [50 characters left out]")
+        );
+        // A code that isn't one is words.
+        let forged = format!("{STREAM_FAILED_PREFIX}{MARK}: x");
+        let logged = error_without_words(&forged);
+        assert!(!logged.contains("Zitronen"), "{logged}");
+        assert!(logged.starts_with(STREAM_FAILED_PREFIX), "{logged}");
+
+        assert_eq!(
+            error_without_words(&format!("{INCOMPLETE_PREFIX}content_filter")),
+            format!("{INCOMPLETE_PREFIX}content_filter")
+        );
+        let logged = error_without_words(&format!("{INCOMPLETE_PREFIX}{MARK}"));
+        assert_eq!(
+            logged,
+            format!("{INCOMPLETE_PREFIX}[40 characters left out]")
         );
     }
 

@@ -806,7 +806,9 @@ mod tests {
         ))
         .await;
         assert!(
-            ended.iter().any(|line| line.contains("ended while it was loading")),
+            ended
+                .iter()
+                .any(|line| line.contains("ended while it was loading")),
             "{ended:?}"
         );
         let (_, silent) = logged_during(start(
@@ -817,7 +819,9 @@ mod tests {
         ))
         .await;
         assert!(
-            silent.iter().any(|line| line.contains("did not answer within")),
+            silent
+                .iter()
+                .any(|line| line.contains("did not answer within")),
             "{silent:?}"
         );
     }
