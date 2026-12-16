@@ -1637,3 +1637,34 @@ fn a_kept_piece_reason_ends_once_the_server_is_reached_again() {
     until("back", || connected(&client));
     assert_eq!(client.refused_piece(), None);
 }
+
+/// What a piece was refused for is its own dictation's: the next
+/// dictation's start ends it, and so does a piece the server wrote while it
+/// was spoken.
+#[test]
+fn a_kept_piece_reason_ends_with_the_next_start_and_with_a_piece_written_while_spoken() {
+    const BUSY: &str = r#"{"error":{"code":"rate_limit_exceeded"}}"#;
+    let stub = Stub::start();
+    let (client, runs) = runs_at(&stub, vec![Answer::json(429, BUSY)]);
+    let _ = runs.run(&[0.0; 16_000], &RunRequest::default(), LIMIT);
+    until("the piece's reason is kept", || {
+        client.refused_piece() == Some(ServerDown::Busy)
+    });
+
+    client.before_use();
+    assert_eq!(client.refused_piece(), None, "the next dictation's start");
+
+    let _ = runs.run(&[0.0; 16_000], &RunRequest::default(), LIMIT);
+    until("the piece's reason is kept again", || {
+        client.refused_piece() == Some(ServerDown::Busy)
+    });
+    stub.answer(
+        "/v1/audio/transcriptions",
+        vec![Answer::json(200, r#"{"text":"geschrieben"}"#)],
+    );
+    let mut ahead = runs.begin_run(480_000).expect("audio while it is spoken");
+    ahead.feed(&[0.0; 16_000]);
+    let text = ahead.finish(&RunRequest::default(), LIMIT).unwrap();
+    assert_eq!(text.text, "geschrieben");
+    assert_eq!(client.refused_piece(), None, "a piece written while spoken");
+}

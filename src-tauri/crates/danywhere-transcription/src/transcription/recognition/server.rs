@@ -3,7 +3,8 @@
 //! of the server's part in a text. The rules are told in `recognition`.
 
 use std::path::Path;
-use std::time::Duration;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 
 use log::{info, warn};
 
@@ -76,6 +77,20 @@ pub(super) struct KeptHere {
     /// The server's name where it was known then (a server that failed a
     /// run may have no session to tell it any more).
     pub(super) name: Option<String>,
+    /// The server refused the model's piece, or was busy, and why: the
+    /// model stays here until this moment even where the link reaches the
+    /// server before ([`BACK_AFTER_REFUSAL`]); `None` where nothing holds
+    /// it back.
+    pub(super) held_back: Option<(ServerDown, Instant)>,
+}
+
+impl KeptHere {
+    /// Why the model is held back here now, while it is.
+    fn held_back_now(&self) -> Option<ServerDown> {
+        self.held_back
+            .filter(|(_, until)| *until > Instant::now())
+            .map(|(why, _)| why)
+    }
 }
 
 impl TranscriptionManager {
@@ -104,6 +119,7 @@ impl TranscriptionManager {
                 part: ServerPart::NotAsked,
                 back_when_reached: false,
                 name: None,
+                held_back: None,
             }));
         };
         let request = LoadRequest {
@@ -259,14 +275,35 @@ impl TranscriptionManager {
         let Some(server) = self.host.server.as_ref() else {
             return;
         };
+        // A server that refused the model a moment ago gets it back once
+        // the pause after that is over, and only if the link still reaches
+        // it then: under load, a model that went back after every
+        // dictation would have each one wait and send its audio twice.
+        loop {
+            let until = lock(&self.sharplight.kept_here)
+                .as_ref()
+                .and_then(|kept| kept.held_back)
+                .map(|(_, until)| until);
+            match until {
+                Some(until) if until > Instant::now() => {
+                    // One waits for all the news that comes meanwhile.
+                    if self.sharplight.back_waits.swap(true, Ordering::SeqCst) {
+                        return;
+                    }
+                    std::thread::sleep(until.saturating_duration_since(Instant::now()));
+                    self.sharplight.back_waits.store(false, Ordering::SeqCst);
+                }
+                _ => break,
+            }
+        }
         let _turn = lock(&self.sharplight.turn);
         if self.holding_engine() != Some(Engine::Sharplight) {
             return;
         }
         let back = lock(&self.sharplight.kept_here)
             .as_ref()
-            .is_none_or(|kept| kept.back_when_reached);
-        if !back {
+            .is_none_or(|kept| kept.back_when_reached && kept.held_back_now().is_none());
+        if !back || server.link().last_down().is_some() {
             return;
         }
         let current = self.get_current_model();
@@ -276,6 +313,7 @@ impl TranscriptionManager {
         if server.takes(catalog_id) {
             info!("The server is reached again: it takes the model at its next use");
             self.reload_model_on_next_use();
+            self.holder_changed();
         }
     }
 
@@ -335,6 +373,8 @@ impl TranscriptionManager {
             part: ServerPart::Unreachable,
             back_when_reached: true,
             name: held.name.clone(),
+            held_back: (away == Some(ServerDown::Busy))
+                .then(|| (ServerDown::Busy, Instant::now() + self.back_after_refusal())),
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
@@ -345,6 +385,32 @@ impl TranscriptionManager {
             );
         }
         self.holder_changed();
+    }
+
+    /// Why this computer holds the dictation's model for now although the
+    /// server would take it: the server refused it a moment ago (it was
+    /// busy, say), and the model goes back once [`BACK_AFTER_REFUSAL`] has
+    /// passed and the link reaches the server; `None` otherwise. The tray's
+    /// and the footer's line say so (`danywhere_core::dictation_place::of_kept`).
+    pub fn kept_back(&self) -> Option<ServerDown> {
+        if self.holding_engine() != Some(Engine::Sharplight) {
+            return None;
+        }
+        lock(&self.sharplight.kept_here)
+            .as_ref()
+            .and_then(KeptHere::held_back_now)
+    }
+
+    /// How long a model taken back from a server that refused it stays here.
+    fn back_after_refusal(&self) -> Duration {
+        lock(&self.sharplight.back_after_refusal).unwrap_or(BACK_AFTER_REFUSAL)
+    }
+
+    /// Tests: a model taken back from a server that refused it stays here
+    /// for `pause`.
+    #[cfg(test)]
+    pub(in crate::transcription) fn pause_after_refusal(&self, pause: Duration) {
+        *lock(&self.sharplight.back_after_refusal) = Some(pause);
     }
 
     /// A dictation starts: nothing of its audio has gone to a server yet.
@@ -509,15 +575,25 @@ impl TranscriptionManager {
         *lock(&self.sharplight.server) = None;
         // Until the model is loaded again, this computer writes the texts
         // for the reason this run gave: the server failed it, or wasn't
-        // reached. A server that wasn't reached or refused the piece as
-        // busy gets the model back once its link reaches it again; one that
-        // took the piece and failed it doesn't.
-        let back_when_reached = part == ServerPart::Unreachable
-            || server.link().refused_piece() == Some(ServerDown::Busy);
+        // reached. A server that wasn't reached, refused the piece (busy,
+        // a page in between, a token refused) or was found away meanwhile
+        // (the start's ask that found it busy while the piece was on its
+        // way) gets the model back once its link reaches it again; one that
+        // took the piece and failed it doesn't. A refusal, or a busy
+        // server, holds the model here for a while first.
+        let link = server.link();
+        let refused = link.refused_piece();
+        let down = link.last_down();
+        let back_when_reached =
+            part == ServerPart::Unreachable || refused.is_some() || down.is_some();
+        let held_back = refused
+            .or(down.filter(|down| *down == ServerDown::Busy))
+            .map(|why| (why, Instant::now() + self.back_after_refusal()));
         *lock(&self.sharplight.kept_here) = Some(KeptHere {
             part,
             back_when_reached,
             name: held.name.clone(),
+            held_back,
         });
         server.engine().unload();
         self.raise_server_did_not_transcribe();
@@ -529,6 +605,13 @@ impl TranscriptionManager {
         ServerRun::BackHere { sent }
     }
 }
+
+/// How long a model this computer took back from a server that refused a
+/// piece of it, or was found busy, stays here before it goes back: under
+/// load, a model that went back after every dictation would have each one
+/// wait for the busy server, send its audio twice and load the model here
+/// again.
+pub(super) const BACK_AFTER_REFUSAL: Duration = Duration::from_secs(60);
 
 /// How long a server's run on `samples` of 16 kHz audio may take: a server
 /// computes on a GPU, and several people may wait for it.

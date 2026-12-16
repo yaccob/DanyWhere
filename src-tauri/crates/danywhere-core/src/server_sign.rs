@@ -236,10 +236,11 @@ fn goes_to(
 /// audio), nor where the sign-in to a Sharplight server has ended (a run
 /// asks for its token first and gets none, so nothing goes out), nor where
 /// a DanyWhere server refuses the key or the session (a run waits for a
-/// session that doesn't open), nor where a Sharplight server is busy (its
-/// link hands the model back here as for one not reached). A server that
-/// refuses a Sharplight key or sign-in, or a busy DanyWhere server, gets
-/// the audio with the request it answers.
+/// session that doesn't open), nor where a Sharplight server's link found
+/// it away for any other reason, busy or refusing the key or the token (a
+/// run of a model whose files are here sends nothing then and this
+/// computer runs the audio, `SharplightRuns::run`). A busy DanyWhere
+/// server gets the audio with the request it answers.
 fn reaches_server(
     settings: &AppSettings,
     link: Option<&dyn ServerLink>,
@@ -252,12 +253,10 @@ fn reaches_server(
         return false;
     }
     match settings.server_kind {
-        // Found busy by a dictation's ask, a Sharplight server's link hands
-        // the model back here as for one not reached
-        // (`ServerLink::when_away`).
-        ServerKind::Sharplight => {
-            credential != ServerCredential::Expired && down != Some(ServerDown::Busy)
-        }
+        // The same question the run asks (`SharplightRuns::run`): a link
+        // that found the server away for any reason sends nothing of a
+        // model whose files are here.
+        ServerKind::Sharplight => credential != ServerCredential::Expired && down.is_none(),
         ServerKind::Danywhere => {
             !matches!(down, Some(ServerDown::Unauthorized | ServerDown::Refused))
         }
@@ -813,8 +812,8 @@ mod tests {
                 sent: false
             })
         );
-        // A token the server refuses goes with the audio: the request
-        // carries it, and the server answers it with a refusal.
+        // A token the server refused at the link's ask sends nothing either:
+        // the run takes the model back here before anything goes out.
         assert_eq!(
             sign_after(
                 &settings,
@@ -824,8 +823,42 @@ mod tests {
                 ServerCredential::SignedIn,
                 None
             ),
-            Some(ServerSign::DanywhereServer)
+            None
         );
+    }
+
+    /// A Sharplight link that found the server away for any reason (not
+    /// reached, busy, the key or the token refused) has a run whose files
+    /// are here send nothing (`SharplightRuns::run`): the sign says so, as
+    /// the tray's line does, from the recording's start on.
+    #[test]
+    fn server_sign_is_none_wherever_a_sharplight_link_is_down_and_the_files_are_here() {
+        let settings = signed_in_at_own_service();
+        for why in [
+            ServerDown::Unreachable,
+            ServerDown::Busy,
+            ServerDown::Unauthorized,
+            ServerDown::Refused,
+        ] {
+            let link = FakeLink::default();
+            link.down_for(why);
+            for credential in [ServerCredential::SignedIn, ServerCredential::AccessKey] {
+                for holder in [server(true), Holder::Nobody, Holder::Loading] {
+                    assert_eq!(
+                        sign_after(
+                            &settings,
+                            Some(&link),
+                            true,
+                            holder.clone(),
+                            credential,
+                            None
+                        ),
+                        None,
+                        "{why:?}, {credential:?}, {holder:?}"
+                    );
+                }
+            }
+        }
     }
 
     /// A DanyWhere server that refuses the key or the session opens none,

@@ -539,7 +539,9 @@ struct Status {
     /// Why the server refused a dictation's last piece while its model
     /// list answered (busy, a page in between, a token refused), and when:
     /// what the end of that dictation says ([`ServerLink::refused_piece`]),
-    /// until a piece goes through, an ask reaches the server where the link
+    /// until a piece goes through (also one sent while it was spoken), the
+    /// next dictation begins ([`SharplightClient::before_use`]), an ask
+    /// reaches the server where the link
     /// had it down, the link's target changes or [`PIECE_FAULT_HOLDS`]
     /// passed ([`SharplightClient::piece_refused`]). Never what shows where
     /// the next dictation goes.
@@ -608,6 +610,16 @@ impl Status {
     /// the server ends then, and a model it holds comes back here.
     fn unreachable(&self) -> bool {
         !self.set_aside && matches!(self.state, LinkState::Down(Down::Unreachable))
+    }
+
+    /// Whether the link found the server away for any reason (not reached,
+    /// busy, the key or the token refused, a person not let in), a failure
+    /// a dictation's start set aside included: a run of a model whose files
+    /// are here sends nothing then, as the overlay's sign and the tray's
+    /// line say (`danywhere_core::server_sign`, `dictation_place`), which
+    /// read the same failure ([`ServerLink::last_down`]).
+    fn down_for_runs_here(&self) -> bool {
+        matches!(self.state, LinkState::Down(_))
     }
 
     /// Whether the link knows, from an ask no dictation's start set aside,
@@ -862,6 +874,9 @@ impl SharplightClient {
     /// comes back here. A look's ask that is under way when the dictation
     /// starts answers for it as well.
     pub fn before_use(&self) {
+        // Why the server refused the last dictation's piece is that
+        // dictation's: it says nothing of this one.
+        self.piece_taken();
         self.about_to_use(self.0.rhythm.fresh_for_use);
     }
 
@@ -934,7 +949,8 @@ impl SharplightClient {
         }
     }
 
-    /// The server wrote a piece: a refusal before it no longer says why.
+    /// The server wrote a piece, or another dictation begins: a refusal
+    /// before it no longer says why.
     fn piece_taken(&self) {
         self.0
             .status
@@ -2152,6 +2168,15 @@ impl RunEngine for SharplightRuns {
         let mut cancels = self.0.cancels.subscribe();
         cancels.borrow_and_update();
         let mut cancelled_later = cancels.clone();
+        // The link found the server away for any reason and the model's
+        // files are here: nothing goes out, and this computer takes over at
+        // once, as the overlay's sign and the tray's line already say.
+        if !request.only_there && self.0.client.0.status.borrow().down_for_runs_here() {
+            return Err(RunError::Unreachable {
+                reason: "the link to the Sharplight server found it away".to_string(),
+                sent: false,
+            });
+        }
         // The link knows that the server isn't reached: the audio goes
         // nowhere, and this computer takes over at once. Where it can't,
         // the server is asked once more first.

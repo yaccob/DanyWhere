@@ -267,7 +267,7 @@ impl Rig {
     /// The tray's and the footer's line for `model`, with or without its
     /// files here.
     fn place(&self, state: &State, model: &str, files_here: bool) -> Option<DictationPlace> {
-        dictation_place::of(
+        dictation_place::of_kept(
             &self.app_settings(),
             Some(&self.client),
             &SelectedModel {
@@ -276,6 +276,7 @@ impl Rig {
                 files_here,
             },
             state.credential,
+            self.test.manager.kept_back(),
         )
     }
 
@@ -399,16 +400,13 @@ fn with_files(state: State) {
     );
     // The line follows the link, whose ask after a failed piece may still
     // be under way when the text is there. Where only the pieces were
-    // refused, the model goes back to the server, which the next
-    // dictation asks first, and the line never says "local" meanwhile.
-    let expected = if state.pieces_alone {
-        Some(DictationPlace::DanywhereServer)
-    } else {
-        Some(DictationPlace::LocalServerDown {
-            model: "Parakeet Ultra".to_string(),
-            reason: state.reason,
-        })
-    };
+    // refused, this computer keeps the model back for a while before it
+    // goes back to the server, and the line says so meanwhile, with the
+    // piece's reason.
+    let expected = Some(DictationPlace::LocalServerDown {
+        model: "Parakeet Ultra".to_string(),
+        reason: state.reason,
+    });
     wait_until(|| rig.place(&state, &model, true) == expected);
     assert_eq!(
         rig.place(&state, &model, true),
@@ -709,6 +707,8 @@ fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_
             ServerNeeded::Busy,
         );
         let rig = rig(&state, false);
+        // The pause after a busy server, shortened.
+        rig.test.manager.pause_after_refusal(Duration::from_secs(1));
         let model = id(ULTRA);
         let started = Instant::now();
         let text = rig.dictate(&model, speaking(), bound());
@@ -733,6 +733,11 @@ fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_
             wait_until(|| rig.client.last_down().is_none()),
             "{status}: reached again"
         );
+        // Once the pause after a busy server is over, the model goes back.
+        assert!(
+            wait_until(|| rig.test.manager.holder() == danywhere_core::server_sign::Holder::Loading),
+            "{status}: the model goes back to the server"
+        );
         assert_eq!(
             rig.dictate(&model, speaking(), bound())
                 .map_err(|error| error.to_string())
@@ -744,7 +749,8 @@ fn state_4_a_server_busy_at_the_start_hands_the_model_back_at_once_and_takes_it_
 }
 
 /// Only the pieces were busy: this computer wrote the text, and the model
-/// goes back to the server, which writes the next dictation.
+/// goes back to the server after the pause, and it writes the next
+/// dictation.
 #[test]
 fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
     for status in [429, 503] {
@@ -759,6 +765,8 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
             Answer::json(200, r#"{"text":"from the server"}"#),
         ]);
         let rig = rig(&state, false);
+        // The pause after a refused piece, shortened.
+        rig.test.manager.pause_after_refusal(Duration::from_secs(1));
         let model = id(ULTRA);
         assert_eq!(
             rig.dictate(&model, speaking(), bound())
@@ -781,4 +789,165 @@ fn state_4_after_pieces_found_the_server_busy_the_next_dictation_goes_to_it() {
             "{status}: the next dictation"
         );
     }
+}
+
+/// Whether `done` holds within `limit`.
+fn within(limit: Duration, done: impl Fn() -> bool) -> bool {
+    let end = Instant::now() + limit;
+    while !done() {
+        if Instant::now() > end {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    true
+}
+
+/// The start's ask finds the server busy while the dictation's piece is on
+/// its way, and the piece is refused as busy too: the model this computer
+/// took back goes back to the server once it is reached again and the
+/// pause after a refusal is over, as after a piece refused while the list
+/// answered.
+#[test]
+fn state_4_a_server_found_busy_while_the_piece_was_on_its_way_gets_the_model_back() {
+    let state = State::new(
+        "busy while the piece is on its way",
+        vec![
+            Answer::json(503, BUSY).after(Duration::from_millis(300)),
+            Answer::json(200, MODELS),
+        ],
+        ServerNeeded::Busy,
+    )
+    .pieces(vec![
+        Answer::json(429, BUSY).after(Duration::from_millis(400)),
+        Answer::json(429, BUSY),
+    ]);
+    let rig = rig(&state, false);
+    let pause = Duration::from_millis(1500);
+    rig.test.manager.pause_after_refusal(pause);
+    let model = id(ULTRA);
+
+    let text = rig.dictate(&model, Duration::from_millis(100), bound());
+
+    assert_eq!(
+        text.map_err(|error| error.to_string()).as_deref(),
+        Ok(RecordingRuns::TEXT),
+        "this computer writes the text"
+    );
+    assert!(
+        within(pause + Duration::from_secs(5), || rig.test.manager.holder()
+            == danywhere_core::server_sign::Holder::Loading),
+        "the model goes back to the server, held by {:?}",
+        rig.test.manager.holder()
+    );
+}
+
+/// The list answers while every piece is refused as busy (a server under
+/// load): the model taken back stays here for the pause after a refusal,
+/// so the next dictation neither waits for the busy server nor sends its
+/// audio again, and the line says so meanwhile; after the pause it goes
+/// back to the server.
+#[test]
+fn state_4_under_load_the_model_stays_here_for_a_while() {
+    for status in [429, 503] {
+        let state = State::new(
+            "busy under load",
+            vec![Answer::json(200, MODELS)],
+            ServerNeeded::Busy,
+        )
+        .pieces(vec![Answer::json(status, BUSY)]);
+        let rig = rig(&state, false);
+        let pause = Duration::from_secs(4);
+        rig.test.manager.pause_after_refusal(pause);
+        let model = id(ULTRA);
+
+        let first = rig.dictate(&model, speaking(), bound());
+        assert_eq!(
+            first.map_err(|error| error.to_string()).as_deref(),
+            Ok(RecordingRuns::TEXT),
+            "{status}: this computer writes the first text"
+        );
+        let refused = rig.stub().seen_at("/v1/audio/transcriptions").len();
+        // The link's ask after the refused piece has answered.
+        let asked = rig.stub().seen_at("/v1/models").len();
+        assert!(
+            within(Duration::from_secs(3), || rig
+                .stub()
+                .seen_at("/v1/models")
+                .len()
+                > asked
+                || rig.client.refused_piece().is_some()),
+            "{status}: the link asked after the piece"
+        );
+        std::thread::sleep(Duration::from_millis(200));
+        let busy_here = Some(DictationPlace::LocalServerDown {
+            model: "Parakeet Ultra".to_string(),
+            reason: ServerNeeded::Busy,
+        });
+        assert_eq!(
+            dictation_place::of_kept(
+                &rig.app_settings(),
+                Some(&rig.client),
+                &SelectedModel {
+                    id: &model,
+                    name: "Parakeet Ultra",
+                    files_here: true,
+                },
+                state.credential,
+                rig.test.manager.kept_back(),
+            ),
+            busy_here,
+            "{status}: the line says this computer, and why"
+        );
+
+        let second = rig.dictate(&model, speaking(), bound());
+
+        assert_eq!(
+            second.map_err(|error| error.to_string()).as_deref(),
+            Ok(RecordingRuns::TEXT),
+            "{status}: this computer writes the next text"
+        );
+        assert_eq!(
+            rig.stub().seen_at("/v1/audio/transcriptions").len(),
+            refused,
+            "{status}: the next dictation sent nothing to the busy server"
+        );
+        assert!(
+            within(pause + Duration::from_secs(5), || rig.test.manager.holder()
+                == danywhere_core::server_sign::Holder::Loading),
+            "{status}: after the pause the model goes back to the server"
+        );
+    }
+}
+
+/// A piece refused as busy names why for its own dictation only: the next
+/// one, whose piece the server takes and fails, doesn't read "busy".
+#[test]
+fn state_4_a_busy_piece_says_nothing_of_the_next_dictation() {
+    let state = State::new(
+        "busy, then a failed run",
+        vec![Answer::json(200, MODELS)],
+        ServerNeeded::Busy,
+    )
+    .pieces(vec![
+        Answer::json(429, BUSY),
+        Answer::json(429, BUSY),
+        Answer::json(500, r#"{"error":{"code":"server_error"}}"#),
+    ]);
+    let rig = rig(&state, true);
+    let model = id(ULTRA);
+
+    assert!(rig.dictate(&model, speaking(), bound()).is_err());
+    assert_eq!(
+        server_dictation::why_not_written(Some(&rig.client), state.credential, &model),
+        ServerNeeded::Busy,
+        "the first dictation"
+    );
+    assert!(rig.dictate(&model, speaking(), bound()).is_err());
+
+    assert_eq!(
+        server_dictation::why_not_written(Some(&rig.client), state.credential, &model),
+        ServerNeeded::Unknown,
+        "the second dictation, whose piece the server failed"
+    );
 }

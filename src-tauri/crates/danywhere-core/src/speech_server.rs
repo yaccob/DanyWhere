@@ -60,9 +60,10 @@ pub trait ServerLink: Send + Sync {
 
     /// While the server answers, why it refused a dictation's last piece,
     /// where the link keeps that (a Sharplight server's: busy, a page in
-    /// between, a token refused, for a while): what the end of that
-    /// dictation, its notice and History say. Never what shows where the
-    /// next dictation goes, which asks the server first all the same.
+    /// between, a token refused, until the next dictation begins at most):
+    /// what the end of that dictation and its notice say. Never what shows
+    /// where the next dictation goes, which asks the server first all the
+    /// same.
     fn refused_piece(&self) -> Option<ServerDown> {
         None
     }

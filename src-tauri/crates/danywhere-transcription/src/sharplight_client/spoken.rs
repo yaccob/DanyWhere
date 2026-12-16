@@ -165,6 +165,7 @@ impl RunAhead for SpokenPiece {
                 }
             })
             .unwrap_or_else(|| Err(ended()))
+            .inspect(|_| self.client.piece_taken())
             .inspect_err(|error| {
                 if matches!(error, RunError::Unreachable { .. }) {
                     self.client.piece_lost();
