@@ -588,8 +588,7 @@ impl ShortcutBackend for HandyKeysState {
             })
             .map_err(|_| "Failed to send register command")?;
 
-        rx.recv()
-            .map_err(|_| "Failed to receive register response")?
+        manager_answer(&rx, &format!("register {}", binding.id))
     }
 
     fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
@@ -603,9 +602,20 @@ impl ShortcutBackend for HandyKeysState {
             })
             .map_err(|_| "Failed to send unregister command")?;
 
-        rx.recv()
-            .map_err(|_| "Failed to receive unregister response")?
+        manager_answer(&rx, &format!("unregister {}", binding.id))
     }
+}
+
+/// DanyWhere: how long a registration waits for handy-keys' thread to
+/// answer. That thread also runs the shortcuts' actions, which may wait for
+/// another thread of ours meanwhile.
+const MANAGER_ANSWERS_WITHIN: Duration = Duration::from_secs(3);
+
+/// DanyWhere: the answer of handy-keys' thread to `what`, waited for at
+/// most [`MANAGER_ANSWERS_WITHIN`]; the log says what was given up on.
+fn manager_answer(answered: &Receiver<Result<(), String>>, what: &str) -> Result<(), String> {
+    super::work::wait_for(answered, MANAGER_ANSWERS_WITHIN, "handy-keys", what)
+        .unwrap_or_else(|| Err(format!("handy-keys didn't answer: {what}")))
 }
 
 /// DanyWhere: handy-keys as a [`ShortcutBackend`], through the manager the
@@ -823,6 +833,27 @@ pub fn stop_recording_for(app: AppHandle) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::str::FromStr;
+
+    /// DanyWhere: a registration gives up on handy-keys' thread when it
+    /// doesn't answer, as while it runs an action that waits for the
+    /// thread that registers (a word list switched by its shortcut whose
+    /// tray sync waited for the main thread).
+    #[test]
+    fn a_registration_gives_up_on_a_manager_that_doesnt_answer() {
+        let (answer, answered) = mpsc::channel::<Result<(), String>>();
+        let (done, finished) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = done.send(manager_answer(&answered, "register transcribe"));
+        });
+        let given_up = finished.recv_timeout(MANAGER_ANSWERS_WITHIN + Duration::from_secs(3));
+        drop(answer);
+        assert_eq!(
+            given_up,
+            Ok(Err(
+                "handy-keys didn't answer: register transcribe".to_string()
+            ))
+        );
+    }
 
     /// Every quoted name in the parser of the core's copy of a handy-keys
     /// type (`key_combo`), read from its source.

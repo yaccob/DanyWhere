@@ -48,6 +48,31 @@ pub trait KeysTaken {
     fn taken_elsewhere(&self, combination: &str) -> bool;
 }
 
+/// DanyWhere: the system's answer for one combination, asked before the
+/// settings' lock is taken: asking registers the keys for a moment, which
+/// waits for the thread of the system's shortcuts, whose actions may want
+/// that lock. Any other combination counts as free.
+pub struct AskedBefore {
+    combination: String,
+    taken: bool,
+}
+
+impl AskedBefore {
+    /// Asks `system` about `combination` now.
+    pub fn ask(system: &dyn KeysTaken, combination: &str) -> Self {
+        Self {
+            combination: combination.to_string(),
+            taken: system.taken_elsewhere(combination),
+        }
+    }
+}
+
+impl KeysTaken for AskedBefore {
+    fn taken_elsewhere(&self, combination: &str) -> bool {
+        combination == self.combination && self.taken
+    }
+}
+
 /// The code a change refuses `problem` with (`key-choice:fn_not_reported`),
 /// which the window says in its words (`src/lib/shortcutRefusal.ts`).
 pub fn refusal(problem: KeyChoiceProblem) -> String {
@@ -123,6 +148,21 @@ mod tests {
             taken: vec![combination],
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn an_answer_asked_before_is_the_systems_for_its_combination_only() {
+        let system = taken("ctrl+alt+d");
+        let asked = AskedBefore::ask(&system, "ctrl+alt+d");
+        assert!(asked.taken_elsewhere("ctrl+alt+d"));
+        assert!(!asked.taken_elsewhere("ctrl+alt+e"));
+        assert_eq!(
+            *system.asked.borrow(),
+            ["ctrl+alt+d"],
+            "asked once, at once"
+        );
+        let free = AskedBefore::ask(&FakeSystem::default(), "ctrl+alt+d");
+        assert!(!free.taken_elsewhere("ctrl+alt+d"));
     }
 
     #[test]

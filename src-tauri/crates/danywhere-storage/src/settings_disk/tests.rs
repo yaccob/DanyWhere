@@ -727,3 +727,62 @@ fn the_notices_have_their_levels() {
     assert_eq!(level(NoticeCode::SettingsReset), NoticeLevel::Error);
     assert_eq!(level(NoticeCode::SettingsNotSaved), NoticeLevel::Error);
 }
+
+/// DanyWhere: a write's outcome is told once the writer let go of the
+/// file: the notice goes to the tray, which may wait for the main thread,
+/// and the main thread at the app's end writes what is left
+/// ([`SettingsDisk::finish`]).
+#[cfg(unix)]
+#[test]
+fn the_outcome_is_told_after_the_writer_let_go_of_the_file() {
+    use std::sync::mpsc;
+    type Task = Box<dyn FnOnce() + Send>;
+
+    let folder = Folder::new();
+    let disk = Arc::new(folder.open());
+    disk.write(settings("model-a"));
+    disk.flush().unwrap();
+    let (main, tasks) = mpsc::channel::<Task>();
+    let main = Mutex::new(main);
+    disk.on_save(move |_outcome| {
+        // Told on the main thread, and waited for.
+        let (done, wait) = mpsc::channel();
+        let sent = main.lock().unwrap().send(Box::new(move || {
+            let _ = done.send(());
+        }));
+        if sent.is_ok() {
+            let _ = wait.recv();
+        }
+    });
+
+    set_mode(folder.dir.path(), 0o500);
+    disk.write(settings("model-b"));
+    let writer = {
+        let disk = disk.clone();
+        std::thread::spawn(move || disk.flush())
+    };
+    let (ended, end_seen) = mpsc::channel();
+    let main_thread = {
+        let disk = disk.clone();
+        std::thread::spawn(move || {
+            let told = tasks
+                .recv_timeout(Duration::from_secs(3))
+                .expect("the failure is told");
+            // The app ends: what is left is written.
+            let _ = disk.finish();
+            let _ = ended.send(());
+            told();
+            while let Ok(task) = tasks.recv_timeout(Duration::from_millis(300)) {
+                task();
+            }
+        })
+    };
+    let finished = end_seen.recv_timeout(Duration::from_secs(3)).is_ok();
+    set_mode(folder.dir.path(), 0o700);
+    assert!(
+        finished,
+        "the app's end waited for a writer that waited for it"
+    );
+    assert!(writer.join().unwrap().is_err());
+    main_thread.join().unwrap();
+}

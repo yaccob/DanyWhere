@@ -215,15 +215,46 @@ pub fn get_current_theme(app: &AppHandle) -> AppTheme {
             return theme;
         }
 
-        // On other platforms, map system theme to our app theme
-        if let Some(main_window) = app.get_webview_window("main") {
-            match main_window.theme().unwrap_or(Theme::Dark) {
-                Theme::Light => AppTheme::Light,
-                Theme::Dark => AppTheme::Dark,
-                _ => AppTheme::Dark, // Default fallback
-            }
-        } else {
-            AppTheme::Dark
+        // On other platforms, map system theme to our app theme.
+        // DanyWhere: the theme kept ([`KeptTheme`]), never the window's:
+        // asking the window waits for the main thread on macOS, and a sync
+        // runs on any thread, some of which the main thread may be waiting
+        // for.
+        app.try_state::<KeptTheme>()
+            .map_or(AppTheme::Dark, |kept| kept.app_theme())
+    }
+}
+
+/// DanyWhere: the main window's theme as last known, which the tray's icons
+/// follow: taken on the main thread at the start ([`KeptTheme::of_window`])
+/// and kept at each `WindowEvent::ThemeChanged` ([`KeptTheme::keep`]), so a
+/// tray sync never asks the window.
+pub struct KeptTheme(Mutex<Theme>);
+
+impl KeptTheme {
+    pub fn new(theme: Theme) -> Self {
+        Self(Mutex::new(theme))
+    }
+
+    /// The main window's theme now; call it on the main thread. Dark
+    /// without a main window.
+    pub fn of_window(app: &AppHandle) -> Self {
+        Self::new(
+            app.get_webview_window("main")
+                .and_then(|window| window.theme().ok())
+                .unwrap_or(Theme::Dark),
+        )
+    }
+
+    /// The window's theme changed to `theme`.
+    pub fn keep(&self, theme: Theme) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = theme;
+    }
+
+    fn app_theme(&self) -> AppTheme {
+        match *self.0.lock().unwrap_or_else(|e| e.into_inner()) {
+            Theme::Light => AppTheme::Light,
+            _ => AppTheme::Dark,
         }
     }
 }

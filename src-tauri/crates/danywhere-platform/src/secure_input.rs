@@ -226,6 +226,11 @@ mod imp {
         /// Serializes fallback registration changes without requiring the
         /// fallback state lock to be held across global-shortcut plugin calls.
         fallback_operation: Mutex<()>,
+        /// DanyWhere: a reconciliation was asked for while another held
+        /// [`Self::fallback_operation`]; whoever holds it runs one more
+        /// before it lets go ([`reconcile_fallback`]), so nobody waits for
+        /// a holder whose plugin calls may wait for the main thread.
+        reconcile_again: AtomicBool,
         recorder_blocked: AtomicBool,
         cancel_requested: AtomicBool,
         monitor_started: AtomicBool,
@@ -246,6 +251,7 @@ mod imp {
                 culprit: Mutex::new(None),
                 fallback: Mutex::new(FallbackState::default()),
                 fallback_operation: Mutex::new(()),
+                reconcile_again: AtomicBool::new(false),
                 recorder_blocked: AtomicBool::new(false),
                 cancel_requested: AtomicBool::new(false),
                 monitor_started: AtomicBool::new(false),
@@ -383,6 +389,7 @@ mod imp {
         let operation = state.fallback_operation.lock().unwrap();
         let now = status(state);
         drop(operation);
+        reconcile_if_asked(state);
         let recording = state.cancel_requested.load(Ordering::SeqCst);
         state.host.publish(now, recording);
     }
@@ -556,9 +563,49 @@ mod imp {
     ///
     /// Carbon sends a release only to the registration that received the press.
     /// Replacing a held push-to-talk registration loses its release. See #1999.
+    ///
+    /// DanyWhere: never waits for the operation mutex. Its holder may be
+    /// waiting for the main thread (the plugin registers there), and the
+    /// main thread asks for a reconciliation too (a changed shortcut); one
+    /// asked for while another thread holds it is run by that thread before
+    /// it lets go (`reconcile_again`). Each reconciliation reads the state
+    /// as it is then, so one run stands for every ask before it.
     pub fn reconcile_fallback(state: &Arc<SecureInputState>) {
-        let _operation = state.fallback_operation.lock().unwrap();
+        loop {
+            state.reconcile_again.store(true, Ordering::SeqCst);
+            let operation = match state.fallback_operation.try_lock() {
+                Ok(operation) => operation,
+                Err(std::sync::TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+                Err(std::sync::TryLockError::WouldBlock) => return,
+            };
+            while state.reconcile_again.swap(false, Ordering::SeqCst) {
+                reconcile_held(state);
+            }
+            drop(operation);
 
+            // The tray sync diffs against what is displayed, so this is free
+            // when the warning state did not change. Lock is released first:
+            // the sync reads app state and must not nest under the operation
+            // mutex.
+            refresh_tray(state);
+            emit_status(state);
+            // An ask between the last run and the unlock found it held.
+            if !state.reconcile_again.load(Ordering::SeqCst) {
+                return;
+            }
+        }
+    }
+
+    /// Runs a reconciliation asked for while the caller held the operation
+    /// mutex, which it has let go of now.
+    fn reconcile_if_asked(state: &Arc<SecureInputState>) {
+        if state.reconcile_again.load(Ordering::SeqCst) {
+            reconcile_fallback(state);
+        }
+    }
+
+    /// One reconciliation, under the operation mutex.
+    fn reconcile_held(state: &Arc<SecureInputState>) {
         // DanyWhere: what is registered stays in the list until Carbon let go
         // of it, so `holds_hot_keys` never says "free" while a hot key may
         // still take a key of DanyWhere's (`own_keys`).
@@ -689,13 +736,6 @@ mod imp {
         }
 
         *state.fallback.lock().unwrap() = next;
-        drop(_operation);
-
-        // The tray sync diffs against what is displayed, so this is free when
-        // the warning state did not change. Lock is released first: the sync
-        // reads app state and must not nest under the operation mutex.
-        refresh_tray(state);
-        emit_status(state);
     }
 
     pub fn holds_hot_keys(state: &Arc<SecureInputState>) -> bool {
@@ -727,7 +767,17 @@ mod imp {
         state: &Arc<SecureInputState>,
         hears: &dyn Fn(&str) -> bool,
     ) -> Result<bool, String> {
-        let _operation = state.fallback_operation.lock().unwrap();
+        let operation = state.fallback_operation.lock().unwrap();
+        let taken = take_off_held(state, hears);
+        drop(operation);
+        reconcile_if_asked(state);
+        taken
+    }
+
+    fn take_off_held(
+        state: &Arc<SecureInputState>,
+        hears: &dyn Fn(&str) -> bool,
+    ) -> Result<bool, String> {
         let off: Vec<ShortcutBinding> = state
             .fallback
             .lock()
@@ -1216,3 +1266,11 @@ mod tests {
         }
     }
 }
+
+/// DanyWhere: the fallback's reconciliation against the main thread, which
+/// Tauri's plugin waits for at each registration: a thread that registers
+/// holds the fallback's lock meanwhile, and the main thread asks for a
+/// reconciliation itself (a changed shortcut).
+#[cfg(all(test, target_os = "macos"))]
+#[path = "secure_input/main_thread_tests.rs"]
+mod main_thread_tests;

@@ -109,7 +109,7 @@ pub enum Opened {
 }
 
 /// Reports the outcome of writing the file ([`SettingsDisk::on_save`]).
-type Report = Box<dyn Fn(&Result<(), String>) + Send + Sync>;
+type Report = Arc<dyn Fn(&Result<(), String>) + Send + Sync>;
 
 struct State {
     /// The file's keys and values.
@@ -124,6 +124,9 @@ struct State {
     /// Whether the last write failed, so that only a change of the outcome
     /// is reported.
     failing: bool,
+    /// The last write's outcome, and how many outcomes there were: told
+    /// once the writer let go of the file ([`Shared::tell_outcome`]).
+    outcome: (u64, Result<(), String>),
     /// When this run last made a backup or found none to be due.
     backed_up: NaiveDateTime,
 }
@@ -229,6 +232,7 @@ impl SettingsDisk {
                     writer_waiting: false,
                     blocked,
                     failing,
+                    outcome: (0, Ok(())),
                     backed_up: now,
                 }),
                 saving: Mutex::new(()),
@@ -259,7 +263,7 @@ impl SettingsDisk {
     /// Calls `report` when writing the file starts to fail, with the
     /// error, and when it works again.
     pub fn on_save(&self, report: impl Fn(&Result<(), String>) + Send + Sync + 'static) {
-        *lock(&self.shared.report) = Some(Box::new(report));
+        *lock(&self.shared.report) = Some(Arc::new(report));
     }
 
     /// Writes what is not yet on disk; returns when it is there.
@@ -355,17 +359,34 @@ impl Shared {
             }
             let changed_outcome = state.failing != result.is_err();
             state.failing = result.is_err();
+            state.outcome = (state.outcome.0 + 1, result.clone());
             changed_outcome
         };
         if let Err(error) = &result {
             log::error!("{error}");
         }
+        drop(_saving);
         if changed_outcome {
-            if let Some(report) = lock(&self.report).as_ref() {
-                report(&result);
-            }
+            self.tell_outcome();
         }
         result
+    }
+
+    /// DanyWhere: tells the last outcome, holding no lock: the notice goes
+    /// to the tray, which may wait for the main thread, and the main thread
+    /// writes at the app's end. Told again when another came meanwhile, so
+    /// the last one told is the last one there is.
+    fn tell_outcome(&self) {
+        let Some(report) = lock(&self.report).clone() else {
+            return;
+        };
+        loop {
+            let (number, outcome) = lock(&self.state).outcome.clone();
+            report(&outcome);
+            if lock(&self.state).outcome.0 == number {
+                return;
+            }
+        }
     }
 
     /// During a long run: a backup of what is on disk, once in

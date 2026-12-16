@@ -47,7 +47,20 @@ pub fn change_hold_keys_setting(app: AppHandle, hold_keys: Vec<EndKey>) -> Resul
 #[tauri::command]
 #[specta::specta]
 pub fn change_practice_keys_setting(app: AppHandle, shortcut: String) -> Result<(), String> {
-    let system = crate::shortcut::tauri_impl::SystemKeys(&app);
+    // DanyWhere: the system is asked before the settings' lock is taken
+    // (`key_choice::AskedBefore`), and only where `key_choice::problem`
+    // asks it.
+    let asks = crate::settings_store::get_settings(&app).keyboard_implementation
+        == danywhere_core::settings::KeyboardImplementation::Tauri
+        && system_platform() != danywhere_core::append_text::KeyPlatform::Windows;
+    let system = if asks {
+        danywhere_core::key_choice::AskedBefore::ask(
+            &crate::shortcut::tauri_impl::SystemKeys(&app),
+            shortcut.trim(),
+        )
+    } else {
+        danywhere_core::key_choice::AskedBefore::ask(&Free, shortcut.trim())
+    };
     update_settings(&app, |settings| {
         danywhere_core::start_keys::practice_choice(settings, &shortcut, system_platform(), &system)
     })?;
@@ -132,4 +145,13 @@ pub fn change_instruction_keys_setting(
 fn announce(app: &AppHandle, setting: &'static str) {
     app.send(CoreEvent::SettingsChanged { setting });
     crate::shortcut::profile_sync::sync_now(app);
+}
+
+/// No program has any keys: where the system isn't asked.
+struct Free;
+
+impl danywhere_core::key_choice::KeysTaken for Free {
+    fn taken_elsewhere(&self, _combination: &str) -> bool {
+        false
+    }
 }
