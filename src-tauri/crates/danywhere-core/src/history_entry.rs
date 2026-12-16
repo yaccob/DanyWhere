@@ -18,6 +18,14 @@ pub struct HistoryEntry {
     pub post_processed_text: Option<String>,
     pub post_process_prompt: Option<String>,
     pub post_process_requested: bool,
+    /// DanyWhere: whether the dictation, or the file's transcription,
+    /// itself asked for post-processing, kept once History's wand, a
+    /// transcription again or the redo changed `post_process_requested`
+    /// (which then says whether the entry counts as post-processed); `None`
+    /// while nothing changed it, or where it was changed before this was
+    /// kept: then `post_process_requested` is all there is to go by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own_post_process_requested: Option<bool>,
     /// The name of the file this entry was transcribed from; `None` for a
     /// dictation.
     pub source_name: Option<String>,

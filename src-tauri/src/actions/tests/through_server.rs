@@ -1402,7 +1402,7 @@ fn the_way_back_that_failed_too_names_the_server_and_the_provider() {
     settings.server_post_processing_fallback = ServerFallback::ProfileProvider;
     let processed = process(&FakeServer::default(), &settings, "hello", None, None);
     let request = failed_request(&processed);
-    assert!(!request.went_out(), "{request:?}");
+    assert!(!request.left_this_computer(), "{request:?}");
 }
 
 #[test]

@@ -291,7 +291,12 @@ export type SentEntry = Pick<
   HistoryEntry,
   "id" | "versions" | "spoken_instruction" | "window_context"
 > &
-  Partial<Pick<HistoryEntry, "dictation" | "post_process_requested">>;
+  Partial<
+    Pick<
+      HistoryEntry,
+      "dictation" | "post_process_requested" | "own_post_process_requested"
+    >
+  >;
 
 /** DanyWhere: `request` as the line says it. */
 const failedSend = (request: FailedRequest): FailedSend => {
@@ -396,10 +401,17 @@ export const keyWentToServer = (server: RequestServer | null): boolean =>
   server.role !== "own_model" &&
   (server.withKey || server.role === "forwarded");
 
+/** DanyWhere: the AI steps `step` stands for: itself where it is one, and
+ * the dictation's own step a redo took the place of (`VersionStep.replaced`,
+ * on the redo's AI step, or on its new transcription where the redo that
+ * transcribed again gave no text), which took what it took as context. */
+const aiStepsOf = (step: VersionStep): VersionStep[] => [
+  ...(step.replaced ? [step.replaced] : []),
+  ...(step.by === "ai" ? [step] : []),
+];
+
 const aiSteps = (entry: Pick<HistoryEntry, "versions">): VersionStep[] =>
-  entry.versions.flatMap((version) =>
-    version.steps.filter((step) => step.by === "ai"),
-  );
+  entry.versions.flatMap((version) => version.steps.flatMap(aiStepsOf));
 
 /** The step of `user` that sent entry `id` as context: the one whose
  * recorded request names it, else its earliest AI step (its own
@@ -451,19 +463,23 @@ export const sentSummary = (
           atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
         });
       }
-      if (step.by !== "ai") continue;
-      const provider = filled(step.provider);
-      requests.push({
-        version: index,
-        step,
-        provider,
-        model: filled(step.model),
-        local: runsOnThisComputer(provider),
-        server: serverOfRequest(step),
-        items: sentItems(step, entry),
-        request: step.request ?? null,
-        atSeconds: step.at === null ? null : Math.floor(step.at / 1000),
-      });
+      // DanyWhere: the dictation's own step a redo took the place of
+      // (`VersionStep.replaced`), kept without its texts: whom its request
+      // went to still holds.
+      for (const made of aiStepsOf(step)) {
+        const provider = filled(made.provider);
+        requests.push({
+          version: index,
+          step: made,
+          provider,
+          model: filled(made.model),
+          local: runsOnThisComputer(provider),
+          server: serverOfRequest(made),
+          items: sentItems(made, entry),
+          request: made === step ? (step.request ?? null) : null,
+          atSeconds: made.at === null ? null : Math.floor(made.at / 1000),
+        });
+      }
     }
   });
 
@@ -504,12 +520,14 @@ export const sentSummary = (
   // out or may have.
   const kept = (entry.dictation?.failed_requests ?? []).map(failedSend);
   const failed = kept.filter(failedSendWentOut);
-  // Post-processing asked for, no step of the dictation's own (History's
-  // later ones don't say what became of it), and nothing kept of the
-  // dictation's own request (a reason, or a request History didn't
-  // send): nobody can tell whether it went out.
+  // Post-processing asked for by the dictation itself (not by History's
+  // wand, a transcription again or the redo, `ownPostProcessAsked`), no
+  // step of the dictation's own (History's later ones don't say what
+  // became of it), and nothing kept of the dictation's own request (a
+  // reason, or a request History didn't send): nobody can tell whether it
+  // went out.
   const unknownWhetherSent =
-    entry.post_process_requested === true &&
+    ownPostProcessAsked(entry) &&
     !requests.some((request) => request.step.added_later !== true) &&
     !ownRequestKept(entry.dictation ?? null);
   // A recording whose way nobody knows: one an app that ended left.
@@ -616,6 +634,14 @@ export const sentSummary = (
     maybeServers,
   };
 };
+
+/** DanyWhere: whether the dictation, or the file's transcription, itself
+ * asked for post-processing: what the entry kept of it before History's
+ * wand, a transcription again or the redo changed the mark
+ * (`own_post_process_requested`), else the mark, all there is to go by for
+ * an entry nothing changed since, or one changed before that was kept. */
+const ownPostProcessAsked = (entry: SentEntry): boolean =>
+  (entry.own_post_process_requested ?? entry.post_process_requested) === true;
 
 /** DanyWhere: whether `record` keeps what became of its dictation's own
  * post-processing: a reason it failed, or a request of the dictation's

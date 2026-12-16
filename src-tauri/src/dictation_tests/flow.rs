@@ -1652,7 +1652,7 @@ fn a_failed_transcription_keeps_that_the_server_got_its_recording() {
         .map(|record| record.failed_requests.clone())
         .unwrap_or_default();
     assert_eq!(requests.len(), 1, "{requests:?}");
-    assert!(!requests[0].went_out());
+    assert!(!requests[0].left_this_computer());
     assert_eq!(
         FailedRequest {
             at: 0,

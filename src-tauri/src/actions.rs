@@ -832,6 +832,46 @@ impl Drop for ContextOnItsWay<'_> {
     }
 }
 
+/// DanyWhere: what an entry keeps of what its post-processing's request
+/// carried: the earlier dictations it took as context, the selection
+/// (`selected_text`) and the pieces (`collected_context`).
+struct CarriedAlong {
+    entry_ids: Vec<i64>,
+    selection: Option<danywhere_core::prompt_frame::SelectionUse>,
+    pieces: Vec<danywhere_core::collected_context::ContextPiece>,
+}
+
+/// DanyWhere: what of `block` the entry keeps once its request was `made`
+/// (a post-processing asked somebody); `None`: nothing. Only where the
+/// request got to anybody, here or elsewhere, or may have
+/// (`AtServer::reached_anybody`): the local model read them as a provider
+/// elsewhere does, and History's step names what it ran with; not when no
+/// connection came about, the local model didn't start, or a server was to
+/// run it, got nothing, and nobody else was asked. Whether they left this
+/// computer is another question (`AtServer::left`, `ContextOnItsWay`). The
+/// pieces only where a model read them: a server that refused the job (one
+/// unaware of them, say) didn't (`nobody_ran_it`).
+fn carried_along(
+    block: Option<&danywhere_core::dictation_context::ContextBlock>,
+    made: bool,
+    nobody_ran_it: bool,
+    at_server: &on_server::AtServer,
+) -> Option<CarriedAlong> {
+    let block = block?;
+    if !made || !at_server.reached_anybody() {
+        return None;
+    }
+    Some(CarriedAlong {
+        entry_ids: block.entry_ids.clone(),
+        selection: block.selection,
+        pieces: if nobody_ran_it {
+            Vec::new()
+        } else {
+            block.pieces.clone()
+        },
+    })
+}
+
 /// DanyWhere: [`process_transcription_with_settings`] with the DanyWhere
 /// server that may post-process instead of the profile's provider
 /// (`server`, the session's client; `None`: none), by the application's
@@ -977,21 +1017,17 @@ pub(crate) async fn process_transcription_through(
         if matches!(outcome, PostProcessOutcome::Done { .. }) {
             post_process_effort_refused_by = report.effort_refused_by;
         }
-        // The request was made, so the context left the computer.
-        // DanyWhere: the selection with it (`selected_text`). Only where
-        // the request got to anybody, or may have: not when no connection
-        // came about, the local model didn't start, or a DanyWhere server
-        // was to run it, got nothing, and nobody else was asked.
-        if outcome != PostProcessOutcome::Skipped && !nothing_left && at_server.went_out() {
-            if let Some(block) = &context_block {
-                context_entry_ids = block.entry_ids.clone();
-                selection_sent = block.selection;
-                // The pieces only where a model read them: a server that
-                // refused the job (one unaware of them, say) didn't.
-                if !nobody_ran_it {
-                    pieces_sent = block.pieces.clone();
-                }
-            }
+        // DanyWhere: what the entry keeps of what the request carried
+        // (`carried_along`).
+        if let Some(carried) = carried_along(
+            context_block.as_ref(),
+            outcome != PostProcessOutcome::Skipped && !nothing_left,
+            nobody_ran_it,
+            &at_server,
+        ) {
+            context_entry_ids = carried.entry_ids;
+            selection_sent = carried.selection;
+            pieces_sent = carried.pieces;
         }
         match outcome {
             PostProcessOutcome::Skipped => {}

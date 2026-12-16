@@ -388,6 +388,7 @@ fn the_word_list_hint_goes_along_only_with_the_transcript_wherever_it_is() {
             request: None,
             server: None,
             added_later: false,
+            replaced: None,
         });
     let edited = entry_with_hint(vec![edited]);
     assert!(post_process_input(&edited, None).unwrap().1.is_empty());

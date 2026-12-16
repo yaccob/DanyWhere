@@ -159,10 +159,12 @@ impl AtServer {
         &self.provider
     }
 
-    /// Whether the request got to anybody, or may have, as it stands now:
-    /// what [`Self::failed_request`] says of it.
-    pub fn went_out(&self) -> bool {
-        self.failed_request(0).went_out()
+    /// Whether the request got to anybody, here or elsewhere, or may have,
+    /// as it stands now (`FailedRequest::reached_anybody`): what the entry
+    /// keeps of what the request carried asks this. Whether it left this
+    /// computer is [`Self::left`].
+    pub fn reached_anybody(&self) -> bool {
+        self.failed_request(0).reached_anybody()
     }
 
     /// How far the request got out of this computer as it stands now

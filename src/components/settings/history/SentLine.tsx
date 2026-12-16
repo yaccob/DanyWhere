@@ -86,7 +86,9 @@ const MADE = "settings.history.madeWith";
 
 export type SentLineEntry = MadeWithEntry &
   Pick<HistoryEntry, "id" | "timestamp" | "window_context" | "dictation"> &
-  Partial<Pick<HistoryEntry, "post_process_requested">>;
+  Partial<
+    Pick<HistoryEntry, "post_process_requested" | "own_post_process_requested">
+  >;
 
 export interface SentLineProps {
   entry: SentLineEntry;

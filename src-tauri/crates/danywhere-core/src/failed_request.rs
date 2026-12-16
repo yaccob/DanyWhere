@@ -203,9 +203,26 @@ impl FailedRequest {
         }
     }
 
-    /// Whether any of it reached anybody, or may have.
-    pub fn went_out(&self) -> bool {
+    /// Whether any of it left this computer, or may have ([`Self::left`]):
+    /// what History says of the entry and of the earlier dictations it took
+    /// as context. Not what the entry keeps of its request: that asks
+    /// [`Self::reached_anybody`].
+    pub fn left_this_computer(&self) -> bool {
         self.left() != Reached::No
+    }
+
+    /// Whether anybody got it, or may have: the server, or a provider here
+    /// or elsewhere, the local model included. What an entry keeps of what
+    /// its request carried (context, selection, pieces) asks this, since a
+    /// model read them wherever it ran; whether they left this computer
+    /// asks [`Self::left_this_computer`].
+    pub fn reached_anybody(&self) -> bool {
+        let server = self.server.as_ref().map(|server| server.reached);
+        let provider = self.provider.as_ref().map(|provider| provider.reached);
+        server
+            .into_iter()
+            .chain(provider)
+            .any(|reached| reached != Reached::No)
     }
 
     /// How far it got out of this computer: to the server, or to a

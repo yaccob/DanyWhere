@@ -66,7 +66,7 @@ fn a_dictation_keeps_whom_its_word_list_check_asked() {
             .collect();
         assert_eq!(kept.len(), usize::from(asked), "{}: {kept:?}", case.name);
         for request in kept {
-            assert!(request.went_out(), "{}: {request:?}", case.name);
+            assert!(request.left_this_computer(), "{}: {request:?}", case.name);
         }
     }
 }
