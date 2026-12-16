@@ -427,6 +427,29 @@ describe("the check over the server's language model", () => {
     expect(rawTextIn()).toEqual([]);
   });
 
+  test("a server that hands the dictation on names the provider behind it", async () => {
+    // The page said only the server's language model, although the server
+    // passes the dictation and the key on to the profile's provider.
+    const forwards = {
+      ...ASKS_OFFICE,
+      provider_id: "openai",
+    } as CheckAsks;
+    await openAdvanced(
+      { defaults: { selected_model: CANARY.id, ...READY } },
+      [CANARY, TURBO],
+      DEFAULTS_ADVANCED,
+      forwards,
+    );
+
+    const text = visibleText();
+    expect(llmSwitch()?.disabled).toBe(false);
+    expect(text).toContain(
+      "Only in dictations with a word that resembles a word list entry. The whole dictation then goes to Office, which passes it on to OpenAI with the profile's API key.",
+    );
+    expect(text).not.toContain(ABOUT_OFFICE);
+    expect(rawTextIn()).toEqual([]);
+  });
+
   test("asks again when the place of a dictation changes", async () => {
     await openAdvanced({
       defaults: { selected_model: CANARY.id, ...NOT_READY },

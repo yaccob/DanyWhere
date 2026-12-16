@@ -305,4 +305,105 @@ mod tests {
         let settings: AppSettings = serde_json::from_value(stored).unwrap();
         assert!(!settings.server_post_processing_chosen);
     }
+
+    // ---- A choice belongs to the server it was made on -----------------------
+
+    use crate::settings::testing::MemoryFile;
+
+    fn chosen(file: &MemoryFile) -> bool {
+        crate::settings::load(file).server_post_processing_chosen
+    }
+
+    /// A file on the service whose person turned post-processing on the
+    /// server off by a click.
+    fn turned_off_by_the_person() -> MemoryFile {
+        let file = MemoryFile::default();
+        crate::settings::update(&file, |settings| {
+            *settings = on_the_server();
+            set_by_person(settings, ServerPostProcessing::Off);
+            Ok(())
+        })
+        .expect("stored");
+        file
+    }
+
+    #[test]
+    fn a_choice_stays_while_the_server_does() {
+        let file = turned_off_by_the_person();
+        for change in [
+            (|s: &mut AppSettings| s.server_enabled = false) as fn(&mut AppSettings),
+            |s| s.server_enabled = true,
+            |s| s.word_list_llm_check = true,
+            |s| s.sharplight_address = " https://api.danywhere.net/v1/ ".to_string(),
+        ] {
+            crate::settings::update(&file, |settings| {
+                change(settings);
+                Ok(())
+            })
+            .expect("stored");
+            assert!(chosen(&file));
+        }
+        let settings = crate::settings::load(&file);
+        assert_eq!(model_to_choose(&settings, Some(&offering(&TODAY))), None);
+    }
+
+    #[test]
+    fn signed_in_to_another_server_the_old_choice_no_longer_counts() {
+        for (name, change) in [
+            (
+                "another Sharplight server",
+                (|s: &mut AppSettings| {
+                    s.sharplight_address = "https://sharplight.example/v1".to_string()
+                }) as fn(&mut AppSettings),
+            ),
+            ("a DanyWhere server instead", |s| {
+                s.server_kind = ServerKind::Danywhere;
+                s.server_address = "wss://server.example:8443".to_string();
+            }),
+        ] {
+            let file = turned_off_by_the_person();
+            crate::settings::update(&file, |settings| {
+                change(settings);
+                Ok(())
+            })
+            .expect("stored");
+            assert!(!chosen(&file), "{name}");
+        }
+        // On the other Sharplight server the app fills the model in.
+        let file = turned_off_by_the_person();
+        crate::settings::update(&file, |settings| {
+            settings.sharplight_address = "https://sharplight.example/v1".to_string();
+            Ok(())
+        })
+        .expect("stored");
+        let settings = crate::settings::load(&file);
+        assert_eq!(
+            model_to_choose(&settings, Some(&offering(&TODAY))).as_deref(),
+            Some(PREFERRED_MODEL)
+        );
+    }
+
+    #[test]
+    fn a_choice_made_with_the_change_of_server_is_the_new_servers() {
+        let file = turned_off_by_the_person();
+        crate::settings::update(&file, |settings| {
+            settings.sharplight_address = "https://sharplight.example/v1".to_string();
+            set_by_person(settings, ServerPostProcessing::Off);
+            Ok(())
+        })
+        .expect("stored");
+        assert!(chosen(&file));
+    }
+
+    #[test]
+    fn a_stored_choice_is_kept_as_it_was() {
+        let mut stored = on_the_server();
+        set_by_person(&mut stored, ServerPostProcessing::Off);
+        let file = MemoryFile::holding(serde_json::to_value(&stored).expect("json"));
+        assert!(chosen(&file));
+        assert_eq!(
+            model_to_choose(&crate::settings::load(&file), Some(&offering(&TODAY))),
+            None
+        );
+    }
 }
