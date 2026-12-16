@@ -3281,7 +3281,15 @@ delivered?: RecordedDelivery | null;
  * "Sent" names them. A failure kept before this was reads as what its
  * reason tells (`FailedRequest::inferred`, by the storage).
  */
-failed_requests?: FailedRequest[] }
+failed_requests?: FailedRequest[]; 
+/**
+ * DanyWhere: why the server didn't write the text of a dictation whose
+ * speech model has no files here, as its notice said when it ended
+ * (`server_dictation::why_not_written`), so that History says it after
+ * the notice is gone; dropped once the entry is transcribed. A kind
+ * this build doesn't know reads as [`ServerNeeded::Unknown`].
+ */
+server_needed?: ServerNeeded | null }
 /**
  * DanyWhere: what an "end dictation" service does when it is called while
  * no dictation is recording (e.g. DanyWhere wasn't running and macOS

@@ -6,9 +6,11 @@ use danywhere_core::settings::TypingTool;
 use danywhere_core::settings::{AppSettings, PasteMethod};
 use enigo::Enigo;
 use log::info;
-use std::process::Command;
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
+
+mod external_script;
+use external_script::paste_via_external_script;
 
 #[cfg(target_os = "linux")]
 use crate::utils::is_wayland;
@@ -25,9 +27,9 @@ use linux_tools::{
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
 /// the user's clipboard. Only taken by `paste` and, DanyWhere, by
-/// `leave_on_clipboard`, the copy that reads a selection (`selected_text`,
-/// with a time limit) and a paste's restore once its window is over
-/// (`clipboard_restore`), which never run on the main thread.
+/// `leave_on_clipboard`, the copy that reads a selection and the person's
+/// copies (`selected_text`, `clipboard_copy`, both with a time limit) and a
+/// paste's restore (`clipboard_restore`), which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
 /// DanyWhere: the lock pastes hold, for the copy with ⌘C that reads a
@@ -63,7 +65,7 @@ pub(crate) fn with_enigo<T: Send + 'static>(
         .map_err(|_| "Main thread dropped the input request".to_string())?
 }
 
-fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
+pub(crate) fn write_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Result<(), String> {
     write_text(host, text, false)
 }
 
@@ -75,6 +77,10 @@ fn write_inserted_text_to_clipboard(host: &dyn PlatformHost, text: &str) -> Resu
 }
 
 fn write_text(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
+    crate::clipboard_copy::own_write(host, || write_text_now(host, text, transient))
+}
+
+fn write_text_now(host: &dyn PlatformHost, text: &str, transient: bool) -> Result<(), String> {
     // DanyWhere: a dictation to insert goes through the host where it saves
     // the whole clipboard (Wayland with data-control), which marks it and
     // knows whether its offer still holds the clipboard.
@@ -175,6 +181,10 @@ pub(crate) fn save_clipboard(host: &dyn PlatformHost) -> SavedClipboard {
 
 /// Puts back what [`save_clipboard`] found, after a paste.
 pub(crate) fn restore_clipboard(host: &dyn PlatformHost, saved: &SavedClipboard) {
+    crate::clipboard_copy::own_write(host, || restore_now(host, saved));
+}
+
+fn restore_now(host: &dyn PlatformHost, saved: &SavedClipboard) {
     match saved {
         SavedClipboard::Full(snapshot) => {
             if let Err(e) = host.clipboard_restore_snapshot(snapshot) {
@@ -271,6 +281,9 @@ pub(crate) fn paste_via_clipboard_with(
     // DanyWhere: while an earlier paste's restore is still pending, the
     // clipboard holds that dictation; the user's content is the pending one.
     let saved = crate::clipboard_restore::take_saved(&**host);
+    // DanyWhere: a copy that stops waiting for this paste is what stays.
+    let copies = crate::clipboard_restore::copied_over(&**host);
+    let copy_came = || crate::clipboard_restore::copied_over(&**host) != copies;
 
     // Shift+Insert reads PRIMARY in many terminals and the clipboard in GUI
     // apps, so put the transcript on both. Only for Shift+Insert: Ctrl+V never
@@ -318,7 +331,7 @@ pub(crate) fn paste_via_clipboard_with(
     let primary_untouched = saved_primary.is_none();
     #[cfg(not(target_os = "linux"))]
     let primary_untouched = true;
-    let saved = if paste_result.is_ok() && primary_untouched {
+    let saved = if paste_result.is_ok() && primary_untouched && !copy_came() {
         let wait = crate::clipboard_restore::wait_after_keys(
             Duration::from_millis(paste_delay_after_ms),
             pickup_window,
@@ -338,7 +351,9 @@ pub(crate) fn paste_via_clipboard_with(
         // the case that used to silently wipe screenshots.
         // DanyWhere: the whole clipboard only where nobody wrote since the
         // dictation did (the scheduled restore asks the same).
-        if matches!(saved, SavedClipboard::Full(_)) && host.clipboard_change_count() != change_count
+        if copy_came()
+            || matches!(saved, SavedClipboard::Full(_))
+                && host.clipboard_change_count() != change_count
         {
             info!("The clipboard changed since the paste; leaving it as it is");
         } else {
@@ -349,36 +364,6 @@ pub(crate) fn paste_via_clipboard_with(
             crate::primary_selection::restore(saved);
         }
     })
-}
-
-/// Pastes text by invoking an external script.
-/// The script receives the text to paste as a single argument.
-fn paste_via_external_script(text: &str, script_path: &str) -> Result<(), String> {
-    info!("Pasting via external script: {}", script_path);
-
-    // Do not capture the script's stdio. Wayland clipboard helpers such as
-    // wl-copy may fork a background selection daemon that inherits those file
-    // descriptors; waiting for captured output would then block until the
-    // clipboard selection is replaced instead of returning after the script
-    // itself exits.
-    use std::process::Stdio;
-    let status = Command::new(script_path)
-        .arg(text)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map_err(|e| format!("Failed to execute external script '{}': {}", script_path, e))?;
-
-    if !status.success() {
-        return Err(format!(
-            "External script '{}' failed with exit code {:?}",
-            script_path,
-            status.code()
-        ));
-    }
-
-    Ok(())
 }
 
 /// Types text directly by simulating individual key presses.
@@ -654,7 +639,10 @@ fn paste_as_configured(
                 .as_ref()
                 .filter(|p| !p.is_empty())
                 .ok_or("External script path is not configured")?;
-            paste_via_external_script(&text, script_path)?;
+            // What the script puts on the clipboard is DanyWhere's doing.
+            crate::clipboard_copy::own_write(&*host, || {
+                paste_via_external_script(&text, script_path)
+            })?;
         }
     }
 

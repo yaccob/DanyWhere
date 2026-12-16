@@ -202,6 +202,9 @@ pub fn add_transcription_with_conn(
             id
         ],
     )?;
+    // DanyWhere: with a text (`refuse_blank`), why the server didn't write
+    // one is over.
+    crate::dictation_record_history::forget_server_needed(&transaction, id)?;
     // DanyWhere: the spoken instruction, heard again (F6 ii).
     if let Some(instruction) = &new.spoken_instruction {
         transaction.execute(

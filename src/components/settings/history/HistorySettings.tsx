@@ -18,10 +18,8 @@ import {
   type HistoryUpdatePayload,
 } from "@/bindings";
 import { useTranscriptionJobsStore } from "@/stores/transcriptionJobsStore";
-import { useDictationPlace } from "@/hooks/useDictationPlace";
 import { useDictationInProgress } from "@/hooks/useDictationInProgress";
 import { InProgressRow } from "./InProgressRow";
-import { serverMissingOf } from "./serverMissing";
 import { AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { Button } from "../../ui/Button";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -186,10 +184,6 @@ export const HistorySettings: React.FC = () => {
     [settings?.post_process_providers],
   );
   const jobs = useTranscriptionJobsStore((state) => state.jobs);
-  // DanyWhere: what keeps the server from taking a dictation now, which an
-  // entry without text names (finding 3 of the sidecar's
-  // qa/2026-12-12_1257_auftrag-testerweg-probe-mit-zweitem-google-konto.md).
-  const serverMissing = serverMissingOf(useDictationPlace());
   const reads = useFileReadsStore((state) => state.reads);
   // DanyWhere: the dictation between the end of its recording and its entry
   // (`dictation_flow::in_progress`).
@@ -739,7 +733,6 @@ export const HistorySettings: React.FC = () => {
         appHighlight={appHighlight}
         titleHighlight={titleHighlight}
         job={jobs[entry.id]}
-        serverMissing={serverMissing}
         onToggleSaved={() => toggleSaved(entry.id)}
         onCopyText={(text) => copyToClipboard(text)}
         getAudioUrl={getAudioUrl}

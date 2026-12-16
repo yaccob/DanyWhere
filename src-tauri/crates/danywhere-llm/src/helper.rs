@@ -223,7 +223,12 @@ async fn wait_healthy(
     let started = std::time::Instant::now();
     loop {
         if !process.is_running() {
-            return Err("The local model's server ended while it was loading".to_string());
+            return Err(match process.ended_with() {
+                Some(status) => {
+                    format!("The local model's server ended while it was loading ({status})")
+                }
+                None => "The local model's server ended while it was loading".to_string(),
+            });
         }
         if let Ok(response) = client.get(&url).send().await {
             if response.status().is_success() {
@@ -246,6 +251,12 @@ pub trait Process: Send {
     fn is_running(&mut self) -> bool;
     /// Ends it and waits for it.
     fn stop(&mut self);
+    /// How it ended, as the system says it (`exit status: 134`, `exit
+    /// code: 0xc0000135`), once it has; `None` while it runs or where
+    /// nothing is known.
+    fn ended_with(&mut self) -> Option<String> {
+        None
+    }
 }
 
 /// Starts server processes; tests start a stand-in.
@@ -332,8 +343,29 @@ impl Launcher for ProcessLauncher {
 /// ends.
 fn keep_own_lines(output: impl io::BufRead, mut log: std::fs::File) {
     use std::io::Write;
-    for line in output.lines().map_while(Result::ok) {
-        if own_line(&line).is_some() && writeln!(log, "{line}").is_err() {
+    each_line(output, |line| {
+        own_line(line).is_none() || writeln!(log, "{line}").is_ok()
+    });
+}
+
+/// Hands `each` every line of `output`, without its line end, until
+/// `output` ends or `each` says `false`. A line that isn't UTF-8 (.NET
+/// writes standard error in the console's code page on Windows) comes with
+/// U+FFFD in place of what can't be read, and the lines after it still
+/// come.
+pub fn each_line(mut output: impl io::BufRead, mut each: impl FnMut(&str) -> bool) {
+    let mut bytes = Vec::new();
+    loop {
+        bytes.clear();
+        match output.read_until(b'\n', &mut bytes) {
+            Ok(0) => return,
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return,
+        }
+        let line = String::from_utf8_lossy(&bytes);
+        let line = line.trim_end_matches(['\n', '\r']);
+        if !each(line) {
             return;
         }
     }
@@ -347,6 +379,14 @@ struct ChildProcess {
 impl Process for ChildProcess {
     fn is_running(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn ended_with(&mut self) -> Option<String> {
+        self.child
+            .try_wait()
+            .ok()
+            .flatten()
+            .map(|status| status.to_string())
     }
 
     fn stop(&mut self) {
@@ -768,6 +808,53 @@ mod tests {
                 "danywhere-llm-host: cannot serve m.gguf: Access is denied",
             ]
         );
+    }
+
+    /// .NET writes standard error in the console's code page on Windows: a
+    /// line that isn't UTF-8 (a models' folder under `C:\Users\Müller`)
+    /// doesn't end the helper's file, and what comes after it stays.
+    #[test]
+    fn a_line_that_isn_t_utf8_keeps_the_lines_after_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("helper.log");
+        let output: &[u8] = b"danywhere-llm-host: models in C:\\Users\\M\x81ller\\models\r\n\
+              danywhere-llm-host: cannot serve m.gguf: out of memory\r\n";
+        keep_own_lines(output, std::fs::File::create(&path).unwrap());
+        let logged = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            logged.lines().collect::<Vec<_>>(),
+            [
+                "danywhere-llm-host: models in C:\\Users\\M\u{fffd}ller\\models",
+                "danywhere-llm-host: cannot serve m.gguf: out of memory",
+            ]
+        );
+    }
+
+    /// A helper that crashes before it says anything of its own (a missing
+    /// library, an exception nobody caught) leaves its exit code in the log.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_helper_that_ends_while_loading_names_its_exit_code() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = ProcessLauncher {
+            log_dir: dir.path().join("logs"),
+            sharplight_home: dir.path().join("sharplight"),
+        };
+        let binary = dir.path().join("danywhere-llm-host");
+        std::fs::write(&binary, "#!/bin/sh\nexit 134\n").unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let (result, lines) = logged_during(start(
+            &launcher,
+            &binary,
+            Path::new("/m/a.gguf"),
+            Duration::from_secs(10),
+        ))
+        .await;
+        let error = result.err().expect("it ended");
+        assert!(error.contains("ended while it was loading"), "{error}");
+        assert!(error.contains("134"), "{error}");
+        assert!(lines.iter().any(|line| line.contains("134")), "{lines:?}");
     }
 
     // A program that serves others (`danywhere-server`) keeps its model for

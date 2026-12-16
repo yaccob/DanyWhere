@@ -87,6 +87,9 @@ const ADDED_COLUMNS: &[&str] = &[
     // DanyWhere: when it last may have gone out as context
     // (`history_context::MAYBE_SENT_AS_CONTEXT_COLUMN`).
     "sent_as_context_maybe",
+    // DanyWhere: why the server didn't write the text
+    // (`dictation_record_history::SERVER_NEEDED_COLUMN`).
+    "server_needed",
     // DanyWhere: whether the dictation or the file's transcription itself
     // asked for post-processing, kept once History or the redo changes
     // `post_process_requested` (`history_stack::store_stack`).
@@ -101,7 +104,7 @@ const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcripti
     context_entry_ids, sent_as_context, word_replacements, versions, transcription_model, \
     spoken_instruction, spoken_instruction_file, selected_text, selected_text_sent, \
     dictation_profile, dictation_end, post_process_failure, delivered, context_outcome, \
-    failed_requests, sent_as_context_maybe, own_post_process_requested";
+    failed_requests, sent_as_context_maybe, server_needed, own_post_process_requested";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -912,6 +915,10 @@ impl HistoryManager {
 
         if updated == 0 {
             return Err(anyhow!("History entry {} not found", id));
+        }
+        // DanyWhere: with a text, why the server didn't write one is over.
+        if !transcription_text.trim().is_empty() {
+            crate::dictation_record_history::forget_server_needed(conn, id)?;
         }
         let mut entry = Self::entry_with_conn(conn, id)?;
         // DanyWhere: what a DanyWhere server had to do with the new

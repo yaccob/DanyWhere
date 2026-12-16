@@ -126,25 +126,37 @@ pub fn error_without_words(error: &str) -> String {
 
 /// `output`, what a program printed after it was given `given` (a typing
 /// tool given the dictation), as a log line may hold it: its first line
-/// where that line holds none of `given`'s words, whatever their case, and
-/// no two neighbouring letters outside ASCII that stand side by side in
-/// `given` too (a part of a Chinese or Japanese sentence), else
-/// [`words_left_out`] of the whole output. A program that repeats what it
-/// was given shows nothing of it; one that complains in its own words
-/// keeps its complaint.
+/// where that line holds none of `given`'s words nor the beginning of one
+/// ([`MIN_BEGINNING_CHARS`] letters or more: a word the program cut off),
+/// whatever their case, and no two neighbouring letters outside ASCII that
+/// stand side by side in `given` too (a part of a Chinese or Japanese
+/// sentence), else [`words_left_out`] of the whole output. A program that
+/// repeats what it was given shows nothing of it; one that complains in its
+/// own words keeps its complaint.
 pub fn line_without_words(output: &str, given: &str) -> String {
     let output = output.trim();
     let first = output.lines().next().unwrap_or_default().trim();
-    let given_words: std::collections::HashSet<String> = words_of(given).collect();
+    let given_words: Vec<String> = words_of(given).collect();
     let given_pairs: std::collections::HashSet<(char, char)> = wide_pairs_of(given).collect();
+    let repeats = |word: String| {
+        given_words.iter().any(|given| {
+            *given == word
+                || (word.chars().count() >= MIN_BEGINNING_CHARS && given.starts_with(&word))
+        })
+    };
     if first.is_empty()
-        || words_of(first).any(|word| given_words.contains(&word))
+        || words_of(first).any(repeats)
         || wide_pairs_of(first).any(|pair| given_pairs.contains(&pair))
     {
         return words_left_out(output).to_string();
     }
     first.to_string()
 }
+
+/// How long the beginning of a given word must be for a line that holds it
+/// to count as repeating it: shorter ones are as likely a program's own
+/// short words ("tan", "use").
+const MIN_BEGINNING_CHARS: usize = 4;
 
 /// `text`'s neighbouring letters outside ASCII, lowercase, two by two: in
 /// scripts without spaces (Chinese, Japanese) a whole sentence is one word,
@@ -390,6 +402,29 @@ mod tests {
         assert_eq!(
             line_without_words("cannot open display", "Zitronenfalter"),
             "cannot open display"
+        );
+    }
+
+    #[test]
+    fn a_line_that_repeats_the_beginning_of_a_word_is_left_out() {
+        // A tool that cut a word off shows its beginning.
+        assert_eq!(
+            line_without_words("can't type Zitronenfa", "Die Zitronenfalter tanzen"),
+            "[21 characters left out]"
+        );
+        assert_eq!(
+            line_without_words("TANZ failed", "Die Zitronenfalter tanzen"),
+            "[11 characters left out]"
+        );
+        // Three letters are no repetition: a tool's own short word stays.
+        assert_eq!(
+            line_without_words("can't use tan", "Die Zitronenfalter tanzen"),
+            "can't use tan"
+        );
+        // A word of the line that only begins like one of its own stays.
+        assert_eq!(
+            line_without_words("Compositor refused", "Computer"),
+            "Compositor refused"
         );
     }
 
