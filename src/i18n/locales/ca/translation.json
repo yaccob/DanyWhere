@@ -1374,6 +1374,9 @@
           "active": "Activa",
           "activeFor": "Activa: {{name}}",
           "move": "Moveu «{{name}}»: arrossegueu-la o premeu ↑ o ↓",
+          "place": "Posició de «{{name}}»",
+          "placeTip": "Escriviu una posició i premeu Retorn per moure-hi la instrucció",
+          "movedTo": "«{{name}}» és ara a la posició {{place}}.",
           "edit": "Editeu «{{name}}»",
           "empty": "Encara no hi ha cap indicació.",
           "noActive": "Cap indicació no és activa en aquest perfil, així que el postprocessament no té res a fer. Marqueu Activa almenys en una.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Només entrades amb una instrucció",
         "invalidPattern": "No és una expressió regular vàlida",
         "noMatches": "Cap entrada coincideix amb la cerca.",
+        "found_zero": "{{count}} entrades",
+        "found_one": "{{count}} entrada",
+        "found_two": "{{count}} entrades",
+        "found_few": "{{count}} entrades",
+        "found_many": "{{count}} entrades",
+        "found_other": "{{count}} entrades",
         "clear": "Esborra"
       },
       "versions": {

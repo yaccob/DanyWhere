@@ -1374,6 +1374,9 @@
           "active": "Etkin",
           "activeFor": "Etkin: {{name}}",
           "move": "“{{name}}” öğesini taşı: sürükleyin ya da ↑ veya ↓ tuşuna basın",
+          "place": "“{{name}}” sırası",
+          "placeTip": "Bir sıra yazın ve istemi oraya taşımak için Enter'a basın",
+          "movedTo": "“{{name}}” artık {{place}}. sırada.",
           "edit": "“{{name}}” öğesini düzenle",
           "empty": "Henüz prompt yok.",
           "noActive": "Bu profilde etkin prompt yok, bu yüzden son işlemenin yapacağı bir şey yok. En az birinde Etkin'i işaretleyin.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Yalnızca talimatlı kayıtlar",
         "invalidPattern": "Geçerli bir düzenli ifade değil",
         "noMatches": "Aramayla eşleşen kayıt yok.",
+        "found_zero": "{{count}} kayıt",
+        "found_one": "{{count}} kayıt",
+        "found_two": "{{count}} kayıt",
+        "found_few": "{{count}} kayıt",
+        "found_many": "{{count}} kayıt",
+        "found_other": "{{count}} kayıt",
         "clear": "Temizle"
       },
       "versions": {

@@ -1869,3 +1869,192 @@ describe("an entry without text while the server can't take dictations", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+// How many entries a search found: all of them in the whole history, not the
+// pages loaded so far, asked beside the first page and never before it, and
+// nothing said while the number isn't known.
+describe("the search says how many entries it found", () => {
+  const pause = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+  const search = async (text: string, placeholder = "Search History") => {
+    fireEvent.change(screen.getByPlaceholderText(placeholder), {
+      target: { value: text },
+    });
+    await pause();
+    await settle();
+  };
+  const countLine = () =>
+    document.getElementById("history-search-count")?.textContent ?? "";
+  const answerSearch = (entries: HistoryEntry[], hasMore = false) =>
+    mockCommand("searchHistoryEntries", async () =>
+      ok({ entries, has_more: hasMore }),
+    );
+  const E9 = entry(
+    9,
+    localSeconds(0, 0, 20),
+    [transcription("one more meeting today")],
+    { window_context: windowOf("Mail", "Inbox", "com.apple.mail") },
+  );
+
+  test("none: no number, the sentence as before", async () => {
+    answerSearch([]);
+    mockCommand("countHistorySearchMatches", async () => ok(0));
+    await showHistory();
+    await search("zebra");
+    expect(visibleText()).toContain("No entries match the search.");
+    expect(countLine()).toBe("");
+    expect(visibleText()).not.toContain("0 entries");
+  });
+
+  test("one entry, in the singular", async () => {
+    answerSearch([E7]);
+    mockCommand("countHistorySearchMatches", async () => ok(1));
+    await showHistory();
+    await search("meeting");
+    expect(countLine()).toBe("1 entry");
+    expect(visibleText()).toContain("1 entry");
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("several entries", async () => {
+    answerSearch([E7, E6, E5]);
+    mockCommand("countHistorySearchMatches", async () => ok(3));
+    await showHistory();
+    await search("e");
+    expect(countLine()).toBe("3 entries");
+    const [query] = callsOf("countHistorySearchMatches")[0];
+    expect(query.text).toBe("e");
+  });
+
+  test("more than a page: the whole history's number, not the page's", async () => {
+    answerSearch([E7, E6, E5, E2], true);
+    mockCommand("countHistorySearchMatches", async () => ok(143));
+    await showHistory();
+    await search("e");
+    expect(countLine()).toBe("143 entries");
+  });
+
+  test("the first results don't wait for the number, which says nothing until it comes", async () => {
+    answerSearch([E7, E6]);
+    let answer: (count: number) => void = () => {};
+    mockCommand(
+      "countHistorySearchMatches",
+      () =>
+        new Promise((resolve) => {
+          answer = (count) => resolve(ok(count));
+        }),
+    );
+    await showHistory();
+    await search("e");
+    expect(document.getElementById("history-entry-7")).not.toBeNull();
+    expect(countLine()).toBe("");
+    await act(async () => answer(58));
+    await settle();
+    expect(countLine()).toBe("58 entries");
+  });
+
+  test("a dictation added while the search is open is counted in", async () => {
+    let count = 3;
+    answerSearch([E7, E6, E5]);
+    mockCommand("countHistorySearchMatches", async () => ok(count));
+    mockCommand("historyEntryMatchesSearch", async () => ok(true));
+    await showHistory();
+    await search("e");
+    expect(countLine()).toBe("3 entries");
+    count = 4;
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "added", entry: E9 });
+    });
+    await settle();
+    expect(countLine()).toBe("4 entries");
+  });
+
+  test("a deleted entry is counted out", async () => {
+    let count = 3;
+    answerSearch([E7, E6, E5]);
+    mockCommand("countHistorySearchMatches", async () => ok(count));
+    await showHistory();
+    await search("e");
+    expect(countLine()).toBe("3 entries");
+    count = 2;
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "deleted", id: 6 });
+    });
+    await settle();
+    expect(countLine()).toBe("2 entries");
+  });
+
+  test("an old number goes at once, before the new one is known", async () => {
+    answerSearch([E7, E6, E5]);
+    let calls = 0;
+    mockCommand("countHistorySearchMatches", () => {
+      calls += 1;
+      return calls === 1 ? Promise.resolve(ok(3)) : new Promise(() => {});
+    });
+    await showHistory();
+    await search("e");
+    expect(countLine()).toBe("3 entries");
+    await act(async () => {
+      emitEvent("historyUpdatePayload", { action: "deleted", id: 6 });
+    });
+    await settle();
+    expect(countLine()).toBe("");
+  });
+
+  test("with an app chosen as the filter it counts the same way", async () => {
+    answerSearch([E7], true);
+    mockCommand("countHistoryEntriesInApp", async () => ok(143));
+    mockCommand("countHistorySearchMatches", async () => ok(143));
+    await showHistory();
+    await press(within(entryElement(7)).getByRole("button", { name: "Mail" }));
+    await pause();
+    await settle();
+    expect(countLine()).toBe("143 entries");
+    const calls = callsOf("countHistorySearchMatches");
+    const [query] = calls[calls.length - 1];
+    expect(query.same_app).toBe("com.apple.mail");
+    // With a text as well, the matches in that app.
+    mockCommand("countHistorySearchMatches", async () => ok(12));
+    await search("meeting");
+    expect(countLine()).toBe("12 entries");
+    const later = callsOf("countHistorySearchMatches");
+    const [narrowed] = later[later.length - 1];
+    expect(narrowed.same_app).toBe("com.apple.mail");
+    expect(narrowed.text).toBe("meeting");
+  });
+
+  test("an expression that doesn't compile says no number", async () => {
+    answerSearch([E7]);
+    mockCommand("countHistorySearchMatches", async () => ok(1));
+    await showHistory();
+    await search("meeting");
+    expect(countLine()).toBe("1 entry");
+    mockCommand("searchHistoryEntries", async () =>
+      err("invalid_text_pattern"),
+    );
+    mockCommand("countHistorySearchMatches", async () =>
+      err("invalid_text_pattern"),
+    );
+    await press(screen.getByRole("button", { name: /^Regular expressions/ }));
+    await search("(");
+    expect(countLine()).toBe("");
+  });
+
+  test("without a search there is no number", async () => {
+    await showHistory();
+    expect(countLine()).toBe("");
+    expect(callsOf("countHistorySearchMatches")).toEqual([]);
+  });
+
+  test("German, with its plural", async () => {
+    await switchTestLanguage("de");
+    answerSearch([E7, E6]);
+    mockCommand("countHistorySearchMatches", async () => ok(12));
+    await showHistory();
+    await search("e", "Verlauf durchsuchen");
+    expect(countLine()).toBe("12 Einträge");
+    expect(rawTextIn()).toEqual([]);
+  });
+});

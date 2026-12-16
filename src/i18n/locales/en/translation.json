@@ -1374,6 +1374,9 @@
           "active": "Active",
           "activeFor": "Active: {{name}}",
           "move": "Move “{{name}}”: drag it, or press ↑ or ↓",
+          "place": "Place of “{{name}}”",
+          "placeTip": "Type a place and press Enter to move the prompt there",
+          "movedTo": "“{{name}}” is now in place {{place}}.",
           "edit": "Edit “{{name}}”",
           "empty": "No prompts yet.",
           "noActive": "No prompt is active in this profile, so post-processing has nothing to do. Tick Active on at least one.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Only entries with an instruction",
         "invalidPattern": "Not a valid regular expression",
         "noMatches": "No entries match the search.",
+        "found_zero": "{{count}} entries",
+        "found_one": "{{count}} entry",
+        "found_two": "{{count}} entries",
+        "found_few": "{{count}} entries",
+        "found_many": "{{count}} entries",
+        "found_other": "{{count}} entries",
         "clear": "Clear"
       },
       "versions": {

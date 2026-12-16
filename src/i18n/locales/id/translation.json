@@ -1374,6 +1374,9 @@
           "active": "Aktif",
           "activeFor": "Aktif: {{name}}",
           "move": "Pindahkan “{{name}}”: seret, atau tekan ↑ atau ↓",
+          "place": "Posisi “{{name}}”",
+          "placeTip": "Ketik posisi lalu tekan Enter untuk memindahkan prompt ke sana",
+          "movedTo": "“{{name}}” sekarang di posisi {{place}}.",
           "edit": "Edit “{{name}}”",
           "empty": "Belum ada prompt.",
           "noActive": "Tidak ada prompt yang aktif di profil ini, jadi pascapemrosesan tidak punya pekerjaan. Centang Aktif pada setidaknya satu prompt.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Hanya entri dengan instruksi",
         "invalidPattern": "Bukan ekspresi reguler yang valid",
         "noMatches": "Tidak ada entri yang cocok dengan pencarian.",
+        "found_zero": "{{count}} entri",
+        "found_one": "{{count}} entri",
+        "found_two": "{{count}} entri",
+        "found_few": "{{count}} entri",
+        "found_many": "{{count}} entri",
+        "found_other": "{{count}} entri",
         "clear": "Hapus"
       },
       "versions": {

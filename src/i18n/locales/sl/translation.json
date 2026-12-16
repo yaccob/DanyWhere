@@ -1374,6 +1374,9 @@
           "active": "Aktiven",
           "activeFor": "Aktiven: {{name}}",
           "move": "Premaknite »{{name}}«: povlecite ali pritisnite ↑ ali ↓",
+          "place": "Mesto »{{name}}«",
+          "placeTip": "Vnesite mesto in pritisnite Enter, da poziv premaknete tja",
+          "movedTo": "»{{name}}« je zdaj na mestu {{place}}.",
           "edit": "Uredi »{{name}}«",
           "empty": "Pozivov še ni.",
           "noActive": "V tem profilu ni aktiven noben poziv, zato naknadna obdelava nima kaj početi. Označite »Aktiven« pri vsaj enem.",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "Samo vnosi z navodilom",
         "invalidPattern": "Neveljaven regularni izraz",
         "noMatches": "Iskanju ne ustreza noben vnos.",
+        "found_zero": "{{count}} vnosov",
+        "found_one": "{{count}} vnos",
+        "found_two": "{{count}} vnosa",
+        "found_few": "{{count}} vnosi",
+        "found_many": "{{count}} vnosov",
+        "found_other": "{{count}} vnosov",
         "clear": "Počisti"
       },
       "versions": {

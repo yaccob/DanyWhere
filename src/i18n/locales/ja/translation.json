@@ -1374,6 +1374,9 @@
           "active": "有効",
           "activeFor": "有効：{{name}}",
           "move": "「{{name}}」を移動：ドラッグするか、↑ または ↓ を押します",
+          "place": "「{{name}}」の順番",
+          "placeTip": "順番を入力し、Enter キーでプロンプトをそこへ移動します",
+          "movedTo": "「{{name}}」は {{place}} 番目になりました。",
           "edit": "「{{name}}」を編集",
           "empty": "プロンプトはまだありません。",
           "noActive": "このプロファイルでは有効なプロンプトがないため、後処理は何もしません。少なくとも一つで「有効」にチェックを入れてください。",
@@ -1806,6 +1809,12 @@
         "filterInstruction": "指示付きのエントリーのみ",
         "invalidPattern": "正規表現が正しくありません",
         "noMatches": "検索に一致するエントリーはありません。",
+        "found_zero": "{{count}} 件",
+        "found_one": "{{count}} 件",
+        "found_two": "{{count}} 件",
+        "found_few": "{{count}} 件",
+        "found_many": "{{count}} 件",
+        "found_other": "{{count}} 件",
         "clear": "クリア"
       },
       "versions": {
