@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} repassa-os a outros fornecedores.",
             "byRegion": "Onde {{provider}} os processa depende da sua região.",
             "ownAddress": "Os seus ditados vão para o servidor {{host}} para pós-processamento.",
-            "stays": "Os seus ditados ficam neste computador para pós-processamento."
+            "stays": "Os seus ditados ficam neste computador para pós-processamento.",
+            "nameCheckServer": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para {{server}}.",
+            "nameCheckServerOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para {{server}} e daí para {{provider}}.",
+            "nameCheckService": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Para a verificação dos nomes das suas listas de palavras, os seus ditados vão para o servidor do DanyWhere ({{country}}) e daí para {{provider}}."
           },
           "custom": "Provedor personalizado",
           "local": "DanyWhere (local)"

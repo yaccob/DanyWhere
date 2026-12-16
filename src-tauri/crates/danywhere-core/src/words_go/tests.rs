@@ -183,10 +183,29 @@ fn from_here(provider: Recipient) -> TextGoes {
 }
 
 fn checks(provider: Recipient) -> TextGoes {
+    checks_by(TextTo::Provider { provider })
+}
+
+/// The check alone, through `to`.
+fn checks_by(to: TextTo) -> TextGoes {
     TextGoes {
         post_processing: None,
-        name_check: Some(provider),
+        name_check: Some(to),
     }
+}
+
+/// `settings` whose post-processing on the server the person chose.
+fn chosen(mut settings: AppSettings) -> AppSettings {
+    settings.server_post_processing_chosen = true;
+    settings
+}
+
+/// `settings` without the key for OpenAI: no provider set up.
+fn no_key(mut settings: AppSettings) -> AppSettings {
+    settings
+        .post_process_api_keys
+        .insert("openai".into(), "".into());
+    settings
 }
 
 fn stays() -> TextGoes {
@@ -209,7 +228,7 @@ const NOW: Asked = Asked::Now {
 struct Case {
     name: &'static str,
     settings: AppSettings,
-    offer: Option<ServerOffer>,
+    server: ServerSide,
     asked: Asked,
     expected: TextGoes,
 }
@@ -224,10 +243,19 @@ fn case(
     Case {
         name,
         settings,
-        offer,
+        server: ServerSide {
+            offer,
+            heard_there: false,
+        },
         asked,
         expected,
     }
+}
+
+/// `case` with the server having got the dictation's audio.
+fn heard(mut case: Case) -> Case {
+    case.server.heard_there = true;
+    case
 }
 
 fn table() -> Vec<Case> {
@@ -559,7 +587,9 @@ fn table() -> Vec<Case> {
                 post_processing: Some(TextTo::Provider {
                     provider: openai_recipient(),
                 }),
-                name_check: Some(openai_recipient()),
+                name_check: Some(TextTo::Provider {
+                    provider: openai_recipient(),
+                }),
             },
         ),
         case(
@@ -593,9 +623,79 @@ fn table() -> Vec<Case> {
             NOW,
             TextGoes {
                 post_processing: Some(TextTo::Server { server: service() }),
-                name_check: Some(openai_recipient()),
+                name_check: Some(TextTo::Provider {
+                    provider: openai_recipient(),
+                }),
             },
         ),
+        // ---- The check through the server (`word_list_check::whom`).
+        case(
+            "the service's own model chosen, not post-processed, the check on: the service",
+            chosen(checked(server_model(on_service(openai())))),
+            service_offer(),
+            PLAIN,
+            checks_by(TextTo::Server { server: service() }),
+        ),
+        heard(case(
+            "the service's own model, it got the audio, the check on: the service",
+            checked(server_model(on_service(openai()))),
+            service_offer(),
+            PLAIN,
+            checks_by(TextTo::Server { server: service() }),
+        )),
+        case(
+            "handed on, not post-processed, the check on: the server hands it on",
+            checked(forwarded(on_danywhere_server(openai()))),
+            Some(offer("trooper-frankfurt")),
+            PLAIN,
+            checks_by(TextTo::ServerOnTo {
+                server: Recipient::Server {
+                    name: "trooper-frankfurt".to_string(),
+                },
+                provider: openai_recipient(),
+            }),
+        ),
+        case(
+            "the server's model chosen, no session, the way back off: the check asks nobody",
+            chosen(checked(server_model(on_service(openai())))),
+            None,
+            PLAIN,
+            stays(),
+        ),
+        case(
+            "the server's model chosen, no session, the way back on: OpenAI from here",
+            way_back(chosen(checked(server_model(on_service(openai()))))),
+            None,
+            PLAIN,
+            checks(openai_recipient()),
+        ),
+        heard(case(
+            "no provider set up, the service got the audio: its preferred model",
+            no_key(checked(on_service(openai()))),
+            service_offer(),
+            PLAIN,
+            checks_by(TextTo::Server { server: service() }),
+        )),
+        case(
+            "no provider set up, the audio stayed here: nobody",
+            no_key(checked(on_service(openai()))),
+            service_offer(),
+            PLAIN,
+            stays(),
+        ),
+        heard(case(
+            "now, on request, the speech at the service with its model: both to the service",
+            checked(server_model(on_service(mode(
+                openai(),
+                PostProcessMode::WithInstructionKey,
+            )))),
+            service_offer(),
+            NOW,
+            TextGoes {
+                post_processing: Some(TextTo::Server { server: service() }),
+                name_check: Some(TextTo::Server { server: service() }),
+            },
+        )),
     ]
 }
 
@@ -604,7 +704,7 @@ fn words_go_the_table_of_cases() {
     let mut failed = Vec::new();
     let cases = table();
     for case in &cases {
-        let actual = text_goes(&case.settings, case.offer.as_ref(), case.asked);
+        let actual = text_goes(&case.settings, &case.server, case.asked);
         if actual != case.expected {
             failed.push(format!(
                 "{}:\n  expected {:?}\n  actual   {:?}",
@@ -772,7 +872,9 @@ mod line {
                     post_processing: Some(TextTo::Provider {
                         provider: openai_recipient(),
                     }),
-                    name_check: Some(openai_recipient()),
+                    name_check: Some(TextTo::Provider {
+                        provider: openai_recipient(),
+                    }),
                 },
                 vec![named("OpenAI")],
             ),
@@ -844,9 +946,44 @@ mod line {
                 local(),
                 TextGoes {
                     post_processing: Some(TextTo::Server { server: service() }),
-                    name_check: Some(openai_recipient()),
+                    name_check: Some(TextTo::Provider {
+                        provider: openai_recipient(),
+                    }),
                 },
                 vec![LineRecipient::DanywhereService, named("OpenAI")],
+            ),
+            (
+                "speech at the service, the check there too: one name",
+                DictationPlace::DanywhereServer,
+                checks_by(TextTo::Server { server: service() }),
+                vec![],
+            ),
+            (
+                "speech here, the check at the service",
+                local(),
+                checks_by(TextTo::Server { server: service() }),
+                vec![LineRecipient::DanywhereService],
+            ),
+            (
+                "speech here, the service's model and its check: once",
+                local(),
+                TextGoes {
+                    post_processing: Some(TextTo::Server { server: service() }),
+                    name_check: Some(TextTo::Server { server: service() }),
+                },
+                vec![LineRecipient::DanywhereService],
+            ),
+            (
+                "speech here, another server hands the check on",
+                local(),
+                checks_by(TextTo::ServerOnTo {
+                    server: other_server(),
+                    provider: openai_recipient(),
+                }),
+                vec![LineRecipient::ViaServer {
+                    provider: "OpenAI".to_string(),
+                    server: "trooper-frankfurt".to_string(),
+                }],
             ),
             (
                 "an address of one's own, by its host",

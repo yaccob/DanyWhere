@@ -6,7 +6,7 @@
 // window's language's (`Intl.DisplayNames`).
 import { describe, expect, test } from "bun:test";
 import { act } from "@testing-library/react";
-import type { Recipient } from "@/bindings";
+import type { Recipient, TextTo } from "@/bindings";
 import { callsOf, mockCommand } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { renderPage, settle } from "@/test/render";
@@ -126,6 +126,64 @@ describe("where the text goes, below the choice of the provider", () => {
     expect(callsOf("getPostProcessRecipient").length).toBe(3);
   });
 
+  // The check of the word lists' names may go through a server
+  // (`danywhere_core::words_go::TextGoes::name_check_through_server`).
+  const SERVICE: Recipient = { kind: "danywhere_service", country: "DE" };
+  const OPENAI = provider("openai", "OpenAI", { kind: "country", code: "US" });
+
+  test("the names' check through DanyWhere's service names it", async () => {
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server",
+      server: SERVICE,
+    }));
+    await renderFor("openai", OPENAI);
+    expect(visibleText()).toBe(
+      "Your dictations go to OpenAI, United States, for post-processing. For the check of the names from your word lists, your dictations go to DanyWhere's server (Germany).",
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the names' check through a server that hands it on", async () => {
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server_on_to",
+      server: { kind: "server", name: "trooper-frankfurt" },
+      provider: OPENAI,
+    }));
+    await renderFor("openai", OPENAI);
+    expect(visibleText()).toBe(
+      "Your dictations go to OpenAI, United States, for post-processing. For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to OpenAI (United States).",
+    );
+  });
+
+  test("in Spanish and French, DanyWhere's service reads right after its preposition", async () => {
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server",
+      server: SERVICE,
+    }));
+    await switchTestLanguage("es");
+    const spanish = await renderFor("local", null);
+    expect(visibleText()).toContain(
+      "tus dictados van al servidor de DanyWhere (Alemania).",
+    );
+    spanish.unmount();
+    await switchTestLanguage("fr");
+    await renderFor("local", null);
+    expect(visibleText()).toContain(
+      "vos dictées sont envoyées au serveur de DanyWhere (Allemagne).",
+    );
+  });
+
+  test("the names' check at the provider from here: no second sentence", async () => {
+    mockCommand(
+      "getNameCheckServer",
+      async (): Promise<TextTo> => ({ kind: "provider", provider: OPENAI }),
+    );
+    await renderFor("openai", OPENAI);
+    expect(visibleText()).toBe(
+      "Your dictations go to OpenAI, United States, for post-processing.",
+    );
+  });
+
   test("reads right in every language, with the name and the country", async () => {
     const languages = Object.keys(i18n.options.resources ?? {});
     expect(languages.length).toBe(28);
@@ -154,6 +212,34 @@ describe("where the text goes, below the choice of the provider", () => {
         expect(rawTextIn()).toEqual([]);
         unmount();
       }
+      // The names' check through a server that hands it on: both named.
+      mockCommand("getNameCheckServer", async () => ({
+        kind: "server_on_to",
+        server: { kind: "server", name: "trooper-frankfurt" },
+        provider: provider("openai", "OpenAI", {
+          kind: "country",
+          code: "US",
+        }),
+      }));
+      const { unmount } = await renderFor("x", null);
+      for (const name of ["trooper-frankfurt", "OpenAI", country])
+        expect(`${language}: ${visibleText()}`).toContain(name!);
+      expect(rawTextIn()).toEqual([]);
+      unmount();
+      // And DanyWhere's service, with its country.
+      mockCommand("getNameCheckServer", async () => ({
+        kind: "server",
+        server: SERVICE,
+      }));
+      const germany = new Intl.DisplayNames([language], {
+        type: "region",
+      }).of("DE");
+      const service = await renderFor("x", null);
+      for (const name of ["DanyWhere", germany])
+        expect(`${language}: ${visibleText()}`).toContain(name!);
+      expect(rawTextIn()).toEqual([]);
+      service.unmount();
+      mockCommand("getNameCheckServer", async () => null);
     }
   });
 });

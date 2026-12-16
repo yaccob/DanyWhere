@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} geeft ze door aan andere aanbieders.",
             "byRegion": "Waar {{provider}} ze verwerkt, hangt af van de regio.",
             "ownAddress": "Je dictaten gaan voor nabewerking naar de server op {{host}}.",
-            "stays": "Je dictaten blijven voor nabewerking op deze computer."
+            "stays": "Je dictaten blijven voor nabewerking op deze computer.",
+            "nameCheckServer": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar {{server}}.",
+            "nameCheckServerOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar {{server}} en van daar naar {{provider}}.",
+            "nameCheckService": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Voor de controle van de namen uit je woordenlijsten gaan je dictaten naar de server van DanyWhere ({{country}}) en van daar naar {{provider}}."
           },
           "custom": "Eigen provider",
           "local": "DanyWhere (lokaal)"

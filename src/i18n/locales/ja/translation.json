@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} はそれを他のプロバイダーに渡します。",
             "byRegion": "{{provider}} がどこで処理するかはリージョンによって異なります。",
             "ownAddress": "ディクテーションは後処理のために {{host}} のサーバーに送られます。",
-            "stays": "ディクテーションは後処理の間もこのコンピューターに留まります。"
+            "stays": "ディクテーションは後処理の間もこのコンピューターに留まります。",
+            "nameCheckServer": "単語リストの名前の確認のため、ディクテーションは {{server}} に送られます。",
+            "nameCheckServerOnTo": "単語リストの名前の確認のため、ディクテーションは {{server}} に送られ、そこから {{provider}} に渡されます。",
+            "nameCheckService": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られます。",
+            "nameCheckServiceOnTo": "単語リストの名前の確認のため、ディクテーションは DanyWhere のサーバー（{{country}}）に送られ、そこから {{provider}} に渡されます。"
           },
           "custom": "カスタムプロバイダー",
           "local": "DanyWhere（ローカル）"

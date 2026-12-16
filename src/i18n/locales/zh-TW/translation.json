@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} 會將其轉交給其他供應商。",
             "byRegion": "{{provider}} 在何處處理取決於其區域。",
             "ownAddress": "你的聽寫會傳送到 {{host}} 的伺服器進行後處理。",
-            "stays": "你的聽寫在後處理時保留在這台電腦上。"
+            "stays": "你的聽寫在後處理時保留在這台電腦上。",
+            "nameCheckServer": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 {{server}}。",
+            "nameCheckServerOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 {{server}}，再由那裡轉給 {{provider}}。",
+            "nameCheckService": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}）。",
+            "nameCheckServiceOnTo": "為檢查你的詞彙表中的名稱，你的聽寫會傳送到 DanyWhere 的伺服器（{{country}}），再由那裡轉給 {{provider}}。"
           },
           "custom": "自訂供應商",
           "local": "DanyWhere（本機）"

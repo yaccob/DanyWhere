@@ -287,12 +287,12 @@ describe("the line under the word lists' heading", () => {
       scope.kind === "profile" && scope.id === WORK ? ASKS_OPENAI : ASKS_NOBODY,
     );
     await act(async () => {
-      emitEvent("dictationPlaceChanged", { place: null });
+      emitEvent("dictationPlaceChanged", { place: null, text_to: [] });
     });
 
     expect(visibleText()).toContain(LINE_WITH_LLM);
     expect(llmSwitch()?.disabled).toBe(false);
-    expect(callsOf("getWordListCheckAsks").at(-1)).toEqual([
+    expect(callsOf("getWordListCheckAsks").slice(-1)[0]).toEqual([
       { kind: "profile", id: WORK },
     ]);
   });
@@ -409,7 +409,7 @@ describe("the check over the server's language model", () => {
     expect(text).not.toContain(NEEDS_PROVIDER);
     expect(text).not.toContain("api.danywhere.net");
     expect(rawTextIn()).toEqual([]);
-    expect(callsOf("getWordListCheckAsks").at(-1)).toEqual([
+    expect(callsOf("getWordListCheckAsks").slice(-1)[0]).toEqual([
       { kind: "defaults" },
     ]);
   });
@@ -438,6 +438,7 @@ describe("the check over the server's language model", () => {
     await act(async () => {
       emitEvent("dictationPlaceChanged", {
         place: { kind: "danywhere_server" },
+        text_to: [],
       });
     });
 

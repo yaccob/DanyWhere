@@ -12,7 +12,20 @@ use danywhere_core::post_process_job::{JobDone, JobModel};
 use danywhere_core::post_process_place::testing::FakeServer;
 use danywhere_core::post_process_place::{ServerFallback, ServerPostProcess, ServerPostProcessing};
 use danywhere_core::server_protocol::{OfferedLlm, PostProcessOffer};
-use danywhere_core::words_go::{text_goes, Asked, Recipient, TextGoes, TextTo};
+use danywhere_core::words_go::{text_goes, Asked, Recipient, ServerSide, TextGoes, TextTo};
+
+/// Whom the names' check went to.
+#[derive(Debug, Default, PartialEq, Eq)]
+enum Check {
+    #[default]
+    Nobody,
+    /// The profile's provider, asked from this computer.
+    Provider,
+    /// The server, with a model of its own.
+    ServerModel,
+    /// The server, to hand on to this provider.
+    ServerOnTo(String),
+}
 
 /// Who got a dictation's text.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -24,8 +37,8 @@ struct Got {
     server_model: bool,
     /// The server, to hand on to this provider.
     server_hands_on_to: Option<String>,
-    /// The profile's provider, for the names' check.
-    name_check: bool,
+    /// Whom the names' check went to.
+    name_check: Check,
 }
 
 /// Who the rule's answer says gets the text.
@@ -43,7 +56,12 @@ fn said(goes: &TextGoes) -> Got {
             got.server_hands_on_to = Some(provider_id(provider))
         }
     }
-    got.name_check = goes.name_check.is_some();
+    got.name_check = match &goes.name_check {
+        None => Check::Nobody,
+        Some(TextTo::Provider { .. }) => Check::Provider,
+        Some(TextTo::Server { .. }) => Check::ServerModel,
+        Some(TextTo::ServerOnTo { provider, .. }) => Check::ServerOnTo(provider_id(provider)),
+    };
     got
 }
 
@@ -77,10 +95,15 @@ fn said_and_done(
     requests: &std::sync::mpsc::Receiver<serde_json::Value>,
     script: Script,
 ) -> (Got, Got) {
-    let offer = server.as_ref().and_then(|server| server.offer());
+    // The server as the dictation's check finds it
+    // (`word_list_check::ServerSide::of`).
+    let side = ServerSide::of(
+        server.as_ref().and_then(|server| server.offer()),
+        script.server.as_ref(),
+    );
     let goes = text_goes(
         &snapshot.settings,
-        offer.as_ref(),
+        &side,
         Asked::Running {
             post_process: snapshot.post_process,
             takes_vocabulary: script.takes_vocabulary,
@@ -93,16 +116,29 @@ fn said_and_done(
     finish(&ports, snapshot);
     let events = ports.take_events();
     let ran = server.map(|server| server.ran()).unwrap_or_default();
+    // The server's jobs: a post-processing's, or the names' check's, which
+    // carries the candidates (`post_process_job::Job::name_check`).
+    let (checks, jobs): (Vec<_>, Vec<_>) = ran
+        .into_iter()
+        .partition(|(_, job, _)| job.name_check.is_some());
+    let forwarded_to = |model: &JobModel| match model {
+        JobModel::Forwarded { provider, .. } => Some(provider.clone()),
+        JobModel::Own { .. } => None,
+    };
     let done = Got {
         provider: requests.try_iter().count() > 0,
-        server_model: ran
+        server_model: jobs
             .iter()
             .any(|(model, _, _)| matches!(model, JobModel::Own { .. })),
-        server_hands_on_to: ran.iter().find_map(|(model, _, _)| match model {
-            JobModel::Forwarded { provider, .. } => Some(provider.clone()),
-            JobModel::Own { .. } => None,
-        }),
-        name_check: checked(&events),
+        server_hands_on_to: jobs.iter().find_map(|(model, _, _)| forwarded_to(model)),
+        name_check: match checks.first() {
+            Some((model, _, _)) => match forwarded_to(model) {
+                Some(provider) => Check::ServerOnTo(provider),
+                None => Check::ServerModel,
+            },
+            None if checked(&events) => Check::Provider,
+            None => Check::Nobody,
+        },
     };
     (said(&goes), done)
 }
@@ -148,7 +184,7 @@ fn words_go_the_names_check_goes_to_the_provider() {
             ..Script::default()
         },
     );
-    assert!(said.name_check, "{said:?}");
+    assert_eq!(said.name_check, Check::Provider, "{said:?}");
     assert_eq!(done, said);
 }
 
@@ -258,5 +294,91 @@ fn words_go_no_session_and_the_way_back_on_the_provider_from_here() {
         Script::default(),
     );
     assert!(said.provider, "{said:?}");
+    assert_eq!(done, said);
+}
+
+/// The transcript the check has candidates in.
+fn heard_script() -> Script {
+    Script {
+        transcription: Ok(danywhere_core::word_list_check::testing::HEARD.to_string()),
+        ..Script::default()
+    }
+}
+
+#[test]
+fn words_go_the_names_check_goes_to_the_server_the_person_chose() {
+    let (url, requests) = llm_server(vec![]);
+    let mut settings = with_server(
+        word_list_settings(&url, true),
+        ServerPostProcessing::Model {
+            id: SERVER_MODEL.to_string(),
+        },
+    );
+    settings.server_post_processing_chosen = true;
+    let snapshot = snapshot_with(settings);
+    assert!(!snapshot.post_process);
+    let (said, done) = said_and_done(snapshot, Some(serving()), &requests, heard_script());
+    assert_eq!(said.name_check, Check::ServerModel, "{said:?}");
+    assert_eq!(done, said);
+}
+
+#[test]
+fn words_go_the_names_check_goes_to_the_server_that_had_the_audio() {
+    let (url, requests) = llm_server(vec![]);
+    let settings = with_server(
+        word_list_settings(&url, true),
+        ServerPostProcessing::Model {
+            id: SERVER_MODEL.to_string(),
+        },
+    );
+    let snapshot = snapshot_with(settings);
+    let (said, done) = said_and_done(
+        snapshot,
+        Some(serving()),
+        &requests,
+        Script {
+            server: Some(danywhere_core::history_versions::StepServer::ran(None)),
+            ..heard_script()
+        },
+    );
+    assert_eq!(said.name_check, Check::ServerModel, "{said:?}");
+    assert_eq!(done, said);
+}
+
+#[test]
+fn words_go_the_names_check_the_server_hands_on() {
+    let (url, requests) = llm_server(vec![]);
+    let settings = with_server(
+        word_list_settings(&url, true),
+        ServerPostProcessing::Forward,
+    );
+    let snapshot = snapshot_with(settings);
+    let (said, done) = said_and_done(snapshot, Some(serving()), &requests, heard_script());
+    assert_eq!(
+        said.name_check,
+        Check::ServerOnTo("openai".to_string()),
+        "{said:?}"
+    );
+    assert_eq!(done, said);
+}
+
+#[test]
+fn words_go_the_names_check_the_server_away_and_the_text_kept() {
+    let (url, requests) = llm_server(vec![]);
+    let mut settings = with_server(
+        word_list_settings(&url, true),
+        ServerPostProcessing::Model {
+            id: SERVER_MODEL.to_string(),
+        },
+    );
+    settings.server_post_processing_chosen = true;
+    let snapshot = snapshot_with(settings);
+    let (said, done) = said_and_done(
+        snapshot,
+        Some(FakeServer::default()),
+        &requests,
+        heard_script(),
+    );
+    assert_eq!(said, Got::default());
     assert_eq!(done, said);
 }

@@ -1101,6 +1101,35 @@ describe("Post-Processing on the Server: whom the text goes to", () => {
     expect(callsOf("getServerTextHands").length).toBeGreaterThan(asked);
   });
 
+  test("the names' check through the server is said too", async () => {
+    mockCommand("getServerTextHands", async () => ({
+      to: { kind: "provider", provider: OPENAI },
+      fallback: null,
+    }));
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server_on_to",
+      server: { kind: "server", name: "trooper-frankfurt" },
+      provider: OPENAI,
+    }));
+    await renderGroup(null, { server_post_processing: { kind: "forward" } });
+    expect(theLine()).toBe(
+      `${FORWARDS_TO_OPENAI} For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to OpenAI (United States).`,
+    );
+    expect(callsOf("getNameCheckServer").length).toBeGreaterThan(0);
+  });
+
+  test("the names' check through the server whose post-processing is off", async () => {
+    mockCommand("getServerTextHands", async () => null);
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server",
+      server: { kind: "server", name: "trooper-frankfurt" },
+    }));
+    await renderGroup(null, {});
+    expect(theLine()).toBe(
+      "For the check of the names from your word lists, your dictations go to trooper-frankfurt.",
+    );
+  });
+
   test("in German, the country in German", async () => {
     await switchTestLanguage("de");
     mockCommand("getServerTextHands", async () => ({

@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} jih posreduje drugim ponudnikom.",
             "byRegion": "Kje jih {{provider}} obdeluje, je odvisno od regije.",
             "ownAddress": "Vaši nareki gredo v naknadno obdelavo na strežnik {{host}}.",
-            "stays": "Vaši nareki za naknadno obdelavo ostanejo na tem računalniku."
+            "stays": "Vaši nareki za naknadno obdelavo ostanejo na tem računalniku.",
+            "nameCheckServer": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}.",
+            "nameCheckServerOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki k: {{server}}, od tam pa k: {{provider}}.",
+            "nameCheckService": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Za preverjanje imen iz vaših seznamov besed gredo vaši nareki na strežnik DanyWhere ({{country}}), od tam pa k: {{provider}}."
           },
           "custom": "Lasten ponudnik",
           "local": "DanyWhere (lokalno)"

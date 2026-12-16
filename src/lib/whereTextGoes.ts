@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { Recipient, ServerHands } from "@/bindings";
+import type { Recipient, ServerHands, TextTo } from "@/bindings";
 
 /**
  * DanyWhere: the sentences that say who gets a dictation's text outside
@@ -144,3 +144,47 @@ export const serverSentences = (
   }
   return sentences;
 };
+
+/** The sentence on the way of the check of the word lists' names where it
+ * goes through a server (`danywhere_core::words_go::TextGoes::name_check_through_server`):
+ * the server, and the provider it hands the dictation on to; `null` for
+ * the provider from here, which the sentence above names already. */
+export const nameCheckSentence = (
+  to: TextTo | null,
+  t: TFunction,
+  language: string,
+): string | null => {
+  if (to === null) return null;
+  const phrase = (recipient: Recipient) =>
+    recipientPhrase(recipient, t, language);
+  switch (to.kind) {
+    case "provider":
+      return null;
+    case "server":
+      return service(to.server)
+        ? t(`${GOES_TO}.nameCheckService`, {
+            country: countryName(service(to.server)!, language),
+          })
+        : t(`${GOES_TO}.nameCheckServer`, { server: phrase(to.server) });
+    case "server_on_to":
+      return inARow([
+        service(to.server)
+          ? t(`${GOES_TO}.nameCheckServiceOnTo`, {
+              country: countryName(service(to.server)!, language),
+              provider: phrase(to.provider),
+            })
+          : t(`${GOES_TO}.nameCheckServerOnTo`, {
+              server: phrase(to.server),
+              provider: phrase(to.provider),
+            }),
+        ...beyond(to.provider, t),
+      ]);
+  }
+};
+
+/** The country of DanyWhere's own service where `recipient` is it and its
+ * country is filled in (`words_go::SERVICE_COUNTRY`): its sentences name
+ * it in words of their own, since its name carries an article in several
+ * languages ("al servidor", "au serveur"); `null` for anyone else. */
+const service = (recipient: Recipient): string | null =>
+  recipient.kind === "danywhere_service" ? recipient.country : null;

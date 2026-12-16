@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} sender dem videre til andre udbydere.",
             "byRegion": "Hvor {{provider}} behandler dem, afhænger af regionen.",
             "ownAddress": "Dine dikteringer sendes til serveren på {{host}} til efterbehandling.",
-            "stays": "Dine dikteringer bliver på denne computer til efterbehandling."
+            "stays": "Dine dikteringer bliver på denne computer til efterbehandling.",
+            "nameCheckServer": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til {{server}}.",
+            "nameCheckServerOnTo": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til {{server}} og derfra videre til {{provider}}.",
+            "nameCheckService": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til DanyWheres server ({{country}}).",
+            "nameCheckServiceOnTo": "Til kontrollen af navnene fra dine ordlister sendes dine dikteringer til DanyWheres server ({{country}}) og derfra videre til {{provider}}."
           },
           "custom": "Egen udbyder",
           "local": "DanyWhere (lokal)"

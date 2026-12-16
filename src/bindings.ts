@@ -427,6 +427,16 @@ async getPostProcessRecipient(providerId: string) : Promise<Recipient | null> {
 async getServerTextHands() : Promise<ServerHands | null> {
     return await TAURI_INVOKE("get_server_text_hands");
 },
+/**
+ * DanyWhere: the way of the check of the word lists' names for a
+ * dictation as it would start now, where it goes through the server in use
+ * (`danywhere_core::words_go::TextGoes::name_check_through_server`), for
+ * the sentence below the choice of the provider and the page Server's;
+ * `None` where it goes to the provider from here, or nowhere.
+ */
+async getNameCheckServer() : Promise<TextTo | null> {
+    return await TAURI_INVOKE("get_name_check_server");
+},
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("fetch_post_process_models", { providerId }) };
@@ -6604,6 +6614,23 @@ export type TextsMayGo =
  * Nowhere: only this computer.
  */
 "nowhere"
+/**
+ * Where a dictation's post-processing sends its text, where it leaves this
+ * computer.
+ */
+export type TextTo = 
+/**
+ * The profile's provider, asked from this computer.
+ */
+{ kind: "provider"; provider: Recipient } | 
+/**
+ * The server, which post-processes with a model of its own.
+ */
+{ kind: "server"; server: Recipient } | 
+/**
+ * The server, which hands the job on to the profile's provider.
+ */
+{ kind: "server_on_to"; server: Recipient; provider: Recipient }
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
  * and `Dark` force one of the two palettes Handy already ships.

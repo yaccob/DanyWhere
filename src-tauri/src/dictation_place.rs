@@ -25,7 +25,7 @@ use danywhere_core::server_dictation::ServerCredential;
 use danywhere_core::server_sign::{Holder, ServerSign};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
-use danywhere_core::words_go::{Asked, LineRecipient, TextGoes};
+use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::warn;
@@ -50,17 +50,42 @@ pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
     let text_to = place
         .as_ref()
         .map(|place| {
-            danywhere_core::words_go::line_recipients(place, &text_goes_now(app, settings))
+            danywhere_core::words_go::line_recipients(
+                place,
+                &text_goes_now(app, settings, Some(place)),
+            )
         })
         .unwrap_or_default();
     Line { place, text_to }
 }
 
+/// The way of the names' check of a dictation with `settings` as it would
+/// start now, where it goes through a server
+/// (`words_go::TextGoes::name_check_through_server`).
+pub fn name_check_through_server_now(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> Option<danywhere_core::words_go::TextTo> {
+    text_goes_now(app, settings, place_now(app, settings).as_ref())
+        .name_check_through_server()
+        .cloned()
+}
+
 /// Where the text of a dictation with `settings` goes as it would start
-/// now, with what the server in use offers for post-processing now.
-pub fn text_goes_now(app: &AppHandle, settings: &AppSettings) -> TextGoes {
-    let server = crate::chosen_server::PostProcessServer::of(app, settings);
-    let offer = server.as_ref().and_then(|server| server.port().offer());
+/// now, its speech going to `place`, with what the server in use offers
+/// for post-processing now: the server gets the audio where `place` is
+/// the server's (`words_go::speech_at_server`; not while there is nothing
+/// to say of the speech), as the check of the names asks it
+/// (`word_list_check::ServerSide`).
+pub fn text_goes_now(
+    app: &AppHandle,
+    settings: &AppSettings,
+    place: Option<&DictationPlace>,
+) -> TextGoes {
+    let server = ServerSide {
+        offer: crate::app_ports::word_list_check::server_offer(app, settings),
+        heard_there: place.is_some_and(danywhere_core::words_go::speech_at_server),
+    };
     // A model that takes the word lists gets no check of the names; one
     // that isn't known is taken as one that doesn't, so the line never
     // leaves the check out where it may run.
@@ -68,7 +93,7 @@ pub fn text_goes_now(app: &AppHandle, settings: &AppSettings) -> TextGoes {
         .try_state::<Arc<ModelManager>>()
         .and_then(|models| models.get_model_info(&settings.selected_model))
         .is_some_and(|info| info.supports_vocabulary);
-    danywhere_core::words_go::text_goes(settings, offer.as_ref(), Asked::Now { takes_vocabulary })
+    danywhere_core::words_go::text_goes(settings, &server, Asked::Now { takes_vocabulary })
 }
 
 /// Where a dictation with the model `settings` select is transcribed now;

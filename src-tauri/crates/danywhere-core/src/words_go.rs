@@ -15,11 +15,17 @@
 //!   profile's provider takes it from here. Nothing goes where
 //!   post-processing isn't set up (`post_process_setup::post_process_ready`,
 //!   or a model of the server's own, `post_process_place::needs_no_provider`).
-//! - **The check of the word lists' names** ([`crate::word_list_check::wanted`]):
+//! - **The check of the word lists' names** ([`crate::word_list_check::asker`],
+//!   by [`crate::word_list_check::whom`], the rule the check itself follows):
 //!   a dictation that isn't post-processed asks the profile's provider from
-//!   here, never through a server, and only where a word list has a term
-//!   and the speech model doesn't take them as vocabulary (Whisper does;
-//!   [`crate::word_list_check::candidates`] finds nothing then).
+//!   here, or the server, with a model of its own or handing it on, where
+//!   the server would post-process the dictation and got its audio or the
+//!   person chose it for post-processing, and the server that got the audio
+//!   where no provider is set up; never another provider where the server
+//!   was to and the text is kept then (`ServerFallback::KeepText`). Only
+//!   where a word list has a term and the speech model doesn't take them as
+//!   vocabulary (Whisper does; [`crate::word_list_check::candidates`] finds
+//!   nothing then).
 //!
 //! A provider that runs on this computer (DanyWhere's local model, Apple
 //! Intelligence, an address of one's own at `localhost` or a loopback
@@ -49,7 +55,7 @@ use specta::Type;
 use crate::dictation_place::DictationPlace;
 use crate::post_process_job::JobModel;
 use crate::post_process_place::{
-    place_for, stays_here, Place, ServerFallback, ServerOffer, ServerPostProcessing,
+    place_for, stays_here, Place, ServerFallback, ServerPostProcessing,
 };
 use crate::proxy_bypass::{reach_of, Host, Reach};
 use crate::settings::{
@@ -57,6 +63,8 @@ use crate::settings::{
     LOCAL_MODEL_PROVIDER_ID,
 };
 use crate::sharplight_server::Endpoint;
+use crate::word_list_check::Asker;
+pub use crate::word_list_check::ServerSide;
 
 /// The provider whose address the user enters.
 const CUSTOM_PROVIDER_ID: &str = "custom";
@@ -106,14 +114,26 @@ pub enum TextTo {
 pub struct TextGoes {
     /// For post-processing.
     pub post_processing: Option<TextTo>,
-    /// For the check of the word lists' names, always from this computer.
-    pub name_check: Option<Recipient>,
+    /// For the check of the word lists' names: the profile's provider from
+    /// here, or the server, which may hand it on as its post-processing
+    /// does.
+    pub name_check: Option<TextTo>,
 }
 
 impl TextGoes {
     /// Whether any of the text leaves this computer.
     pub fn goes_out(&self) -> bool {
         self.post_processing.is_some() || self.name_check.is_some()
+    }
+
+    /// The way of the names' check where it goes through a server, which
+    /// the sentences beside the choice of the provider and on the page
+    /// Server name; `None` where it goes to the provider from here, or
+    /// nowhere.
+    pub fn name_check_through_server(&self) -> Option<&TextTo> {
+        self.name_check
+            .as_ref()
+            .filter(|to| !matches!(to, TextTo::Provider { .. }))
     }
 }
 
@@ -190,9 +210,11 @@ fn server_recipient(settings: &AppSettings, name: &str) -> Recipient {
 
 /// Where the text of a dictation with `settings` (its profile's values over
 /// the application's) goes, `asked` as it would start now or as it runs,
-/// with what the server in use offers for post-processing now (`offer`;
-/// `None`: no server, or no session with it open).
-pub fn text_goes(settings: &AppSettings, offer: Option<&ServerOffer>, asked: Asked) -> TextGoes {
+/// with the server in use as the dictation finds it (`server`: what it
+/// offers for post-processing now, `None` without a server or a session
+/// with it; whether it got the dictation's audio, for one as it would start
+/// now whether its speech goes there, [`speech_at_server`]).
+pub fn text_goes(settings: &AppSettings, server: &ServerSide, asked: Asked) -> TextGoes {
     // Whether it post-processes, and whether it may go without (the check
     // asks only then).
     let (post_processes, may_go_without, takes_vocabulary) = match asked {
@@ -206,29 +228,60 @@ pub fn text_goes(settings: &AppSettings, offer: Option<&ServerOffer>, asked: Ask
             takes_vocabulary,
         ),
     };
+    let offer = server.offer.as_ref();
     let post_processing = post_processes
         .then(|| post_processing_to(settings, offer))
         .flatten();
-    // The check goes from here to the profile's provider, never through a
-    // server (`word_list_check::check`).
-    // It has something to ask only where a word list has a term and the
+    // Whom the check asks is the check's own rule (`word_list_check::asker`);
+    // it has something to ask only where a word list has a term and the
     // model didn't take them (`word_list_check::candidates`).
     let name_check = (may_go_without
         && !takes_vocabulary
-        && !crate::word_lists::merged_vocabulary(settings).is_empty()
-        && crate::word_list_check::wanted(settings, false))
-    .then(|| set_up_provider(settings))
-    .flatten();
+        && !crate::word_lists::merged_vocabulary(settings).is_empty())
+    .then(|| crate::word_list_check::asker(settings, false, server))
+    .flatten()
+    .and_then(|asker| match asker {
+        Asker::Provider => set_up_provider(settings).map(|provider| TextTo::Provider { provider }),
+        Asker::Server { name, model } => server_to(settings, &name, model),
+    });
     TextGoes {
         post_processing,
         name_check,
     }
 }
 
+/// Whether a dictation whose speech goes to `place` hands its audio to the
+/// server in use.
+pub fn speech_at_server(place: &DictationPlace) -> bool {
+    matches!(
+        place,
+        DictationPlace::DanywhereServer | DictationPlace::Server { .. }
+    )
+}
+
+/// The server named `name` as it gets a text for `model`: with a model of
+/// its own, or to hand on to the profile's provider (`None` where that
+/// provider runs on this computer, which no server is handed).
+fn server_to(settings: &AppSettings, name: &str, model: JobModel) -> Option<TextTo> {
+    let server = server_recipient(settings, name);
+    Some(match model {
+        JobModel::Own { .. } => TextTo::Server { server },
+        JobModel::Forwarded { .. } => {
+            let provider = settings
+                .active_post_process_provider()
+                .and_then(provider_recipient)?;
+            TextTo::ServerOnTo { server, provider }
+        }
+    })
+}
+
 /// Where a dictation's post-processing sends its text, as the dictation's
 /// post-processing decides it (`actions::post_process_dictation`,
 /// `actions::on_server::attempt`).
-fn post_processing_to(settings: &AppSettings, offer: Option<&ServerOffer>) -> Option<TextTo> {
+fn post_processing_to(
+    settings: &AppSettings,
+    offer: Option<&crate::post_process_place::ServerOffer>,
+) -> Option<TextTo> {
     let from_here = || set_up_provider(settings).map(|provider| TextTo::Provider { provider });
     match place_for(settings, offer.map(|offer| &offer.post_process)) {
         Place::Here => from_here(),
@@ -237,19 +290,8 @@ fn post_processing_to(settings: &AppSettings, offer: Option<&ServerOffer>) -> Op
             ServerFallback::KeepText => None,
             ServerFallback::ProfileProvider => from_here(),
         },
-        Place::Server(model) => {
-            // The rule names the server only with its offer.
-            let server = server_recipient(settings, &offer?.server);
-            Some(match model {
-                JobModel::Own { .. } => TextTo::Server { server },
-                JobModel::Forwarded { .. } => {
-                    let provider = settings
-                        .active_post_process_provider()
-                        .and_then(provider_recipient)?;
-                    TextTo::ServerOnTo { server, provider }
-                }
-            })
-        }
+        // The rule names the server only with its offer.
+        Place::Server(model) => server_to(settings, &offer?.server, model),
     }
 }
 
@@ -345,55 +387,46 @@ pub enum LineRecipient {
 pub fn line_recipients(place: &DictationPlace, text: &TextGoes) -> Vec<LineRecipient> {
     // Only one server is in use at a time: where the speech goes to a
     // server, a text for "the server" goes to that same one.
-    let speech_at_server = matches!(
-        place,
-        DictationPlace::DanywhereServer | DictationPlace::Server { .. }
-    );
-    let mut named = Vec::new();
-    if let Some(to) = &text.post_processing {
-        match to {
-            TextTo::Provider { provider } => named.push(line_name(provider)),
-            TextTo::Server { server } => {
-                if !speech_at_server {
-                    named.push(line_name(server));
-                }
-            }
-            TextTo::ServerOnTo { server, provider } => {
-                let provider_name = match line_name(provider) {
-                    LineRecipient::Named { name } => name,
-                    // A provider is always named.
-                    _ => String::new(),
-                };
-                named.push(match (speech_at_server, server) {
-                    (true, _) => LineRecipient::Named {
-                        name: provider_name,
-                    },
-                    (false, Recipient::DanywhereService { .. }) => {
-                        LineRecipient::ViaDanywhereService {
-                            provider: provider_name,
-                        }
-                    }
-                    (false, server) => LineRecipient::ViaServer {
-                        provider: provider_name,
-                        server: match line_name(server) {
-                            LineRecipient::Named { name } => name,
-                            _ => String::new(),
-                        },
-                    },
-                });
-            }
-        }
-    }
-    if let Some(provider) = &text.name_check {
-        named.push(line_name(provider));
-    }
+    let speech_at_server = speech_at_server(place);
     let mut once = Vec::new();
-    for recipient in named {
-        if !once.contains(&recipient) {
-            once.push(recipient);
+    for to in [&text.post_processing, &text.name_check]
+        .into_iter()
+        .flatten()
+    {
+        if let Some(recipient) = line_recipient(to, speech_at_server) {
+            if !once.contains(&recipient) {
+                once.push(recipient);
+            }
         }
     }
     once
+}
+
+/// How the line names whom `to` gives the text; `None` for the server that
+/// is named for the speech already (`speech_at_server`).
+fn line_recipient(to: &TextTo, speech_at_server: bool) -> Option<LineRecipient> {
+    let name_of = |recipient: &Recipient| match line_name(recipient) {
+        LineRecipient::Named { name } => name,
+        // Only DanyWhere's own service has no name of its own here.
+        _ => String::new(),
+    };
+    match to {
+        TextTo::Provider { provider } => Some(line_name(provider)),
+        TextTo::Server { server } => (!speech_at_server).then(|| line_name(server)),
+        TextTo::ServerOnTo { server, provider } => {
+            let provider = name_of(provider);
+            Some(match (speech_at_server, server) {
+                (true, _) => LineRecipient::Named { name: provider },
+                (false, Recipient::DanywhereService { .. }) => {
+                    LineRecipient::ViaDanywhereService { provider }
+                }
+                (false, server) => LineRecipient::ViaServer {
+                    provider,
+                    server: name_of(server),
+                },
+            })
+        }
+    }
 }
 
 /// How the line names `recipient`.

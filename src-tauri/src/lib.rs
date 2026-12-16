@@ -673,6 +673,7 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_settings::set_post_process_provider,
             commands::post_process_settings::get_post_process_recipient,
             commands::post_process_settings::get_server_text_hands,
+            commands::post_process_settings::get_name_check_server,
             commands::post_process_settings::fetch_post_process_models,
             commands::post_processing::get_post_process_effort_options,
             commands::post_processing::change_post_process_effort_setting,

@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} meneruskannya ke penyedia lain.",
             "byRegion": "Tempat {{provider}} memprosesnya bergantung pada wilayahnya.",
             "ownAddress": "Dikte Anda dikirim ke server di {{host}} untuk pascapemrosesan.",
-            "stays": "Dikte Anda tetap di komputer ini untuk pascapemrosesan."
+            "stays": "Dikte Anda tetap di komputer ini untuk pascapemrosesan.",
+            "nameCheckServer": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke {{server}}.",
+            "nameCheckServerOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke {{server}}, lalu dari sana ke {{provider}}.",
+            "nameCheckService": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Untuk pemeriksaan nama dari daftar kata Anda, dikte Anda dikirim ke server DanyWhere ({{country}}), lalu dari sana ke {{provider}}."
           },
           "custom": "Penyedia kustom",
           "local": "DanyWhere (lokal)"

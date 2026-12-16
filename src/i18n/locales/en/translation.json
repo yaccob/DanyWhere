@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} passes them on to other providers.",
             "byRegion": "Where {{provider}} processes them depends on its region.",
             "ownAddress": "Your dictations go to the server at {{host}} for post-processing.",
-            "stays": "Your dictations stay on this computer for post-processing."
+            "stays": "Your dictations stay on this computer for post-processing.",
+            "nameCheckServer": "For the check of the names from your word lists, your dictations go to {{server}}.",
+            "nameCheckServerOnTo": "For the check of the names from your word lists, your dictations go to {{server}}, and from there on to {{provider}}.",
+            "nameCheckService": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}).",
+            "nameCheckServiceOnTo": "For the check of the names from your word lists, your dictations go to DanyWhere's server ({{country}}), and from there on to {{provider}}."
           },
           "custom": "Custom",
           "local": "DanyWhere (local)"

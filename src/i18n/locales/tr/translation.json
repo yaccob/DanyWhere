@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} bunları başka sağlayıcılara iletir.",
             "byRegion": "{{provider}} bunları nerede işlediği bölgeye bağlıdır.",
             "ownAddress": "Dikteleriniz son işleme için {{host}} sunucusuna gider.",
-            "stays": "Dikteleriniz son işleme için bu bilgisayarda kalır."
+            "stays": "Dikteleriniz son işleme için bu bilgisayarda kalır.",
+            "nameCheckServer": "Kelime listelerinizdeki adların denetimi için dikteleriniz şuraya gider: {{server}}.",
+            "nameCheckServerOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz şuraya gider: {{server}}; oradan da şuraya: {{provider}}.",
+            "nameCheckService": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}).",
+            "nameCheckServiceOnTo": "Kelime listelerinizdeki adların denetimi için dikteleriniz DanyWhere sunucusuna gider ({{country}}); oradan da şuraya: {{provider}}."
           },
           "custom": "Özel sağlayıcı",
           "local": "DanyWhere (yerel)"

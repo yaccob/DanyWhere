@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} skickar dem vidare till andra leverantörer.",
             "byRegion": "Var {{provider}} bearbetar dem beror på regionen.",
             "ownAddress": "Dina dikteringar skickas till servern på {{host}} för efterbearbetning.",
-            "stays": "Dina dikteringar stannar på den här datorn för efterbearbetning."
+            "stays": "Dina dikteringar stannar på den här datorn för efterbearbetning.",
+            "nameCheckServer": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till {{server}}.",
+            "nameCheckServerOnTo": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till {{server}} och därifrån vidare till {{provider}}.",
+            "nameCheckService": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till DanyWheres server ({{country}}).",
+            "nameCheckServiceOnTo": "För kontrollen av namnen från dina ordlistor skickas dina dikteringar till DanyWheres server ({{country}}) och därifrån vidare till {{provider}}."
           },
           "custom": "Egen leverantör",
           "local": "DanyWhere (lokal)"

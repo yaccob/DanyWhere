@@ -1341,7 +1341,11 @@
             "passesOn": "A(z) {{provider}} továbbadja őket más szolgáltatóknak.",
             "byRegion": "Az, hogy a(z) {{provider}} hol dolgozza fel őket, a régiótól függ.",
             "ownAddress": "A diktálásaid utófeldolgozásra a(z) {{host}} szerverre kerülnek.",
-            "stays": "A diktálásaid az utófeldolgozáshoz ezen a számítógépen maradnak."
+            "stays": "A diktálásaid az utófeldolgozáshoz ezen a számítógépen maradnak.",
+            "nameCheckServer": "A szólistáid neveinek ellenőrzéséhez a diktálásaid ide kerülnek: {{server}}.",
+            "nameCheckServerOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid ide kerülnek: {{server}}, onnan pedig ide: {{provider}}.",
+            "nameCheckService": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}).",
+            "nameCheckServiceOnTo": "A szólistáid neveinek ellenőrzéséhez a diktálásaid a DanyWhere szerverére kerülnek ({{country}}), onnan pedig ide: {{provider}}."
           },
           "custom": "Egyéni",
           "local": "DanyWhere (helyi)"

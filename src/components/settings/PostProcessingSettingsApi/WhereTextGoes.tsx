@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type Recipient } from "@/bindings";
-import { providerSentence } from "@/lib/whereTextGoes";
+import { commands, type Recipient, type TextTo } from "@/bindings";
+import {
+  inARow,
+  nameCheckSentence,
+  providerSentence,
+} from "@/lib/whereTextGoes";
 
 interface WhereTextGoesProps {
   /** The provider chosen. */
@@ -18,22 +22,37 @@ interface WhereTextGoesProps {
  * dictations go to OpenAI, United States, for post-processing."), or that
  * it stays on this computer. Whom it names is the backend's answer
  * (`danywhere_core::words_go::provider_recipient`), the same that decides
- * the tray's line; nothing shows before it came.
+ * the tray's line; nothing shows before it came. Where the check of the
+ * word lists' names goes through a server instead, a second sentence names
+ * it (`get_name_check_server`).
  */
 export const WhereTextGoes: React.FC<WhereTextGoesProps> = ({
   providerId,
   revision,
 }) => {
   const { t, i18n } = useTranslation();
-  const [answer, setAnswer] = useState<{ recipient: Recipient | null }>();
+  const [answer, setAnswer] = useState<{
+    recipient: Recipient | null;
+    nameCheck: TextTo | null;
+  }>();
 
   useEffect(() => {
     let current = true;
     setAnswer(undefined);
     Promise.resolve()
-      .then(() => commands.getPostProcessRecipient(providerId))
-      .then((recipient) => {
-        if (current) setAnswer({ recipient: recipient ?? null });
+      .then(() =>
+        Promise.all([
+          commands.getPostProcessRecipient(providerId),
+          commands.getNameCheckServer(),
+        ]),
+      )
+      .then(([recipient, nameCheck]) => {
+        if (current) {
+          setAnswer({
+            recipient: recipient ?? null,
+            nameCheck: nameCheck ?? null,
+          });
+        }
       })
       .catch(() => {});
     return () => {
@@ -44,7 +63,12 @@ export const WhereTextGoes: React.FC<WhereTextGoesProps> = ({
   if (!answer) return null;
   return (
     <p className="text-xs text-pretty text-ink-3" data-where-text-goes>
-      {providerSentence(answer.recipient, t, i18n.language)}
+      {inARow(
+        [
+          providerSentence(answer.recipient, t, i18n.language),
+          nameCheckSentence(answer.nameCheck, t, i18n.language),
+        ].filter((sentence): sentence is string => sentence !== null),
+      )}
     </p>
   );
 };

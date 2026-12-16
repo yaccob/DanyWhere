@@ -7,8 +7,13 @@ import {
   type ServerHands,
   type ServerPostProcessing as Setting,
   type ServerState,
+  type TextTo,
 } from "@/bindings";
-import { inARow, serverSentences } from "@/lib/whereTextGoes";
+import {
+  inARow,
+  nameCheckSentence,
+  serverSentences,
+} from "@/lib/whereTextGoes";
 import { providerName } from "@/lib/displayNames";
 import { serverModelName } from "@/lib/postProcessSetup/serverModel";
 import { useLocalModelList } from "@/stores/localModelStore";
@@ -161,20 +166,32 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
     // (`danywhere_core::words_go::server_post_processing`): asked again
     // whenever a choice it follows changed.
     const [hands, setHands] = useState<ServerHands | null>(null);
+    // Whether the check of the word lists' names goes through the server
+    // (`get_name_check_server`), asked with the same choices.
+    const [nameCheck, setNameCheck] = useState<TextTo | null>(null);
+    const checkSwitch = getSetting("word_list_llm_check");
     const settingKey = valueOf(setting);
     const providerId = getSetting("post_process_provider_id");
     useEffect(() => {
       let current = true;
       Promise.resolve()
-        .then(() => commands.getServerTextHands())
-        .then((answer) => {
-          if (current) setHands(answer ?? null);
+        .then(() =>
+          Promise.all([
+            commands.getServerTextHands(),
+            commands.getNameCheckServer(),
+          ]),
+        )
+        .then(([answer, check]) => {
+          if (current) {
+            setHands(answer ?? null);
+            setNameCheck(check ?? null);
+          }
         })
         .catch(() => {});
       return () => {
         current = false;
       };
-    }, [settingKey, fallback, providerId, server]);
+    }, [settingKey, fallback, providerId, server, checkSwitch]);
 
     // What a server offers is known of a server in use alone, and only
     // once the backend answered for it: the settings say at once that one
@@ -257,7 +274,13 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
 
     // Without an address no server is set, and the page says nothing else
     // of one: the group says it, where the server's offer stands otherwise.
-    const whom = inUse && hands ? serverSentences(hands, t, i18n.language) : [];
+    const checkSentence = inUse
+      ? nameCheckSentence(nameCheck, t, i18n.language)
+      : null;
+    const whom = [
+      ...(inUse && hands ? serverSentences(hands, t, i18n.language) : []),
+      ...(checkSentence ? [checkSentence] : []),
+    ];
     const line =
       server === "none"
         ? t(`${TEXTS}.noServer`)

@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} chuyển tiếp chúng tới các nhà cung cấp khác.",
             "byRegion": "Nơi {{provider}} xử lý chúng tùy thuộc vào khu vực.",
             "ownAddress": "Các bản đọc chính tả của bạn được gửi tới máy chủ {{host}} để hậu xử lý.",
-            "stays": "Các bản đọc chính tả của bạn ở lại trên máy tính này để hậu xử lý."
+            "stays": "Các bản đọc chính tả của bạn ở lại trên máy tính này để hậu xử lý.",
+            "nameCheckServer": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới {{server}}.",
+            "nameCheckServerOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới {{server}}, rồi từ đó tới {{provider}}.",
+            "nameCheckService": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Để kiểm tra các tên trong danh sách từ của bạn, các bản đọc chính tả được gửi tới máy chủ DanyWhere ({{country}}), rồi từ đó tới {{provider}}."
           },
           "custom": "Nhà cung cấp tùy chỉnh",
           "local": "DanyWhere (cục bộ)"

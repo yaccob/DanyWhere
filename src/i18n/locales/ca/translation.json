@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} els passa a altres proveïdors.",
             "byRegion": "On els processa {{provider}} depèn de la seva regió.",
             "ownAddress": "Els teus dictats van al servidor {{host}} per al postprocessament.",
-            "stays": "Els teus dictats es queden en aquest ordinador per al postprocessament."
+            "stays": "Els teus dictats es queden en aquest ordinador per al postprocessament.",
+            "nameCheckServer": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}}.",
+            "nameCheckServerOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van a {{server}} i d'allà a {{provider}}.",
+            "nameCheckService": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Per comprovar els noms de les teves llistes de paraules, els teus dictats van al servidor de DanyWhere ({{country}}) i d'allà a {{provider}}."
           },
           "custom": "Proveïdor personalitzat",
           "local": "DanyWhere (local)"

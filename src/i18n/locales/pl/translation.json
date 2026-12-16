@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} przekazuje je innym dostawcom.",
             "byRegion": "Gdzie {{provider}} je przetwarza, zależy od regionu.",
             "ownAddress": "Twoje dyktanda trafiają do serwera {{host}} w celu przetworzenia końcowego.",
-            "stays": "Twoje dyktanda pozostają na tym komputerze podczas przetwarzania końcowego."
+            "stays": "Twoje dyktanda pozostają na tym komputerze podczas przetwarzania końcowego.",
+            "nameCheckServer": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}.",
+            "nameCheckServerOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają do: {{server}}, a stamtąd do: {{provider}}.",
+            "nameCheckService": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Do sprawdzenia nazw z Twoich list słów dyktanda trafiają na serwer DanyWhere ({{country}}), a stamtąd do: {{provider}}."
           },
           "custom": "Własny dostawca",
           "local": "DanyWhere (lokalnie)"

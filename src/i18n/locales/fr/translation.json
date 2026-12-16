@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} les transmet à d'autres fournisseurs.",
             "byRegion": "L'endroit où {{provider}} les traite dépend de sa région.",
             "ownAddress": "Vos dictées sont envoyées au serveur {{host}} pour le post-traitement.",
-            "stays": "Vos dictées restent sur cet ordinateur pour le post-traitement."
+            "stays": "Vos dictées restent sur cet ordinateur pour le post-traitement.",
+            "nameCheckServer": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées à {{server}}.",
+            "nameCheckServerOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées à {{server}}, puis de là à {{provider}}.",
+            "nameCheckService": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Pour la vérification des noms de vos listes de mots, vos dictées sont envoyées au serveur de DanyWhere ({{country}}), puis de là à {{provider}}."
           },
           "custom": "Fournisseur personnalisé",
           "local": "DanyWhere (local)"

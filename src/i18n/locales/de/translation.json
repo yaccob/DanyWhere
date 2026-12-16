@@ -1341,7 +1341,11 @@
             "passesOn": "{{provider}} gibt sie an andere Anbieter weiter.",
             "byRegion": "Wo {{provider}} sie verarbeitet, hängt von der Region ab.",
             "ownAddress": "Deine Diktate gehen zum Nachbearbeiten an den Server unter {{host}}.",
-            "stays": "Deine Diktate bleiben zum Nachbearbeiten auf diesem Computer."
+            "stays": "Deine Diktate bleiben zum Nachbearbeiten auf diesem Computer.",
+            "nameCheckServer": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an {{server}}.",
+            "nameCheckServerOnTo": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an {{server}} und von dort an {{provider}}.",
+            "nameCheckService": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an den Server von DanyWhere ({{country}}).",
+            "nameCheckServiceOnTo": "Zur Prüfung der Namen aus deinen Wortlisten gehen deine Diktate an den Server von DanyWhere ({{country}}) und von dort an {{provider}}."
           },
           "custom": "Eigener Anbieter",
           "local": "DanyWhere (lokal)"
