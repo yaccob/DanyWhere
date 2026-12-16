@@ -550,10 +550,10 @@ mod imp {
     pub fn reconcile_fallback(state: &Arc<SecureInputState>) {
         let _operation = state.fallback_operation.lock().unwrap();
 
-        let previous = {
-            let mut fallback = state.fallback.lock().unwrap();
-            std::mem::take(&mut *fallback)
-        };
+        // DanyWhere: what is registered stays in the list until Carbon let go
+        // of it, so `holds_hot_keys` never says "free" while a hot key may
+        // still take a key of DanyWhere's (`own_keys`).
+        let previous_registered = state.fallback.lock().unwrap().registered.clone();
 
         let settings = danywhere_core::settings_access::read(&*state.host);
         let initialized = state.host.shortcuts_initialized();
@@ -589,7 +589,7 @@ mod imp {
 
         // Preserve unchanged registrations; unregister only stale shadows.
         let (kept, stale): (Vec<ShortcutBinding>, Vec<ShortcutBinding>) =
-            previous.registered.into_iter().partition(|prev| {
+            previous_registered.into_iter().partition(|prev| {
                 wanted
                     .iter()
                     .any(|(_, shadow, _)| same_shadow(shadow, prev))
@@ -601,6 +601,15 @@ mod imp {
                 stale.len(),
                 kept.len()
             );
+        }
+        // DanyWhere: and a hot key about to be registered counts from now on.
+        {
+            let mut fallback = state.fallback.lock().unwrap();
+            for (_, shadow, _) in &wanted {
+                if !fallback.registered.iter().any(|r| same_shadow(r, shadow)) {
+                    fallback.registered.push(shadow.clone());
+                }
+            }
         }
         // The shadows are Tauri registrations (Carbon), whatever the backend.
         let carbon = &state.host;
@@ -686,38 +695,40 @@ mod imp {
 
     /// See `super::take_off_hot_keys`. Under the operation mutex, the
     /// fallback state unlocked around the plugin's calls as in
-    /// [`reconcile_fallback`]; one that couldn't be taken off stays known.
+    /// [`reconcile_fallback`]; each hot key leaves the list only once
+    /// Carbon let go of it, and one that couldn't be taken off stays known.
     pub fn take_off_hot_keys(
         state: &Arc<SecureInputState>,
         hears: &dyn Fn(&str) -> bool,
     ) -> Result<(), String> {
         let _operation = state.fallback_operation.lock().unwrap();
-        let off: Vec<ShortcutBinding> = {
-            let mut fallback = state.fallback.lock().unwrap();
-            let (off, kept) = std::mem::take(&mut fallback.registered)
-                .into_iter()
-                .partition(|binding| hears(&binding.current_binding));
-            fallback.registered = kept;
-            off
-        };
-        let mut result = Ok(());
+        let off: Vec<ShortcutBinding> = state
+            .fallback
+            .lock()
+            .unwrap()
+            .registered
+            .iter()
+            .filter(|binding| hears(&binding.current_binding))
+            .cloned()
+            .collect();
         for binding in off {
-            if result.is_err() {
-                state.fallback.lock().unwrap().registered.push(binding);
-                continue;
-            }
             match state.host.unregister(&binding) {
-                Ok(()) => debug!(
-                    "SecureInput fallback: '{}' off for a key of DanyWhere's",
-                    binding.id
-                ),
-                Err(e) => {
-                    result = Err(format!("'{}': {e}", binding.current_binding));
-                    state.fallback.lock().unwrap().registered.push(binding);
+                Ok(()) => {
+                    state
+                        .fallback
+                        .lock()
+                        .unwrap()
+                        .registered
+                        .retain(|kept| !same_shadow(kept, &binding));
+                    debug!(
+                        "SecureInput fallback: '{}' off for a key of DanyWhere's",
+                        binding.id
+                    );
                 }
+                Err(e) => return Err(format!("'{}': {e}", binding.current_binding)),
             }
         }
-        result
+        Ok(())
     }
 
     fn schedule_reconcile(state: &Arc<SecureInputState>) {
@@ -830,6 +841,9 @@ mod fallback_tests {
         refused: &'static str,
         calls: Arc<Mutex<Vec<String>>>,
         told: Arc<Mutex<Vec<Told>>>,
+        /// The monitor, asked during each unregister whether it holds hot
+        /// keys; what it said goes into `calls` as "holds" or "free".
+        asks: Arc<Mutex<Option<std::sync::Weak<SecureInputState>>>>,
     }
 
     impl SettingsAccess for App {
@@ -862,6 +876,16 @@ mod fallback_tests {
             Ok(())
         }
         fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
+            let asked = self.asks.lock().unwrap().as_ref().and_then(|s| s.upgrade());
+            if let Some(state) = asked {
+                // Carbon hasn't let go yet: the key is still taken.
+                let holds = if imp::holds_hot_keys(&state) {
+                    "holds"
+                } else {
+                    "free"
+                };
+                self.calls.lock().unwrap().push(holds.to_string());
+            }
             self.calls.lock().unwrap().push(format!("-{}", binding.id));
             Ok(())
         }
@@ -883,8 +907,28 @@ mod fallback_tests {
             refused,
             calls: calls.clone(),
             told: Arc::default(),
+            asks: Arc::default(),
         })));
         state.hold_for_test();
+        (state, calls)
+    }
+
+    /// [`held`], with the monitor asked during each unregister whether it
+    /// holds hot keys.
+    fn held_and_asked() -> (Arc<SecureInputState>, Arc<Mutex<Vec<String>>>) {
+        let mut settings = get_default_settings();
+        settings.keyboard_implementation = KeyboardImplementation::HandyKeys;
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let asks = Arc::new(Mutex::new(None));
+        let state = Arc::new(SecureInputState::new(Box::new(App {
+            settings: FakeHost::with_settings(&settings),
+            refused: "",
+            calls: calls.clone(),
+            told: Arc::default(),
+            asks: asks.clone(),
+        })));
+        state.hold_for_test();
+        *asks.lock().unwrap() = Some(Arc::downgrade(&state));
         (state, calls)
     }
 
@@ -930,6 +974,7 @@ mod fallback_tests {
             refused: "",
             calls: Arc::default(),
             told: told.clone(),
+            asks: Arc::default(),
         }));
         state.held_by_for_test(|| {
             Some(imp::Culprit {
@@ -965,6 +1010,40 @@ mod fallback_tests {
         assert!(imp::holds_hot_keys(&state), "until the monitor looks");
         imp::reconcile_fallback(&state);
         assert!(!imp::holds_hot_keys(&state));
+    }
+
+    #[test]
+    fn the_hot_keys_count_until_carbon_let_go_of_them() {
+        // Secure Input ended: while the monitor's look unregisters the hot
+        // keys, they still take a key, and count as held.
+        let (state, calls) = held_and_asked();
+        imp::reconcile_fallback(&state);
+        taken(&calls);
+        state.release_for_test();
+        imp::reconcile_fallback(&state);
+        let during = taken(&calls);
+        assert!(
+            during.iter().all(|call| call != "free"),
+            "held until unregistered: {during:?}"
+        );
+        assert!(during.contains(&"holds".to_string()), "{during:?}");
+        assert!(!imp::holds_hot_keys(&state), "free once they are off");
+    }
+
+    #[test]
+    fn a_hot_key_stepping_aside_counts_until_carbon_let_go_of_it() {
+        // Every hot key hears the key: the last one counts until it is off.
+        let (state, calls) = held_and_asked();
+        imp::reconcile_fallback(&state);
+        taken(&calls);
+        assert_eq!(imp::take_off_hot_keys(&state, &|_| true), Ok(()));
+        let during = taken(&calls);
+        assert!(
+            during.iter().all(|call| call != "free"),
+            "held until unregistered: {during:?}"
+        );
+        assert!(during.contains(&"holds".to_string()), "{during:?}");
+        assert!(!imp::holds_hot_keys(&state), "free once they are off");
     }
 
     #[test]

@@ -1072,7 +1072,11 @@ pub fn paste_append_with_values(
     let keys = keys_after_paste_for(&append, &settings);
     if should_send_auto_submit(!keys.is_empty(), settings.paste_method) {
         std::thread::sleep(Duration::from_millis(50));
-        send_keys(&host, &keys)?;
+        // DanyWhere: the text is in; a key that isn't sent is told as such
+        // (`own_keys_out::send`, `KeyNotSent`), not as a failed paste.
+        if let Err(error) = send_keys(&host, &keys) {
+            log::warn!("The text is in, but the appended key presses weren't sent: {error}");
+        }
     }
     Ok(PasteOutcome::Pasted)
 }

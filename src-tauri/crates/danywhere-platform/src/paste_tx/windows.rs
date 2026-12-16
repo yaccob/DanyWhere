@@ -102,8 +102,9 @@ fn send_auto_submit(shared: &WinTxShared) {
         }
         st.auto_submit_sent = true;
     }
-    if let Some(enigo_state) = shared.host.enigo() {
-        match enigo_state.0.try_lock() {
+    // DanyWhere: a key that isn't sent is told (`own_keys_out::not_sent`).
+    let busy = match shared.host.enigo() {
+        Some(enigo_state) => match enigo_state.0.try_lock() {
             Ok(mut enigo) => {
                 // DanyWhere: as from the main thread: nothing steps aside
                 // and nothing waits (`own_keys_out::send_on_main_thread`).
@@ -112,10 +113,37 @@ fn send_auto_submit(shared: &WinTxShared) {
                     &*shared.host,
                     &shared.append_keys,
                 );
+                return;
             }
-            Err(_) => warn!("[reliable-paste] skipping auto-submit: input state busy"),
-        }
+            Err(_) => "input state busy",
+        },
+        None => "Enigo state not initialized",
+    };
+    warn!("[reliable-paste] skipping auto-submit: {busy}");
+    crate::own_keys_out::not_sent(
+        &*shared.host,
+        &shared.append_keys,
+        danywhere_core::own_keys::Why::Failed(busy.into()),
+    );
+}
+
+/// DanyWhere: the target never confirmed it read the transcript, so its
+/// keys aren't sent, and the person is told.
+fn unconfirmed(shared: &WinTxShared) {
+    let mut st = match shared.state.lock() {
+        Ok(st) => st,
+        Err(_) => return,
+    };
+    if st.auto_submit_sent {
+        return;
     }
+    st.auto_submit_sent = true;
+    drop(st);
+    crate::own_keys_out::not_sent(
+        &*shared.host,
+        &shared.append_keys,
+        danywhere_core::own_keys::Why::PasteUnconfirmed,
+    );
 }
 
 /// Renders the promised transcript into the clipboard, which must already be
@@ -234,8 +262,12 @@ fn flush_pending() {
         st.cancelled = true;
         st.any_receipt_after_injection()
     };
-    if !previous.append_keys.is_empty() && receipt {
-        send_auto_submit(&previous);
+    if !previous.append_keys.is_empty() {
+        if receipt {
+            send_auto_submit(&previous);
+        } else {
+            unconfirmed(&previous);
+        }
     }
     let sequence = *previous.sequence.lock().unwrap();
     let still_ours = unsafe { GetClipboardSequenceNumber() } == sequence;
@@ -461,8 +493,12 @@ fn on_timer(_hwnd: HWND, shared: &WinTxShared) {
 
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
-    if !shared.append_keys.is_empty() && receipt {
-        send_auto_submit(shared);
+    if !shared.append_keys.is_empty() {
+        if receipt {
+            send_auto_submit(shared);
+        } else {
+            unconfirmed(shared);
+        }
     }
 
     let sequence = *shared.sequence.lock().unwrap();

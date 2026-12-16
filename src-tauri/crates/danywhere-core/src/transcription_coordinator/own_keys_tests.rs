@@ -189,7 +189,9 @@ fn without_a_key_sent_an_end_shortcut_ends_as_before() {
 use std::cell::RefCell;
 
 use crate::append_text::KeyPlatform;
-use crate::own_keys::{heard_by, Heard, KeySender, Pace, Reach, StepAside, Unsent, Why};
+use crate::own_keys::{
+    heard_by, FrontWindow, Heard, KeySender, Pace, Reach, StepAside, Unsent, Why,
+};
 use crate::settings::KeyboardImplementation;
 
 /// Every backend on every system it runs on.
@@ -269,6 +271,10 @@ struct State {
     taken: Vec<AppendKey>,
     /// How often the shortcuts stepped aside.
     moments: usize,
+    /// The window in front; `None` for the chat A's text went into.
+    front: Option<&'static str>,
+    /// How many more times a modifier key is held when asked.
+    held: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -277,6 +283,8 @@ enum Moment {
     Presses(&'static str),
     /// The recording ends.
     RecordingEnds,
+    /// The person brings another window to the front (⌘Tab, Alt+Tab).
+    SwitchesTo(&'static str),
 }
 
 impl<'a> Desktop<'a> {
@@ -310,9 +318,8 @@ impl<'a> Desktop<'a> {
 
     /// Dictation A's paste thread sends `keys` after A's text.
     fn a_sends(&self, keys: &[AppendKey]) -> Result<(), Unsent> {
-        let reach = Reach::of(self.implementation, self.platform);
         self.own
-            .send(keys, reach, &mut Keys(self), &mut Aside(self), Pace::WORKER)
+            .send(keys, &mut Keys(self), &mut Aside(self), Pace::WORKER)
     }
 
     /// The person presses and releases `combination` at `at`.
@@ -362,6 +369,15 @@ impl<'a> Desktop<'a> {
 struct Keys<'d, 'a>(&'d Desktop<'a>);
 
 impl KeySender for Keys<'_, '_> {
+    fn reach(&mut self) -> Reach {
+        Reach::of(self.0.implementation, self.0.platform)
+    }
+
+    fn front_window(&mut self) -> Option<FrontWindow> {
+        let front = self.0.state.borrow().front.unwrap_or("chat");
+        Some(FrontWindow(front.into()))
+    }
+
     fn can_mark(&mut self) -> bool {
         // Enigo marks a key on macOS and Windows; Linux has no mark.
         self.0.platform != KeyPlatform::Linux
@@ -400,7 +416,10 @@ impl KeySender for Keys<'_, '_> {
     }
 
     fn modifiers_held(&mut self) -> bool {
-        false
+        let mut state = self.0.state.borrow_mut();
+        let held = state.held > 0;
+        state.held = state.held.saturating_sub(1);
+        held
     }
 
     fn pause(&mut self, _time: Duration) {
@@ -414,6 +433,7 @@ impl KeySender for Keys<'_, '_> {
                 state.recording = false;
                 state.registered.clear();
             }
+            Some(Moment::SwitchesTo(window)) => self.0.state.borrow_mut().front = Some(window),
             None => {}
         }
     }
@@ -661,7 +681,6 @@ fn a_taken_key_that_comes_back_all_the_same_ends_nothing_and_is_told() {
     }
     own.send(
         &[AppendKey::Enter],
-        Reach::Taken,
         &mut Keys(&desktop),
         &mut Stays,
         Pace::WORKER,
@@ -672,4 +691,37 @@ fn a_taken_key_that_comes_back_all_the_same_ends_nothing_and_is_told() {
     assert_eq!(desktop.app(), Vec::<String>::new());
     desktop.person_presses("enter", Instant::now());
     assert_eq!(run.next(3), stopped(send(), true), "the person's Enter");
+}
+
+#[test]
+fn a_s_enter_never_lands_in_a_window_the_person_switched_to() {
+    // The person holds ⌘ after A's paste and switches to the mail with ⌘Tab
+    // while A's Enter waits for the modifier to go up.
+    for system in SYSTEMS {
+        let own = OwnKeys::new();
+        let run = b_records_while_a_goes_in();
+        let desktop = Desktop::new(system, &run, &own, &[(Shortcut::End, "enter")]);
+        {
+            let mut state = desktop.state.borrow_mut();
+            state.held = 2;
+            state.in_the_moment = Some(Moment::SwitchesTo("mail"));
+        }
+        assert_eq!(
+            desktop.a_sends(&[AppendKey::Enter]),
+            Err(Unsent {
+                keys: vec![AppendKey::Enter],
+                why: Why::WindowChanged
+            }),
+            "{system:?}"
+        );
+        assert_eq!(desktop.app(), Vec::<String>::new(), "{system:?}: not sent");
+        b_goes_on(&run, &format!("{system:?}"));
+        assert_eq!(desktop.registered(), vec!["enter"], "{system:?}");
+        desktop.person_presses("enter", after_the_moment());
+        assert_eq!(
+            run.next(3),
+            stopped(send(), true),
+            "{system:?}: the person's Enter ends B"
+        );
+    }
 }
