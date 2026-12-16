@@ -565,7 +565,7 @@
     "general": {
       "title": "General",
       "startShortcuts": "Dreceres d'inici",
-      "otherShortcuts": "Altres dreceres",
+      "appShortcuts": "Dreceres de tota l'aplicació",
       "shortcut": {
         "title": "Dreceres del DanyWhere",
         "description": "Configura les dreceres de teclat per iniciar l'enregistrament de veu per a la transcripció",
@@ -588,9 +588,9 @@
             "name": "Acaba sense inserir",
             "description": "Posa l'última transcripció al porta-retalls en lloc d'inserir-la, p. ex. per a aplicacions on no es pot inserir. Durant un dictat l'acaba i posa el text al porta-retalls quan és a punt. Sense drecera de sèrie."
           },
-          "cycle_word_list": {
-            "name": "Canvia la llista de paraules",
-            "description": "Activa la següent llista de paraules addicional del perfil actiu; després de l'última, no n'hi ha cap d'activa."
+          "cycle_profile": {
+            "name": "Canvia de perfil",
+            "description": "Canvia al perfil següent en l'ordre de la configuració, com triar-lo al menú de la safata; després de l'últim tornen els valors per defecte. Igual a tots els perfils."
           },
           "toggle_profile_auto": {
             "name": "Tria el perfil segons l'aplicació",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "Fa servir les llistes de paraules mentre reconeix la parla, però transcriu notablement més a poc a poc.",
         "profileDescription": "Paraules que només afegeix aquest perfil, abans de la llista de paraules. Poseu aquí les paraules d'un context i les que necessiteu a tot arreu a la llista de paraules de la configuració bàsica.",
         "activeTitle": "Llista addicional activa",
-        "activeDescription": "Les seves paraules arriben primer al model, abans de les paraules addicionals i de la llista de paraules, que sempre s'apliquen. Canvieu-la amb la drecera o des del menú de la safata.",
+        "activeDescription": "Les seves paraules arriben primer al model, abans de les paraules addicionals i de la llista de paraules, que sempre s'apliquen. Canvieu-la des del menú de la safata.",
         "onlyGlobal": "Cap",
         "description": "Llistes amb nom d'aquest perfil que podeu activar a més, p. ex. una per tema. Només una alhora.",
         "selectList": "Seleccioneu una llista",
@@ -2716,8 +2716,7 @@
     "ready": "A punt – {{keys}} per inserir",
     "readyNoShortcut": "A punt – inseriu-lo des del menú Serveis",
     "notReady": "Encara no està a punt",
-    "wordList": "Llista de paraules: {{name}}",
-    "wordListGlobalOnly": "Cap llista addicional",
+    "onlyOneProfile": "Només un perfil",
     "cancel": "Cancel·la",
     "instruction": "Instrucció",
     "instructionLine": "Instrucció: {{text}}",

@@ -12,9 +12,6 @@ use crate::events::{CoreEvent, EventSink};
 use crate::settings::AppSettings;
 use crate::settings_access::{self, SettingsAccess};
 
-/// How long the overlay shows which list the shortcut switched to.
-const SWITCH_NOTICE: std::time::Duration = std::time::Duration::from_millis(2000);
-
 /// A named list of words that can be switched on in addition to the global
 /// list.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
@@ -50,17 +47,6 @@ pub fn merged_vocabulary(settings: &AppSettings) -> Vec<String> {
         }
     }
     merged
-}
-
-/// The additional list the switch shortcut selects next: none → the first
-/// list → … → the last list → none. From an id that names no list, it starts
-/// at the first.
-pub fn next_active_id(lists: &[WordList], current: Option<&str>) -> Option<String> {
-    let next = match current.and_then(|id| lists.iter().position(|list| list.id == id)) {
-        Some(index) => lists.get(index + 1),
-        None => lists.first(),
-    };
-    next.map(|list| list.id.clone())
 }
 
 fn clean_name(name: &str) -> Result<String, String> {
@@ -169,37 +155,6 @@ pub fn change<A: SettingsAccess + EventSink + Surface, T>(
     Ok(result.expect("a change that landed"))
 }
 
-/// The switch shortcut: activate the next additional list and say which one
-/// is now in use. While a recording or transcription owns the overlay, only
-/// the settings and the tray change.
-pub fn switch_to_next<A: SettingsAccess + EventSink + Surface>(app: &A) {
-    let Ok((_, settings)) = settings_access::update(app, |settings| {
-        settings.active_word_list_id = next_active_id(
-            &settings.word_lists,
-            settings.active_word_list_id.as_deref(),
-        );
-        Ok(())
-    }) else {
-        return;
-    };
-    let list = active_list(&settings);
-    let name = list.map(|list| list.name.clone());
-    log::info!(
-        "Word list switched to {}",
-        list.map_or("the global list only", |list| list.id.as_str())
-    );
-    changed(app);
-    announce_switch(app, name);
-}
-
-/// Says in the overlay which additional list is now in use (`name`; `None`:
-/// only the global list), unless a recording or transcription owns it.
-pub fn announce_switch(surface: &dyn Surface, name: Option<String>) {
-    if !surface.overlay_session_showing() {
-        surface.show_word_list_notice(name, SWITCH_NOTICE);
-    }
-}
-
 /// Switch on list `id` (`None`: only the global list) from the tray.
 pub fn select_from_tray<A: SettingsAccess + EventSink + Surface>(
     app: &A,
@@ -221,7 +176,6 @@ pub fn set_profile_words(app: &impl SettingsAccess, words: Vec<String>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::surface::testing::{RecordingSurface, SurfaceCall};
 
     fn two_lists() -> AppSettings {
         let mut settings = AppSettings::default();
@@ -229,34 +183,6 @@ mod tests {
         add_list(&mut settings, "Home", 2).expect("added");
         settings.active_word_list_id = None;
         settings
-    }
-
-    // DanyWhere: the switch goes through the ports (strand W4b): it stores
-    // the next list, tells the window and the tray, and names the list.
-    #[test]
-    fn the_switch_stores_the_next_list_and_names_it() {
-        use crate::surface::testing::SurfaceCall;
-        let app = crate::fake_app::FakeApp::with(&two_lists());
-        switch_to_next(&app);
-        let stored = app.settings();
-        let work = stored.word_lists[0].clone();
-        assert_eq!(
-            stored.active_word_list_id.as_deref(),
-            Some(work.id.as_str())
-        );
-        assert!(matches!(
-            app.sink.take().as_slice(),
-            [CoreEvent::SettingsChanged {
-                setting: "word_lists"
-            }]
-        ));
-        assert_eq!(
-            app.surface.take(),
-            vec![
-                SurfaceCall::RebuildTrayMenu,
-                SurfaceCall::WordListNotice(Some(work.name), SWITCH_NOTICE),
-            ]
-        );
     }
 
     #[test]
@@ -272,23 +198,6 @@ mod tests {
         let landed = change(&app, |settings| add_list(settings, "Travel", 3));
         assert_eq!(landed.expect("added").name, "Travel");
         assert_eq!(app.sink.take().len(), 1);
-    }
-
-    // DanyWhere: the switch's notice goes through the `Surface` port (1d2).
-    #[test]
-    fn a_switch_names_the_list_in_the_overlay_unless_a_session_owns_it() {
-        let surface = RecordingSurface::default();
-        announce_switch(&surface, Some("Work".to_string()));
-        assert_eq!(
-            surface.take(),
-            vec![SurfaceCall::WordListNotice(
-                Some("Work".to_string()),
-                SWITCH_NOTICE
-            )]
-        );
-        surface.set_session_showing(true);
-        announce_switch(&surface, None);
-        assert_eq!(surface.take(), vec![]);
     }
 
     fn list(id: &str, words: &[&str]) -> WordList {
@@ -394,36 +303,6 @@ mod tests {
         let s = settings(&["Sayuri"], vec![list("work", &["Jira"])], Some("gone"));
         assert_eq!(merged_vocabulary(&s), strings(&["Sayuri"]));
         assert!(active_list(&s).is_none());
-    }
-
-    // ---- The switch shortcut ----------------------------------------------
-
-    #[test]
-    fn switching_without_lists_stays_on_the_global_list() {
-        assert_eq!(next_active_id(&[], None), None);
-        assert_eq!(next_active_id(&[], Some("gone")), None);
-    }
-
-    #[test]
-    fn switching_with_one_list_toggles_it() {
-        let lists = [list("work", &[])];
-        assert_eq!(next_active_id(&lists, None).as_deref(), Some("work"));
-        assert_eq!(next_active_id(&lists, Some("work")), None);
-    }
-
-    #[test]
-    fn switching_steps_through_the_lists_in_order_and_back_to_none() {
-        let lists = [list("a", &[]), list("b", &[]), list("c", &[])];
-        assert_eq!(next_active_id(&lists, None).as_deref(), Some("a"));
-        assert_eq!(next_active_id(&lists, Some("a")).as_deref(), Some("b"));
-        assert_eq!(next_active_id(&lists, Some("b")).as_deref(), Some("c"));
-        assert_eq!(next_active_id(&lists, Some("c")), None);
-    }
-
-    #[test]
-    fn switching_from_an_unknown_list_starts_at_the_first() {
-        let lists = [list("a", &[]), list("b", &[])];
-        assert_eq!(next_active_id(&lists, Some("gone")).as_deref(), Some("a"));
     }
 
     // ---- Managing the lists -----------------------------------------------

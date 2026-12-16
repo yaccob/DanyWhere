@@ -565,7 +565,7 @@
     "general": {
       "title": "Général",
       "startShortcuts": "Raccourcis de début",
-      "otherShortcuts": "Autres raccourcis",
+      "appShortcuts": "Raccourcis de toute l'application",
       "shortcut": {
         "title": "Raccourcis DanyWhere",
         "description": "Configurer les raccourcis clavier pour déclencher l'enregistrement de la reconnaissance vocale",
@@ -588,9 +588,9 @@
             "name": "Terminer sans insérer",
             "description": "Met la dernière transcription dans le presse-papiers au lieu de l'insérer, p. ex. pour les applications où elle ne peut pas l'être. Pendant une dictée, elle la termine et met le texte dans le presse-papiers dès qu'il est prêt. Pas de raccourci par défaut."
           },
-          "cycle_word_list": {
-            "name": "Changer de liste de mots",
-            "description": "Active la liste de mots supplémentaire suivante du profil actif ; après la dernière, aucune n'est active."
+          "cycle_profile": {
+            "name": "Changer de profil",
+            "description": "Passe au profil suivant dans l'ordre des réglages, comme le choix dans le menu de la barre d'état ; après le dernier reviennent les valeurs par défaut. Identique dans chaque profil."
           },
           "toggle_profile_auto": {
             "name": "Choisir le profil selon l'application",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "Utilise les listes de mots pendant la reconnaissance de la parole, mais transcrit nettement plus lentement.",
         "profileDescription": "Mots que seul ce profil ajoute, avant la liste de mots. Mettez ici les mots d'un contexte et ceux dont vous avez besoin partout dans la liste de mots des réglages de base.",
         "activeTitle": "Liste supplémentaire active",
-        "activeDescription": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et la liste de mots, qui s'appliquent toujours. Changez-la avec le raccourci ou depuis le menu de la barre d'état.",
+        "activeDescription": "Ses mots vont d'abord au modèle, avant les mots supplémentaires et la liste de mots, qui s'appliquent toujours. Changez-la depuis le menu de la barre d'état.",
         "onlyGlobal": "Aucune",
         "description": "Listes nommées de ce profil à activer en plus, par exemple une par sujet. Une seule à la fois.",
         "selectList": "Choisir une liste",
@@ -2716,8 +2716,7 @@
     "ready": "Prêt – {{keys}} pour insérer",
     "readyNoShortcut": "Prêt – insérez-le depuis le menu Services",
     "notReady": "Pas encore prêt",
-    "wordList": "Liste de mots : {{name}}",
-    "wordListGlobalOnly": "Aucune liste supplémentaire",
+    "onlyOneProfile": "Un seul profil",
     "cancel": "Annuler",
     "instruction": "Instruction",
     "instructionLine": "Instruction : {{text}}",

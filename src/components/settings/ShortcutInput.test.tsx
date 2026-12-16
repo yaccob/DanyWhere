@@ -5,7 +5,8 @@
 // says why in words, once, as it does for the end shortcuts, never with the
 // backend's code or a binding id. Start shortcuts are a list of their own
 // since 2026-11-26 (start-keys/StartKeysSettings.test.tsx); the field is the
-// other shortcuts', here "Paste Last Transcript".
+// other shortcuts', here Cancel on ⌃⇧V, since the shortcuts of the whole app
+// are in no scope (application/ApplicationGeneralSettings.test.tsx).
 import { describe, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { OpenManualProvider } from "@/hooks/useOpenManual";
@@ -27,11 +28,19 @@ import { ipcCalls, setOsType } from "@/test/tauri-mock";
 
 const WORK = "profile_1795300000001";
 
-const PASTE = "paste_last_transcript";
+const PASTE = "cancel";
+
+/** The defaults with Cancel on ⌃⇧V, which the tests record over. */
+const DEFAULTS = {
+  bindings: { cancel: binding(PASTE, "ctrl+shift+v") },
+};
 
 const renderPaste = (scope: Scope = DEFAULTS_SCOPE) =>
   renderPage(<ShortcutInput shortcutId={PASTE} />, {
-    settings: settingsWith({ profiles: [{ id: WORK, name: "Work" }] }),
+    settings: settingsWith({
+      defaults: DEFAULTS,
+      profiles: [{ id: WORK, name: "Work" }],
+    }),
     scope,
   });
 
@@ -120,7 +129,10 @@ describe("a shortcut's field in a scope", () => {
 describe("recording key by key, as without Accessibility", () => {
   test("a shortcut's field in a scope takes every key", async () => {
     await renderPage(<ShortcutInput shortcutId={PASTE} />, {
-      settings: settingsWith({ app: { keyboard_implementation: "tauri" } }),
+      settings: settingsWith({
+        defaults: DEFAULTS,
+        app: { keyboard_implementation: "tauri" },
+      }),
       scope: DEFAULTS_SCOPE,
     });
     await press(screen.getByText("⌃⇧V"));
@@ -155,6 +167,7 @@ describe("recording while macOS Secure Input blocks the keys", () => {
       </OpenManualProvider>,
       {
         settings: settingsWith({
+          defaults: DEFAULTS,
           app: { keyboard_implementation: "handy_keys" },
         }),
         scope: DEFAULTS_SCOPE,
@@ -176,18 +189,21 @@ describe("recording while macOS Secure Input blocks the keys", () => {
   });
 });
 
-// The five fields on General (Cancel, the last transcript's two, the word
-// list, choosing the profile by application) work without a mouse (review
+// A shortcut's field (Cancel on General, the whole app's in Application
+// settings › General) works without a mouse (review
 // 2026-12-05, finding 31): a button that Tab reaches, Enter or Space starts,
 // a screen reader names with the shortcut and its keys, and Escape ends
 // without changing the combination.
 describe("the field without a mouse", () => {
-  const IDLE = "Change Paste Last Transcript, now ⌃⇧V";
-  const CAPTURING = "Paste Last Transcript: press the new keys. Esc keeps ⌃⇧V.";
+  const IDLE = "Change Cancel Shortcut, now ⌃⇧V";
+  const CAPTURING = "Cancel Shortcut: press the new keys. Esc keeps ⌃⇧V.";
 
   const renderWith = (keyboard: "tauri" | "handy_keys") =>
     renderPage(<ShortcutInput shortcutId={PASTE} />, {
-      settings: settingsWith({ app: { keyboard_implementation: keyboard } }),
+      settings: settingsWith({
+        defaults: DEFAULTS,
+        app: { keyboard_implementation: keyboard },
+      }),
       scope: DEFAULTS_SCOPE,
     });
 

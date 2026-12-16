@@ -565,7 +565,7 @@
     "general": {
       "title": "通用",
       "startShortcuts": "开始快捷键",
-      "otherShortcuts": "其他快捷键",
+      "appShortcuts": "整个应用的快捷键",
       "shortcut": {
         "title": "DanyWhere 快捷键",
         "description": "配置启动语音转文字录制的键盘快捷键",
@@ -588,9 +588,9 @@
             "name": "结束但不插入",
             "description": "把最近的转录放到剪贴板，而不是插入，例如用于无法插入的应用。听写期间会结束听写，并在文本就绪后放到剪贴板。默认没有快捷键。"
           },
-          "cycle_word_list": {
-            "name": "切换词汇列表",
-            "description": "启用当前配置文件的下一个附加词汇列表；最后一个之后不启用任何列表。"
+          "cycle_profile": {
+            "name": "切换配置文件",
+            "description": "按设置中的顺序切换到下一个配置文件，与在托盘菜单中选择相同；最后一个之后回到默认值。在所有配置文件中相同。"
           },
           "toggle_profile_auto": {
             "name": "按应用选择配置文件",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "识别语音时会使用词汇列表，但转录明显更慢。",
         "profileDescription": "只有此配置文件添加的词，排在词表之前。把某一场景的词放在这里，把处处需要的词放进基本设置的词表。",
         "activeTitle": "当前附加列表",
-        "activeDescription": "它的词最先发送给模型，先于始终适用的附加词和词表。可用快捷键或托盘菜单切换。",
+        "activeDescription": "它的词最先发送给模型，先于始终适用的附加词和词表。可在托盘菜单中切换。",
         "onlyGlobal": "无",
         "description": "此配置文件中可额外启用的命名列表，例如每个主题一个。一次只能启用一个。",
         "selectList": "选择列表",
@@ -2716,8 +2716,7 @@
     "ready": "就绪 – 按 {{keys}} 插入",
     "readyNoShortcut": "就绪 – 从“服务”菜单插入",
     "notReady": "尚未就绪",
-    "wordList": "词汇列表：{{name}}",
-    "wordListGlobalOnly": "无附加列表",
+    "onlyOneProfile": "只有一个配置文件",
     "cancel": "取消",
     "instruction": "指令",
     "instructionLine": "指令：{{text}}",

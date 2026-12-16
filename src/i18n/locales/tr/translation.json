@@ -565,7 +565,7 @@
     "general": {
       "title": "Genel",
       "startShortcuts": "Başlatma Kısayolları",
-      "otherShortcuts": "Diğer Kısayollar",
+      "appShortcuts": "Tüm uygulamanın kısayolları",
       "shortcut": {
         "title": "DanyWhere Kısayolları",
         "description": "Sesle yazma kaydını başlatmak için klavye kısayollarını yapılandırın",
@@ -588,9 +588,9 @@
             "name": "Eklemeden Bitir",
             "description": "Son transkripti eklemek yerine panoya koyar, örn. eklenemeyen uygulamalar için. Bir dikte sırasında dikteyi bitirir ve metin hazır olunca panoya koyar. Varsayılan olarak kısayol yok."
           },
-          "cycle_word_list": {
-            "name": "Kelime Listesini Değiştir",
-            "description": "Etkin profilin sonraki ek kelime listesini açar; sonuncusundan sonra hiçbiri açık kalmaz."
+          "cycle_profile": {
+            "name": "Profil değiştir",
+            "description": "Ayarlardaki sıraya göre sonraki profile geçer, tepsi menüsünden seçmek gibi; sonuncudan sonra yeniden varsayılanlar gelir. Her profilde aynıdır."
           },
           "toggle_profile_auto": {
             "name": "Profili uygulamaya göre seç",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "Konuşmayı tanırken kelime listelerini kullanır, ancak belirgin şekilde daha yavaş yazıya döker.",
         "profileDescription": "Yalnızca bu profilin eklediği sözcükler, sözcük listesinden önce. Tek bir bağlamın sözcüklerini buraya, her yerde gereken sözcükleri temel ayarların sözcük listesine koyun.",
         "activeTitle": "Etkin Ek Liste",
-        "activeDescription": "Sözcükleri modele ilk gider, her zaman geçerli olan ek sözcüklerden ve sözcük listesinden önce. Kısayolla veya tepsi menüsünden değiştirin.",
+        "activeDescription": "Sözcükleri modele ilk gider, her zaman geçerli olan ek sözcüklerden ve sözcük listesinden önce. Tepsi menüsünden değiştirin.",
         "onlyGlobal": "Hiçbiri",
         "description": "Bu profile ait, ek olarak açabileceğiniz adlandırılmış listeler, örneğin her konu için bir tane. Aynı anda yalnızca bir tane.",
         "selectList": "Bir liste seçin",
@@ -2716,8 +2716,7 @@
     "ready": "Hazır – eklemek için {{keys}}",
     "readyNoShortcut": "Hazır – Servisler menüsünden ekleyin",
     "notReady": "Henüz hazır değil",
-    "wordList": "Kelime listesi: {{name}}",
-    "wordListGlobalOnly": "Ek liste yok",
+    "onlyOneProfile": "Yalnızca bir profil",
     "cancel": "İptal",
     "instruction": "Talimat",
     "instructionLine": "Talimat: {{text}}",

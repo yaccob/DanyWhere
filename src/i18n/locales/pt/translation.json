@@ -565,7 +565,7 @@
     "general": {
       "title": "Geral",
       "startShortcuts": "Atalhos de Início",
-      "otherShortcuts": "Outros Atalhos",
+      "appShortcuts": "Atalhos de todo o app",
       "shortcut": {
         "title": "Atalhos do DanyWhere",
         "description": "Configure atalhos de teclado para iniciar a gravação de voz para texto",
@@ -588,9 +588,9 @@
             "name": "Terminar sem Inserir",
             "description": "Coloca a última transcrição na área de transferência em vez de inseri-la, p. ex. para apps em que não dá para inserir. Durante um ditado, termina o ditado e coloca o texto na área de transferência assim que estiver pronto. Sem atalho por padrão."
           },
-          "cycle_word_list": {
-            "name": "Trocar Lista de Palavras",
-            "description": "Ativa a próxima lista de palavras adicional do perfil ativo; depois da última, nenhuma fica ativa."
+          "cycle_profile": {
+            "name": "Trocar de perfil",
+            "description": "Troca para o próximo perfil na ordem das configurações, como escolhê-lo no menu da bandeja; depois do último voltam os padrões. Igual em todos os perfis."
           },
           "toggle_profile_auto": {
             "name": "Escolher perfil por aplicativo",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "Usa as listas de palavras enquanto reconhece a fala, mas transcreve bem mais devagar.",
         "profileDescription": "Palavras que só este perfil acrescenta, antes da lista de palavras. Coloque aqui palavras de um contexto e as que você precisa em toda parte na lista de palavras das configurações básicas.",
         "activeTitle": "Lista Adicional Ativa",
-        "activeDescription": "As palavras dela vão primeiro ao modelo, antes das palavras adicionais e da lista de palavras, que sempre se aplicam. Troque com o atalho ou pelo menu da bandeja.",
+        "activeDescription": "As palavras dela vão primeiro ao modelo, antes das palavras adicionais e da lista de palavras, que sempre se aplicam. Troque pelo menu da bandeja.",
         "onlyGlobal": "Nenhuma",
         "description": "Listas com nome deste perfil para ativar a mais, por exemplo uma por assunto. Só uma por vez.",
         "selectList": "Selecione uma lista",
@@ -2716,8 +2716,7 @@
     "ready": "Pronto – {{keys}} para inserir",
     "readyNoShortcut": "Pronto – insira pelo menu Serviços",
     "notReady": "Ainda não está pronto",
-    "wordList": "Lista de palavras: {{name}}",
-    "wordListGlobalOnly": "Sem lista adicional",
+    "onlyOneProfile": "Apenas um perfil",
     "cancel": "Cancelar",
     "instruction": "Instrução",
     "instructionLine": "Instrução: {{text}}",

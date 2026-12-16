@@ -14,6 +14,7 @@
 //! feature on through their dev-dependency.
 
 pub mod accessibility_choice;
+pub mod app_keys;
 pub mod app_paths;
 pub mod app_profiles;
 pub mod append_text;

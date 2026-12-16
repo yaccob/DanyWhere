@@ -2076,7 +2076,7 @@ mod tests {
     fn without_accessibility_paste_last_refuses_what_a_service_cant_take() {
         let bindings = std::collections::HashMap::from([
             binding("paste_last_transcript", "ctrl+shift+v"),
-            binding("cycle_word_list", "ctrl+shift+l"),
+            binding("cycle_profile", "ctrl+shift+l"),
         ]);
         assert_eq!(
             check_paste_last_binding(true, "option+shift+v", &bindings, true),
@@ -2084,7 +2084,7 @@ mod tests {
         );
         assert_eq!(
             check_paste_last_binding(true, "ctrl+shift+l", &bindings, true),
-            Err("conflict:cycle_word_list".to_string())
+            Err("conflict:cycle_profile".to_string())
         );
         // Its own combination is no conflict.
         assert_eq!(

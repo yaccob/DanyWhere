@@ -128,8 +128,8 @@ impl Surface for FakeApp {
     fn show_not_ready_notice(&self, duration: Duration) {
         self.surface.show_not_ready_notice(duration);
     }
-    fn show_word_list_notice(&self, name: Option<String>, duration: Duration) {
-        self.surface.show_word_list_notice(name, duration);
+    fn show_one_profile_notice(&self, duration: Duration) {
+        self.surface.show_one_profile_notice(duration);
     }
     fn show_profile_notice(&self, profile: OverlayProfile, duration: Duration) {
         self.surface.show_profile_notice(profile, duration);

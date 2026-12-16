@@ -565,7 +565,7 @@
     "general": {
       "title": "Algemeen",
       "startShortcuts": "Startsneltoetsen",
-      "otherShortcuts": "Overige sneltoetsen",
+      "appShortcuts": "Sneltoetsen voor de hele app",
       "shortcut": {
         "title": "Sneltoetsen",
         "description": "Configureer sneltoetsen om spraak-naar-tekst-opnames te starten",
@@ -588,9 +588,9 @@
             "name": "Beëindigen zonder invoegen",
             "description": "Zet de laatste transcriptie op het klembord in plaats van in te voegen, bijv. voor apps waarin invoegen niet kan. Tijdens een dictering beëindigt het die en zet de tekst op het klembord zodra die klaar is. Standaard geen sneltoets."
           },
-          "cycle_word_list": {
-            "name": "Woordenlijst wisselen",
-            "description": "Zet de volgende extra woordenlijst van het actieve profiel aan; na de laatste staat er geen meer aan."
+          "cycle_profile": {
+            "name": "Profiel wisselen",
+            "description": "Wisselt naar het volgende profiel in de volgorde van de instellingen, zoals de keuze in het menu in het systeemvak; na het laatste komen de standaardwaarden weer. In elk profiel hetzelfde."
           },
           "toggle_profile_auto": {
             "name": "Profiel kiezen per app",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "Gebruikt de woordenlijsten al bij het herkennen van spraak, maar transcribeert merkbaar trager.",
         "profileDescription": "Woorden die alleen dit profiel toevoegt, vóór de woordenlijst. Zet hier woorden voor één context en woorden die je overal nodig hebt in de woordenlijst van de basisinstellingen.",
         "activeTitle": "Actieve extra lijst",
-        "activeDescription": "De woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijst, die altijd gelden. Wissel met de sneltoets of via het menu in het systeemvak.",
+        "activeDescription": "De woorden gaan als eerste naar het model, vóór de extra woorden en de woordenlijst, die altijd gelden. Wissel via het menu in het systeemvak.",
         "onlyGlobal": "Geen",
         "description": "Lijsten met een naam in dit profiel die je er extra bij kunt aanzetten, bijv. één per onderwerp. Steeds maar één.",
         "selectList": "Kies een lijst",
@@ -2716,8 +2716,7 @@
     "ready": "Klaar – {{keys}} om in te voegen",
     "readyNoShortcut": "Klaar – voeg in via het menu Voorzieningen",
     "notReady": "Nog niet klaar",
-    "wordList": "Woordenlijst: {{name}}",
-    "wordListGlobalOnly": "Geen extra lijst",
+    "onlyOneProfile": "Maar één profiel",
     "cancel": "Annuleren",
     "instruction": "Instructie",
     "instructionLine": "Instructie: {{text}}",

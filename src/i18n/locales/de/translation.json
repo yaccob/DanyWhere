@@ -565,7 +565,7 @@
     "general": {
       "title": "Allgemein",
       "startShortcuts": "Starttasten",
-      "otherShortcuts": "Weitere Tastenkombinationen",
+      "appShortcuts": "Tasten für die ganze App",
       "shortcut": {
         "title": "DanyWhere-Tastenkürzel",
         "description": "Tastenkürzel für die Sprachaufnahme konfigurieren",
@@ -588,9 +588,9 @@
             "name": "Beenden ohne Einfügen",
             "description": "Legt die letzte Transkription in die Zwischenablage, statt sie einzufügen, z. B. für Apps, in denen sie sich nicht einfügen lässt. Während eines Diktats beendet es das Diktat und legt seinen Text in die Zwischenablage, sobald er fertig ist. Ab Werk ohne Tastenkombination."
           },
-          "cycle_word_list": {
-            "name": "Wortliste wechseln",
-            "description": "Schaltet die nächste zusätzliche Wortliste des aktiven Profils ein; nach der letzten ist keine mehr an."
+          "cycle_profile": {
+            "name": "Profil wechseln",
+            "description": "Wechselt zum nächsten Profil in der Reihenfolge der Einstellungen, wie die Wahl im Tray-Menü; nach dem letzten kommen wieder die Standardwerte. In jedem Profil gleich."
           },
           "toggle_profile_auto": {
             "name": "Profil nach Anwendung wählen",
@@ -1280,7 +1280,7 @@
         "switchModelNote": "Nutzt die Wortlisten schon beim Erkennen der Sprache, transkribiert aber spürbar langsamer.",
         "profileDescription": "Wörter, die nur dieses Profil hinzufügt, vor der Wortliste. Wörter für einen Zusammenhang gehören hierher, Wörter, die du überall brauchst, in die Wortliste der Grundeinstellungen.",
         "activeTitle": "Aktive zusätzliche Liste",
-        "activeDescription": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und der Wortliste, die immer gelten. Umschalten mit der Tastenkombination oder im Tray-Menü.",
+        "activeDescription": "Ihre Wörter gehen zuerst an das Modell, vor den zusätzlichen Wörtern und der Wortliste, die immer gelten. Umschalten im Tray-Menü.",
         "onlyGlobal": "Keine",
         "description": "Benannte Listen dieses Profils, die du zusätzlich einschalten kannst, z. B. eine pro Thema. Immer nur eine.",
         "selectList": "Liste auswählen",
@@ -2716,8 +2716,7 @@
     "ready": "Bereit – {{keys}} zum Einfügen",
     "readyNoShortcut": "Bereit – über das Dienste-Menü einfügen",
     "notReady": "Noch nicht fertig",
-    "wordList": "Wortliste: {{name}}",
-    "wordListGlobalOnly": "Keine zusätzliche Liste",
+    "onlyOneProfile": "Nur ein Profil",
     "cancel": "Abbrechen",
     "instruction": "Anweisung",
     "instructionLine": "Anweisung: {{text}}",
