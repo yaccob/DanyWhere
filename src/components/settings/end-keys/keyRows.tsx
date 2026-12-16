@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useContext, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
@@ -6,6 +6,7 @@ import { useOsType } from "@/hooks/useOsType";
 import { keyProblems, type KeyLists } from "@/lib/keyProblems";
 import type { KeyKind } from "@/lib/startKeys";
 import { InfoTooltip } from "../../ui/InfoTooltip";
+import { InfoAbout } from "../../ui/infoAbout";
 import {
   useDescribeKeyProblems,
   type ShownProblem,
@@ -111,12 +112,17 @@ export const ProblemLines: React.FC<{ problems: ShownProblem[] }> = ({
 
 /** The info icon of a row with hints; the hints in its tooltip. A press on
  * it explains and doesn't open the row. */
-export const HintIcon: React.FC<{ hints: string[] }> = ({ hints }) => {
+export const HintIcon: React.FC<{
+  hints: string[];
+  /** The id of the row's name, which the button's name says. */
+  about?: string;
+}> = ({ hints, about }) => {
   if (hints.length === 0) return null;
   return (
     // The row opens on a click anywhere else; the icon only explains.
     <span className="grid" onClick={(event) => event.stopPropagation()}>
       <InfoTooltip
+        about={about}
         text={hints.map((hint) => (
           <span key={hint} className="block not-first:mt-1">
             {hint}
@@ -144,6 +150,37 @@ export const useRowProblems = (kind: KeyKind) => {
     describe(keyProblems(kind, entry, lists, os, implementation));
 };
 
+/** The info button of `useCardDescription`. Beside a `SettingsGroup`'s
+ * title it is named after that title and controls the description, which
+ * it describes itself with. */
+const CardInfoButton: React.FC<{ open: boolean; onToggle: () => void }> = ({
+  open,
+  onToggle,
+}) => {
+  const { t } = useTranslation();
+  const id = useId();
+  const { titleId, descriptionId } = useContext(InfoAbout);
+  const label = t("common.moreInformation");
+  return (
+    <button
+      id={id}
+      type="button"
+      aria-label={label}
+      aria-labelledby={titleId ? `${id} ${titleId}` : undefined}
+      aria-expanded={open}
+      aria-controls={descriptionId}
+      aria-describedby={descriptionId}
+      title={label}
+      onClick={onToggle}
+      className={`grid size-[18px] shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
+        open ? "text-logo-primary" : "text-ink-3"
+      }`}
+    >
+      <Info className="size-[14px]" aria-hidden="true" />
+    </button>
+  );
+};
+
 /**
  * A card's description as one sentence (`summaryKey`), with an info button
  * for the card's title that shows the whole description (`fullKey`) in its
@@ -154,22 +191,8 @@ export const useCardDescription = (summaryKey: string, fullKey: string) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const toggle = useCallback(() => setOpen((was) => !was), []);
-  const label = t("common.moreInformation");
   return {
     description: t(open ? fullKey : summaryKey),
-    infoButton: (
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        title={label}
-        onClick={toggle}
-        className={`grid size-[18px] shrink-0 cursor-pointer place-items-center rounded-full transition-colors hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
-          open ? "text-logo-primary" : "text-ink-3"
-        }`}
-      >
-        <Info className="size-[14px]" aria-hidden="true" />
-      </button>
-    ),
+    infoButton: <CardInfoButton open={open} onToggle={toggle} />,
   };
 };
