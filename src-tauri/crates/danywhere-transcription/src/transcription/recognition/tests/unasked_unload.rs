@@ -13,7 +13,9 @@ use crate::transcription::unasked_unload::OWED_AT_MOST_MS;
 use danywhere_core::live_preview::{PreviewEngine, PreviewSink, PreviewStream, PreviewUnavailable};
 use danywhere_core::settings::{ModelUnloadTimeout, OverlayStyle};
 use danywhere_core::surface::testing::RecordingSurface;
+use danywhere_core::surface::Surface;
 use danywhere_core::tray_state::TrayIconState;
+use std::sync::atomic::AtomicUsize;
 
 /// Five minutes: the factory's "Unload Model" (`ModelUnloadTimeout::Min5`).
 const LIMIT_MS: u64 = 5 * 60 * 1000;
@@ -358,4 +360,223 @@ fn an_unload_by_hand_goes_on_during_a_recording() {
     it.test.manager.request_unload();
     assert_eq!(it.preview.cut(), 1);
     assert!(!it.test.manager.is_model_loaded());
+}
+
+/// A History job's control whose every step lets the idle watcher look
+/// first, as it does every few seconds while the job runs.
+struct WatchedJob<'a> {
+    it: &'a Previewed,
+    looks: AtomicUsize,
+    /// The watcher's clock at its first look; each look a second later.
+    from_ms: u64,
+}
+
+impl<'a> WatchedJob<'a> {
+    fn new(it: &'a Previewed, from_ms: u64) -> Self {
+        Self {
+            it,
+            looks: AtomicUsize::new(0),
+            from_ms,
+        }
+    }
+
+    /// Transcribes 100 s of audio as "Transcribe Again" does, in pieces.
+    fn run(&self) -> anyhow::Result<String> {
+        self.it
+            .test
+            .manager
+            .transcribe_in_chunks(vec![0.0; 100 * SECOND], &self.it.test.settings, self)
+            .map(|text| text.expect("not stopped").text)
+    }
+}
+
+impl crate::transcription::ChunkControl for WatchedJob<'_> {
+    fn proceed(&self) -> bool {
+        let look = self.looks.fetch_add(1, Ordering::SeqCst) as u64;
+        self.it
+            .test
+            .manager
+            .unload_if_idle(self.from_ms + look * 1000);
+        true
+    }
+
+    fn progress(&self, _done: usize, _total: usize) {}
+}
+
+impl Previewed {
+    /// The dictation's recording ends and the dictation is over, as when
+    /// it is cancelled; its end asks for the immediate unload.
+    fn dictation_over(&self) {
+        self.test.manager.cancel_stream();
+        self.surface.set_phase(TrayIconState::Idle);
+        self.test
+            .manager
+            .maybe_unload_immediately("transcription session");
+    }
+
+    /// How often the dictation's model was let go.
+    fn let_go(&self) -> usize {
+        self.test
+            .journal()
+            .iter()
+            .filter(|step| **step == "Sharplight lets go")
+            .count()
+    }
+
+    /// A History job's run as the job loop has it: held from its queueing
+    /// to its end, then the immediate unload unless a dictation runs.
+    fn job(&self, from_ms: u64) -> anyhow::Result<String> {
+        let text = WatchedJob::new(self, from_ms).run();
+        self.test.manager.set_job_active(false);
+        if !self.surface.dictation_in_progress() {
+            self.test
+                .manager
+                .maybe_unload_immediately("background transcription");
+        }
+        text
+    }
+}
+
+// The way a job lost its model: a History job ends while a recording runs, so the
+// unload is owed; during that recording "Transcribe Again" starts another
+// job, which makes the dictation's end leave the unload; the watcher's
+// looks while that job runs leave the model to it, and its pieces all get
+// their text.
+#[test]
+fn an_owed_unload_leaves_the_model_to_a_history_job_queued_during_the_recording() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.start_dictation();
+    // The first job's end, while the recording runs.
+    it.test
+        .manager
+        .maybe_unload_immediately("background transcription");
+    // "Transcribe Again" for another entry: queued, so the model is held.
+    it.test.manager.set_job_active(true);
+    it.dictation_over();
+    assert!(it.test.manager.is_model_loaded(), "the job holds the model");
+
+    let pieces_before = it.test.runs.runs().len();
+    let text = it
+        .job(TranscriptionManager::now_ms())
+        .expect("every piece of the job gets its text");
+    assert!(!text.is_empty());
+    assert!(
+        it.test.runs.runs().len() - pieces_before > 1,
+        "the job ran in pieces"
+    );
+    assert_eq!(it.preview.cut(), 0);
+}
+
+// A job in several pieces alone: an unload owed from a recording that is
+// over now, and the job starts before the watcher looked. The watcher's
+// looks between the pieces leave the model to the job.
+#[test]
+fn an_owed_unload_leaves_the_model_to_a_history_job_in_several_pieces() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.start_dictation();
+    it.test
+        .manager
+        .maybe_unload_immediately("another transcription");
+    it.test.manager.cancel_stream();
+    it.surface.set_phase(TrayIconState::Idle);
+    // Queued before the watcher's next look.
+    it.test.manager.set_job_active(true);
+
+    let pieces_before = it.test.runs.runs().len();
+    it.job(TranscriptionManager::now_ms())
+        .expect("every piece of the job gets its text");
+    assert!(it.test.runs.runs().len() - pieces_before > 1);
+}
+
+// After the job, the owed unload happens, and once: the dictation's model
+// and the models beside it, the preview's and the language identifier's.
+#[test]
+fn after_the_job_the_owed_unload_happens_once() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.start_dictation();
+    it.test
+        .manager
+        .maybe_unload_immediately("background transcription");
+    it.test.manager.set_job_active(true);
+    it.dictation_over();
+    let now = TranscriptionManager::now_ms();
+    it.job(now).unwrap();
+    assert_eq!(it.preview.unloads(), 1, "the preview's model went");
+    assert_eq!(it.identifier.unloading(), 1, "the identifier went");
+    assert_eq!(it.let_go(), 1, "the dictation's model went");
+    assert!(!it.test.manager.is_model_loaded());
+
+    it.test.manager.unload_if_idle(now + 60_000);
+    it.test.manager.unload_if_idle(now + 70_000);
+    assert_eq!(it.preview.unloads(), 1, "once");
+    assert_eq!(it.identifier.unloading(), 1, "once");
+    assert_eq!(it.let_go(), 1, "once");
+}
+
+// While the job runs the beside models stay too: the identifier the job
+// may ask for the language and the preview's model.
+#[test]
+fn an_owed_unload_leaves_the_models_beside_the_dictations_while_a_job_runs() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.start_dictation();
+    it.test
+        .manager
+        .maybe_unload_immediately("background transcription");
+    it.test.manager.set_job_active(true);
+    it.dictation_over();
+    let now = TranscriptionManager::now_ms();
+    it.test.manager.unload_if_idle(now);
+    it.test.manager.unload_if_idle(now + 1000);
+    assert_eq!(it.preview.unloads(), 0);
+    assert_eq!(it.identifier.unloading(), 0);
+    assert_eq!(it.let_go(), 0);
+}
+
+// An unload owed for longer than `OWED_AT_MOST_MS` doesn't tear the model
+// out of a running job either: it waits for the job's end, then goes.
+#[test]
+fn an_overdue_unload_waits_for_the_running_job() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.start_dictation();
+    let now = TranscriptionManager::now_ms();
+    it.test
+        .manager
+        .maybe_unload_immediately("background transcription");
+    it.test.manager.set_job_active(true);
+
+    // The recording never ends, and the job runs past the limit.
+    WatchedJob::new(&it, now + OWED_AT_MOST_MS)
+        .run()
+        .expect("every piece of the job gets its text");
+    assert_eq!(it.preview.unloads(), 0, "not while the job runs");
+    assert_eq!(it.let_go(), 0, "not while the job runs");
+
+    // The job is over; the recording still runs.
+    it.test.manager.set_job_active(false);
+    it.test
+        .manager
+        .unload_if_idle(now + OWED_AT_MOST_MS + 600_000);
+    assert_eq!(it.preview.unloads(), 1, "once the job is over");
+    assert_eq!(it.let_go(), 1);
+    assert!(!it.test.manager.is_model_loaded());
+}
+
+// "Immediately"'s unload looks at the job first; a job queued after that
+// look, whose start found the model loaded, keeps it: the unload looks again
+// under the lock the job's load takes.
+#[test]
+fn an_immediate_unload_leaves_the_model_to_a_job_queued_after_its_first_look() {
+    let it = previewed_with(ModelUnloadTimeout::Immediately);
+    it.test.manager.set_job_active(true);
+    it.test.manager.unload_unasked();
+    assert!(it.test.manager.is_model_loaded(), "the job keeps the model");
+    assert_eq!(it.preview.unloads(), 0);
+    assert_eq!(it.let_go(), 0);
+
+    it.test.manager.set_job_active(false);
+    it.test
+        .manager
+        .maybe_unload_immediately("background transcription");
+    assert!(!it.test.manager.is_model_loaded());
+    assert_eq!(it.let_go(), 1);
 }
