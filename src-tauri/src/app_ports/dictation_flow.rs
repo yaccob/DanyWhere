@@ -718,6 +718,7 @@ pub(crate) async fn post_process_dictation(
     let mut context_outcome = None;
     let mut processed = crate::actions::process_transcription_through(
         server,
+        Some(history as &dyn danywhere_core::dictation_context::SentAsContext),
         settings,
         transcription,
         spoken_instruction,

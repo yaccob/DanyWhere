@@ -42,6 +42,7 @@ pub mod title_query;
 #[cfg(target_os = "linux")]
 mod tool_lookup;
 pub mod transcription_hook;
+pub mod typing_tool_failure;
 pub mod utils;
 pub mod webkit_renderer;
 pub mod window_capture;

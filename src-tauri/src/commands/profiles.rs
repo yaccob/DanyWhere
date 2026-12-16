@@ -115,7 +115,7 @@ pub async fn export_profile(
             profile_transfer::export_text(&settings, &id, password.as_deref().map(String::as_str))?;
         let path = profile_transfer::with_yaml_extension(&path);
         std::fs::write(&path, yaml).map_err(profile_transfer::io_error)?;
-        log::info!("Exported profile {id} to {path}");
+        log::info!("Exported profile {id} to the file the person chose");
         Ok(())
     })
     .await
@@ -164,7 +164,7 @@ pub async fn import_profile(
         )?;
         if let Some(profile) = &result.profile {
             log::info!(
-                "Imported profile {} from {path} (key: {:?})",
+                "Imported profile {} from the file the person chose (key: {:?})",
                 profile.id,
                 result.key
             );

@@ -1419,6 +1419,7 @@ mod tests {
             post_processed_text: post_processed.map(|text| text.to_string()),
             post_process_prompt: None,
             post_process_requested: false,
+            own_post_process_requested: None,
             source_name: None,
             language: None,
             language_source: None,

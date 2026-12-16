@@ -97,6 +97,7 @@ impl JobPostProcessing for Recorder {
             post_process_prompt: self.answer.as_ref().map(|_| "Fix it.".to_string()),
             post_process_prompt_name: self.answer.as_ref().map(|_| "Fix".to_string()),
             post_process_details: Default::default(),
+            post_process_sent: None,
             post_process_failure: self
                 .answer
                 .is_none()

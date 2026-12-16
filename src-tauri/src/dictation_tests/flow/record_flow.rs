@@ -8,6 +8,7 @@ use super::*;
 use danywhere_core::dictation_record::{
     DeliveryWay, DictationRecord, RecordedDelivery, RecordedEnd,
 };
+use danywhere_core::failed_request::{FailedRequest, Reached};
 use danywhere_core::history_versions::StepProfile;
 
 /// The application in front in these tests.
@@ -46,6 +47,7 @@ fn made_by(snapshot: &DictationSnapshot) -> DictationRecord {
         end: Some(RecordedEnd::of(&snapshot.end)),
         post_process_failure: None,
         delivered: None,
+        failed_requests: Vec::new(),
     }
 }
 
@@ -141,6 +143,141 @@ fn a_failed_post_processing_keeps_its_reason() {
     assert_eq!(detail["reason"], "unreachable");
     assert_eq!(record.end.unwrap().id, POST_PROCESS_ID);
     assert_eq!(record.delivered.unwrap().text, "hello");
+}
+
+/// DanyWhere: the request a failed post-processing kept: whom it was for
+/// and how far it got.
+fn failed_request_of(record: &DictationRecord) -> FailedRequest {
+    assert_eq!(record.failed_requests.len(), 1, "{record:?}");
+    let request = record.failed_requests[0].clone();
+    assert!(request.at > 1_700_000_000, "{}", request.at);
+    assert!(!request.from_history && !request.inferred);
+    request
+}
+
+/// How far the dictation's request to the profile's provider got, when the
+/// provider answered `responses` in turn.
+fn reached_with(base_url: &str) -> (DictationRecord, Option<Reached>) {
+    let snapshot = snapshot_of(post_process_settings(base_url), None, post_processing());
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let record = record_of(&ports);
+    let request = failed_request_of(&record);
+    assert_eq!(request.server, None);
+    let reached = request.provider.as_ref().map(|provider| {
+        assert_eq!(provider.id, "openai");
+        assert_eq!(provider.model.as_deref(), Some("model"));
+        assert!(!provider.through_server);
+        provider.reached
+    });
+    (record, reached)
+}
+
+/// A provider that takes each request and closes the connection without an
+/// answer.
+fn breaking_provider() -> String {
+    use std::io::Read;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut buffer = [0; 8192];
+            let _ = stream.read(&mut buffer);
+            drop(stream);
+        }
+    });
+    format!("http://{address}")
+}
+
+/// DanyWhere: a post-processing that the provider refused, limited, failed
+/// or answered without a usable text keeps that the provider got the
+/// dictation, from the flow's outcome to the entry's record; History's
+/// line "Sent" said "nothing" for each of them.
+#[test]
+fn a_failed_post_processing_keeps_that_its_request_reached_the_provider() {
+    const REFUSED: &str = r#"{"error":{"message":"Incorrect API key provided"}}"#;
+    const LIMITED: &str = r#"{"error":{"message":"Rate limit reached for requests"}}"#;
+    const EMPTY: &str = r#"{"choices":[{"message":{"content":""}}]}"#;
+    const NO_TEXT: &str = r#"{"choices":[{"message":{"content":"lorem ipsum"}}]}"#;
+    for (case, responses) in [
+        ("401", vec![("401 Unauthorized", REFUSED)]),
+        ("403", vec![("403 Forbidden", REFUSED)]),
+        ("429", vec![("429 Too Many Requests", LIMITED); 3]),
+        ("503", vec![("503 Service Unavailable", "{}"); 3]),
+        ("empty", vec![("200 OK", EMPTY)]),
+        ("no text", vec![("200 OK", NO_TEXT)]),
+    ] {
+        let (url, _requests) = llm_server(responses);
+        let (record, reached) = reached_with(&url);
+        assert!(record.post_process_failure.is_some(), "{case}");
+        assert_eq!(reached, Some(Reached::Yes), "{case}");
+    }
+}
+
+/// DanyWhere: a connection that broke on the way may have taken the
+/// dictation to the provider; one that was never made took nothing.
+#[test]
+fn a_broken_connection_may_have_reached_the_provider_and_none_did_not() {
+    let (_, reached) = reached_with(&breaking_provider());
+    assert_eq!(reached, Some(Reached::Maybe));
+    let (record, reached) = reached_with(&no_server());
+    assert_eq!(reached, Some(Reached::No));
+    assert!(!record.failed_requests[0].left_this_computer());
+}
+
+/// DanyWhere: a provider that takes the request and never answers: when
+/// the time limit ends the post-processing, the request may have reached
+/// it.
+#[test]
+fn a_request_without_an_answer_in_time_may_have_reached_the_provider() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let mut held = Vec::new();
+        for stream in listener.incoming() {
+            held.push(stream);
+        }
+    });
+    let mut settings = post_process_settings(&format!("http://{address}"));
+    settings.post_process_timeout_secs = 1;
+    let snapshot = snapshot_of(settings, None, post_processing());
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let record = record_of(&ports);
+    let detail: serde_json::Value =
+        serde_json::from_str(record.post_process_failure.as_deref().unwrap()).unwrap();
+    assert_eq!(detail["reason"], "timeout");
+    let request = failed_request_of(&record);
+    assert_eq!(request.provider.unwrap().reached, Reached::Maybe);
+}
+
+/// DanyWhere: a post-processing that never began keeps that nobody got
+/// anything, so History's "Sent: nothing" stays true.
+#[test]
+fn a_post_processing_that_never_began_keeps_that_nothing_went() {
+    let mut settings = post_process_settings(&no_server());
+    settings
+        .post_process_prompt_order
+        .iter_mut()
+        .for_each(|entry| entry.active = false);
+    let snapshot = snapshot_of(settings, None, post_processing());
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    let record = record_of(&ports);
+    let request = failed_request_of(&record);
+    assert!(!request.left_this_computer(), "{request:?}");
+}
+
+/// DanyWhere: a post-processing that gave its text keeps no failed request:
+/// its step names whom it went to.
+#[test]
+fn a_post_processed_dictation_keeps_no_failed_request() {
+    let (url, _requests) = llm_server(vec![("200 OK", POLISHED)]);
+    let snapshot = snapshot_of(post_process_settings(&url), None, post_processing());
+    let ports = FakePorts::new(Script::default());
+    finish(&ports, snapshot);
+    assert_eq!(record_of(&ports).failed_requests, vec![]);
 }
 
 /// A post-processing that worked keeps no failure.

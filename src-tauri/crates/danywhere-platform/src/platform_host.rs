@@ -131,6 +131,15 @@ pub trait PlatformHost: SettingsAccess + Send + Sync {
         ))
     }
 
+    /// Whether a shortcut registered now would hear DanyWhere's `key`,
+    /// asked on the main thread, where nothing can step aside
+    /// (`own_keys_out::send_on_main_thread`): never waiting for a lock;
+    /// `None` where that can't be told now. Without the app's shortcuts,
+    /// it can't be told.
+    fn shortcuts_on_key(&self, _key: danywhere_core::append_text::AppendKey) -> Option<bool> {
+        None
+    }
+
     /// What came of DanyWhere's keys after a text: the app tells the person
     /// of keys that weren't sent.
     fn own_keys_sent(&self, sent: &Result<(), danywhere_core::own_keys::Unsent>) {

@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use danywhere_core::collected_context::{self, ContextPiece};
 use danywhere_core::dictation_context::{prompt_with_context, ContextBlock};
+use danywhere_core::failed_request::Reached;
 use danywhere_core::history_versions::SentRequest;
 use danywhere_core::llm_timeouts::{self, RequestSize};
 use danywhere_core::post_process_failure::FailureReason;
@@ -30,6 +31,9 @@ use danywhere_core::reply_check::{self, strip_think_block};
 use danywhere_core::settings::{LLMPrompt, LOCAL_MODEL_PROVIDER_ID};
 use danywhere_core::transcript_text::WordListMatch;
 use log::{debug, error, info, warn};
+
+mod logged;
+pub use logged::{reached_by, Logged};
 
 /// What an answer's text is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -346,12 +350,26 @@ pub fn ends_without_fallback(reason: &FailureReason) -> bool {
 }
 
 /// DanyWhere: whether a structured request to `provider_id` that failed
-/// for `reason` is asked again as one message. A provider is, unless the
-/// reason is one the one message would meet as well
-/// ([`ends_without_fallback`]). A model of DanyWhere's own
-/// (`LOCAL_MODEL_PROVIDER_ID`, in the app and in danywhere-server) is only
-/// when the schema can be the cause: its helper refused the request with
-/// 400 or 422, for another reason than its length (that one is
+/// for `reason` is asked again as one message. The one place that decides
+/// it, for every provider, a server's chat model and a model of
+/// DanyWhere's own, wherever a post-processing runs.
+///
+/// Only an answer can say that the request's form was the trouble, so only
+/// a failure after an answer is asked again ([`FailureReason::reached`]
+/// says [`Reached::Yes`]): a provider is, unless the reason is one the one
+/// message would meet as well ([`ends_without_fallback`]). Where nobody
+/// answered, the one message would wait as long again for the same: no
+/// connection (refused, an unknown host, TLS), its time-out, a raw error
+/// such as an answer that broke off halfway (the provider had taken the
+/// request in its form, and the connection, not the form, failed), or a
+/// setup that lacks a part. The request's own time limit and a cancel end
+/// the asking from outside ([`run`], the caller dropping it), so they never
+/// get here.
+///
+/// A model of DanyWhere's own (`LOCAL_MODEL_PROVIDER_ID`, in the app and
+/// in danywhere-server) is only asked again when the schema can be the
+/// cause: its helper refused the request with 400 or 422, for another
+/// reason than its length (that one is
 /// [`FailureReason::TooLongForLocalModel`]). Anything else (a helper that
 /// didn't start, a file that goes, no connection, a 5xx, a timeout) would
 /// start the helper again or wait as long again for the same failure.
@@ -359,7 +377,7 @@ pub fn asks_again(provider_id: &str, reason: &FailureReason) -> bool {
     if provider_id == LOCAL_MODEL_PROVIDER_ID {
         return matches!(reason, FailureReason::Status(400 | 422));
     }
-    !ends_without_fallback(reason)
+    reason.reached() == Reached::Yes && !ends_without_fallback(reason)
 }
 
 /// Post-processes `request` with `model`: [`ask`] under the request's time
@@ -572,8 +590,9 @@ async fn asked<M: Model>(
             Err(AskError::Final(reason)) => return Err(reason),
             // DanyWhere (lead, 2026-11-26): a limit, an ended sign-in or a
             // plan that may not be used fails the request without the
-            // schema too; only a schema not taken is worth one. For a model
-            // of DanyWhere's own only a request its helper refused is.
+            // schema too; only a schema not taken is worth one. Nor is a
+            // provider that didn't answer at all asked a second time. For a
+            // model of DanyWhere's own only a request its helper refused is.
             Err(AskError::Failed(reason)) if !asks_again(provider_id, &reason) => {
                 warn!(
                     "Structured output failed for provider '{provider_id}' ({reason:?}). Not asking again without it."
@@ -752,6 +771,8 @@ mod tests {
     use std::sync::Mutex;
 
     mod collected;
+    mod reach;
+    mod unanswered;
     mod unchanged;
 
     /// What a model was asked.
@@ -1215,25 +1236,31 @@ mod tests {
             // Only a request the helper refused may have failed for its
             // schema.
             FailureReason::Status(status) => (true, matches!(status, 400 | 422)),
+            // A provider answered, and the one message may get another
+            // answer.
+            FailureReason::NoApiKey
+            | FailureReason::KeyRefused
+            | FailureReason::ModelNotFound
+            | FailureReason::EmptyReply
+            | FailureReason::Truncated
+            | FailureReason::ImplausibleReply => (true, false),
+            // Nobody answered, or nothing was asked: no connection, its
+            // time-out, an answer that broke off or a raw error, a setup
+            // that lacks a part. The one message would wait as long again
+            // for the same.
             FailureReason::NotSetUp
             | FailureReason::NoProvider
             | FailureReason::NoModel
             | FailureReason::NoPrompt
-            | FailureReason::NoApiKey
             | FailureReason::NoSignIn
-            | FailureReason::KeyRefused
-            | FailureReason::ModelNotFound
             | FailureReason::Unreachable
             | FailureReason::Timeout
-            | FailureReason::EmptyReply
-            | FailureReason::Truncated
-            | FailureReason::ImplausibleReply
             | FailureReason::Unavailable
             | FailureReason::LocalModelMissing
             | FailureReason::ServerDidNotPostProcess
             | FailureReason::ProfileGone
             | FailureReason::Other(_)
-            | FailureReason::Unknown => (true, false),
+            | FailureReason::Unknown => (false, false),
         }
     }
 

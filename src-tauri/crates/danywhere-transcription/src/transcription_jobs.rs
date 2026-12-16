@@ -23,6 +23,7 @@ use danywhere_core::dictation_context::{ContextQuery, EntryContextOutcome};
 use danywhere_core::entry_app_profile::{AppProfileRun, NotRun};
 use danywhere_core::events::TranscriptionJobStatus;
 use danywhere_core::events::{CoreEvent, EventSink};
+use danywhere_core::failed_request::FailedRequest;
 use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::history_versions::{
     NewTranscription, PostProcessTarget, PostProcessed, VersionError,
@@ -774,7 +775,14 @@ impl TranscriptionJobManager {
                     } else {
                         ("Post-processing", NoticeCode::HistoryPostProcessFailed)
                     };
-                    warn!("{} of history entry {} failed: {}", what, entry_id, e);
+                    // DanyWhere: a crash's message may quote the text it
+                    // worked on; the log gets it without quotes.
+                    warn!(
+                        "{} of history entry {} failed: {}",
+                        what,
+                        entry_id,
+                        danywhere_core::panic_log::without_quoted(&e.to_string())
+                    );
                     self.host.notices.raise(
                         Notice::new(code, NoticeSource::File).with_detail(notice_detail(&e)),
                     );
@@ -882,6 +890,40 @@ impl TranscriptionJobManager {
         // DanyWhere: the text, and the spoken instruction from its own audio
         // when the entry has one (F6 ii); the instruction's chunks report no
         // progress, the text's already went to 100 %.
+        // DanyWhere: what reached a server of the recording, for a job whose
+        // new transcription isn't kept (it failed, was cancelled or heard
+        // nothing): History's line "Sent" names the server all the same
+        // (`danywhere_core::sent_recording`).
+        tm.collect_audio_at_server();
+        let heard = hear_again(
+            &entry,
+            hm.recordings_dir(),
+            &mut |samples, part| match part {
+                Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
+                Part::Instruction => tm.transcribe_in_chunks(samples, &stored, &Quiet(&control)),
+            },
+        );
+        let at_server = tm.audio_at_server();
+        let keep_recording = || {
+            let at = chrono::Utc::now().timestamp();
+            if let Some(request) =
+                danywhere_core::sent_recording::request_of(at_server.clone(), at, true)
+            {
+                if let Err(e) = hm.add_failed_request(entry.id, &request) {
+                    warn!(
+                        "Couldn't keep where the recording of entry {} went: {e}",
+                        entry.id
+                    );
+                }
+            }
+        };
+        let heard = match heard {
+            Ok(heard) => heard,
+            Err(e) => {
+                keep_recording();
+                return Err(e);
+            }
+        };
         let Some(HeardAgain {
             text:
                 Transcription {
@@ -893,15 +935,9 @@ impl TranscriptionJobManager {
                     server,
                 },
             instruction,
-        }) = hear_again(
-            &entry,
-            hm.recordings_dir(),
-            &mut |samples, part| match part {
-                Part::Text => tm.transcribe_in_chunks(samples, &stored, &control),
-                Part::Instruction => tm.transcribe_in_chunks(samples, &stored, &Quiet(&control)),
-            },
-        )?
+        }) = heard
         else {
+            keep_recording();
             return Ok(JobEnd::Cancelled);
         };
         // DanyWhere: post-processed with the spoken instruction heard again
@@ -909,9 +945,11 @@ impl TranscriptionJobManager {
         let heard_again = instruction.clone();
         let instruction = instruction_for(&entry, instruction, &work);
         if nothing_to_work_on(&text, instruction.as_deref()) {
+            keep_recording();
             return Err(anyhow!("Recording contains no speech"));
         }
         if cancelled.load(Ordering::Acquire) {
+            keep_recording();
             return Ok(JobEnd::Cancelled);
         }
         let wanted = job_wants_post_processing(
@@ -943,15 +981,33 @@ impl TranscriptionJobManager {
         if post_process || names.checks {
             self.emit(entry.id, TranscriptionJobStatus::PostProcessing);
         }
-        let Some(text) = danywhere_core::word_list_check::settle_waiting(
+        let mut check_sent = None;
+        let checked = danywhere_core::word_list_check::settle_waiting(
             &*self.host.post_processing,
             &stored,
             &names,
             text,
             &mut word_replacements,
             &|| cancelled.load(Ordering::Acquire),
-        ) else {
+            &mut check_sent,
+        );
+        // DanyWhere: the check's request, which no step keeps
+        // (`word_list_check::request_kept`).
+        if let Some(request) = check_sent {
+            let request = FailedRequest {
+                from_history: true,
+                ..request
+            };
+            if let Err(e) = hm.add_failed_request(entry.id, &request) {
+                warn!(
+                    "Couldn't keep where the word list check of entry {} went: {e}",
+                    entry.id
+                );
+            }
+        }
+        let Some(text) = checked else {
             // As a cancel during post-processing: the entry stays as it was.
+            keep_recording();
             return Ok(JobEnd::Cancelled);
         };
         // DanyWhere: the entries made before it in the same window go along
@@ -1003,8 +1059,12 @@ impl TranscriptionJobManager {
             && instruction
                 .as_deref()
                 .is_some_and(|instruction| !instruction.trim().is_empty());
+        // DanyWhere: whom a request whose text isn't kept went to
+        // (`failed_request`).
+        keep_request_without_result(&hm, entry.id, &processed, cancelled);
         // Post-processing can take a while; a cancel during it still wins.
         if cancelled.load(Ordering::Acquire) {
+            keep_recording();
             return Ok(JobEnd::Cancelled);
         }
         let post_process_failure = processed.post_process_failure.clone();
@@ -1136,6 +1196,9 @@ impl TranscriptionJobManager {
             prompts,
             request.as_deref(),
         );
+        // DanyWhere: whom a request whose text isn't kept went to
+        // (`failed_request`).
+        keep_request_without_result(hm, entry.id, &processed, cancelled);
         if cancelled.load(Ordering::Acquire) {
             return Ok(JobEnd::Cancelled);
         }
@@ -1182,6 +1245,39 @@ impl TranscriptionJobManager {
             unchanged,
             profile: run.map(|run| run.profile_name.clone()),
         })
+    }
+}
+
+/// DanyWhere: keeps in entry `id`'s failed requests whom History's
+/// post-processing `processed` sent its request to where its text isn't
+/// kept: it gave none, or the job was `cancelled` while it ran, so that
+/// History's line "Sent" names them (`failed_request`). A request that
+/// reached nobody is kept too: the entry then says that nothing went.
+fn keep_request_without_result(
+    hm: &HistoryManager,
+    id: i64,
+    processed: &ProcessedTranscription,
+    cancelled: &AtomicBool,
+) {
+    let request = if cancelled.load(Ordering::Acquire) {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| {
+                i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
+            });
+        processed.request_not_kept(now)
+    } else {
+        processed.failed_request().cloned()
+    };
+    let Some(request) = request else {
+        return;
+    };
+    let request = FailedRequest {
+        from_history: true,
+        ..request
+    };
+    if let Err(e) = hm.add_failed_request(id, &request) {
+        warn!("Failed to keep where the failed post-processing of entry {id} went: {e}");
     }
 }
 

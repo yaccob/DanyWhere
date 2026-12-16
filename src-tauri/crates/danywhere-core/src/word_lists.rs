@@ -182,10 +182,11 @@ pub fn switch_to_next<A: SettingsAccess + EventSink + Surface>(app: &A) {
     }) else {
         return;
     };
-    let name = active_list(&settings).map(|list| list.name.clone());
+    let list = active_list(&settings);
+    let name = list.map(|list| list.name.clone());
     log::info!(
         "Word list switched to {}",
-        name.as_deref().unwrap_or("the global list only")
+        list.map_or("the global list only", |list| list.id.as_str())
     );
     changed(app);
     announce_switch(app, name);

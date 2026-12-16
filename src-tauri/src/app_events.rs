@@ -365,6 +365,7 @@ mod tests {
             post_processed_text: None,
             post_process_prompt: None,
             post_process_requested: false,
+            own_post_process_requested: None,
             source_name: None,
             language: None,
             language_source: None,

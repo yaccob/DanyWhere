@@ -51,7 +51,7 @@ describe("the switch that raises the microphone's level", () => {
     const row = screen.getByText(TITLE).parentElement as HTMLElement;
     await act(async () => {
       fireEvent.pointerDown(
-        within(row).getByRole("button", { name: "More information" }),
+        within(row).getByRole("button", { name: `More information ${TITLE}` }),
       );
     });
     expect(screen.getByRole("tooltip").textContent).toContain(DESCRIPTION);

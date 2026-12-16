@@ -9,10 +9,10 @@ use super::body::{
     ReasoningParams,
 };
 use super::transport::{
-    providers_words_for_the_log, report_reqwest_error, sanitized_url, sanitized_url_for_log,
-    ProviderClient,
+    report_reqwest_error, sanitized_url, sanitized_url_for_log, ProviderClient,
 };
 use super::ReasoningRequest;
+use danywhere_core::log_without_words::words_left_out;
 use danywhere_core::post_process_effort::{
     effort_rejection_key, endpoint_key, is_known_rejected, remember_rejection,
 };
@@ -231,15 +231,12 @@ pub(super) async fn post_until_accepted<B: Serialize>(
             let error_text = response.text().await.unwrap_or_else(|e| {
                 report_reqwest_error("Failed to read reasoning rejection response", &e)
             });
-            // DanyWhere: without the account's id (OpenRouter puts it there),
-            // and without any of it where a provider's words stay out of
-            // the log (`without_providers_words_in_the_log`): they may
-            // repeat the request.
-            let error_text = danywhere_core::post_process_failure::redact_secrets(&error_text);
+            // DanyWhere: what it said, without its words: they may repeat
+            // the request (`log_without_words`).
             info!(
                 "Endpoint rejected the request's reasoning fields (status {}): {}. Retrying without them",
                 status,
-                providers_words_for_the_log(&error_text)
+                words_left_out(&error_text)
             );
             used += 1;
             continue;

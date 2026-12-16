@@ -158,6 +158,14 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     } else {
         Vec::new()
     };
+    // DanyWhere: a server that got the instruction's audio got a part of
+    // the recording, whatever became of the text's.
+    let heard_server = said
+        .transcription
+        .as_ref()
+        .ok()
+        .and_then(|heard| heard.server.clone())
+        .filter(|server| server.sent);
     let heard = said
         .transcription
         .map(|heard| heard.text.trim().to_string());
@@ -166,7 +174,11 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
         samples: instruction_audio.clone(),
     };
     match (dictation.transcription, heard) {
-        (Ok(transcription), Ok(heard)) => {
+        (Ok(mut transcription), Ok(heard)) => {
+            if heard_server.is_some() {
+                transcription.server =
+                    crate::sent_recording::either(transcription.server.take(), heard_server);
+            }
             debug!(
                 "The dictation and its spoken instruction were transcribed: '{}' / '{}'",
                 redact_text(&transcription.text),
@@ -198,6 +210,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 wav_saved,
                 text: transcription.text,
                 instruction: Some(spoken(String::new())),
+                server: transcription.server,
                 sample_count,
                 stop_time,
             },
@@ -211,6 +224,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
                 wav_saved,
                 text: String::new(),
                 instruction: Some(spoken(heard.unwrap_or_default())),
+                server: heard_server,
                 sample_count,
                 stop_time,
             },

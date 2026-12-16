@@ -125,23 +125,28 @@ pub struct VersionStep {
     /// column when `None`, so stacks stored without it read the same.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub server: Option<StepServer>,
+    /// DanyWhere: an AI step History or the redo added later, which says
+    /// nothing of the dictation's own; false for steps kept before this.
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub added_later: bool,
+    /// DanyWhere: the dictation's own AI step it took the place of (`replaced`).
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[specta(type = VersionStep)] // the exporter finds no end in an Option of itself
+    pub replaced: Option<Box<VersionStep>>,
 }
 
-/// DanyWhere: what a DanyWhere server had to do with a step
-/// ([`VersionStep::server`]).
+/// DanyWhere: a DanyWhere server's part in a step ([`VersionStep::server`]).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct StepServer {
     /// The server's name as its operator set it, as the app knew it then;
-    /// `None` when no session had told it yet. Left out of the column when
-    /// `None`.
+    /// `None` when no session had told it yet (and left out of the column).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub name: Option<String>,
     /// Whether the server computed the step, or why this computer did.
     pub part: ServerPart,
     /// Whether what the step was made from reached the server (a
     /// recording's audio, a request): always when it computed the step, and
-    /// also when it got it and this computer computed the step all the
-    /// same. Left out of the column when false.
+    /// when it got it and this computer computed it all the same.
     // `default` last, as for `VersionStep::spoken_instruction`.
     #[serde(skip_serializing_if = "is_false", default)]
     pub sent: bool,
@@ -149,10 +154,13 @@ pub struct StepServer {
     /// to hand on to the profile's provider that reached the server, whether
     /// the server handed it on or didn't get it done. Never for a model of
     /// the server's own, and never for a recording. Left out of the column
-    /// when false, so a step stored before this was kept reads as one
-    /// without a key.
+    /// when false: a step stored before this was kept reads as keyless.
     #[serde(skip_serializing_if = "is_false", default)]
     pub with_key: bool,
+    /// Whether [`Self::sent`] isn't sure: a session took the job and lost
+    /// the connection before an answer. An older build reads it as sent.
+    #[serde(skip_serializing_if = "is_false", default)]
+    pub unsure: bool,
 }
 
 /// DanyWhere: a DanyWhere server's part in a step.
@@ -167,9 +175,8 @@ pub enum ServerPart {
     Failed,
     /// This computer did: the server is there and doesn't offer the model.
     NotOffered,
-    /// This computer did, and the server wasn't asked: the step is this
-    /// computer's by what it runs with (a model file of the user's, a
-    /// compute device named for it).
+    /// This computer did, unasked: by what it runs with (a model file of
+    /// the user's, a compute device named for it).
     NotAsked,
 }
 
@@ -181,25 +188,34 @@ impl StepServer {
             part: ServerPart::Ran,
             sent: true,
             with_key: false,
+            unsure: false,
         }
     }
 
     /// This computer computed the step although the server `name` was set,
-    /// for the reason `part` gives; `sent`: the server got what the step was
-    /// made from all the same.
+    /// as `part` says; `sent`: the server got what it was made from.
     pub fn here(name: Option<String>, part: ServerPart, sent: bool) -> Self {
         Self {
             name,
             part,
             sent,
             with_key: false,
+            unsure: false,
+        }
+    }
+
+    /// The same step of a job the server may have got ([`Self::unsure`]).
+    pub fn sent_unsure(self) -> Self {
+        Self {
+            unsure: self.sent,
+            ..self
         }
     }
 
     /// The same step of a post-processing whose job was one to hand on to
     /// the profile's provider (`to_hand_on`): such a job carries the
     /// profile's API key, so the key went to the server if the job did
-    /// (`with_key`). A job for a model of the server's own carries none.
+    /// (`with_key`); a job for a model of the server's own carries none.
     pub fn of_a_job(self, to_hand_on: bool) -> Self {
         Self {
             with_key: to_hand_on && self.sent,
@@ -385,6 +401,8 @@ impl VersionStep {
             selection: None,
             request: None,
             server: None,
+            added_later: false,
+            replaced: None,
         }
     }
 
@@ -835,7 +853,7 @@ pub fn apply_post_processing(
     versions: &[HistoryVersion],
     target: PostProcessTarget,
     text: &str,
-    step: VersionStep,
+    mut step: VersionStep,
 ) -> Option<Vec<HistoryVersion>> {
     let text = text.trim();
     let mut applied = versions.to_vec();
@@ -844,7 +862,7 @@ pub fn apply_post_processing(
             .last()
             .is_some_and(|top| top.made_by(VersionAuthor::Ai) && !top.edited_by_user());
     if replaces_top {
-        applied.pop();
+        step.replaced = applied.pop().and_then(replaced::kept);
     }
     if applied.last().is_none_or(|top| top.text.trim() != text) {
         applied.push(HistoryVersion::made_of(text, step));
@@ -981,6 +999,8 @@ pub fn with_new_transcription(
     if let Some(post_processed) = &new.post_processed {
         let mut step = VersionStep::ai(Some(at), post_processed);
         step.spoken_instruction = new.instruction_applied;
+        // DanyWhere: History's, not the dictation's own.
+        step.added_later = true;
         if let Some(applied) = apply_post_processing(
             &versions,
             PostProcessTarget::OnTop,
@@ -1006,6 +1026,7 @@ pub fn test_entry(versions: Vec<HistoryVersion>) -> HistoryEntry {
         post_processed_text: None,
         post_process_prompt: None,
         post_process_requested: false,
+        own_post_process_requested: None,
         source_name: None,
         language: None,
         language_source: None,
@@ -1029,6 +1050,7 @@ pub fn test_version(text: &str, by: VersionAuthor) -> HistoryVersion {
 
 #[cfg(test)]
 mod offer_cases;
+pub mod replaced;
 
 // Helpers shared with the app's tests (`test-support`); the tests
 // themselves run only in this crate's own test build.
@@ -1058,6 +1080,8 @@ pub mod tests {
             selection: None,
             request: None,
             server: None,
+            added_later: false,
+            replaced: None,
         }
     }
 
@@ -1340,6 +1364,8 @@ pub mod tests {
                     selection: None,
                     request: None,
                     server: None,
+                    added_later: false,
+                    replaced: None,
                 },
             ),
         ])
@@ -1914,7 +1940,10 @@ pub mod tests {
         let versions = apply_post_processing(&processed, InPlaceOfAiTop, "Again.", step(Ai, 9))
             .expect("in place");
         assert_eq!(texts(&versions), vec!["raw", "Again."]);
-        assert_eq!(versions[1].steps, vec![step(Ai, 9)]);
+        // DanyWhere: keeping where the dictation's own went (`replaced`).
+        let (mut redone, own) = (versions[1].steps.clone(), &processed[1].steps);
+        assert_eq!(redone[0].replaced.take().as_deref(), own.first());
+        assert_eq!(redone, vec![step(Ai, 9)]);
         // Without one, or over the user's text, it goes on top.
         let bare = [HistoryVersion::transcription("raw")];
         let edited = [HistoryVersion::transcription("raw"), v("mine", User)];

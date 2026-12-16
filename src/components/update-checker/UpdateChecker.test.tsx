@@ -6,10 +6,15 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { act, screen } from "@testing-library/react";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { callsOf } from "@/test/bindings-mock";
+import { callsOf, mockCommand } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { press, raisedNotices, renderPage, settle } from "@/test/render";
-import { emitTauriEvent, ipcCalls, mockIpc } from "@/test/tauri-mock";
+import {
+  emitTauriEvent,
+  ipcCalls,
+  mockIpc,
+  setOsType,
+} from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { CHECK_EVERY_MS } from "./schedule";
 import UpdateChecker from "./UpdateChecker";
@@ -176,5 +181,75 @@ describe("a failed install", () => {
       "Update not installed | The download's signature didn't match, so nothing was installed.",
     ]);
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+describe("the portable version's update button", () => {
+  const OURS =
+    "https://github.com/yaccob/DanyWhere/releases/download/v0.9.1/DanyWhere_0.9.1_arm64-setup.exe";
+  const RELEASES = "https://github.com/yaccob/DanyWhere/releases/latest";
+
+  /** What the button opens when latest.json names `url` for this system. */
+  const buttonOpens = async (url: string) => {
+    setOsType("windows");
+    mockCommand("isPortable", async () => true);
+    looksAnswer({
+      ...release("0.9.1"),
+      rawJson: {
+        version: "0.9.1",
+        platforms: { "windows-aarch64-nsis": { url, signature: "…" } },
+      },
+    });
+    await render();
+    await press(screen.getByRole("button", { name: "Update available" }));
+    const button =
+      screen.queryByRole("button", { name: "Download installer" }) ??
+      screen.getByRole("button", { name: "Open GitHub Releases" });
+    const label = button.textContent;
+    await press(button);
+    const opened = ipcCalls()
+      .filter((call) => call.cmd === "plugin:opener|open_url")
+      .map((call) => (call.args as { url: string }).url);
+    return { opened, label };
+  };
+
+  test("opens DanyWhere's installer that latest.json names", async () => {
+    expect(await buttonOpens(OURS)).toEqual({
+      opened: [OURS],
+      label: "Download installer",
+    });
+    expect(callsOf("reportUpdateAddressNotOurs")).toHaveLength(0);
+  });
+
+  test("opens the releases page for an address that isn't ours, and says so to the log", async () => {
+    expect(
+      await buttonOpens(
+        "https://github.com@evil.example/yaccob/DanyWhere/releases/x.exe",
+      ),
+    ).toEqual({ opened: [RELEASES], label: "Open GitHub Releases" });
+    // Without the address: the command takes nothing.
+    expect(callsOf("reportUpdateAddressNotOurs")).toEqual([[]]);
+  });
+
+  test("an installed version never checks the address: its update runs as always", async () => {
+    setOsType("windows");
+    mockCommand("isPortable", async () => false);
+    looksAnswer({
+      ...release("0.9.1"),
+      rawJson: {
+        version: "0.9.1",
+        platforms: {
+          "windows-aarch64-nsis": {
+            url: "https://evil.example/x.exe",
+            signature: "…",
+          },
+        },
+      },
+    });
+    await render();
+    expect(
+      screen.queryByRole("button", { name: "Update available" }) !== null,
+    ).toBe(true);
+    expect(callsOf("reportUpdateAddressNotOurs")).toHaveLength(0);
   });
 });

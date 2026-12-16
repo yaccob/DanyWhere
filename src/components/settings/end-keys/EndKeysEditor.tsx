@@ -414,7 +414,7 @@ const KeyRow: React.FC<KeyRowProps> = ({
           </span>
         </button>
         <span className={KEY_ROW_SLOT}>
-          <HintIcon hints={hints} />
+          <HintIcon hints={hints} about={labelId} />
         </span>
         <span className={KEY_ROW_SLOT}>
           <ChevronDown
