@@ -539,6 +539,17 @@ impl ContextCollection {
         }
     }
 
+    /// Whether the newest piece of both roles, the one taken last as
+    /// [`Self::remove_newest`] finds it, has the text `text` exactly.
+    pub fn newest_is(&self, text: &str) -> bool {
+        self.lock()
+            .pieces
+            .iter()
+            .enumerate()
+            .max_by_key(|(index, piece)| (piece.taken_at_ms, *index))
+            .is_some_and(|(_, piece)| piece.text == text)
+    }
+
     /// Every piece of both roles, each role's in its order.
     pub fn pieces(&self) -> Vec<CollectedPiece> {
         self.lock().pieces.clone()

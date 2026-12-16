@@ -13,6 +13,20 @@ import {
 // Words are cleaned the way the global list always cleaned them.
 assert.equal(normalizeWord('  Claude   "Code" '), "Claude Code");
 assert.equal(normalizeWord("<b>"), "b");
+// An apostrophe in either form, a hyphen and a dot stay in a name.
+for (const kept of [
+  "O'Brien",
+  "O\u2019Brien",
+  "Jean-Luc",
+  "St. Pauli",
+  "Node.js",
+]) {
+  assert.equal(normalizeWord(kept), kept);
+  assert.deepEqual(addWord([], kept), { kind: "added", words: [kept] });
+}
+// Without a letter or digit it is no word.
+assert.deepEqual(addWord([], "'"), { kind: "invalid" });
+assert.deepEqual(addWord([], " - . "), { kind: "invalid" });
 
 // Adding keeps the order and refuses blanks, duplicates and long words.
 assert.deepEqual(addWord(["Jira"], " Confluence "), {

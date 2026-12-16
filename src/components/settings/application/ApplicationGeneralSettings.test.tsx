@@ -198,7 +198,7 @@ describe("the shortcuts of the whole app", () => {
 });
 
 // DanyWhere: where "Add Selected Text" can't read a selection
-// (`selection_request::reads_on_request`: Windows, and Linux for now), the
+// (`selection_request::reads_on_request`: Windows for now), the
 // three shortcuts of the pieces are switched off and say so; keys given
 // to them by hand stay, and "End Without Inserting" keeps its own.
 const NOT_HERE =

@@ -644,7 +644,9 @@ async getFirstTermsWay() : Promise<TermsWay> {
 },
 /**
  * The account's full name as the setup suggests it in grey; `None`
- * without one. Never logged.
+ * without one, or where the system hasn't answered within
+ * `account_name::READ_LIMIT`. Async, so a read that asks the network
+ * never holds the main thread. Never logged.
  */
 async getAccountNameSuggestion() : Promise<string | null> {
     return await TAURI_INVOKE("get_account_name_suggestion");
@@ -660,6 +662,25 @@ async saveFirstTerms(ours: string[], terms: string[]) : Promise<Result<string[],
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The end of the setup: the word list check as the way chosen last asks
+ * for the setup's terms `ours` (`first_terms::settle`).
+ */
+async settleFirstTerms(ours: string[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("settle_first_terms", { ours }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The `terms` the setup's promise doesn't hold for now
+ * (`first_terms::not_found`).
+ */
+async getFirstTermsNotFound(terms: string[]) : Promise<string[]> {
+    return await TAURI_INVOKE("get_first_terms_not_found", { terms });
 },
 async addWordList(name: string) : Promise<Result<WordList, string>> {
     try {
@@ -4767,7 +4788,7 @@ export type NextStep =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | "no_primary_selection" | "already_added"
 /**
  * A model on this computer with its note.
  */
@@ -5648,7 +5669,14 @@ export type RecordingPhase =
 /**
  * The session was cancelled.
  */
-"cancelled"
+"cancelled" | 
+/**
+ * DanyWhere: a press was heard, but its recording didn't begin (no
+ * microphone, one that won't open, a model that doesn't load); the
+ * app says why with its notice. The first setup's key test takes it
+ * as heard keys, not as keys that didn't arrive.
+ */
+"start_failed"
 /**
  * The microphone delivers: the recording's clock starts and the overlay
  * stops arming.
@@ -6918,9 +6946,10 @@ export type Unheard =
 /**
  * Linux on Wayland, where DanyWhere listens through the system's
  * shortcuts: the desktop hands out the shortcuts, and an app gets keys
- * across the desktop only from it.
+ * across the desktop only from it. `command` is what a desktop's
+ * shortcut runs ([`desktop_command`]).
  */
-{ kind: "desktop" } | 
+{ kind: "desktop"; command: string } | 
 /**
  * macOS Secure Input is on: the app that probably holds it, where
  * macOS names one.

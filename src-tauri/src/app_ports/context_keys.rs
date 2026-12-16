@@ -44,6 +44,12 @@ impl ContextKeyHost for AppSide {
         reader.read_now(&settings.dictation_context.excluded_apps, granted, waiting)
     }
 
+    fn keeps_old_selections(&self) -> bool {
+        self.0
+            .try_state::<Arc<RequestedSelection>>()
+            .is_some_and(|reader| reader.keeps_old_selections())
+    }
+
     fn now_ms(&self) -> i64 {
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

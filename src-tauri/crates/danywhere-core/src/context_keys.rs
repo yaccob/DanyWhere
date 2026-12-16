@@ -4,7 +4,7 @@
 //! other general shortcuts.
 //!
 //! Where a selection can be read on request
-//! ([`crate::selection_request::reads_on_request`]: macOS), "Add Selected
+//! ([`crate::selection_request::reads_on_request`]: macOS and Linux), "Add Selected
 //! Text" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
 //! on macOS, Alt+Shift+C on Windows and Linux), "Remove Last Piece" ⌃⇧⌫ or
 //! Alt+Shift+Backspace, "Remove All Pieces" none, and "Copy Last

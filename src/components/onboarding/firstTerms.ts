@@ -8,7 +8,11 @@
  * word list through `save_first_terms`.
  */
 import type { TermsHelp, TermsWay } from "@/bindings";
-import { MAX_WORD_LENGTH, normalizeWord } from "@/lib/utils/wordLists";
+import {
+  hasLetterOrDigit,
+  MAX_WORD_LENGTH,
+  normalizeWord,
+} from "@/lib/utils/wordLists";
 
 /** At most this many terms in the setup (`first_terms::MAX_TERMS`). */
 export const MAX_SETUP_TERMS = 10;
@@ -99,7 +103,7 @@ export const termsIn = (text: string): string[] =>
   text
     .split(/[,\n\r]+/)
     .map(normalizeWord)
-    .filter((term) => term.length > 0 && term.length <= MAX_WORD_LENGTH);
+    .filter((term) => hasLetterOrDigit(term) && term.length <= MAX_WORD_LENGTH);
 
 /** `terms` with those of `text` appended, each once, at most
  * {@link MAX_SETUP_TERMS}. */
@@ -137,6 +141,20 @@ export const afterTake = (
   }
   return { ...names, stage: "check", heard };
 };
+
+/** The exercise's line once the name is settled: the promise only where
+ * there is a term to promise it for; after a name that came out right and
+ * nothing else entered, the question for more. */
+export const termsLineKey = (
+  help: Exclude<TermsHelp, "nothing">,
+  names: NamesProgress,
+  terms: readonly string[],
+): string =>
+  names.rightAgain
+    ? "onboarding.names.rightAgain"
+    : terms.length === 0
+      ? "onboarding.names.nameRight"
+      : PROMISE_KEYS[help];
 
 /** "Yes, that's right": nothing to add; on to the other terms. */
 export const nameRight = (names: NamesProgress): NamesProgress => ({
