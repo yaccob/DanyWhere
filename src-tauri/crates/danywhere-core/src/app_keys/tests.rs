@@ -240,6 +240,7 @@ fn switch_profile_has_the_factory_combination_switch_word_list_had() {
     for platform in [KeyPlatform::Macos, KeyPlatform::Windows, KeyPlatform::Linux] {
         let settings = get_default_settings_for(&SystemFacts {
             platform: Some(platform),
+            selection_on_request: Some(true),
             ..SystemFacts::default()
         });
         let modifier = if platform == KeyPlatform::Macos {
@@ -486,7 +487,11 @@ fn two_profiles_that_differ_end_with_the_same_keys() {
     own(&mut stored, HOME, crate::context_keys::ADD_BINDING);
     in_use(&mut stored, WORK);
     let settings = read(stored);
-    let factory = format!("{}+shift+c", modifier());
+    // What a new installation has here: the factory combination, or none
+    // where no selection can be read (`context_keys`).
+    let factory = get_default_settings().bindings[crate::context_keys::ADD_BINDING]
+        .current_binding
+        .clone();
     for id in [WORK, HOME, DEFAULT_PROFILE_ID] {
         let now = crate::app_profiles::with_values(
             &settings,
@@ -664,10 +669,10 @@ fn one_of_them_on_the_keys_of_any_profiles_shortcut_is_refused() {
         Err(format!("conflict:start_key:{start_id}"))
     );
     // Another of the whole app's.
-    let add = current(&settings, crate::context_keys::ADD_BINDING);
+    let toggle = current(&settings, crate::app_profiles::TOGGLE_BINDING);
     assert_eq!(
-        check(&settings, PASTE_LAST_BINDING, &add),
-        Err(format!("conflict:{}", crate::context_keys::ADD_BINDING))
+        check(&settings, PASTE_LAST_BINDING, &toggle),
+        Err(format!("conflict:{}", crate::app_profiles::TOGGLE_BINDING))
     );
     // Its own keys and free ones are fine, and so is none.
     let own = current(&settings, PASTE_LAST_BINDING);
