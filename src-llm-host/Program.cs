@@ -1,7 +1,8 @@
 // danywhere-llm-host: runs one local GGUF chat model with Sharplight (https://github.com/infernitytech/sharplight) and serves
 // DanyWhere's post-processing requests over the OpenAI API. DanyWhere starts it per model
-// (src-tauri/src/local_llm), with a fresh port and API key; with --prepare it only loads the model once, so that the kernels are
-// compiled before the first post-processing. The command line is in HostArguments.Usage.
+// (src-tauri/src/local_llm), with a fresh API key as the first line of standard input; it takes a free port itself and names it
+// on standard output (Readiness). With --prepare it only loads the model once, so that the kernels are compiled before the first
+// post-processing. The command line is in HostArguments.Usage.
 
 using System.Reflection;
 using DanyWhere.LlmHost;
@@ -64,5 +65,14 @@ if (arguments.PlanFit)
     }
 }
 
+// Serving: the key comes first, on standard input, before the model is loaded; the rest of the input is the parent's lifeline.
+var input = Console.OpenStandardInput();
+string? key = StandardInput.ReadKey(input);
+if (key is null)
+{
+    Console.Error.WriteLine("danywhere-llm-host: no key: serving needs the key as the first line of standard input");
+    return 2;
+}
+
 Console.Error.WriteLine($"danywhere-llm-host: Sharplight {sharplight}, storage {storage.Root}");
-return await Server.RunAsync(arguments, storage);
+return await Server.RunAsync(arguments, storage, key, input);

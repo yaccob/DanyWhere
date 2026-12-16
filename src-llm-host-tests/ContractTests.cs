@@ -28,14 +28,16 @@ public sealed class ContractTests : IDisposable
     }
 
     [Fact]
-    public void DanyWhere_serves_a_model_only_on_this_computer_with_a_key_and_ends_with_its_standard_input()
+    public void DanyWhere_serves_a_model_only_on_this_computer_on_a_port_the_helper_takes_and_ends_with_its_standard_input()
     {
         var parsed = HostArguments.Parse(WithModel("serve"));
 
         Assert.False(parsed.Prepare || parsed.PlanFit || parsed.Recommend || parsed.Version);
         Assert.Equal(_model, parsed.Model);
-        Assert.Equal("http://127.0.0.1:54321", parsed.Listen);
-        Assert.Equal("k3y", parsed.ApiKey);
+        // Port 0: the helper takes a free port itself and names it on standard output (Readiness); the key comes over standard
+        // input, in no argument (StandardInputTests).
+        Assert.Equal("http://127.0.0.1:0", parsed.Listen);
+        Assert.DoesNotContain(Contract("serve"), arg => arg.Contains("key", StringComparison.OrdinalIgnoreCase));
         // DanyWhere unloads the model itself, by ending this helper once it wasn't used for its idle time
         // (src-tauri/src/local_llm/server/idle.rs): the helper never unloads it on its own, so the app knows at every moment
         // whether the model is loaded.
@@ -53,7 +55,6 @@ public sealed class ContractTests : IDisposable
         Assert.True(parsed.Prepare);
         Assert.Equal("/data/models/llm/m.gguf", parsed.Model);
         Assert.Null(parsed.Listen);
-        Assert.Null(parsed.ApiKey);
         Assert.True(parsed.ExitOnStdinEof);
     }
 
