@@ -115,7 +115,7 @@ fn redo_sign_outside_a_dictation_asks_with_the_profile_it_transcribes_for() {
         let board = board();
         let (ports, e) = ports_for(&settings, &board);
         assert!(for_insert_outside_dictation(&ports, &e).is_some());
-        assert_eq!(transcribed_with(&ports), [target.clone()]);
+        assert_eq!(transcribed_with(&ports), vec![target.clone()]);
         assert_eq!(board.shown(), Some(expected), "{made} -> {target}");
     }
 }

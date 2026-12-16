@@ -113,7 +113,7 @@ mod tests {
                 loaded.borrow_mut().push(model.to_string())
             });
             assert!(differs);
-            assert_eq!(loaded.into_inner(), [mail.clone()]);
+            assert_eq!(loaded.into_inner(), vec![mail.clone()]);
             assert_eq!(board.told(), vec![expected], "{in_use} -> {mail}");
             assert_eq!(surface.sign_run_model(), Some(mail.clone()));
             // The rest of the dictation runs with the same model.
