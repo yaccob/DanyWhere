@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ {{model}} がこのコンピューターにないため、音声入力は履歴で待機します",
     "serverLetYouIn": "音声入力できるようになりました。DanyWhere のサーバーで承認されました。",
     "serverWillTellYou": "音声入力できるようになったら、DanyWhere がここでお知らせします。",
-    "collectedContextTally": "ピース: {{pieces}} · {{chars}} 文字",
-    "collectedContextEmpty": "ピースはまだありません",
-    "collectedContextTooltip": "ピース: {{pieces}}",
+    "collectedContextTally": "コンテキスト: {{pieces}} · {{chars}} 文字",
+    "collectedContextEmpty": "コンテキスト: ピースなし",
     "removeNewestPiece": "最後のピースを削除",
-    "removeAllPieces": "すべてのピースを削除"
+    "collectedTextTally": "テキスト: {{pieces}} · {{chars}} 文字",
+    "collectedTextEmpty": "テキスト: ピースなし",
+    "collectedTooltip": "テキスト: {{text}} · コンテキスト: {{context}}",
+    "collectedMore": "ほか {{count}} 個 …",
+    "pieceUnknownApp": "不明なアプリ",
+    "pieceLookAt": "表示 …",
+    "pieceToContext": "コンテキストへ移動",
+    "pieceToText": "テキストへ移動",
+    "pieceUp": "上へ移動",
+    "pieceRemove": "削除",
+    "clearText": "テキストを空にする",
+    "clearContext": "コンテキストを空にする"
   },
   "sidebar": {
     "general": "一般",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "すべてのピースを削除",
-            "description": "すべてのピースを削除します。初期設定ではショートカットなし。"
+            "description": "テキストとコンテキストのピースをすべて削除します。ショートカットがある間だけ表示されます。「テキストを空にする」と「コンテキストを空にする」が代わりになりました。"
+          },
+          "clear_collected_text": {
+            "name": "テキストを空にする",
+            "description": "テキストのピースをすべて削除します。コンテキストは残ります。初期状態ではショートカットなし。"
+          },
+          "clear_collected_context": {
+            "name": "コンテキストを空にする",
+            "description": "コンテキストのピースをすべて削除します。テキストは残ります。初期状態ではショートカットなし。"
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "{{app}} のピースを削除（{{time}}）",
       "unknownApp": "不明なアプリ",
       "wholeText": "{{app}} のテキスト全体",
-      "removeFailed": "ピースを削除できませんでした"
+      "removeFailed": "ピースを削除できませんでした",
+      "textTitle": "テキスト",
+      "textHint": "次の音声入力と一緒に一度だけ挿入され、その後なくなります。",
+      "contextTitle": "コンテキスト",
+      "contextHint": "削除するまで、言語モデルが音声入力と並べて読みます。",
+      "listEmpty": "ピースはありません。",
+      "moveToText": "テキストへ移動",
+      "moveToContext": "コンテキストへ移動",
+      "pieceLabel": "{{collection}}、ピース {{index}} / {{count}}:",
+      "dragHint": "ピースをハンドルでドラッグすると、場所を変えたり、もう一方のリストへ移したりできます。ハンドル上では上下の矢印キーでも同じことができます。",
+      "moved": "{{app}} のピースは {{collection}} の {{index}} / {{count}} 番目になりました。",
+      "clearText": "テキストを空にする",
+      "clearContext": "コンテキストを空にする",
+      "clearQuestion": "{{collection}} から {{pieces}} を削除しますか？",
+      "moveFailed": "ピースを移動できませんでした",
+      "dragHandle": "{{app}} のピースを移動: ドラッグするか、上下の矢印キーを使います"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "テキストへ: {{chars}} · {{pieces}}",
       "addedToContextFrom": "{{app}} からコンテキストへ: {{chars}} · {{pieces}}",
       "addedToContext": "コンテキストへ: {{chars}} · {{pieces}}",
-      "removedFrom": "{{app}} から削除: {{chars}} · 残り {{pieces}}",
-      "removed": "削除: {{chars}} · 残り {{pieces}}",
-      "removedLastFrom": "{{app}} から削除: {{chars}} · 残りなし",
-      "removedLast": "削除: {{chars}} · 残りなし",
-      "removedAll": "{{pieces}} を削除 · 残りなし",
+      "removedAll": "{{pieces}} を削除 · テキストとコンテキストは空です",
       "empty": "ピースはまだありません",
       "notAdded": "追加なし: ピースを保存できません",
       "notRemoved": "削除なし: ピースを保存できません",
@@ -2808,7 +2837,19 @@
       "reading": "選択を読み取り中 …",
       "appChanged": "追加なし: 別のアプリが前面に来ました",
       "noPrimarySelection": "読み取れませんでした: このデスクトップでは DanyWhere が選択範囲を読めません",
-      "alreadyAdded": "再追加しません: このテキストはすでに最新のピースです"
+      "alreadyAdded": "再追加しません: このテキストはすでに最新のピースです",
+      "removedFromTextApp": "テキストから削除（{{app}}）: {{chars}} · 残り {{pieces}}",
+      "removedFromText": "テキストから削除: {{chars}} · 残り {{pieces}}",
+      "removedLastFromTextApp": "テキストから削除（{{app}}）: {{chars}} · テキストは空です",
+      "removedLastFromText": "テキストから削除: {{chars}} · テキストは空です",
+      "removedFromContextApp": "コンテキストから削除（{{app}}）: {{chars}} · 残り {{pieces}}",
+      "removedFromContext": "コンテキストから削除: {{chars}} · 残り {{pieces}}",
+      "removedLastFromContextApp": "コンテキストから削除（{{app}}）: {{chars}} · コンテキストは空です",
+      "removedLastFromContext": "コンテキストから削除: {{chars}} · コンテキストは空です",
+      "clearedText": "テキストを空にしました: {{pieces}} を削除",
+      "clearedContext": "コンテキストを空にしました: {{pieces}} を削除",
+      "textEmpty": "テキストにピースはありません",
+      "contextEmpty": "コンテキストにピースはありません"
     },
     "keyLock": {
       "insert": "挿入",
@@ -2845,7 +2886,9 @@
       "alongHere": "このコンピューターの外には何も出ません。",
       "serviceName": "DanyWhere のサーバー（{{country}}）",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "この音声入力と一緒に入るテキスト: {{pieces}}、{{chars}}",
+    "contextPiecesSign": "コンテキスト: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",

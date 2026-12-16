@@ -303,17 +303,17 @@ describe("what goes along names the receiver", () => {
   test("the paperclip names it while the pieces go along, and not while they stay", async () => {
     await recording(null, toOpenAi);
     await send("dictationPiecesChanged", {
-      shown: { pieces: 2, chars: 1234, goes: true },
+      shown: { text: null, context: { pieces: 2, chars: 1234, goes: true } },
     });
     const clip = () => document.querySelector<HTMLElement>(".sclip")!;
     expect(clip().getAttribute("aria-label")).toBe(
-      "2 pieces (1.2K characters) go along. Receiver: OpenAI (United States).",
+      "Context: 2 pieces (1.2K characters) go along. Receiver: OpenAI (United States).",
     );
     await send("dictationPiecesChanged", {
-      shown: { pieces: 2, chars: 1234, goes: false },
+      shown: { text: null, context: { pieces: 2, chars: 1234, goes: false } },
     });
     expect(clip().getAttribute("aria-label")).toBe(
-      "2 pieces (1.2K characters) don't go along",
+      "Context: 2 pieces (1.2K characters) don't go along",
     );
   });
 });

@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ Model {{model}} není v tomto počítači: diktáty čekají v Historii",
     "serverLetYouIn": "Teď můžete diktovat. Server DanyWhere vás pustil.",
     "serverWillTellYou": "DanyWhere vám dá vědět zde, jakmile budete moci diktovat.",
-    "collectedContextTally": "Kousky: {{pieces}} · znaky: {{chars}}",
-    "collectedContextEmpty": "Zatím žádné kousky",
-    "collectedContextTooltip": "Kousky: {{pieces}}",
+    "collectedContextTally": "Kontext: {{pieces}} · znaků: {{chars}}",
+    "collectedContextEmpty": "Kontext: žádné kousky",
     "removeNewestPiece": "Odebrat poslední kousek",
-    "removeAllPieces": "Odebrat všechny kousky"
+    "collectedTextTally": "Text: {{pieces}} · znaků: {{chars}}",
+    "collectedTextEmpty": "Text: žádné kousky",
+    "collectedTooltip": "Text: {{text}} · Kontext: {{context}}",
+    "collectedMore": "Další: {{count}} …",
+    "pieceUnknownApp": "Neznámá aplikace",
+    "pieceLookAt": "Zobrazit …",
+    "pieceToContext": "Přesunout do kontextu",
+    "pieceToText": "Přesunout do textu",
+    "pieceUp": "Posunout nahoru",
+    "pieceRemove": "Odebrat",
+    "clearText": "Vyprázdnit text",
+    "clearContext": "Vyprázdnit kontext"
   },
   "sidebar": {
     "general": "Obecné",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "Odebrat všechny kousky",
-            "description": "Odebere všechny kousky. Ve výchozím stavu bez zkratky."
+            "description": "Odebere všechny kousky z textu i kontextu. Zobrazí se jen, dokud má zkratku; jeho místo zaujaly „Vyprázdnit text“ a „Vyprázdnit kontext“."
+          },
+          "clear_collected_text": {
+            "name": "Vyprázdnit text",
+            "description": "Odebere všechny kousky textu; kontext zůstane. Ve výchozím stavu bez zkratky."
+          },
+          "clear_collected_context": {
+            "name": "Vyprázdnit kontext",
+            "description": "Odebere všechny kousky kontextu; text zůstane. Ve výchozím stavu bez zkratky."
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "Odebrat kousek z {{app}}, {{time}}",
       "unknownApp": "Neznámá aplikace",
       "wholeText": "Celý text z {{app}}",
-      "removeFailed": "Kousky nebyly odebrány"
+      "removeFailed": "Kousky nebyly odebrány",
+      "textTitle": "Text",
+      "textHint": "Vloží se jednou, s příštím diktátem, a pak zmizí.",
+      "contextTitle": "Kontext",
+      "contextHint": "Jazykový model ho čte vedle vašich diktátů, dokud ho neodeberete.",
+      "listEmpty": "Žádné kousky.",
+      "moveToText": "Přesunout do textu",
+      "moveToContext": "Přesunout do kontextu",
+      "pieceLabel": "{{collection}}, kousek {{index}} z {{count}}:",
+      "dragHint": "Přetáhněte kousek za úchyt, abyste změnili jeho místo nebo ho přesunuli do druhého seznamu; na úchytu dělají totéž šipky nahoru a dolů.",
+      "moved": "Kousek z {{app}} je teď kousek {{index}} z {{count}} v: {{collection}}.",
+      "clearText": "Vyprázdnit text",
+      "clearContext": "Vyprázdnit kontext",
+      "clearQuestion": "Odebrat {{pieces}} z: {{collection}}?",
+      "moveFailed": "Kousek nebyl přesunut",
+      "dragHandle": "Přesunout kousek z {{app}}: přetáhněte ho, nebo použijte šipky nahoru a dolů"
     }
   },
   "footer": {
@@ -2787,11 +2820,7 @@
       "addedToText": "Do textu: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Do kontextu z {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Do kontextu: {{chars}} · {{pieces}}",
-      "removedFrom": "Odebráno z {{app}}: {{chars}} · zbývá {{pieces}}",
-      "removed": "Odebráno: {{chars}} · zbývá {{pieces}}",
-      "removedLastFrom": "Odebráno z {{app}}: {{chars}} · už žádné",
-      "removedLast": "Odebráno: {{chars}} · už žádné",
-      "removedAll": "Odebráno {{pieces}} · už žádné",
+      "removedAll": "Odebráno: {{pieces}} · text i kontext jsou prázdné",
       "empty": "Zatím žádné kousky",
       "notAdded": "Nic nepřidáno: kousky nelze uložit",
       "notRemoved": "Nic neodebráno: kousky nelze uložit",
@@ -2805,7 +2834,19 @@
       "reading": "Čtení výběru …",
       "appChanged": "Nic nepřidáno: do popředí se dostala jiná aplikace",
       "noPrimarySelection": "Nic nepřečteno: toto prostředí nedovolí DanyWhere číst výběr",
-      "alreadyAdded": "Znovu nepřidáno: tento text už je nejnovější kousek"
+      "alreadyAdded": "Znovu nepřidáno: tento text už je nejnovější kousek",
+      "removedFromTextApp": "Odebráno z textu ({{app}}): {{chars}} · zbývá: {{pieces}}",
+      "removedFromText": "Odebráno z textu: {{chars}} · zbývá: {{pieces}}",
+      "removedLastFromTextApp": "Odebráno z textu ({{app}}): {{chars}} · text je prázdný",
+      "removedLastFromText": "Odebráno z textu: {{chars}} · text je prázdný",
+      "removedFromContextApp": "Odebráno z kontextu ({{app}}): {{chars}} · zbývá: {{pieces}}",
+      "removedFromContext": "Odebráno z kontextu: {{chars}} · zbývá: {{pieces}}",
+      "removedLastFromContextApp": "Odebráno z kontextu ({{app}}): {{chars}} · kontext je prázdný",
+      "removedLastFromContext": "Odebráno z kontextu: {{chars}} · kontext je prázdný",
+      "clearedText": "Text vyprázdněn: odebráno {{pieces}}",
+      "clearedContext": "Kontext vyprázdněn: odebráno {{pieces}}",
+      "textEmpty": "Text nemá žádné kousky",
+      "contextEmpty": "Kontext nemá žádné kousky"
     },
     "keyLock": {
       "insert": "Vložit",
@@ -2845,7 +2886,9 @@
       "alongHere": "Nic z toho neopustí tento počítač.",
       "serviceName": "server DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Text s tímto diktátem: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Kontext: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

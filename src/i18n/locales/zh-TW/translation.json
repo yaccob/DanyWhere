@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ 這台電腦上沒有 {{model}}：聽寫在歷史紀錄中等待",
     "serverLetYouIn": "現在可以口述了。DanyWhere 的伺服器已核准您。",
     "serverWillTellYou": "一旦可以口述，DanyWhere 會在這裡通知。",
-    "collectedContextTally": "片段：{{pieces}} · {{chars}} 個字元",
-    "collectedContextEmpty": "還沒有片段",
-    "collectedContextTooltip": "片段：{{pieces}}",
+    "collectedContextTally": "上下文：{{pieces}} · {{chars}} 個字元",
+    "collectedContextEmpty": "上下文：沒有片段",
     "removeNewestPiece": "移除最後一個片段",
-    "removeAllPieces": "移除所有片段"
+    "collectedTextTally": "文字：{{pieces}} · {{chars}} 個字元",
+    "collectedTextEmpty": "文字：沒有片段",
+    "collectedTooltip": "文字：{{text}} · 上下文：{{context}}",
+    "collectedMore": "還有 {{count}} 個 …",
+    "pieceUnknownApp": "未知的應用程式",
+    "pieceLookAt": "檢視 …",
+    "pieceToContext": "移到上下文",
+    "pieceToText": "移到文字",
+    "pieceUp": "上移",
+    "pieceRemove": "移除",
+    "clearText": "清空文字",
+    "clearContext": "清空上下文"
   },
   "sidebar": {
     "general": "一般",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "移除所有片段",
-            "description": "移除所有片段。預設沒有快捷鍵。"
+            "description": "移除文字和上下文中的所有片段。只有在它有快捷鍵時才顯示；「清空文字」和「清空上下文」取代了它。"
+          },
+          "clear_collected_text": {
+            "name": "清空文字",
+            "description": "移除文字中的所有片段；上下文保留。預設沒有快捷鍵。"
+          },
+          "clear_collected_context": {
+            "name": "清空上下文",
+            "description": "移除上下文中的所有片段；文字保留。預設沒有快捷鍵。"
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "移除來自 {{app}} 的片段，{{time}}",
       "unknownApp": "未知的 App",
       "wholeText": "來自 {{app}} 的完整文字",
-      "removeFailed": "未能移除片段"
+      "removeFailed": "未能移除片段",
+      "textTitle": "文字",
+      "textHint": "隨下一次聽寫插入一次，之後就沒有了。",
+      "contextTitle": "上下文",
+      "contextHint": "在你移除之前，語言模型會在你的聽寫旁一併閱讀它。",
+      "listEmpty": "沒有片段。",
+      "moveToText": "移到文字",
+      "moveToContext": "移到上下文",
+      "pieceLabel": "{{collection}}，第 {{index}} 個片段，共 {{count}} 個：",
+      "dragHint": "拖曳片段的把手可以改變它的位置或把它移到另一個清單；在把手上，上下方向鍵也能做到。",
+      "moved": "來自 {{app}} 的片段現在是{{collection}}中第 {{index}} 個，共 {{count}} 個。",
+      "clearText": "清空文字",
+      "clearContext": "清空上下文",
+      "clearQuestion": "要從{{collection}}移除 {{pieces}} 嗎？",
+      "moveFailed": "片段未移動",
+      "dragHandle": "移動來自 {{app}} 的片段：拖曳它，或使用上下方向鍵"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "加入文字：{{chars}} · {{pieces}}",
       "addedToContextFrom": "從 {{app}} 加入上下文：{{chars}} · {{pieces}}",
       "addedToContext": "加入上下文：{{chars}} · {{pieces}}",
-      "removedFrom": "已從 {{app}} 移除：{{chars}} · 剩餘 {{pieces}}",
-      "removed": "已移除：{{chars}} · 剩餘 {{pieces}}",
-      "removedLastFrom": "已從 {{app}} 移除：{{chars}} · 片段已清空",
-      "removedLast": "已移除：{{chars}} · 片段已清空",
-      "removedAll": "已移除 {{pieces}} · 片段已清空",
+      "removedAll": "已移除 {{pieces}} · 文字和上下文已空",
       "empty": "還沒有片段",
       "notAdded": "未加入：無法儲存片段",
       "notRemoved": "未移除：無法儲存片段",
@@ -2808,7 +2837,19 @@
       "reading": "正在讀取所選內容 …",
       "appChanged": "未新增：另一個 App 切換到了前景",
       "noPrimarySelection": "未讀取到內容：此桌面不允許 DanyWhere 讀取選取內容",
-      "alreadyAdded": "未重複加入：此文字已是最新的片段"
+      "alreadyAdded": "未重複加入：此文字已是最新的片段",
+      "removedFromTextApp": "已從文字移除（{{app}}）：{{chars}} · 剩下 {{pieces}}",
+      "removedFromText": "已從文字移除：{{chars}} · 剩下 {{pieces}}",
+      "removedLastFromTextApp": "已從文字移除（{{app}}）：{{chars}} · 文字已空",
+      "removedLastFromText": "已從文字移除：{{chars}} · 文字已空",
+      "removedFromContextApp": "已從上下文移除（{{app}}）：{{chars}} · 剩下 {{pieces}}",
+      "removedFromContext": "已從上下文移除：{{chars}} · 剩下 {{pieces}}",
+      "removedLastFromContextApp": "已從上下文移除（{{app}}）：{{chars}} · 上下文已空",
+      "removedLastFromContext": "已從上下文移除：{{chars}} · 上下文已空",
+      "clearedText": "已清空文字：移除 {{pieces}}",
+      "clearedContext": "已清空上下文：移除 {{pieces}}",
+      "textEmpty": "文字沒有片段",
+      "contextEmpty": "上下文沒有片段"
     },
     "keyLock": {
       "insert": "插入",
@@ -2845,7 +2886,9 @@
       "alongHere": "這些內容都不會離開本機。",
       "serviceName": "DanyWhere 的伺服器（{{country}}）",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "隨這次聽寫插入的文字：{{pieces}}，{{chars}}",
+    "contextPiecesSign": "上下文：{{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",

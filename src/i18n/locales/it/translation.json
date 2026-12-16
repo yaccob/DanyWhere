@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ {{model}} non è su questo computer: le dettature attendono nella Cronologia",
     "serverLetYouIn": "Ora puoi dettare. Il server di DanyWhere ti ha abilitato.",
     "serverWillTellYou": "DanyWhere ti avviserà qui appena potrai dettare.",
-    "collectedContextTally": "Pezzi: {{pieces}} · {{chars}} caratteri",
-    "collectedContextEmpty": "Ancora nessun pezzo",
-    "collectedContextTooltip": "Pezzi: {{pieces}}",
+    "collectedContextTally": "Contesto: {{pieces}} · {{chars}} caratteri",
+    "collectedContextEmpty": "Contesto: nessun pezzo",
     "removeNewestPiece": "Rimuovi l'ultimo pezzo",
-    "removeAllPieces": "Rimuovi tutti i pezzi"
+    "collectedTextTally": "Testo: {{pieces}} · {{chars}} caratteri",
+    "collectedTextEmpty": "Testo: nessun pezzo",
+    "collectedTooltip": "Testo: {{text}} · Contesto: {{context}}",
+    "collectedMore": "Altri {{count}} …",
+    "pieceUnknownApp": "App sconosciuta",
+    "pieceLookAt": "Mostra …",
+    "pieceToContext": "Sposta nel contesto",
+    "pieceToText": "Sposta nel testo",
+    "pieceUp": "Sposta su",
+    "pieceRemove": "Rimuovi",
+    "clearText": "Svuota testo",
+    "clearContext": "Svuota contesto"
   },
   "sidebar": {
     "general": "Generale",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "Rimuovi tutti i pezzi",
-            "description": "Rimuove tutti i pezzi. Nessuna scorciatoia di default."
+            "description": "Rimuove tutti i pezzi del testo e del contesto. Compare solo finché ha una scorciatoia; «Svuota testo» e «Svuota contesto» ne hanno preso il posto."
+          },
+          "clear_collected_text": {
+            "name": "Svuota testo",
+            "description": "Rimuove tutti i pezzi del testo; il contesto resta. Nessuna scorciatoia di fabbrica."
+          },
+          "clear_collected_context": {
+            "name": "Svuota contesto",
+            "description": "Rimuove tutti i pezzi del contesto; il testo resta. Nessuna scorciatoia di fabbrica."
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "Rimuovi il pezzo da {{app}}, {{time}}",
       "unknownApp": "App sconosciuta",
       "wholeText": "Il testo completo da {{app}}",
-      "removeFailed": "Pezzi non rimossi"
+      "removeFailed": "Pezzi non rimossi",
+      "textTitle": "Testo",
+      "textHint": "Viene inserito una volta, con la prossima dettatura, poi sparisce.",
+      "contextTitle": "Contesto",
+      "contextHint": "Il modello linguistico lo legge accanto alle tue dettature, finché non lo rimuovi.",
+      "listEmpty": "Nessun pezzo.",
+      "moveToText": "Sposta nel testo",
+      "moveToContext": "Sposta nel contesto",
+      "pieceLabel": "{{collection}}, pezzo {{index}} di {{count}}:",
+      "dragHint": "Trascina un pezzo dalla sua maniglia per cambiarne il posto o spostarlo nell'altro elenco; sulla maniglia, le frecce su e giù fanno lo stesso.",
+      "moved": "Il pezzo da {{app}} è ora il pezzo {{index}} di {{count}} in {{collection}}.",
+      "clearText": "Svuota testo",
+      "clearContext": "Svuota contesto",
+      "clearQuestion": "Rimuovere {{pieces}} da {{collection}}?",
+      "moveFailed": "Pezzo non spostato",
+      "dragHandle": "Sposta il pezzo da {{app}}: trascinalo, oppure usa le frecce su e giù"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "Al testo: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Al contesto da {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Al contesto: {{chars}} · {{pieces}}",
-      "removedFrom": "Rimosso da {{app}}: {{chars}} · ne restano {{pieces}}",
-      "removed": "Rimosso: {{chars}} · ne restano {{pieces}}",
-      "removedLastFrom": "Rimosso da {{app}}: {{chars}} · non ne restano",
-      "removedLast": "Rimosso: {{chars}} · non ne restano",
-      "removedAll": "Rimossi {{pieces}} · non ne restano",
+      "removedAll": "Rimossi {{pieces}} · il testo e il contesto sono vuoti",
       "empty": "Ancora nessun pezzo",
       "notAdded": "Nulla aggiunto: pezzi non salvabili",
       "notRemoved": "Nulla rimosso: pezzi non salvabili",
@@ -2808,7 +2837,19 @@
       "reading": "Lettura della selezione …",
       "appChanged": "Nulla aggiunto: un'altra app è passata in primo piano",
       "noPrimarySelection": "Niente letto: questo desktop non permette a DanyWhere di leggere la selezione",
-      "alreadyAdded": "Non aggiunto di nuovo: questo testo è già il pezzo più recente"
+      "alreadyAdded": "Non aggiunto di nuovo: questo testo è già il pezzo più recente",
+      "removedFromTextApp": "Rimosso dal testo ({{app}}): {{chars}} · ne restano {{pieces}}",
+      "removedFromText": "Rimosso dal testo: {{chars}} · ne restano {{pieces}}",
+      "removedLastFromTextApp": "Rimosso dal testo ({{app}}): {{chars}} · il testo è vuoto",
+      "removedLastFromText": "Rimosso dal testo: {{chars}} · il testo è vuoto",
+      "removedFromContextApp": "Rimosso dal contesto ({{app}}): {{chars}} · ne restano {{pieces}}",
+      "removedFromContext": "Rimosso dal contesto: {{chars}} · ne restano {{pieces}}",
+      "removedLastFromContextApp": "Rimosso dal contesto ({{app}}): {{chars}} · il contesto è vuoto",
+      "removedLastFromContext": "Rimosso dal contesto: {{chars}} · il contesto è vuoto",
+      "clearedText": "Testo svuotato: {{pieces}} rimossi",
+      "clearedContext": "Contesto svuotato: {{pieces}} rimossi",
+      "textEmpty": "Il testo non ha pezzi",
+      "contextEmpty": "Il contesto non ha pezzi"
     },
     "keyLock": {
       "insert": "Inserisci",
@@ -2845,7 +2886,9 @@
       "alongHere": "Nulla di tutto ciò lascia questo computer.",
       "serviceName": "server di DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Testo con questa dettatura: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Contesto: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",

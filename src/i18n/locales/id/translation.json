@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ {{model}} Tidak Ada di Komputer Ini: Dikte Menunggu di Riwayat",
     "serverLetYouIn": "Anda sekarang bisa mendikte. Server DanyWhere sudah mengizinkan Anda masuk.",
     "serverWillTellYou": "DanyWhere akan memberi tahu Anda di sini segera setelah Anda bisa mendikte.",
-    "collectedContextTally": "Potongan: {{pieces}} · {{chars}} karakter",
-    "collectedContextEmpty": "Belum ada potongan",
-    "collectedContextTooltip": "Potongan: {{pieces}}",
+    "collectedContextTally": "Konteks: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Konteks: tidak ada potongan",
     "removeNewestPiece": "Hapus Potongan Terakhir",
-    "removeAllPieces": "Hapus Semua Potongan"
+    "collectedTextTally": "Teks: {{pieces}} · {{chars}} karakter",
+    "collectedTextEmpty": "Teks: tidak ada potongan",
+    "collectedTooltip": "Teks: {{text}} · Konteks: {{context}}",
+    "collectedMore": "{{count}} lagi …",
+    "pieceUnknownApp": "Aplikasi Tidak Dikenal",
+    "pieceLookAt": "Lihat …",
+    "pieceToContext": "Pindahkan ke Konteks",
+    "pieceToText": "Pindahkan ke Teks",
+    "pieceUp": "Naikkan",
+    "pieceRemove": "Hapus",
+    "clearText": "Kosongkan Teks",
+    "clearContext": "Kosongkan Konteks"
   },
   "sidebar": {
     "general": "Umum",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "Hapus Semua Potongan",
-            "description": "Menghapus semua potongan. Tanpa pintasan secara bawaan."
+            "description": "Menghapus semua potongan dari teks dan konteks. Hanya tampil selama punya pintasan; “Kosongkan Teks” dan “Kosongkan Konteks” menggantikannya."
+          },
+          "clear_collected_text": {
+            "name": "Kosongkan Teks",
+            "description": "Menghapus semua potongan teks; konteks tetap. Tanpa pintasan secara bawaan."
+          },
+          "clear_collected_context": {
+            "name": "Kosongkan Konteks",
+            "description": "Menghapus semua potongan konteks; teks tetap. Tanpa pintasan secara bawaan."
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "Hapus potongan dari {{app}}, {{time}}",
       "unknownApp": "Aplikasi tidak dikenal",
       "wholeText": "Teks lengkap dari {{app}}",
-      "removeFailed": "Potongan Tidak Dihapus"
+      "removeFailed": "Potongan Tidak Dihapus",
+      "textTitle": "Teks",
+      "textHint": "Dimasukkan sekali, bersama dikte berikutnya, lalu hilang.",
+      "contextTitle": "Konteks",
+      "contextHint": "Model bahasa membacanya di samping dikte Anda, sampai Anda menghapusnya.",
+      "listEmpty": "Tidak ada potongan.",
+      "moveToText": "Pindahkan ke Teks",
+      "moveToContext": "Pindahkan ke Konteks",
+      "pieceLabel": "{{collection}}, potongan {{index}} dari {{count}}:",
+      "dragHint": "Seret potongan pada pegangannya untuk mengubah tempatnya atau memindahkannya ke daftar lain; pada pegangan, tombol panah atas dan bawah melakukan hal yang sama.",
+      "moved": "Potongan dari {{app}} sekarang potongan {{index}} dari {{count}} di {{collection}}.",
+      "clearText": "Kosongkan Teks",
+      "clearContext": "Kosongkan Konteks",
+      "clearQuestion": "Hapus {{pieces}} dari {{collection}}?",
+      "moveFailed": "Potongan Tidak Dipindahkan",
+      "dragHandle": "Pindahkan potongan dari {{app}}: seret, atau gunakan tombol panah atas dan bawah"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "Ke teks: {{chars}} · {{pieces}}",
       "addedToContextFrom": "Ke konteks dari {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "Ke konteks: {{chars}} · {{pieces}}",
-      "removedFrom": "Dihapus dari {{app}}: {{chars}} · sisa {{pieces}}",
-      "removed": "Dihapus: {{chars}} · sisa {{pieces}}",
-      "removedLastFrom": "Dihapus dari {{app}}: {{chars}} · habis",
-      "removedLast": "Dihapus: {{chars}} · habis",
-      "removedAll": "Dihapus {{pieces}} · habis",
+      "removedAll": "{{pieces}} dihapus · teks dan konteks kosong",
       "empty": "Belum ada potongan",
       "notAdded": "Tidak ada yang ditambahkan: tak bisa disimpan",
       "notRemoved": "Tidak ada yang dihapus: tak bisa disimpan",
@@ -2808,7 +2837,19 @@
       "reading": "Membaca pilihan …",
       "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan",
       "noPrimarySelection": "Tidak ada yang terbaca: desktop ini tidak mengizinkan DanyWhere membaca pilihan",
-      "alreadyAdded": "Tidak ditambahkan lagi: teks ini sudah menjadi potongan terbaru"
+      "alreadyAdded": "Tidak ditambahkan lagi: teks ini sudah menjadi potongan terbaru",
+      "removedFromTextApp": "Dihapus dari teks ({{app}}): {{chars}} · tersisa {{pieces}}",
+      "removedFromText": "Dihapus dari teks: {{chars}} · tersisa {{pieces}}",
+      "removedLastFromTextApp": "Dihapus dari teks ({{app}}): {{chars}} · teks kosong",
+      "removedLastFromText": "Dihapus dari teks: {{chars}} · teks kosong",
+      "removedFromContextApp": "Dihapus dari konteks ({{app}}): {{chars}} · tersisa {{pieces}}",
+      "removedFromContext": "Dihapus dari konteks: {{chars}} · tersisa {{pieces}}",
+      "removedLastFromContextApp": "Dihapus dari konteks ({{app}}): {{chars}} · konteks kosong",
+      "removedLastFromContext": "Dihapus dari konteks: {{chars}} · konteks kosong",
+      "clearedText": "Teks dikosongkan: {{pieces}} dihapus",
+      "clearedContext": "Konteks dikosongkan: {{pieces}} dihapus",
+      "textEmpty": "Teks tidak punya potongan",
+      "contextEmpty": "Konteks tidak punya potongan"
     },
     "keyLock": {
       "insert": "Sisipkan",
@@ -2845,7 +2886,9 @@
       "alongHere": "Tidak ada yang keluar dari komputer ini.",
       "serviceName": "server DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Teks dengan dikte ini: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Konteks: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

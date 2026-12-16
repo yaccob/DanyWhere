@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ {{model}} यो कम्प्युटरमा छैन: डिक्टेसनहरू हिस्ट्रीमा पर्खिरहेका छन्",
     "serverLetYouIn": "अब तपाईं बोलेर लेखाउन सक्नुहुन्छ। DanyWhere को सर्भरले तपाईंलाई भित्र आउन दियो।",
     "serverWillTellYou": "तपाईं बोलेर लेखाउन सक्नुहुने बित्तिकै DanyWhere ले यहाँ जानकारी दिनेछ।",
-    "collectedContextTally": "टुक्राहरू: {{pieces}} · {{chars}} अक्षर",
-    "collectedContextEmpty": "अहिलेसम्म कुनै टुक्रा छैन",
-    "collectedContextTooltip": "टुक्राहरू: {{pieces}}",
+    "collectedContextTally": "सन्दर्भ: {{pieces}} · {{chars}} अक्षर",
+    "collectedContextEmpty": "सन्दर्भ: कुनै टुक्रा छैन",
     "removeNewestPiece": "अन्तिम टुक्रा हटाउनुहोस्",
-    "removeAllPieces": "सबै टुक्रा हटाउनुहोस्"
+    "collectedTextTally": "पाठ: {{pieces}} · {{chars}} अक्षर",
+    "collectedTextEmpty": "पाठ: कुनै टुक्रा छैन",
+    "collectedTooltip": "पाठ: {{text}} · सन्दर्भ: {{context}}",
+    "collectedMore": "थप {{count}} …",
+    "pieceUnknownApp": "अज्ञात एप",
+    "pieceLookAt": "हेर्नुहोस् …",
+    "pieceToContext": "सन्दर्भमा सार्नुहोस्",
+    "pieceToText": "पाठमा सार्नुहोस्",
+    "pieceUp": "माथि सार्नुहोस्",
+    "pieceRemove": "हटाउनुहोस्",
+    "clearText": "पाठ खाली गर्नुहोस्",
+    "clearContext": "सन्दर्भ खाली गर्नुहोस्"
   },
   "sidebar": {
     "general": "सामान्य",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "सबै टुक्रा हटाउनुहोस्",
-            "description": "सबै टुक्रा हटाउँछ। सुरुमा कुनै सर्टकट छैन।"
+            "description": "पाठ र सन्दर्भका सबै टुक्रा हटाउँछ। सर्टकट भएसम्म मात्र देखिन्छ; यसको ठाउँ \"पाठ खाली गर्नुहोस्\" र \"सन्दर्भ खाली गर्नुहोस्\" ले लिएका छन्।"
+          },
+          "clear_collected_text": {
+            "name": "पाठ खाली गर्नुहोस्",
+            "description": "पाठका सबै टुक्रा हटाउँछ; सन्दर्भ रहन्छ। सुरुमा कुनै सर्टकट छैन।"
+          },
+          "clear_collected_context": {
+            "name": "सन्दर्भ खाली गर्नुहोस्",
+            "description": "सन्दर्भका सबै टुक्रा हटाउँछ; पाठ रहन्छ। सुरुमा कुनै सर्टकट छैन।"
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "{{app}} बाट आएको टुक्रा हटाउनुहोस्, {{time}}",
       "unknownApp": "अज्ञात एप",
       "wholeText": "{{app}} बाट पूरा पाठ",
-      "removeFailed": "टुक्राहरू हटाइएनन्"
+      "removeFailed": "टुक्राहरू हटाइएनन्",
+      "textTitle": "पाठ",
+      "textHint": "अर्को डिक्टेसनसँग एक पटक हालिन्छ, त्यसपछि जान्छ।",
+      "contextTitle": "सन्दर्भ",
+      "contextHint": "तपाईंले नहटाएसम्म भाषा मोडेलले यसलाई तपाईंका डिक्टेसनसँगै पढ्छ।",
+      "listEmpty": "कुनै टुक्रा छैन।",
+      "moveToText": "पाठमा सार्नुहोस्",
+      "moveToContext": "सन्दर्भमा सार्नुहोस्",
+      "pieceLabel": "{{collection}}, टुक्रा {{index}} / {{count}}:",
+      "dragHint": "टुक्राको ठाउँ बदल्न वा अर्को सूचीमा सार्न यसलाई ह्यान्डलबाट तान्नुहोस्; ह्यान्डलमा माथि र तलका एरो कुञ्जीले पनि यही गर्छन्।",
+      "moved": "{{app}} को टुक्रा अब {{collection}} मा {{count}} मध्ये {{index}} औँ हो।",
+      "clearText": "पाठ खाली गर्नुहोस्",
+      "clearContext": "सन्दर्भ खाली गर्नुहोस्",
+      "clearQuestion": "{{collection}} बाट {{pieces}} हटाउने?",
+      "moveFailed": "टुक्रा सारिएन",
+      "dragHandle": "{{app}} को टुक्रा सार्नुहोस्: तान्नुहोस्, वा माथि र तलका एरो कुञ्जी प्रयोग गर्नुहोस्"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "पाठमा: {{chars}} · {{pieces}}",
       "addedToContextFrom": "{{app}} बाट सन्दर्भमा: {{chars}} · {{pieces}}",
       "addedToContext": "सन्दर्भमा: {{chars}} · {{pieces}}",
-      "removedFrom": "{{app}} बाट हटाइयो: {{chars}} · बाँकी {{pieces}}",
-      "removed": "हटाइयो: {{chars}} · बाँकी {{pieces}}",
-      "removedLastFrom": "{{app}} बाट हटाइयो: {{chars}} · केही बाँकी छैन",
-      "removedLast": "हटाइयो: {{chars}} · केही बाँकी छैन",
-      "removedAll": "{{pieces}} हटाइयो · केही बाँकी छैन",
+      "removedAll": "{{pieces}} हटाइयो · पाठ र सन्दर्भ खाली छन्",
       "empty": "अहिलेसम्म कुनै टुक्रा छैन",
       "notAdded": "केही थपिएन: सुरक्षित गर्न सकिँदैन",
       "notRemoved": "केही हटाइएन: सुरक्षित गर्न सकिँदैन",
@@ -2808,7 +2837,19 @@
       "reading": "चयन पढ्दै …",
       "appChanged": "केही थपिएन: अर्को एप अगाडि आयो",
       "noPrimarySelection": "केही पढिएन: यो डेस्कटपले DanyWhere लाई चयन पढ्न दिँदैन",
-      "alreadyAdded": "फेरि थपिएन: यो पाठ पहिले नै सबैभन्दा नयाँ टुक्रा हो"
+      "alreadyAdded": "फेरि थपिएन: यो पाठ पहिले नै सबैभन्दा नयाँ टुक्रा हो",
+      "removedFromTextApp": "पाठबाट हटाइयो ({{app}}): {{chars}} · {{pieces}} बाँकी",
+      "removedFromText": "पाठबाट हटाइयो: {{chars}} · {{pieces}} बाँकी",
+      "removedLastFromTextApp": "पाठबाट हटाइयो ({{app}}): {{chars}} · पाठ खाली छ",
+      "removedLastFromText": "पाठबाट हटाइयो: {{chars}} · पाठ खाली छ",
+      "removedFromContextApp": "सन्दर्भबाट हटाइयो ({{app}}): {{chars}} · {{pieces}} बाँकी",
+      "removedFromContext": "सन्दर्भबाट हटाइयो: {{chars}} · {{pieces}} बाँकी",
+      "removedLastFromContextApp": "सन्दर्भबाट हटाइयो ({{app}}): {{chars}} · सन्दर्भ खाली छ",
+      "removedLastFromContext": "सन्दर्भबाट हटाइयो: {{chars}} · सन्दर्भ खाली छ",
+      "clearedText": "पाठ खाली गरियो: {{pieces}} हटाइयो",
+      "clearedContext": "सन्दर्भ खाली गरियो: {{pieces}} हटाइयो",
+      "textEmpty": "पाठमा कुनै टुक्रा छैन",
+      "contextEmpty": "सन्दर्भमा कुनै टुक्रा छैन"
     },
     "keyLock": {
       "insert": "घुसाउनुहोस्",
@@ -2845,7 +2886,9 @@
       "alongHere": "यसको केही पनि यो कम्प्युटरबाट बाहिर जाँदैन।",
       "serviceName": "DanyWhere को सर्भर ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "यो डिक्टेसनसँग पाठ: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "सन्दर्भ: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} ले 1 सर्टकट रोकिरहेको हुन सक्छ",

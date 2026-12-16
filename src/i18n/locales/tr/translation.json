@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ {{model}} Bu Bilgisayarda Yok: Dikteler Geçmiş'te Bekliyor",
     "serverLetYouIn": "Artık dikte edebilirsiniz. DanyWhere sunucusu sizi içeri aldı.",
     "serverWillTellYou": "Dikte edebildiğiniz anda DanyWhere size burada haber verecek.",
-    "collectedContextTally": "Parçalar: {{pieces}} · {{chars}} karakter",
-    "collectedContextEmpty": "Henüz parça yok",
-    "collectedContextTooltip": "Parçalar: {{pieces}}",
+    "collectedContextTally": "Bağlam: {{pieces}} · {{chars}} karakter",
+    "collectedContextEmpty": "Bağlam: parça yok",
     "removeNewestPiece": "Son Parçayı Kaldır",
-    "removeAllPieces": "Tüm Parçaları Kaldır"
+    "collectedTextTally": "Metin: {{pieces}} · {{chars}} karakter",
+    "collectedTextEmpty": "Metin: parça yok",
+    "collectedTooltip": "Metin: {{text}} · Bağlam: {{context}}",
+    "collectedMore": "{{count}} tane daha …",
+    "pieceUnknownApp": "Bilinmeyen Uygulama",
+    "pieceLookAt": "Göster …",
+    "pieceToContext": "Bağlama Taşı",
+    "pieceToText": "Metne Taşı",
+    "pieceUp": "Yukarı Taşı",
+    "pieceRemove": "Kaldır",
+    "clearText": "Metni Temizle",
+    "clearContext": "Bağlamı Temizle"
   },
   "sidebar": {
     "general": "Genel",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "Tüm Parçaları Kaldır",
-            "description": "Tüm parçaları kaldırır. Varsayılan olarak kısayol yok."
+            "description": "Metindeki ve bağlamdaki tüm parçaları kaldırır. Yalnızca bir kısayolu olduğu sürece görünür; yerini “Metni Temizle” ve “Bağlamı Temizle” aldı."
+          },
+          "clear_collected_text": {
+            "name": "Metni Temizle",
+            "description": "Metnin tüm parçalarını kaldırır; bağlam kalır. Varsayılan olarak kısayolu yoktur."
+          },
+          "clear_collected_context": {
+            "name": "Bağlamı Temizle",
+            "description": "Bağlamın tüm parçalarını kaldırır; metin kalır. Varsayılan olarak kısayolu yoktur."
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "{{app}} parçasını kaldır, {{time}}",
       "unknownApp": "Bilinmeyen uygulama",
       "wholeText": "{{app}} metninin tamamı",
-      "removeFailed": "Parçalar Kaldırılamadı"
+      "removeFailed": "Parçalar Kaldırılamadı",
+      "textTitle": "Metin",
+      "textHint": "Bir kez, sonraki dikteyle eklenir ve sonra gider.",
+      "contextTitle": "Bağlam",
+      "contextHint": "Dil modeli onu siz kaldırana kadar diktelerinizin yanında okur.",
+      "listEmpty": "Parça yok.",
+      "moveToText": "Metne Taşı",
+      "moveToContext": "Bağlama Taşı",
+      "pieceLabel": "{{collection}}, parça {{index}} / {{count}}:",
+      "dragHint": "Yerini değiştirmek ya da diğer listeye taşımak için bir parçayı tutamacından sürükleyin; tutamaç üzerinde yukarı ve aşağı ok tuşları da aynısını yapar.",
+      "moved": "{{app}} parçası artık {{collection}} içinde {{index}} / {{count}}.",
+      "clearText": "Metni Temizle",
+      "clearContext": "Bağlamı Temizle",
+      "clearQuestion": "{{collection}} içinden {{pieces}} kaldırılsın mı?",
+      "moveFailed": "Parça Taşınmadı",
+      "dragHandle": "{{app}} parçasını taşı: sürükleyin ya da yukarı ve aşağı ok tuşlarını kullanın"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "Metne: {{chars}} · {{pieces}}",
       "addedToContextFrom": "{{app}} uygulamasından bağlama: {{chars}} · {{pieces}}",
       "addedToContext": "Bağlama: {{chars}} · {{pieces}}",
-      "removedFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · kalan {{pieces}}",
-      "removed": "Kaldırıldı: {{chars}} · kalan {{pieces}}",
-      "removedLastFrom": "{{app}} uygulamasından kaldırıldı: {{chars}} · hiç kalmadı",
-      "removedLast": "Kaldırıldı: {{chars}} · hiç kalmadı",
-      "removedAll": "{{pieces}} kaldırıldı · hiç kalmadı",
+      "removedAll": "{{pieces}} kaldırıldı · metin ve bağlam boş",
       "empty": "Henüz parça yok",
       "notAdded": "Eklenmedi: parçalar kaydedilemiyor",
       "notRemoved": "Kaldırılmadı: parçalar kaydedilemiyor",
@@ -2808,7 +2837,19 @@
       "reading": "Seçim okunuyor …",
       "appChanged": "Hiçbir şey eklenmedi: öne başka bir uygulama geçti",
       "noPrimarySelection": "Hiçbir şey okunamadı: bu masaüstü DanyWhere'in seçimi okumasına izin vermiyor",
-      "alreadyAdded": "Yeniden eklenmedi: bu metin zaten en yeni parça"
+      "alreadyAdded": "Yeniden eklenmedi: bu metin zaten en yeni parça",
+      "removedFromTextApp": "Metinden kaldırıldı ({{app}}): {{chars}} · {{pieces}} kaldı",
+      "removedFromText": "Metinden kaldırıldı: {{chars}} · {{pieces}} kaldı",
+      "removedLastFromTextApp": "Metinden kaldırıldı ({{app}}): {{chars}} · metin boş",
+      "removedLastFromText": "Metinden kaldırıldı: {{chars}} · metin boş",
+      "removedFromContextApp": "Bağlamdan kaldırıldı ({{app}}): {{chars}} · {{pieces}} kaldı",
+      "removedFromContext": "Bağlamdan kaldırıldı: {{chars}} · {{pieces}} kaldı",
+      "removedLastFromContextApp": "Bağlamdan kaldırıldı ({{app}}): {{chars}} · bağlam boş",
+      "removedLastFromContext": "Bağlamdan kaldırıldı: {{chars}} · bağlam boş",
+      "clearedText": "Metin temizlendi: {{pieces}} kaldırıldı",
+      "clearedContext": "Bağlam temizlendi: {{pieces}} kaldırıldı",
+      "textEmpty": "Metinde parça yok",
+      "contextEmpty": "Bağlamda parça yok"
     },
     "keyLock": {
       "insert": "Ekle",
@@ -2845,7 +2886,9 @@
       "alongHere": "Hiçbiri bu bilgisayardan çıkmaz.",
       "serviceName": "DanyWhere sunucusu ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Bu dikteyle birlikte metin: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Bağlam: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

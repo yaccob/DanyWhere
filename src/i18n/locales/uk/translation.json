@@ -43,11 +43,21 @@
     "noServerNoFiles": "⚠ Моделі {{model}} немає на цьому комп’ютері: диктування чекають в Історії",
     "serverLetYouIn": "Тепер можна диктувати. Сервер DanyWhere вас пустив.",
     "serverWillTellYou": "DanyWhere повідомить тут, щойно можна буде диктувати.",
-    "collectedContextTally": "Шматочки: {{pieces}} · символів: {{chars}}",
-    "collectedContextEmpty": "Шматочків поки немає",
-    "collectedContextTooltip": "Шматочки: {{pieces}}",
+    "collectedContextTally": "Контекст: {{pieces}} · символів: {{chars}}",
+    "collectedContextEmpty": "Контекст: немає шматочків",
     "removeNewestPiece": "Вилучити останній шматочок",
-    "removeAllPieces": "Вилучити всі шматочки"
+    "collectedTextTally": "Текст: {{pieces}} · символів: {{chars}}",
+    "collectedTextEmpty": "Текст: немає шматочків",
+    "collectedTooltip": "Текст: {{text}} · Контекст: {{context}}",
+    "collectedMore": "Ще {{count}} …",
+    "pieceUnknownApp": "Невідомий застосунок",
+    "pieceLookAt": "Переглянути …",
+    "pieceToContext": "Перемістити в контекст",
+    "pieceToText": "Перемістити в текст",
+    "pieceUp": "Вгору",
+    "pieceRemove": "Вилучити",
+    "clearText": "Очистити текст",
+    "clearContext": "Очистити контекст"
   },
   "sidebar": {
     "general": "Загальні",
@@ -639,7 +649,15 @@
           },
           "remove_all_collected_context": {
             "name": "Вилучити всі шматочки",
-            "description": "Вилучає всі шматочки. Типово без комбінації клавіш."
+            "description": "Вилучає всі шматочки з тексту й контексту. Показується, лише поки має комбінацію клавіш; його місце зайняли «Очистити текст» і «Очистити контекст»."
+          },
+          "clear_collected_text": {
+            "name": "Очистити текст",
+            "description": "Вилучає всі шматочки тексту; контекст лишається. Типово без комбінації клавіш."
+          },
+          "clear_collected_context": {
+            "name": "Очистити контекст",
+            "description": "Вилучає всі шматочки контексту; текст лишається. Типово без комбінації клавіш."
           }
         },
         "errors": {
@@ -2526,7 +2544,22 @@
       "removePiece": "Вилучити шматочок із {{app}}, {{time}}",
       "unknownApp": "Невідомий застосунок",
       "wholeText": "Увесь текст із {{app}}",
-      "removeFailed": "Шматочки не вилучено"
+      "removeFailed": "Шматочки не вилучено",
+      "textTitle": "Текст",
+      "textHint": "Вставляється один раз, з наступною диктовкою, і потім зникає.",
+      "contextTitle": "Контекст",
+      "contextHint": "Мовна модель читає його поруч із вашими диктовками, доки ви його не вилучите.",
+      "listEmpty": "Немає шматочків.",
+      "moveToText": "Перемістити в текст",
+      "moveToContext": "Перемістити в контекст",
+      "pieceLabel": "{{collection}}, шматочок {{index}} з {{count}}:",
+      "dragHint": "Перетягніть шматочок за ручку, щоб змінити його місце або перемістити до іншого списку; на ручці те саме роблять стрілки вгору і вниз.",
+      "moved": "Шматочок із {{app}} тепер шматочок {{index}} з {{count}} у розділі «{{collection}}».",
+      "clearText": "Очистити текст",
+      "clearContext": "Очистити контекст",
+      "clearQuestion": "Вилучити {{pieces}} з розділу «{{collection}}»?",
+      "moveFailed": "Шматочок не переміщено",
+      "dragHandle": "Перемістити шматочок із {{app}}: перетягніть його або скористайтеся стрілками вгору і вниз"
     }
   },
   "footer": {
@@ -2790,11 +2823,7 @@
       "addedToText": "До тексту: {{chars}} · {{pieces}}",
       "addedToContextFrom": "До контексту з {{app}}: {{chars}} · {{pieces}}",
       "addedToContext": "До контексту: {{chars}} · {{pieces}}",
-      "removedFrom": "Вилучено з {{app}}: {{chars}} · залишилось {{pieces}}",
-      "removed": "Вилучено: {{chars}} · залишилось {{pieces}}",
-      "removedLastFrom": "Вилучено з {{app}}: {{chars}} · більше немає",
-      "removedLast": "Вилучено: {{chars}} · більше немає",
-      "removedAll": "Вилучено {{pieces}} · більше немає",
+      "removedAll": "Вилучено: {{pieces}} · текст і контекст порожні",
       "empty": "Шматочків поки немає",
       "notAdded": "Нічого не додано: шматочки не зберегти",
       "notRemoved": "Нічого не вилучено: шматочки не зберегти",
@@ -2808,7 +2837,19 @@
       "reading": "Читання виділення …",
       "appChanged": "Нічого не додано: на передній план вийшов інший застосунок",
       "noPrimarySelection": "Нічого не прочитано: це середовище не дає DanyWhere читати виділення",
-      "alreadyAdded": "Не додано вдруге: цей текст уже найновіший фрагмент"
+      "alreadyAdded": "Не додано вдруге: цей текст уже найновіший фрагмент",
+      "removedFromTextApp": "Вилучено з тексту ({{app}}): {{chars}} · залишилося: {{pieces}}",
+      "removedFromText": "Вилучено з тексту: {{chars}} · залишилося: {{pieces}}",
+      "removedLastFromTextApp": "Вилучено з тексту ({{app}}): {{chars}} · текст порожній",
+      "removedLastFromText": "Вилучено з тексту: {{chars}} · текст порожній",
+      "removedFromContextApp": "Вилучено з контексту ({{app}}): {{chars}} · залишилося: {{pieces}}",
+      "removedFromContext": "Вилучено з контексту: {{chars}} · залишилося: {{pieces}}",
+      "removedLastFromContextApp": "Вилучено з контексту ({{app}}): {{chars}} · контекст порожній",
+      "removedLastFromContext": "Вилучено з контексту: {{chars}} · контекст порожній",
+      "clearedText": "Текст очищено: вилучено {{pieces}}",
+      "clearedContext": "Контекст очищено: вилучено {{pieces}}",
+      "textEmpty": "У тексті немає шматочків",
+      "contextEmpty": "У контексті немає шматочків"
     },
     "keyLock": {
       "insert": "Вставити",
@@ -2845,7 +2886,9 @@
       "alongHere": "Ніщо з цього не залишає цей комп'ютер.",
       "serviceName": "сервер DanyWhere ({{country}})",
       "serviceShort": "DanyWhere"
-    }
+    },
+    "textPiecesSign": "Текст із цією диктовкою: {{pieces}}, {{chars}}",
+    "contextPiecesSign": "Контекст: {{what}}"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може блокувати 1 комбінацію клавіш",
