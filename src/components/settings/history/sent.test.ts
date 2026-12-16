@@ -483,6 +483,99 @@ check("the step whose request took it decides over the first AI step", () => {
   );
 });
 
+// A later dictation D ran with the local model and took the entry along;
+// pasted into another application, whose profile did D again with a
+// provider, again with the entry (`VersionStep.replaced` keeps D's own
+// step). Where several steps took it along, the one that left this
+// computer counts, and of those the surest, whichever order they are in.
+const tookIt = (fields: Partial<VersionStep>): VersionStep =>
+  recorded({ request: { ...REQUEST, context_entry_ids: [1855] }, ...fields });
+const LOCAL_TOOK = tookIt({ provider: "local", model: "gemma-4-12b" });
+const ANTHROPIC_TOOK = tookIt({ provider: "anthropic" });
+const OPENROUTER_TOOK = tookIt({ provider: "openrouter" });
+/** The local model, after a server that may have got the job first. */
+const MAYBE_SERVER_TOOK = tookIt({
+  provider: "local",
+  model: "gemma-4-12b",
+  server: {
+    name: "trooper-frankfurt",
+    part: "unreachable",
+    sent: true,
+    unsure: true,
+  },
+});
+const redoneAs = (own: VersionStep, redo: VersionStep): Entry =>
+  later(1860, [1855], [{ ...redo, replaced: own }]);
+const contextWay = (user: Entry) =>
+  sentSummary(entry(1855), [user]).asContext.map((group) => [
+    group.provider,
+    group.local,
+    group.server?.name ?? null,
+    group.maybe,
+  ]);
+
+check(
+  "taken along by the local model, then by a provider: the provider",
+  () => {
+    assert.deepEqual(contextWay(redoneAs(LOCAL_TOOK, ANTHROPIC_TOOK)), [
+      ["anthropic", false, null, false],
+    ]);
+    assert.equal(
+      sentSummary(entry(1855), [redoneAs(LOCAL_TOOK, ANTHROPIC_TOOK)]).wentOut,
+      "yes",
+    );
+  },
+);
+
+check(
+  "taken along by a provider, then by the local model: the provider",
+  () => {
+    assert.deepEqual(contextWay(redoneAs(ANTHROPIC_TOOK, LOCAL_TOOK)), [
+      ["anthropic", false, null, false],
+    ]);
+    assert.equal(
+      sentSummary(entry(1855), [redoneAs(ANTHROPIC_TOOK, LOCAL_TOOK)]).wentOut,
+      "yes",
+    );
+  },
+);
+
+check("taken along by two providers: the first that took it", () => {
+  assert.deepEqual(contextWay(redoneAs(ANTHROPIC_TOOK, OPENROUTER_TOOK)), [
+    ["anthropic", false, null, false],
+  ]);
+  assert.deepEqual(contextWay(redoneAs(OPENROUTER_TOOK, ANTHROPIC_TOOK)), [
+    ["openrouter", false, null, false],
+  ]);
+});
+
+check("sent surely goes before may have, in either order", () => {
+  for (const user of [
+    redoneAs(MAYBE_SERVER_TOOK, ANTHROPIC_TOOK),
+    redoneAs(ANTHROPIC_TOOK, MAYBE_SERVER_TOOK),
+  ]) {
+    assert.deepEqual(contextWay(user), [["anthropic", false, null, false]]);
+  }
+});
+
+check("may have goes before stayed here, in either order", () => {
+  for (const user of [
+    redoneAs(LOCAL_TOOK, MAYBE_SERVER_TOOK),
+    redoneAs(MAYBE_SERVER_TOOK, LOCAL_TOOK),
+  ]) {
+    assert.deepEqual(contextWay(user), [
+      ["local", true, "trooper-frankfurt", true],
+    ]);
+    assert.equal(sentSummary(entry(1855), [user]).wentOut, "maybe");
+  }
+});
+
+check("taken along by the local model twice: it stayed here", () => {
+  const user = redoneAs(LOCAL_TOOK, LOCAL_TOOK);
+  assert.deepEqual(contextWay(user), [["local", true, null, false]]);
+  assert.equal(sentSummary(entry(1855), [user]).wentOut, "no");
+});
+
 check(
   "without such a request, the earliest AI step of the later dictation",
   () => {
