@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn a_provider_s_words_stay_with_the_provider() {
         let echoed = FailureReason::other("the prompt was: Schwalbenschwanz");
-        assert!(format!("{echoed:?}").contains("Schwalbenschwanz"));
+        assert!(matches!(&echoed, FailureReason::Other(text) if text.contains("Schwalbenschwanz")));
         let kept = without_words(echoed);
         assert_eq!(kept, FailureReason::Other(String::new()));
         // It is still "an error with a text of its own" on the wire.
