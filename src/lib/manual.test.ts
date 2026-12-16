@@ -7,7 +7,7 @@
 // link inside it does: stay in the manual, open in the default browser, or
 // nothing.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   MANUAL_PAGES,
@@ -287,8 +287,69 @@ const DOCS = new URL("../../docs/manual/src/content/docs/", import.meta.url);
 for (const [name, page] of Object.entries(MANUAL_PAGES)) {
   check(`MANUAL_PAGES.${name} is a chapter in en, de, es and fr`, () => {
     for (const language of ["", "de/", "es/", "fr/"]) {
-      const file = new URL(`${language}${page.replace(/\/$/, "")}.mdx`, DOCS);
+      const path = page.replace(/#.*$/, "").replace(/\/$/, "");
+      const file = new URL(`${language}${path}.mdx`, DOCS);
       assert.ok(existsSync(file), fileURLToPath(file));
+    }
+  });
+}
+
+// --- The pages the "?" next to a page's title opens ---------------------------
+check("History, Models, Word Lists and Prompts each have their page", () => {
+  assert.equal(MANUAL_PAGES.history, "how-it-works/history/");
+  assert.equal(
+    MANUAL_PAGES.speechModels,
+    "how-it-works/speech-models-and-word-lists/",
+  );
+  // Word Lists share the chapter with the speech models: their part of it.
+  assert.equal(
+    MANUAL_PAGES.wordLists,
+    "how-it-works/speech-models-and-word-lists/#wordlists",
+  );
+  assert.equal(MANUAL_PAGES.prompts, "how-it-works/prompts/");
+});
+check("Word Lists open their part of the chapter, in every language", () => {
+  assert.equal(
+    manualUrl("de", MANUAL_PAGES.wordLists),
+    "/manual/de/how-it-works/speech-models-and-word-lists/#wordlists",
+  );
+  assert.equal(
+    manualUrl("en", MANUAL_PAGES.wordLists),
+    "/manual/how-it-works/speech-models-and-word-lists/#wordlists",
+  );
+});
+
+// --- Every anchor the app links to is in every language ----------------------
+// A heading's own anchor differs between the languages ("word-lists",
+// "wortlisten"), so a part the app opens is marked by an element with an id
+// of its own, the same in all four (docs/manual/STYLE.md, "Links").
+const BUILT = new URL("../../public/manual/", import.meta.url);
+for (const [name, page] of Object.entries(MANUAL_PAGES)) {
+  const hash = page.indexOf("#");
+  if (hash < 0) continue;
+  const path = page.slice(0, hash).replace(/\/$/, "");
+  const anchor = page.slice(hash + 1);
+  check(`MANUAL_PAGES.${name}'s #${anchor} is in en, de, es and fr`, () => {
+    for (const language of ["", "de/", "es/", "fr/"]) {
+      const file = new URL(`${language}${path}.mdx`, DOCS);
+      const source = readFileSync(file, "utf8");
+      assert.ok(
+        source.includes(`id="${anchor}"`),
+        `${fileURLToPath(file)} has no id="${anchor}"`,
+      );
+    }
+  });
+  // Where the manual is built (bun run build:manual), its pages too.
+  check(`MANUAL_PAGES.${name}'s #${anchor} is in the built pages`, () => {
+    for (const language of ["", "de/", "es/", "fr/"]) {
+      const file = new URL(`${language}${path}/index.html`, BUILT);
+      if (!existsSync(file)) continue;
+      const html = readFileSync(file, "utf8");
+      assert.equal(
+        html.split(`id="${anchor}"`).length - 1,
+        1,
+        `${fileURLToPath(file)}: id="${anchor}" once`,
+      );
     }
   });
 }

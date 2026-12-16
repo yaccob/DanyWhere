@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Pintasan Mulai dan Akhir",
       "defaultsAndProfiles": "Pengaturan Dasar dan Profil",
       "postProcessingSetup": "Menyiapkan Pascaproses",
-      "danywhereServer": "Server DanyWhere"
+      "danywhereServer": "Server DanyWhere",
+      "history": "Riwayat",
+      "speechModels": "Model Ucapan dan Daftar Kata",
+      "wordLists": "Daftar Kata",
+      "prompts": "Prompt"
     },
     "unavailable": "Build DanyWhere ini tidak menyertakan panduan."
   },

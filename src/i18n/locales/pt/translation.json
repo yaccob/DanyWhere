@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Atalhos de início e de fim",
       "defaultsAndProfiles": "Configurações básicas e perfis",
       "postProcessingSetup": "Configurar o pós-processamento",
-      "danywhereServer": "Um servidor DanyWhere"
+      "danywhereServer": "Um servidor DanyWhere",
+      "history": "Histórico",
+      "speechModels": "Modelos de voz e listas de palavras",
+      "wordLists": "Listas de Palavras",
+      "prompts": "Prompts"
     },
     "unavailable": "Esta versão do DanyWhere não inclui o manual."
   },

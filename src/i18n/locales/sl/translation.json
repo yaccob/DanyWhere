@@ -68,7 +68,11 @@
       "startAndEndShortcuts": "Bližnjice za začetek in konec",
       "defaultsAndProfiles": "Osnovne nastavitve in profili",
       "postProcessingSetup": "Nastavitev naknadne obdelave",
-      "danywhereServer": "Strežnik DanyWhere"
+      "danywhereServer": "Strežnik DanyWhere",
+      "history": "Zgodovina",
+      "speechModels": "Govorni modeli in seznami besed",
+      "wordLists": "Seznami besed",
+      "prompts": "Pozivi"
     },
     "unavailable": "Ta različica aplikacije DanyWhere nima priročnika."
   },
