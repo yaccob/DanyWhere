@@ -45,9 +45,6 @@ mod word_lists;
 // DanyWhere: the recording's final text in the live overlay once its
 // recording ended, whatever showed its words while it ran.
 mod final_text;
-// DanyWhere: a failed transcription whose recording a server got
-// (`danywhere_core::sent_recording`).
-mod sent_recording;
 // DanyWhere: "Unload Model" after its time without use, and a dictation
 // that starts as that time ends.
 mod idle_unload;
@@ -56,6 +53,9 @@ mod unasked_unload;
 // DanyWhere: the overlay's sign is one dictation's: a server back in the
 // middle, and runs of other dictations or of History.
 mod dictation_sign;
+// DanyWhere: a failed transcription whose recording a server got
+// (`danywhere_core::sent_recording`).
+mod sent_recording;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

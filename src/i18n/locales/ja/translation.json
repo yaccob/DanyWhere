@@ -1402,6 +1402,9 @@
           "active": "有効",
           "activeFor": "有効：{{name}}",
           "move": "「{{name}}」を移動：ドラッグするか、↑ または ↓ を押します",
+          "place": "「{{name}}」の順番",
+          "placeTip": "順番を入力し、Enter キーでプロンプトをそこへ移動します",
+          "movedTo": "「{{name}}」は {{place}} 番目になりました。",
           "edit": "「{{name}}」を編集",
           "empty": "プロンプトはまだありません。",
           "noActive": "このプロファイルでは有効なプロンプトがないため、後処理は何もしません。少なくとも一つで「有効」にチェックを入れてください。",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "指示付きのエントリーのみ",
         "invalidPattern": "正規表現が正しくありません",
         "noMatches": "検索に一致するエントリーはありません。",
+        "found_zero": "{{count}} 件",
+        "found_one": "{{count}} 件",
+        "found_two": "{{count}} 件",
+        "found_few": "{{count}} 件",
+        "found_many": "{{count}} 件",
+        "found_other": "{{count}} 件",
         "clear": "クリア"
       },
       "versions": {
@@ -2524,9 +2533,6 @@
     "serverNeededSignIn": "ログイン",
     "modelNoLongerSupportedTitle": "音声モデルはサポートされなくなりました",
     "modelNoLongerSupported": "選択していた {{models}} は DanyWhere で実行できなくなりました。一部のモデルファミリーと旧 .bin 形式の Whisper ファイルはサポートされなくなりました。「モデル」で選択を確認してください。",
-    "wrongPackageTitle": "別のプロセッサ用のバージョン",
-    "keyNotSentTitle": "テキストは挿入、キーは未送信",
-    "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。",
     "serverNeededReason": {
       "noServer": "サーバーが設定されていません。",
       "notSignedIn": "サーバーにログインしていません。もう一度ログインしてください。",
@@ -2619,7 +2625,10 @@
       "fileDamaged": "音声モデルの破損"
     },
     "instructionTranscriptionFailedTitle": "指示に失敗 – テキストは準備済み",
-    "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。"
+    "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。",
+    "wrongPackageTitle": "別のプロセッサ用のバージョン",
+    "keyNotSentTitle": "テキストは挿入、キーは未送信",
+    "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",
@@ -2720,16 +2729,16 @@
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
   },
-  "signInBrowser": {
-    "replaced": "このページは以前の試行のものです。後から開いたタブで続けてください。",
-    "signedIn": "このサインインは完了しています。このウィンドウは閉じてかまいません。",
-    "ended": "このサインインは終了しました。DanyWhere でもう一度始めてください。"
-  },
   "wrongPackage": {
     "mac_apple_silicon": "これは Intel プロセッサ搭載 Mac 用の DanyWhere ですが、この Mac は Apple シリコンです。Apple シリコン用の DanyWhere なら、この Mac 自身が音声をテキストにします。",
     "windows_arm64": "これは Intel・AMD プロセッサ用の DanyWhere ですが、このコンピュータは ARM プロセッサです。ARM プロセッサ用の DanyWhere なら、音声をはるかに速くテキストにします。",
     "stays": "設定、モデル、履歴はそのまま残ります。どちらのバージョンも同じフォルダを使います。",
     "download": "正しいバージョンをダウンロード",
     "computerCard": "この DanyWhere では使えません。別のプロセッサ用のバージョンです。"
+  },
+  "signInBrowser": {
+    "replaced": "このページは以前の試行のものです。後から開いたタブで続けてください。",
+    "signedIn": "このサインインは完了しています。このウィンドウは閉じてかまいません。",
+    "ended": "このサインインは終了しました。DanyWhere でもう一度始めてください。"
   }
 }

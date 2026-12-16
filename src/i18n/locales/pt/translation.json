@@ -1402,6 +1402,9 @@
           "active": "Ativo",
           "activeFor": "Ativo: {{name}}",
           "move": "Mover “{{name}}”: arraste ou pressione ↑ ou ↓",
+          "place": "Posição de “{{name}}”",
+          "placeTip": "Digite uma posição e pressione Enter para mover o prompt para lá",
+          "movedTo": "“{{name}}” está agora na posição {{place}}.",
           "edit": "Editar “{{name}}”",
           "empty": "Ainda não há prompts.",
           "noActive": "Nenhum prompt está ativo neste perfil, então o pós-processamento não tem nada a fazer. Marque Ativo em pelo menos um.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Somente entradas com uma instrução",
         "invalidPattern": "Expressão regular inválida",
         "noMatches": "Nenhuma entrada corresponde à pesquisa.",
+        "found_zero": "{{count}} entradas",
+        "found_one": "{{count}} entrada",
+        "found_two": "{{count}} entradas",
+        "found_few": "{{count}} entradas",
+        "found_many": "{{count}} entradas",
+        "found_other": "{{count}} entradas",
         "clear": "Limpar"
       },
       "versions": {
@@ -1961,7 +1970,7 @@
         "fromHistory": "Do histórico: {{sent}}",
         "unknownWhetherSent": "O pós-processamento não deu resultado. Não se sabe se o ditado foi enviado para isso.",
         "notCertain": "Não é certo, nenhuma resposta veio: {{sent}}",
-        "recordingUnknown": "A app terminou antes de a entrada ser criada. Não se sabe se um servidor recebeu a gravação.",
+        "recordingUnknown": "O app terminou antes de a entrada ser criada. Não se sabe se um servidor recebeu a gravação.",
         "wordCheckTo": "Enviado para {{provider}} para verificar os nomes das listas de palavras: {{items}}",
         "wordCheckToUnknown": "Enviado ao fornecedor de pós-processamento para verificar os nomes das listas de palavras: {{items}}",
         "forVersion": "Versão {{number}}: {{sent}}",
@@ -2524,9 +2533,6 @@
     "serverNeededSignIn": "Entrar",
     "modelNoLongerSupportedTitle": "Modelo de voz não é mais compatível",
     "modelNoLongerSupported": "O DanyWhere não executa mais {{models}}, que você tinha escolhido: algumas famílias de modelos e os arquivos do Whisper no antigo formato .bin não são mais compatíveis. Confira sua escolha em Modelos.",
-    "wrongPackageTitle": "Versão para outro processador",
-    "keyNotSentTitle": "Texto inserido, tecla não enviada",
-    "keyNotSent": "O texto foi inserido, mas o DanyWhere não conseguiu premir a tecla que o segue, por isso uma mensagem pode não ter sido enviada. Prima a tecla você mesmo.",
     "serverNeededReason": {
       "noServer": "Nenhum servidor está configurado.",
       "notSignedIn": "Você não entrou no servidor: entre de novo.",
@@ -2619,7 +2625,10 @@
       "fileDamaged": "Modelo de fala danificado"
     },
     "instructionTranscriptionFailedTitle": "Falha na instrução – texto pronto",
-    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência."
+    "instructionTranscriptionFailed": "Não foi possível transcrever a instrução falada, por isso nada foi inserido. O texto anterior está pronto: “Colar a última transcrição” insere-o, “Copiar a última transcrição” coloca-o na área de transferência.",
+    "wrongPackageTitle": "Versão para outro processador",
+    "keyNotSentTitle": "Texto inserido, tecla não enviada",
+    "keyNotSent": "O texto foi inserido, mas o DanyWhere não conseguiu pressionar a tecla que o segue, por isso uma mensagem pode não ter sido enviada. Pressione a tecla você mesmo."
   },
   "notices": {
     "errorOne": "{{n}} erro",
@@ -2720,16 +2729,16 @@
     "recorderBlocked": "Não é possível gravar atalhos agora — o Secure Input do macOS está bloqueando os eventos de tecla. Resolva primeiro o aviso do Secure Input.",
     "dismiss": "Dispensar"
   },
-  "signInBrowser": {
-    "replaced": "Esta página é de uma tentativa anterior. Continue na aba mais recente.",
-    "signedIn": "Este login foi concluído. Pode fechar esta janela.",
-    "ended": "Este login terminou. Comece de novo no DanyWhere."
-  },
   "wrongPackage": {
     "mac_apple_silicon": "Este é o DanyWhere para Macs com processador Intel, mas este Mac tem Apple silicon. Com o DanyWhere para Apple silicon, este Mac transforma a fala em texto sozinho.",
     "windows_arm64": "Este é o DanyWhere para processadores Intel e AMD, mas este computador tem um processador ARM. Com o DanyWhere para processadores ARM, ele transforma a fala em texto muito mais rápido.",
     "stays": "Suas configurações, modelos e histórico continuam como estão: as duas versões usam as mesmas pastas.",
     "download": "Baixar a versão certa",
     "computerCard": "Não nesta versão do DanyWhere: ela é a de outro processador."
+  },
+  "signInBrowser": {
+    "replaced": "Esta página é de uma tentativa anterior. Continue na aba mais recente.",
+    "signedIn": "Este login foi concluído. Pode fechar esta janela.",
+    "ended": "Este login terminou. Comece de novo no DanyWhere."
   }
 }
