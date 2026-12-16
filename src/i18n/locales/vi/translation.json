@@ -312,6 +312,7 @@
       "placeholder": "Ghi chú mới",
       "hold": "Giữ <keys/> và nói.",
       "tapNext": "Giờ nhấn nhanh <keys/> một lần, rồi nói.",
+      "tapOnceMore": "Thêm một lần nữa: nhấn phím tắt của máy tính để bàn, nói, rồi nhấn lại.",
       "letGo": "Thả <keys/> ra khi bạn nói xong.",
       "tapAgain": "Nhấn nhanh <keys/> lần nữa khi bạn nói xong.",
       "watch": "Nhìn vào ghi chú nhé.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Tiếp theo, cách rảnh tay.",
       "doneTap": "Đập tay nào! Đó là cách nhấn nhanh phím.",
       "doneTapNext": "Giờ thử giữ phím trong lúc nói nhé.",
+      "doneTapOnlyNext": "Ở đây chỉ cần nhấn nhanh. Thêm một lần nữa là xong.",
       "giveFive": "Bạn làm được rồi! Đập tay nào",
       "highFive": "Đập tay",
       "slowLine": "{{name}} mất {{wait}} trên máy tính này. <faster>Thử mô hình nhanh hơn</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Đã tới: giữ {{time}}",
-      "overlayOff": "Lớp phủ đang tắt, nên khi bạn đọc chính tả không có gì hiện ở mép màn hình. Bật nó trong Cài đặt › Nâng cao › Lớp phủ.",
+      "overlayOff": "Lớp phủ đang tắt, nên khi bạn đọc chính tả không có gì hiện ở mép màn hình. Bật nó trong {{path}}.",
       "unheard": "Phím của bạn đã tới cửa sổ này, nhưng không tới DanyWhere.",
       "wontArrive": "Các phím này sẽ không tới DanyWhere.",
       "chooseOther": "Chọn phím khác",
@@ -365,6 +367,8 @@
       "suggestion": "Thêm {{name}}",
       "promiseRecognition": "Từ giờ DanyWhere viết đúng các từ này.",
       "promiseCheck": "DanyWhere viết đúng các từ này khi kiểm tra văn bản của bạn.",
+      "nameRight": "Tốt. Còn tên hoặc thuật ngữ nào khác mà DanyWhere nên biết không?",
+      "notFound": "DanyWhere không thể tìm {{terms}}: tiếng Trung, tiếng Nhật và tiếng Thái không có dấu cách giữa các từ.",
       "rightAgain": "Giờ tên bạn đã đúng.",
       "privacy": "Các từ này nằm trên máy tính này. Khi máy chủ hoặc nhà cung cấp viết hay cải thiện bài đọc chính tả của bạn, họ cũng nhận được chúng.",
       "more": "Thêm tên và thuật ngữ",
@@ -393,7 +397,12 @@
         "changeLanguages": "Đổi ngôn ngữ, {{languages}}",
         "changeModel": "Đổi mô hình giọng nói, {{model}}",
         "terms": "Tên và thuật ngữ",
-        "openTerms": "Tên và thuật ngữ: {{count}}. Hoàn tất và mở danh sách từ"
+        "termsRecognition": "{{count}}, được mô hình giọng nói viết đúng",
+        "termsCheck": "{{count}}, được sửa khi văn bản của bạn được kiểm tra",
+        "termsNothing": "{{count}}, không được hỗ trợ với mô hình giọng nói này",
+        "openTermsRecognition": "Tên và thuật ngữ: {{count}}, được mô hình giọng nói viết đúng. Hoàn tất và mở danh sách từ",
+        "openTermsCheck": "Tên và thuật ngữ: {{count}}, được sửa khi văn bản của bạn được kiểm tra. Hoàn tất và mở danh sách từ",
+        "openTermsNothing": "Tên và thuật ngữ: {{count}}, không được hỗ trợ với mô hình giọng nói này. Hoàn tất và mở danh sách từ"
       }
     },
     "linux": {

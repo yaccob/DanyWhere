@@ -1706,10 +1706,31 @@ fn a_cancel_drops_nothing_more() {
 }
 
 #[test]
+fn a_start_that_fails_tells_the_windows_the_press_arrived() {
+    // No microphone, one that won't open, a model that doesn't load: the
+    // keys were heard, and the first setup's key test mustn't blame them.
+    let run = running(&[(TRANSCRIBE, "send")], &[false]);
+    run.toggle_press();
+    assert_eq!(
+        run.next(2),
+        vec![
+            Did::Start(TRANSCRIBE.into()),
+            Did::Phase(RecordingPhase::StartFailed)
+        ]
+    );
+}
+
+#[test]
 fn the_thread_stays_idle_when_a_start_does_not_begin_recording() {
     let run = running(&[(TRANSCRIBE, "send")], &[false]);
     run.toggle_press();
-    assert_eq!(run.next(1), vec![Did::Start(TRANSCRIBE.into())]);
+    assert_eq!(
+        run.next(2),
+        vec![
+            Did::Start(TRANSCRIBE.into()),
+            Did::Phase(RecordingPhase::StartFailed)
+        ]
+    );
     std::thread::sleep(AFTER_DEBOUNCE);
     // Idle again: the next press starts, it doesn't end anything.
     run.toggle_press();

@@ -71,6 +71,8 @@ export const useKeyTest = ({
     const off = events.recordingStateEvent.listen(({ payload }) => {
       const at = Date.now();
       if (payload.phase === "started") dispatch({ type: "started", at });
+      else if (payload.phase === "start_failed")
+        dispatch({ type: "startFailed" });
       else if (payload.phase === "locked") dispatch({ type: "locked", at });
       else dispatch({ type: "ended", at });
     });

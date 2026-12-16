@@ -312,6 +312,7 @@
       "placeholder": "Neue Notiz",
       "hold": "Halte <keys/> gedrückt und sprich.",
       "tapNext": "Tippe <keys/> jetzt einmal an und sprich dann.",
+      "tapOnceMore": "Noch einmal: Tipp das Tastenkürzel deines Desktops an, sprich und tipp es wieder an.",
       "letGo": "Lass <keys/> los, wenn du fertig bist.",
       "tapAgain": "Tippe <keys/> erneut an, wenn du fertig bist.",
       "watch": "Schau auf die Notiz.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Als Nächstes: freihändig.",
       "doneTap": "Hoch die Hände! Das war Antippen.",
       "doneTapNext": "Probier jetzt, sie beim Sprechen gedrückt zu halten.",
+      "doneTapOnlyNext": "Hier geht es mit Antippen. Noch einmal, dann bist du durch.",
       "giveFive": "Geschafft! Gib mir fünf",
       "highFive": "High Five",
       "slowLine": "{{name}} hat auf diesem Computer {{wait}} gebraucht. <faster>Probier ein schnelleres Modell</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Angekommen: {{time}} gehalten",
-      "overlayOff": "Das Overlay ist aus, darum zeigt sich beim Diktieren nichts am Bildschirmrand. Schalte es unter Einstellungen › Erweitert › Overlay ein.",
+      "overlayOff": "Das Overlay ist aus, darum zeigt sich beim Diktieren nichts am Bildschirmrand. Schalte es unter {{path}} ein.",
       "unheard": "Deine Tasten kamen hier im Fenster an, aber nicht bei DanyWhere.",
       "wontArrive": "Diese Tasten kommen nicht bei DanyWhere an.",
       "chooseOther": "Andere Tasten wählen",
@@ -365,6 +367,8 @@
       "suggestion": "{{name}} hinzufügen",
       "promiseRecognition": "Ab jetzt schreibt DanyWhere sie richtig.",
       "promiseCheck": "DanyWhere schreibt sie richtig, wenn es deinen Text prüft.",
+      "nameRight": "Gut. Gibt es weitere Namen oder Begriffe, die DanyWhere kennen soll?",
+      "notFound": "Nach {{terms}} kann DanyWhere nicht suchen: Chinesisch, Japanisch und Thai trennen Wörter nicht durch Leerzeichen.",
       "rightAgain": "Jetzt stimmt dein Name.",
       "privacy": "Die Begriffe bleiben auf diesem Computer. Schreibt oder verbessert ein Server oder Anbieter dein Diktat, bekommt er sie mit.",
       "more": "Weitere Namen und Begriffe",
@@ -393,7 +397,12 @@
         "changeLanguages": "Sprachen ändern, {{languages}}",
         "changeModel": "Sprachmodell ändern, {{model}}",
         "terms": "Namen und Begriffe",
-        "openTerms": "Namen und Begriffe: {{count}}. Einrichtung beenden und die Wortliste öffnen"
+        "termsRecognition": "{{count}}, vom Sprachmodell richtig geschrieben",
+        "termsCheck": "{{count}}, korrigiert, wenn dein Text geprüft wird",
+        "termsNothing": "{{count}}, keine Hilfe mit diesem Sprachmodell",
+        "openTermsRecognition": "Namen und Begriffe: {{count}}, vom Sprachmodell richtig geschrieben. Einrichtung beenden und die Wortliste öffnen",
+        "openTermsCheck": "Namen und Begriffe: {{count}}, korrigiert, wenn dein Text geprüft wird. Einrichtung beenden und die Wortliste öffnen",
+        "openTermsNothing": "Namen und Begriffe: {{count}}, keine Hilfe mit diesem Sprachmodell. Einrichtung beenden und die Wortliste öffnen"
       }
     },
     "linux": {

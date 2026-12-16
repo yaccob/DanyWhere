@@ -312,6 +312,7 @@
       "placeholder": "新备忘录",
       "hold": "按住 <keys/> 并说话。",
       "tapNext": "现在轻按一下 <keys/>，然后说话。",
+      "tapOnceMore": "再来一次：轻按桌面的快捷键，说话，然后再轻按一下。",
       "letGo": "说完后松开 <keys/>。",
       "tapAgain": "说完后再轻按一下 <keys/>。",
       "watch": "看看备忘录吧。",
@@ -320,6 +321,7 @@
       "doneHoldNext": "接下来试试免按住的方式。",
       "doneTap": "击掌！这就是轻按的用法。",
       "doneTapNext": "现在试试说话时按住它们。",
+      "doneTapOnlyNext": "这里用轻按的方式。再来一次就完成了。",
       "giveFive": "成功啦！击个掌",
       "highFive": "击掌",
       "slowLine": "{{name}}在这台电脑上用了 {{wait}}。<faster>试试更快的模型</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "已收到：按住了 {{time}}",
-      "overlayOff": "悬浮窗已关闭，所以听写时屏幕边缘不会显示任何内容。可在 设置 › 高级 › 悬浮窗 中打开。",
+      "overlayOff": "悬浮窗已关闭，所以听写时屏幕边缘不会显示任何内容。可在 {{path}} 中打开。",
       "unheard": "你的按键到达了这个窗口，但没有到达 DanyWhere。",
       "wontArrive": "这些按键无法到达 DanyWhere。",
       "chooseOther": "选择其他按键",
@@ -365,6 +367,8 @@
       "suggestion": "添加 {{name}}",
       "promiseRecognition": "从现在起，DanyWhere 会把它们写对。",
       "promiseCheck": "DanyWhere 在检查你的文字时会把它们写对。",
+      "nameRight": "好的。还有其他 DanyWhere 应该认识的名字或词语吗？",
+      "notFound": "DanyWhere 无法查找 {{terms}}：中文、日文和泰文的词与词之间没有空格。",
       "rightAgain": "现在你的名字写对了。",
       "privacy": "这些词语保存在这台电脑上。当服务器或服务商撰写或改进你的听写时，也会收到它们。",
       "more": "更多名字和词语",
@@ -393,7 +397,12 @@
         "changeLanguages": "更改语言，当前为{{languages}}",
         "changeModel": "更改语音模型，当前为{{model}}",
         "terms": "名字和词语",
-        "openTerms": "名字和词语：{{count}}。完成设置并打开词语列表"
+        "termsRecognition": "{{count}} 个，由语音模型写对",
+        "termsCheck": "{{count}} 个，在检查你的文字时更正",
+        "termsNothing": "{{count}} 个，此语音模型无法提供帮助",
+        "openTermsRecognition": "名字和词语：{{count}} 个，由语音模型写对。完成设置并打开词语列表",
+        "openTermsCheck": "名字和词语：{{count}} 个，在检查你的文字时更正。完成设置并打开词语列表",
+        "openTermsNothing": "名字和词语：{{count}} 个，此语音模型无法提供帮助。完成设置并打开词语列表"
       }
     },
     "linux": {

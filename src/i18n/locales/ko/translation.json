@@ -312,6 +312,7 @@
       "placeholder": "새 메모",
       "hold": "<keys/>를 누른 채 말하세요.",
       "tapNext": "이번에는 <keys/>를 한 번 탭한 다음 말하세요.",
+      "tapOnceMore": "한 번 더 해 보세요. 데스크톱의 단축키를 탭하고 말한 다음, 다시 탭하세요.",
       "letGo": "다 말했으면 <keys/>에서 손을 떼세요.",
       "tapAgain": "다 말했으면 <keys/>를 다시 탭하세요.",
       "watch": "메모를 지켜보세요.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "다음은 손이 자유로운 방식이에요.",
       "doneTap": "하이파이브! 탭하기 성공이에요.",
       "doneTapNext": "이번에는 누른 채로 말해 보세요.",
+      "doneTapOnlyNext": "여기서는 탭하는 방식을 씁니다. 한 번만 더 하면 끝납니다.",
       "giveFive": "잘했어요! 하이파이브",
       "highFive": "하이파이브",
       "slowLine": "이 컴퓨터에서 {{name}}은(는) {{wait}} 걸렸습니다. <faster>더 빠른 모델 써보기</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "도착함: {{time}} 동안 누름",
-      "overlayOff": "오버레이가 꺼져 있어서 받아쓰는 동안 화면 가장자리에 아무것도 나타나지 않습니다. 설정 › 고급 › 오버레이에서 켜세요.",
+      "overlayOff": "오버레이가 꺼져 있어서 받아쓰는 동안 화면 가장자리에 아무것도 나타나지 않습니다. {{path}}에서 켜세요.",
       "unheard": "키가 이 창에는 도착했지만 DanyWhere에는 도착하지 않았습니다.",
       "wontArrive": "이 키는 DanyWhere에 도착하지 않습니다.",
       "chooseOther": "다른 키 선택",
@@ -365,6 +367,8 @@
       "suggestion": "{{name}} 추가",
       "promiseRecognition": "이제부터 DanyWhere가 이 단어들을 맞게 씁니다.",
       "promiseCheck": "DanyWhere가 텍스트를 확인할 때 이 단어들을 맞게 씁니다.",
+      "nameRight": "좋아요. DanyWhere가 알아야 할 다른 이름이나 용어가 더 있나요?",
+      "notFound": "DanyWhere는 {{terms}}을(를) 찾을 수 없습니다. 중국어, 일본어, 태국어는 단어를 공백으로 구분하지 않습니다.",
       "rightAgain": "이제 이름이 맞아요.",
       "privacy": "용어는 이 컴퓨터에 저장됩니다. 서버나 제공업체가 받아쓰기를 작성하거나 다듬을 때는 용어도 함께 받습니다.",
       "more": "다른 이름과 용어",
@@ -393,7 +397,12 @@
         "changeLanguages": "언어 변경, {{languages}}",
         "changeModel": "음성 모델 변경, {{model}}",
         "terms": "이름과 용어",
-        "openTerms": "이름과 용어: {{count}}. 설정을 마치고 단어 목록 열기"
+        "termsRecognition": "{{count}}개, 음성 모델이 맞게 씁니다",
+        "termsCheck": "{{count}}개, 텍스트를 확인할 때 고쳐집니다",
+        "termsNothing": "{{count}}개, 이 음성 모델로는 도움 없음",
+        "openTermsRecognition": "이름과 용어: {{count}}개, 음성 모델이 맞게 씁니다. 설정을 마치고 단어 목록 열기",
+        "openTermsCheck": "이름과 용어: {{count}}개, 텍스트를 확인할 때 고쳐집니다. 설정을 마치고 단어 목록 열기",
+        "openTermsNothing": "이름과 용어: {{count}}개, 이 음성 모델로는 도움 없음. 설정을 마치고 단어 목록 열기"
       }
     },
     "linux": {

@@ -10,7 +10,11 @@
 //! [`recognition_takes`]), or the word list check
 //! (`word_list_check::whom`) or post-processing gets them, or nothing
 //! helps, and the setup doesn't ask. Where the check helps, saving the
-//! terms switches it on (`word_list_check::switch_on`).
+//! terms switches it on (`word_list_check::switch_on`), and so does the
+//! end of the setup with the way chosen last ([`settle`]): names entered
+//! with Whisper and a change to Parakeet afterwards are checked all the
+//! same. Where the check is the help, a term its search can't find (a
+//! script without spaces between words) is named ([`not_found`]).
 //!
 //! The account's full name is offered as a suggestion only
 //! ([`account_suggestion`]); it reaches the list only by the person's
@@ -99,17 +103,18 @@ pub fn way(recognition: Option<bool>, check: &CheckAsks) -> TermsWay {
 }
 
 /// `input` as the word lists keep a term: without the characters that
-/// would break a model's prompt (`<>"'`), white space collapsed, trimmed,
-/// as the page Word Lists does (`normalizeWord`); `None` when blank or
-/// longer than [`MAX_TERM_CHARS`].
+/// would break a model's prompt's tags and quotes (`<>"`), white space
+/// collapsed, trimmed, as the page Word Lists does (`normalizeWord`); an
+/// apostrophe (' and ’), a hyphen and a dot stay ("O'Brien"). `None`
+/// without a letter or digit, or longer than [`MAX_TERM_CHARS`].
 pub fn term(input: &str) -> Option<String> {
     let kept: String = input
         .chars()
-        .filter(|c| !matches!(c, '<' | '>' | '"' | '\''))
+        .filter(|c| !matches!(c, '<' | '>' | '"'))
         .collect();
     let term = kept.split_whitespace().collect::<Vec<_>>().join(" ");
     let length = term.chars().count();
-    (length > 0 && length <= MAX_TERM_CHARS).then_some(term)
+    (term.chars().any(char::is_alphanumeric) && length <= MAX_TERM_CHARS).then_some(term)
 }
 
 /// The account's full name as the setup suggests it: only a name with at
@@ -162,6 +167,31 @@ pub fn save(
         crate::word_list_check::switch_on(settings);
     }
     now
+}
+
+/// At the end of the setup: where the check helps with the way chosen
+/// last, and the setup put terms into the list (`ours`), the check is
+/// switched on; else nothing changes. Call it inside `update_settings`.
+pub fn settle(settings: &mut AppSettings, ours: &[String], way: &TermsWay) {
+    if way.help == TermsHelp::Check && !ours.is_empty() {
+        crate::word_list_check::switch_on(settings);
+    }
+}
+
+/// The `terms` the setup's promise doesn't hold for with `way`: where the
+/// check is the help, those its search can't find in a transcript
+/// (`transcript_text::term_searchable`: a script without spaces between
+/// words, Chinese, Japanese, Thai …); none where recognition takes the
+/// list, which it does in any script, or where nothing helps.
+pub fn not_found(terms: &[String], way: &TermsWay) -> Vec<String> {
+    if way.help != TermsHelp::Check {
+        return Vec::new();
+    }
+    terms
+        .iter()
+        .filter(|term| !crate::transcript_text::term_searchable(term))
+        .cloned()
+        .collect()
 }
 
 #[cfg(test)]

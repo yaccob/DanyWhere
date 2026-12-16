@@ -873,3 +873,9 @@ button.try-panel-row:focus-visible {
     animation: none !important;
   }
 }
+
+/* DanyWhere: the terms the check can't look for, under the privacy line. */
+.try-names-unfound {
+  display: block;
+  margin-top: 4px;
+}

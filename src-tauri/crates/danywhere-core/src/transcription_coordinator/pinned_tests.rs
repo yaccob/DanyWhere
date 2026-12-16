@@ -220,7 +220,13 @@ fn a_second_start_while_the_dictation_is_worked_on_starts_when_it_ends() {
 fn a_start_that_fails_leaves_the_coordinator_idle() {
     let run = running(&[(TRANSCRIBE, SEND)], &[false]);
     run.toggle_press();
-    assert_eq!(run.next(1), vec![Did::Start(TRANSCRIBE.into())]);
+    assert_eq!(
+        run.next(2),
+        vec![
+            Did::Start(TRANSCRIBE.into()),
+            Did::Phase(RecordingPhase::StartFailed)
+        ]
+    );
     starts_afresh(&run);
 }
 

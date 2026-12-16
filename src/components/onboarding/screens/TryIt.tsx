@@ -27,10 +27,16 @@ import {
   nameFixed,
   nameRight,
   namesDue,
-  PROMISE_KEYS,
+  namesOver,
+  termsLineKey,
   withTerms,
 } from "../firstTerms";
-import { setSetupTerms, useAccountName, useTermsWay } from "../useFirstTerms";
+import {
+  setSetupTerms,
+  useAccountName,
+  useTermsNotFound,
+  useTermsWay,
+} from "../useFirstTerms";
 import { NameTools } from "./NameExercise";
 import { useKeyTest } from "../useKeyTest";
 import { HeardLine, useKeyProblem } from "./KeyTest";
@@ -236,13 +242,17 @@ export const TryIt: React.FC<TryItProps> = ({
   waiting,
 }) => {
   const { t, i18n } = useTranslation();
-  const e = useTryEngine({ os });
+  // DanyWhere: only tapping works where the desktop hands out the keys
+  // (Wayland); set once the key test knows it, below.
+  const tapOnly = useRef(false);
+  const e = useTryEngine({ os, tapOnly });
   const anyDone = e.lessons.hold || e.lessons.tap;
   const { languages, atLogin, set, names, terms } = useOnboardingStore();
   // DanyWhere: the names exercise after both ways (`firstTerms.ts`).
   const termsWay = useTermsWay();
   const exercise = namesDue(termsWay, !e.todo, names);
   const suggestion = useAccountName(exercise);
+  const notFound = useTermsNotFound(exercise ? termsWay : null, terms);
   const { refreshAudioDevices, getSetting } = useSettings();
 
   // The mic list isn't loaded until onboarding ends; load it for the picker.
@@ -276,6 +286,11 @@ export const TryIt: React.FC<TryItProps> = ({
 
   const start = (by: How) => {
     if (stage !== "try") return;
+    // DanyWhere: going on while the names exercise shows (the glove)
+    // counts as done: after Back it doesn't come again.
+    const progress = useOnboardingStore.getState().names;
+    if (exercise && !namesOver(progress))
+      set({ names: { ...progress, stage: "done" } });
     setHow(by);
     setSwapped(true);
     if (prefersReducedMotion()) {
@@ -426,6 +441,14 @@ export const TryIt: React.FC<TryItProps> = ({
     waits: !testing,
     preview: e.preview,
   });
+  tapOnly.current = keyTest.reason?.unheard.kind === "desktop";
+  // Holding is asked for where it can work; else a second tap.
+  const todoKey =
+    e.todo === "hold"
+      ? tapOnly.current
+        ? "onboarding.try.tapOnceMore"
+        : "onboarding.try.hold"
+      : "onboarding.try.tapNext";
   const keyProblem = useKeyProblem({
     view: keyTest.view,
     heard: keyTest.heard,
@@ -549,6 +572,11 @@ export const TryIt: React.FC<TryItProps> = ({
       e.result.kind === "nothingTyped"
         ? ({ kind: "none" } as const)
         : e.result;
+    // DanyWhere: Skip stays while the take of the name went wrong.
+    const skipToo =
+      exercise && (names.stage === "say" || names.stage === "again")
+        ? nameTools
+        : undefined;
     switch (r.kind) {
       case "done":
         return r.way === "hold"
@@ -563,7 +591,11 @@ export const TryIt: React.FC<TryItProps> = ({
               shape: "outcome",
               id: "doneTap",
               line: t("onboarding.try.doneTap"),
-              sub: t("onboarding.try.doneTapNext"),
+              sub: t(
+                tapOnly.current
+                  ? "onboarding.try.doneTapOnlyNext"
+                  : "onboarding.try.doneTapNext",
+              ),
               mood: "cheer",
             };
       // Silent mic: offer the picker inline, keeping focus in the note.
@@ -593,6 +625,7 @@ export const TryIt: React.FC<TryItProps> = ({
             </>
           ),
           mood: "oops",
+          tools: skipToo,
         };
       case "nothingTyped":
       case "noWords":
@@ -602,6 +635,7 @@ export const TryIt: React.FC<TryItProps> = ({
           line: t(`onboarding.try.${r.kind}`),
           sub: t(`onboarding.try.${r.kind}Sub`),
           mood: "oops",
+          tools: skipToo,
         };
     }
     // DanyWhere: keys that didn't arrive, beside the instruction.
@@ -616,9 +650,7 @@ export const TryIt: React.FC<TryItProps> = ({
       };
     if (testing && keyProblem && e.todo)
       return {
-        ...instruction(
-          e.todo === "hold" ? "onboarding.try.hold" : "onboarding.try.tapNext",
-        ),
+        ...instruction(todoKey),
         id: keyProblem.id,
         mood: "oops",
         tint: "problem",
@@ -666,11 +698,27 @@ export const TryIt: React.FC<TryItProps> = ({
         case "terms":
           return {
             shape: "outcome",
-            id: names.rightAgain ? "nameRightAgain" : "nameTerms",
-            line: names.rightAgain
-              ? t("onboarding.names.rightAgain")
-              : t(PROMISE_KEYS[termsWay.help]),
-            sub: t("onboarding.names.privacy"),
+            id: names.rightAgain
+              ? "nameRightAgain"
+              : terms.length === 0
+                ? "nameRight"
+                : "nameTerms",
+            line: t(termsLineKey(termsWay.help, names, terms)),
+            sub:
+              notFound.length > 0 ? (
+                <>
+                  {t("onboarding.names.privacy")}
+                  <span className="try-names-unfound">
+                    {t("onboarding.names.notFound", {
+                      terms: new Intl.ListFormat(i18n.language, {
+                        type: "conjunction",
+                      }).format(notFound),
+                    })}
+                  </span>
+                </>
+              ) : (
+                t("onboarding.names.privacy")
+              ),
             mood: "cheer",
             tools: nameTools,
           };
@@ -698,9 +746,7 @@ export const TryIt: React.FC<TryItProps> = ({
         ),
         mood: "ready",
       };
-    return instruction(
-      e.todo === "hold" ? "onboarding.try.hold" : "onboarding.try.tapNext",
-    );
+    return instruction(todoKey);
   })();
 
   // DanyWhere: the time the keys were held stays under the line until the
@@ -994,6 +1040,7 @@ export const TryIt: React.FC<TryItProps> = ({
               onChangeLanguages={() => onEdit("welcome")}
               onChangeModel={() => onEdit("model")}
               terms={terms.length}
+              termsHelp={termsWay?.help ?? null}
               onOpenTerms={onOpenTerms}
               tailAt={tail}
             />

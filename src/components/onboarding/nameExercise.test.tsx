@@ -17,6 +17,7 @@ import { press, renderPage, settle } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { useNavigationRequest } from "@/stores/navigationRequestStore";
+import { askForLessMotion } from "@/test/postProcessSetupFixtures";
 import {
   freshNames,
   insertedText,
@@ -101,6 +102,55 @@ const take = async (text: string) => {
   });
   await settle();
 };
+
+/** A take whose text reaches the note only after the event that ends
+ * the dictation: the paste returns once its keys are out, and the window
+ * handles them after that. */
+const takeLate = async (text: string) => {
+  const field = note();
+  field.focus();
+  await act(async () => {
+    emitEvent("recordingStateEvent", { phase: "started" });
+    emitEvent("recordingStateEvent", { phase: "locked" });
+    emitEvent("recordingStateEvent", { phase: "stopped" });
+  });
+  await act(async () => {
+    emitEvent("transcriptionCompleteEvent", {
+      outcome: "typed",
+      audio_seconds: 2,
+      wait_seconds: 0.3,
+    });
+  });
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 120));
+  });
+  await act(async () => {
+    fireEvent.input(field, { target: { value: `${field.value}${text}` } });
+  });
+  await settle();
+};
+
+/** A take that ends with `outcome` and no text. */
+const takeWithout = async (outcome: "silent" | "empty") => {
+  note().focus();
+  await act(async () => {
+    emitEvent("recordingStateEvent", { phase: "started" });
+    emitEvent("recordingStateEvent", { phase: "stopped" });
+  });
+  await act(async () => {
+    emitEvent("transcriptionCompleteEvent", {
+      outcome,
+      audio_seconds: 2,
+      wait_seconds: 0.3,
+    });
+  });
+  await settle();
+};
+
+const NAME_RIGHT =
+  "Good. Are there other names or terms DanyWhere should know?";
+
+const focused = () => document.activeElement;
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const noButton = (name: string | RegExp) =>
@@ -465,7 +515,11 @@ describe("All set", () => {
     });
     await renderAt("done", CHECK);
 
-    await press(button("Names and terms: 3. Finish and open the word list"));
+    await press(
+      button(
+        "Names and terms: 3, corrected when your text is checked. Finish and open the word list",
+      ),
+    );
 
     expect(callsOf("completeOnboarding").length).toBe(1);
     expect(useNavigationRequest.getState().requested).toEqual({
@@ -521,5 +575,193 @@ describe("words and keys", () => {
     });
     expect(status.textContent).toContain("Is your name spelled right?");
     expect(status.querySelectorAll("button").length).toBe(0);
+  });
+});
+
+describe("what the setup promises", () => {
+  test("after “Yes, that's right” nothing is promised for an empty list", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+
+    expect(visibleText()).toContain(NAME_RIGHT);
+    expect(visibleText()).not.toContain(PROMISE_CHECK);
+    expect(visibleText()).not.toContain(PROMISE_RECOGNITION);
+
+    await enter("More names and terms", "Eilert");
+    expect(visibleText()).toContain(PROMISE_CHECK);
+  });
+
+  test("with recognition, too", async () => {
+    bothDone();
+    await renderAt("try", RECOGNITION);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    expect(visibleText()).not.toContain(PROMISE_RECOGNITION);
+  });
+
+  test("a term the check can't find is named", async () => {
+    bothDone();
+    mockCommand("getFirstTermsNotFound", async (terms) =>
+      terms.filter((term) => /\p{Script=Han}/u.test(term)),
+    );
+    await renderAt("try", CHECK);
+    await toFix();
+    await enter("No, it's spelled:", "Okonkwo");
+    expect(visibleText()).not.toContain("can't look for");
+
+    await enter("More names and terms", "王伟");
+    expect(visibleText()).toContain("DanyWhere can't look for 王伟:");
+    expect(visibleText()).toContain(PROMISE_CHECK);
+  });
+});
+
+describe("the take's text", () => {
+  test("text that reaches the note after the dictation's end is read", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await takeLate("My name is Sayuri Okonquo.");
+
+    expect(visibleText()).toContain("Is your name spelled right?");
+    expect(visibleText()).toContain(
+      "DanyWhere wrote: “My name is Sayuri Okonquo.”",
+    );
+  });
+});
+
+describe("keyboard and screen reader", () => {
+  test("after the spelling's Enter the field for more terms has the focus", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await toFix();
+    await enter("No, it's spelled:", "Okonkwo");
+    expect(
+      focused() ===
+        screen.getByRole("textbox", { name: "More names and terms" }),
+    ).toBe(true);
+  });
+
+  test("after “Yes, that's right” the field for more terms has the focus", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await take("My name is Sayuri Okonkwo.");
+    await press(button("Yes, that's right"));
+    expect(
+      focused() ===
+        screen.getByRole("textbox", { name: "More names and terms" }),
+    ).toBe(true);
+  });
+
+  test("after a chip is removed the next one's button has the focus", async () => {
+    bothDone();
+    await renderAt("try", CHECK);
+    await toFix();
+    await enter("No, it's spelled:", "Okonkwo");
+    await enter("More names and terms", "Eilert, Myokard");
+    await press(button("Remove Eilert"));
+    expect(focused() === button("Remove Myokard")).toBe(true);
+    await press(button("Remove Myokard"));
+    expect(focused() === button("Remove Okonkwo")).toBe(true);
+    await press(button("Remove Okonkwo"));
+    expect(
+      focused() ===
+        screen.getByRole("textbox", { name: "More names and terms" }),
+    ).toBe(true);
+  });
+});
+
+describe("skip and go on", () => {
+  for (const outcome of ["silent", "empty"] as const) {
+    test(`Skip is there after a take that was ${outcome}`, async () => {
+      bothDone();
+      await renderAt("try", CHECK);
+      await takeWithout(outcome);
+      await press(button("Skip"));
+      expect(useOnboardingStore.getState().names.stage).toBe("skipped");
+    });
+  }
+
+  test("going on by the glove counts as done", async () => {
+    bothDone();
+    const page = await renderAt("try", CHECK);
+    expect(visibleText()).toMatch(SAY);
+    await press(screen.getAllByRole("button", { name: "High five" })[0]);
+    expect(useOnboardingStore.getState().names.stage).toBe("done");
+    page.unmount();
+
+    // Back from All set: the exercise doesn't come again.
+    await renderAt("try", CHECK);
+    expect(visibleText()).not.toMatch(SAY);
+  });
+});
+
+describe("the end of the setup", () => {
+  test("Done on All set settles the check for the setup's terms", async () => {
+    useOnboardingStore.getState().set({
+      lessons: { hold: true, tap: true },
+      names: { ...freshNames(), stage: "done" },
+      terms: ["Okonkwo"],
+      termsOurs: ["Okonkwo"],
+    });
+    await renderAt("done", CHECK);
+    await press(button("Done"));
+    expect(callsOf("settleFirstTerms")).toEqual([[["Okonkwo"]]]);
+  });
+
+  test("the line on All set says what will happen to the terms", async () => {
+    for (const [way, said] of [
+      [RECOGNITION, "spelled right by the speech model"],
+      [CHECK, "corrected when your text is checked"],
+      [NOTHING, "no help with this speech model"],
+    ] as const) {
+      localStorage.clear();
+      useOnboardingStore.getState().reset(false);
+      useOnboardingStore.getState().set({
+        lessons: { hold: true, tap: true },
+        names: { ...freshNames(), stage: "done" },
+        terms: ["Okonkwo", "Eilert", "Myokard"],
+        termsOurs: ["Okonkwo", "Eilert", "Myokard"],
+      });
+      const page = await renderAt("done", way);
+      button(`Names and terms: 3, ${said}. Finish and open the word list`);
+      expect(visibleText()).toContain(`3, ${said}`);
+      page.unmount();
+    }
+  });
+
+  test("where a provider is set up only after Try it, the question comes after it, once", async () => {
+    // At Try it nothing helped: the exercise wasn't shown.
+    useOnboardingStore.getState().set({ lessons: { hold: true, tap: true } });
+    await renderAt("postProcessSetup", CHECK);
+    await press(button("Later"));
+
+    expect(useOnboardingStore.getState().step).toBe("try");
+    expect(visibleText()).toMatch(SAY);
+
+    const restore = askForLessMotion();
+    try {
+      await press(button("Skip"));
+    } finally {
+      restore();
+    }
+    expect(useOnboardingStore.getState().step).toBe("done");
+  });
+
+  test("an exercise that is over doesn't come again after the provider's step", async () => {
+    useOnboardingStore.getState().set({
+      lessons: { hold: true, tap: true },
+      names: { ...freshNames(), stage: "skipped" },
+    });
+    await renderAt("postProcessSetup", CHECK);
+    await press(button("Later"));
+    expect(useOnboardingStore.getState().step).toBe("done");
+  });
+
+  test("where nothing helps after the provider's step either, All set comes", async () => {
+    useOnboardingStore.getState().set({ lessons: { hold: true, tap: true } });
+    await renderAt("postProcessSetup", NOTHING);
+    await press(button("Later"));
+    expect(useOnboardingStore.getState().step).toBe("done");
   });
 });

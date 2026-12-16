@@ -44,9 +44,19 @@ const TermField: React.FC<{
   autoFocus?: boolean;
   onTerms: (text: string) => void;
   button: string;
-}> = ({ label, placeholder, disabled, autoFocus, onTerms, button }) => {
+  fieldRef?: React.RefObject<HTMLInputElement>;
+}> = ({
+  label,
+  placeholder,
+  disabled,
+  autoFocus,
+  onTerms,
+  button,
+  fieldRef,
+}) => {
   const id = useId();
-  const field = useRef<HTMLInputElement>(null);
+  const own = useRef<HTMLInputElement>(null);
+  const field = fieldRef ?? own;
   const [text, setText] = useState("");
   useEffect(() => {
     if (autoFocus) field.current?.focus({ preventScroll: true });
@@ -136,6 +146,22 @@ export const NameTools: React.FC<NameToolsProps> = ({
   onSkip,
 }) => {
   const { t } = useTranslation();
+  // DanyWhere: the keyboard's focus goes on to what comes next: the field
+  // for more terms once the name is settled, and after a chip is removed
+  // the chip that took its place, the one before, or the field.
+  const moreField = useRef<HTMLInputElement>(null);
+  const chipList = useRef<HTMLUListElement>(null);
+  const [refocus, setRefocus] = useState<number | null>(null);
+  useEffect(() => {
+    if (refocus === null) return;
+    setRefocus(null);
+    const removes =
+      chipList.current?.querySelectorAll<HTMLButtonElement>(
+        ".try-names-remove",
+      ) ?? [];
+    const next = removes[Math.min(refocus, removes.length - 1)];
+    (next ?? moreField.current)?.focus({ preventScroll: true });
+  }, [terms]);
   const skip = (
     <Button
       variant="ghost"
@@ -202,22 +228,28 @@ export const NameTools: React.FC<NameToolsProps> = ({
               label={t("onboarding.names.more")}
               placeholder={t("onboarding.names.placeholder")}
               button={t("onboarding.names.add")}
+              autoFocus
+              fieldRef={moreField}
               onTerms={onAdd}
             />
           )}
           {(terms.length > 0 || offered) && (
             <ul
+              ref={chipList}
               className="try-names-chips"
               aria-label={t("onboarding.names.listLabel")}
             >
-              {terms.map((term) => (
+              {terms.map((term, index) => (
                 <li key={term} className="try-names-chip">
                   <bdi>{term}</bdi>
                   <button
                     type="button"
                     className="try-names-remove"
                     aria-label={t("onboarding.names.remove", { term })}
-                    onClick={() => onRemove(term)}
+                    onClick={() => {
+                      setRefocus(index);
+                      onRemove(term);
+                    }}
                     {...spaceDoesNotClick}
                   >
                     <X aria-hidden="true" className="size-[12px]" />

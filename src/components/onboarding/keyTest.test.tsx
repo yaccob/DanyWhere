@@ -24,6 +24,8 @@ import { press, renderPage, settle } from "@/test/render";
 import { mockIpc, setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { keycapLabel } from "@/lib/utils/keyboard";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 
 type OSType = "macos" | "windows" | "linux";
 import {
@@ -38,6 +40,11 @@ import {
   type KeyTestEvent,
 } from "./keyTest";
 import { DESKTOP_COMMAND } from "./screens/KeyTest";
+
+/** Every language the app speaks. */
+const LANGUAGES = readdirSync(
+  join(import.meta.dir, "../../i18n/locales"),
+).sort();
 
 const CHECK_ACCESSIBILITY =
   "plugin:macos-permissions|check_accessibility_permission";
@@ -166,7 +173,9 @@ const windowPress = async (...keys: string[]) => {
   await up(...[...keys].reverse());
 };
 
-const phase = async (value: "started" | "locked" | "stopped" | "cancelled") => {
+const phase = async (
+  value: "started" | "locked" | "stopped" | "cancelled" | "start_failed",
+) => {
   await act(async () => {
     emitEvent("recordingStateEvent", { phase: value });
   });
@@ -202,9 +211,11 @@ const TAKEN: KeyTestReason = {
   before_press: true,
 };
 const DESKTOP_REASON: KeyTestReason = {
-  unheard: { kind: "desktop" },
+  unheard: { kind: "desktop", command: DESKTOP_COMMAND },
   before_press: true,
 };
+const APPIMAGE_COMMAND =
+  "'/home/sayuri/Apps/DanyWhere 0.10.AppImage' --toggle-transcription";
 const SECURE: KeyTestReason = {
   unheard: { kind: "secure_input", holder: "1Password" },
   before_press: false,
@@ -317,7 +328,25 @@ describe("heard", () => {
     await heardHold(900);
     expect(shows(ARRIVED)).toBe(true);
     expect(shows(OVERLAY_OFF)).toBe(true);
-    expect(shows("Settings › Advanced › Overlay")).toBe(true);
+    expect(shows("Defaults › Advanced › Output › Overlay")).toBe(true);
+    expect(shows("Settings › Advanced › Overlay")).toBe(false);
+  });
+
+  test("the way to the overlay names what each language shows", async () => {
+    for (const language of LANGUAGES) {
+      await switchTestLanguage(language);
+      const page = await renderTry({ os: "linux", overlay: "none" });
+      await heardHold(900);
+      const path = [
+        i18n.t("sidebar.areas.defaults"),
+        i18n.t("sidebar.advanced"),
+        i18n.t("settings.advanced.groups.output"),
+        i18n.t("settings.advanced.overlay.style.title"),
+      ].join(" › ");
+      expect(`${language}: ${shows(path)}`).toBe(`${language}: true`);
+      page.unmount();
+    }
+    await switchTestLanguage("en");
   });
 
   test("nothing about the overlay where it shows", async () => {
@@ -559,4 +588,91 @@ describe("every language", () => {
       expect(rawTextIn()).toEqual([]);
     });
   }
+});
+
+describe("a start that fails", () => {
+  test("counts as heard keys: the step blames neither them nor silence", async () => {
+    await renderTry({ reason: NEEDS_MODIFIER });
+    await down("ctrl", "space");
+    await phase("start_failed");
+    await up("space", "ctrl");
+    await pass(NOTHING_MS * 2);
+    expect(shows(UNHEARD)).toBe(false);
+    expect(shows(NOTHING)).toBe(false);
+    expect(shows(ARRIVED)).toBe(false);
+  });
+
+  test("in the rule, too", () => {
+    const run = (events: KeyTestEvent[]) =>
+      keyTestView(events.reduce(keyTestStep, initialKeyTest));
+    expect(
+      run([
+        { type: "begin" },
+        { type: "windowKeys", keys: "ctrl+space", whole: true },
+        { type: "startFailed" },
+        { type: "noAnswer", press: 1 },
+        { type: "quietOver", round: 1 },
+      ]),
+    ).toEqual({ kind: "none" });
+  });
+});
+
+/** A tap through the desktop's shortcut that types `text` into the note. */
+const desktopTap = async (text: string) => {
+  const note = screen.getByRole("textbox", {
+    name: "Note",
+  }) as HTMLTextAreaElement;
+  note.focus();
+  await phase("started");
+  await phase("locked");
+  await phase("stopped");
+  note.value = `${note.value}${text}`;
+  await act(async () => {
+    emitEvent("transcriptionCompleteEvent", {
+      outcome: "typed",
+      audio_seconds: 2,
+      wait_seconds: 0.3,
+    });
+  });
+  await settle();
+};
+
+describe("Linux with Wayland, after the first tap", () => {
+  test("it asks to tap again, not to hold, and the name follows", async () => {
+    mockCommand("getFirstTermsWay", async () => ({
+      help: "check",
+      second_try: false,
+    }));
+    await renderTry({ os: "linux", reason: DESKTOP_REASON });
+    await desktopTap("Hello there. ");
+    expect(shows(/holding/i)).toBe(false);
+    expect(shows("Tapping is the way here. Once more")).toBe(true);
+    // The praise stays two seconds (the engine's own timer), then the
+    // instruction.
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 2100));
+    });
+    await settle();
+    expect(shows(/Hold/)).toBe(false);
+    expect(shows("Once more: tap your desktop's shortcut")).toBe(true);
+
+    await desktopTap("And again.");
+    await pass(3000);
+    expect(shows(/Now say your name/)).toBe(true);
+  });
+});
+
+describe("Linux with Wayland from an AppImage", () => {
+  test("the command to copy is the AppImage's path, quoted", async () => {
+    await renderTry({
+      os: "linux",
+      reason: {
+        unheard: { kind: "desktop", command: APPIMAGE_COMMAND },
+        before_press: true,
+      },
+    });
+    expect(shows(APPIMAGE_COMMAND)).toBe(true);
+    await press(button("Copy")[0]);
+    expect(callsOf("copyToClipboard")).toEqual([[APPIMAGE_COMMAND]]);
+  });
 });

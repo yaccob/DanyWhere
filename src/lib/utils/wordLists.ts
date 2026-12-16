@@ -13,13 +13,14 @@ export const NO_WORD_LIST = "__none__";
 /** Longest word or phrase the lists take. */
 export const MAX_WORD_LENGTH = 50;
 
-/** Strips characters that would break the model's prompt and collapses
- * whitespace, as the global list always did. */
+/** Strips characters that would break the model's prompt's tags and
+ * quotes and collapses whitespace; an apostrophe (' and ’), a hyphen and a
+ * dot stay ("O'Brien"), as `danywhere_core::first_terms::term` keeps them. */
 export const normalizeWord = (word: string) =>
-  word
-    .replace(/[<>"']/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  word.replace(/[<>"]/g, "").replace(/\s+/g, " ").trim();
+
+/** Whether `word` has a letter or digit: an apostrophe alone is no word. */
+export const hasLetterOrDigit = (word: string) => /[\p{L}\p{N}]/u.test(word);
 
 export type AddWordResult =
   | { kind: "added"; words: string[] }
@@ -29,7 +30,8 @@ export type AddWordResult =
 /** `words` with `input` appended, unless it's blank, too long or already in. */
 export const addWord = (words: string[], input: string): AddWordResult => {
   const word = normalizeWord(input);
-  if (!word || word.length > MAX_WORD_LENGTH) return { kind: "invalid" };
+  if (!hasLetterOrDigit(word) || word.length > MAX_WORD_LENGTH)
+    return { kind: "invalid" };
   if (words.includes(word)) return { kind: "duplicate", word };
   return { kind: "added", words: [...words, word] };
 };

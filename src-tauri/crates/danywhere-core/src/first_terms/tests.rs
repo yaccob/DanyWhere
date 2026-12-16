@@ -171,13 +171,31 @@ fn a_term_is_kept_as_the_page_keeps_it() {
         term("  Sayuri   Okonkwo "),
         Some("Sayuri Okonkwo".to_string())
     );
-    assert_eq!(term("\"O'Neil\" <x>"), Some("ONeil x".to_string()));
+    assert_eq!(term("\"O'Neil\" <x>"), Some("O'Neil x".to_string()));
     assert_eq!(term("   "), None);
     assert_eq!(term("<>\"'"), None);
     assert_eq!(term(&"a".repeat(MAX_TERM_CHARS)).map(|t| t.len()), Some(50));
     assert_eq!(term(&"a".repeat(MAX_TERM_CHARS + 1)), None);
     // Characters, not bytes.
     assert!(term(&"ä".repeat(MAX_TERM_CHARS)).is_some());
+}
+
+#[test]
+fn a_term_keeps_its_apostrophes_hyphens_and_dots() {
+    for kept in [
+        "O'Brien",
+        "O\u{2019}Brien",
+        "Jean-Luc",
+        "St. Pauli",
+        "Node.js",
+        "D'Artagnan-Müller",
+    ] {
+        assert_eq!(term(kept).as_deref(), Some(kept), "{kept}");
+    }
+    // Without a letter or digit it is no term.
+    for refused in ["'", "-", ".", "' - ."] {
+        assert_eq!(term(refused), None, "{refused}");
+    }
 }
 
 // ---- the account's name ------------------------------------------------------
@@ -355,4 +373,62 @@ fn neither_a_term_nor_the_name_reaches_the_log() {
         assert!(!line.contains("Zyxwvut"), "{line}");
         assert!(!line.contains("Qwertzbrand"), "{line}");
     }
+}
+
+// ---- the check at the end of the setup -------------------------------------
+
+#[test]
+fn at_the_end_the_check_is_switched_on_by_the_way_chosen_last() {
+    // Names entered with Whisper, which needs no check; then Parakeet.
+    let mut settings = fresh();
+    let ours = save(&mut settings, &[], &words(&["Okonkwo"]), &recognition());
+    assert!(!settings.word_list_llm_check);
+    settle(&mut settings, &ours, &check());
+    assert!(settings.word_list_llm_check);
+}
+
+#[test]
+fn at_the_end_without_terms_of_the_setup_nothing_is_switched_on() {
+    let mut settings = fresh();
+    settings.custom_words = words(&["DanyWhere"]);
+    settle(&mut settings, &[], &check());
+    assert!(!settings.word_list_llm_check);
+}
+
+#[test]
+fn at_the_end_recognition_or_nothing_switches_nothing() {
+    for way in [recognition(), nothing()] {
+        let mut settings = fresh();
+        settle(&mut settings, &words(&["Okonkwo"]), &way);
+        assert!(!settings.word_list_llm_check, "{way:?}");
+    }
+}
+
+// ---- terms the check can't find --------------------------------------------
+
+#[test]
+fn the_check_finds_names_with_marks_and_in_other_scripts() {
+    let list = words(&[
+        "Müller",
+        "René",
+        "Ольга",
+        "Δημήτρης",
+        "김민수",
+        "محمد",
+        "O'Brien",
+    ]);
+    assert!(not_found(&list, &check()).is_empty());
+}
+
+#[test]
+fn a_term_in_a_script_without_spaces_is_named_where_the_check_is_the_help() {
+    let list = words(&["Müller", "王伟", "さくら", "สมชาย"]);
+    assert_eq!(
+        not_found(&list, &check()),
+        words(&["王伟", "さくら", "สมชาย"])
+    );
+    // Recognition takes the list as it is; where nothing helps, the
+    // exercise doesn't show.
+    assert!(not_found(&list, &recognition()).is_empty());
+    assert!(not_found(&list, &nothing()).is_empty());
 }

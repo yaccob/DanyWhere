@@ -54,6 +54,35 @@ export const useAccountName = (active: boolean): string | null => {
   return name;
 };
 
+/** The `terms` the check can't look for in a transcript, where the check
+ * is the help (`get_first_terms_not_found`, `first_terms::not_found`):
+ * asked again whenever the terms or the way change; empty otherwise. */
+export const useTermsNotFound = (
+  way: TermsWay | null,
+  terms: readonly string[],
+): string[] => {
+  const [notFound, setNotFound] = useState<string[]>([]);
+  const help = way?.help ?? null;
+  const key = terms.join("\n");
+  useEffect(() => {
+    if (help !== "check" || terms.length === 0) {
+      setNotFound([]);
+      return;
+    }
+    let current = true;
+    void commands
+      .getFirstTermsNotFound([...terms])
+      .then((answer) => {
+        if (current) setNotFound(answer ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [help, key]);
+  return notFound;
+};
+
 let saving: Promise<void> = Promise.resolve();
 
 /** The setup's terms become `next`: kept in the setup's progress at once,

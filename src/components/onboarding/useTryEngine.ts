@@ -38,12 +38,28 @@ const NO_WORDS_MS = 5000;
  */
 const HOLD_MARGIN_MS = 150;
 
+/** DanyWhere: how long a take of the names exercise waits for its text
+ * to reach the note: the paste returns once its keys are out, the window
+ * handles them after that, and the event that ends the dictation can come
+ * first. */
+const LATE_TEXT_MS = 1500;
+const LATE_TEXT_EVERY_MS = 50;
+
 /** Typing longer than this shows "Watch the note." */
 const WAIT_AFTER_MS = 400;
 /** Minimum time the wait message stays up, so it never just flashes. */
 const WAIT_SHOWN_MS = 500;
 
-export const useTryEngine = ({ os }: { os: OSType }) => {
+export const useTryEngine = ({
+  os,
+  tapOnly,
+}: {
+  os: OSType;
+  /** DanyWhere: only tapping works (Wayland, through a command on a key
+   * of the desktop's): a second tap takes holding's place. Read when a
+   * take ends. */
+  tapOnly?: { readonly current: boolean };
+}) => {
   const { getSetting } = useSettings();
   const { preview, lessons, setLessons } = useOnboardingStore();
   const threshold = getSetting("hold_threshold_ms") ?? 300;
@@ -72,6 +88,8 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
   const pendingSettle = useRef<(() => void) | null>(null);
   /** The note's text when the take started, to tell what it put there. */
   const textBefore = useRef("");
+  /** DanyWhere: ends the wait for a take's late text. */
+  const stopLate = useRef<(() => void) | null>(null);
 
   const setWay = (way: Mode | null) => {
     takeRef.current = way;
@@ -123,6 +141,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
       const p = payload.phase;
       if (p === "started") {
         flushSettle();
+        stopLate.current?.();
         // The last result stays up until this take's way is known.
         clearTimeout(resultTimer.current);
         textBefore.current = field.current?.value ?? "";
@@ -142,7 +161,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
       } else {
         clearTimeout(holdTimer.current);
         setRecordDown(false);
-        if (p === "cancelled") {
+        if (p === "cancelled" || p === "start_failed") {
           stopWaiting();
           setPhase("idle");
           setWay(null);
@@ -195,28 +214,52 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
         }
         // Read fresh: this listener outlives the render it was made in.
         const before = useOnboardingStore.getState().lessons;
-        const fresh = !before[way];
-        if (fresh) setLessons({ [way]: true });
+        // DanyWhere: where only tapping works, the second tap stands for
+        // holding.
+        const lesson: Mode =
+          tapOnly?.current && way === "tap" && before.tap && !before.hold
+            ? "hold"
+            : way;
+        const fresh = !before[lesson];
+        if (fresh) setLessons({ [lesson]: true });
         // Slow still counts; Try it suggests a faster model.
         if (isTooSlow(payload.audio_seconds, payload.wait_seconds))
           setSlowWait(payload.wait_seconds);
         if (!fresh) {
           // DanyWhere: both ways done before it: the names exercise's take.
-          setResult(
-            WAYS.every((w) => before[w])
-              ? {
-                  kind: "extra",
-                  text: insertedText(
-                    textBefore.current,
-                    field.current?.value ?? "",
-                  ),
-                }
-              : { kind: "none" },
-          );
+          if (!WAYS.every((w) => before[w])) {
+            setResult({ kind: "none" });
+            return;
+          }
+          const read = () =>
+            insertedText(textBefore.current, field.current?.value ?? "");
+          const now = read();
+          if (now) {
+            setResult({ kind: "extra", text: now });
+            return;
+          }
+          // The text may reach the note only after this event: wait for
+          // it, LATE_TEXT_MS at most.
+          const note = field.current;
+          const since = performance.now();
+          const look = () => {
+            const text = read();
+            if (!text && performance.now() - since < LATE_TEXT_MS) return;
+            stop();
+            setResult({ kind: "extra", text });
+          };
+          const every = setInterval(look, LATE_TEXT_EVERY_MS);
+          const stop = () => {
+            clearInterval(every);
+            note?.removeEventListener("input", look);
+            stopLate.current = null;
+          };
+          note?.addEventListener("input", look);
+          stopLate.current = stop;
           return;
         }
         // The finale does its own high five, so no fives++ here.
-        if (!WAYS.some((w) => w !== way && !before[w])) {
+        if (!WAYS.some((w) => w !== lesson && !before[w])) {
           setResult({ kind: "finale" });
           return;
         }
@@ -240,6 +283,7 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
       settleTimer.current = setTimeout(flushSettle, WAIT_SHOWN_MS - shown);
     });
     return () => {
+      stopLate.current?.();
       clearTimeout(holdTimer.current);
       clearTimeout(resultTimer.current);
       clearTimeout(waitTimer.current);

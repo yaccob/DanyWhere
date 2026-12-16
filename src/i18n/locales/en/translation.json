@@ -312,6 +312,7 @@
       "placeholder": "New note",
       "hold": "Hold <keys/> and talk.",
       "tapNext": "Now tap <keys/> once, then talk.",
+      "tapOnceMore": "Once more: tap your desktop's shortcut, talk, and tap it again.",
       "letGo": "Let go of <keys/> when you're done.",
       "tapAgain": "Tap <keys/> again when you're done.",
       "watch": "Watch the note.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Next, the hands-free way.",
       "doneTap": "Up top! That's tapping.",
       "doneTapNext": "Now try holding them while you talk.",
+      "doneTapOnlyNext": "Tapping is the way here. Once more, then you're through.",
       "giveFive": "You got it! Give me five",
       "highFive": "High five",
       "slowLine": "{{name}} took {{wait}} on this computer. <faster>Try a faster model</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Arrived: held for {{time}}",
-      "overlayOff": "The overlay is off, so nothing shows at the edge of the screen while you dictate. Switch it on in Settings › Advanced › Overlay.",
+      "overlayOff": "The overlay is off, so nothing shows at the edge of the screen while you dictate. Switch it on in {{path}}.",
       "unheard": "Your keys arrived here in the window, but not at DanyWhere.",
       "wontArrive": "These keys won't reach DanyWhere.",
       "chooseOther": "Choose other keys",
@@ -365,6 +367,8 @@
       "suggestion": "Add {{name}}",
       "promiseRecognition": "From now on DanyWhere spells them right.",
       "promiseCheck": "DanyWhere spells them right when it checks your text.",
+      "nameRight": "Good. Are there other names or terms DanyWhere should know?",
+      "notFound": "DanyWhere can't look for {{terms}}: Chinese, Japanese and Thai don't put spaces between words.",
       "rightAgain": "Now your name is right.",
       "privacy": "The terms stay on this computer. When a server or provider writes or improves your dictation, it gets them too.",
       "more": "More names and terms",
@@ -393,7 +397,12 @@
         "changeLanguages": "Change languages, {{languages}}",
         "changeModel": "Change speech model, {{model}}",
         "terms": "Names and terms",
-        "openTerms": "Names and terms: {{count}}. Finish and open the word list"
+        "termsRecognition": "{{count}}, spelled right by the speech model",
+        "termsCheck": "{{count}}, corrected when your text is checked",
+        "termsNothing": "{{count}}, no help with this speech model",
+        "openTermsRecognition": "Names and terms: {{count}}, spelled right by the speech model. Finish and open the word list",
+        "openTermsCheck": "Names and terms: {{count}}, corrected when your text is checked. Finish and open the word list",
+        "openTermsNothing": "Names and terms: {{count}}, no help with this speech model. Finish and open the word list"
       }
     },
     "linux": {

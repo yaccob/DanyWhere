@@ -312,6 +312,7 @@
       "placeholder": "Nueva nota",
       "hold": "Mantén pulsado <keys/> y habla.",
       "tapNext": "Ahora toca <keys/> una vez y habla.",
+      "tapOnceMore": "Una vez más: toca el atajo de tu escritorio, habla y vuelve a tocarlo.",
       "letGo": "Suelta <keys/> cuando termines.",
       "tapAgain": "Toca <keys/> de nuevo cuando termines.",
       "watch": "Mira la nota.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Ahora, la forma manos libres.",
       "doneTap": "¡Esos cinco! Eso era tocar.",
       "doneTapNext": "Ahora prueba a mantenerlas pulsadas mientras hablas.",
+      "doneTapOnlyNext": "Aquí se toca. Una vez más y habrás terminado.",
       "giveFive": "¡Lo lograste! Choca esos cinco",
       "highFive": "Choca esos cinco",
       "slowLine": "{{name}} tardó {{wait}} en este equipo. <faster>Prueba un modelo más rápido</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Llegó: mantenido {{time}}",
-      "overlayOff": "La superposición está desactivada, así que no se ve nada en el borde de la pantalla mientras dictas. Actívala en Configuración › Avanzado › Superposición.",
+      "overlayOff": "La superposición está desactivada, así que no se ve nada en el borde de la pantalla mientras dictas. Actívala en {{path}}.",
       "unheard": "Tus teclas llegaron aquí a la ventana, pero no a DanyWhere.",
       "wontArrive": "Estas teclas no llegarán a DanyWhere.",
       "chooseOther": "Elegir otras teclas",
@@ -365,6 +367,8 @@
       "suggestion": "Añadir {{name}}",
       "promiseRecognition": "A partir de ahora, DanyWhere los escribe bien.",
       "promiseCheck": "DanyWhere los escribe bien cuando revisa tu texto.",
+      "nameRight": "Bien. ¿Hay otros nombres o términos que DanyWhere deba conocer?",
+      "notFound": "DanyWhere no puede buscar {{terms}}: el chino, el japonés y el tailandés no separan las palabras con espacios.",
       "rightAgain": "Ahora tu nombre está bien.",
       "privacy": "Los términos se quedan en este ordenador. Cuando un servidor o proveedor escribe o mejora tu dictado, también los recibe.",
       "more": "Más nombres y términos",
@@ -393,7 +397,12 @@
         "changeLanguages": "Cambiar idiomas, {{languages}}",
         "changeModel": "Cambiar modelo de voz, {{model}}",
         "terms": "Nombres y términos",
-        "openTerms": "Nombres y términos: {{count}}. Terminar y abrir la lista de palabras"
+        "termsRecognition": "{{count}}, escritos bien por el modelo de voz",
+        "termsCheck": "{{count}}, corregidos al revisar tu texto",
+        "termsNothing": "{{count}}, sin ayuda con este modelo de voz",
+        "openTermsRecognition": "Nombres y términos: {{count}}, escritos bien por el modelo de voz. Terminar y abrir la lista de palabras",
+        "openTermsCheck": "Nombres y términos: {{count}}, corregidos al revisar tu texto. Terminar y abrir la lista de palabras",
+        "openTermsNothing": "Nombres y términos: {{count}}, sin ayuda con este modelo de voz. Terminar y abrir la lista de palabras"
       }
     },
     "linux": {

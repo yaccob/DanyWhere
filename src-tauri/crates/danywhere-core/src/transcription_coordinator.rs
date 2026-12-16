@@ -23,6 +23,12 @@ pub enum RecordingPhase {
     Stopped,
     /// The session was cancelled.
     Cancelled,
+    /// DanyWhere: a press was heard, but its recording didn't begin (no
+    /// microphone, one that won't open, a model that doesn't load); the
+    /// app says why with its notice. The first setup's key test takes it
+    /// as heard keys, not as keys that didn't arrive.
+    #[serde(rename = "start_failed")]
+    StartFailed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1747,9 +1753,12 @@ fn run_effect(
             announce(runner, reported, DictationPhase::Starting);
             let started = runner.start(&binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
-            if started {
-                runner.phase(RecordingPhase::Started);
-            }
+            // DanyWhere: a start that failed was heard all the same.
+            runner.phase(if started {
+                RecordingPhase::Started
+            } else {
+                RecordingPhase::StartFailed
+            });
         }
         Effect::Stop {
             binding_id,

@@ -22,6 +22,30 @@ pub fn suggestion(source: &dyn AccountName) -> Option<String> {
     danywhere_core::first_terms::account_suggestion(&source.full_name()?)
 }
 
+/// How long the setup waits for the account's name: `GetUserNameExW`
+/// asks a company's domain controller, `getpwuid_r` LDAP or SSSD, and a
+/// network that doesn't answer would otherwise hold the read for minutes.
+pub const READ_LIMIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// [`suggestion`] read on a thread of its own, `None` where `source`
+/// hasn't answered within `limit`; the read goes on by itself and its
+/// answer is dropped.
+pub fn suggestion_within(
+    source: std::sync::Arc<dyn AccountName + Send + Sync>,
+    limit: std::time::Duration,
+) -> Option<String> {
+    let (answer, read) = std::sync::mpsc::channel();
+    let started = std::thread::Builder::new()
+        .name("account-name".to_string())
+        .spawn(move || {
+            let _ = answer.send(suggestion(source.as_ref()));
+        });
+    if started.is_err() {
+        return None;
+    }
+    read.recv_timeout(limit).ok().flatten()
+}
+
 /// The full name in a GECOS field: its first comma-separated part (the
 /// rest is room, phones and other), as `chfn` and `finger` read it.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -111,6 +135,40 @@ mod tests {
         fn full_name(&self) -> Option<String> {
             self.0.map(str::to_string)
         }
+    }
+
+    struct Slow(std::time::Duration);
+
+    impl AccountName for Slow {
+        fn full_name(&self) -> Option<String> {
+            std::thread::sleep(self.0);
+            Some("Sayuri Okonkwo".to_string())
+        }
+    }
+
+    #[test]
+    fn a_read_without_an_answer_in_time_suggests_nothing() {
+        let started = std::time::Instant::now();
+        let read = suggestion_within(
+            std::sync::Arc::new(Slow(std::time::Duration::from_secs(3))),
+            std::time::Duration::from_millis(200),
+        );
+        assert_eq!(read, None);
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(1),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn a_read_in_time_suggests_the_name() {
+        let read = suggestion_within(
+            std::sync::Arc::new(Slow(std::time::Duration::from_millis(10))),
+            std::time::Duration::from_secs(2),
+        );
+        assert_eq!(read, Some("Sayuri Okonkwo".to_string()));
+        assert!(READ_LIMIT <= std::time::Duration::from_secs(3));
     }
 
     #[test]
