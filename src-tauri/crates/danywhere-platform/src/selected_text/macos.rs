@@ -713,6 +713,24 @@ impl FocusedAxWindow {
     }
 }
 
+/// DanyWhere: the Accessibility role of process `pid`'s focused element,
+/// for the log's line before a text goes in
+/// (`danywhere_core::insertion_place`): its role alone, nothing of its value
+/// or title. `None` where it doesn't answer within [`FOCUS_TIMEOUT`], has
+/// none, or DanyWhere may not ask; never DanyWhere's own process.
+pub(crate) fn focused_role_of(pid: i32) -> Option<String> {
+    if pid == std::process::id() as i32 {
+        return None;
+    }
+    let app = AxElement::application(pid)?;
+    // SAFETY: a live AXUIElementRef this side owns.
+    unsafe { AXUIElementSetMessagingTimeout(app.raw(), FOCUS_TIMEOUT) };
+    let focused = app.element("AXFocusedUIElement")?;
+    // SAFETY: a live AXUIElementRef this side owns.
+    unsafe { AXUIElementSetMessagingTimeout(focused.raw(), FOCUS_TIMEOUT) };
+    focused.string("AXRole")
+}
+
 impl danywhere_core::own_keys::SameWindow for FocusedAxWindow {
     fn same_as(&self, other: &dyn danywhere_core::own_keys::SameWindow) -> bool {
         other

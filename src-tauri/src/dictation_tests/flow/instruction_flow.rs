@@ -482,9 +482,12 @@ fn the_model_is_released_once_both_sections_are_dealt_with() {
     }
 }
 
+/// The instruction key right after the start (F5 i), with nothing to work
+/// on, no text piece and no context: no request goes out and nothing is
+/// inserted, and the notice says there was no text (user, 2026-12-16);
+/// before, the model wrote a text of its own. History keeps the dictation.
 #[test]
-fn an_instruction_without_a_dictation_post_processes_the_instruction_alone() {
-    // The instruction key right after the start (F5 i).
+fn an_instruction_without_a_dictation_and_without_a_text_sends_nothing() {
     let (url, requests) = llm_server(vec![("200 OK", POLISHED)]);
     let ports = FakePorts::new(script(tone(0), tone(SAID), "write a polite no"));
     let slot = slot();
@@ -502,47 +505,48 @@ fn an_instruction_without_a_dictation_post_processes_the_instruction_alone() {
         ],
         "nothing to transcribe before the cut"
     );
-    let snapshot = ended_without_post_processing(&url, "", false);
-    let values = snapshot.values.clone();
-    end(&ports, slot, snapshot);
+    end(&ports, slot, ended_without_post_processing(&url, "", false));
 
-    let mut expected = stop_events(false);
-    expected.extend([
-        Event::StopRecording,
-        Event::TranscribeInstruction {
+    let events = ports.take_events();
+    assert!(
+        events.contains(&Event::TranscribeInstruction {
             samples: SAID,
             load_end_model: false,
-        },
-        Event::ReleaseModel,
-        instruction_overlay(true, Some("write a polite no")),
-        Event::Overlay(Overlay::Working {
-            working: Working::PostProcessing,
-            streaming: false,
         }),
-        Event::SpokenInstruction("write a polite no".to_string()),
-        Event::PostProcess {
-            post_process: true,
-            with_window: false,
-        },
-    ]);
-    expected.extend(polished_and_pasted(&values, "", SAID));
-    assert_eq!(ports.take_events(), expected);
-    let request = requests.recv_timeout(LONG).unwrap().to_string();
-    assert!(request.contains("write a polite no"), "{request}");
+        "{events:#?}"
+    );
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, Event::Paste { .. })),
+        "{events:#?}"
+    );
+    let notice = events
+        .iter()
+        .find_map(|event| match event {
+            Event::Raise(notice) => Some(notice.clone()),
+            _ => None,
+        })
+        .expect("a notice");
+    assert_eq!(notice.code, NoticeCode::InstructionGaveNoText);
+    assert!(
+        notice
+            .detail
+            .as_deref()
+            .is_some_and(|detail| detail.contains("nothing-to-work-on")),
+        "{notice:?}"
+    );
+    assert!(events.contains(&Event::Complete(TranscriptionOutcome::Empty, SAID)));
+    assert!(
+        requests.recv_timeout(Duration::from_millis(300)).is_err(),
+        "no request"
+    );
     let entry = &ports.entries()[0];
     assert_eq!(entry.transcription_text, "");
-    assert_eq!(entry.post_processed_text.as_deref(), Some("polished"));
+    assert_eq!(entry.post_processed_text, None);
     assert_eq!(
         entry.spoken_instruction.as_deref(),
         Some("write a polite no")
-    );
-    assert!(
-        ports
-            .history()
-            .recordings_dir()
-            .join(&entry.file_name)
-            .is_file(),
-        "an empty recording, so the entry can be transcribed again"
     );
 }
 

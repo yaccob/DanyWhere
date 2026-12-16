@@ -64,6 +64,20 @@ impl NothingBack {
     }
 }
 
+/// Whether a spoken instruction alone (`instruction_alone`: nothing
+/// dictated, no text piece, no selection) has nothing to work on: no
+/// collected context goes along either. Then no request goes out, nothing
+/// is inserted and the notice says there was no text
+/// ([`NothingBack::NothingToWorkOn`]); the model would otherwise make a
+/// text up for an instruction such as "translate that" (user, 2026-12-16).
+/// With context pieces along it asks the model as before.
+pub fn nothing_to_work_on(
+    instruction_alone: bool,
+    snapshot: &crate::dictation_snapshot::DictationSnapshot,
+) -> bool {
+    instruction_alone && snapshot.text_pieces.is_empty() && snapshot.pieces_to_send().is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

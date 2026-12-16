@@ -113,6 +113,17 @@ impl TextTranscription {
     {
         let ready = Arc::new(AtomicBool::new(false));
         let discarded = Arc::new(AtomicBool::new(false));
+        // DanyWhere: a pause before the instruction's key, or a noise in
+        // it, is no dictation: no model hears it, here, on a server or in
+        // the live decode, and no audio of it is kept, which "Transcribe
+        // Again" would make a word up from (user, 2026-12-16).
+        let mut recording = recording;
+        if !recording.samples.is_empty() && !recording.holds_speech() {
+            debug!("No speech was heard before the instruction; nothing to transcribe");
+            recording.samples = Vec::new();
+            recording.speech = false;
+            recording.timeline = Default::default();
+        }
         if recording.samples.is_empty() {
             debug!("The text section has no audio; nothing to transcribe");
             // Ends a live stream, so its channel doesn't block the next one.
@@ -230,7 +241,7 @@ where
 /// with the dictation's model, language setting, word lists and filler
 /// words, its language detected from it when set to automatic; no word list
 /// check and no post-processing. A section without audio, or one in which
-/// the voice activity detection heard no speech ([`Recording::speech`]),
+/// the voice activity detection heard no speech ([`Recording::holds_speech`]),
 /// isn't transcribed and is heard as nothing: Whisper makes a sentence up
 /// from silence ("Thank you."), and as an instruction the model would
 /// follow it. Blocks while the model runs. `settings`: the dictation's.
@@ -243,7 +254,7 @@ pub fn transcribe_instruction<P: Transcribe>(
     let transcription = if recording.samples.is_empty() {
         debug!("The spoken instruction has no audio; nothing to transcribe");
         Ok(nothing_heard())
-    } else if !recording.speech {
+    } else if !recording.holds_speech() {
         debug!("No speech was heard in the spoken instruction; nothing to transcribe");
         Ok(nothing_heard())
     } else {

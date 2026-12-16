@@ -111,6 +111,14 @@ impl Timeline {
             .map_or(0, |(_, kept)| *kept)
     }
 
+    /// How many of the kept samples lie in frames the detector heard a
+    /// voice in; `None` where nobody noted it (a recording from elsewhere).
+    pub fn voiced_samples(&self) -> Option<usize> {
+        self.voiced
+            .as_ref()
+            .map(|voiced| voiced.iter().map(ExactSizeIterator::len).sum())
+    }
+
     /// Whether nothing was noted (a recording that came from elsewhere).
     pub fn is_empty(&self) -> bool {
         self.marks.is_empty()

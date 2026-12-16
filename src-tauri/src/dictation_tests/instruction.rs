@@ -389,3 +389,143 @@ fn the_text_is_transcribed_with_the_settings_that_applied_at_the_cut() {
     let _ = danywhere_core::runtime::block_on(text.wait());
     assert_eq!(*ports.0.lock().unwrap(), ["pl"]);
 }
+
+// ---- A pause before the instruction is no dictation ----------------------
+
+/// 32 ms of audio at 16 kHz: one frame of the voice activity detector.
+const FRAME: usize = 512;
+
+/// A text section of `len` samples, padded as a short one is, in which the
+/// detector heard a voice in `voiced` frames at its middle (the frames that
+/// set it off and those after them), and in none of the others: the
+/// prefill and the hangover around them.
+fn section_with_voice(len: usize, voiced: usize) -> Recording {
+    let mut timeline = danywhere_core::piece_cuts::Timeline::default();
+    let voice_from = len / 2;
+    let mut at = 0;
+    while at < len {
+        let end = (at + FRAME).min(len);
+        let voiced_here = at >= voice_from && at < voice_from + voiced * FRAME;
+        timeline.note(1_000 + (at / 16) as i64, at);
+        timeline.note_kept(at..end, voiced_here);
+        at = end;
+    }
+    Recording {
+        samples: vec![0.01; len],
+        input_silent: false,
+        speech: voiced > 0,
+        timeline,
+    }
+}
+
+/// A fake model that makes a word up from whatever it is given, as
+/// Whisper does from a pause: "hello" ([`Script`]'s transcription).
+fn inventing(text: Recording) -> FakePorts {
+    FakePorts::new(Script {
+        split: Some(text),
+        ..Default::default()
+    })
+}
+
+/// The text section of `text`, cut and waited for.
+fn text_heard(ports: &FakePorts) -> TranscribedSection {
+    let text = split_dictation(ports, BINDING, AppSettings::default(), || {}).expect("a cut");
+    danywhere_core::runtime::block_on(text.wait())
+}
+
+/// The user's second try (2026-12-16): 1.3 s between the start and the
+/// instruction's key in which he said nothing; the detector heard no voice
+/// in it, only what it keeps around a noise. Today the model got it and
+/// made a word up, which the instruction then worked on.
+#[test]
+fn a_pause_before_the_instruction_in_which_no_voice_was_heard_is_not_transcribed() {
+    let ports = inventing(section_with_voice(20_800, 0));
+    let done = text_heard(&ports);
+    assert_eq!(done.transcription.expect("no error").text, "");
+    assert!(
+        done.recording.samples.is_empty(),
+        "no audio kept: \"Transcribe Again\" would make the word up again"
+    );
+    assert_eq!(
+        ports.take_events(),
+        [Event::SplitRecording, Event::CancelStream],
+        "the model never hears it, nor does a server or the live decode"
+    );
+}
+
+/// A key's click or a breath sets the detector off for a frame or two:
+/// that is no word either.
+#[test]
+fn a_noise_of_a_frame_or_two_before_the_instruction_is_not_transcribed() {
+    for voiced in [1, 2, 3, 4] {
+        let ports = inventing(section_with_voice(20_800, voiced));
+        let done = text_heard(&ports);
+        assert_eq!(
+            done.transcription.expect("no error").text,
+            "",
+            "{voiced} voiced frames"
+        );
+        assert_eq!(
+            ports.take_events(),
+            [Event::SplitRecording, Event::CancelStream],
+            "{voiced} voiced frames"
+        );
+    }
+}
+
+/// "Ja." or "Danke." before the instruction is a dictation, however short.
+#[test]
+fn a_short_word_before_the_instruction_is_transcribed() {
+    // "Ja." of 200 ms, "Danke." of 450 ms.
+    for voiced in [7, 14] {
+        let section = section_with_voice(20_800, voiced);
+        let ports = inventing(section.clone());
+        let done = text_heard(&ports);
+        assert_eq!(
+            done.transcription.expect("a transcript").text,
+            "hello",
+            "{voiced} voiced frames"
+        );
+        assert_eq!(done.recording, section, "its audio stays with it");
+        assert_eq!(
+            ports.take_events(),
+            [
+                Event::SplitRecording,
+                Event::TranscribeTextSection { samples: 20_800 },
+            ],
+            "{voiced} voiced frames"
+        );
+    }
+}
+
+/// A section from elsewhere, without the detector's frames noted, goes by
+/// whether the detector heard a voice at all, as before.
+#[test]
+fn a_section_without_noted_frames_goes_by_the_detector_alone() {
+    let ports = inventing(recording(SAMPLES));
+    assert_eq!(
+        text_heard(&ports).transcription.expect("a transcript").text,
+        "hello"
+    );
+    let ports = inventing(Recording {
+        speech: false,
+        ..recording(SAMPLES)
+    });
+    assert_eq!(text_heard(&ports).transcription.expect("no error").text, "");
+}
+
+/// The same rule for the instruction: a click of its key is no instruction.
+#[test]
+fn a_noise_of_a_frame_or_two_is_no_instruction() {
+    let ports = FakePorts::new(Script::default());
+    let click = section_with_voice(20_800, 2);
+    let done = transcribe_instruction(&ports, click, &AppSettings::default(), false);
+    assert_eq!(done.transcription.expect("no error").text, "");
+    assert_eq!(ports.take_events(), []);
+    let said = section_with_voice(20_800, 14);
+    let done = transcribe_instruction(&ports, said, &AppSettings::default(), false);
+    assert_eq!(
+        done.transcription.expect("the instruction").text,
+        "translate it into Polish"
+    );
+}

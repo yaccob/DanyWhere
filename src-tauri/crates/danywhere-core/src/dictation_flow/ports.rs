@@ -53,6 +53,30 @@ pub struct Recording {
     pub timeline: crate::piece_cuts::Timeline,
 }
 
+/// DanyWhere: the least voice a section of a cut recording holds to be
+/// transcribed ([`Recording::holds_speech`]): a key's click or a breath
+/// sets the detector off for a frame or two (32 ms each, the two that set
+/// it off counted as voice), a short word ("Ja.", "Danke.") holds 200 ms
+/// and more.
+pub const LEAST_VOICE_MS: usize = 150;
+
+impl Recording {
+    /// DanyWhere: whether a section of a cut recording holds speech, so
+    /// that a model may hear it: the detector heard a voice in it, in
+    /// frames of [`LEAST_VOICE_MS`] together where it noted which
+    /// (`piece_cuts::Timeline`). Whisper makes a word up from a pause, and
+    /// a spoken instruction would work on it (user, 2026-12-16).
+    pub fn holds_speech(&self) -> bool {
+        if self.samples.is_empty() || !self.speech {
+            return false;
+        }
+        match self.timeline.voiced_samples() {
+            Some(voiced) => voiced * 1000 >= LEAST_VOICE_MS * crate::piece_cuts::SAMPLE_RATE,
+            None => true,
+        }
+    }
+}
+
 /// DanyWhere: how a recording failed before the user ended it, so what it
 /// handed over is not all that was said, or nothing at all, though not
 /// because nothing was said (review of 2026-12-05, finding 13).
@@ -404,6 +428,10 @@ pub trait Deliver {
     /// The place a text is about to go into, for the "Append" value's key
     /// presses after it (`own_keys_out::front_window`).
     fn key_window(&self) -> Option<FrontWindow>;
+    /// DanyWhere: the application in front and whether a text field has the
+    /// focus there, for the log's line before a text goes in
+    /// (`insertion_place`, `danywhere_platform::insertion_place::now`).
+    fn insertion_place(&self) -> crate::insertion_place::InsertionPlace;
     /// Sends `keys`, the "Append" value's key presses, after the text was
     /// inserted through the input method into `window`, the place
     /// [`Deliver::key_window`] named before it (`clipboard::press_keys`).

@@ -18,6 +18,15 @@ use danywhere_core::dictation_flow::instruction::{begin, Cut, InstructionSlot};
 #[path = "text_parts_flow.rs"]
 mod text_parts_flow;
 
+// DanyWhere: a pause before the instruction's key, and an instruction with
+// nothing to work on.
+#[path = "pause_before_instruction_flow.rs"]
+mod pause_before_instruction_flow;
+
+// DanyWhere: the log's line before the text goes in.
+#[path = "insertion_place_flow.rs"]
+mod insertion_place_flow;
+
 const LONG: Duration = Duration::from_secs(10);
 
 /// When the recordings of these tests begin.
@@ -297,11 +306,25 @@ fn instruction_heard(
     answer: &'static str,
     mode: Option<danywhere_core::settings::PostProcessMode>,
 ) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
+    let split = tone(if dictated.is_empty() { 0 } else { 8_000 });
+    instruction_after(pieces, split, dictated, heard, answer, mode)
+}
+
+/// [`instruction_heard`] with `split` as the text section before the
+/// instruction key, which the model hears as `dictated`.
+fn instruction_after(
+    pieces: &[(&str, Role, i64)],
+    split: Recording,
+    dictated: &str,
+    heard: &str,
+    answer: &'static str,
+    mode: Option<danywhere_core::settings::PostProcessMode>,
+) -> (FakePorts, Arc<ContextCollection>, Option<String>) {
     let dir = tempfile::tempdir().unwrap();
     let collection = collection_with(dir.path(), pieces);
     let (url, requests) = llm_server(vec![("200 OK", answer)]);
     let ports = FakePorts::new(Script {
-        split: Some(tone(if dictated.is_empty() { 0 } else { 8_000 })),
+        split: Some(split),
         recording: Some(tone(8_000)),
         transcription: Ok(dictated.to_string()),
         instruction: Ok(heard.to_string()),
@@ -378,14 +401,6 @@ fn case_1_translate_that_works_on_the_mail_added_to_the_text_without_anything_di
     assert_eq!(entry.transcription_text, "");
     let kept = ports.history().entry_text_pieces(entry.id).unwrap();
     assert_eq!(kept.text_with(""), MAIL);
-}
-
-#[test]
-fn an_instruction_alone_without_text_pieces_stays_as_it_was() {
-    // Without pieces the text is empty: no text part goes out.
-    let (_, _, request) = instruction(&[], "", POLISHED);
-    let request = request.expect("a request");
-    assert!(!request.contains(MAIL), "{request}");
 }
 
 // ---- Case 3: a mail added to the context, an answer dictated -------------

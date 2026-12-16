@@ -66,7 +66,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     let dictated = text.recording().clone();
     let input_silent = dictated.input_silent && said.input_silent;
     let sample_count = dictated.samples.len() + said.samples.len();
-    let instruction_heard = said.speech && !said.samples.is_empty();
+    let instruction_heard = said.holds_speech();
     if dictated.samples.is_empty() && !instruction_heard {
         debug!("Neither the dictation nor its spoken instruction has speech");
         text.discard();
@@ -179,7 +179,7 @@ pub(super) async fn finish_with_instruction<P: DictationPorts>(
     } = transcripts;
     // Its audio for History only when speech was heard in it: without the
     // detection, "Transcribe Again" would make a sentence up from it.
-    let instruction_audio = if said.recording.speech {
+    let instruction_audio = if said.recording.holds_speech() {
         said.recording.samples
     } else {
         Vec::new()
