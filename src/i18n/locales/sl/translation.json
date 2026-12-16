@@ -2302,7 +2302,8 @@
           "readKeyboard": "Neposredno branje tipkovnice",
           "none": "Brez"
         },
-        "bindingsReset": "Bližnjice na tipkovnici niso bile združljive in so bile ponastavljene na privzete vrednosti"
+        "bindingsReset": "Bližnjice na tipkovnici niso bile združljive in so bile ponastavljene na privzete vrednosti",
+        "bindingsWithoutKeys": "Ni več kombinacije tipk: {{names}}"
       },
       "pasteDelay": {
         "title": "Zakasnitev lepljenja (prej)",

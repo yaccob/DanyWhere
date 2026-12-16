@@ -338,3 +338,130 @@ fn a_fallback_to_the_factory_keys_never_takes_another_ones_own_keys() {
         wrong.join("\n")
     );
 }
+
+/// Two of them, `first` before `second` in [`APP_BINDINGS`], quarrelling
+/// over keys through a profile: the defaults have `first` on
+/// [`IN_THE_WAY`], a start shortcut of "Work" in use, and `second` on
+/// [`FREE`]; the profile `quarrel_in` ("Work" or "Home") has `first` on
+/// [`FREE`], a combination further on in `first`'s order than
+/// `second`'s, which counts first.
+fn store_of_a_quarrel(
+    platform: KeyPlatform,
+    first: &str,
+    second: &str,
+    quarrel_in: &str,
+) -> serde_json::Value {
+    let mut s = get_default_settings_for(&facts(platform));
+    profiles::ensure_profiles(&mut s);
+    let mut defaults = profiles::default_values(&s);
+    defaults.bindings = s.bindings.clone();
+    for id in APP_BINDINGS {
+        defaults.bindings.get_mut(id).unwrap().current_binding = String::new();
+    }
+    defaults.bindings.get_mut(first).unwrap().current_binding = IN_THE_WAY.to_string();
+    defaults.bindings.get_mut(second).unwrap().current_binding = FREE.to_string();
+    let values_of = |id: &str| {
+        let mut values = defaults.clone();
+        if id == WORK {
+            put_dictation_key(&mut values, List::Start);
+        }
+        if id == quarrel_in {
+            values.bindings.get_mut(first).unwrap().current_binding = FREE.to_string();
+        }
+        values
+    };
+    let profile = |id: &str, name: &str| {
+        let mut profile = Profile::new(id, name, values_of(id));
+        crate::profile_layers::couple_equal(&mut profile, &defaults);
+        profile
+    };
+    s.profiles = vec![profile(WORK, "Work"), profile(HOME, "Home")];
+    s.active_profile_id = WORK.to_string();
+    let work = values_of(WORK);
+    work.apply_to(&mut s);
+    s.default_values = Some(defaults.clone());
+    let mut json = serde_json::to_value(&s).expect("serializes");
+    json["default_values"]["bindings"] = serde_json::to_value(&defaults.bindings).unwrap();
+    for (index, layer) in [WORK, HOME].into_iter().enumerate() {
+        json["profiles"][index]["values"]["bindings"] =
+            serde_json::to_value(&values_of(layer).bindings).unwrap();
+    }
+    json["bindings"] = serde_json::to_value(&work.bindings).unwrap();
+    json
+}
+
+#[test]
+fn a_key_that_counts_goes_before_another_ones_key_of_a_profile() {
+    let mut cases = 0;
+    let mut wrong = Vec::new();
+    for platform in PLATFORMS {
+        for (at, first) in APP_BINDINGS.iter().enumerate() {
+            for second in &APP_BINDINGS[at + 1..] {
+                for quarrel_in in [WORK, HOME] {
+                    cases += 1;
+                    let case = format!("{platform:?} {first} then {second}, in {quarrel_in}");
+                    let s = crate::settings::loaded_for(
+                        &facts(platform),
+                        store_of_a_quarrel(platform, first, second, quarrel_in),
+                    );
+                    let second_keys = &s.bindings[*second].current_binding;
+                    if second_keys != FREE {
+                        wrong.push(format!(
+                            "{case}: {second} has {second_keys:?}, its own {FREE:?} expected"
+                        ));
+                    }
+                    let first_keys = &s.bindings[*first].current_binding;
+                    if crate::key_sides::same_press(first_keys, FREE)
+                        || crate::key_sides::same_press(first_keys, IN_THE_WAY)
+                    {
+                        wrong.push(format!("{case}: {first} has {first_keys:?}"));
+                    }
+                    let work = &s.profiles[0].values;
+                    if !work
+                        .start_keys
+                        .iter()
+                        .any(|key| key.id == DICTATION_KEY && key.shortcut == IN_THE_WAY)
+                    {
+                        wrong.push(format!("{case}: Work lost its start shortcut"));
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(cases, 3 * 21 * 2);
+    assert!(
+        wrong.is_empty(),
+        "{} of {cases} wrong:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn an_imported_profile_without_end_shortcuts_gets_every_one_of_the_defaults() {
+    // Its start, hold and end shortcuts lie on F13, which "End Without
+    // Inserting" has here: every end shortcut of the defaults that is free
+    // takes their place, on each system (macOS has six).
+    let copy = crate::context_keys::COPY_LAST_BINDING;
+    for platform in PLATFORMS {
+        let (settings, result) =
+            super::importing_into(get_default_settings_for(&facts(platform)), copy, |values| {
+                values.start_keys.truncate(1);
+                values.start_keys[0].shortcut = "f13".to_string();
+                values.hold_keys.truncate(1);
+                values.hold_keys[0].shortcut = "f13".to_string();
+                values.end_keys.truncate(1);
+                values.end_keys[0].shortcut = "f13".to_string();
+            });
+        let profile = result.profile.expect("imported");
+        let defaults = profiles::default_values(&settings);
+        assert!(!defaults.end_keys.is_empty(), "{platform:?}");
+        let ids = |ends: &[EndKey]| ends.iter().map(|end| end.id.clone()).collect::<Vec<_>>();
+        assert_eq!(
+            ids(&profile.values.end_keys),
+            ids(&defaults.end_keys),
+            "{platform:?}"
+        );
+        assert_eq!(profile.values.end_keys, defaults.end_keys, "{platform:?}");
+    }
+}

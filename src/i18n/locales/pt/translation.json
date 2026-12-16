@@ -2302,7 +2302,8 @@
           "readKeyboard": "Ler o teclado diretamente",
           "none": "Nenhuma"
         },
-        "bindingsReset": "Os atalhos de teclado eram incompatíveis e foram redefinidos para os padrões"
+        "bindingsReset": "Os atalhos de teclado eram incompatíveis e foram redefinidos para os padrões",
+        "bindingsWithoutKeys": "Não tem mais combinação de teclas: {{names}}"
       },
       "pasteDelay": {
         "title": "Atraso de colagem (antes)",

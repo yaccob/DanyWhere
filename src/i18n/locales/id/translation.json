@@ -2302,7 +2302,8 @@
           "readKeyboard": "Baca Keyboard Langsung",
           "none": "Tidak Ada"
         },
-        "bindingsReset": "Pintasan keyboard tidak kompatibel dan telah dikembalikan ke nilai awal"
+        "bindingsReset": "Pintasan keyboard tidak kompatibel dan telah dikembalikan ke nilai awal",
+        "bindingsWithoutKeys": "Tidak ada kombinasi tombol lagi: {{names}}"
       },
       "pasteDelay": {
         "title": "Jeda Tempel (Sebelum)",

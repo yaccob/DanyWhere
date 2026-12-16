@@ -2302,7 +2302,8 @@
           "readKeyboard": "Bezpośredni odczyt klawiatury",
           "none": "Brak"
         },
-        "bindingsReset": "Skróty klawiaturowe były niekompatybilne i zostały zresetowane do wartości domyślnych"
+        "bindingsReset": "Skróty klawiaturowe były niekompatybilne i zostały zresetowane do wartości domyślnych",
+        "bindingsWithoutKeys": "Brak już kombinacji klawiszy: {{names}}"
       },
       "pasteDelay": {
         "title": "Opóźnienie wklejania (przed)",

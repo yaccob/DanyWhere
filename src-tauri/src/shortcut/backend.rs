@@ -98,7 +98,7 @@ pub(crate) fn register_all(
         return report;
     }
     for binding in bindings {
-        match backend.register(binding) {
+        match register_once_more_if_given_up(backend, binding) {
             Ok(()) => report.registered.push(binding.clone()),
             Err(err) => {
                 on_failure(binding, &err);
@@ -107,6 +107,24 @@ pub(crate) fn register_all(
         }
     }
     report
+}
+
+/// DanyWhere: registers `binding` with `backend`, and once more at once
+/// where the first was given up on (handy-keys' thread didn't answer in
+/// time, `handy_keys::gave_up`), so the shortcut isn't missing until the
+/// next pass, which may come only with another application in front. A
+/// refusal isn't tried again.
+pub(crate) fn register_once_more_if_given_up(
+    backend: &dyn ShortcutBackend,
+    binding: &ShortcutBinding,
+) -> Result<(), String> {
+    match backend.register(binding) {
+        Err(e) if super::handy_keys::gave_up(&e) => {
+            log::warn!("{}: {e}; trying once more", binding.id);
+            backend.register(binding)
+        }
+        result => result,
+    }
 }
 
 /// Unregisters each of `bindings` with `backend`, in order, and goes on
@@ -318,6 +336,9 @@ pub(crate) mod fake {
         pub refuse_register: Vec<String>,
         pub refuse_unregister: Vec<String>,
         pub reject: Vec<String>,
+        /// Ids whose next registration handy-keys' thread doesn't answer
+        /// in time, once each.
+        pub give_up_once: Arc<Mutex<Vec<String>>>,
     }
 
     impl RecordingBackend {
@@ -328,7 +349,18 @@ pub(crate) mod fake {
                 refuse_register: Vec::new(),
                 refuse_unregister: Vec::new(),
                 reject: Vec::new(),
+                give_up_once: Arc::default(),
             }
+        }
+
+        /// The next registration of `id` is given up on, as one whose
+        /// answer handy-keys' thread doesn't give in time.
+        pub fn giving_up_once_on(self, id: &str) -> Self {
+            self.give_up_once
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(id.to_string());
+            self
         }
 
         pub fn refusing_register(mut self, id: &str) -> Self {
@@ -356,6 +388,18 @@ pub(crate) mod fake {
             ));
             if self.refuse_register.contains(&binding.id) {
                 return Err(format!("{} refused", binding.id));
+            }
+            let mut give_up = self
+                .give_up_once
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(at) = give_up.iter().position(|id| *id == binding.id) {
+                give_up.remove(at);
+                return Err(format!(
+                    "{}register {}",
+                    super::super::handy_keys::NO_ANSWER,
+                    binding.id
+                ));
             }
             Ok(())
         }
@@ -455,6 +499,52 @@ mod tests {
             vec![(bindings[0].clone(), "transcribe refused".to_string())]
         );
         assert_eq!(logged, ["transcribe: transcribe refused"]);
+    }
+
+    /// DanyWhere: a registration given up on (handy-keys' thread didn't
+    /// answer in time) is tried once more at once, so a start shortcut of
+    /// the profile just taken isn't missing until the next pass.
+    #[test]
+    fn a_registration_given_up_on_is_tried_once_more() {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log)
+            .giving_up_once_on("transcribe");
+        let bindings = [binding("transcribe", "ctrl+space")];
+        let report = register_all(&backend, &bindings, |_, _| {});
+        assert_eq!(ids(&report.registered), ["transcribe"]);
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(
+            log.lines(),
+            [
+                "handy_keys: register transcribe ctrl+space",
+                "handy_keys: register transcribe ctrl+space"
+            ]
+        );
+    }
+
+    /// DanyWhere: once more only: a second given up on is a failure, and a
+    /// refusal for another reason isn't tried again.
+    #[test]
+    fn a_registration_is_tried_once_more_only_when_given_up_on() {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log)
+            .refusing_register("paste_last_transcript")
+            .giving_up_once_on("transcribe")
+            .giving_up_once_on("transcribe");
+        let bindings = [
+            binding("transcribe", "ctrl+space"),
+            binding("paste_last_transcript", "ctrl+shift+v"),
+        ];
+        let report = register_all(&backend, &bindings, |_, _| {});
+        assert_eq!(
+            report
+                .failed
+                .iter()
+                .map(|(binding, _)| binding.id.as_str())
+                .collect::<Vec<_>>(),
+            ["transcribe", "paste_last_transcript"]
+        );
+        assert_eq!(log.lines().len(), 3, "{:?}", log.lines());
     }
 
     #[test]

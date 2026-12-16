@@ -2302,7 +2302,8 @@
           "readKeyboard": "Leggi la tastiera direttamente",
           "none": "Nessuna"
         },
-        "bindingsReset": "Le scorciatoie da tastiera erano incompatibili e sono state ripristinate ai valori predefiniti"
+        "bindingsReset": "Le scorciatoie da tastiera erano incompatibili e sono state ripristinate ai valori predefiniti",
+        "bindingsWithoutKeys": "Nessuna combinazione di tasti: {{names}}"
       },
       "pasteDelay": {
         "title": "Ritardo incolla (prima)",

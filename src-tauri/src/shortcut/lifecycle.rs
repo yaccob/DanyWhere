@@ -411,7 +411,7 @@ pub(crate) fn reconcile_cancel(
         return;
     }
     if requested {
-        match backend.register(cancel) {
+        match super::backend::register_once_more_if_given_up(backend, cancel) {
             Ok(()) => *registered = true,
             Err(e) => error!("Failed to register cancel shortcut: {}", e),
         }
@@ -1129,6 +1129,25 @@ mod tests {
         reconcile_cancel(&backend, &cancel(), true, &mut registered);
         assert!(registered);
         assert_eq!(log.lines(), ["handy_keys: register cancel escape"]);
+    }
+
+    /// DanyWhere: Escape given up on (handy-keys' thread didn't answer in
+    /// time) is tried once more at once, so the recording has it.
+    #[test]
+    fn a_cancel_registration_given_up_on_is_tried_once_more() {
+        let log = CallLog::default();
+        let backend = RecordingBackend::new(KeyboardImplementation::HandyKeys, &log)
+            .giving_up_once_on("cancel");
+        let mut registered = false;
+        reconcile_cancel(&backend, &cancel(), true, &mut registered);
+        assert!(registered);
+        assert_eq!(
+            log.lines(),
+            [
+                "handy_keys: register cancel escape",
+                "handy_keys: register cancel escape"
+            ]
+        );
     }
 
     #[test]

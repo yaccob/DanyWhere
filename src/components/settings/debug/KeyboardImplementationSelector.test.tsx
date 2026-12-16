@@ -11,7 +11,7 @@ import { KeyboardImplementationSelector } from "./KeyboardImplementationSelector
 import { callsOf, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
-import { press, renderPage } from "@/test/render";
+import { press, raisedNotices, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 
@@ -98,5 +98,52 @@ describe("Keyboard Implementation: the stored values stay", () => {
     await press(trigger());
     await press(screen.getByRole("option", { name: SYSTEM }));
     expect(callsOf("changeKeyboardImplementationSetting")).toEqual([["tauri"]]);
+  });
+});
+
+describe("Keyboard Implementation: what the change did to the shortcuts", () => {
+  /** The settings with "Paste Last Transcript" on `pasteKeys`, as the
+   * change left them. */
+  const leftWith = (pasteKeys: string) => {
+    const settings = settingsWith({
+      app: { keyboard_implementation: "tauri" },
+    });
+    const bindings = settings.bindings as Record<
+      string,
+      { current_binding: string }
+    >;
+    bindings.paste_last_transcript = {
+      ...bindings.paste_last_transcript,
+      current_binding: pasteKeys,
+    };
+    return settings;
+  };
+
+  test("one that has no keys now is named, not called reset to the defaults", async () => {
+    mockCommand("changeKeyboardImplementationSetting", async () =>
+      ok({ success: true, reset_bindings: ["paste_last_transcript"] }),
+    );
+    await renderPage(<KeyboardImplementationSelector />, {
+      settings: leftWith(""),
+    });
+    await press(trigger());
+    await press(screen.getByRole("option", { name: DIRECT }));
+    expect(raisedNotices()).toEqual([
+      "No key combination any more: Paste Last Transcript",
+    ]);
+  });
+
+  test("one back on its default keys is said as before", async () => {
+    mockCommand("changeKeyboardImplementationSetting", async () =>
+      ok({ success: true, reset_bindings: ["paste_last_transcript"] }),
+    );
+    await renderPage(<KeyboardImplementationSelector />, {
+      settings: leftWith("ctrl+shift+v"),
+    });
+    await press(trigger());
+    await press(screen.getByRole("option", { name: DIRECT }));
+    expect(raisedNotices()).toEqual([
+      "Keyboard shortcuts were incompatible and reset to defaults",
+    ]);
   });
 });

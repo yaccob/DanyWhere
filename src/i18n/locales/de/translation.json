@@ -2302,7 +2302,8 @@
           "readKeyboard": "Tastatur direkt lesen",
           "none": "Keine"
         },
-        "bindingsReset": "Tastaturkürzel waren inkompatibel und wurden auf die Standardwerte zurückgesetzt"
+        "bindingsReset": "Tastaturkürzel waren inkompatibel und wurden auf die Standardwerte zurückgesetzt",
+        "bindingsWithoutKeys": "Keine Tastenkombination mehr: {{names}}"
       },
       "pasteDelay": {
         "title": "Einfügeverzögerung (vorher)",

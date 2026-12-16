@@ -2302,7 +2302,8 @@
           "readKeyboard": "Läs tangentbordet direkt",
           "none": "Ingen"
         },
-        "bindingsReset": "Kortkommandona var inkompatibla och återställdes till standardvärden"
+        "bindingsReset": "Kortkommandona var inkompatibla och återställdes till standardvärden",
+        "bindingsWithoutKeys": "Ingen tangentkombination längre: {{names}}"
       },
       "pasteDelay": {
         "title": "Fördröjning vid klistra in (före)",

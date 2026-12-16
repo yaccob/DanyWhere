@@ -2302,7 +2302,8 @@
           "readKeyboard": "Đọc bàn phím trực tiếp",
           "none": "Không có"
         },
-        "bindingsReset": "Các phím tắt không tương thích và đã được đặt lại về mặc định"
+        "bindingsReset": "Các phím tắt không tương thích và đã được đặt lại về mặc định",
+        "bindingsWithoutKeys": "Không còn tổ hợp phím: {{names}}"
       },
       "pasteDelay": {
         "title": "Độ trễ dán (trước)",
