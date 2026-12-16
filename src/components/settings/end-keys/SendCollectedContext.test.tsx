@@ -16,10 +16,10 @@ import { press, pressKeys, renderPage } from "@/test/render";
 import { rawTextIn } from "@/test/visible";
 import { expectSame } from "@/test/same";
 
-const SEND_COLLECTED = "Send Collected Context";
+const SEND_COLLECTED = "Send Pieces";
 const SEND_CONTEXT = "Send Context";
 const HINT =
-  "The texts in Collected Context go along. It counts only when the dictation is post-processed.";
+  "Your pieces go along. It counts only when the dictation is post-processed.";
 
 const KINDS: EndKeysKind[] = ["end", "hold", "instruction"];
 

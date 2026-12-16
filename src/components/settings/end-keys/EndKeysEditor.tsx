@@ -119,7 +119,7 @@ interface EndKeysEditorProps {
  * DanyWhere: the list of end shortcuts (end_keys.rs, qa 2026-11-22_2134),
  * of hold or of instruction shortcuts (qa 2026-11-26_1810), each with its
  * name, its own key combination, its "Append" field, and whether it sends
- * context and the Collected Context ("Send Collected Context"), each of
+ * context and the Collected Context ("Send Pieces"), each of
  * which counts only when the dictation is post-processed, so the two boxes
  * show only where they can have an effect (`contextReach`): where that is
  * only after an instruction shortcut, a sentence under them says so, and
@@ -501,7 +501,7 @@ interface EndKeyEditorProps {
 
 /** The editor of one entry, below its open row: name and combination;
  * "Append"; "Post-process" (end and hold shortcuts), "Send Context" and
- * "Send Collected Context" where they can have an effect (`reach`); the
+ * "Send Pieces" where they can have an effect (`reach`); the
  * hints. Its delete button is in the row. */
 const EndKeyEditor: React.FC<EndKeyEditorProps> = ({
   id,
