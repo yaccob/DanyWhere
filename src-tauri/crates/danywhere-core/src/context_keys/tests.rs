@@ -1493,3 +1493,25 @@ fn with_text_pieces_only_remove_all_and_the_tray_count_them() {
 }
 
 mod systems;
+
+#[test]
+fn from_0_10_1_a_profiles_whole_app_shortcut_on_the_text_keys_keeps_them_from_add_to_text() {
+    // A store of 0.10.1, without "Add to Context" yet: "Arbeit" pastes the
+    // last dictation with the keys "Add to Text" would get, the defaults
+    // with the factory's.
+    let stored = old_store(
+        |_| {},
+        |work| {
+            work.bindings
+                .get_mut(crate::app_keys::PASTE_LAST_BINDING)
+                .expect("paste last")
+                .current_binding = text_keys();
+        },
+    );
+    let s = read(stored);
+    assert_eq!(keys_in(&s, ADD_TEXT_BINDING), "");
+    assert_ne!(
+        keys_in(&s, crate::app_keys::PASTE_LAST_BINDING),
+        text_keys()
+    );
+}

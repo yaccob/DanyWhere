@@ -320,7 +320,9 @@ fn introduce(values: &mut ProfileValues, platform: KeyPlatform, reads_selection:
     copy_last.name = new.name;
     copy_last.description = new.description;
     for mut binding in factory_bindings(platform, reads_selection) {
-        if values.bindings.contains_key(&binding.id) {
+        // "Add to Text" comes later, among the whole app's shortcuts alone,
+        // where no layer has its keys (`migrate_add_to_text`).
+        if binding.id == ADD_TEXT_BINDING || values.bindings.contains_key(&binding.id) {
             continue;
         }
         let keys = binding.current_binding.clone();
