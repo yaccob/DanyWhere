@@ -7,8 +7,10 @@
 //!   in `dwExtraInfo` on Windows. A marked key goes out through an Enigo of
 //!   its own that sets it, so the paste chord and typed text keep Enigo's
 //!   usual mark. Linux has no mark.
-//! - The place a text went into ([`front_window`]), taken by the caller
-//!   right before the text goes in and compared before a key after a wait,
+//! - The place a text went into ([`front_window`], asked through
+//!   `PlatformHost::front_window`), taken by the caller right before the
+//!   text goes in and compared before a key after a wait or a pause of the
+//!   text's way (`own_keys::Place`),
 //!   so such a key goes only where the text went: macOS the application in
 //!   front with its window that has the keyboard focus (`AXFocusedWindow`,
 //!   compared with `CFEqual`; the application alone where it doesn't
@@ -33,7 +35,7 @@ use std::time::Duration;
 
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::own_keys::{
-    FrontWindow, KeySender, OwnKeys, Pace, Reach, ShortcutsOnKey, StayPut, Unsent, Why,
+    FrontWindow, KeySender, OwnKeys, Pace, Place, Reach, ShortcutsOnKey, StayPut, Unsent, Why,
 };
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
@@ -48,14 +50,15 @@ use crate::platform_host::{Host, PlatformHost};
 pub const HANDY_KEYS_PASS_MARK: u32 = 0x484B_5454;
 
 /// Sends `keys` after a dictation's text, as `host`'s reach lets them pass
-/// the shortcuts (`own_keys`), only into `window`, the one [`front_window`]
-/// named right before the text went in, and tells `host` what came of it.
-/// Call from a worker thread, never the main thread.
-pub fn send(host: &Host, keys: &[AppendKey], window: Option<FrontWindow>) -> Result<(), Unsent> {
+/// the shortcuts (`own_keys`), only into `place`, the window
+/// [`PlatformHost::front_window`] named right before the text went in, and
+/// tells `host` what came of it. Call from a worker thread, never the main
+/// thread.
+pub fn send(host: &Host, keys: &[AppendKey], place: Place) -> Result<(), Unsent> {
     let own = host.own_keys().unwrap_or_default();
     let mut sender = WorkerKeys { host, mark: None };
     let mut aside = host.step_aside();
-    let sent = own.send(keys, window, &mut sender, aside.as_mut(), Pace::WORKER);
+    let sent = own.send(keys, place, &mut sender, aside.as_mut(), Pace::WORKER);
     host.own_keys_sent(&sent);
     sent
 }
@@ -69,12 +72,12 @@ pub fn send_on_main_thread(
     enigo: &mut Enigo,
     host: &dyn PlatformHost,
     keys: &[AppendKey],
-    window: Option<FrontWindow>,
+    place: Place,
 ) -> Result<(), Unsent> {
     let own: OwnKeys = host.own_keys().unwrap_or_default();
     let mut sender = MainKeys { host, plain: enigo };
     let mut aside = main_thread_aside(host);
-    let sent = own.send(keys, window, &mut sender, &mut aside, Pace::MAIN_THREAD);
+    let sent = own.send(keys, place, &mut sender, &mut aside, Pace::MAIN_THREAD);
     host.own_keys_sent(&sent);
     sent
 }
@@ -119,7 +122,7 @@ impl KeySender for WorkerKeys<'_> {
     }
 
     fn front_window(&mut self) -> Option<FrontWindow> {
-        front_window()
+        self.host.front_window()
     }
 
     fn can_mark(&mut self) -> bool {
@@ -170,7 +173,7 @@ impl KeySender for MainKeys<'_> {
     }
 
     fn front_window(&mut self) -> Option<FrontWindow> {
-        front_window()
+        self.host.front_window()
     }
 
     fn can_mark(&mut self) -> bool {

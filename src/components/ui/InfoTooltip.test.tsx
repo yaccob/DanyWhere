@@ -265,3 +265,185 @@ describe("the mouse", () => {
     expect(shownTexts()).toEqual([WHEN]);
   });
 });
+
+/** Arrives on `element` by Tab from the field before it: the key goes down
+ * there, the focus moves on, the key comes up on `element`. */
+const tabTo = async (element: HTMLElement) => {
+  const before = screen.getByRole("textbox", { name: "Before" });
+  act(() => before.focus());
+  await act(async () => {
+    fireEvent.keyDown(before, { key: "Tab", code: "Tab" });
+    element.focus();
+    fireEvent.keyUp(element, { key: "Tab", code: "Tab" });
+  });
+  await settle();
+};
+
+describe("after arriving by Tab", () => {
+  for (const [name, pressed] of [
+    ["Enter", "Enter"],
+    ["Space", " "],
+  ] as const) {
+    test(`the first ${name} keeps the text, the second closes it`, async () => {
+      await renderPage(
+        <>
+          <input aria-label="Before" />
+          <InfoTooltip text={WHEN} />
+        </>,
+      );
+      const button = infoButton("More information");
+
+      await tabTo(button);
+      expect(shownTexts()).toEqual([WHEN]);
+
+      await key(button, pressed);
+      expect(shownTexts()).toEqual([WHEN]);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+
+      await key(button, pressed);
+      expect(shownTexts()).toEqual([]);
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+    });
+  }
+
+  test("Escape closes it at once", async () => {
+    await renderPage(
+      <>
+        <input aria-label="Before" />
+        <InfoTooltip text={WHEN} />
+      </>,
+    );
+    const button = infoButton("More information");
+    await tabTo(button);
+    await key(button, "Enter");
+
+    await key(button, "Escape");
+
+    expect(shownTexts()).toEqual([]);
+  });
+});
+
+const mouse = {
+  enter: (anchor: Element) =>
+    act(async () => {
+      fireEvent.pointerEnter(anchor, { pointerType: "mouse" });
+    }),
+  leave: (anchor: Element) =>
+    act(async () => {
+      fireEvent.pointerLeave(anchor, { pointerType: "mouse" });
+    }),
+  press: async (button: Element) => {
+    await act(async () => {
+      fireEvent.pointerDown(button, { pointerType: "mouse" });
+      fireEvent.pointerUp(button, { pointerType: "mouse" });
+      fireEvent.click(button, { detail: 1 });
+    });
+    await settle();
+  },
+};
+
+/** Waits past the delay of a hover, and past the moment in which the next
+ * tooltip under the pointer shows at once. */
+const pause = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+
+describe("a text opened by a press and the mouse", () => {
+  test("a press, then the mouse passing over and leaving: it stays", async () => {
+    await renderPage(<InfoTooltip text={WHEN} />);
+    const button = infoButton("More information");
+    const anchor = button.parentElement as HTMLElement;
+
+    await assistivePress(button);
+    await mouse.enter(anchor);
+    await mouse.leave(anchor);
+
+    expect(shownTexts()).toEqual([WHEN]);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("a click, then the mouse leaving: it stays until the next click", async () => {
+    await renderPage(<InfoTooltip text={WHEN} />);
+    const button = infoButton("More information");
+    const anchor = button.parentElement as HTMLElement;
+
+    await mouse.enter(anchor);
+    await mouse.press(button);
+    await mouse.leave(anchor);
+    await pause(450);
+    expect(shownTexts()).toEqual([WHEN]);
+
+    await mouse.enter(anchor);
+    await mouse.press(button);
+    expect(shownTexts()).toEqual([]);
+  });
+
+  test("a key's press, then the mouse passing over and leaving: it stays", async () => {
+    await renderPage(<InfoTooltip text={WHEN} />);
+    const button = infoButton("More information");
+    const anchor = button.parentElement as HTMLElement;
+    act(() => button.focus());
+    await key(button, "Escape");
+    await key(button, "Enter");
+
+    await mouse.enter(anchor);
+    await pause(450);
+    await mouse.leave(anchor);
+
+    expect(shownTexts()).toEqual([WHEN]);
+  });
+
+  test("hovering, then leaving: it goes", async () => {
+    await renderPage(<InfoTooltip text={WHEN} />);
+    const button = infoButton("More information");
+    const anchor = button.parentElement as HTMLElement;
+    await pause(650);
+
+    await mouse.enter(anchor);
+    await pause(450);
+    expect(shownTexts()).toEqual([WHEN]);
+    await mouse.leave(anchor);
+
+    expect(shownTexts()).toEqual([]);
+  });
+
+  test("hovering, a press, then leaving: it stays", async () => {
+    await renderPage(<InfoTooltip text={WHEN} />);
+    const button = infoButton("More information");
+    const anchor = button.parentElement as HTMLElement;
+    await pause(650);
+
+    await mouse.enter(anchor);
+    await pause(450);
+    expect(shownTexts()).toEqual([WHEN]);
+    await mouse.press(button);
+    await mouse.leave(anchor);
+
+    expect(shownTexts()).toEqual([WHEN]);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("a press elsewhere closes it", async () => {
+    await renderPage(
+      <>
+        <InfoTooltip text={WHEN} />
+        <input aria-label="Next" />
+      </>,
+    );
+    const button = infoButton("More information");
+    const anchor = button.parentElement as HTMLElement;
+    await mouse.enter(anchor);
+    await mouse.press(button);
+    await mouse.leave(anchor);
+
+    await act(async () => {
+      fireEvent.pointerDown(screen.getByRole("textbox", { name: "Next" }), {
+        pointerType: "mouse",
+      });
+    });
+    await settle();
+
+    expect(shownTexts()).toEqual([]);
+  });
+});

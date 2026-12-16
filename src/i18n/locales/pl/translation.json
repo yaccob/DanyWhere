@@ -1402,6 +1402,9 @@
           "active": "Aktywny",
           "activeFor": "Aktywny: {{name}}",
           "move": "Przenieś „{{name}}”: przeciągnij albo naciśnij ↑ lub ↓",
+          "place": "Pozycja „{{name}}”",
+          "placeTip": "Wpisz pozycję i naciśnij Enter, aby przenieść tam prompt",
+          "movedTo": "„{{name}}” jest teraz na pozycji {{place}}.",
           "edit": "Edytuj „{{name}}”",
           "empty": "Nie ma jeszcze promptów.",
           "noActive": "W tym profilu żaden prompt nie jest aktywny, więc przetwarzanie końcowe nie ma nic do zrobienia. Zaznacz Aktywny przy co najmniej jednym.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Tylko wpisy z instrukcją",
         "invalidPattern": "Nieprawidłowe wyrażenie regularne",
         "noMatches": "Żaden wpis nie pasuje do wyszukiwania.",
+        "found_zero": "{{count}} wpisów",
+        "found_one": "{{count}} wpis",
+        "found_two": "{{count}} wpisów",
+        "found_few": "{{count}} wpisy",
+        "found_many": "{{count}} wpisów",
+        "found_other": "{{count}} wpisu",
         "clear": "Wyczyść"
       },
       "versions": {

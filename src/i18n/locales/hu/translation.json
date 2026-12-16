@@ -1402,6 +1402,9 @@
           "active": "Aktív",
           "activeFor": "Aktív: {{name}}",
           "move": "„{{name}}” áthelyezése: húzza el, vagy nyomja meg a ↑ vagy a ↓ billentyűt",
+          "place": "„{{name}}” helye",
+          "placeTip": "Írjon be egy helyet, és nyomja meg az Entert, hogy a promptot oda helyezze",
+          "movedTo": "„{{name}}” most a(z) {{place}}. helyen van.",
           "edit": "„{{name}}” szerkesztése",
           "empty": "Még nincsenek promptok.",
           "noActive": "Ebben a profilban egy prompt sem aktív, így az utófeldolgozásnak nincs mit tennie. Legalább egynél jelölje be az „Aktív” négyzetet.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Csak az utasítással készült bejegyzések",
         "invalidPattern": "Nem érvényes reguláris kifejezés",
         "noMatches": "Nincs a keresésnek megfelelő bejegyzés.",
+        "found_zero": "{{count}} bejegyzés",
+        "found_one": "{{count}} bejegyzés",
+        "found_two": "{{count}} bejegyzés",
+        "found_few": "{{count}} bejegyzés",
+        "found_many": "{{count}} bejegyzés",
+        "found_other": "{{count}} bejegyzés",
         "clear": "Kiürítés"
       },
       "versions": {

@@ -1402,6 +1402,9 @@
           "active": "启用",
           "activeFor": "启用：{{name}}",
           "move": "移动“{{name}}”：拖动它，或按 ↑ 或 ↓",
+          "place": "“{{name}}”的位置",
+          "placeTip": "输入位置并按 Enter 键，将提示词移到该处",
+          "movedTo": "“{{name}}”现在位于第 {{place}} 位。",
           "edit": "编辑“{{name}}”",
           "empty": "还没有提示词。",
           "noActive": "此配置文件没有启用任何提示词，因此后处理无事可做。请至少为一条勾选“启用”。",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "仅显示带指令的条目",
         "invalidPattern": "不是有效的正则表达式",
         "noMatches": "没有与搜索匹配的条目。",
+        "found_zero": "{{count}} 个条目",
+        "found_one": "{{count}} 个条目",
+        "found_two": "{{count}} 个条目",
+        "found_few": "{{count}} 个条目",
+        "found_many": "{{count}} 个条目",
+        "found_other": "{{count}} 个条目",
         "clear": "清除"
       },
       "versions": {

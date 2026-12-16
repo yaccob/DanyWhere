@@ -1402,6 +1402,9 @@
           "active": "Aktiv",
           "activeFor": "Aktiv: {{name}}",
           "move": "„{{name}}“ verschieben: ziehen oder ↑ bzw. ↓ drücken",
+          "place": "Platz von „{{name}}“",
+          "placeTip": "Platz eintippen und mit Enter den Prompt dorthin verschieben",
+          "movedTo": "„{{name}}“ steht jetzt an Platz {{place}}.",
           "edit": "„{{name}}“ bearbeiten",
           "empty": "Noch keine Prompts.",
           "noActive": "In diesem Profil ist kein Prompt aktiv, die Nachbearbeitung hat also nichts zu tun. Hake bei mindestens einem „Aktiv“ an.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Nur Einträge mit Anweisung",
         "invalidPattern": "Kein gültiger regulärer Ausdruck",
         "noMatches": "Keine Einträge passen zur Suche.",
+        "found_zero": "{{count}} Einträge",
+        "found_one": "{{count}} Eintrag",
+        "found_two": "{{count}} Einträge",
+        "found_few": "{{count}} Einträge",
+        "found_many": "{{count}} Einträge",
+        "found_other": "{{count}} Einträge",
         "clear": "Leeren"
       },
       "versions": {

@@ -331,6 +331,31 @@ export const HistorySettings: React.FC = () => {
   const searchLoadingRef = useRef(false);
   // Counts the queries, so a late answer to an earlier one is dropped.
   const searchGeneration = useRef(0);
+  // DanyWhere: how many entries the search finds in the whole history, not
+  // in the pages loaded: asked beside the first page, never before it, and
+  // again after a change to History. Null while it isn't known, so nothing
+  // is said rather than a wrong number. `countAsked` numbers the asks, so
+  // only the newest answer counts.
+  const [searchTotal, setSearchTotal] = useState<number | null>(null);
+  const countAsked = useRef(0);
+  const countSearch = useCallback(
+    async (countQuery: HistorySearchQuery, forget: boolean) => {
+      countAsked.current += 1;
+      const ask = countAsked.current;
+      if (forget) setSearchTotal(null);
+      let total: number | null = null;
+      try {
+        const result = await commands.countHistorySearchMatches(countQuery);
+        if (result.status === "ok") total = result.data;
+      } catch (error) {
+        console.error("Failed to count the search's matches:", error);
+      }
+      if (ask === countAsked.current && queryRef.current === countQuery) {
+        setSearchTotal(total);
+      }
+    },
+    [],
+  );
   // Live updates are checked one after another, in the order they came.
   const searchUpdates = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
@@ -392,6 +417,8 @@ export const HistorySettings: React.FC = () => {
     searchGeneration.current += 1;
     queryRef.current = query;
     searchLoadingRef.current = false;
+    countAsked.current += 1;
+    setSearchTotal(null);
     if (!query) {
       setSearchEntries([]);
       setSearchHasMore(false);
@@ -400,7 +427,8 @@ export const HistorySettings: React.FC = () => {
       return;
     }
     void loadSearchPage(query);
-  }, [query, loadSearchPage]);
+    void countSearch(query, true);
+  }, [query, loadSearchPage, countSearch]);
 
   // A new or changed entry joins the results only if it matches.
   const updateSearch = useCallback((entry: HistoryEntry) => {
@@ -577,12 +605,25 @@ export const HistorySettings: React.FC = () => {
       if (payload.action !== "toggled" && appFilterRef.current) {
         void countApp(appFilterRef.current);
       }
+      // DanyWhere: and the search's matches. An entry added or deleted
+      // changes their number, so the old one goes at once; a changed entry
+      // seldom does, and one kept or let go only under the filter ★.
+      const shownQuery = queryRef.current;
+      if (shownQuery) {
+        if (payload.action === "added" || payload.action === "deleted") {
+          void countSearch(shownQuery, true);
+        } else if (payload.action === "updated") {
+          void countSearch(shownQuery, false);
+        } else if (shownQuery.saved) {
+          void countSearch(shownQuery, true);
+        }
+      }
     });
 
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [updateSearch, countApp]);
+  }, [updateSearch, countApp, countSearch]);
 
   const toggleSaved = async (id: number) => {
     // Optimistic update
@@ -787,6 +828,24 @@ export const HistorySettings: React.FC = () => {
           : dayKey(inProgress.recorded_at);
     content = (
       <>
+        {/* DanyWhere: how many entries the search found in the whole
+            history, where "No entries match" stands without any; nothing
+            while the number isn't known. */}
+        {query && (
+          <p
+            id="history-search-count"
+            role="status"
+            className={`px-4 text-xs text-ink-2 ${
+              searchTotal !== null && searchTotal > 0 && !searchInvalid
+                ? "py-2 border-b border-line"
+                : ""
+            }`}
+          >
+            {searchTotal !== null && searchTotal > 0 && !searchInvalid
+              ? t("settings.history.search.found", { count: searchTotal })
+              : ""}
+          </p>
+        )}
         <TranscribePulseKeyframes />
         <AudioPlayerGroup>
           {reads.length > 0 && (

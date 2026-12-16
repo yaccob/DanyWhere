@@ -1402,6 +1402,9 @@
           "active": "Attivo",
           "activeFor": "Attivo: {{name}}",
           "move": "Sposta «{{name}}»: trascinalo o premi ↑ o ↓",
+          "place": "Posizione di «{{name}}»",
+          "placeTip": "Digita una posizione e premi Invio per spostarvi il prompt",
+          "movedTo": "«{{name}}» è ora in posizione {{place}}.",
           "edit": "Modifica «{{name}}»",
           "empty": "Ancora nessun prompt.",
           "noActive": "In questo profilo non è attivo nessun prompt, quindi la post-elaborazione non ha nulla da fare. Spunta Attivo su almeno uno.",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "Solo gli elementi con un'istruzione",
         "invalidPattern": "Espressione regolare non valida",
         "noMatches": "Nessun elemento corrisponde alla ricerca.",
+        "found_zero": "{{count}} elementi",
+        "found_one": "{{count}} elemento",
+        "found_two": "{{count}} elementi",
+        "found_few": "{{count}} elementi",
+        "found_many": "{{count}} elementi",
+        "found_other": "{{count}} elementi",
         "clear": "Cancella"
       },
       "versions": {

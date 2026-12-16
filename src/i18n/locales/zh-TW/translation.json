@@ -1402,6 +1402,9 @@
           "active": "啟用",
           "activeFor": "啟用：{{name}}",
           "move": "移動「{{name}}」：拖曳它，或按 ↑ 或 ↓",
+          "place": "「{{name}}」的位置",
+          "placeTip": "輸入位置並按 Enter 鍵，將提示詞移到該處",
+          "movedTo": "「{{name}}」現在位於第 {{place}} 位。",
           "edit": "編輯「{{name}}」",
           "empty": "還沒有提示詞。",
           "noActive": "此設定檔沒有啟用任何提示詞，因此後處理無事可做。請至少為一條勾選「啟用」。",
@@ -1832,6 +1835,12 @@
         "filterInstruction": "僅顯示附帶指令的項目",
         "invalidPattern": "不是有效的規則運算式",
         "noMatches": "沒有符合搜尋的項目。",
+        "found_zero": "{{count}} 個項目",
+        "found_one": "{{count}} 個項目",
+        "found_two": "{{count}} 個項目",
+        "found_few": "{{count}} 個項目",
+        "found_many": "{{count}} 個項目",
+        "found_other": "{{count}} 個項目",
         "clear": "清除"
       },
       "versions": {
