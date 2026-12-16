@@ -370,6 +370,9 @@ pub enum Event {
     LeftOnClipboard(String),
     /// A call of DanyWhere's input method.
     InputMethod(ImCall),
+    /// Asked for the place the text is about to go into, for the "Append"
+    /// value's key presses after it.
+    KeyWindow,
     /// The "Append" value's key presses after an insertion through the
     /// input method.
     PressKeys(Vec<AppendKey>),
@@ -1291,8 +1294,20 @@ impl Deliver for FakePorts {
         }))
     }
 
+    fn key_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {
+        self.record(Event::KeyWindow);
+        Some(danywhere_core::own_keys::FrontWindow::named(
+            "the application in front",
+        ))
+    }
+
     /// Fails as a paste that sends keys does without Accessibility.
-    fn press_keys(&self, keys: Vec<AppendKey>) -> Result<(), String> {
+    fn press_keys(
+        &self,
+        keys: Vec<AppendKey>,
+        window: Option<danywhere_core::own_keys::FrontWindow>,
+    ) -> Result<(), String> {
+        assert!(window.is_some(), "the keys get the place");
         self.record(Event::PressKeys(keys));
         if self.script().input_simulation {
             Ok(())

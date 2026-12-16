@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "指示に失敗 – テキストは準備済み",
     "instructionTranscriptionFailed": "音声指示を文字起こしできなかったため、何も挿入されませんでした。その前のテキストは準備できています。「最後の文字起こしを貼り付け」で挿入、「最後の文字起こしをコピー」でクリップボードに入れられます。",
-    "wrongPackageTitle": "別のプロセッサ用のバージョン"
+    "wrongPackageTitle": "別のプロセッサ用のバージョン",
+    "keyNotSentTitle": "テキストは挿入、キーは未送信",
+    "keyNotSent": "テキストは入力されましたが、DanyWhere がその後のキーを押せなかったため、メッセージが送信されていない可能性があります。キーをご自身で押してください。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",

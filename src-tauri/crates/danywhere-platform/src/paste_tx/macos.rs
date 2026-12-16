@@ -23,9 +23,10 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::{NSArray, NSInteger, NSObject, NSString};
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::clipboard::{restore_clipboard, save_clipboard, send_keys, SavedClipboard};
+use crate::clipboard::{restore_clipboard, save_clipboard, SavedClipboard};
 use crate::platform_host::Host;
 use danywhere_core::append_text::AppendKey;
+use danywhere_core::own_keys::FrontWindow;
 use danywhere_core::settings::{ClipboardHandling, PasteMethod};
 
 /// Concealment marker types declared alongside the text so that well-behaved
@@ -97,8 +98,11 @@ struct MacPending {
     saved: SavedClipboard,
     change_count: NSInteger,
     provider: Option<Retained<HandyPasteProvider>>,
-    /// DanyWhere: the "Append" field's key presses instead of auto submit.
+    /// DanyWhere: the "Append" field's key presses instead of auto submit,
+    /// and the window in front right before the paste, the only one they
+    /// may go to.
     append_keys: Vec<AppendKey>,
+    window: Option<FrontWindow>,
     /// ClipboardHandling::CopyToClipboard — instead of restoring, settle by
     /// re-writing the transcript as plain text (without the concealment
     /// markers), so clipboard managers record it and it outlives the promise.
@@ -133,21 +137,28 @@ fn settle(pending: &Arc<Mutex<MacPending>>, host: &Host, enigo: Option<&mut enig
 
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
-    if !p.append_keys.is_empty() && receipt_seen {
-        let own = host.own_keys();
+    // DanyWhere: on the main thread, where no shortcut can step aside, only
+    // into the window the text went into (`paste_tx::keys_at_settle`).
+    let (keys, window) = (p.append_keys.clone(), p.window.clone());
+    super::keys_at_settle(&**host, &keys, receipt_seen, || {
+        let send = |e: &mut enigo::Enigo| {
+            let _ = crate::own_keys_out::send_on_main_thread(e, &**host, &keys, window);
+        };
         match enigo {
-            Some(e) => {
-                let _ = send_keys(e, &p.append_keys, own.as_ref());
-            }
+            Some(e) => send(e),
             None => {
-                if let Some(enigo_state) = host.enigo() {
-                    if let Ok(mut e) = enigo_state.0.lock() {
-                        let _ = send_keys(&mut e, &p.append_keys, own.as_ref());
-                    }
-                }
+                let enigo_state = host
+                    .enigo()
+                    .ok_or_else(|| "Enigo state not initialized".to_string())?;
+                let mut e = enigo_state
+                    .0
+                    .lock()
+                    .map_err(|_| "input state unusable".to_string())?;
+                send(&mut e);
             }
         }
-    }
+        Ok(())
+    });
 
     let still_ours =
         !ownership_lost && NSPasteboard::generalPasteboard().changeCount() == p.change_count;
@@ -247,6 +258,7 @@ pub(super) fn run(
     paste_method: &PasteMethod,
     enigo: &mut enigo::Enigo,
     append_keys: Vec<AppendKey>,
+    window: Option<FrontWindow>,
     clipboard_handling: ClipboardHandling,
 ) -> Result<(), String> {
     // Settle any previous transaction first so the snapshot below captures the
@@ -301,6 +313,7 @@ pub(super) fn run(
         change_count,
         provider: Some(provider),
         append_keys,
+        window,
         preserve_transcript: clipboard_handling == ClipboardHandling::CopyToClipboard,
         transcript: text.to_string(),
         settled: false,

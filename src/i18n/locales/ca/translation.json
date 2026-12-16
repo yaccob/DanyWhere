@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instrucció fallida – text a punt",
     "instructionTranscriptionFailed": "No s'ha pogut transcriure la instrucció parlada, així que no s'ha inserit res. El text d'abans és a punt: «Enganxa l'última transcripció» l'insereix i «Copia l'última transcripció» el posa al porta-retalls.",
-    "wrongPackageTitle": "Versió per a un altre processador"
+    "wrongPackageTitle": "Versió per a un altre processador",
+    "keyNotSentTitle": "Text inserit, tecla no enviada",
+    "keyNotSent": "El text ja hi és, però DanyWhere no ha pogut prémer la tecla que el segueix, així que potser el missatge no s'ha enviat. Prem la tecla tu mateix."
   },
   "notices": {
     "errorOne": "{{n}} error",

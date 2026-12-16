@@ -25,7 +25,6 @@ use windows::Win32::Foundation::{
 };
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::clipboard::send_keys;
 use crate::platform_host::Host;
 use danywhere_core::append_text::AppendKey;
 use danywhere_core::settings::{ClipboardHandling, PasteMethod};
@@ -71,8 +70,11 @@ pub(super) struct WinTxShared {
     saved_bitmap: Mutex<Option<usize>>,
     sequence: Mutex<u32>,
     host: Host,
-    /// DanyWhere: the "Append" field's key presses instead of auto submit.
+    /// DanyWhere: the "Append" field's key presses instead of auto submit,
+    /// and the window in front right before the paste, the only one they
+    /// may go to.
     append_keys: Vec<AppendKey>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
     /// ClipboardHandling::CopyToClipboard — settle by leaving the transcript
     /// on the clipboard as plain text instead of restoring the snapshot.
     preserve_transcript: bool,
@@ -90,9 +92,11 @@ unsafe fn shared_ptr(hwnd: HWND) -> *const WinTxShared {
     GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const WinTxShared
 }
 
-/// Sends the auto-submit Enter. Uses `try_lock` because the paste caller may
-/// currently hold the enigo lock while waiting for this worker.
-fn send_auto_submit(shared: &WinTxShared) {
+/// Sends the auto-submit Enter once, if the target read the transcript
+/// (`receipt`; DanyWhere: `paste_tx::keys_at_settle`). Uses `try_lock`
+/// because the paste caller may currently hold the enigo lock while waiting
+/// for this worker.
+fn send_auto_submit(shared: &WinTxShared, receipt: bool) {
     {
         let mut st = match shared.state.lock() {
             Ok(st) => st,
@@ -103,18 +107,25 @@ fn send_auto_submit(shared: &WinTxShared) {
         }
         st.auto_submit_sent = true;
     }
-    if let Some(enigo_state) = shared.host.enigo() {
-        match enigo_state.0.try_lock() {
-            Ok(mut enigo) => {
-                let _ = send_keys(
-                    &mut enigo,
-                    &shared.append_keys,
-                    shared.host.own_keys().as_ref(),
-                );
-            }
-            Err(_) => warn!("[reliable-paste] skipping auto-submit: input state busy"),
-        }
-    }
+    super::keys_at_settle(&*shared.host, &shared.append_keys, receipt, || {
+        let enigo_state = shared
+            .host
+            .enigo()
+            .ok_or_else(|| "Enigo state not initialized".to_string())?;
+        let mut enigo = enigo_state
+            .0
+            .try_lock()
+            .map_err(|_| "input state busy".to_string())?;
+        // DanyWhere: as from the main thread: nothing steps aside and
+        // nothing waits (`own_keys_out::send_on_main_thread`).
+        let _ = crate::own_keys_out::send_on_main_thread(
+            &mut enigo,
+            &*shared.host,
+            &shared.append_keys,
+            shared.window.clone(),
+        );
+        Ok(())
+    });
 }
 
 /// Renders the promised transcript into the clipboard, which must already be
@@ -233,8 +244,8 @@ fn flush_pending() {
         st.cancelled = true;
         st.any_receipt_after_injection()
     };
-    if !previous.append_keys.is_empty() && receipt {
-        send_auto_submit(&previous);
+    if !previous.append_keys.is_empty() {
+        send_auto_submit(&previous, receipt);
     }
     let sequence = *previous.sequence.lock().unwrap();
     let still_ours = unsafe { GetClipboardSequenceNumber() } == sequence;
@@ -460,8 +471,8 @@ fn on_timer(_hwnd: HWND, shared: &WinTxShared) {
 
     // Auto-submit only once the target demonstrably read the transcript;
     // pressing Enter after an unconfirmed paste could submit stale content.
-    if !shared.append_keys.is_empty() && receipt {
-        send_auto_submit(shared);
+    if !shared.append_keys.is_empty() {
+        send_auto_submit(shared, receipt);
     }
 
     let sequence = *shared.sequence.lock().unwrap();
@@ -581,6 +592,7 @@ pub(super) fn run(
     paste_method: &PasteMethod,
     enigo: &mut enigo::Enigo,
     append_keys: Vec<AppendKey>,
+    window: Option<danywhere_core::own_keys::FrontWindow>,
     clipboard_handling: ClipboardHandling,
 ) -> Result<(), String> {
     let shared = Arc::new(WinTxShared {
@@ -591,6 +603,7 @@ pub(super) fn run(
         sequence: Mutex::new(0),
         host: host.clone(),
         append_keys,
+        window,
         preserve_transcript: clipboard_handling == ClipboardHandling::CopyToClipboard,
     });
 

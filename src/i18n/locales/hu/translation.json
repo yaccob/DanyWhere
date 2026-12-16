@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Utasítás sikertelen – szöveg kész",
     "instructionTranscriptionFailed": "A szóbeli utasítást nem sikerült átírni, ezért semmi sem lett beszúrva. Az előtte mondott szöveg készen áll: az „Utolsó átirat beillesztése” beszúrja, az „Utolsó átirat másolása” a vágólapra teszi.",
-    "wrongPackageTitle": "Másik processzorhoz készült verzió"
+    "wrongPackageTitle": "Másik processzorhoz készült verzió",
+    "keyNotSentTitle": "Szöveg beillesztve, billentyű nem ment el",
+    "keyNotSent": "A szöveg bekerült, de a DanyWhere nem tudta lenyomni az utána következő billentyűt, így lehet, hogy az üzenet nem ment el. Nyomja le a billentyűt saját maga."
   },
   "notices": {
     "errorOne": "{{n}} hiba",

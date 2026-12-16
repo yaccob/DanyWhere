@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Instruktion mislykkedes – tekst klar",
     "instructionTranscriptionFailed": "Den talte instruktion kunne ikke transskriberes, så intet blev indsat. Teksten før den er klar: Indsæt seneste transskription indsætter den, Kopiér seneste transskription lægger den i udklipsholderen.",
-    "wrongPackageTitle": "Version til en anden processor"
+    "wrongPackageTitle": "Version til en anden processor",
+    "keyNotSentTitle": "Tekst indsat, tast ikke sendt",
+    "keyNotSent": "Teksten er indsat, men DanyWhere kunne ikke trykke på tasten efter den, så en besked er måske ikke sendt. Tryk selv på tasten."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

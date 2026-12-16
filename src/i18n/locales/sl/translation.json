@@ -2527,7 +2527,9 @@
     },
     "instructionTranscriptionFailedTitle": "Navodilo ni uspelo – besedilo čaka",
     "instructionTranscriptionFailed": "Izgovorjenega navodila ni bilo mogoče prepisati, zato ni bilo nič vstavljeno. Besedilo pred njim je pripravljeno: »Prilepi zadnji prepis« ga vstavi, »Kopiraj zadnji prepis« ga kopira v odložišče.",
-    "wrongPackageTitle": "Različica za drug procesor"
+    "wrongPackageTitle": "Različica za drug procesor",
+    "keyNotSentTitle": "Besedilo vstavljeno, tipka ni poslana",
+    "keyNotSent": "Besedilo je vstavljeno, vendar DanyWhere ni mogel pritisniti tipke za njim, zato sporočilo morda ni bilo poslano. Tipko pritisnite sami."
   },
   "notices": {
     "errorOne": "Napake: {{n}}",
