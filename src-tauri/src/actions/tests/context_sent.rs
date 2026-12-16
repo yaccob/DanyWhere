@@ -172,8 +172,48 @@ fn context_given_to_the_local_model_stayed_on_this_computer() {
             at_server: &at_server,
         });
         assert!(noted.marks().is_empty(), "running: {running}");
-        assert!(!at_server.went_out(), "running: {running}");
+        assert_eq!(at_server.left(), Reached::No, "running: {running}");
+        assert!(at_server.reached_anybody(), "running: {running}");
     }
+}
+
+#[test]
+fn what_the_local_model_read_is_kept_with_the_entry() {
+    use super::super::on_server::AtServer;
+    // The local model answered: the entry keeps the earlier dictations,
+    // the selection and the pieces it read, as History's step names
+    // them, and no earlier entry counts as sent.
+    let block = ContextBlock {
+        entry_ids: vec![1, 2],
+        pieces: vec![danywhere_core::collected_context::ContextPiece {
+            text: "a piece".to_string(),
+            app: Some("Notes".to_string()),
+        }],
+        ..with_selection()
+    };
+    let noted = Noted::default();
+    let at_server = AtServer::default();
+    at_server.provider_asked(danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID, "gemma");
+    at_server.provider_log().begin();
+    at_server.provider_log().end(Reached::Yes);
+    let carried = super::super::carried_along(Some(&block), true, false, &at_server)
+        .expect("kept with the entry");
+    assert_eq!(carried.entry_ids, vec![1, 2]);
+    assert_eq!(carried.selection, Some(SelectionUse::Context));
+    assert_eq!(carried.pieces, block.pieces);
+    drop(super::super::ContextOnItsWay {
+        noted: Some(&noted),
+        ids: block.entry_ids.clone(),
+        at_server: &at_server,
+    });
+    assert!(noted.marks().is_empty(), "{:?}", noted.marks());
+    // The local model that didn't start read nothing.
+    let not_started = AtServer::default();
+    not_started.provider_asked(danywhere_core::settings::LOCAL_MODEL_PROVIDER_ID, "gemma");
+    assert!(
+        super::super::carried_along(Some(&block), true, false, &not_started).is_none(),
+        "nothing read"
+    );
 }
 
 #[test]
@@ -198,7 +238,7 @@ fn a_post_processing_asked_for_that_asked_nobody_keeps_that_nobody_got_it() {
     let processed = process(&noted, &post_process_settings(NOWHERE), "   ", None);
     assert_eq!(processed.post_processed_text, None);
     let request = processed.post_process_sent.expect("kept");
-    assert!(!request.went_out(), "{request:?}");
+    assert!(!request.left_this_computer(), "{request:?}");
     // Without post-processing asked for, nothing is kept.
     let processed = danywhere_core::runtime::block_on(super::super::process_transcription_through(
         None,

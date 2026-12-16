@@ -38,7 +38,7 @@ fn setup_conn() -> Connection {
                 post_process_failure TEXT,
                 delivered TEXT,
                 context_outcome TEXT, failed_requests TEXT, sent_as_context_maybe TEXT,
-                server_needed TEXT
+                server_needed TEXT, own_post_process_requested TEXT
             );",
     )
     .expect("create transcription_history table");
@@ -580,6 +580,7 @@ fn entry_made_by(model: Option<&str>) -> HistoryEntry {
         post_processed_text: None,
         post_process_prompt: None,
         post_process_requested: false,
+        own_post_process_requested: None,
         source_name: None,
         language: None,
         language_source: None,
