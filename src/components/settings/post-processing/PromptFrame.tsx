@@ -3,29 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "../../ui/Alert";
 import { hasOldParts } from "@/lib/promptFrame";
 
-// DanyWhere: the fixed frame sent before every prompt
-// (src-tauri/src/prompt_frame.rs). The model always gets it in English; this
-// shows it in the app's language.
+// DanyWhere: what the editor says about everything sent around a prompt.
+// Every request has one fixed form (`danywhere-core`'s `llm_request.rs`):
+// an opening before the prompts, the dictation and what goes along after
+// them. It depends on the dictation, so the editor names its parts rather
+// than showing it; History's "Show what was sent" shows a request whole.
 
-/** The frame, read-only, above the prompt's instructions. */
-export const PromptFrameText: React.FC = () => {
-  const { t } = useTranslation();
-  return (
-    <div className="space-y-1">
-      <p className="text-xs font-semibold text-ink-3">
-        {t("settings.postProcessing.prompts.frame.label")}
-      </p>
-      <p
-        className="p-3 rounded-md border border-line bg-wash text-xs text-ink-3 whitespace-pre-wrap select-text"
-        aria-readonly="true"
-      >
-        {t("settings.postProcessing.prompts.frame.text")}
-      </p>
-    </div>
-  );
-};
-
-/** Below the instructions: what follows them, and a warning while the
+/** Below the instructions: what goes around them, and a warning while the
  * prompt still has `${output}` or `<transcript>` tags. */
 export const PromptFrameTip: React.FC<{ prompt: string }> = ({ prompt }) => {
   const { t } = useTranslation();

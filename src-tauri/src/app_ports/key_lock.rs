@@ -69,7 +69,9 @@ pub fn keys_changed(app: &AppHandle, status: &SecureInputStatus, recording: bool
 /// The coordinator reported `phase`: while a recording runs on a system
 /// where a window in front can take every key, it is looked at.
 pub fn on_phase(app: &AppHandle, phase: RecordingPhase) {
-    if !elevated_windows_take_keys() || phase == RecordingPhase::Locked {
+    if !elevated_windows_take_keys()
+        || matches!(phase, RecordingPhase::Locked | RecordingPhase::StartFailed)
+    {
         return;
     }
     let Some(notices) = app.try_state::<KeyLockNotices>() else {

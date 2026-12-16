@@ -39,15 +39,12 @@ end fork
 :$transcribeInstruction;
 ' The block <spoken_instruction> after the active prompts, last before
 ' the transcript (prompt_frame.rs); an empty dictation with an instruction
-' is post-processed too. With nothing dictated and a selection read at the
-' start (macOS, Accessibility, "Send Context"), the instruction reworks the
-' selection (selected_text::selection_use, SelectionUse::Rework).
+' is post-processed too. With nothing dictated, the instruction works on the
+' collected pieces the end sends, or alone; a dictation reads no selection
+' (text_selection::LOOKED_AT_BY_DICTATION).
 :$post;
 note right: $noteEmpty
 ' The end's "Append", then delivery and History as for every dictation
-' (dictation_flow/mod.rs; history: spoken_instruction and its audio). A
-' reworked selection is replaced; one cut at 8000 characters is collapsed
-' to its end first, and replaced where that isn't possible
-' (selected_text::before_insert, may_insert), hence "usually".
+' (dictation_flow/mod.rs; history: spoken_instruction and its audio).
 :$deliver;
 stop

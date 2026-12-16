@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { InfoTooltip } from "../../ui/InfoTooltip";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { notify } from "@/stores/noticeStore";
+import { useSelectionOnRequest } from "@/hooks/useSelectionOnRequest";
 import {
   beginningOf,
   questionKeyOf,
@@ -173,13 +174,16 @@ const focusAfter = (row: HTMLElement, group: HTMLElement | null) => {
  * and on every `collectedContextChanged`; an open row stays open meanwhile.
  * A file that couldn't be read or opened is said in one sentence, and
  * Remove All deletes it too. The collection belongs to the app, not to a
- * profile, so the group is the same in every scope.
+ * profile, so the group is the same in every scope. Where no selection can
+ * be read on request (`selection_request::reads_on_request`), the group
+ * says so once at its top instead of naming a shortcut that does nothing.
  */
 export const CollectedContextSettings: React.FC = () => {
   const { t } = useTranslation();
   const { pieces: piecesWord, chars, number } = useCounts();
   const { shown, setShown } = useCollection();
   const emptySentence = useEmptySentence();
+  const readsSelection = useSelectionOnRequest() !== false;
   const [openId, setOpenId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -252,6 +256,11 @@ export const CollectedContextSettings: React.FC = () => {
         tabIndex={-1}
         className="focus:outline-none"
       >
+        {!readsSelection && (
+          <p className="m-0 px-4 py-3 text-sm text-ink-3">
+            {t("settings.collectedContext.notOnThisSystem")}
+          </p>
+        )}
         {shown && (
           <>
             {anything && (
@@ -325,7 +334,7 @@ export const CollectedContextSettings: React.FC = () => {
                 {t(unreadableKeyOf(unreadable))}
               </p>
             )}
-            {pieces.length === 0 && unreadable === null && (
+            {readsSelection && pieces.length === 0 && unreadable === null && (
               <p className="m-0 px-4 py-3 text-sm text-ink-3">
                 {emptySentence}
               </p>

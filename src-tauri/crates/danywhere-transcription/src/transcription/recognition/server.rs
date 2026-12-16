@@ -444,12 +444,16 @@ impl TranscriptionManager {
         self.runs_for(Some(session))
     }
 
-    /// [`runs_of_dictation`](Self::runs_of_dictation) for the newest
-    /// dictation, whose sign the overlay still shows after its end: the redo
-    /// of the last dictation for the application it is inserted into, which
-    /// the overlay shows too.
-    pub fn runs_of_newest_dictation(&self) -> DictationRuns<'_> {
-        self.runs_for(self.dictation_under_way())
+    /// [`runs_of_dictation`](Self::runs_of_dictation) for a redo of the
+    /// last dictation for the application it is inserted into ("Paste Last
+    /// Transcript", the "Insert Last Dictation" service), whose entry the
+    /// dictation of recording session `session` made: its audio counts for
+    /// that dictation, whose sign the overlay still shows after its end
+    /// while it is the newest, and for no dictation that runs meanwhile.
+    /// `None` (the entry's dictation isn't known, after a restart, say):
+    /// it counts for no dictation, as History's runs.
+    pub fn runs_of_redone(&self, session: Option<u64>) -> Option<DictationRuns<'_>> {
+        session.map(|session| self.runs_of_dictation(session))
     }
 
     /// [`runs_of_dictation`](Self::runs_of_dictation) for `owner`, the
@@ -497,6 +501,14 @@ impl TranscriptionManager {
     /// runs and live preview count.
     pub fn audio_sent(&self) -> Option<AudioSent> {
         lock(&self.sharplight.under_way).sent.clone()
+    }
+
+    /// Tests without a server: audio of the dictation under way went to the
+    /// server named `name`, as a run or its live preview notes it.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn note_audio_sent(&self, name: Option<String>) {
+        let owner = self.dictation_under_way();
+        self.audio_went_out(owner, false, name);
     }
 
     /// Audio of the dictation under way went to the server, or goes there

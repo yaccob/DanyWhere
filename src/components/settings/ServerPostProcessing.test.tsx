@@ -22,6 +22,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import i18n from "i18next";
 import type {
   PostProcessProvider,
+  Recipient,
   ServerFallback,
   ServerPostProcessing as Setting,
   ServerState,
@@ -29,7 +30,7 @@ import type {
 } from "@/bindings";
 import { ServerSettings } from "./application/ServerSettings";
 import { ServerPostProcessing, type ServerUse } from "./ServerPostProcessing";
-import { callsOf, err, mockCommand, ok } from "@/test/bindings-mock";
+import { callsOf, emitEvent, err, mockCommand, ok } from "@/test/bindings-mock";
 import { settingsWith } from "@/test/fixtures";
 import { switchTestLanguage } from "@/test/i18n";
 import {
@@ -1021,5 +1022,179 @@ describe("Post-Processing on the Server: the warning's words", () => {
     expect(
       i18n.t("settings.advanced.serverPostProcessing.forwardNote"),
     ).toContain("der API-Schlüssel des Profils");
+  });
+});
+
+// DanyWhere (user, 2026-12-16): one sentence on whom the server passes a
+// dictation's text to, and whom this computer sends it to when the server
+// didn't (`danywhere_core::words_go::server_post_processing`), with the
+// provider's country where it is known.
+describe("Post-Processing on the Server: whom the text goes to", () => {
+  const OPENAI: Recipient = {
+    kind: "provider",
+    id: "openai",
+    name: "OpenAI",
+    seat: { kind: "country", code: "US" },
+  };
+  const FORWARDS_TO_OPENAI =
+    "The dictation and the profile's API key go to the server, which passes the dictation on to OpenAI (United States).";
+
+  test("handing on names the provider and its country, in place of the general note", async () => {
+    mockCommand("getServerTextHands", async () => ({
+      to: { kind: "provider", provider: OPENAI },
+      fallback: null,
+    }));
+    await renderGroup(connected([], ["openai", "anthropic"]), {
+      server_post_processing: { kind: "forward" },
+    });
+    expect(theLine()).toBe(
+      `${offersForwards("OpenAI, Anthropic")} ${FORWARDS_TO_OPENAI}`,
+    );
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("the way back names whom this computer sends the dictation to", async () => {
+    mockCommand("getServerTextHands", async () => ({
+      to: { kind: "own_model" },
+      fallback: OPENAI,
+    }));
+    await renderGroup(connected([GEMMA]), {
+      ...MODEL,
+      server_post_processing_fallback: "profile_provider",
+    });
+    expect(theLine()).toBe(
+      `${offersModels(GEMMA_NAME)} If the server doesn't post-process, this computer sends the dictation to OpenAI (United States).`,
+    );
+  });
+
+  test("a provider only this computer asks: the server passes nothing on", async () => {
+    mockCommand("getServerTextHands", async () => ({
+      to: {
+        kind: "not_handed_on",
+        provider: {
+          kind: "provider",
+          id: "openrouter",
+          name: "OpenRouter",
+          seat: { kind: "passes_on" },
+        },
+      },
+      fallback: null,
+    }));
+    await renderGroup(connected([], ["openai"]), {
+      server_post_processing: { kind: "forward" },
+    });
+    expect(theLine()).toBe(
+      `${offersForwards("OpenAI")} The server passes nothing on: this computer asks OpenRouter itself. OpenRouter passes them on to other providers.`,
+    );
+  });
+
+  test("said before the server answered, and asked again after a choice was stored", async () => {
+    mockCommand("getServerTextHands", async () => ({
+      to: { kind: "provider", provider: OPENAI },
+      fallback: null,
+    }));
+    await renderGroup(null, { server_post_processing: { kind: "forward" } });
+    expect(theLine()).toBe(FORWARDS_TO_OPENAI);
+    const asked = callsOf("getServerTextHands").length;
+    await press(chosen(FALLBACK));
+    await press(screen.getByRole("option", { name: PROFILE_PROVIDER }));
+    expect(callsOf("getServerTextHands").length).toBeGreaterThan(asked);
+  });
+
+  test("another server entered: asked again, DanyWhere's server no longer named", async () => {
+    // What the backend says follows the server in use.
+    let backend: "service" | "studio" = "service";
+    mockCommand("getServerTextHands", async () => ({
+      to:
+        backend === "service"
+          ? {
+              kind: "provider",
+              provider: OPENAI,
+            }
+          : { kind: "own_model" },
+      fallback: null,
+    }));
+    mockCommand("getNameCheckServer", async () =>
+      backend === "service"
+        ? {
+            kind: "server",
+            server: { kind: "danywhere_service", country: "DE" },
+          }
+        : null,
+    );
+    const group = await renderGroup(connected([], ["openai"]), {
+      server_post_processing: { kind: "forward" },
+    });
+    expect(theLine()).toContain("DanyWhere's server (Germany)");
+    // The person enters another server: the page's next answer names it.
+    backend = "studio";
+    await group.hands(
+      state("connected", {
+        server: "Studio 2",
+        version: "0.9.6",
+        post_process_models: [GEMMA],
+        post_process_forwards: [],
+      }),
+    );
+    await settle();
+    expect(theLine()).not.toContain("DanyWhere's server");
+  });
+
+  test("asked again when the place of a dictation changes (a sign-in, the link)", async () => {
+    mockCommand("getServerTextHands", async () => null);
+    await renderGroup(connected([GEMMA]), MODEL);
+    const asked = callsOf("getServerTextHands").length;
+    await act(async () => {
+      emitEvent("dictationPlaceChanged", {
+        place: null,
+        text_to: [],
+        text_fallback: null,
+      });
+    });
+    await settle();
+    expect(callsOf("getServerTextHands").length).toBeGreaterThan(asked);
+    const checks = callsOf("getNameCheckServer");
+    expect(checks[checks.length - 1]).toEqual([null]);
+  });
+
+  test("the names' check through the server is said too", async () => {
+    mockCommand("getServerTextHands", async () => ({
+      to: { kind: "provider", provider: OPENAI },
+      fallback: null,
+    }));
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server_on_to",
+      server: { kind: "server", name: "trooper-frankfurt" },
+      provider: OPENAI,
+    }));
+    await renderGroup(null, { server_post_processing: { kind: "forward" } });
+    expect(theLine()).toBe(
+      `${FORWARDS_TO_OPENAI} For the check of the names from your word lists, your dictations go to trooper-frankfurt, and from there on to OpenAI (United States).`,
+    );
+    expect(callsOf("getNameCheckServer").length).toBeGreaterThan(0);
+  });
+
+  test("the names' check through the server whose post-processing is off", async () => {
+    mockCommand("getServerTextHands", async () => null);
+    mockCommand("getNameCheckServer", async () => ({
+      kind: "server",
+      server: { kind: "server", name: "trooper-frankfurt" },
+    }));
+    await renderGroup(null, {});
+    expect(theLine()).toBe(
+      "For the check of the names from your word lists, your dictations go to trooper-frankfurt.",
+    );
+  });
+
+  test("in German, the country in German", async () => {
+    await switchTestLanguage("de");
+    mockCommand("getServerTextHands", async () => ({
+      to: { kind: "provider", provider: OPENAI },
+      fallback: null,
+    }));
+    await renderGroup(null, { server_post_processing: { kind: "forward" } });
+    expect(theLine("Nachbearbeitet von")).toBe(
+      "Das Diktat und der API-Schlüssel des Profils gehen an den Server, der das Diktat an OpenAI (Vereinigte Staaten) weitergibt.",
+    );
   });
 });

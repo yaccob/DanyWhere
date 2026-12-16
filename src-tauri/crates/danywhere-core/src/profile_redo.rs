@@ -49,6 +49,7 @@ use crate::notices::{NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 use crate::post_processing::ProcessedTranscription;
 use crate::profiles::ProfileValues;
+use crate::server_sign::{RunAudio, SignRun};
 use crate::settings::{AppSettings, LLMPrompt};
 use crate::surface::Surface;
 use crate::transcription_result::Transcription;
@@ -392,6 +393,11 @@ pub struct MadeWith {
     /// take the lists as vocabulary (`word_list_check::Names::misheard`),
     /// so that the switch for the word list check could change its text.
     pub misheard: bool,
+    /// DanyWhere: the recording session of the dictation that made it
+    /// (`dictation_state::RecordingSessions`), which a redo of it counts
+    /// its audio for and tells the overlay's ➤ of; `None` where it isn't
+    /// known.
+    pub session: Option<u64>,
 }
 
 impl MadeWith {
@@ -477,7 +483,10 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
     /// `transcription` post-processed with `settings` when `post_process`
     /// asks for it, with the context of `query` and the spoken
     /// `instruction` (`actions::process_transcription_output_with`), waited
-    /// for.
+    /// for. `way_back`: the recording session whose overlay's ➤ is told
+    /// at the moment the profile's provider takes the post-processing over
+    /// from the server (`SignTold::fell_back`), as a dictation's own
+    /// post-processing tells it; `None`: nobody's.
     fn post_process(
         &self,
         settings: &AppSettings,
@@ -485,6 +494,7 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
+        way_back: Option<u64>,
     ) -> ProcessedTranscription;
     /// Stores a post-processing of entry `entry_id` where `target` says
     /// (`HistoryManager::store_post_processing`).
@@ -558,11 +568,21 @@ pub trait RedoPorts: crate::word_list_check::CheckNames {
 struct RedoTarget<'a> {
     id: &'a str,
     values: &'a ProfileValues,
+    /// The settings the redo runs with: [`Self::values`] over the stored
+    /// ones, read once when it starts; the overlay's sign asks with them.
+    settings: &'a AppSettings,
     end: &'a EndKey,
     instruction_key: bool,
     /// Whether the dictation's transcript had a candidate of the word list
     /// check ([`MadeWith::misheard`]).
     misheard: bool,
+    /// The dictation's session ([`MadeWith::session`]).
+    session: Option<u64>,
+    /// The session whose overlay's ➤ names the profile's provider where it
+    /// takes the post-processing over from the server
+    /// ([`RedoPorts::post_process`]): the dictation's at its own end;
+    /// `None` outside it.
+    way_back: Option<u64>,
 }
 
 /// Looks at inserting `entry` into the application in front now: redoes it
@@ -575,6 +595,31 @@ pub fn for_insert(
     entry: &HistoryEntry,
     look: &AppSettings,
     show: &dyn Fn(Working),
+) -> Option<ForInsert> {
+    redo_for_insert(ports, entry, look, show, Within::Dictation)
+}
+
+/// Where a redo runs, for the overlay's signs (`server_sign::told`): at the
+/// end of a dictation, whose own audio the cloud goes on saying where the
+/// redo sends none itself; outside one with no dictation running, where
+/// only the redo's own audio counts; or outside one while a dictation runs
+/// ("Paste Last Transcript" during a recording), whose signs stay the
+/// dictation's, and a redo that sends audio shows its cloud aside of them
+/// for as long as it runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Within {
+    Dictation,
+    Nothing,
+    Beside,
+}
+
+/// [`for_insert`], `within` a dictation or outside one.
+fn redo_for_insert(
+    ports: &dyn RedoPorts,
+    entry: &HistoryEntry,
+    look: &AppSettings,
+    show: &dyn Fn(Working),
+    within: Within,
 ) -> Option<ForInsert> {
     let settings = ports.stored_settings();
     let frontmost = crate::app_profiles::frontmost_if_choosing(&settings, ports.frontmost());
@@ -603,12 +648,42 @@ pub fn for_insert(
     let target_post_processes = post_processes_in(&target_values, instruction_key, &target_end);
     let from = with_word_list_check(from, &made, &target_values, target_post_processes);
     let plan = plan(from, entry, target_post_processes);
+    // The settings the redo runs with: the target profile's values over the
+    // stored ones. The overlay's sign asks about the very same run.
+    let run_settings = crate::app_profiles::with_values(&settings, Some(&target_values));
+    let mut aside = false;
     if plan != RedoPlan::Keep {
         info!(
             "Inserting into {} (profile {target_id}), made with profile {}: {from:?} differs, {plan:?}",
             frontmost.as_deref().unwrap_or("?"),
             made.profile_id
         );
+        let audio = match (plan, within) {
+            // The recording goes out again, with the target's model: within
+            // a dictation it is the dictation's, outside one the redo's own.
+            (RedoPlan::Transcribe, _) => Some(RunAudio {
+                settings: &run_settings,
+                dictation: within == Within::Dictation,
+            }),
+            // No audio of the redo's own: within a dictation the cloud goes
+            // on saying what the dictation's did.
+            (_, Within::Dictation) => Some(RunAudio {
+                settings: look,
+                dictation: true,
+            }),
+            (_, Within::Nothing | Within::Beside) => None,
+        };
+        // Its text goes out with the target profile's settings, where it
+        // post-processes.
+        let run = SignRun {
+            audio,
+            text: &run_settings,
+            post_process: Some(match plan {
+                RedoPlan::PostProcess(_) => true,
+                RedoPlan::Transcribe => target_post_processes,
+                RedoPlan::Keep | RedoPlan::UseTranscription => false,
+            }),
+        };
         ports.surface().set_dictation_profile(
             look,
             crate::app_profiles::dictation_overlay_profile(
@@ -616,16 +691,39 @@ pub fn for_insert(
                 &target_id,
                 &crate::profiles::default_profile_name(&settings),
             ),
+            // Beside a dictation that runs, its signs stay; a redo that
+            // sends audio shows its cloud aside of them while it runs.
+            (within != Within::Beside).then_some(run),
         );
+        if within == Within::Beside && plan == RedoPlan::Transcribe {
+            ports.surface().sign_aside(Some(run));
+            aside = true;
+        }
     }
     let target = RedoTarget {
         id: &target_id,
         values: &target_values,
+        settings: &run_settings,
         end: &target_end,
         instruction_key,
         misheard: made.misheard,
+        session: made.session,
+        // At a dictation's end its ➤ follows the way back, as on the
+        // dictation's ordinary way; outside one no dictation's does.
+        way_back: made.session.filter(|_| within == Within::Dictation),
     };
     let (text, post_process_failure) = run(ports, entry, &target, plan, show);
+    // An instruction alone has no transcript a failed redo could fall back
+    // to: an empty text would go in over what is selected there. What the
+    // dictation came to stays, and nothing is said of the redo's failure.
+    let (text, post_process_failure) = match text {
+        Some(text) if text.trim().is_empty() => (None, None),
+        text => (text, post_process_failure),
+    };
+    if aside {
+        // The dictation's signs are back.
+        ports.surface().sign_aside(None);
+    }
     Some(ForInsert {
         text,
         values: target_values,
@@ -652,7 +750,13 @@ pub fn for_insert_outside_dictation(
     };
     // The pills keep the look of a dictation in progress, if any.
     let look = ports.dictation_look(&ports.stored_settings());
-    let insert = for_insert(ports, entry, &look, &show)?;
+    // A dictation that runs keeps its signs.
+    let within = if ports.surface().dictation_in_progress() {
+        Within::Beside
+    } else {
+        Within::Nothing
+    };
+    let insert = redo_for_insert(ports, entry, &look, &show, within)?;
     let dictating = ports.surface().dictation_in_progress();
     if let Some(failure) = &insert.post_process_failure {
         // DanyWhere: naming why (`post_process_failure`).
@@ -668,8 +772,9 @@ pub fn for_insert_outside_dictation(
     Some(insert)
 }
 
-/// Carries out `plan` for `entry` with the target profile's values (over
-/// the stored settings, read when it runs); returns the new text, if any,
+/// Carries out `plan` for `entry` with the target profile's settings
+/// (`target.settings`, its values over the stored settings, read when the
+/// redo started); returns the new text, if any,
 /// and why its post-processing failed, if it did.
 fn run(
     ports: &dyn RedoPorts,
@@ -678,10 +783,6 @@ fn run(
     plan: RedoPlan,
     show: &dyn Fn(Working),
 ) -> (Option<String>, Option<PostProcessFailure>) {
-    // The settings the redo runs with: the target profile's values over the
-    // stored ones.
-    let target_settings =
-        || crate::app_profiles::with_values(&ports.stored_settings(), Some(target.values));
     let redone = |misheard: bool| MadeWith {
         entry_id: entry.id,
         profile_id: target.id.to_string(),
@@ -689,6 +790,7 @@ fn run(
         end: target.end.clone(),
         instruction_key: target.instruction_key,
         misheard,
+        session: target.session,
     };
     match plan {
         RedoPlan::Keep => (None, None),
@@ -696,15 +798,7 @@ fn run(
         RedoPlan::PostProcess(where_to) => {
             show(Working::PostProcessing);
             let transcription = transcript_text(entry);
-            match post_process_again(
-                ports,
-                &target_settings(),
-                entry,
-                transcription,
-                where_to,
-                target.end,
-                target.id,
-            ) {
+            match post_process_again(ports, target, entry, transcription, where_to) {
                 Ok(text) => {
                     // Its transcript stays the one it had.
                     ports.remember(redone(target.misheard));
@@ -728,11 +822,12 @@ fn run(
             );
             match transcribe_again(
                 ports,
-                &target_settings(),
+                target.settings,
                 entry,
                 (post_process, with_context),
                 target.end,
                 show,
+                target.way_back,
             ) {
                 Ok(TranscribedAgain {
                     text,
@@ -770,21 +865,20 @@ fn post_processing_after_transcribing_again(
     (post_process, post_process && target_end.send_context)
 }
 
-/// Post-processes `transcription` with `settings`, those of the profile
-/// `profile_id`, as it ends with `end` there: with earlier dictations as
-/// context if the end sends context, and with the end's prompt in a spoken
-/// instruction's place; stores the result as `where_to` says. Errors with
-/// the reason when no text came out; a result that can't be stored fails
-/// for no known reason.
+/// Post-processes `transcription` with the settings of `target`, as it ends
+/// with its end there: with earlier dictations as context if the end sends
+/// context, and with the end's prompt in a spoken instruction's place;
+/// stores the result as `where_to` says. Errors with the reason when no
+/// text came out; a result that can't be stored fails for no known reason.
 fn post_process_again(
     ports: &dyn RedoPorts,
-    settings: &AppSettings,
+    target: &RedoTarget<'_>,
     entry: &HistoryEntry,
     transcription: &str,
     where_to: PostProcessTarget,
-    end: &EndKey,
-    profile_id: &str,
 ) -> Result<String, PostProcessFailure> {
+    let (settings, end, profile_id, way_back) =
+        (target.settings, target.end, target.id, target.way_back);
     let with_context = end.send_context;
     // The word list's hint goes along with the transcription it was made in.
     // DanyWhere: and the selection and the entry's collected context, as
@@ -805,7 +899,14 @@ fn post_process_again(
         transcription,
         instruction,
     );
-    let processed = ports.post_process(settings, transcription, true, &query, request.as_deref());
+    let processed = ports.post_process(
+        settings,
+        transcription,
+        true,
+        &query,
+        request.as_deref(),
+        way_back,
+    );
     // DanyWhere: whom a request that gave no text went to, for History's
     // line "Sent" (`failed_request`).
     keep_failed_request(ports, entry.id, &processed);
@@ -893,6 +994,7 @@ fn transcribe_again(
     (post_process, with_context): (bool, bool),
     end: &EndKey,
     show: &dyn Fn(Working),
+    way_back: Option<u64>,
 ) -> anyhow::Result<TranscribedAgain> {
     let samples = ports.recording_samples(entry)?;
     if samples.is_empty() {
@@ -1015,6 +1117,7 @@ fn transcribe_again(
         post_process,
         &query,
         request.as_deref(),
+        way_back,
     );
     keep_failed_request(ports, entry.id, &processed);
     ports.update_transcription(

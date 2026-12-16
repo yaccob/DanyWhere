@@ -4,24 +4,30 @@
 //! choose (`chosen_server`) and what the app asks it with (the key or the
 //! sign-in, `chosen_server::credential`), and the model's shown name and
 //! whether its files are here, on a computer that runs speech models
-//! (`ModelManager`). The tray's line and the main window's footer show it.
+//! (`ModelManager`). The tray's line and the main window's footer show it,
+//! with whom a dictation's text goes to (`danywhere_core::words_go`), asked
+//! with the same settings and what the server in use offers for
+//! post-processing now (`chosen_server::PostProcessServer`).
 //!
 //! The tray looks again on every change it follows (the link's state, the
 //! model, the settings, a download); each look also tells the main window,
 //! with the event `DictationPlaceChanged`, when the place changed since it
 //! was last told ([`announce`]), and the overlay, with `ServerSignChanged`,
 //! when its sign of a server changed (`danywhere_core::server_sign`,
-//! [`look_at_sign`]); a dictation's start with an overlay tells the overlay
-//! its sign in any case ([`begin_sign`]), one without asks for none
-//! ([`no_sign`]).
+//! [`look_at_sign`]); a run of audio that begins with an overlay (a
+//! dictation's start, its profile changed at its end, a redo for another
+//! profile) tells the overlay its sign in any case, one without asks for
+//! none (`DictationState::dictation_profile`, through [`sign_port`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use danywhere_core::app_profiles::SeenFrom;
 use danywhere_core::dictation_place::{DictationPlace, SelectedModel};
 use danywhere_core::server_dictation::ServerCredential;
-use danywhere_core::server_sign::{Holder, ServerSign};
+use danywhere_core::server_sign::{AudioSent, Holder, ServerSign, SignPort, Signs};
 use danywhere_core::settings::AppSettings;
 use danywhere_core::speech_server::ServerLink;
+use danywhere_core::words_go::{Asked, LineRecipient, ServerSide, TextGoes};
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::warn;
@@ -30,11 +36,143 @@ use tauri_specta::Event;
 
 use crate::app_events::{DictationPlaceChanged, ServerSignChanged};
 
+/// The one line about a dictation as it would start now: where its speech
+/// is transcribed (`None` while there is nothing to say) and whom its text
+/// goes to (`danywhere_core::words_go::line_recipients`; empty where it
+/// stays here, and while there is nothing to say of the speech).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Line {
+    pub place: Option<DictationPlace>,
+    pub text_to: Vec<LineRecipient>,
+    /// Whom the sentence one sees when pointing at the line adds as
+    /// getting the text where the server can't (the way back,
+    /// `danywhere_core::words_go::line_fallback`), which the line itself
+    /// doesn't name.
+    pub text_fallback: Option<LineRecipient>,
+}
+
+/// The application whose profile the line follows
+/// (`danywhere_core::app_profiles::LastFront`), told by the shortcuts'
+/// observer of the application in front (`shortcut::profile_sync::sync_now`),
+/// which asks the system once per change of the application in front
+/// anyway; the line itself asks the system nothing.
+#[derive(Default)]
+pub struct FrontFollowed(Mutex<danywhere_core::app_profiles::LastFront>);
+
+/// The settings of a dictation as it would start now: the stored ones with
+/// the values of the profile the application in front gets
+/// ([`FrontFollowed`]), for the tray's line and the pages that ask for the
+/// profile in use.
+pub fn settings_now(app: &AppHandle) -> AppSettings {
+    settings_seen_from(app, SeenFrom::Tray)
+}
+
+/// The settings of a dictation as it would start now, as `seen_from`
+/// answers for it (`danywhere_core::app_profiles::SeenFrom`): the tray for
+/// the application one worked in before, the main window's footer for a
+/// dictation into that window, with the profile in use.
+pub fn settings_seen_from(app: &AppHandle, seen_from: SeenFrom) -> AppSettings {
+    let stored = crate::settings_store::get_settings(app);
+    match app.try_state::<FrontFollowed>() {
+        Some(front) => front
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .settings_seen_from(&stored, seen_from),
+        None => stored,
+    }
+}
+
+/// The application `front` came to the front (`None`: DanyWhere's own
+/// window, or none); the tray and the footer look again where that changes
+/// the profile a dictation would start with, and only then.
+pub fn front_seen(app: &AppHandle, settings: &AppSettings, front: Option<String>) {
+    let Some(followed) = app.try_state::<FrontFollowed>() else {
+        return;
+    };
+    let changed = followed
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .seen(settings, front);
+    if changed {
+        crate::tray::sync_tray(app);
+    }
+}
+
+/// The line about a dictation with `settings` as it would start now.
+pub fn now(app: &AppHandle, settings: &AppSettings) -> Line {
+    let place = place_now(app, settings);
+    let (text_to, text_fallback) = place
+        .as_ref()
+        .map(|place| {
+            let text = text_goes_now(app, settings, Some(place));
+            (
+                danywhere_core::words_go::line_recipients(place, &text),
+                danywhere_core::words_go::line_fallback(place, &text),
+            )
+        })
+        .unwrap_or_default();
+    Line {
+        place,
+        text_to,
+        text_fallback,
+    }
+}
+
+/// The way of the names' check of a dictation with `settings` as it would
+/// start now, where it goes through a server
+/// (`words_go::TextGoes::name_check_through_server`).
+pub fn name_check_through_server_now(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> Option<danywhere_core::words_go::TextTo> {
+    text_goes_now(app, settings, place_now(app, settings).as_ref())
+        .name_check_through_server()
+        .cloned()
+}
+
+/// Where the text of a dictation with `settings` goes as it would start
+/// now, its speech going to `place`, with what the server in use offers
+/// for post-processing now: the server gets the audio where `place` is
+/// the server's (`words_go::speech_at_server`; not while there is nothing
+/// to say of the speech), as the check of the names asks it
+/// (`word_list_check::ServerSide`).
+pub fn text_goes_now(
+    app: &AppHandle,
+    settings: &AppSettings,
+    place: Option<&DictationPlace>,
+) -> TextGoes {
+    let server = ServerSide {
+        offer: crate::app_ports::word_list_check::server_offer(app, settings),
+        heard_there: place.is_some_and(danywhere_core::words_go::speech_at_server),
+        shut_out: crate::chosen_server::shut_out(app, settings),
+    };
+    danywhere_core::words_go::text_goes(
+        settings,
+        &server,
+        Asked::Now {
+            // A server's run gets no word lists (`words_go::sign::text_of_run`).
+            takes_vocabulary: takes_vocabulary(app, settings) && !server.heard_there,
+        },
+    )
+}
+
+/// Whether the model `settings` select takes the word lists as vocabulary:
+/// such a model gets no check of the names. One that isn't known is taken
+/// as one that doesn't, so neither the line nor the overlay's ➤ ever leaves
+/// the check out where it may run.
+fn takes_vocabulary(app: &AppHandle, settings: &AppSettings) -> bool {
+    app.try_state::<Arc<ModelManager>>()
+        .and_then(|models| models.get_model_info(&settings.selected_model))
+        .is_some_and(|info| info.supports_vocabulary)
+}
+
 /// Where a dictation with the model `settings` select is transcribed now;
 /// `None` while there is nothing to say.
 /// A model this computer keeps back for a while after the server refused it
 /// (`TranscriptionManager::kept_back`) is this computer's meanwhile.
-pub fn now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
+pub fn place_now(app: &AppHandle, settings: &AppSettings) -> Option<DictationPlace> {
     let kept_back = app
         .try_state::<Arc<TranscriptionManager>>()
         .and_then(|transcription| transcription.kept_back());
@@ -77,110 +215,141 @@ fn ask<T>(
     )
 }
 
-/// The overlay's sign of a server: the settings of the dictation last
-/// started, whose model it is about (a profile may have a model of its
-/// own), and what the overlay was last told; `None` before the first.
-#[derive(Default)]
-pub struct SignShown(Mutex<SignState>);
+/// The sign's port in the app: asked with the link to the server the
+/// settings choose, the model's files and who holds it now; told as
+/// `ServerSignChanged`.
+pub struct AppSign<'a>(&'a AppHandle);
 
-#[derive(Default)]
-struct SignState {
-    dictation: Option<AppSettings>,
-    told: Option<Option<ServerSign>>,
-    /// The dictation last started has an overlay that shows the sign; the
-    /// tray's looks ask nothing for it otherwise.
-    shown: bool,
+/// The overlay's sign of a server as this app asks and tells it, for the
+/// dictation state's run of audio (`DictationState::dictation_profile`).
+pub fn sign_port(app: &AppHandle) -> AppSign<'_> {
+    AppSign(app)
 }
 
-/// A dictation starts with `settings`, its profile's values over the stored
-/// ones (or its profile changed at its end): the overlay hears its sign
-/// (`danywhere_core::server_sign`), whatever it heard before.
-pub fn begin_sign(app: &AppHandle, settings: &AppSettings) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
-    state.dictation = Some(settings.clone());
-    state.told = None;
-    state.shown = true;
-    tell_sign(app, &mut state);
+impl SignPort for AppSign<'_> {
+    fn sign_for(&self, settings: &AppSettings, dictation: bool) -> Option<ServerSign> {
+        let app = self.0;
+        let transcription = app.try_state::<Arc<TranscriptionManager>>();
+        sign_with(
+            transcription.as_ref().map(|state| state.inner().as_ref()),
+            dictation,
+            |holder, sent| {
+                ask(app, settings, |link, model, credential| {
+                    danywhere_core::server_sign::of(settings, link, model, credential, holder, sent)
+                })
+            },
+        )
+    }
+
+    fn text_for(
+        &self,
+        settings: &AppSettings,
+        post_process: bool,
+        audio: Option<&ServerSign>,
+    ) -> TextGoes {
+        let app = self.0;
+        danywhere_core::words_go::sign::text_of_run(
+            settings,
+            crate::app_ports::word_list_check::server_offer(app, settings),
+            crate::chosen_server::shut_out(app, settings),
+            post_process,
+            audio,
+            takes_vocabulary(app, settings),
+        )
+    }
+
+    fn tell(&self, signs: &Signs) -> bool {
+        let event = ServerSignChanged {
+            sign: signs.server.clone(),
+            text: signs.text.clone(),
+        };
+        if let Err(e) = event.emit(self.0) {
+            warn!("Failed to send ServerSignChanged: {e}");
+            return false;
+        }
+        true
+    }
 }
 
-/// A dictation starts without an overlay (its style is "None"): nothing
-/// shows a sign, so nothing asks for one until a dictation with an overlay
-/// starts.
-pub fn no_sign(app: &AppHandle) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
-    *state = SignState::default();
+/// [`AppSign::sign_for`] with the transcription manager the app holds
+/// (`None` before it is made): who holds the model, and what of the last
+/// dictation went out, which only a dictation's run counts
+/// (`server_sign::sent_for_run`), handed to `sign`.
+fn sign_with(
+    transcription: Option<&TranscriptionManager>,
+    dictation: bool,
+    sign: impl FnOnce(&Holder, Option<&AudioSent>) -> Option<ServerSign>,
+) -> Option<ServerSign> {
+    let holder = transcription.map_or(Holder::Nobody, TranscriptionManager::dictation_holder);
+    let sent = danywhere_core::server_sign::sent_for_run(dictation, || {
+        transcription.and_then(TranscriptionManager::audio_sent)
+    });
+    sign(&holder, sent.as_ref())
 }
 
 /// Something the sign follows may have changed (one of the tray's looks:
 /// the link, the model's load, the settings, a notice): the overlay hears
 /// the sign when it differs from what it was last told.
 pub fn look_at_sign(app: &AppHandle) {
-    let Some(shown) = app.try_state::<SignShown>() else {
-        return;
-    };
-    let mut state = shown.0.lock().unwrap_or_else(PoisonError::into_inner);
-    if !state.shown {
-        return;
-    }
-    tell_sign(app, &mut state);
+    crate::app_ports::dictation_state(app)
+        .server_sign()
+        .look(&AppSign(app));
 }
 
-/// Asks the sign now and tells the overlay if it changed. Under the lock,
-/// so the last one told is always the newest asked.
-fn tell_sign(app: &AppHandle, state: &mut SignState) {
-    let Some(settings) = state.dictation.as_ref() else {
-        return;
-    };
-    let transcription = app.try_state::<Arc<TranscriptionManager>>();
-    let holder = transcription
-        .as_ref()
-        .map_or(Holder::Nobody, |transcription| {
-            transcription.dictation_holder()
-        });
-    let sent = transcription
-        .as_ref()
-        .and_then(|transcription| transcription.audio_sent());
-    let sign = ask(app, settings, |link, model, credential| {
-        danywhere_core::server_sign::of(settings, link, model, credential, &holder, sent.as_ref())
+/// The end of the dictation of recording session `session` decided whether
+/// its text is post-processed: the overlay's ➤ follows, while that
+/// dictation is the newest (`SignTold::decide_text`).
+pub fn text_decided(app: &AppHandle, session: u64, post_process: bool) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().decide_text(post_process, &AppSign(app));
     });
-    if state.told.as_ref() == Some(&sign) {
-        return;
-    }
-    let event = ServerSignChanged { sign: sign.clone() };
-    if let Err(e) = event.emit(app) {
-        warn!("Failed to send ServerSignChanged: {e}");
-        return;
-    }
-    state.told = Some(sign);
+}
+
+/// Whether the check of the names of the dictation of `session` asks
+/// somebody, once its transcript said so: ➤ for the check goes where it
+/// asks nobody, while that dictation is the newest
+/// (`SignTold::decide_name_check`).
+pub fn name_check_decided(app: &AppHandle, session: u64, asks: bool) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().decide_name_check(asks, &AppSign(app));
+    });
+}
+
+/// The profile's provider takes the post-processing of the dictation of
+/// `session` over from the server, now: the overlay's ➤ names it, while
+/// that dictation is the newest (`SignTold::fell_back`).
+pub fn fell_back(app: &AppHandle, session: u64) {
+    let state = crate::app_ports::dictation_state(app);
+    state.sessions().if_current(session, || {
+        state.server_sign().fell_back(&AppSign(app));
+    });
 }
 
 /// What the main window was last told, so that it hears only of a change,
 /// and the number of the tray's look that told it: `None` before the first.
 #[derive(Default)]
-pub struct Announced(Mutex<Option<(u64, Option<DictationPlace>)>>);
+pub struct Announced(Mutex<Option<(u64, Line)>>);
 
-/// Tells the main window `place`, as the tray's look number `look` found
+/// Tells the main window `line`, as the tray's look number `look` found
 /// it, when it differs from what it was last told. A look older than the
 /// one that told it last tells nothing: looks run on several threads and
 /// may end out of order. The window asks `get_dictation_place` itself when
 /// it opens.
-pub fn announce(app: &AppHandle, look: u64, place: &Option<DictationPlace>) {
+pub fn announce(app: &AppHandle, look: u64, line: &Line) {
     let Some(announced) = app.try_state::<Announced>() else {
         return;
     };
     // Held while sending, so two looks are told in their order.
     let mut last = announced.0.lock().unwrap_or_else(PoisonError::into_inner);
-    if !note(&mut last, look, place) {
+    if !note(&mut last, look, line) {
         return;
     }
     let event = DictationPlaceChanged {
-        place: place.clone(),
+        place: line.place.clone(),
+        text_to: line.text_to.clone(),
+        text_fallback: line.text_fallback.clone(),
     };
     if let Err(e) = event.emit(app) {
         warn!("Failed to send DictationPlaceChanged: {e}");
@@ -191,11 +360,7 @@ pub fn announce(app: &AppHandle, look: u64, place: &Option<DictationPlace>) {
 /// to the main window, after what was told `last`; notes it there. A look
 /// older than the newest one seen tells nothing, and neither does a place
 /// the window already has.
-fn note(
-    last: &mut Option<(u64, Option<DictationPlace>)>,
-    look: u64,
-    place: &Option<DictationPlace>,
-) -> bool {
+fn note<T: PartialEq + Clone>(last: &mut Option<(u64, T)>, look: u64, place: &T) -> bool {
     if let Some((last_look, last_place)) = last.as_mut() {
         if look < *last_look {
             return false;
@@ -213,8 +378,17 @@ fn note(
 
 #[cfg(test)]
 mod tests {
-    use super::note;
+    use super::{note, sign_with};
+    use std::sync::Arc;
+
+    use danywhere_core::app_paths::{AppPaths, SystemDirs};
     use danywhere_core::dictation_place::DictationPlace;
+    use danywhere_core::dictation_place::SelectedModel;
+    use danywhere_core::server_dictation::ServerCredential;
+    use danywhere_core::server_sign::{AudioSent, ServerSign};
+    use danywhere_core::settings::testing::MemoryFile;
+    use danywhere_transcription::model::ModelManager;
+    use danywhere_transcription::transcription::{TranscriptionHost, TranscriptionManager};
 
     fn local() -> Option<DictationPlace> {
         Some(DictationPlace::Local {
@@ -255,5 +429,124 @@ mod tests {
         assert!(!note(&mut last, 7, &server()));
         assert!(!note(&mut last, 6, &local()));
         assert_eq!(last, Some((7, server())));
+    }
+
+    /// A transcription manager as the app holds it, without a speech helper
+    /// or a server, in a data folder of its own.
+    fn manager(data: &std::path::Path) -> TranscriptionManager {
+        let paths = AppPaths::new(
+            SystemDirs {
+                app_data: Some(data.to_path_buf()),
+                ..SystemDirs::default()
+            },
+            None,
+            None,
+        );
+        let settings = Arc::new(MemoryFile::default());
+        let events = Arc::new(danywhere_core::events::testing::RecordingSink::default());
+        let models = Arc::new(
+            ModelManager::new(&paths, events.clone(), settings.clone())
+                .expect("models in a folder of their own"),
+        );
+        TranscriptionManager::new(
+            models,
+            events,
+            TranscriptionHost {
+                settings,
+                surface: Arc::new(danywhere_core::surface::testing::RecordingSurface::default()),
+                notices: Arc::new(
+                    danywhere_core::notice_board::testing::RecordingNotices::default(),
+                ),
+                is_recording: Arc::new(|| false),
+                preview: None,
+                recognition: None,
+                server: None,
+                language: None,
+            },
+        )
+        .expect("a transcription manager without the app")
+    }
+
+    /// The sign the app's port gives with `transcription`, for a model whose
+    /// files are here and no server: the rule of the core, with what
+    /// `sign_with` hands it.
+    fn sign(transcription: &TranscriptionManager, dictation: bool) -> Option<ServerSign> {
+        let settings = danywhere_core::settings::get_default_settings();
+        sign_with(Some(transcription), dictation, |holder, sent| {
+            danywhere_core::server_sign::of(
+                &settings,
+                None,
+                &SelectedModel {
+                    id: "parakeet-tdt-0.6b-v3",
+                    name: "Parakeet V3",
+                    files_here: true,
+                },
+                ServerCredential::Nothing,
+                holder,
+                sent,
+            )
+        })
+    }
+
+    #[test]
+    fn app_sign_a_run_outside_a_dictation_counts_none_of_the_last_dictations_audio() {
+        let data = tempfile::tempdir().expect("a data folder");
+        let transcription = manager(data.path());
+        transcription.dictation_begins();
+        transcription.dictation_named(7);
+        transcription.note_audio_sent(Some("Our server".to_string()));
+        assert_eq!(
+            transcription.audio_sent(),
+            Some(AudioSent {
+                name: Some("Our server".to_string())
+            }),
+            "the last dictation's audio went to the server"
+        );
+
+        let mut handed = Vec::new();
+        sign_with(Some(&transcription), false, |_, sent| {
+            handed.push(sent.cloned());
+            None
+        });
+        sign_with(Some(&transcription), true, |_, sent| {
+            handed.push(sent.cloned());
+            None
+        });
+        assert_eq!(
+            handed,
+            vec![
+                None,
+                Some(AudioSent {
+                    name: Some("Our server".to_string())
+                })
+            ],
+            "only a dictation's run counts what of the dictation went out"
+        );
+
+        assert_eq!(
+            sign(&transcription, false),
+            None,
+            "a redo that runs here alone shows no cloud with an arrow"
+        );
+        assert!(
+            matches!(
+                sign(&transcription, true),
+                Some(ServerSign::PartlySent { .. })
+            ),
+            "the dictation itself keeps saying that a part went out"
+        );
+    }
+
+    #[test]
+    fn app_sign_without_a_transcription_manager_nobody_holds_and_nothing_went_out() {
+        let mut handed = None;
+        sign_with(None, true, |holder, sent| {
+            handed = Some((
+                matches!(holder, danywhere_core::server_sign::Holder::Nobody),
+                sent.cloned(),
+            ));
+            None
+        });
+        assert_eq!(handed, Some((true, None)));
     }
 }

@@ -14,6 +14,7 @@ import { ResetButton } from "../../ui/ResetButton";
 
 import { ProviderSelect } from "../PostProcessingSettingsApi/ProviderSelect";
 import { ProviderLocationBadge } from "../PostProcessingSettingsApi/ProviderLocationBadge";
+import { WhereTextGoes } from "../PostProcessingSettingsApi/WhereTextGoes";
 import { BaseUrlField } from "../PostProcessingSettingsApi/BaseUrlField";
 import { ApiKeyField } from "../PostProcessingSettingsApi/ApiKeyField";
 import { ModelSelect } from "../PostProcessingSettingsApi/ModelSelect";
@@ -90,6 +91,14 @@ const PostProcessingSettingsApiComponent: React.FC = () => {
           </div>
         </SettingContainer>
       </ScopedSetting>
+      {/* DanyWhere: whom the text goes to, and the country
+          (`danywhere_core::words_go`). */}
+      <div className="px-4 pb-2">
+        <WhereTextGoes
+          providerId={state.selectedProviderId}
+          revision={state.selectedProvider?.base_url}
+        />
+      </div>
 
       {/* DanyWhere: what the model on this computer is doing (sidecar qa
           2026-12-04_0825), the one chosen here (qa 2026-12-04_1255). */}

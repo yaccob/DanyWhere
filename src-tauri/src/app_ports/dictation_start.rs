@@ -229,8 +229,13 @@ struct AppReport {
 }
 
 impl StartReport for AppReport {
-    fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>) {
-        crate::overlay::set_dictation_profile(&self.app, settings, shown);
+    fn profile(
+        &self,
+        settings: &AppSettings,
+        shown: Option<OverlayProfile>,
+        run: danywhere_core::server_sign::SignRun<'_>,
+    ) {
+        crate::overlay::set_dictation_profile(&self.app, settings, shown, Some(run));
     }
 
     fn context_bubble(&self, sends: bool) {

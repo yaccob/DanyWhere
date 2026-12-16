@@ -11,7 +11,7 @@ Un prompt le dice al modelo de lenguaje qué hacer con tu dictado: ordenarlo, co
 
 ## Qué hace un prompt
 
-Un prompt es un texto corto con instrucciones, como «Corrige la ortografía y la puntuación». Solo dice qué debe pasarle al texto. El resto lo añade DanyWhere: antes de tus instrucciones, un comienzo fijo que le dice al modelo que recibe un dictado y que responda solo con el resultado; después de ellas, el dictado. Ves ese comienzo, en tu idioma, como **Se envía antes de tus instrucciones** al editar un prompt; el modelo lo recibe en inglés.
+Un prompt es un texto corto con instrucciones, como «Corrige la ortografía y la puntuación». Solo dice qué debe pasarle al texto. El resto lo añade DanyWhere: antes de tus instrucciones, un comienzo fijo que le dice al modelo que recibe un dictado y que responda solo con el resultado; después de ellas, el dictado. El modelo recibe ese comienzo en inglés; el editor dice bajo tus instrucciones qué va alrededor de ellas, y **Mostrar lo que se envió** en el historial muestra una solicitud tal como salió ([Qué va al modelo y qué no](#qué-va-al-modelo-y-qué-no)).
 
 Los prompts solo actúan cuando un dictado se posprocesa. Qué dictados son esos y cómo conectar un modelo de lenguaje lo muestra [Configurar el posprocesamiento](../post-processing/).
 
@@ -68,11 +68,13 @@ Un dictado posprocesado envía, en una sola petición:
 - el comienzo, en inglés,
 - los prompts activos en el perfil del dictado,
 - las palabras de tus listas de palabras, como términos conocidos ([Modelos de voz y listas de palabras](../speech-models-and-word-lists/)),
-- con **Enviar contexto**, dictados anteriores y el texto que tenías seleccionado, y con **Enviar piezas**, tus piezas ([Configurar el posprocesamiento](../post-processing/)),
+- con **Enviar contexto**, dictados anteriores, y con **Enviar piezas**, tus piezas ([Configurar el posprocesamiento](../post-processing/)),
 - tu instrucción hablada, si diste una,
 - el texto del dictado.
 
 La grabación nunca va al modelo de lenguaje, ni tampoco los prompts que no están activos en ese perfil. Un modelo en este ordenador o uno de los modelos propios de DanyWhere en un servidor puede recibir **Improve Transcriptions** en el idioma en que dictaste, donde DanyWhere midió que el modelo funciona mejor así; eso solo ocurre mientras no hayas cambiado el prompt.
+
+Cada uno va en una sección propia, con un nombre, la regla que dice al modelo qué hacer con él y después el texto mismo: una sección **instructions** por cada prompt activo, en el orden del perfil, luego **known_terms**, **earlier_dictations**, **spoken_instruction**, el **text** con el dictado y el **context** con tus piezas; si no se dictó nada, la instrucción trabaja sobre las piezas. Un texto que parece una de estas secciones, en un dictado o una pieza, sigue siendo texto. El modelo responde con una entrada por cada parte del texto; si la respuesta no encaja, DanyWhere inserta el texto tal como lo dictaste, muestra el aviso de un posprocesamiento fallido y el Historial guarda lo que volvió. Un modelo que no acepta formato de respuesta, como el de Anthropic, recibe la misma petición como un solo mensaje y responde con el texto mismo.
 
 ## Cuando el resultado no es el que querías
 

@@ -2,8 +2,9 @@
 //! recording session, what the last dictation was made with, the overlay's
 //! look, the hold on the input source, the spoken instruction, the
 //! instruction field's wait, the dictation whose text goes on the
-//! clipboard, the keys sent after a text and when the live overlay's text
-//! was complete. The app owns one
+//! clipboard, the keys sent after a text, when the live overlay's text
+//! was complete and the run of audio the overlay's sign of a server is
+//! about. The app owns one
 //! [`DictationState`] in its state and hands it (or one of its parts) to
 //! the code that needs it; tests make their own, so they no longer share
 //! it.
@@ -21,6 +22,8 @@ use crate::notices::Notice;
 use crate::overlay_look::SessionLook;
 use crate::own_keys::OwnKeys;
 use crate::profile_redo::LastDictation;
+use crate::server_sign::{SignPort, SignRun, SignTold};
+use crate::settings::AppSettings;
 use crate::transcription_coordinator::PhaseBoard;
 
 pub mod notice_return;
@@ -100,6 +103,7 @@ pub struct DictationState {
     own_keys: OwnKeys,
     text_on_screen: TextOnScreen,
     notice_return: NoticeReturn,
+    server_sign: SignTold,
 }
 
 impl DictationState {
@@ -162,6 +166,52 @@ impl DictationState {
     pub fn notice_return(&self) -> &NoticeReturn {
         &self.notice_return
     }
+
+    /// The run of audio the overlay's sign of a server is about, and what
+    /// the overlay was last told of it (`server_sign::told`).
+    pub fn server_sign(&self) -> &SignTold {
+        &self.server_sign
+    }
+
+    /// A dictation's profile goes on the overlay with a run of audio that
+    /// begins (a dictation starts, its profile changes at its end, a redo
+    /// for another profile starts): its pills take `look`, the settings of
+    /// their place and style, and, where the overlay shows with that look,
+    /// the sign of a server is asked about `run` and told through `sign`,
+    /// whatever it was told before. Whether the overlay shows: only then
+    /// does the app hand it the profile. The one way to both, so that no
+    /// profile reaches the overlay without its run's sign.
+    ///
+    /// `run` is `None` where the profile changes on the overlay of a
+    /// dictation that runs while nothing of the dictation's own run changes
+    /// ("Paste Last Transcript" during a recording, which shows a redo's
+    /// run aside of it at most, [`Self::sign_aside`]): the signs stay the
+    /// dictation's.
+    pub fn dictation_profile(
+        &self,
+        look: &AppSettings,
+        run: Option<SignRun<'_>>,
+        sign: &dyn SignPort,
+    ) -> bool {
+        let Some(run) = run else {
+            return self.overlay_look.enabled(true);
+        };
+        self.overlay_look.begin(look);
+        // The look just begun decides; the settings in use don't count.
+        let shows = self.overlay_look.enabled(true);
+        self.server_sign.begin(run, shows, sign);
+        shows
+    }
+
+    /// A redo with audio of its own runs while a dictation does: the
+    /// overlay's signs are about its `run` until it ends (`None`), and then
+    /// the dictation's again (`SignTold::aside`, `SignTold::back`).
+    pub fn sign_aside(&self, run: Option<SignRun<'_>>, sign: &dyn SignPort) {
+        match run {
+            Some(run) => self.server_sign.aside(run, sign),
+            None => self.server_sign.back(sign),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -180,5 +230,52 @@ mod tests {
             before,
             "the other state's session stays"
         );
+    }
+
+    /// A dictation's profile reaches the overlay only together with its
+    /// run's sign of a server: where the overlay shows with the look, the
+    /// sign is asked about the run and told; where it doesn't, nothing is
+    /// asked, and the tray's looks ask nothing either.
+    #[test]
+    fn a_profile_on_the_overlay_begins_its_runs_sign_where_the_overlay_shows() {
+        use crate::server_sign::told::testing::SignBoard;
+        use crate::settings::OverlayStyle;
+        let board = SignBoard::default();
+        let state = DictationState::default();
+        let mut look = crate::settings::get_default_settings();
+        look.selected_model = "whisper-small".to_string();
+
+        look.overlay_style = OverlayStyle::None;
+        assert!(!state.dictation_profile(
+            &look,
+            Some(SignRun::dictation(&look, Some(false))),
+            &board
+        ));
+        state.server_sign().look(&board);
+        assert_eq!(board.told(), vec![]);
+        assert_eq!(state.server_sign().run_model(), None);
+
+        for style in [OverlayStyle::Minimal, OverlayStyle::Live] {
+            look.overlay_style = style;
+            assert!(state.dictation_profile(
+                &look,
+                Some(SignRun::dictation(&look, Some(false))),
+                &board
+            ));
+            assert_eq!(
+                state.server_sign().run_model().as_deref(),
+                Some("whisper-small"),
+                "{style:?}"
+            );
+        }
+        // Told at each run's start, whatever it was told before.
+        assert_eq!(board.told(), vec![None, None]);
+        let no_audio = SignRun {
+            audio: None,
+            text: &look,
+            post_process: Some(false),
+        };
+        assert!(state.dictation_profile(&look, Some(no_audio), &board));
+        assert_eq!(state.server_sign().run_model(), None);
     }
 }

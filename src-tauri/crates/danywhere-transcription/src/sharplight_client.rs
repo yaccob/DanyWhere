@@ -97,7 +97,7 @@ use danywhere_core::recognition::{
     LoadError, LoadRequest, Loaded, RunAhead, RunEngine, RunError, RunRequest, RunText,
 };
 use danywhere_core::server_protocol::{Limits, OfferedModel, Refused};
-use danywhere_core::sharplight_server::{post_process_offer_of, Endpoint, ListedModel};
+use danywhere_core::sharplight_server::{post_process_offer_of, Endpoint, ListedModel, ServerKind};
 use danywhere_core::speech_model_map::{MapModel, SpeechModelMap};
 use danywhere_core::speech_server::{ServerDown, ServerLink};
 use log::{error, info};
@@ -614,14 +614,19 @@ impl Status {
         !self.set_aside && matches!(self.state, LinkState::Down(Down::Unreachable))
     }
 
-    /// Whether the link found the server away for any reason (not reached,
-    /// busy, the key or the token refused, a person not let in), a failure
-    /// a dictation's start set aside included: a run of a model whose files
-    /// are here sends nothing then, as the overlay's sign and the tray's
-    /// line say (`danywhere_core::server_sign`, `dictation_place`), which
-    /// read the same failure ([`ServerLink::last_down`]).
-    fn down_for_runs_here(&self) -> bool {
-        matches!(self.state, LinkState::Down(_))
+    /// Whether a run of a model whose files are here hands the server of
+    /// `target` its audio now, by the core's one rule
+    /// (`danywhere_core::server_sign::run_hands_audio`), which the
+    /// overlay's sign asks too: not while the link found the server away
+    /// for any reason (not reached, busy, the key or the token refused, a
+    /// person not let in), a failure a dictation's start set aside
+    /// included ([`ServerLink::last_down`]), nor once the sign-in has ended.
+    fn hands_audio(&self, target: &SharplightTarget) -> bool {
+        danywhere_core::server_sign::run_hands_audio(
+            ServerKind::Sharplight,
+            self.last_down(),
+            target.ended() || self.fault == Some(BearerFault::Expired),
+        )
     }
 
     /// Whether the link knows, from an ask no dictation's start set aside,
@@ -2170,10 +2175,12 @@ impl RunEngine for SharplightRuns {
         let mut cancels = self.0.cancels.subscribe();
         cancels.borrow_and_update();
         let mut cancelled_later = cancels.clone();
-        // The link found the server away for any reason and the model's
-        // files are here: nothing goes out, and this computer takes over at
-        // once, as the overlay's sign and the tray's line already say.
-        if !request.only_there && self.0.client.0.status.borrow().down_for_runs_here() {
+        // The model's files are here and the core's rule says that a run
+        // hands the server nothing now (the link found it away for any
+        // reason, the sign-in has ended): nothing goes out, and this
+        // computer takes over at once, as the overlay's sign and the tray's
+        // line already say (`danywhere_core::server_sign::run_hands_audio`).
+        if !request.only_there && !self.0.client.0.status.borrow().hands_audio(&target) {
             return Err(RunError::Unreachable {
                 reason: "the link to the Sharplight server found it away".to_string(),
                 sent: false,

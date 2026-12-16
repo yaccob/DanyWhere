@@ -22,6 +22,8 @@
 //!    object with a `transcription` or `transcript` key is unwrapped when it
 //!    parses and the key holds a text, which is then checked in its turn;
 //!    otherwise (no text in it, or JSON that doesn't parse) it is rejected.
+//!    The same for the fixed form's list, an object with `parts` alone
+//!    (`llm_request::PARTS_FIELD`): its texts, joined with an empty line.
 //!    Other JSON stays: the instruction may have asked for it.
 //! 2. **A placeholder** ([`Implausible::Placeholder`]): the whole answer is
 //!    one of [`PLACEHOLDERS`], or begins "This is a placeholder", and the
@@ -40,7 +42,9 @@
 //! 5. **An echo of DanyWhere's own instructions** ([`Implausible::PromptEcho`]):
 //!    two to six words that stand in the frame or one of its blocks
 //!    ("nothing was dictated", "the dictation is empty") and not in the
-//!    material.
+//!    material; of the fixed form's rules (`llm_request::RULE_TEXTS`) at
+//!    least [`RULE_ECHO_WORDS`], since shorter runs of them are answers
+//!    ("From now on", "No text").
 //!
 //! "The material" a length counts is the dictation, or the selection when
 //! nothing was dictated; a spoken instruction alone has none, so only rules
@@ -50,6 +54,9 @@
 /// Material shorter than this, in words, makes a one-word answer, or one
 /// without letters, plausible ("Vielen Dank" → "Danke!", "Punkt" → ".").
 pub const SOURCE_WORDS: usize = 4;
+
+/// From how many words on a run of the fixed form's rules is an echo.
+const RULE_ECHO_WORDS: usize = 4;
 
 /// Whole answers that are placeholders, as the free models gave them or as
 /// programs write them; compared without case and the marks around them.
@@ -118,7 +125,7 @@ pub fn check(reply: &str, material: &Material<'_>) -> Result<String, Implausible
         return Err(Implausible::LoneToken);
     }
     let words = normal.split(' ').filter(|word| !word.is_empty()).count();
-    if (2..=6).contains(&words) && echoes_the_frame(&normal) && !given.has_phrase(&normal) {
+    if (2..=6).contains(&words) && echoes_the_frame(&normal, words) && !given.has_phrase(&normal) {
         return Err(Implausible::PromptEcho);
     }
     Ok(reply)
@@ -141,6 +148,13 @@ fn unwrapped(reply: &str) -> Result<String, Implausible> {
         }
         match serde_json::from_str::<serde_json::Value>(trimmed) {
             Ok(serde_json::Value::Object(fields)) => {
+                if let Some(text) = text_of_the_list(&fields) {
+                    if text.is_empty() {
+                        return Err(Implausible::AnswerFormat);
+                    }
+                    reply = text;
+                    continue;
+                }
                 let Some(value) = ANSWER_KEYS.iter().find_map(|key| fields.get(*key)) else {
                     // JSON of its own, such as one the instruction asked for.
                     break;
@@ -159,7 +173,27 @@ fn unwrapped(reply: &str) -> Result<String, Implausible> {
     Ok(reply)
 }
 
-/// `{"transcription":` or `{ "transcript" :`, with any blanks.
+/// The texts of the fixed form's answer, joined with an empty line, where
+/// `fields` is that and nothing else: the one field with its texts. An
+/// empty string where they hold no text.
+fn text_of_the_list(fields: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
+    if fields.len() != 1 {
+        return None;
+    }
+    let texts: Vec<&str> = fields
+        .get(crate::llm_request::PARTS_FIELD)?
+        .as_array()?
+        .iter()
+        .map(serde_json::Value::as_str)
+        .collect::<Option<_>>()?;
+    let held: Vec<&str> = texts
+        .into_iter()
+        .filter(|text| !text.trim().is_empty())
+        .collect();
+    Some(held.join("\n\n"))
+}
+
+/// `{"transcription":`, `{ "transcript" :` or `{"parts":`, with any blanks.
 fn begins_as_the_answer_format(text: &str) -> bool {
     let Some(rest) = text.strip_prefix('{') else {
         return false;
@@ -167,11 +201,14 @@ fn begins_as_the_answer_format(text: &str) -> bool {
     let Some(rest) = rest.trim_start().strip_prefix('"') else {
         return false;
     };
-    ANSWER_KEYS.iter().any(|key| {
-        rest.strip_prefix(key)
-            .and_then(|rest| rest.strip_prefix('"'))
-            .is_some_and(|rest| rest.trim_start().starts_with(':'))
-    })
+    ANSWER_KEYS
+        .iter()
+        .chain([&crate::llm_request::PARTS_FIELD])
+        .any(|key| {
+            rest.strip_prefix(key)
+                .and_then(|rest| rest.strip_prefix('"'))
+                .is_some_and(|rest| rest.trim_start().starts_with(':'))
+        })
 }
 
 /// Lower case, every run of what is neither a letter nor a digit one space,
@@ -229,9 +266,15 @@ fn is_lone_machine_token(token: &str, given: &Given) -> bool {
             .all(|part| given.has_word(&part.to_ascii_lowercase()))
 }
 
-/// Rule 5: `normal` stands in the frame or one of its blocks.
-fn echoes_the_frame(normal: &str) -> bool {
+/// Rule 5: `normal`, of `words` words, stands in the frame or one of its
+/// blocks, or in the fixed form's rules.
+fn echoes_the_frame(normal: &str, words: usize) -> bool {
     use crate::prompt_frame;
+    let rules: &[&str] = if words >= RULE_ECHO_WORDS {
+        crate::llm_request::RULE_TEXTS
+    } else {
+        &[]
+    };
     [
         prompt_frame::FRAME_TEXT,
         prompt_frame::SPOKEN_INSTRUCTION_TEXT,
@@ -242,6 +285,7 @@ fn echoes_the_frame(normal: &str) -> bool {
         prompt_frame::REWORK_EMPTY_DICTATION_RULE,
     ]
     .iter()
+    .chain(rules.iter())
     .any(|text| format!(" {} ", normalized(text)).contains(&format!(" {normal} ")))
 }
 
@@ -516,6 +560,66 @@ mod tests {
     }
 
     #[test]
+    fn the_fixed_form_s_answer_as_text_is_unwrapped_too() {
+        let material = dictated("heute ist ein schöner tag und morgen auch", None);
+        let wrapped = r#"{"parts":["Heute ist ein schöner Tag."]}"#;
+        assert_eq!(
+            check(wrapped, &material),
+            Ok("Heute ist ein schöner Tag.".to_string())
+        );
+        // Several entries as DanyWhere joins them, the list in a list, and
+        // the new form around the old one.
+        assert_eq!(
+            check(r#"{"parts": ["Heute.", "", "Morgen."]}"#, &material),
+            Ok("Heute.\n\nMorgen.".to_string())
+        );
+        let twice = serde_json::json!({ "parts": [wrapped] }).to_string();
+        assert_eq!(
+            check(&twice, &material),
+            Ok("Heute ist ein schöner Tag.".to_string())
+        );
+        let mixed = serde_json::json!({ "transcription": wrapped }).to_string();
+        assert_eq!(
+            check(&mixed, &material),
+            Ok("Heute ist ein schöner Tag.".to_string())
+        );
+        for reply in [
+            r#"{"parts":[]}"#,
+            r#"{"parts":["  "]}"#,
+            // Cut off: doesn't parse.
+            r#"{"parts":["Heute ist ein"#,
+        ] {
+            assert_eq!(
+                rejected(reply, material),
+                Implausible::AnswerFormat,
+                "{reply}"
+            );
+        }
+        // JSON the instruction asked for, which happens to name parts.
+        let own = r#"{"parts":[{"name":"Rad","count":4}],"car":"Golf"}"#;
+        assert_eq!(
+            check(own, &rework("vier Räder, Golf", "mach JSON daraus")),
+            Ok(own.to_string())
+        );
+    }
+
+    #[test]
+    fn a_short_answer_that_also_stands_in_the_form_s_rules_goes_in() {
+        for (dictation, answer) in [
+            ("ab jetzt", "From now on"),
+            ("noch einmal", "Once more."),
+            ("kein text", "No text"),
+            ("ein kurzer text", "A short text"),
+        ] {
+            assert_eq!(
+                check(answer, &dictated(dictation, None)),
+                Ok(answer.to_string()),
+                "{answer}"
+            );
+        }
+    }
+
+    #[test]
     fn an_echo_of_the_frame_is_no_text() {
         assert_eq!(
             rejected(
@@ -531,6 +635,24 @@ mod tests {
             ),
             Implausible::PromptEcho
         );
+    }
+
+    #[test]
+    fn an_echo_of_the_fixed_form_s_sentences_is_no_text() {
+        // A piece of the form's rules as an answer (`llm_request`), of two
+        // to six words as rule 5 takes them.
+        for reply in [
+            "no text to work on",
+            "The text ends here.",
+            "leave it out of your answer",
+            "The context ends here.",
+        ] {
+            assert_eq!(
+                rejected(reply, rework(PARAGRAPH, "übersetz das ins Englische")),
+                Implausible::PromptEcho,
+                "{reply}"
+            );
+        }
     }
 
     #[test]

@@ -43,7 +43,8 @@ use danywhere_core::text_selection::{
 };
 
 /// Whether a recording with `settings` (the dictation's, its profile's
-/// values over the stored ones) reads the selection at its start:
+/// values over the stored ones) reads the selection at its start; never
+/// now ([`wanted_on`]). Before, it did when
 /// some end, hold or instruction shortcut sends context, some dictation can
 /// post-process (`app_profiles::post_processing_reachable`), and DanyWhere
 /// may read other applications (`AccessibilityState::can_read_windows`) or
@@ -57,9 +58,14 @@ pub fn wanted(settings: &AppSettings) -> bool {
     wanted_on(std::env::consts::OS, settings)
 }
 
-/// [`wanted`] on the system `os` (`std::env::consts::OS`).
+/// [`wanted`] on the system `os` (`std::env::consts::OS`). Never now: a
+/// dictation and a spoken instruction no longer look at what is selected
+/// (`danywhere_core::text_selection::LOOKED_AT_BY_DICTATION`); every read
+/// for a recording begins here ([`reader::begins`]), without Accessibility
+/// too, and the copy after an instruction's cut ([`cut_came`]) only follows
+/// a read that began. What it leaves unused goes with the old way.
 fn wanted_on(os: &str, settings: &AppSettings) -> bool {
-    if os != "macos" {
+    if !danywhere_core::text_selection::LOOKED_AT_BY_DICTATION || os != "macos" {
         return false;
     }
     let some_end_sends_context = settings
@@ -587,6 +593,28 @@ mod tests {
         )
     }
 
+    // --- Reading on request ---
+
+    /// The core's one answer (`selection_request::reads_on_request`), which
+    /// decides where "Add Selected Text"'s combination goes, is what this
+    /// system's reading does: a system that reads nothing says
+    /// `Unavailable` to every request.
+    #[test]
+    fn the_core_knows_whether_this_system_reads_a_selection() {
+        use danywhere_core::append_text::KeyPlatform;
+        use danywhere_core::selection_request::{
+            reads_on_request, NoSelection, SelectionAnswer, SelectionOnRequest,
+        };
+        let reads = reads_on_request(KeyPlatform::current());
+        assert_eq!(reads, cfg!(target_os = "macos"));
+        if !reads {
+            assert_eq!(
+                RequestedSelection::new(None).read_now(&[], true, &|| {}),
+                SelectionAnswer::None(NoSelection::Unavailable)
+            );
+        }
+    }
+
     // --- SelectionSlot ---
 
     fn text_of(selection: Option<SelectedText>) -> Option<String> {
@@ -739,62 +767,49 @@ mod tests {
         settings
     }
 
-    /// On a Mac.
-    fn on_mac(settings: &AppSettings) -> bool {
-        wanted_on("macos", settings)
+    /// The settings under which a recording read the selection before
+    /// (user, 2026-12-16): every end, hold and instruction shortcut sends
+    /// context, and every dictation post-processes.
+    fn sending_everywhere() -> AppSettings {
+        let mut settings = without_context();
+        settings.end_keys = vec![end("end", true)];
+        settings.hold_keys = vec![end("hold", true)];
+        settings.instruction_keys = vec![end("instruction", true)];
+        settings.post_process_mode = PostProcessMode::Always;
+        settings
     }
 
     #[test]
-    fn the_selection_is_read_only_with_accessibility_post_processing_and_an_end_that_sends_context()
-    {
-        with_system_trusted(true, || {
-            assert!(!on_mac(&without_context()), "no end sends context");
-            // Any of the three lists' entries.
-            let lists: [fn(&mut AppSettings) -> &mut Vec<EndKey>; 3] = [
-                |settings| &mut settings.end_keys,
-                |settings| &mut settings.hold_keys,
-                |settings| &mut settings.instruction_keys,
-            ];
-            for (index, list) in lists.into_iter().enumerate() {
-                let mut settings = without_context();
-                list(&mut settings).push(end("talking", true));
-                assert!(on_mac(&settings), "list {index}");
-            }
-            let mut sending = without_context();
-            sending.instruction_keys = vec![end("instruction", true)];
-            // Without post-processing.
-            let mut never = sending.clone();
-            never.post_process_mode = PostProcessMode::Never;
-            assert!(!on_mac(&never), "never post-processes");
-            // Without Accessibility, as the user chose it: the input method
-            // and iTerm2's Apple event read it (`without_accessibility`).
-            let mut skipped = sending.clone();
-            skipped.accessibility_skipped = true;
-            assert!(on_mac(&skipped), "continued without Accessibility");
-        });
-        // macOS doesn't grant it.
-        with_system_trusted(false, || {
-            let mut sending = without_context();
-            sending.instruction_keys = vec![end("instruction", true)];
-            assert!(!on_mac(&sending), "not trusted");
-        });
+    fn no_system_reads_a_selection_for_a_dictation_whatever_the_settings_say() {
+        // A dictation and a spoken instruction no longer look at what is
+        // selected; with Accessibility or without it, as the user chose it
+        // (the input method and iTerm2's Apple event).
+        for trusted in [true, false] {
+            with_system_trusted(trusted, || {
+                for skipped in [false, true] {
+                    let mut settings = sending_everywhere();
+                    settings.accessibility_skipped = skipped;
+                    for os in ["macos", "linux", "windows", "freebsd"] {
+                        assert!(
+                            !wanted_on(os, &settings),
+                            "{os}, trusted {trusted}, skipped {skipped}"
+                        );
+                    }
+                    assert!(!wanted(&settings), "this system");
+                }
+            });
+        }
     }
 
     #[test]
-    fn the_selection_is_read_on_macos_only_for_now() {
-        // The review of 2026-11-30: Linux's primary selection would go out
-        // without the checks for excluded apps and password fields that
-        // macOS has; switched off for this release (decision 7 of the
-        // night), its code stays.
+    fn no_read_begins_and_a_cut_copies_nothing() {
         with_system_trusted(true, || {
-            let mut sending = without_context();
-            sending.instruction_keys = vec![end("instruction", true)];
-            assert!(on_mac(&sending));
-            for os in ["linux", "windows", "freebsd"] {
-                assert!(!wanted_on(os, &sending), "{os}");
-            }
-            // This system: as its name says.
-            assert_eq!(wanted(&sending), cfg!(target_os = "macos"));
+            let slot = SelectionSlot::new();
+            assert!(reader::begins(&slot, &sending_everywhere(), 7).is_none());
+            // Nothing waits for a read, so the end takes nothing at once.
+            let started = Instant::now();
+            assert!(slot.take(7, TAKE_LIMIT).is_none());
+            assert!(started.elapsed() < TAKE_LIMIT);
         });
     }
 }

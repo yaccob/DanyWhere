@@ -439,7 +439,11 @@ pub fn prepare_import_values(file_text: &str, values: &mut ProfileValues, settin
     crate::post_process_mode::prepare_import(stored, values);
     // DanyWhere: a file from before the shortcuts of the collected context
     // gets them as a stored profile did (`context_keys::migrate`).
-    crate::context_keys::prepare_import(values, crate::settings::system_platform());
+    crate::context_keys::prepare_import(
+        values,
+        crate::settings::system_platform(),
+        crate::settings::system_reads_selection(),
+    );
 }
 
 /// `wanted`, or `wanted (2)`, `wanted (3)`, … whichever is not in `taken`.

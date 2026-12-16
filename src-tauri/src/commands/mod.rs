@@ -3,6 +3,7 @@ pub mod append_text;
 pub mod audio;
 pub mod collected_context;
 pub mod field_dictation;
+pub mod first_terms;
 pub mod history;
 pub mod history_view;
 pub mod input_method;

@@ -45,6 +45,7 @@ fn made_before(
         end,
         instruction_key: false,
         misheard,
+        session: None,
     }
 }
 

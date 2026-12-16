@@ -434,8 +434,16 @@ pub struct Fake {
     cancelled: AtomicBool,
     /// [`FakePorts::texts_inserted`].
     texts_inserted: AtomicUsize,
+    /// [`FakePorts::selection_calls`].
+    selection_calls: Mutex<Vec<&'static str>>,
     /// [`FakePorts::collected_told`].
     collected_told: Mutex<Vec<CollectedTold>>,
+    /// [`FakePorts::text_told`].
+    text_told: Mutex<Vec<(u64, bool)>>,
+    /// [`FakePorts::name_check_told`].
+    name_check_told: Mutex<Vec<(u64, bool)>>,
+    /// [`FakePorts::ways_back`].
+    ways_back: Arc<AtomicUsize>,
     /// [`FakePorts::notes_kept`].
     notes_kept: Mutex<Vec<(DictationNote, usize)>>,
     /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
@@ -533,7 +541,11 @@ impl FakePorts {
             events,
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
+            selection_calls: Mutex::default(),
             collected_told: Mutex::new(Vec::new()),
+            text_told: Mutex::new(Vec::new()),
+            name_check_told: Mutex::new(Vec::new()),
+            ways_back: Arc::new(AtomicUsize::new(0)),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
             checkpoints: Mutex::new(Vec::new()),
@@ -641,11 +653,43 @@ impl FakePorts {
         self.0.collected_told.lock().unwrap().clone()
     }
 
+    /// Whether the text is post-processed, as each end or cut told the
+    /// overlay's ➤ (`Report::text_decided`), with its session, in order.
+    pub fn text_told(&self) -> Vec<(u64, bool)> {
+        self.0.text_told.lock().unwrap().clone()
+    }
+
+    /// Whether the names' check asks somebody, as the flow told the
+    /// overlay's ➤ (`Report::name_check_decided`), with its session, in
+    /// order.
+    pub fn name_check_told(&self) -> Vec<(u64, bool)> {
+        self.0.name_check_told.lock().unwrap().clone()
+    }
+
+    /// How often the profile's provider took a post-processing over from
+    /// the server (`actions::WayBack`).
+    pub fn ways_back(&self) -> usize {
+        self.0.ways_back.load(Ordering::SeqCst)
+    }
+
     /// How often a dictation's text was in the application in front
     /// (`after_text_inserted`); kept apart from the events, which tests
     /// compare as a whole.
     pub fn texts_inserted(&self) -> usize {
         self.0.texts_inserted.load(Ordering::SeqCst)
+    }
+
+    /// Every call of the flow that asks for a selection (taking the one
+    /// read at the start, the cursor compared with it, collapsing it, its
+    /// application in front, whether DanyWhere may read other windows for
+    /// it), by name, in order; kept apart from the events, which tests
+    /// compare as a whole.
+    pub fn selection_calls(&self) -> Vec<&'static str> {
+        self.0.selection_calls.lock().unwrap().clone()
+    }
+
+    fn selection_call(&self, name: &'static str) {
+        self.0.selection_calls.lock().unwrap().push(name);
     }
 
     /// How often the flow asked whether the application in front needs a
@@ -998,6 +1042,12 @@ impl PostProcess for FakePorts {
                 spoken_instruction,
                 post_process,
                 context,
+                Some({
+                    let ways_back = Arc::clone(&self.0.ways_back);
+                    Box::new(move || {
+                        ways_back.fetch_add(1, Ordering::SeqCst);
+                    })
+                }),
             )
             .await;
             self.cancel_if(CancelAt::AfterPostProcessing);
@@ -1427,17 +1477,20 @@ impl Deliver for FakePorts {
     }
 
     fn cursor_at_end(&self, _anchor: Option<&SelectionAnchor>) -> CursorAtEnd {
+        self.selection_call("cursor_at_end");
         self.record(Event::CursorLookedAt);
         self.script().cursor_at_end
     }
 
     fn collapse_selection(&self, _anchor: Option<&SelectionAnchor>) -> Collapsed {
+        self.selection_call("collapse_selection");
         let collapsed = self.script().collapsed;
         self.record(Event::SelectionCollapsed(collapsed));
         collapsed
     }
 
     fn selection_app_in_front(&self, _anchor: Option<&SelectionAnchor>) -> bool {
+        self.selection_call("selection_app_in_front");
         self.script().selection_app_in_front
     }
 }
@@ -1472,6 +1525,18 @@ impl Report for FakePorts {
             .push((session, goes, taken));
     }
 
+    fn text_decided(&self, session: u64, post_process: bool) {
+        self.0
+            .text_told
+            .lock()
+            .unwrap()
+            .push((session, post_process));
+    }
+
+    fn name_check_decided(&self, session: u64, asks: bool) {
+        self.0.name_check_told.lock().unwrap().push((session, asks));
+    }
+
     fn sound_after_dictation(&self, end: DictationEnd) {
         self.record(Event::SoundAfterDictation(end));
     }
@@ -1502,6 +1567,7 @@ impl Report for FakePorts {
 
 impl Session for FakePorts {
     fn can_read_windows(&self, settings: &AppSettings) -> bool {
+        self.selection_call("can_read_windows");
         danywhere_platform::accessibility::state(settings).can_read_windows()
     }
 
@@ -1530,6 +1596,7 @@ impl Session for FakePorts {
     }
 
     fn take_selection(&self) -> impl std::future::Future<Output = Option<SelectedText>> + Send {
+        self.selection_call("take_selection");
         std::future::ready(self.script().selection.clone())
     }
 

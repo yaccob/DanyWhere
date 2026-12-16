@@ -68,8 +68,7 @@ pub trait ShortcutAction: Send + Sync {
 use danywhere_llm::flow::is_blank_transcription;
 #[cfg(test)]
 use danywhere_llm::flow::{
-    answer_limit, ends_without_fallback, non_blank_post_processed_text, single_message_request,
-    strip_invisible_chars, structured_request,
+    answer_limit, ends_without_fallback, non_blank_post_processed_text, strip_invisible_chars,
 };
 
 // DanyWhere: the request a post-processing sent, for History's AI step.
@@ -78,6 +77,7 @@ use danywhere_core::history_versions::SentRequest;
 // DanyWhere: a DanyWhere server may post-process a dictation instead of the
 // profile's provider (`post_process_place`); `on_server` hands it the job.
 mod on_server;
+pub(crate) use on_server::WayBack;
 mod timing;
 // For the warm-up at a dictation's start (`model_warmup`).
 use danywhere_core::history_versions::StepServer;
@@ -92,7 +92,13 @@ enum PostProcessOutcome {
     /// DanyWhere: the text, and the request that produced it, as it went
     /// out (user, 2026-12-06): the single message when the structured
     /// request fell back to it.
-    Done { text: String, request: SentRequest },
+    /// DanyWhere: and the instructions it carried, the spoken
+    /// instruction's included, for History's step.
+    Done {
+        text: String,
+        request: SentRequest,
+        prompt: String,
+    },
     /// The user asked for it, but it couldn't run or produced nothing, so the
     /// transcript goes out as it is. DanyWhere: with the reason, for the
     /// notice (`post_process_failure`).
@@ -563,6 +569,9 @@ async fn post_process_outcome(
                         .map(|block| block.entry_ids.clone())
                         .unwrap_or_default(),
                 },
+                // DanyWhere: a DanyWhere server that ran it built the
+                // request itself.
+                prompt: run.done.prompt.clone(),
             };
             beyond.server = Some(run);
             return outcome;
@@ -583,6 +592,8 @@ async fn post_process_outcome(
                 not_run.part
             );
             beyond.server_fallback = Some(not_run);
+            // DanyWhere: the overlay's ➤ names the provider from now on.
+            at_server.way_back_taken();
         }
     }
 
@@ -635,10 +646,13 @@ async fn post_process_outcome(
     // DanyWhere: the word lists in effect go along as known terms, with the
     // dictation's possibly misheard words (`prompt_frame`).
     let known_terms = danywhere_core::word_lists::merged_vocabulary(settings);
+    let prompt_texts: Vec<String> = prompts.iter().map(|prompt| prompt.prompt.clone()).collect();
     let request = danywhere_llm::flow::Request {
         text: transcription,
         instruction: spoken_instruction,
         instructions: &instructions,
+        prompts: &prompt_texts,
+        id: danywhere_core::llm_request::id_of(settings),
         known_terms: &known_terms,
         misheard,
         context,
@@ -677,6 +691,7 @@ async fn post_process_outcome(
             PostProcessOutcome::Done {
                 text: answered.text,
                 request: answered.request,
+                prompt: answered.prompt,
             }
         }
         Ok(None) => PostProcessOutcome::Skipped,
@@ -700,7 +715,12 @@ use danywhere_core::post_processing::ProcessedTranscription;
 ///
 /// DanyWhere: `settings` are those the work runs with: the stored ones for
 /// History's own actions, a redo's target profile's values over them for a
-/// redo (`profile_redo`).
+/// redo (`profile_redo`). `way_back` is told at the moment the profile's
+/// provider takes the post-processing over from a server that didn't run
+/// it (`process_transcription_through`); `None`: nobody is.
+// More arguments than Clippy likes: the way back's hook joins the seven
+// the function had, a value of its own as in `process_transcription_through`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_output_with(
     app: &AppHandle,
     settings: &AppSettings,
@@ -709,6 +729,7 @@ pub(crate) async fn process_transcription_output_with(
     context: &danywhere_core::dictation_context::ContextQuery,
     prompt_ids: Option<&[String]>,
     spoken_instruction: Option<&str>,
+    way_back: Option<on_server::WayBack>,
 ) -> ProcessedTranscription {
     let mut settings = settings.clone();
     if let Some(ids) = prompt_ids {
@@ -754,6 +775,7 @@ pub(crate) async fn process_transcription_output_with(
             context_outcome = found.outcome;
             found.block
         },
+        way_back,
     )
     .await;
     processed.context_outcome =
@@ -806,6 +828,7 @@ pub(crate) async fn process_transcription_with_settings(
         misheard,
         dictation_language,
         context_for,
+        None,
     )
     .await
 }
@@ -882,8 +905,12 @@ fn carried_along(
 /// then names the server and what computed there. `sent_as_context` is
 /// where the earlier dictations its request takes as context are noted as
 /// sent, once the request went out (`ContextOnItsWay`); `None`: nowhere.
-// More arguments than Clippy likes: the server and where context is noted
-// as sent join the seven the function had, each a value of its own.
+/// `way_back` is told at the moment the profile's provider takes the
+/// post-processing over from a server that didn't run it, for a dictation's
+/// overlay (`SignTold::fell_back`); `None`: nobody is.
+// More arguments than Clippy likes: the server, where context is noted as
+// sent and the way back's hook join the seven the function had, each a
+// value of its own.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn process_transcription_through(
     server: Option<&dyn ServerPostProcess>,
@@ -895,6 +922,7 @@ pub(crate) async fn process_transcription_through(
     misheard: &[WordListMatch],
     dictation_language: Option<&str>,
     context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
+    way_back: Option<on_server::WayBack>,
 ) -> ProcessedTranscription {
     // DanyWhere: a local model may get the factory prompt in the
     // dictation's language (`local_models::prompt_choice`); from here on the
@@ -958,21 +986,11 @@ pub(crate) async fn process_transcription_through(
             } else {
                 context_for(&instructions)
             };
-        // DanyWhere: the spoken instruction's block as the request carries
-        // it, for History (the same for every provider).
-        let framing = danywhere_core::prompt_frame::instruction_framing(
-            &instructions,
-            spoken_instruction,
-            context_block
-                .as_ref()
-                .and_then(danywhere_core::dictation_context::ContextBlock::request_selection),
-            &final_text,
-        );
         // DanyWhere: its tries are told here, and the earlier dictations
         // the request takes as context count as sent once it went out or
         // may have, however it ends: also when the dictation is cancelled
         // while it is out, which drops this future (`ContextOnItsWay`).
-        let at_server = on_server::AtServer::default();
+        let at_server = on_server::AtServer::with_way_back(way_back);
         let _context_on_its_way = ContextOnItsWay {
             noted: sent_as_context,
             ids: context_block
@@ -1009,12 +1027,18 @@ pub(crate) async fn process_transcription_through(
         };
         // The checks of the answer are the flow's too (`flow::checked`).
         let outcome = match report.outcome {
-            PostProcessOutcome::Done { text, request } => {
-                match danywhere_llm::flow::checked(text, &material) {
-                    Ok(text) => PostProcessOutcome::Done { text, request },
-                    Err(reason) => failed(settings, reason),
-                }
-            }
+            PostProcessOutcome::Done {
+                text,
+                request,
+                prompt,
+            } => match danywhere_llm::flow::checked(text, &material) {
+                Ok(text) => PostProcessOutcome::Done {
+                    text,
+                    request,
+                    prompt,
+                },
+                Err(reason) => failed(settings, reason),
+            },
             outcome => outcome,
         };
         if matches!(outcome, PostProcessOutcome::Done { .. }) {
@@ -1048,22 +1072,16 @@ pub(crate) async fn process_transcription_through(
             PostProcessOutcome::Done {
                 text: processed_text,
                 request,
+                prompt,
             } => {
                 post_processed_text = Some(processed_text.clone());
                 final_text = processed_text;
                 // DanyWhere: what the request carried, the spoken
-                // instruction's block included, and the names of all its
-                // prompts for History's step.
-                // DanyWhere: a DanyWhere server that ran it framed the
-                // instruction itself, for its own model.
-                post_process_prompt = Some(match &server_run {
-                    Some(run) => run.done.prompt.clone(),
-                    None => danywhere_core::prompt_frame::with_spoken_instruction_as(
-                        &instructions,
-                        spoken_instruction,
-                        framing,
-                    ),
-                });
+                // instruction's section included, as whoever built the
+                // request says (this computer, or a DanyWhere server that
+                // ran it), and the names of all its prompts for History's
+                // step.
+                post_process_prompt = Some(prompt);
                 post_process_prompt_name = prompt_names;
                 // DanyWhere: and what else made it (user, 2026-11-29): the
                 // profile's provider and model, or what computed at the
@@ -1135,14 +1153,14 @@ pub(crate) async fn process_transcription_through(
 /// which says whether the recording is `transcribed_with_end_values`.
 fn take_dictation_snapshot(
     app: &AppHandle,
+    stored: &danywhere_core::settings::AppSettings,
     end: &danywhere_core::end_keys::EndChoice,
     binding_id: &str,
     transcribed_with_end_values: bool,
 ) -> danywhere_core::dictation_snapshot::DictationSnapshot {
-    let stored = crate::settings_store::get_settings(app);
     let collection = app.try_state::<Arc<danywhere_core::context_collection::ContextCollection>>();
     danywhere_core::dictation_snapshot::build(danywhere_core::dictation_snapshot::SnapshotInputs {
-        stored: &stored,
+        stored,
         own_profile: app
             .state::<danywhere_core::app_profiles::CurrentDictation>()
             .own(),
@@ -1207,37 +1225,31 @@ pub fn stop_transcription(
         // The pills name it from here on. A live decode made with the
         // start's values no longer fits: the recording is transcribed in one
         // go with the end's values, its model loading meanwhile.
+        let stored = crate::settings_store::get_settings(app);
         let transcribed_with_end_values = {
-            let stored = crate::settings_store::get_settings(app);
             let frontmost = danywhere_core::app_profiles::frontmost_if_choosing(
                 &stored,
                 &danywhere_platform::window_capture::SystemFrontmost,
             );
-            let current = app.state::<danywhere_core::app_profiles::CurrentDictation>();
-            match danywhere_core::app_profiles::choose_at_end(
+            danywhere_core::app_profiles::settle_at_end(
                 &stored,
-                current.own().as_ref(),
+                &app.state::<danywhere_core::app_profiles::CurrentDictation>(),
                 frontmost.as_deref(),
-            ) {
-                Some(change) => {
-                    current.set(change.own.clone());
-                    let settings = current.settings(&stored);
-                    crate::overlay::set_dictation_profile(app, &settings, change.shown);
-                    if change.transcription_differs {
-                        tm.cancel_stream();
-                        tm.initiate_model_load(&settings.selected_model, true);
-                    }
-                    change.transcription_differs
-                }
-                None => false,
-            }
+                &crate::app_ports::AppSide::of(app),
+                &|model| {
+                    tm.cancel_stream();
+                    tm.initiate_model_load(model, true);
+                },
+            )
         };
         // DanyWhere: everything the rest of this dictation runs with, read
         // once now that its profile is settled (`dictation_snapshot`): its
         // profile's settings and values, the end it ends with, whether it
         // post-processes and sends context, its session and cancel
-        // generation.
-        let snapshot = take_dictation_snapshot(app, end, binding_id, transcribed_with_end_values);
+        // generation. From the same stored settings the overlay's sign was
+        // asked with at a change of profile.
+        let snapshot =
+            take_dictation_snapshot(app, &stored, end, binding_id, transcribed_with_end_values);
         let snapshot = match &instruction {
             Some(pending) => snapshot.with_spoken_instruction(pending.use_streaming_overlay()),
             None => snapshot,

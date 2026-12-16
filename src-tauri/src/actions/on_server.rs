@@ -88,6 +88,23 @@ pub(super) struct AtServer {
     /// The tries at the profile's provider from this computer
     /// (`danywhere_llm::flow::Logged`).
     provider: ReachLog,
+    /// Told when the profile's provider takes the post-processing from this
+    /// computer after the server didn't run it.
+    way_back: WayBackHook,
+}
+
+/// What a dictation's post-processing does at the moment the profile's
+/// provider takes over from the server: the overlay's ➤ names it then
+/// (`SignTold::fell_back`).
+pub(crate) type WayBack = Box<dyn Fn() + Send + Sync>;
+
+#[derive(Default)]
+struct WayBackHook(Option<WayBack>);
+
+impl std::fmt::Debug for WayBackHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "WayBack" } else { "None" })
+    }
 }
 
 /// Whom a post-processing's request was for.
@@ -110,6 +127,23 @@ fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl AtServer {
+    /// Tells `way_back` when the profile's provider takes the
+    /// post-processing over from the server.
+    pub fn with_way_back(way_back: Option<WayBack>) -> Self {
+        Self {
+            way_back: WayBackHook(way_back),
+            ..Self::default()
+        }
+    }
+
+    /// The profile's provider takes the post-processing over from the
+    /// server, now.
+    pub fn way_back_taken(&self) {
+        if let Some(way_back) = &self.way_back.0 {
+            way_back();
+        }
+    }
+
     /// The model the server runs the dictation with right now.
     pub fn model(&self) -> Option<JobModel> {
         locked(&self.model).clone()
@@ -206,6 +240,13 @@ impl AtServer {
         FailedRequest {
             server,
             provider,
+            // What came back and couldn't be used without losing text
+            // (`llm_request`): from the provider this computer asked, or
+            // from the server's model (`ServerJobError::Unusable`).
+            answer: self
+                .provider
+                .came_back()
+                .or_else(|| self.server.came_back()),
             ..FailedRequest::new(at)
         }
     }
@@ -256,6 +297,9 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
         time_limit_ms: u64::try_from(dictation.limit.as_millis()).unwrap_or(u64::MAX),
         // A post-processing, not a check of the names.
         name_check: None,
+        // This computer's id, so that the server's request begins as
+        // every request of this computer does (`llm_request`).
+        request_id: Some(danywhere_core::llm_request::id_of(settings).to_string()),
     }
 }
 
@@ -380,6 +424,11 @@ pub(super) async fn attempt(
         // It ran and failed, or ran out of the dictation's time: a failed
         // post-processing, as it would be from this computer.
         Err(ServerJobError::Failed(reason)) => on_server(reason),
+        // What came back goes to History, as from a provider here.
+        Err(ServerJobError::Unusable { reason, answer }) => {
+            at_server.server.answer_unusable(answer.text());
+            on_server(reason)
+        }
         Err(ServerJobError::TimedOut) => on_server(FailureReason::Timeout),
         // The server's own doing: the setting says what follows.
         Err(ServerJobError::Refused(code)) => {

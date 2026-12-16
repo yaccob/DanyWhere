@@ -436,6 +436,17 @@ pub trait Report {
         goes: bool,
         taken: Option<crate::context_collection::Tally>,
     );
+    /// DanyWhere: whether the dictation of recording session `session` is
+    /// post-processed, as its end or the cut for a spoken instruction
+    /// decided it, for the overlay's ➤ (`server_sign::told`,
+    /// `SignTold::decide_text`).
+    fn text_decided(&self, session: u64, post_process: bool);
+    /// DanyWhere: whether the check of the names of the dictation of
+    /// recording session `session` asks somebody (`asks`), once its
+    /// transcript showed whether a word resembles a word list's term: ➤
+    /// for the check goes where nobody is asked
+    /// (`SignTold::decide_name_check`).
+    fn name_check_decided(&self, session: u64, asks: bool);
     /// The one sound that ends a dictation, if any
     /// (`app_delivery::play_sound_after_dictation`).
     fn sound_after_dictation(&self, end: DictationEnd);

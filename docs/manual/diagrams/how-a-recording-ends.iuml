@@ -69,8 +69,8 @@ endswitch
 ' mode is "always" (settings::PostProcessMode::post_processes; with
 ' "never" no instruction shortcut is taken); context only then and when
 ' the end's "Send Context" is on (dictation_snapshot.rs, build): earlier
-' dictations of the same window, and on macOS with Accessibility the
-' selection read at the start (selected_text::wanted).
+' dictations of the same window; a dictation reads no selection
+' (text_selection::LOOKED_AT_BY_DICTATION).
 if ($qPost) then ($yes)
   :$post;
   if ($qContext) then ($yes)

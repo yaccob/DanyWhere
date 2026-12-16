@@ -22,6 +22,24 @@ import { useTryEngine } from "../useTryEngine";
 import { MicrophoneDropdown } from "../../settings/MicrophoneSelector";
 import { useSettings } from "@/hooks/useSettings";
 import type { CatalogModel } from "@/lib/models/catalog";
+import {
+  afterTake,
+  nameFixed,
+  nameRight,
+  namesDue,
+  namesOver,
+  termsLineKey,
+  withTerms,
+} from "../firstTerms";
+import {
+  setSetupTerms,
+  useAccountName,
+  useTermsNotFound,
+  useTermsWay,
+} from "../useFirstTerms";
+import { NameTools } from "./NameExercise";
+import { useKeyTest } from "../useKeyTest";
+import { HeardLine, useKeyProblem } from "./KeyTest";
 import "./tryit.css";
 
 type Mood = "point" | "listen" | "cheer" | "oops" | "ready" | "windup";
@@ -41,23 +59,46 @@ const FLIGHT_MS = 560;
 /** How far through the flight the glove starts fading into the icon. */
 const FADE_FROM = 0.7;
 
-/** The bubble's content. A new `id` fades in; the same `id` stays mounted. */
-type Say =
-  | { shape: "instruction"; id: string; line: React.ReactNode; mood: Mood }
+/** The bubble's content. A new `id` fades in; the same `id` stays mounted.
+ * DanyWhere: `tools`, the names exercise's controls, stand under the line
+ * outside the bubble's live region. */
+type Say = (
+  | {
+      shape: "instruction";
+      id: string;
+      line: React.ReactNode;
+      mood: Mood;
+      tools?: React.ReactNode;
+      /** DanyWhere: the key test's problem beside the instruction, tinted
+       * as a problem (`KeyTest.tsx`). */
+      tint?: "problem";
+    }
   | {
       shape: "outcome" | "problem";
       id: string;
       line: string;
       sub: React.ReactNode;
       mood: Mood;
-    };
+      tools?: React.ReactNode;
+    }
+) & {
+  /** DanyWhere: what the key test says under the line: the time the keys
+   * were held, or why they didn't arrive. */
+  note?: React.ReactNode;
+};
 
 /**
  * Animates to its content's size. Wrapped text is narrowed as far as it goes
- * without adding a line.
+ * without adding a line; DanyWhere: not with `wide`, whose fields would
+ * shrink without ever adding one (the names exercise).
  */
-const EasedSize: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const EasedSize: React.FC<{ children: React.ReactNode; wide?: boolean }> = ({
+  children,
+  wide = false,
+}) => {
   const inner = useRef<HTMLDivElement>(null);
+  const keepWide = useRef(wide);
+  keepWide.current = wide;
   const [size, setSize] = useState<{ width: number; height: number }>();
   useLayoutEffect(() => {
     const el = inner.current;
@@ -68,7 +109,7 @@ const EasedSize: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       // offsetWidth rounds down, so +1 guarantees no wrap. Layout sizes, not
       // getBoundingClientRect, so the transition's scale can't skew them.
       let fits = el.offsetWidth + 1;
-      let wraps = 0;
+      let wraps = keepWide.current ? fits - 1 : 0;
       while (fits - wraps > 1) {
         const mid = Math.floor((fits + wraps) / 2);
         el.style.width = `${mid}px`;
@@ -163,6 +204,9 @@ interface TryItProps {
   onChangeModel: () => void;
   /** Edit from All set's panel, then return here. */
   onEdit: (to: "welcome" | "model") => void;
+  /** DanyWhere: All set's line with the names and terms: finish and open
+   * the page with the word list. */
+  onOpenTerms?: () => void;
   onBack: () => void;
   onArrive: () => void;
   onUnfinish: () => void;
@@ -189,6 +233,7 @@ export const TryIt: React.FC<TryItProps> = ({
   download,
   onChangeModel,
   onEdit,
+  onOpenTerms,
   onBack,
   onArrive,
   onUnfinish,
@@ -197,10 +242,18 @@ export const TryIt: React.FC<TryItProps> = ({
   waiting,
 }) => {
   const { t, i18n } = useTranslation();
-  const e = useTryEngine({ os });
+  // DanyWhere: only tapping works where the desktop hands out the keys
+  // (Wayland); set once the key test knows it, below.
+  const tapOnly = useRef(false);
+  const e = useTryEngine({ os, tapOnly });
   const anyDone = e.lessons.hold || e.lessons.tap;
-  const { languages, atLogin, set } = useOnboardingStore();
-  const { refreshAudioDevices } = useSettings();
+  const { languages, atLogin, set, names, terms } = useOnboardingStore();
+  // DanyWhere: the names exercise after both ways (`firstTerms.ts`).
+  const termsWay = useTermsWay();
+  const exercise = namesDue(termsWay, !e.todo, names);
+  const suggestion = useAccountName(exercise);
+  const notFound = useTermsNotFound(exercise ? termsWay : null, terms);
+  const { refreshAudioDevices, getSetting } = useSettings();
 
   // The mic list isn't loaded until onboarding ends; load it for the picker.
   const silent = e.result.kind === "silent";
@@ -226,6 +279,17 @@ export const TryIt: React.FC<TryItProps> = ({
   const [caught, setCaught] = useState(false);
   // Fade the title only after a swap; on arrival Demo's transition carries it.
   const [swapped, setSwapped] = useState(false);
+  // DanyWhere: the names exercise that comes after setting up
+  // post-processing ends in All set while this stays mounted: the step
+  // turns `done` on landing, and All set opens here.
+  const [wasFinished, setWasFinished] = useState(finished);
+  if (finished !== wasFinished) {
+    setWasFinished(finished);
+    if (finished) {
+      setStage("set");
+      setSwapped(true);
+    }
+  }
   const [tail, setTail] = useState<number>();
   const screen = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLSpanElement>(null);
@@ -233,6 +297,11 @@ export const TryIt: React.FC<TryItProps> = ({
 
   const start = (by: How) => {
     if (stage !== "try") return;
+    // DanyWhere: going on while the names exercise shows (the glove)
+    // counts as done: after Back it doesn't come again.
+    const progress = useOnboardingStore.getState().names;
+    if (exercise && !namesOver(progress))
+      set({ names: { ...progress, stage: "done" } });
     setHow(by);
     setSwapped(true);
     if (prefersReducedMotion()) {
@@ -252,8 +321,19 @@ export const TryIt: React.FC<TryItProps> = ({
   useEffect(() => {
     if (!finale) return;
     e.dismiss();
-    start("auto");
+    // DanyWhere: the names exercise comes first; it ends the step itself.
+    if (!exercise) start("auto");
   }, [finale]);
+
+  // DanyWhere: a take of the name: what it wrote is in the note.
+  const extra = e.result.kind === "extra" ? e.result : null;
+  useEffect(() => {
+    if (!extra) return;
+    e.dismiss();
+    if (!exercise || !extra.text) return;
+    if (names.stage !== "say" && names.stage !== "again") return;
+    set({ names: afterTake(names, extra.text) });
+  }, [extra]);
 
   useEffect(() => {
     if (stage !== "windup" && stage !== "five") return;
@@ -359,9 +439,79 @@ export const TryIt: React.FC<TryItProps> = ({
   const captureHint = captureHintKey(partial);
   const keysLabel = keycapLabel(e.shortcut, os, t);
 
+  /* ---------- DanyWhere: the key test ---------- */
+
+  // DanyWhere: waiting for the server, Finish goes on without a take.
+  const waits = !!waiting && stage === "try";
+  // Asked only while a way is still to do, and nothing else is going on.
+  const testing = !!e.todo && stage === "try" && !waits && !capturing;
+  const keyTest = useKeyTest({
+    os,
+    shortcut: e.shortcut || null,
+    bindingId: e.captureId,
+    waits: !testing,
+    preview: e.preview,
+  });
+  tapOnly.current = keyTest.reason?.unheard.kind === "desktop";
+  // Holding is asked for where it can work; else a second tap.
+  const todoKey =
+    e.todo === "hold"
+      ? tapOnly.current
+        ? "onboarding.try.tapOnceMore"
+        : "onboarding.try.hold"
+      : "onboarding.try.tapNext";
+  const keyProblem = useKeyProblem({
+    view: keyTest.view,
+    heard: keyTest.heard,
+    reason: keyTest.reason,
+    os,
+    onChooseKeys: () => void e.capture.start(),
+  });
+  // On Linux the overlay is off out of the box where it would be an
+  // ordinary window (`overlay_look::is_ordinary_window`).
+  const overlayOff = os === "linux" && getSetting("overlay_style") === "none";
+  const heardNote =
+    keyTest.view.kind === "heard" ? (
+      <HeardLine heldMs={keyTest.view.heldMs} overlayOff={overlayOff} />
+    ) : null;
+
   /* ---------- what the glove says ---------- */
 
-  const say = ((): Say => {
+  /* ---------- DanyWhere: the names exercise ---------- */
+
+  const endNames = (stage: "done" | "skipped") => {
+    set({ names: { ...names, stage } });
+    start("five");
+  };
+  const nameTools = exercise && termsWay && (
+    <NameTools
+      way={termsWay}
+      names={names}
+      terms={terms}
+      suggestion={suggestion}
+      onRight={() => set({ names: nameRight(names) })}
+      onWrong={() => set({ names: { ...names, stage: "fix" } })}
+      onFixed={(spelling) => {
+        const fixed = nameFixed(names, terms, spelling);
+        if (!fixed) return;
+        set({ names: fixed.names });
+        void setSetupTerms(fixed.terms);
+      }}
+      onAdd={(text) => void setSetupTerms(withTerms(terms, text))}
+      onRemove={(term) => {
+        if (term === names.fixed) set({ names: { ...names, fixed: null } });
+        void setSetupTerms(terms.filter((t) => t !== term));
+      }}
+      onAgain={() => {
+        set({ names: { ...names, stage: "again" } });
+        e.field.current?.focus({ preventScroll: true });
+      }}
+      onDone={() => endNames("done")}
+      onSkip={() => endNames("skipped")}
+    />
+  );
+
+  const said = ((): Say => {
     if (moving && how === "auto")
       return {
         shape: "instruction",
@@ -369,7 +519,9 @@ export const TryIt: React.FC<TryItProps> = ({
         line: t("onboarding.try.giveFive"),
         mood: "cheer",
       };
-    const instruction = (key: string): Say => ({
+    const instruction = (
+      key: string,
+    ): Extract<Say, { shape: "instruction" }> => ({
       shape: "instruction",
       id: key,
       line: (
@@ -422,7 +574,20 @@ export const TryIt: React.FC<TryItProps> = ({
         e.take === "tap" ? "onboarding.try.tapAgain" : "onboarding.try.letGo",
       );
 
-    const r = e.result;
+    // DanyWhere: past the take of the name, a take into a field is no
+    // problem.
+    const r =
+      exercise &&
+      names.stage !== "say" &&
+      names.stage !== "again" &&
+      e.result.kind === "nothingTyped"
+        ? ({ kind: "none" } as const)
+        : e.result;
+    // DanyWhere: Skip stays while the take of the name went wrong.
+    const skipToo =
+      exercise && (names.stage === "say" || names.stage === "again")
+        ? nameTools
+        : undefined;
     switch (r.kind) {
       case "done":
         return r.way === "hold"
@@ -437,7 +602,11 @@ export const TryIt: React.FC<TryItProps> = ({
               shape: "outcome",
               id: "doneTap",
               line: t("onboarding.try.doneTap"),
-              sub: t("onboarding.try.doneTapNext"),
+              sub: t(
+                tapOnly.current
+                  ? "onboarding.try.doneTapOnlyNext"
+                  : "onboarding.try.doneTapNext",
+              ),
               mood: "cheer",
             };
       // Silent mic: offer the picker inline, keeping focus in the note.
@@ -467,6 +636,7 @@ export const TryIt: React.FC<TryItProps> = ({
             </>
           ),
           mood: "oops",
+          tools: skipToo,
         };
       case "nothingTyped":
       case "noWords":
@@ -476,7 +646,94 @@ export const TryIt: React.FC<TryItProps> = ({
           line: t(`onboarding.try.${r.kind}`),
           sub: t(`onboarding.try.${r.kind}Sub`),
           mood: "oops",
+          tools: skipToo,
         };
+    }
+    // DanyWhere: keys that didn't arrive, beside the instruction.
+    if (testing && keyProblem?.alone)
+      return {
+        shape: "problem",
+        id: keyProblem.id,
+        line: keyProblem.line,
+        sub: keyProblem.sub,
+        mood: "oops",
+        tools: <div className="try-key-tools">{keyProblem.tools}</div>,
+      };
+    if (testing && keyProblem && e.todo)
+      return {
+        ...instruction(todoKey),
+        id: keyProblem.id,
+        mood: "oops",
+        tint: "problem",
+        note: (
+          <span className="try-key-test" data-key-test="problem">
+            <span className="try-key-problem">{keyProblem.line}</span>
+            {keyProblem.sub && <span>{keyProblem.sub}</span>}
+          </span>
+        ),
+        tools: <div className="try-key-tools">{keyProblem.tools}</div>,
+      };
+    // DanyWhere: the names exercise, once both ways are done.
+    if (exercise && termsWay && termsWay.help !== "nothing") {
+      switch (names.stage) {
+        case "say":
+        case "again":
+          return {
+            ...instruction(
+              names.stage === "say"
+                ? "onboarding.names.say"
+                : "onboarding.names.sayAgain",
+            ),
+            tools: nameTools,
+          };
+        case "check":
+          return {
+            shape: "outcome",
+            id: "nameCheck",
+            line: t("onboarding.names.check"),
+            sub: names.heard
+              ? t("onboarding.names.wrote", { text: names.heard })
+              : null,
+            mood: "ready",
+            tools: nameTools,
+          };
+        case "fix":
+          return {
+            shape: "outcome",
+            id: "nameFix",
+            line: t("onboarding.names.fixLine"),
+            sub: null,
+            mood: "point",
+            tools: nameTools,
+          };
+        case "terms":
+          return {
+            shape: "outcome",
+            id: names.rightAgain
+              ? "nameRightAgain"
+              : terms.length === 0
+                ? "nameRight"
+                : "nameTerms",
+            line: t(termsLineKey(termsWay.help, names, terms)),
+            sub:
+              notFound.length > 0 ? (
+                <>
+                  {t("onboarding.names.privacy")}
+                  <span className="try-names-unfound">
+                    {t("onboarding.names.notFound", {
+                      terms: new Intl.ListFormat(i18n.language, {
+                        type: "conjunction",
+                      }).format(notFound),
+                    })}
+                  </span>
+                </>
+              ) : (
+                t("onboarding.names.privacy")
+              ),
+            mood: "cheer",
+            tools: nameTools,
+          };
+      }
     }
     // Both already done (back from All set, or a relaunch).
     if (!e.todo)
@@ -500,10 +757,15 @@ export const TryIt: React.FC<TryItProps> = ({
         ),
         mood: "ready",
       };
-    return instruction(
-      e.todo === "hold" ? "onboarding.try.hold" : "onboarding.try.tapNext",
-    );
+    return instruction(todoKey);
   })();
+
+  // DanyWhere: the time the keys were held stays under the line until the
+  // next take, but not over the names exercise's controls.
+  const say: Say =
+    said.note || said.tools || !heardNote || moving
+      ? said
+      : { ...said, note: heardNote };
 
   // Hide the tip on a new line, a take, or capture.
   useEffect(() => setTip(null), [say.id, e.phase, capturing]);
@@ -522,8 +784,6 @@ export const TryIt: React.FC<TryItProps> = ({
   ) : (
     ""
   );
-  // DanyWhere: waiting for the server, Finish goes on without a take.
-  const waits = !!waiting && stage === "try";
   const primary = after ? (
     <Button variant="primary" size="lg" onClick={onDone}>
       {t("onboarding.done.finish")}
@@ -722,24 +982,43 @@ export const TryIt: React.FC<TryItProps> = ({
               <div
                 ref={bubble}
                 className={`try-bubble ${stage === "five" || stage === "fly" ? "try-leaving" : ""}`}
-                data-shape={say.shape}
-                role="status"
-                aria-live="polite"
+                data-shape={
+                  say.shape === "instruction" && say.tint ? say.tint : say.shape
+                }
+                data-names={
+                  say.tools && !say.id.startsWith("key")
+                    ? names.stage
+                    : undefined
+                }
               >
-                <EasedSize>
+                <EasedSize wide={!!say.tools}>
                   <div
                     className="try-say"
                     data-dim={(e.phase === "typing" && !e.waiting) || undefined}
                   >
-                    <p key={`line:${say.id}`} className="try-say-main">
-                      {say.line}
-                    </p>
-                    {say.shape !== "instruction" && (
-                      <div
-                        key={`sub:${say.id}`}
-                        className={`try-say-sub ${say.id === "ask" ? "try-ask" : ""}`}
-                      >
-                        {say.sub}
+                    {/* DanyWhere: only the words are read out when they
+                        change; the names exercise's controls stand after. */}
+                    <div role="status" aria-live="polite">
+                      <p key={`line:${say.id}`} className="try-say-main">
+                        {say.line}
+                      </p>
+                      {say.shape !== "instruction" && say.sub != null && (
+                        <div
+                          key={`sub:${say.id}`}
+                          className={`try-say-sub ${say.id === "ask" ? "try-ask" : ""}`}
+                        >
+                          {say.sub}
+                        </div>
+                      )}
+                      {say.note && (
+                        <div key={`note:${say.id}`} className="try-say-note">
+                          {say.note}
+                        </div>
+                      )}
+                    </div>
+                    {say.tools && (
+                      <div key={`tools:${say.id}`} className="try-names">
+                        {say.tools}
                       </div>
                     )}
                   </div>
@@ -771,6 +1050,9 @@ export const TryIt: React.FC<TryItProps> = ({
               onAtLogin={(on) => set({ atLogin: on })}
               onChangeLanguages={() => onEdit("welcome")}
               onChangeModel={() => onEdit("model")}
+              terms={terms.length}
+              termsHelp={termsWay?.help ?? null}
+              onOpenTerms={onOpenTerms}
               tailAt={tail}
             />
           )}

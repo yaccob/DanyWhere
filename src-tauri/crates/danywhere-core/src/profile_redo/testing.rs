@@ -103,9 +103,31 @@ pub struct FakeRedo {
     outcomes: Mutex<Vec<(i64, Option<EntryContextOutcome>)>>,
     /// DanyWhere: the failed requests kept, each with its entry.
     failed_requests: Mutex<Vec<(i64, crate::failed_request::FailedRequest)>>,
+    /// DanyWhere: while transcribing again, the person switches the stored
+    /// settings to these (another profile in use), and the tray looks at
+    /// the overlay's sign.
+    pub switch_while_transcribing: Option<AppSettings>,
+    switched: Mutex<Option<AppSettings>>,
+    /// DanyWhere: the server was to post-process and didn't, and the
+    /// profile's provider takes it over from this computer: each
+    /// post-processing tells the overlay's ➤ where it is given a session to
+    /// tell (`RedoPorts::post_process`'s `way_back`), as the app does.
+    pub server_falls_back: bool,
+    /// DanyWhere: the session each post-processing was to tell the way
+    /// back to, in order.
+    way_backs: Mutex<Vec<Option<u64>>>,
 }
 
 impl FakeRedo {
+    /// The session each post-processing was to tell the way back to
+    /// (`RedoPorts::post_process`), in order.
+    pub fn way_backs(&self) -> Vec<Option<u64>> {
+        self.way_backs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
     /// `settings` stored, `front` in front and `made` the last
     /// dictation; a post-processing gives "POLISHED", transcribing
     /// again hears "hallo".
@@ -132,6 +154,10 @@ impl FakeRedo {
             pieces: Mutex::new(Vec::new()),
             languages: Mutex::new(Vec::new()),
             servers: Mutex::new(Vec::new()),
+            server_falls_back: false,
+            way_backs: Mutex::new(Vec::new()),
+            switch_while_transcribing: None,
+            switched: Mutex::new(None),
             outcomes: Mutex::new(Vec::new()),
             failed_requests: Mutex::new(Vec::new()),
         }
@@ -239,7 +265,11 @@ impl crate::word_list_check::CheckNames for FakeRedo {
 
 impl RedoPorts for FakeRedo {
     fn stored_settings(&self) -> AppSettings {
-        self.settings.clone()
+        self.switched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .unwrap_or_else(|| self.settings.clone())
     }
 
     fn frontmost(&self) -> &dyn FrontmostApp {
@@ -281,7 +311,15 @@ impl RedoPorts for FakeRedo {
         post_process: bool,
         query: &ContextQuery,
         instruction: Option<&str>,
+        way_back: Option<u64>,
     ) -> ProcessedTranscription {
+        self.way_backs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(way_back);
+        if self.server_falls_back && post_process && way_back.is_some() {
+            self.surface.sign_fell_back();
+        }
         self.push(RedoCall::PostProcess {
             transcription: transcription.to_string(),
             post_process,
@@ -399,6 +437,10 @@ impl RedoPorts for FakeRedo {
         settings: &AppSettings,
     ) -> anyhow::Result<Transcription> {
         self.push(RedoCall::Transcribe(settings.selected_model.clone()));
+        if let Some(switched) = &self.switch_while_transcribing {
+            *self.switched.lock().unwrap_or_else(PoisonError::into_inner) = Some(switched.clone());
+            self.surface.look_at_sign();
+        }
         if self.transcription_fails {
             return Err(crate::sent_recording::RecordingSent::wrap(
                 anyhow::anyhow!("the server ran nothing"),

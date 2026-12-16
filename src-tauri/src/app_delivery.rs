@@ -102,6 +102,17 @@ pub fn copy_last_transcript_now(app: &AppHandle) {
     }
 }
 
+/// The recording session of the dictation that made entry `entry_id`,
+/// where it is the last dictation (`MadeWith::session`): a redo of it
+/// counts its audio for that dictation alone
+/// (`TranscriptionManager::runs_of_redone`).
+pub fn session_of_entry(app: &AppHandle, entry_id: i64) -> Option<u64> {
+    crate::app_ports::dictation_state(app)
+        .last_dictation()
+        .made_with(entry_id)
+        .and_then(|made| made.session)
+}
+
 /// [`PasteLastPorts`] of the running app.
 pub struct AppPasteLast {
     app: AppHandle,
@@ -120,7 +131,8 @@ impl PasteLastPorts for AppPasteLast {
 
     fn for_app_in_front(&self, entry: &HistoryEntry) -> Option<ForInsert> {
         let transcription = self.app.state::<Arc<TranscriptionManager>>();
-        let _runs = transcription.runs_of_newest_dictation();
+        // Its audio is the entry's dictation's, not one that runs now.
+        let _runs = transcription.runs_of_redone(session_of_entry(&self.app, entry.id));
         danywhere_core::profile_redo::for_insert_outside_dictation(&AppSide::of(&self.app), entry)
     }
 

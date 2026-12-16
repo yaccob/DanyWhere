@@ -3,11 +3,16 @@
 //! Piece" and "Remove All Pieces", each a binding of its own beside the
 //! other general shortcuts.
 //!
-//! Out of the box "Add Selected Text" has the combination "Copy Last
-//! Transcript" had (⌃⇧C on macOS, Alt+Shift+C on Windows and Linux),
-//! "Remove Last Piece" ⌃⇧⌫ or Alt+Shift+Backspace, and "Remove All
-//! Pieces" none. "Copy Last Transcript" stays as it was and has no
-//! combination out of the box ([`migrate`] gives a stored one away once).
+//! Where a selection can be read on request
+//! ([`crate::selection_request::reads_on_request`]: macOS), "Add Selected
+//! Text" has out of the box the combination "Copy Last Transcript" had (⌃⇧C
+//! on macOS, Alt+Shift+C on Windows and Linux), "Remove Last Piece" ⌃⇧⌫ or
+//! Alt+Shift+Backspace, "Remove All Pieces" none, and "Copy Last
+//! Transcript" none ([`migrate`] gives a stored one away once). Where it
+//! can't, none of the three has a combination and "Copy Last Transcript"
+//! keeps its own, so nobody loses a key that worked for one that does
+//! nothing; once a later version reads a selection there, [`migrate`] gives
+//! it away then.
 //!
 //! What a press does is [`press`]; the presses run one after the other on
 //! a thread of their own ([`ContextKeys`]), so that the reading of a
@@ -96,23 +101,26 @@ fn binding(id: &str, name: &str, description: &str, keys: &str) -> ShortcutBindi
     }
 }
 
-/// The three bindings as a new installation on `platform` has them.
+/// The three bindings as a new installation on `platform` has them;
+/// `reads_selection`: a selection can be read on request there, else none
+/// of them has a combination.
 /// Their names and descriptions go into the settings file as they are;
 /// the window shows the locale's texts instead (`ShortcutInput.tsx`), which
 /// call the collection "Pieces", so these stay as stored before.
-pub fn factory_bindings(platform: KeyPlatform) -> Vec<ShortcutBinding> {
+pub fn factory_bindings(platform: KeyPlatform, reads_selection: bool) -> Vec<ShortcutBinding> {
+    let keys = |keys: String| if reads_selection { keys } else { String::new() };
     vec![
         binding(
             ADD_BINDING,
             "Add Selected Text",
             "Adds the selected text to the collected context.",
-            &factory_add_keys(platform),
+            &keys(factory_add_keys(platform)),
         ),
         binding(
             REMOVE_NEWEST_BINDING,
             "Remove Newest Piece",
             "Removes the newest piece of the collected context.",
-            &factory_remove_newest_keys(platform),
+            &keys(factory_remove_newest_keys(platform)),
         ),
         binding(
             REMOVE_ALL_BINDING,
@@ -123,79 +131,139 @@ pub fn factory_bindings(platform: KeyPlatform) -> Vec<ShortcutBinding> {
     ]
 }
 
-/// "Copy Last Transcript" as a new installation has it: without a
-/// combination, since "Add Selected Text" took it.
-pub fn factory_copy_last() -> ShortcutBinding {
+/// "Copy Last Transcript" as a new installation on `platform` has it:
+/// without a combination where "Add Selected Text" took it
+/// (`reads_selection`), else with its own.
+pub fn factory_copy_last(platform: KeyPlatform, reads_selection: bool) -> ShortcutBinding {
+    let keys = if reads_selection {
+        String::new()
+    } else {
+        factory_add_keys(platform)
+    };
     binding(
         COPY_LAST_BINDING,
         "End Without Inserting",
         "Puts the most recent transcript on the clipboard.",
-        "",
+        &keys,
     )
 }
 
-/// The one-time step for settings stored before the shortcuts of the
-/// collected context: in the flat values, the defaults and every profile
-/// alike, "Copy Last Transcript" loses its combination where it is still
-/// the factory one, and the three bindings come in, each with its factory
-/// combination where that is free in the layer, else without one. A
-/// changed or removed combination of "Copy Last Transcript" stays. A
+/// The steps for settings stored before the shortcuts of the collected
+/// context, in the flat values, the defaults and every profile alike; a
 /// profile whose result differs from the defaults' holds it as its own.
-/// `stored` is the settings as read; a store whose flat shortcuts already
-/// have "Add Selected Text" isn't touched, so a second start changes
-/// nothing. Returns whether anything changed.
+/// Returns whether anything changed.
+///
+/// - Once, where the stored flat shortcuts don't have "Add Selected Text"
+///   yet: the three bindings come in. Where a selection can be read
+///   (`reads_selection`), "Copy Last Transcript" loses its combination
+///   where it is still the factory one, and each of the three gets its
+///   factory combination where that is free in the layer, else none; a
+///   changed or removed combination of "Copy Last Transcript" stays.
+///   Where none can be read, "Copy Last Transcript" stays as it is and the
+///   three come in without a combination.
+/// - Where a selection can be read and the flat "Add Selected Text" came
+///   in without its factory combination (its `default_binding` is empty: a
+///   version that couldn't read one here brought it), the same giving
+///   away, once, in each layer that has it: "Add Selected Text" and
+///   "Remove Last Piece" get their factory combinations where they have
+///   none and that is free, "Copy Last Transcript" loses the factory one
+///   only where "Add Selected Text" takes it, and keys given by hand stay.
 pub fn migrate(
     settings: &mut AppSettings,
     stored: &serde_json::Value,
     platform: KeyPlatform,
+    reads_selection: bool,
 ) -> bool {
     let done_before = stored
         .get("bindings")
         .and_then(|bindings| bindings.get(ADD_BINDING))
         .is_some();
-    if done_before {
+    let step: fn(&mut ProfileValues, KeyPlatform, bool) = if !done_before {
+        introduce
+    } else if reads_selection
+        && settings
+            .bindings
+            .get(ADD_BINDING)
+            .is_some_and(|add| add.default_binding.is_empty())
+    {
+        give_later
+    } else {
         return false;
-    }
+    };
     let mut flat = ProfileValues::from_settings(settings);
-    give_away(&mut flat, platform);
+    step(&mut flat, platform, reads_selection);
     settings.bindings = flat.bindings;
     let Some(defaults) = settings.default_values.as_mut() else {
         // A store from before the defaults: they are made from the flat
         // values (`profiles::ensure_profiles`), which have it now.
         return true;
     };
-    give_away(defaults, platform);
+    step(defaults, platform, reads_selection);
     let defaults = defaults.clone();
     for profile in settings.profiles.iter_mut() {
-        give_away(&mut profile.values, platform);
+        step(&mut profile.values, platform, reads_selection);
         crate::profile_layers::own_where_different(profile, &defaults, "bindings");
     }
     true
 }
 
-/// [`migrate`] for one profile's values read from a file to import, where
-/// they lack the bindings.
-pub fn prepare_import(values: &mut ProfileValues, platform: KeyPlatform) {
+/// [`migrate`] for one profile's values read from a file to import: the
+/// first step where they lack the bindings, else the later one where it is
+/// due, as for a stored profile. Where no selection can be read, a file from
+/// a system that reads one brings no key for pieces ([`without_reading`]).
+pub fn prepare_import(values: &mut ProfileValues, platform: KeyPlatform, reads_selection: bool) {
     if !values.bindings.contains_key(ADD_BINDING) {
-        give_away(values, platform);
+        introduce(values, platform, reads_selection);
+    } else if !reads_selection {
+        without_reading(values, platform);
+    } else if values.bindings[ADD_BINDING].default_binding.is_empty() {
+        give_later(values, platform, reads_selection);
     }
 }
 
-/// One layer's step of [`migrate`].
-fn give_away(values: &mut ProfileValues, platform: KeyPlatform) {
-    let factory = factory_add_keys(platform);
+/// An imported profile's shortcuts where no selection can be read: the three
+/// of the collected context without a combination, since the settings show
+/// them switched off and nobody could take a key off them, and "Copy Last
+/// Transcript" with the factory one again where the file's system had given
+/// it away (its `default_binding` is empty) and it is free. A combination
+/// given to it by hand stays.
+fn without_reading(values: &mut ProfileValues, platform: KeyPlatform) {
+    for binding in factory_bindings(platform, false) {
+        values.bindings.insert(binding.id.clone(), binding);
+    }
+    let factory = factory_copy_last(platform, false);
+    let Some(copy_last) = values.bindings.get(COPY_LAST_BINDING) else {
+        return;
+    };
+    let gave_away = copy_last.default_binding.is_empty();
+    let takes = gave_away
+        && copy_last.current_binding.trim().is_empty()
+        && free_in(&factory.default_binding, values, &[COPY_LAST_BINDING]);
+    if let Some(copy_last) = values.bindings.get_mut(COPY_LAST_BINDING) {
+        if takes {
+            copy_last.current_binding = factory.current_binding;
+        }
+        copy_last.default_binding = factory.default_binding;
+    }
+}
+
+/// One layer's first step of [`migrate`].
+fn introduce(values: &mut ProfileValues, platform: KeyPlatform, reads_selection: bool) {
+    let new = factory_copy_last(platform, reads_selection);
     let copy_last = values
         .bindings
         .entry(COPY_LAST_BINDING.to_string())
-        .or_insert_with(factory_copy_last);
-    if crate::key_sides::identical_press(&copy_last.current_binding, &factory) {
-        copy_last.current_binding = String::new();
+        .or_insert_with(|| new.clone());
+    if reads_selection {
+        let factory = factory_add_keys(platform);
+        if crate::key_sides::identical_press(&copy_last.current_binding, &factory) {
+            copy_last.current_binding = String::new();
+        }
     }
-    copy_last.default_binding = String::new();
-    let new = factory_copy_last();
+    copy_last.default_binding = new.default_binding;
     copy_last.name = new.name;
     copy_last.description = new.description;
-    for mut binding in factory_bindings(platform) {
+    for mut binding in factory_bindings(platform, reads_selection) {
         if values.bindings.contains_key(&binding.id) {
             continue;
         }
@@ -204,6 +272,47 @@ fn give_away(values: &mut ProfileValues, platform: KeyPlatform) {
             binding.current_binding = String::new();
         }
         values.bindings.insert(binding.id.clone(), binding);
+    }
+}
+
+/// One layer's later step of [`migrate`], for a version that reads a
+/// selection where an earlier one couldn't.
+fn give_later(values: &mut ProfileValues, platform: KeyPlatform, _: bool) {
+    if !values.bindings.contains_key(ADD_BINDING) {
+        return;
+    }
+    let factory = factory_add_keys(platform);
+    let mut copy_last_gives = false;
+    if let Some(copy_last) = values.bindings.get_mut(COPY_LAST_BINDING) {
+        copy_last.default_binding = String::new();
+        copy_last_gives = crate::key_sides::identical_press(&copy_last.current_binding, &factory);
+    }
+    for (id, keys) in [
+        (ADD_BINDING, factory.clone()),
+        (REMOVE_NEWEST_BINDING, factory_remove_newest_keys(platform)),
+    ] {
+        let Some(binding) = values.bindings.get(id) else {
+            continue;
+        };
+        let without = binding.current_binding.trim().is_empty();
+        // "Copy Last Transcript"'s factory keys are free for "Add Selected
+        // Text", which takes them from it.
+        let except: &[&str] = if id == ADD_BINDING {
+            &[ADD_BINDING, COPY_LAST_BINDING]
+        } else {
+            &[id]
+        };
+        let takes = without && free_in(&keys, values, except);
+        let binding = values.bindings.get_mut(id).expect("looked at above");
+        binding.default_binding = keys.clone();
+        if takes {
+            binding.current_binding = keys;
+            if id == ADD_BINDING && copy_last_gives {
+                if let Some(copy_last) = values.bindings.get_mut(COPY_LAST_BINDING) {
+                    copy_last.current_binding = String::new();
+                }
+            }
+        }
     }
 }
 

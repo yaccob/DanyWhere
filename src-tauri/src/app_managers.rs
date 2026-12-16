@@ -58,6 +58,10 @@ impl SettingsFile for AppSide {
     fn write(&self, value: serde_json::Value) {
         AppSettingsFile(&self.0).write(value);
     }
+
+    fn changed(&self) {
+        AppSettingsFile(&self.0).changed();
+    }
 }
 
 /// The app's settings file, as the managers keep it.
@@ -99,6 +103,7 @@ impl JobPostProcessing for AppSide {
             context,
             prompt_ids,
             spoken_instruction,
+            None,
         ))
     }
 }

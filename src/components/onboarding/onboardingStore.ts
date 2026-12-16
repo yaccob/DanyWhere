@@ -6,6 +6,12 @@ import {
   type ChineseScriptChoice,
 } from "@/lib/utils/languageSuggestions";
 import type { Way } from "./serverWay";
+import {
+  freshNames,
+  MAX_SETUP_TERMS,
+  NAME_STAGES,
+  type NamesProgress,
+} from "./firstTerms";
 
 export type OnboardingStep =
   | "welcome"
@@ -77,6 +83,13 @@ interface Persisted {
   /** DanyWhere: the onboarding made the Sharplight server the kind in use,
    * so choosing this computer puts the kind back. */
   kindSet: boolean;
+  /** DanyWhere: the names exercise of Try it (`firstTerms.ts`). */
+  names: NamesProgress;
+  /** DanyWhere: the names and terms entered in the setup, as chips. */
+  terms: string[];
+  /** DanyWhere: those of them the setup put into the word list, as
+   * `save_first_terms` answered last. */
+  termsOurs: string[];
 }
 
 interface OnboardingState extends Persisted {
@@ -106,10 +119,25 @@ const fresh = (): Persisted => ({
   atLogin: true,
   way: null,
   kindSet: false,
+  names: freshNames(),
+  terms: [],
+  termsOurs: [],
 });
 
 const isStringList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
+
+const isNames = (v: unknown): v is NamesProgress => {
+  if (!v || typeof v !== "object") return false;
+  const names = v as Record<string, unknown>;
+  const textOrNull = (x: unknown) => x === null || typeof x === "string";
+  return (
+    NAME_STAGES.includes(names.stage as NamesProgress["stage"]) &&
+    textOrNull(names.heard) &&
+    textOrNull(names.fixed) &&
+    typeof names.rightAgain === "boolean"
+  );
+};
 
 /** Saved progress, field by field: anything malformed starts fresh. */
 const load = (): Persisted => {
@@ -150,6 +178,12 @@ const load = (): Persisted => {
       ),
       way: pick("way", (v) => v === null || v === "server" || v === "local"),
       kindSet: pick("kindSet", isBool),
+      names: pick("names", isNames),
+      terms: pick(
+        "terms",
+        (v) => isStringList(v) && v.length <= MAX_SETUP_TERMS,
+      ),
+      termsOurs: pick("termsOurs", isStringList),
     };
   } catch {
     return base;
@@ -171,6 +205,9 @@ const save = (state: OnboardingState) => {
     atLogin: state.atLogin,
     way: state.way,
     kindSet: state.kindSet,
+    names: state.names,
+    terms: state.terms,
+    termsOurs: state.termsOurs,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));

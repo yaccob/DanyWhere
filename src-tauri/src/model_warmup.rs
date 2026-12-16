@@ -41,23 +41,24 @@ pub struct Warmup {
     /// ([`warmup_system`]), so the server reads it while the user speaks.
     pub system: Option<String>,
     /// DanyWhere: the schema the request will ask for, when the provider
-    /// takes one (`prompt_frame::transcription_output_schema`): Sharplight writes
+    /// takes one (`llm_request::answer_schema`): Sharplight writes
     /// it into the system prompt, so the warm-up sends it too.
     pub json_schema: Option<serde_json::Value>,
 }
 
 /// The fixed start of the post-processing request's system prompt for
-/// `settings`: the frame and the profile's prompts with their word lists,
-/// without the context block, the spoken instruction or a dictation's
-/// possibly misheard words, which all come after it. A server that keeps
+/// `settings`: the fixed form's beginning (`llm_request::warm_up_system`)
+/// with the profile's prompts and their word lists, without earlier
+/// dictations, the spoken instruction or a dictation's possibly misheard
+/// words, which all come after it. A server that keeps
 /// its prompt cache (llama-server, Ollama) reads it while the user speaks;
 /// on an M1 Pro that is 2.5 s for the factory prompt and 9 s for a long
 /// one of one's own (sidecar note `2026-11-28_1346_auftrag-lokales-modell`).
-/// `None` for a prompt with `${output}`, which goes without the frame.
+/// `None` for a prompt with `${output}`, which goes in its own form.
 /// DanyWhere: the factory prompt in the language a local model will most
 /// likely get it in, the dictation's expected language
 /// (`prompt_choice::expected_dictation_language`); when the dictation turns
-/// out to be in another, the server reads the prompt again after the frame.
+/// out to be in another, the server reads the prompt again after the roles.
 pub fn warmup_system(settings: &AppSettings) -> Option<String> {
     use danywhere_core::local_models::prompt_choice;
     let choice = prompt_choice::for_dictation(
@@ -72,11 +73,11 @@ pub fn warmup_system(settings: &AppSettings) -> Option<String> {
     if danywhere_core::prompt_frame::uses_output_placeholder(&instructions) {
         return None;
     }
-    let instructions = danywhere_core::prompt_frame::with_known_terms(&instructions, settings, &[]);
-    Some(danywhere_core::prompt_frame::framed_instructions(
-        &instructions,
-        None,
-        None,
+    let texts: Vec<String> = prompts.iter().map(|prompt| prompt.prompt.clone()).collect();
+    Some(danywhere_core::llm_request::warm_up_system(
+        danywhere_core::llm_request::id_of(settings),
+        &texts,
+        &danywhere_core::word_lists::merged_vocabulary(settings),
     ))
 }
 
@@ -120,10 +121,15 @@ pub fn warmup_for(settings: &AppSettings, post_process: bool) -> Option<Warmup> 
             .unwrap_or_default(),
         system: warmup_system(settings),
         // The structured request (`actions`) asks for it whenever the
-        // provider takes a schema.
-        json_schema: provider
-            .supports_structured_output
-            .then(danywhere_core::prompt_frame::transcription_output_schema),
+        // provider takes a schema: the schema of the most usual request,
+        // one spoken part without a spoken instruction (`llm_request`).
+        json_schema: provider.supports_structured_output.then(|| {
+            danywhere_core::llm_request::answer_schema(
+                1,
+                false,
+                danywhere_core::llm_request::counts_at(&provider.id),
+            )
+        }),
     })
 }
 
@@ -452,34 +458,54 @@ mod tests {
 
     #[test]
     fn the_warmup_carries_the_fixed_start_of_the_request() {
+        use danywhere_core::llm_request::{self, Answering, Contents, Part, PartKind};
         let settings = custom_settings("http://localhost:11434/v1", "gemma4:12b");
         let warmup = warmup_for(&settings, true).expect("a warm-up");
         let system = warmup.system.expect("the start of the system prompt");
-        assert!(system.starts_with(danywhere_core::prompt_frame::FRAME_TEXT));
-        let prompts = danywhere_core::prompt_library::requested(&settings);
-        let instructions = danywhere_core::prompt_frame::with_known_terms(
-            &danywhere_core::prompt_library::request_instructions(&prompts),
-            &settings,
-            &[],
-        );
-        // What the request sends starts with it, with or without context
-        // and a spoken instruction.
-        for (context, instruction) in [
-            (None, None),
-            (Some("<context>\nFrüher diktiert.\n</context>"), None),
-            (None, Some("Übersetze das ins Englische.")),
-            (
-                Some("<context>\nFrüher diktiert.\n</context>"),
-                Some("Mach das kürzer."),
-            ),
-        ] {
-            let request = danywhere_core::prompt_frame::framed_instructions(
-                &instructions,
-                context,
-                instruction,
-            );
-            assert!(request.starts_with(&system), "{context:?} {instruction:?}");
+        assert!(system.starts_with("You process a text that is inserted into another program."));
+        let prompts: Vec<String> = danywhere_core::prompt_library::requested(&settings)
+            .iter()
+            .map(|prompt| prompt.prompt.clone())
+            .collect();
+        let terms = danywhere_core::word_lists::merged_vocabulary(&settings);
+        let earlier = vec!["Früher diktiert.".to_string()];
+        let parts = [Part {
+            kind: PartKind::Spoken,
+            text: "heute diktiert",
+        }];
+        // What the request without a spoken instruction sends starts with
+        // it, with or without earlier dictations.
+        for earlier in [&[][..], &earlier[..]] {
+            let contents = Contents {
+                id: llm_request::id_of(&settings),
+                prompts: &prompts,
+                terms: &terms,
+                misheard: &[],
+                replaced: &[],
+                earlier,
+                parts: &parts,
+                pieces: &[],
+                instruction: None,
+            };
+            let (request, _) = llm_request::build(&contents, Answering::Entries);
+            assert!(request.starts_with(&system), "{earlier:?}");
         }
+        // With one, the start is the same up to the roles, which name the
+        // command then.
+        let contents = Contents {
+            id: llm_request::id_of(&settings),
+            prompts: &prompts,
+            terms: &terms,
+            misheard: &[],
+            replaced: &[],
+            earlier: &earlier,
+            parts: &parts,
+            pieces: &[],
+            instruction: Some("Mach das kürzer."),
+        };
+        let (request, _) = llm_request::build(&contents, Answering::Entries);
+        let roles = system.find("What the roles mean").expect("the roles");
+        assert_eq!(request[..roles], system[..roles]);
     }
 
     #[test]
@@ -492,7 +518,7 @@ mod tests {
         let warmup = warmup_for(&settings, true).expect("a warm-up");
         assert_eq!(
             warmup.json_schema,
-            Some(danywhere_core::prompt_frame::transcription_output_schema())
+            Some(danywhere_core::llm_request::usual_answer_schema())
         );
 
         // A provider asked without a schema is warmed up without one.

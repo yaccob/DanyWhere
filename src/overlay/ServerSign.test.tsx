@@ -28,7 +28,10 @@ const send = async <K extends EventName>(event: K, payload: PayloadOf<K>) => {
  * starts and on every change after. */
 const told = async (sign: ServerSign | null) => {
   await act(async () => {
-    emitEvent("serverSignChanged", { sign });
+    emitEvent("serverSignChanged", {
+      sign,
+      text: { sent: null, with_audio: null, along: null },
+    });
   });
   await settle();
 };

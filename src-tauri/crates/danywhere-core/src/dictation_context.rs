@@ -767,6 +767,10 @@ pub struct ContextBlock {
     /// message, before the transcript (`prompt_frame::tagged_selection`);
     /// `system` and `legacy` end with its explanation.
     pub selected_text: Option<String>,
+    /// DanyWhere: the name of the application that selection was read in,
+    /// where it is known: a selected part of the text names it
+    /// (`llm_request`).
+    pub selection_app: Option<String>,
     /// DanyWhere: the earlier dictations in it as texts, in the block's
     /// order: with [`ContextBlock::word_replacements`] the parts the block
     /// was built from, for whoever builds it again somewhere else
@@ -1022,6 +1026,7 @@ fn earlier_block(
         entry_ids: Vec::new(),
         selection: None,
         selected_text: None,
+        selection_app: None,
         earlier: texts.to_vec(),
         word_replacements: replacements.to_vec(),
         pieces: Vec::new(),
@@ -1055,7 +1060,15 @@ fn with_selection(
     earlier: impl FnOnce() -> Option<ContextBlock>,
     query: &ContextQuery,
 ) -> Option<ContextBlock> {
-    with_selection_of(earlier, query.selection.as_ref())
+    let mut block = with_selection_of(earlier, query.selection.as_ref());
+    if let Some(block) = block.as_mut().filter(|block| block.selected_text.is_some()) {
+        block.selection_app = query
+            .app
+            .as_ref()
+            .map(|app| app.app_name.clone())
+            .filter(|name| !name.trim().is_empty());
+    }
+    block
 }
 
 /// [`with_selection`] for `selection`, wherever it comes from.
@@ -1100,6 +1113,7 @@ fn with_selection_of(
         entry_ids,
         selection: Some(selection.used),
         selected_text: Some(selection.text.clone()),
+        selection_app: None,
         earlier,
         word_replacements,
         pieces: Vec::new(),

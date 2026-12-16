@@ -14,6 +14,7 @@ use crate::app_profiles::OverlayProfile;
 use crate::collected_pill::DictationPieces;
 use crate::notices::Notice;
 use crate::overlay_look::DictationSelection;
+use crate::server_sign::SignRun;
 use crate::settings::AppSettings;
 use crate::tray_state::TrayIconState;
 use std::time::Duration;
@@ -63,8 +64,22 @@ pub trait Surface: Send + Sync {
     fn show_overlay_notice(&self, notice: &Notice);
     /// Hides the overlay's notice early.
     fn dismiss_overlay_notice(&self);
-    /// The profile pill of the dictation that starts, with its `settings`.
-    fn set_dictation_profile(&self, settings: &AppSettings, profile: Option<OverlayProfile>);
+    /// The profile pill of the dictation that starts, with `look`, the
+    /// settings its pills take their place and style from, and the signs
+    /// for `run`, the run that starts with it: the settings its audio is
+    /// transcribed with, if any, and those its text goes out with
+    /// (`server_sign::told`); `None`: the signs stay those of the run they
+    /// are about (`DictationState::dictation_profile`).
+    fn set_dictation_profile(
+        &self,
+        look: &AppSettings,
+        profile: Option<OverlayProfile>,
+        run: Option<SignRun<'_>>,
+    );
+    /// A redo with audio of its own runs while a dictation does: the signs
+    /// are about its `run` until it ends (`None`), then the dictation's
+    /// again (`DictationState::sign_aside`).
+    fn sign_aside(&self, run: Option<SignRun<'_>>);
     /// Whether the dictation in progress sends context (speech bubble).
     fn set_dictation_context(&self, sends: bool);
     /// The selection read for the dictation in progress.
@@ -89,8 +104,10 @@ pub mod testing {
     use super::Surface;
     use crate::app_profiles::OverlayProfile;
     use crate::collected_pill::DictationPieces;
+    use crate::dictation_state::DictationState;
     use crate::notices::Notice;
     use crate::overlay_look::DictationSelection;
+    use crate::server_sign::{SignPort, SignRun};
     use crate::settings::AppSettings;
     use crate::tray_state::TrayIconState;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -130,6 +147,12 @@ pub mod testing {
         calls: Mutex<Vec<SurfaceCall>>,
         phase: Mutex<TrayIconState>,
         session_showing: AtomicBool,
+        /// Where the overlay's sign of a server is told, as the app tells
+        /// it ([`RecordingSurface::tell_signs_to`]); nowhere at first.
+        sign: Mutex<Option<std::sync::Arc<dyn SignPort + Send + Sync>>>,
+        /// The dictation state the app's overlay hands a dictation's
+        /// profile and run to (`DictationState::dictation_profile`).
+        state: DictationState,
     }
 
     impl Default for RecordingSurface {
@@ -138,6 +161,8 @@ pub mod testing {
                 calls: Mutex::new(Vec::new()),
                 phase: Mutex::new(TrayIconState::Idle),
                 session_showing: AtomicBool::new(false),
+                sign: Mutex::new(None),
+                state: DictationState::default(),
             }
         }
     }
@@ -156,6 +181,42 @@ pub mod testing {
         /// Whether it says the overlay shows a session (no at first).
         pub fn set_session_showing(&self, showing: bool) {
             self.session_showing.store(showing, Ordering::SeqCst);
+        }
+
+        /// The overlay's sign of a server is asked and told through `port`
+        /// from now on, as the app's overlay asks and tells it: at each
+        /// dictation profile the overlay is given, and at each
+        /// [`look_at_sign`](Self::look_at_sign).
+        pub fn tell_signs_to(&self, port: std::sync::Arc<dyn SignPort + Send + Sync>) {
+            *self.sign.lock().unwrap_or_else(PoisonError::into_inner) = Some(port);
+        }
+
+        /// One of the tray's looks: the sign is told again where it changed.
+        pub fn look_at_sign(&self) {
+            if let Some(port) = self.sign_port() {
+                self.state.server_sign().look(&*port);
+            }
+        }
+
+        /// The profile's provider took a post-processing over from the
+        /// server, as the app's way back tells it
+        /// (`dictation_place::fell_back`): ➤ names that provider.
+        pub fn sign_fell_back(&self) {
+            if let Some(port) = self.sign_port() {
+                self.state.server_sign().fell_back(&*port);
+            }
+        }
+
+        /// The speech model of the run the sign is about now.
+        pub fn sign_run_model(&self) -> Option<String> {
+            self.state.server_sign().run_model()
+        }
+
+        fn sign_port(&self) -> Option<std::sync::Arc<dyn SignPort + Send + Sync>> {
+            self.sign
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
         }
 
         fn push(&self, call: SurfaceCall) {
@@ -218,8 +279,26 @@ pub mod testing {
         fn dismiss_overlay_notice(&self) {
             self.push(SurfaceCall::DismissOverlayNotice);
         }
-        fn set_dictation_profile(&self, _settings: &AppSettings, profile: Option<OverlayProfile>) {
-            self.push(SurfaceCall::DictationProfile(profile));
+        fn set_dictation_profile(
+            &self,
+            look: &AppSettings,
+            profile: Option<OverlayProfile>,
+            run: Option<SignRun<'_>>,
+        ) {
+            // As the app's overlay does (`overlay::set_dictation_profile`):
+            // the profile only where the overlay shows with `look`.
+            let Some(port) = self.sign_port() else {
+                self.push(SurfaceCall::DictationProfile(profile));
+                return;
+            };
+            if self.state.dictation_profile(look, run, &*port) {
+                self.push(SurfaceCall::DictationProfile(profile));
+            }
+        }
+        fn sign_aside(&self, run: Option<SignRun<'_>>) {
+            if let Some(port) = self.sign_port() {
+                self.state.sign_aside(run, &*port);
+            }
         }
         fn set_dictation_context(&self, sends: bool) {
             self.push(SurfaceCall::DictationContext(sends));

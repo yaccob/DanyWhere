@@ -9,6 +9,8 @@ import type {
   OfferedLanguage,
   OfferedModel,
   PostProcessProvider,
+  Recipient,
+  TextTo,
   SetupAnswers,
   SetupStatus,
 } from "@/bindings";
@@ -389,4 +391,48 @@ export const askForLessMotion = (): (() => void) => {
   return () => {
     window.matchMedia = original;
   };
+};
+
+/** `get_post_process_goes` answers as the backend's list does for the
+ * providers of these tests (`danywhere_core::words_go`), without a server:
+ * a company's seat, OpenRouter passing on, the local model and Apple
+ * Intelligence keeping the text here. */
+export const answerRecipients = () =>
+  mockCommand("getPostProcessGoes", async (_scope, id: string) => ({
+    to: recipientOf(id),
+    fallback: null,
+    not_now: null,
+  }));
+
+const recipientOf = (id: string): TextTo | null => {
+  const recipient = providerRecipientOf(id);
+  return recipient && { kind: "provider", provider: recipient };
+};
+
+const providerRecipientOf = (id: string): Recipient | null => {
+  {
+    const country = (name: string, code: string): Recipient => ({
+      kind: "provider",
+      id,
+      name,
+      seat: { kind: "country", code },
+    });
+    switch (id) {
+      case "openai":
+        return country("OpenAI", "US");
+      case "anthropic":
+        return country("Anthropic", "US");
+      case "groq":
+        return country("Groq", "US");
+      case "openrouter":
+        return {
+          kind: "provider",
+          id,
+          name: "OpenRouter",
+          seat: { kind: "passes_on" },
+        } satisfies Recipient;
+      default:
+        return null;
+    }
+  }
 };

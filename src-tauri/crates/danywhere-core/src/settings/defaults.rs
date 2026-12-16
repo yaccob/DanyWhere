@@ -567,7 +567,10 @@ pub fn get_default_settings() -> AppSettings {
 }
 
 /// The factory bindings on `platform`.
-pub(super) fn default_bindings_on(platform: KeyPlatform) -> HashMap<String, ShortcutBinding> {
+pub(super) fn default_bindings_on(
+    platform: KeyPlatform,
+    reads_selection: bool,
+) -> HashMap<String, ShortcutBinding> {
     // DanyWhere: the start and hold shortcuts are lists of their own
     // (`start_keys`, 2026-11-26), no bindings; ⌃ instead of ⌥ on macOS
     // there (user, 2026-11-13), and the others follow so all shortcuts stay
@@ -592,11 +595,12 @@ pub(super) fn default_bindings_on(platform: KeyPlatform) -> HashMap<String, Shor
     // DanyWhere: puts the last transcript on the clipboard; during a
     // dictation it ends it onto the clipboard ("End Without Inserting").
     // Its combination ⌃⇧C went to "Add Selected Text" of the collected
-    // context (`context_keys`), so it has none out of the box.
-    let copy_last = crate::context_keys::factory_copy_last();
+    // context (`context_keys`), so it has none out of the box, where a
+    // selection can be read; elsewhere it keeps it.
+    let copy_last = crate::context_keys::factory_copy_last(platform, reads_selection);
     bindings.insert(copy_last.id.clone(), copy_last);
     // DanyWhere: the shortcuts of the collected context (`context_keys`).
-    for binding in crate::context_keys::factory_bindings(platform) {
+    for binding in crate::context_keys::factory_bindings(platform, reads_selection) {
         bindings.insert(binding.id.clone(), binding);
     }
     // DanyWhere: steps through the additional word lists. L for "list";
@@ -647,7 +651,7 @@ pub(super) fn default_bindings_on(platform: KeyPlatform) -> HashMap<String, Shor
 /// the app handed over.
 pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
     let platform = facts.platform();
-    let bindings = default_bindings_on(platform);
+    let bindings = default_bindings_on(platform, facts.reads_selection());
     // DanyWhere: this system's factory ends (on macOS the six of variant b,
     // ↩ sending and ⌥↩ a paragraph, named in the new installation's
     // language; elsewhere the two unnamed ones with the factory start and
@@ -752,6 +756,7 @@ pub fn get_default_settings_for(facts: &SystemFacts) -> AppSettings {
         server_offer_seen: true,
         server_only_offer_seen: true,
         remove_models_on_server: false,
+        post_process_request_id: String::new(),
         too_short_hold_told: 0,
         elevated_programs_told: Vec::new(),
         extra_recording_buffer_ms: 0,

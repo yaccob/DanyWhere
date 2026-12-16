@@ -56,12 +56,10 @@ note right: $noteWords
 ' post-processing (dictation_snapshot.rs, build).
 if ($qPost) then ($yes)
   ' Earlier dictations of the same window (none on Linux, which tells no
-  ' window titles: window_capture.rs). The selection read at the start
-  ' only on macOS with Accessibility (selected_text::wanted); reworked
-  ' when only an instruction was spoken (selected_text::selection_use).
+  ' window titles: window_capture.rs). A dictation reads no selection
+  ' (text_selection::LOOKED_AT_BY_DICTATION).
   if ($qContext) then ($yes)
     :$context;
-    note right: $noteSelection
   else ($no)
   endif
   ' The active prompts in one request, the spoken instruction after them,
@@ -69,8 +67,7 @@ if ($qPost) then ($yes)
   ' process_transcription_with_settings; prompt_frame.rs). Not set up:
   ' the transcript as heard, the notice "not set up"
   ' (post_process_setup::missing_reason). An answer that is no text
-  ' counts as failed (reply_check.rs). A failed rework inserts nothing
-  ' (dictation_flow/mod.rs, "rework of the selected text failed").
+  ' counts as failed (reply_check.rs).
   :$edit;
   note right: $noteFailed
 else ($no)
@@ -95,9 +92,6 @@ case ($cNoAx)
 case ($cNone)
   :$clipboard;
 case ($cPaste)
-  ' A selection sent as context is never replaced: the text goes after
-  ' it, or waits on the clipboard (selected_text::before_insert,
-  ' may_insert); the chapter's text says so.
   :$pasted;
   ' The key press of "Append" is sent only when DanyWhere inserts the text
   ' itself, with Accessibility on macOS (clipboard.rs, append_keys;

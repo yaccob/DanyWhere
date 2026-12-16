@@ -157,6 +157,8 @@ pub const INTERNAL: &[&str] = &[
     "chatgpt_signed_in",
     "chatgpt_host_id",
     "openrouter_connection",
+    // This computer's id in the requests to a language model (`llm_request`).
+    "post_process_request_id",
 ];
 
 /// Fields only a migration reads: the storage limit replaced the first two,

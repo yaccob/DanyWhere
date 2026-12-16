@@ -5,8 +5,7 @@
 
 use super::*;
 use danywhere_core::collected_context::{with_pieces, COLLECTED_CONTEXT_TEXT};
-use danywhere_core::dictation_context::build_context_block;
-use danywhere_core::prompt_frame::FRAME_TEXT;
+use danywhere_core::llm_request::{Answering, Contents, Part, PartKind};
 
 const EARLIER: &str = "Wir treffen uns am Montag.";
 
@@ -29,11 +28,11 @@ fn three_pieces() -> Vec<ContextPiece> {
     ]
 }
 
-/// The pieces as the message must carry them, written out.
+/// The pieces as the message of the old form carries them (a prompt with
+/// `${output}`), written out.
 fn tagged(count: usize) -> &'static str {
     match count {
         1 => "<collected_context>\n<piece number=\"1\" from=\"Safari\">\nKommst du morgen zum Treffen?\n</piece>\n</collected_context>",
-        3 => "<collected_context>\n<piece number=\"1\" from=\"Safari\">\nKommst du morgen zum Treffen?\n</piece>\n<piece number=\"2\" from=\"Mail\">\nGrüße von Marek Nowak\n</piece>\n<piece number=\"3\">\nListe:\n- Brot\n- Milch\n</piece>\n</collected_context>",
         _ => unreachable!(),
     }
 }
@@ -76,58 +75,69 @@ fn asked_for(
     model.asked()
 }
 
+/// The request the fixed form makes of these parts, in both ways.
+fn expected(
+    earlier: &[String],
+    parts: &[Part<'_>],
+    pieces: &[ContextPiece],
+    said: Option<&str>,
+) -> (Asked, Asked) {
+    let prompts = vec![CLEAN.to_string()];
+    let contents = Contents {
+        id: ID,
+        prompts: &prompts,
+        terms: &[],
+        misheard: &[],
+        replaced: &[],
+        earlier,
+        parts,
+        pieces,
+        instruction: said,
+    };
+    let (system, user) = llm_request::build(&contents, Answering::Entries);
+    (
+        Asked::Structured {
+            system,
+            user,
+            answer_limit: None,
+        },
+        Asked::Single {
+            message: llm_request::one_message(&contents, Answering::Text),
+            answer_limit: None,
+        },
+    )
+}
+
 #[test]
 fn the_four_shapes_go_out_as_a_whole_with_one_and_with_three_pieces() {
-    let base = format!("{FRAME_TEXT}\n\nInstructions:\n{CLEAN}");
-    let context = build_context_block(&[EARLIER.to_string()], &[], true);
-    let transcript = format!("<transcript>\n{SPOKEN}\n</transcript>");
+    let parts = [Part {
+        kind: PartKind::Spoken,
+        text: SPOKEN,
+    }];
+    let earlier = vec![EARLIER.to_string()];
     for count in [1, 3] {
         let pieces = if count == 1 {
             one_piece()
         } else {
             three_pieces()
         };
-        let cases = [
-            ("none", false, Vec::new(), base.clone(), transcript.clone()),
-            (
-                "earlier",
-                true,
-                Vec::new(),
-                format!("{base}\n\n{context}"),
-                transcript.clone(),
-            ),
-            (
-                "pieces",
-                false,
-                pieces.clone(),
-                format!("{base}\n\n{COLLECTED_CONTEXT_TEXT}"),
-                format!("{transcript}\n\n{}", tagged(count)),
-            ),
-            (
-                "both",
-                true,
-                pieces.clone(),
-                format!("{base}\n\n{context}\n\n{COLLECTED_CONTEXT_TEXT}"),
-                format!("{transcript}\n\n{}", tagged(count)),
-            ),
-        ];
-        for (name, earlier, pieces, system, user) in cases {
-            let block = shape(earlier, &pieces, SPOKEN, None);
+        for (name, with_earlier, pieces) in [
+            ("none", false, Vec::new()),
+            ("earlier", true, Vec::new()),
+            ("pieces", false, pieces.clone()),
+            ("both", true, pieces.clone()),
+        ] {
+            let block = shape(with_earlier, &pieces, SPOKEN, None);
+            let earlier: &[String] = if with_earlier { &earlier } else { &[] };
+            let (with_schema, one_message) = expected(earlier, &parts, &pieces, None);
             assert_eq!(
                 asked_for(true, SPOKEN, None, block.as_ref()),
-                vec![Asked::Structured {
-                    system: system.clone(),
-                    user: user.clone(),
-                    answer_limit: None,
-                }],
+                vec![with_schema],
                 "{name} with {count}"
             );
             assert_eq!(
                 asked_for(false, SPOKEN, None, block.as_ref()),
-                vec![Asked::Single {
-                    message: format!("{system}\n\n{user}"),
-                    answer_limit: None,
-                }],
+                vec![one_message],
                 "{name} with {count}"
             );
         }
@@ -138,63 +148,59 @@ fn the_four_shapes_go_out_as_a_whole_with_one_and_with_three_pieces() {
 fn an_instruction_alone_goes_with_the_pieces_and_without_the_earlier_dictations() {
     const SAID: &str = "beantworte die Frage";
     let block = shape(true, &three_pieces(), "", Some(SAID));
-    let frame = FRAME_TEXT.replacen(
-        "If the dictation is empty, output nothing.",
-        "This time nothing was dictated, on purpose: carry out the spoken instruction and answer only with its result.",
-        1,
-    );
-    let system = format!(
-        "{frame}\n\nInstructions:\n{CLEAN}\n\n{COLLECTED_CONTEXT_TEXT}\n\n<spoken_instruction>\n{}\n{SAID}\n</spoken_instruction>",
-        prompt_frame::SPOKEN_INSTRUCTION_TEXT
-    );
-    let user = format!("<transcript>\n\n</transcript>\n\n{}", tagged(3));
+    let (with_schema, one_message) = expected(&[], &[], &three_pieces(), Some(SAID));
     assert_eq!(
         asked_for(true, "", Some(SAID), block.as_ref()),
-        vec![Asked::Structured {
-            system: system.clone(),
-            user: user.clone(),
-            answer_limit: None,
-        }]
+        vec![with_schema]
     );
     assert_eq!(
         asked_for(false, "", Some(SAID), block.as_ref()),
-        vec![Asked::Single {
-            message: format!("{system}\n\n{user}"),
-            answer_limit: None,
-        }]
+        vec![one_message]
     );
+    let (system, user) = structured(&asked_for(true, "", Some(SAID), block.as_ref()), 0);
+    assert!(!system.contains(EARLIER), "{system}");
+    assert!(
+        system.contains("Carry out this command on the context"),
+        "{system}"
+    );
+    assert!(user.contains("name=\"context\""), "{user}");
+    assert!(!user.contains("name=\"text\""), "{user}");
 }
 
 #[test]
-fn a_repeated_instruction_stays_the_last_line_after_the_pieces() {
+fn a_repeated_instruction_stays_the_last_section_after_the_pieces() {
     const SAID: &str = "übersetze ins Englische";
     let block = shape(false, &one_piece(), SPOKEN, Some(SAID));
     let asked = asked_for(true, SPOKEN, Some(SAID), block.as_ref());
-    let (system, user) = structured(&asked, 0);
-    assert_eq!(
-        user,
-        format!(
-            "<transcript>\n{SPOKEN}\n</transcript>\n\n{}\n\n{} {SAID}",
-            tagged(1),
-            prompt_frame::SPOKEN_INSTRUCTION_LABEL
-        )
+    let (_, user) = structured(&asked, 0);
+    let context = user.find("name=\"context\"").expect("the pieces");
+    let again = user
+        .rfind("name=\"spoken_instruction\"")
+        .expect("the instruction");
+    assert!(context < again, "{user}");
+    assert!(
+        user.ends_with(&format!("\n<data>\n{SAID}\n</data>\n</section>")),
+        "{user}"
     );
-    assert!(system.contains(&format!(
-        "{COLLECTED_CONTEXT_TEXT}\n\n<spoken_instruction>\n{SAID}\n</spoken_instruction>"
-    )));
 }
 
 #[test]
 fn a_prompt_with_the_placeholder_gets_the_pieces_after_its_transcript_and_their_explanation() {
     const OWN: &str = "Fix this: ${output}";
     let block = shape(false, &one_piece(), SPOKEN, None);
+    let own = vec![OWN.to_string()];
     let request = Request {
         instructions: OWN,
+        prompts: &own,
         context: block.as_ref(),
         ..dictation(SPOKEN)
     };
-    let model = Scripted::new("openai", true, vec![json(WRITTEN)]);
+    let model = Scripted::new("openai", true, vec![json_field(WRITTEN)]);
     block_on(ask(&request, &model)).expect("an answer");
+    assert_eq!(
+        model.schemas(),
+        vec![prompt_frame::transcription_output_schema()]
+    );
     assert_eq!(
         structured(&model.asked(), 0),
         (
@@ -231,6 +237,7 @@ fn a_job_with_pieces_asks_what_the_app_asks_byte_for_byte() {
                     text: CLEAN.to_string(),
                 }],
                 context: block.as_ref().and_then(JobContext::of),
+                request_id: Some(ID.to_string()),
                 ..Job::default()
             };
             let json = serde_json::to_string(&job).unwrap();

@@ -60,6 +60,8 @@ pub mod fake_app;
 // DanyWhere: what a dictation's History entry keeps of its making and delivery (V6).
 pub mod dictation_record;
 pub mod field_dictation;
+// DanyWhere: the names and terms the first setup asks for (2026-12-16).
+pub mod first_terms;
 // DanyWhere: the height of History's text boxes.
 pub mod helper_rescue;
 pub mod history_box;
@@ -75,6 +77,7 @@ pub mod key_combo;
 pub mod key_hints;
 pub mod key_lock;
 pub mod key_sides;
+pub mod key_test;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;
@@ -83,6 +86,7 @@ pub mod live_preview;
 // DanyWhere: the live overlay once a dictation's text is complete: it
 // stays a moment for its last words, and nothing waits for it.
 pub mod live_text_end;
+pub mod llm_request;
 #[cfg(any(test, feature = "test-support"))]
 pub mod llm_test_server;
 pub mod llm_timeouts;
@@ -192,6 +196,10 @@ pub mod speech_server;
 pub mod start_keys;
 pub mod surface;
 pub mod test_audio;
+// DanyWhere: how a test writes a program that it starts right after, for
+// the tests of every crate.
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_program;
 pub mod text_selection;
 pub mod transcript_text;
 pub mod transcription_coordinator;
@@ -203,3 +211,4 @@ pub mod variant;
 pub mod window_fit;
 pub mod word_list_check;
 pub mod word_lists;
+pub mod words_go;

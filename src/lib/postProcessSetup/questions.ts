@@ -87,6 +87,26 @@ export type Way =
       languages?: string[];
     };
 
+/** The provider a suggested way sets up, for the sentence on where the text
+ * goes (`WhereTextGoes`); `null` where it sets none up: a model of
+ * DanyWhere's own that can't run here leads to a server of one's own,
+ * whose address is still to come, and "nowhere" to nothing. */
+export const providerOfWay = (way: Way): string | null => {
+  switch (way.kind) {
+    case "openrouter_free":
+    case "openrouter_credit":
+      return "openrouter";
+    case "chatgpt_plan":
+      return "chatgpt";
+    case "guided_key":
+      return way.provider;
+    case "local_model":
+      return way.unavailable === null ? "local" : null;
+    case "nowhere_unavailable":
+      return null;
+  }
+};
+
 const TEXTS_MAY_GO: readonly TextsMayGo[] = [
   "free_services",
   "not_kept",

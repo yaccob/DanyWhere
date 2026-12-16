@@ -14,6 +14,10 @@ interface ShortcutInputProps {
   grouped?: boolean;
   shortcutId: string;
   disabled?: boolean;
+  /** DanyWhere: why the shortcut does nothing on this system; given, the
+   * row says it in place of the description and its field is switched off
+   * (the keys it has stay). */
+  unavailable?: string;
 }
 
 /**
@@ -31,8 +35,10 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   descriptionMode = "tooltip",
   grouped = false,
   shortcutId,
-  disabled = false,
+  disabled: disabledProp = false,
+  unavailable,
 }) => {
+  const disabled = disabledProp || unavailable !== undefined;
   const { t } = useTranslation();
   const { getSetting, resetBinding, isUpdating, isLoading } = useSettings();
   const osType = useOsType();
@@ -126,8 +132,8 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
   return (
     <SettingContainer
       title={translatedName}
-      description={translatedDescription}
-      descriptionMode={descriptionMode}
+      description={unavailable ?? translatedDescription}
+      descriptionMode={unavailable === undefined ? descriptionMode : "inline"}
       grouped={grouped}
       disabled={disabled}
       layout="horizontal"
@@ -139,6 +145,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
           // Stated, so that WebKit's Tab stops here even while macOS keyboard
           // navigation is off.
           tabIndex={0}
+          disabled={unavailable !== undefined}
           aria-label={
             capturing
               ? t("settings.general.shortcut.capturingKeys", {
@@ -153,7 +160,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
           className={
             capturing
               ? "px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-              : "px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+              : "px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary disabled:cursor-default disabled:opacity-50 disabled:hover:bg-wash disabled:hover:border-line-strong"
           }
           onClick={() => {
             if (capturing) return;
@@ -179,7 +186,9 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         <FactoryResetButton
           setting={translatedName}
           onClick={() => resetBinding(shortcutId)}
-          disabled={isUpdating(`binding_${shortcutId}`)}
+          disabled={
+            unavailable !== undefined || isUpdating(`binding_${shortcutId}`)
+          }
         />
       </div>
     </SettingContainer>

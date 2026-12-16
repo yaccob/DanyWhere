@@ -377,7 +377,10 @@ fn a_dictation_without_post_processing_is_saved_and_delivered() {
         let values = snapshot.values.clone();
         let append_text = snapshot.end.append_text.clone();
         let end_id = snapshot.end.id.clone();
+        let session = snapshot.session;
         finish(&ports, snapshot);
+        // The end takes ➤ away: the text isn't post-processed.
+        assert_eq!(ports.text_told(), vec![(session, false)]);
 
         let mut expected = vec![
             // The recording stops.
@@ -1050,16 +1053,16 @@ fn post_processing_gets_the_candidates_as_a_hint_instead_of_a_check() {
             .as_str()
             .expect("one message")
             .to_string();
-        assert!(message.contains("<known_terms>"), "{message}");
+        assert!(message.contains(" name=\"known_terms\""), "{message}");
+        // The pairs in the section's data, after the terms; what explains
+        // them behind its rule (`llm_request`).
         assert_eq!(
-            message.contains(
-                "Possibly misheard in this dictation:\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</known_terms>"
-            ),
+            message.contains("\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</data>"),
             !takes_vocabulary,
             "{message}"
         );
         assert_eq!(
-            message.contains("Possibly misheard"),
+            message.contains("may have been misheard."),
             !takes_vocabulary,
             "{message}"
         );
@@ -1386,6 +1389,7 @@ fn the_post_processing_says_what_became_of_the_context() {
             None,
             post_process,
             query,
+            None,
         ))
     };
 
@@ -2759,6 +2763,8 @@ fn a_server_that_did_not_post_process_leaves_the_dictated_text_and_says_so() {
         requests.try_recv().is_err(),
         "a request went to the provider"
     );
+    // The overlay's ➤ hears of no way back.
+    assert_eq!(ports.ways_back(), 0);
 }
 
 #[test]
@@ -2770,6 +2776,7 @@ fn with_the_way_back_on_the_provider_s_text_is_pasted_with_a_warning() {
     let snapshot = snapshot_of(settings, None, post_processing());
     let values = snapshot.values.clone();
     let append_text = snapshot.end.append_text.clone();
+    let session = snapshot.session;
     let ports = FakePorts::new(Script {
         server_session: Some(danywhere_core::post_process_place::testing::FakeServer::default()),
         ..Script::default()
@@ -2789,6 +2796,10 @@ fn with_the_way_back_on_the_provider_s_text_is_pasted_with_a_warning() {
             Event::Finished,
         ]
     );
+    // The overlay's ➤ heard that the dictation post-processes, and the
+    // moment the profile's provider took over.
+    assert_eq!(ports.text_told(), vec![(session, true)]);
+    assert_eq!(ports.ways_back(), 1);
 }
 
 // ---- DanyWhere's input method (user's decision, 2026-11-23) -----------
@@ -3778,3 +3789,8 @@ mod one_state_flow;
 // DanyWhere: a dictation's live text complete, and nothing waiting for
 // the overlay (`flow/live_text_flow.rs`, `danywhere_core::live_text_end`).
 mod live_text_flow;
+
+// DanyWhere: what the app says of where a dictation's text goes against
+// what the dictation does (`flow/words_go_flow.rs`,
+// `danywhere_core::words_go`).
+mod words_go_flow;

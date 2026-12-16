@@ -11,7 +11,7 @@ Un prompt dit au modèle de langage quoi faire de votre dictée : la mettre au p
 
 ## Ce que fait un prompt
 
-Un prompt est un court texte d'instructions, comme « Corrige l'orthographe et la ponctuation ». Il dit seulement ce qui doit arriver au texte. DanyWhere ajoute le reste lui-même : avant vos instructions, un début fixe qui dit au modèle qu'il reçoit une dictée et qu'il doit répondre par le résultat seul ; après elles, la dictée. Vous voyez ce début, dans votre langue, sous **Envoyé avant vos instructions** quand vous modifiez un prompt ; le modèle le reçoit en anglais.
+Un prompt est un court texte d'instructions, comme « Corrige l'orthographe et la ponctuation ». Il dit seulement ce qui doit arriver au texte. DanyWhere ajoute le reste lui-même : avant vos instructions, un début fixe qui dit au modèle qu'il reçoit une dictée et qu'il doit répondre par le résultat seul ; après elles, la dictée. Le modèle reçoit ce début en anglais ; l'éditeur dit sous vos instructions ce qui part autour d'elles, et **Afficher ce qui a été envoyé** dans l'historique montre une demande telle qu'elle est partie ([Ce qui part vers le modèle, et ce qui n'y part pas](#ce-qui-part-vers-le-modèle-et-ce-qui-ny-part-pas)).
 
 Les prompts n'agissent que lorsqu'une dictée est post-traitée. Quelles dictées le sont, et comment connecter un modèle de langage, [Configurer le post-traitement](../post-processing/) le montre.
 
@@ -68,11 +68,13 @@ Une dictée post-traitée envoie, en une seule requête :
 - le début, en anglais,
 - les prompts actifs dans le profil de la dictée,
 - les mots de vos listes de mots, comme termes connus ([Modèles vocaux et listes de mots](../speech-models-and-word-lists/)),
-- avec **Envoyer le contexte**, des dictées précédentes et le texte que vous aviez sélectionné, et avec **Envoyer les morceaux**, vos morceaux ([Configurer le post-traitement](../post-processing/)),
+- avec **Envoyer le contexte**, des dictées précédentes, et avec **Envoyer les morceaux**, vos morceaux ([Configurer le post-traitement](../post-processing/)),
 - votre instruction orale, si vous en avez donné une,
 - le texte de la dictée.
 
 L'enregistrement ne part jamais vers le modèle de langage, pas plus que les prompts inactifs dans ce profil. Un modèle sur cet ordinateur ou l'un des modèles propres de DanyWhere sur un serveur peut recevoir **Improve Transcriptions** dans la langue de votre dictée, là où DanyWhere a mesuré que le modèle fait mieux ainsi ; cela vaut seulement tant que vous n'avez pas modifié le prompt.
+
+Chacun va dans une section à lui, avec un nom, la règle qui dit au modèle quoi en faire, puis le texte lui-même : une section **instructions** par prompt actif, dans l'ordre du profil, puis **known_terms**, **earlier_dictations**, **spoken_instruction**, le **text** avec la dictée et le **context** avec vos morceaux ; si rien n'a été dicté, l'instruction travaille sur les morceaux. Un texte qui ressemble à une telle section, dans une dictée ou un morceau, reste du texte. Le modèle répond par une entrée par partie du texte ; si la réponse ne correspond pas, DanyWhere insère le texte tel que vous l'avez dicté, affiche l'avis d'un post-traitement échoué, et l'Historique garde ce qui est revenu. Un modèle qui ne prend pas de format de réponse, celui d'Anthropic par exemple, reçoit la même requête en un seul message et répond par le texte lui-même.
 
 ## Quand le résultat n'est pas celui que vous vouliez
 

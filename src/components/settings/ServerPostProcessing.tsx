@@ -1,11 +1,19 @@
-import React, { useCallback, useId, useMemo } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type {
-  ServerFallback,
-  ServerPostProcessing as Setting,
-  ServerState,
+import {
+  commands,
+  type ServerFallback,
+  type ServerHands,
+  type ServerPostProcessing as Setting,
+  type ServerState,
+  type TextTo,
 } from "@/bindings";
+import {
+  inARow,
+  nameCheckSentence,
+  serverSentences,
+} from "@/lib/whereTextGoes";
 import { providerName } from "@/lib/displayNames";
 import { serverModelName } from "@/lib/postProcessSetup/serverModel";
 import { useLocalModelList } from "@/stores/localModelStore";
@@ -13,6 +21,7 @@ import { Dropdown, type DropdownOption } from "../ui/Dropdown";
 import { InfoTooltip } from "../ui/InfoTooltip";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { useSettings } from "../../hooks/useSettings";
+import { useAskedScope } from "../../hooks/useAskedScope";
 
 /** What the settings say of the server of the kind chosen (`server_kind`;
  * `danywhere_core::speech_server::server_in_use` for a DanyWhere server,
@@ -61,15 +70,6 @@ const FALLBACKS: ReadonlyArray<[ServerFallback, string]> = [
   ["profile_provider", "profileProvider"],
 ];
 
-/** Sentences one after the other: a space between them, none after an
- * ideographic full stop. */
-const inARow = (sentences: string[]): string =>
-  sentences.reduce(
-    (text, next) =>
-      text === "" ? next : `${text}${text.endsWith("。") ? "" : " "}${next}`,
-    "",
-  );
-
 /**
  * The line above the choices for what the backend says of a server in use:
  * that no link to it stands (a DanyWhere server's session, a Sharplight
@@ -78,7 +78,10 @@ const inARow = (sentences: string[]): string =>
  * and what the choice sends over the net. A model of the
  * server's keeps the dictation from every other provider only while the
  * text as dictated is the way back, so the sentence that says so is left
- * out otherwise.
+ * out otherwise. `whom`: the sentences on whom the server passes the text
+ * to and whom this computer sends it to when it didn't
+ * (`danywhere_core::words_go`), in place of the general note on handing
+ * on where they name the provider.
  */
 const lineFor = (
   state: ServerState,
@@ -86,6 +89,7 @@ const lineFor = (
   fallback: ServerFallback,
   nameOfModel: (id: string) => string,
   nameOfProvider: (id: string) => string,
+  whom: string[],
   t: TFunction,
 ): string => {
   const sentences: string[] = [];
@@ -111,7 +115,10 @@ const lineFor = (
   if (setting.kind === "model" && fallback === "keep_text") {
     sentences.push(t(`${TEXTS}.modelNote`));
   }
-  if (setting.kind === "forward") sentences.push(t(`${TEXTS}.forwardNote`));
+  if (setting.kind === "forward" && whom.length === 0) {
+    sentences.push(t(`${TEXTS}.forwardNote`));
+  }
+  sentences.push(...whom);
   return inARow(sentences);
 };
 
@@ -145,7 +152,7 @@ const lineFor = (
  * right above that it is off (the user's decisions of 2026-12-08). */
 export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
   React.memo(({ state, server, onStored }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const inUse = server === "in_use";
     const whoId = useId();
     const fallbackId = useId();
@@ -156,6 +163,40 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
     const fallback: ServerFallback =
       getSetting("server_post_processing_fallback") ?? "keep_text";
     const providers = getSetting("post_process_providers");
+    // Whom the server passes the text to, by what is stored
+    // (`danywhere_core::words_go::server_post_processing`): asked again
+    // whenever the answer can have changed: any stored setting (the
+    // address, the kind, a sign-in, the profile in use, the provider) and
+    // the link to the server (its state on this page, and the place of a
+    // dictation, `useAskedScope`).
+    const [hands, setHands] = useState<ServerHands | null>(null);
+    // Whether the check of the word lists' names goes through the server
+    // (`get_name_check_server`), asked with the same choices.
+    const [nameCheck, setNameCheck] = useState<TextTo | null>(null);
+    const { settings: stored, placeChanged } = useAskedScope();
+    const link = `${state?.status ?? ""}|${state?.server ?? ""}|${(
+      state?.post_process_models ?? []
+    ).join(",")}|${(state?.post_process_forwards ?? []).join(",")}`;
+    useEffect(() => {
+      let current = true;
+      Promise.resolve()
+        .then(() =>
+          Promise.all([
+            commands.getServerTextHands(),
+            commands.getNameCheckServer(null),
+          ]),
+        )
+        .then(([answer, check]) => {
+          if (current) {
+            setHands(answer ?? null);
+            setNameCheck(check ?? null);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        current = false;
+      };
+    }, [stored, placeChanged, server, link]);
 
     // What a server offers is known of a server in use alone, and only
     // once the backend answered for it: the settings say at once that one
@@ -238,12 +279,29 @@ export const ServerPostProcessing: React.FC<ServerPostProcessingProps> =
 
     // Without an address no server is set, and the page says nothing else
     // of one: the group says it, where the server's offer stands otherwise.
+    const checkSentence = inUse
+      ? nameCheckSentence(nameCheck, t, i18n.language)
+      : null;
+    const whom = [
+      ...(inUse && hands ? serverSentences(hands, t, i18n.language) : []),
+      ...(checkSentence ? [checkSentence] : []),
+    ];
     const line =
       server === "none"
         ? t(`${TEXTS}.noServer`)
         : known
-          ? lineFor(known, setting, fallback, nameOfModel, nameOfProvider, t)
-          : null;
+          ? lineFor(
+              known,
+              setting,
+              fallback,
+              nameOfModel,
+              nameOfProvider,
+              whom,
+              t,
+            )
+          : whom.length > 0
+            ? inARow(whom)
+            : null;
     // Without a server in use neither choice decides anything.
     const locked = !inUse;
     // The way back is the server's: without one that post-processes there

@@ -15,6 +15,7 @@ import {
   type OnboardingStep,
 } from "./onboardingStore";
 import { usePermissions } from "./usePermissions";
+import { namesDue, namesOver } from "./firstTerms";
 import type { ChineseScriptChoice } from "@/lib/utils/languageSuggestions";
 import { isChinese } from "@/lib/utils/languageSuggestions";
 import { Welcome } from "./screens/Welcome";
@@ -47,6 +48,7 @@ import {
   serverModelFor,
   type Way,
 } from "./serverWay";
+import { openLocation } from "@/stores/navigationRequestStore";
 import { languageList } from "@/lib/constants/languages";
 import { formatModelSize } from "@/lib/utils/format";
 import "./screenTransitions.css";
@@ -336,6 +338,21 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     else finish();
   };
 
+  /** DanyWhere: leaving the setup of post-processing. Where nothing
+   * helped a term at Try it and the provider set up here does, the names
+   * exercise comes now, once (`firstTerms.ts`), and All set after it. */
+  const leavePostProcessSetup = async () => {
+    const { names, lessons, returnTo } = useOnboardingStore.getState();
+    if (!returnTo && !namesOver(names) && lessons.hold && lessons.tap) {
+      const way = await commands.getFirstTermsWay().catch(() => null);
+      if (namesDue(way, true, names)) {
+        store.set({ step: "try", returnTo: "done" });
+        return;
+      }
+    }
+    onward();
+  };
+
   const back = () => {
     const i = steps.indexOf(step);
     if (i > 0) go(steps[i - 1]);
@@ -345,6 +362,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     // Saved only now: each login item change posts a macOS notification.
     if (!preview) {
       await updateSetting("autostart_enabled", store.atLogin);
+      // DanyWhere: the word list check as the way chosen last asks for the
+      // setup's terms (`first_terms::settle`).
+      if (store.termsOurs.length > 0)
+        await commands.settleFirstTerms(store.termsOurs).catch(() => {});
       await commands.completeOnboarding();
     }
     onComplete();
@@ -556,6 +577,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               returnTo: "done",
             })
           }
+          // DanyWhere: All set's line with the names and terms opens the
+          // page with the word list once the setup is finished.
+          onOpenTerms={() => {
+            openLocation({ kind: "defaults", page: "advanced" });
+            void finish();
+          }}
           onBack={() => moveScreens("out", back)}
           onArrive={() => go("done")}
           // DanyWhere: All set's Back goes to the screen before it, which
@@ -564,7 +591,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           onDone={finish}
           // DanyWhere: the glove lands in the tray, then the setup of
           // post-processing comes before All set.
-          onLanded={step === "try" ? () => go("postProcessSetup") : undefined}
+          // After the names exercise that came after that step, All set.
+          onLanded={
+            step === "try"
+              ? () => go(store.returnTo ?? "postProcessSetup")
+              : undefined
+          }
         />
       );
     // DanyWhere: setting up post-processing, with "Later".
@@ -577,7 +609,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           // once it lets him in (`server_post_process_choice`).
           server={onServerWay ? { letIn } : undefined}
           onBack={back}
-          onLeave={onward}
+          onLeave={() => void leavePostProcessSetup()}
         />
       );
   }

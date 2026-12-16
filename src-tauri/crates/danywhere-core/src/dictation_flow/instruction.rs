@@ -451,6 +451,8 @@ where
     // send it if the key ended the dictation; the stop decides again.
     ports.sends_context(cut.sends_context);
     ports.collected_context(cut.session, cut.sends_collected, None);
+    // An instruction is always post-processed: ➤ says where to.
+    ports.text_decided(cut.session, true);
     // An instruction is always post-processed, also when the start planned
     // no post-processing (the mode "only with an instruction key"): a model
     // on this computer loads while the instruction is spoken, not after it.

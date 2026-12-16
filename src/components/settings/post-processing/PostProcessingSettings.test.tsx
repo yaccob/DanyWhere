@@ -28,6 +28,7 @@ import {
 } from "@/test/visible";
 import {
   answerLocalModels,
+  answerRecipients,
   answerStatus,
   localModel,
   notReady,
@@ -174,6 +175,28 @@ describe("With What on a profile's page", () => {
     await press(providerToggle());
     expect(providerToggle().getAttribute("aria-expanded")).toBe("true");
     expect(visibleText()).toContain("API Key");
+  });
+
+  test("the provider's form says where the dictations go", async () => {
+    answerStatus(notReady());
+    answerRecipients();
+    await renderWith(
+      {
+        profiles: [
+          {
+            id: WORK,
+            name: "Work",
+            own: ["post_process_provider_id"],
+            values: { post_process_provider_id: "groq" },
+          },
+        ],
+      },
+      { kind: "profile", id: WORK },
+    );
+    expect(visibleText()).toContain(
+      "Your dictations go to Groq, United States, for post-processing.",
+    );
+    expect(rawTextIn()).toEqual([]);
   });
 
   test("open by itself where the profile has a provider value of its own", async () => {

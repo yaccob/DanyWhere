@@ -1758,7 +1758,7 @@ mod tests {
         pub(crate) fn helper(folder: &Path, script: &str) -> PathBuf {
             let path = folder.join("danywhere-live-host");
             print_the_warnings();
-            crate::test_program::write(&path, &format!("#!/bin/sh\n{script}\n"));
+            danywhere_core::test_program::write(&path, &format!("#!/bin/sh\n{script}\n"));
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
             path
         }

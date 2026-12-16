@@ -22,9 +22,20 @@ const PROFILE: &str = "profile_1795300000001";
 
 // --- The factory combinations -------------------------------------------
 
+/// `platform` as a system that reads a selection on request, which the
+/// tests up to [`systems`] take; [`systems`] plays either answer.
 fn facts_on(platform: KeyPlatform) -> SystemFacts {
     SystemFacts {
         platform: Some(platform),
+        selection_on_request: Some(true),
+        ..SystemFacts::default()
+    }
+}
+
+/// This build's system as one that reads a selection on request.
+fn reading_here() -> SystemFacts {
+    SystemFacts {
+        selection_on_request: Some(true),
         ..SystemFacts::default()
     }
 }
@@ -105,7 +116,8 @@ fn newest_keys() -> String {
 /// `values` as a store from before the shortcuts had them: no binding of
 /// the collected context, "Copy Last Transcript" on its factory
 /// combination.
-fn rewind(values: &mut ProfileValues) {
+fn rewind_on(values: &mut ProfileValues, platform: KeyPlatform) {
+    let factory = factory_add_keys(platform);
     for id in [ADD_BINDING, REMOVE_NEWEST_BINDING, REMOVE_ALL_BINDING] {
         values.bindings.remove(id);
     }
@@ -113,8 +125,8 @@ fn rewind(values: &mut ProfileValues) {
         .bindings
         .get_mut(COPY_LAST_BINDING)
         .expect("copy last");
-    copy.default_binding = add_keys();
-    copy.current_binding = add_keys();
+    copy.default_binding = factory.clone();
+    copy.current_binding = factory;
     copy.name = "Copy Last Transcript".to_string();
 }
 
@@ -125,10 +137,19 @@ fn old_store(
     defaults: impl FnOnce(&mut ProfileValues),
     profile: impl FnOnce(&mut ProfileValues),
 ) -> serde_json::Value {
-    let mut s = crate::settings::get_default_settings();
+    old_store_on(&reading_here(), defaults, profile)
+}
+
+/// [`old_store`] written on the system of `facts`.
+fn old_store_on(
+    facts: &SystemFacts,
+    defaults: impl FnOnce(&mut ProfileValues),
+    profile: impl FnOnce(&mut ProfileValues),
+) -> serde_json::Value {
+    let mut s = get_default_settings_for(facts);
     crate::profiles::ensure_profiles(&mut s);
     let mut values = crate::profiles::default_values(&s);
-    rewind(&mut values);
+    rewind_on(&mut values, facts.platform());
     defaults(&mut values);
     let mut own = values.clone();
     profile(&mut own);
@@ -148,10 +169,12 @@ fn old_store(
 /// The keys of binding `id` in the flat values, the defaults and the
 /// profile, after a start with `stored`.
 fn keys_after(stored: &serde_json::Value, id: &str) -> [String; 3] {
-    keys_in(
-        &crate::settings::load(&MemoryFile::holding(stored.clone())),
-        id,
-    )
+    keys_in(&read(stored.clone()), id)
+}
+
+/// The settings a start that reads a selection reads from `stored`.
+fn read(stored: serde_json::Value) -> AppSettings {
+    crate::settings::loaded_for(&reading_here(), stored)
 }
 
 fn keys_in(s: &AppSettings, id: &str) -> [String; 3] {
@@ -176,7 +199,7 @@ fn all(keys: &str) -> [String; 3] {
 #[test]
 fn the_factory_combination_moves_to_add_once_in_every_layer() {
     let stored = old_store(|_| {}, |_| {});
-    let s = crate::settings::load(&MemoryFile::holding(stored));
+    let s = read(stored);
     assert_eq!(keys_in(&s, COPY_LAST_BINDING), all(""));
     assert_eq!(keys_in(&s, ADD_BINDING), all(&add_keys()));
     assert_eq!(keys_in(&s, REMOVE_NEWEST_BINDING), all(&newest_keys()));
@@ -212,7 +235,7 @@ fn a_second_start_changes_nothing() {
     changed["default_values"]["bindings"][ADD_BINDING]["current_binding"] = "f13".into();
     changed["bindings"][COPY_LAST_BINDING]["current_binding"] = add_keys().into();
     changed["default_values"]["bindings"][COPY_LAST_BINDING]["current_binding"] = add_keys().into();
-    let s = crate::settings::load(&MemoryFile::holding(changed));
+    let s = read(changed);
     assert_eq!(s.bindings[COPY_LAST_BINDING].current_binding, add_keys());
     assert_eq!(s.bindings[ADD_BINDING].current_binding, "f13");
 }
@@ -288,11 +311,11 @@ fn an_end_shortcut_on_the_combination_keeps_it_and_add_gets_none() {
     let stored = old_store(end_on_add_keys, |_| {});
     assert_eq!(keys_after(&stored, ADD_BINDING), all(""));
     assert_eq!(keys_after(&stored, COPY_LAST_BINDING), all("f13"));
-    let s = crate::settings::load(&MemoryFile::holding(stored.clone()));
+    let s = read(stored.clone());
     assert!(s.end_keys.iter().any(|end| end.shortcut == add_keys()));
     // In the profile alone: the profile holds "no combination" as its own.
     let stored = old_store(|_| {}, end_on_add_keys);
-    let s = crate::settings::load(&MemoryFile::holding(stored));
+    let s = read(stored);
     assert_eq!(
         keys_in(&s, ADD_BINDING),
         [add_keys(), add_keys(), String::new()]
@@ -304,12 +327,12 @@ fn an_end_shortcut_on_the_combination_keeps_it_and_add_gets_none() {
 #[test]
 fn an_imported_profile_from_before_gets_the_same_step() {
     let mut values = crate::profiles::default_values(&{
-        let mut s = crate::settings::get_default_settings();
+        let mut s = get_default_settings_for(&reading_here());
         crate::profiles::ensure_profiles(&mut s);
         s
     });
-    rewind(&mut values);
-    prepare_import(&mut values, KeyPlatform::current());
+    rewind_on(&mut values, KeyPlatform::current());
+    prepare_import(&mut values, KeyPlatform::current(), true);
     assert_eq!(values.bindings[COPY_LAST_BINDING].current_binding, "");
     assert_eq!(values.bindings[ADD_BINDING].current_binding, add_keys());
     assert_eq!(values.bindings[REMOVE_ALL_BINDING].current_binding, "");
@@ -925,3 +948,5 @@ fn after_a_restart_the_tray_has_the_number_at_once() {
         Some("12")
     );
 }
+
+mod systems;

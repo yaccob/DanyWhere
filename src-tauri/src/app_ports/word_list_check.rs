@@ -8,7 +8,6 @@
 
 use crate::chosen_server::PostProcessServer;
 use crate::llm_client::{Completion, ReasoningRequest};
-use danywhere_core::dictation_place::DictationPlace;
 use danywhere_core::post_process_place::ServerOffer;
 use danywhere_core::profile_layers::Scope;
 use danywhere_core::settings::AppSettings;
@@ -42,20 +41,31 @@ pub fn server_offer(app: &AppHandle, settings: &AppSettings) -> Option<ServerOff
 /// offers now, and whether it transcribes the scope's speech model now
 /// (`dictation_place`), as a dictation there would find it.
 pub fn asks_in(app: &AppHandle, scope: &Scope) -> CheckAsks {
-    let stored = crate::settings_store::get_settings(app);
-    let values = danywhere_core::dictation_key_inserts::values_of_scope(&stored, Some(scope));
-    let settings = danywhere_core::app_profiles::with_values(&stored, Some(&values));
-    let heard_there = matches!(
-        crate::dictation_place::now(app, &settings),
-        Some(DictationPlace::DanywhereServer | DictationPlace::Server { .. })
-    );
+    let settings = settings_in(app, Some(scope));
+    let heard_there = crate::dictation_place::place_now(app, &settings)
+        .as_ref()
+        .is_some_and(danywhere_core::words_go::speech_at_server);
     CheckAsks::of(
         &settings,
         &ServerSide {
             offer: server_offer(app, &settings),
             heard_there,
+            shut_out: crate::chosen_server::shut_out(app, &settings),
         },
     )
+}
+
+/// The settings a dictation in `scope` has: the scope's values over the
+/// stored settings; without a scope, the profile a dictation started now
+/// gets (`dictation_place::settings_now`). Every sentence that says where
+/// a dictation's text goes on a page with a scope asks with these.
+pub fn settings_in(app: &AppHandle, scope: Option<&Scope>) -> AppSettings {
+    let Some(scope) = scope else {
+        return crate::dictation_place::settings_now(app);
+    };
+    let stored = crate::settings_store::get_settings(app);
+    let values = danywhere_core::dictation_key_inserts::values_of_scope(&stored, Some(scope));
+    danywhere_core::app_profiles::with_values(&stored, Some(&values))
 }
 
 /// The provider, asked with `llm_client`.

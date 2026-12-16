@@ -55,6 +55,7 @@ pub mod in_progress;
 mod with_instruction;
 // DanyWhere: why a spoken instruction alone had no selected text to rework.
 pub mod missing_selection;
+pub mod nothing_back;
 pub mod ports;
 
 use in_progress::{DictationInProgress, DictationNote, InProgressStage};
@@ -120,6 +121,8 @@ pub fn stopped<P: Report + Session>(snapshot: &DictationSnapshot, ports: &P) {
         snapshot.pieces_go(),
         Some(snapshot.collected_tally),
     );
+    // DanyWhere: ➤ follows the end it took (`server_sign::told`).
+    ports.text_decided(snapshot.session, snapshot.post_process);
     // DanyWhere: the window this dictation ends in, for context from
     // earlier dictations there (`dictation_context`). In the background.
     ports.begin_window_capture(&snapshot.settings);
@@ -604,6 +607,9 @@ async fn finish_transcribed<P: DictationPorts>(
         &crate::word_list_check::ServerSide::of(ports.check_server_offer(), server.as_ref()),
     );
     let checks_words = names.checks();
+    // DanyWhere: ➤ said that the check may go out; where it asks nobody,
+    // it goes (`server_sign::told`).
+    ports.name_check_decided(snapshot.session, checks_words);
 
     // DanyWhere: the text and the spoken instruction are kept in the note
     // next to the recording until the entry is saved, so the app ending
@@ -727,13 +733,17 @@ async fn finish_transcribed<P: DictationPorts>(
     if window.is_some() {
         ports.keep_note(&file_name, &note.with_window(&captured));
     }
-    // DanyWhere: the text selected when it started (`selected_text`), only
-    // with "Send Context"; taken either way, so a read still under way
-    // sends no ⌘C any more. Reworked when only an instruction was spoken.
-    let selection = ports
-        .take_selection()
-        .await
-        .filter(|_| snapshot.with_context);
+    // DanyWhere: no selection: a dictation and a spoken instruction no
+    // longer look at what is selected (`text_selection::LOOKED_AT_BY_DICTATION`),
+    // so none is taken, none goes along and the text goes in as without one.
+    let selection = if crate::text_selection::LOOKED_AT_BY_DICTATION {
+        ports
+            .take_selection()
+            .await
+            .filter(|_| snapshot.with_context)
+    } else {
+        None
+    };
     let prompt_selection = selection.as_ref().map(|selection| {
         PromptSelection::for_run(
             &selection.text,
@@ -745,8 +755,8 @@ async fn finish_transcribed<P: DictationPorts>(
     let reworks = prompt_selection
         .as_ref()
         .is_some_and(|selection| selection.used == SelectionUse::Rework);
-    // DanyWhere: a spoken instruction alone that had no selection to rework
-    // (`missing_selection`); it still asks for a text of its own (F5 i).
+    // DanyWhere: a spoken instruction alone, nothing dictated; it works on
+    // the pieces that go along, or asks for a text of its own (F5 i).
     let instruction_alone_without_selection = prompt_selection.is_none()
         && transcription.trim().is_empty()
         && crate::prompt_frame::spoken_instruction_text(spoken_instruction).is_some();
@@ -958,25 +968,31 @@ async fn finish_transcribed<P: DictationPorts>(
     };
 
     if final_text.is_empty() {
-        // DanyWhere: nothing back for a spoken instruction alone without a
-        // selection: the notice says so, and why no selection went along in
-        // case one was meant, instead of silence (sidecar note
-        // `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
-        // way D). History keeps the dictation, as above.
+        // DanyWhere: nothing back for a spoken instruction alone: the notice
+        // says so instead of silence, never of a selection (user,
+        // 2026-12-16): the pieces went along and the answer was empty, or
+        // there was nothing to work on, and how to add a piece
+        // (`nothing_back`). History keeps the dictation, as above.
         if instruction_alone_without_selection
             && snapshot.post_process
             && missing_selection::got_nothing_back(processed.post_process_failure.as_ref())
         {
-            let why = missing_selection::why(std::env::consts::OS, snapshot.with_context, || {
-                ports.can_read_windows(&snapshot.settings)
-            });
-            log::info!(
-                "The spoken instruction alone had no selected text to rework and got nothing back ({why:?})."
+            let said = nothing_back::NothingBack::of(
+                !snapshot.pieces_to_send().is_empty(),
+                processed
+                    .post_process_failure
+                    .as_ref()
+                    .is_some_and(|failure| {
+                        failure.reason
+                            == crate::post_process_failure::FailureReason::ImplausibleReply
+                    }),
+                &snapshot.settings,
             );
+            log::info!("The spoken instruction alone got nothing back ({said:?}).");
             ports.discard_selection();
             ports.raise(
                 Notice::new(NoticeCode::InstructionGaveNoText, NoticeSource::Dictation)
-                    .with_detail(why.code().to_string()),
+                    .with_detail(said.detail()),
             );
             ports.complete(TranscriptionOutcome::Empty, sample_count, stop_time);
             return;
@@ -1830,22 +1846,6 @@ fn deliver_dictation<P: DictationPorts>(ports: &P, delivery: Delivery) {
             warn!("Failed to store where the dictation's text went: {err}");
         }
     }
-    // DanyWhere: the result of a rework the model
-    // saw only the beginning of, kept from
-    // replacing the selection, says why it waits
-    // on the clipboard (review of 2026-12-05,
-    // finding 3); that matters more than a
-    // refused effort's notice.
-    let cut_rework_kept =
-        kept_for_selection && selection.as_ref().is_some_and(Placement::cut_rework);
-    let notice = if cut_rework_kept {
-        Some(
-            Notice::new(NoticeCode::CutSelectionKept, NoticeSource::Dictation)
-                .with_detail(crate::text_selection::CHAR_LIMIT.to_string()),
-        )
-    } else {
-        notice
-    };
     // DanyWhere: a text that waits because the
     // app in front ignores DanyWhere's input
     // source until it restarts: the notice

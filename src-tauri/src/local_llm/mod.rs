@@ -1475,7 +1475,7 @@ mod tests {
             Ok(danywhere_llm::flow::Answer {
                 content: completion.content,
                 effort_ignored: completion.effort_ignored,
-                form: danywhere_llm::flow::AnswerForm::Text,
+                form: danywhere_llm::flow::AnswerForm::Json,
             })
         }
     }
@@ -1534,10 +1534,13 @@ mod tests {
                 paths: &paths,
                 provider: provider(PROVIDER_ID, BASE_URL),
             };
+            let prompts = vec!["Correct the punctuation.".to_string()];
             let request = danywhere_llm::flow::Request {
                 text: "heute ist ein schöner tag",
                 instruction: None,
                 instructions: "Correct the punctuation.",
+                prompts: &prompts,
+                id: "",
                 known_terms: &[],
                 misheard: &[],
                 context: None,

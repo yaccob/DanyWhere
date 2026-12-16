@@ -347,6 +347,51 @@ fn an_instruction_alone_a_server_did_not_post_process_says_why() {
     }
 }
 
+/// DanyWhere: no text may be lost (`llm_request::read_answer`): what a
+/// server's model answered that couldn't be used without losing text fails
+/// the post-processing as any failure of that reason does, and History keeps it
+/// where it came back to this computer (a Sharplight server's chat model,
+/// which the app asks through the flow).
+#[test]
+fn an_answer_a_server_s_model_gave_that_would_lose_text_is_kept_in_history() {
+    use danywhere_core::post_process_place::UnusableAnswer;
+    use danywhere_core::sharplight_server::ServerKind;
+    const CAME: &str = r#"{"parts":["Danke.","Und tschüss."]}"#;
+    for kind in [ServerKind::Danywhere, ServerKind::Sharplight] {
+        let run = |answer| {
+            let server = server_answering(Err(answer));
+            let ports = speaking_alone(Script {
+                server_session: Some(server.clone()),
+                ..Script::default()
+            });
+            let events = instruction_alone(&ports, server_settings(kind));
+            assert_eq!(server.ran().len(), 1, "{kind:?}");
+            (ports, events)
+        };
+        // It ends as a post-processing that failed for that reason does.
+        let (_, failed) = run(ServerJobError::Failed(FailureReason::ImplausibleReply));
+        let (ports, events) = run(ServerJobError::Unusable {
+            reason: FailureReason::ImplausibleReply,
+            answer: UnusableAnswer::new(CAME),
+        });
+        assert_eq!(events, failed, "{kind:?}");
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::SpawnPaste | Event::Paste { .. })),
+            "{kind:?}: nothing inserted: {events:#?}"
+        );
+        let requests = ports.entries()[0]
+            .dictation
+            .as_ref()
+            .map(|record| record.failed_requests.clone())
+            .unwrap_or_default();
+        assert_eq!(requests.len(), 1, "{kind:?}: {requests:?}");
+        assert_eq!(requests[0].answer.as_deref(), Some(CAME), "{kind:?}");
+        assert!(!format!("{requests:?}").contains("tschüss"), "{kind:?}");
+    }
+}
+
 #[test]
 fn a_recording_that_broke_off_and_a_failed_post_processing_say_why_no_text_came() {
     // The instruction was heard and post-processed; that failed. The text

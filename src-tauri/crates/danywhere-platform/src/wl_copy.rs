@@ -67,7 +67,7 @@ mod tests {
             args = dir.join("args").display(),
             input = dir.join("input").display(),
         );
-        std::fs::write(&path, script).unwrap();
+        danywhere_core::test_program::write(&path, &script);
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path.to_string_lossy().into_owned()
     }

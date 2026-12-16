@@ -1389,7 +1389,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
     /// asked into the log beside it.
     mod hanging_tools {
         use super::super::*;
-        use crate::test_program;
+        use danywhere_core::test_program;
         use std::path::Path;
         use std::time::Instant;
 

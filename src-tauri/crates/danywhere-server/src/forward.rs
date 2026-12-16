@@ -202,7 +202,6 @@ mod tests {
 
     use danywhere_core::openrouter_way::OpenRouterWay;
     use danywhere_core::post_process_job::JobPrompt;
-    use danywhere_core::prompt_frame;
     use danywhere_core::settings::{
         PostProcessApiFormat, APPLE_INTELLIGENCE_PROVIDER_ID, LOCAL_MODEL_PROVIDER_ID,
     };
@@ -385,7 +384,10 @@ mod tests {
         assert_eq!(done.text, WRITTEN);
         assert_eq!(done.prompt, CLEAN);
         let system = done.request.system.clone().expect("a system message");
-        assert!(system.starts_with(prompt_frame::FRAME_TEXT), "{system}");
+        assert!(
+            system.starts_with("You process a text that is inserted into another program."),
+            "{system}"
+        );
 
         let asked = stub.exchange().asked();
         assert_eq!(asked.len(), 1, "{asked:?}");
@@ -400,7 +402,7 @@ mod tests {
         assert_eq!(asked[0].message("user"), Some(done.request.user.clone()));
         assert_eq!(
             body["response_format"]["json_schema"]["schema"],
-            prompt_frame::transcription_output_schema()
+            danywhere_core::llm_request::usual_answer_schema()
         );
         // A provider's model is not one the runner holds: no answer limit,
         // and nothing about reasoning unless the job asks for an effort.
@@ -951,7 +953,7 @@ mod tests {
     fn no_line_of_the_log_holds_the_way_of_a_job_or_what_openrouter_said_about_its_key() {
         use crate::log_capture::{
             capture_the_log, echo_of_a_marked_job, marked_job, no_line_of_the_program_holds,
-            IN_A_JOB, IN_THE_WAY, MARKED_FALLBACK, MARKED_KEY,
+            IN_A_JOB, IN_THE_WAY, MARKED_FALLBACK, MARKED_ID, MARKED_KEY,
         };
         capture_the_log();
         let runtime = runtime();
@@ -1005,6 +1007,7 @@ mod tests {
         // … but no line of the log holds any of it.
         no_line_of_the_program_holds(&IN_A_JOB);
         no_line_of_the_program_holds(&[
+            MARKED_ID,
             MARKED_KEY,
             "Wiesenschaumkraut",
             IN_THE_WAY,
@@ -1018,7 +1021,7 @@ mod tests {
     fn no_line_of_the_log_holds_what_a_job_handed_on_carried() {
         use crate::log_capture::{
             capture_the_log, echo_of_a_marked_job, lines_of_the_program, marked_job,
-            no_line_of_the_program_holds, IN_A_JOB, MARKED_KEY,
+            no_line_of_the_program_holds, sent_of_a_job, IN_A_JOB, MARKED_KEY,
         };
         capture_the_log();
         let runtime = runtime();
@@ -1059,7 +1062,7 @@ mod tests {
         // The provider did get all of it, with the key …
         let asked = stub.exchange().asked();
         assert_eq!(asked.len(), 5, "{asked:?}");
-        for word in IN_A_JOB {
+        for word in sent_of_a_job() {
             assert!(asked[0].body.contains(word), "{word} was not sent");
         }
         assert_eq!(

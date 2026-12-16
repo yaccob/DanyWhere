@@ -294,7 +294,7 @@ pub fn waits_for_session(settings: &AppSettings) -> bool {
 /// or is switched off now, changes nothing: every dictation is
 /// post-processed as without a server, and none fails for a server that
 /// isn't there or isn't to be used.
-fn server_set(settings: &AppSettings) -> bool {
+pub(crate) fn server_set(settings: &AppSettings) -> bool {
     crate::speech_server::server_in_use(settings).is_some()
         || crate::sharplight_server::sharplight_in_use(settings).is_some()
 }
@@ -321,7 +321,9 @@ pub fn reached_through_server(
 ) -> (Reached, Option<Reached>) {
     match answer {
         Ok(_) => (Reached::Yes, Some(Reached::Yes)),
-        Err(ServerJobError::Failed(reason)) => (Reached::Yes, Some(reason.reached())),
+        Err(ServerJobError::Failed(reason) | ServerJobError::Unusable { reason, .. }) => {
+            (Reached::Yes, Some(reason.reached()))
+        }
         Err(ServerJobError::TimedOut) => (Reached::Maybe, Some(Reached::Maybe)),
         Err(ServerJobError::Refused(_)) => (Reached::Yes, Some(Reached::No)),
         Err(ServerJobError::NotSent(_)) => (Reached::No, Some(Reached::No)),
@@ -349,6 +351,39 @@ pub enum ServerJobError {
     Failed(FailureReason),
     /// No answer within the job's time.
     TimedOut,
+    /// The job ran and its model answered with what couldn't be used
+    /// without losing text (`llm_request::read_answer`): a failed
+    /// post-processing as [`Self::Failed`] is, and what came back, for
+    /// History (`FailedRequest::answer`). Only where the answer comes back
+    /// to this computer: a Sharplight server's chat model, which the app
+    /// asks through the flow; a DanyWhere server's protocol carries no
+    /// answer of a job that failed.
+    Unusable {
+        reason: FailureReason,
+        answer: UnusableAnswer,
+    },
+}
+
+/// An answer that couldn't be used ([`ServerJobError::Unusable`]). Its
+/// `Debug` gives its length only, so no log line holds the model's words.
+#[derive(Clone, PartialEq, Eq)]
+pub struct UnusableAnswer(String);
+
+impl UnusableAnswer {
+    pub fn new(answer: &str) -> Self {
+        Self(answer.to_string())
+    }
+
+    /// What came back, whole.
+    pub fn text(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for UnusableAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "UnusableAnswer({} chars)", self.0.chars().count())
+    }
 }
 
 impl ServerJobError {

@@ -50,6 +50,8 @@ tokio = { workspace = true, features = ["rt-multi-thread", "time", "macros", "sy
 # `model_selection`: the bundled model_selection.toml.
 toml = { workspace = true }
 zeroize = { workspace = true }
+# `proxy_bypass`: reading an address as a request reads it (WHATWG).
+url = "2.5"
 
 chrono = "0.4"
 ferrous-opencc = "0.2.3"

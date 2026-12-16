@@ -1,4 +1,10 @@
-//! DanyWhere: why a spoken instruction alone had no selected text to rework
+//! DanyWhere: what a spoken instruction alone that came to nothing got back
+//! ([`got_nothing_back`]), which the notice of `nothing_back` follows. The
+//! rest goes with the old way: a dictation no longer reads a selection
+//! (`text_selection::LOOKED_AT_BY_DICTATION`), so [`why`] is asked by
+//! nobody.
+//!
+//! Before: why a spoken instruction alone had no selected text to rework
 //! (sidecar note `qa/2026-12-01_1125_auftrag-markierung-ohne-bedienungshilfen.md`,
 //! way D). An instruction spoken with nothing dictated reworks the text
 //! selected when the recording started (`text_selection::selection_use`); with

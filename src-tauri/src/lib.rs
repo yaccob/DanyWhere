@@ -300,9 +300,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: what the main window was last told of where a dictation is
     // transcribed (`dictation_place::announce`, on the tray's looks).
     app_handle.manage(dictation_place::Announced::default());
-    // DanyWhere: the overlay's sign of a server, the dictation it is for
-    // and what the overlay was last told (`dictation_place::tell_sign`).
-    app_handle.manage(dictation_place::SignShown::default());
+    app_handle.manage(dictation_place::FrontFollowed::default());
+    // DanyWhere: the tray and the footer look again after each stored
+    // change of the settings (`SettingsFile::changed`), which may change
+    // where a dictation's words go.
+    app_handle.manage(tray::AfterChange::start({
+        let app = app_handle.clone();
+        move || tray::update_tray_menu(&app)
+    }));
     app_handle.manage(
         danywhere_transcription::transcription_jobs::TranscriptionJobManager::new(
             app_managers::job_host(
@@ -664,6 +669,9 @@ pub fn run(cli_args: CliArgs) {
             commands::post_process_settings::change_post_process_api_key_setting,
             commands::post_process_settings::change_post_process_model_setting,
             commands::post_process_settings::set_post_process_provider,
+            commands::post_process_settings::get_post_process_goes,
+            commands::post_process_settings::get_server_text_hands,
+            commands::post_process_settings::get_name_check_server,
             commands::post_process_settings::fetch_post_process_models,
             commands::post_processing::get_post_process_effort_options,
             commands::post_processing::change_post_process_effort_setting,
@@ -684,6 +692,11 @@ pub fn run(cli_args: CliArgs) {
             commands::post_processing::change_post_process_prompt_order_setting,
             commands::post_processing::profiles_using_prompt,
             commands::transcription_settings::update_custom_words,
+            commands::first_terms::get_first_terms_way,
+            commands::first_terms::get_account_name_suggestion,
+            commands::first_terms::save_first_terms,
+            commands::first_terms::settle_first_terms,
+            commands::first_terms::get_first_terms_not_found,
             commands::word_lists::add_word_list,
             commands::word_lists::rename_word_list,
             commands::word_lists::set_word_list_words,
@@ -716,6 +729,7 @@ pub fn run(cli_args: CliArgs) {
             commands::key_lists::change_hold_keys_setting,
             commands::key_lists::change_practice_keys_setting,
             commands::key_lists::check_key_choice,
+            commands::key_lists::get_key_test_reason,
             commands::key_lists::change_instruction_keys_setting,
             commands::shortcuts::suspend_all_bindings,
             commands::shortcuts::resume_all_bindings,
@@ -748,6 +762,8 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription_settings::get_server_models,
             commands::transcription_settings::get_server_state,
             commands::transcription_settings::get_dictation_place,
+            commands::transcription_settings::get_dictation_text_to,
+            commands::transcription_settings::get_dictation_text_fallback,
             commands::transcription_settings::change_server_post_processing_setting,
             commands::transcription_settings::change_server_post_processing_fallback_setting,
             commands::transcription_settings::change_filler_word_removal_enabled_setting,
@@ -837,6 +853,7 @@ pub fn run(cli_args: CliArgs) {
             commands::transcription::get_language_status,
             commands::history::get_history_entries,
             commands::history::get_dictation_in_progress,
+            commands::collected_context::get_selection_on_request,
             commands::collected_context::get_collected_context,
             commands::collected_context::remove_collected_piece,
             commands::collected_context::remove_all_collected_context,

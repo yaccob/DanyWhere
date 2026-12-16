@@ -1,9 +1,8 @@
-// DanyWhere: the text selected when a recording starts, in the dictation's
-// pill (user, 2026-11-29, sidecar qa/2026-11-29_2235_markierung-als-kontext.md):
-// the overlay shows that a selection was taken, with its length, and whether
-// it goes along as context, which follows the end shortcut's "Send Context".
+// DanyWhere: the recording overlay. A dictation no longer looks at what is
+// selected (user, 2026-12-16), so its pill shows nothing of a selection,
+// even should the backend still tell one.
 import { afterEach, describe, expect, test, setSystemTime } from "bun:test";
-import { act, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
 import type {
@@ -62,62 +61,29 @@ const recording = async (
 
 const mark = () => document.querySelector<HTMLElement>(".ssel");
 
-describe("the selected text in a dictation's pill", () => {
-  test("shows its glyph and length while it goes along", async () => {
-    await recording(true, { chars: 342, truncated: false });
-    const shown = mark();
-    expect(shown).not.toBeNull();
-    expect(shown!.classList.contains("off")).toBe(false);
-    expect(shown!.textContent).toBe("342");
-    expect(shown!.getAttribute("aria-label")).toBe(
-      "Selected text (342) goes along as context",
-    );
-    expect(rawTextIn()).toEqual([]);
+describe("a selection in a dictation's pill", () => {
+  test("never shows, whether the dictation sends context or not", async () => {
+    for (const sends of [true, false]) {
+      await recording(sends, { chars: 342, truncated: false });
+      expectSame(mark(), null);
+      expect(visibleText()).not.toContain("342");
+      expect(
+        Array.from(document.querySelectorAll("[aria-label]")).some((element) =>
+          /select/i.test(element.getAttribute("aria-label") ?? ""),
+        ),
+      ).toBe(false);
+      expect(rawTextIn()).toEqual([]);
+      cleanup();
+    }
   });
 
-  test("is crossed out while the dictation doesn't send context", async () => {
-    await recording(false, { chars: 1234, truncated: false });
-    const shown = mark();
-    expect(shown).not.toBeNull();
-    expect(shown!.classList.contains("off")).toBe(true);
-    expect(shown!.textContent).toBe("1.2K");
-    expect(shown!.getAttribute("aria-label")).toBe(
-      "Selected text (1.2K) doesn't go along",
-    );
-    // The bubble of earlier dictations shows only while context goes along.
-    expectSame(document.querySelector(".sctx"), null);
-  });
-
-  test("counts a selection cut to the limit as the limit and more", async () => {
-    await recording(true, { chars: 25_000, truncated: true });
-    expect(mark()!.textContent).toBe("8K+");
-  });
-
-  test("shows nothing without a selection", async () => {
-    await recording(false, null);
+  test("leaves the pill as without one", async () => {
+    await recording(true, null);
+    const without = document.querySelector<HTMLElement>(".scard")?.style.width;
+    await send("overlayDictationSelection", { chars: 25_000, truncated: true });
     expectSame(mark(), null);
-    expectSame(document.querySelector(".sprofile"), null);
-  });
-
-  test("stays in the working pill", async () => {
-    await recording(true, { chars: 342, truncated: false });
-    await send("showOverlay", "transcribing");
-    expect(mark()).not.toBeNull();
-    expect(mark()!.textContent).toBe("342");
-  });
-
-  test("goes away with the next recording's empty selection", async () => {
-    await recording(true, { chars: 342, truncated: false });
-    await send("overlayDictationSelection", null);
-    expectSame(mark(), null);
-  });
-
-  test("says it in the app's language", async () => {
-    await switchTestLanguage("de");
-    await recording(false, { chars: 1234, truncated: false });
-    expect(mark()!.textContent).toBe("1234");
-    expect(mark()!.getAttribute("aria-label")).toBe(
-      "Markierter Text (1234) geht nicht mit",
+    expect(document.querySelector<HTMLElement>(".scard")?.style.width).toBe(
+      without,
     );
   });
 });
@@ -644,7 +610,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "2 pieces (1.2K characters) go along",
+      "2 pieces (1.2K characters) go along. Nothing of it leaves this computer.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -667,7 +633,7 @@ describe("the collected context in a dictation's pill", () => {
     );
     await pieces({ pieces: 1, chars: 2, goes: true });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "1 piece (2 characters) goes along",
+      "1 piece (2 characters) goes along. Nothing of it leaves this computer.",
     );
   });
 
@@ -720,25 +686,11 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.classList.contains("off")).toBe(true);
   });
 
-  test("stands after the selected text's glyph and before the waiting keys", async () => {
-    await recording(true, { chars: 342, truncated: false });
+  test("stands before the waiting keys", async () => {
+    await recording(true, null);
     await pieces({ pieces: 2, chars: 100, goes: true });
     await waiting(3);
-    expectSame(document.querySelector(".ssel")!.nextElementSibling, clip());
     expectSame(clip()!.nextElementSibling, document.querySelector(".skeys"));
-    // Each says its own: the selection goes along as context, plain too.
-    expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
-      false,
-    );
-  });
-
-  test("crossed out beside a selection that goes along", async () => {
-    await recording(true, { chars: 342, truncated: false });
-    await pieces({ pieces: 2, chars: 100, goes: false });
-    expect(document.querySelector(".ssel")!.classList.contains("off")).toBe(
-      false,
-    );
-    expect(clip()!.classList.contains("off")).toBe(true);
   });
 
   test("widens the pill by its room, and without pieces the pill is today's", async () => {
@@ -778,7 +730,7 @@ describe("the collected context in a dictation's pill", () => {
     expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا)",
+      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا). لا شيء من ذلك يغادر هذا الحاسوب.",
     );
     expect(rawTextIn()).toEqual([]);
   });

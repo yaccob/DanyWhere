@@ -47,10 +47,17 @@
 //! - **Only a server gets a sign**: whoever dictates on this computer sees
 //!   the overlay as before.
 //!
+//! - **The sign is one run's**: it asks with the settings the run of audio
+//!   is transcribed with ([`SignRun`]), a dictation's or the profile's a
+//!   redo transcribes the recording again for, never another profile's
+//!   ([`told`]).
+//!
 //! The app asks [`of`] on each of the tray's looks, which follow every
-//! change of the link, the model and the settings, and at each dictation's
-//! start, and tells the overlay when the sign changed
-//! (`begin_sign` and `look_at_sign` in `src-tauri/src/dictation_place.rs`).
+//! change of the link, the model and the settings, and at each run's start,
+//! and tells the overlay when the sign changed ([`SignTold`], which the
+//! app's `DictationState` keeps: `DictationState::dictation_profile` at a
+//! run's start, `look_at_sign` in `src-tauri/src/dictation_place.rs` at the
+//! tray's looks).
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -60,6 +67,9 @@ use crate::server_dictation::{ServerCredential, ServerNeeded};
 use crate::settings::AppSettings;
 use crate::sharplight_server::ServerKind;
 use crate::speech_server::{ServerDown, ServerLink};
+
+pub mod told;
+pub use told::{RunAudio, SignPort, SignRun, SignTold, Signs};
 
 /// Who holds a model now, and which, as the transcription knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -130,6 +140,22 @@ pub enum SentTo {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AudioSent {
     pub name: Option<String>,
+}
+
+/// The audio that went out as it counts for a run's sign (`sent`: the last
+/// dictation's, as the transcription saw it, `AudioSent`): a dictation's run
+/// counts its own; a redo outside a dictation counts none of it, since only
+/// the redo's own audio is its, and the transcription counts none of a
+/// redo's (`TranscriptionManager::dictation_named`).
+pub fn sent_for_run(
+    dictation: bool,
+    sent: impl FnOnce() -> Option<AudioSent>,
+) -> Option<AudioSent> {
+    if dictation {
+        sent()
+    } else {
+        None
+    }
 }
 
 /// The sign for a dictation with `model`, whose model `holder` holds now,
@@ -239,16 +265,8 @@ fn goes_to(
 }
 
 /// Whether a run with the model a server holds would hand it audio, as the
-/// link and the sign-in say now. Not where the link found the server
-/// unreachable (this computer takes the model back at once and runs the
-/// audio), nor where the sign-in to a Sharplight server has ended (a run
-/// asks for its token first and gets none, so nothing goes out), nor where
-/// a DanyWhere server refuses the key or the session (a run waits for a
-/// session that doesn't open), nor where a Sharplight server's link found
-/// it away for any other reason, busy or refusing the key or the token (a
-/// run of a model whose files are here sends nothing then and this
-/// computer runs the audio, `SharplightRuns::run`). A busy DanyWhere
-/// server gets the audio with the request it answers.
+/// link and the sign-in say now ([`run_hands_audio`]); `false` without a
+/// link.
 fn reaches_server(
     settings: &AppSettings,
     link: Option<&dyn ServerLink>,
@@ -256,15 +274,36 @@ fn reaches_server(
 ) -> bool {
     // Not a refused piece's reason (`ServerLink::refused_piece`): that is
     // its own dictation's.
-    let down = link.and_then(|link| link.last_down());
-    if down == Some(ServerDown::Unreachable) {
-        return false;
-    }
-    match settings.server_kind {
-        // The same question the run asks (`SharplightRuns::run`): a link
-        // that found the server away for any reason sends nothing of a
-        // model whose files are here.
-        ServerKind::Sharplight => credential != ServerCredential::Expired && down.is_none(),
+    run_hands_audio(
+        settings.server_kind,
+        link.and_then(|link| link.last_down()),
+        credential == ServerCredential::Expired,
+    )
+}
+
+/// Whether a run of a model whose files are here hands the server of `kind`
+/// its audio now, as the link says (`down`: why it found the server away,
+/// `ServerLink::last_down`) and the sign-in (`sign_in_ended`: a sign-in to a
+/// Sharplight server that has run its time). Where it doesn't, the run
+/// sends nothing and this computer runs the audio at once.
+///
+/// The one answer to "does audio go out for this run": the overlay's sign
+/// asks it ([`of`]), and so do the runs that send the audio, a Sharplight
+/// server's (`SharplightRuns::run`) and a DanyWhere server's (`ServerRuns`'
+/// `run`), before anything goes out.
+///
+/// - **A Sharplight server** gets nothing while its link found it away for
+///   any reason (not reached, busy, the key or the token refused, a person
+///   not let in), nor where the sign-in has ended: a run asks for its token
+///   first and gets none.
+/// - **A DanyWhere server** that refuses the key or the session opens none,
+///   and a run would wait for one in vain. A busy one is asked again, and
+///   one not reached is dialled again while the run waits three seconds for
+///   a session (right after sleep or a change of the network the server
+///   often gets the dictation after all): a session may open in time.
+pub fn run_hands_audio(kind: ServerKind, down: Option<ServerDown>, sign_in_ended: bool) -> bool {
+    match kind {
+        ServerKind::Sharplight => !sign_in_ended && down.is_none(),
         ServerKind::Danywhere => {
             !matches!(down, Some(ServerDown::Unauthorized | ServerDown::Refused))
         }
@@ -871,7 +910,8 @@ mod tests {
 
     /// A DanyWhere server that refuses the key or the session opens none,
     /// and a run waits for one in vain: the audio stays here. A busy one is
-    /// asked again, and a session may open in time.
+    /// asked again, and one not reached is dialled again: a session may
+    /// open in time.
     #[test]
     fn server_sign_is_none_where_a_danywhere_server_opens_no_session_for_the_run() {
         let settings = crate::settings::get_default_settings();
@@ -881,6 +921,10 @@ mod tests {
             (ServerDown::Unauthorized, false),
             (ServerDown::Refused, false),
             (ServerDown::Busy, true),
+            // Away for a moment (right after sleep, a change of the
+            // network): the run waits three seconds and dials again, and
+            // the server often gets the dictation after all.
+            (ServerDown::Unreachable, true),
         ] {
             let link = FakeLink::default();
             link.down_for(why);
@@ -894,5 +938,77 @@ mod tests {
             );
             assert_eq!(sign.is_some(), shown, "{why:?}: {sign:?}");
         }
+    }
+
+    /// The sign and the runs that send the audio answer "does audio go out
+    /// for this run" by the one rule [`run_hands_audio`]: for a model whose
+    /// files are here and that a server holds, or that the load puts there,
+    /// the sign shows a cloud exactly where the rule says that a run hands
+    /// the server audio, for both kinds of server, every reason the link
+    /// found it away for, and every sign-in.
+    #[test]
+    fn server_sign_shows_a_cloud_exactly_where_a_run_hands_the_server_audio() {
+        let mut danywhere = crate::settings::get_default_settings();
+        danywhere.server_address = "wss://speech.example".to_string();
+        let mut checked = 0;
+        for settings in [danywhere, other_server(), signed_in_at_own_service()] {
+            for down in [
+                None,
+                Some(ServerDown::Unreachable),
+                Some(ServerDown::Unauthorized),
+                Some(ServerDown::Refused),
+                Some(ServerDown::Busy),
+            ] {
+                for credential in [
+                    ServerCredential::AccessKey,
+                    ServerCredential::PastedKey,
+                    ServerCredential::SignedIn,
+                    ServerCredential::Expired,
+                ] {
+                    let link = serving();
+                    if let Some(down) = down {
+                        link.down_for(down);
+                    }
+                    let hands = run_hands_audio(
+                        settings.server_kind,
+                        down,
+                        credential == ServerCredential::Expired,
+                    );
+                    for holder in [server(true), Holder::Nobody, Holder::Loading] {
+                        let sign = sign_after(
+                            &settings,
+                            Some(&link),
+                            true,
+                            holder.clone(),
+                            credential,
+                            None,
+                        );
+                        // Where the place's rule puts the model on this
+                        // computer anyway, no run goes to a server at all.
+                        let place = crate::dictation_place::of(
+                            &settings,
+                            Some(&link),
+                            &model(true),
+                            credential,
+                        );
+                        let to_server = matches!(holder, Holder::Server { .. })
+                            || matches!(
+                                place,
+                                Some(
+                                    DictationPlace::DanywhereServer | DictationPlace::Server { .. }
+                                )
+                            );
+                        assert_eq!(
+                            sign.is_some(),
+                            to_server && hands,
+                            "{:?}, {down:?}, {credential:?}, {holder:?}: {sign:?}",
+                            settings.server_kind
+                        );
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(checked, 3 * 5 * 4 * 3);
     }
 }

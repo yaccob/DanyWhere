@@ -318,12 +318,22 @@ pub struct ShowSettingsPage {
 }
 
 /// DanyWhere: where a dictation with the selected model is transcribed now
-/// changed (`danywhere_core::dictation_place`); the main window's footer
+/// (`danywhere_core::dictation_place`), or whom its text goes to
+/// (`danywhere_core::words_go`), changed; the main window's footer
 /// shows it (`src/components/footer/DictationPlace.tsx`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct DictationPlaceChanged {
     /// `None` while there is nothing to say.
     pub place: Option<danywhere_core::dictation_place::DictationPlace>,
+    /// Whom the line names as getting a dictation's text
+    /// (`danywhere_core::words_go::line_recipients`); empty where it stays
+    /// on this computer.
+    pub text_to: Vec<danywhere_core::words_go::LineRecipient>,
+    /// Whom the sentence one sees when pointing at the line adds as getting
+    /// the text where the server can't (the way back,
+    /// `danywhere_core::words_go::line_fallback`); `None` where there is
+    /// none or the line names it already.
+    pub text_fallback: Option<danywhere_core::words_go::LineRecipient>,
 }
 
 /// What the field hears when its dictation ends.
@@ -343,14 +353,18 @@ pub struct DictationInProgressChanged {
     pub dictation: Option<danywhere_core::dictation_flow::in_progress::DictationInProgress>,
 }
 
-/// DanyWhere: the overlay's sign that the dictation's audio goes to a server
-/// changed (`danywhere_core::server_sign`); only the overlay listens
-/// (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+/// DanyWhere: the overlay's signs of where the dictation's audio and text go
+/// changed (`danywhere_core::server_sign`, `danywhere_core::words_go::sign`);
+/// only the overlay listens (`src/overlay/ServerSign.tsx`,
+/// `src/overlay/TextSign.tsx`). Sent at each dictation's start and on
 /// every change after it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, tauri_specta::Event)]
 pub struct ServerSignChanged {
     /// `None`: this computer transcribes, no sign.
     pub sign: Option<danywhere_core::server_sign::ServerSign>,
+    /// Where the text goes (➤), and whom the cloud's sentence and the signs
+    /// of what goes along name (`danywhere_core::words_go::sign`).
+    pub text: danywhere_core::words_go::TextSign,
 }
 
 /// DanyWhere: a notice on the overlay is over and gives the running

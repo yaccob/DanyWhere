@@ -384,8 +384,16 @@ pub trait Microphone: Send + Sync {
 /// coordinator's phase.
 pub trait StartReport: Send + Sync {
     /// The dictation's profile on its pills (from two profiles on); the
-    /// pills take their look from the dictation's `settings`.
-    fn profile(&self, settings: &AppSettings, shown: Option<OverlayProfile>);
+    /// pills take their look from the dictation's `settings`. `run`: the
+    /// run of audio the overlay's sign of a server asks about
+    /// (`server_sign::told`), the dictation's, transcribed with the same
+    /// `settings` its model loads with.
+    fn profile(
+        &self,
+        settings: &AppSettings,
+        shown: Option<OverlayProfile>,
+        run: crate::server_sign::SignRun<'_>,
+    );
     /// The speech bubble while the expected end sends context.
     fn context_bubble(&self, sends: bool);
     /// DanyWhere: the collected context's paperclip in the pill of the
@@ -436,6 +444,15 @@ pub trait StartSession {
     /// Keeps the recording's hold on that source until its stop hands it to
     /// the dictation or a cancel drops it (`delivery::RecordingHold::keep`).
     fn keep_input_source(&self, hold: InputSourceHold);
+}
+
+/// DanyWhere: asks `session` to read the selection, which it never does
+/// now: a dictation doesn't look at what is selected
+/// (`text_selection::LOOKED_AT_BY_DICTATION`).
+fn read_selection(session: &dyn StartSession, settings: &AppSettings, sends: bool) {
+    if crate::text_selection::LOOKED_AT_BY_DICTATION {
+        session.read_selection(settings, sends);
+    }
 }
 
 /// Everything the start of a dictation acts on. The microphone and the
@@ -536,14 +553,18 @@ pub fn start_dictation(binding_id: &str, ports: &StartPorts) -> StartOutcome {
     // background (`selected_text`) before anything of DanyWhere shows; the
     // plan says whether the expected end sends it along.
     let selection_started = Instant::now();
-    ports.session.read_selection(settings, plan.sends_context);
+    read_selection(ports.session, settings, plan.sends_context);
     let selection_elapsed = selection_started.elapsed();
 
     // DanyWhere: from two profiles on, the overlay names the dictation's
     // profile with the glyph of choosing it by application, and shows a
     // speech bubble while the end it is expected to take sends context.
     let overlay_started = Instant::now();
-    ports.report.profile(settings, profile.shown.clone());
+    ports.report.profile(
+        settings,
+        profile.shown.clone(),
+        crate::server_sign::SignRun::dictation(settings, Some(plan.post_process)),
+    );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.sends_collected);
     ports.report.overlay(plan.overlay);
@@ -737,8 +758,12 @@ pub fn reveal_dictation(binding_id: &str, secret: SecretStart, ports: &StartPort
     if plan.live_decode {
         ports.model.start_stream(settings);
     }
-    ports.session.read_selection(settings, plan.sends_context);
-    ports.report.profile(settings, profile.shown.clone());
+    read_selection(ports.session, settings, plan.sends_context);
+    ports.report.profile(
+        settings,
+        profile.shown.clone(),
+        crate::server_sign::SignRun::dictation(settings, Some(plan.post_process)),
+    );
     ports.report.context_bubble(plan.sends_context);
     ports.report.collected_context(plan.sends_collected);
     ports.report.overlay(plan.overlay);
@@ -1502,7 +1527,13 @@ mod tests {
     }
 
     impl StartReport for OldFailure {
-        fn profile(&self, _settings: &AppSettings, _shown: Option<OverlayProfile>) {}
+        fn profile(
+            &self,
+            _settings: &AppSettings,
+            _shown: Option<OverlayProfile>,
+            _run: crate::server_sign::SignRun<'_>,
+        ) {
+        }
         fn context_bubble(&self, _sends: bool) {}
         fn collected_context(&self, _goes: bool) {}
         fn overlay(&self, _overlay: StartOverlay) {}

@@ -409,6 +409,38 @@ async setPostProcessProvider(providerId: string) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * DanyWhere: where post-processing with the provider `provider_id` sends
+ * a dictation's text in `scope` (`None`: the profile a dictation started
+ * now gets), with what the server in use offers now
+ * (`danywhere_core::words_go::post_process_goes`), for the sentence below
+ * the choice of the provider: the provider, or the server that does it
+ * instead, and the way back.
+ */
+async getPostProcessGoes(scope: Scope | null, providerId: string) : Promise<PostProcessGoes> {
+    return await TAURI_INVOKE("get_post_process_goes", { scope, providerId });
+},
+/**
+ * DanyWhere: what the server in use does with a dictation's text for
+ * post-processing by the settings (`danywhere_core::words_go::server_post_processing`),
+ * for the sentence of the page Server's group; `None` where it does
+ * nothing with it.
+ */
+async getServerTextHands() : Promise<ServerHands | null> {
+    return await TAURI_INVOKE("get_server_text_hands");
+},
+/**
+ * DanyWhere: the way of the check of the word lists' names for a
+ * dictation in `scope` (`None`: the profile a dictation started now gets)
+ * as it would start now, where it goes through the server in use
+ * (`danywhere_core::words_go::TextGoes::name_check_through_server`), for
+ * the sentence below the choice of the provider and the page Server's;
+ * `None` where it goes to the provider from here, or nowhere. The same
+ * rule and values as the page Word Lists (`get_word_list_check_asks`).
+ */
+async getNameCheckServer(scope: Scope | null) : Promise<TextTo | null> {
+    return await TAURI_INVOKE("get_name_check_server", { scope });
+},
 async fetchPostProcessModels(providerId: string) : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("fetch_post_process_models", { providerId }) };
@@ -602,6 +634,53 @@ async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * What the setup may promise for names and terms now, and whether it
+ * asks for them at all.
+ */
+async getFirstTermsWay() : Promise<TermsWay> {
+    return await TAURI_INVOKE("get_first_terms_way");
+},
+/**
+ * The account's full name as the setup suggests it in grey; `None`
+ * without one, or where the system hasn't answered within
+ * `account_name::READ_LIMIT`. Async, so a read that asks the network
+ * never holds the main thread. Never logged.
+ */
+async getAccountNameSuggestion() : Promise<string | null> {
+    return await TAURI_INVOKE("get_account_name_suggestion");
+},
+/**
+ * Puts the setup's `terms` into the defaults' word list in place of
+ * `ours`, the terms it put there before; returns those it has there now.
+ */
+async saveFirstTerms(ours: string[], terms: string[]) : Promise<Result<string[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("save_first_terms", { ours, terms }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The end of the setup: the word list check as the way chosen last asks
+ * for the setup's terms `ours` (`first_terms::settle`).
+ */
+async settleFirstTerms(ours: string[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("settle_first_terms", { ours }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The `terms` the setup's promise doesn't hold for now
+ * (`first_terms::not_found`).
+ */
+async getFirstTermsNotFound(terms: string[]) : Promise<string[]> {
+    return await TAURI_INVOKE("get_first_terms_not_found", { terms });
 },
 async addWordList(name: string) : Promise<Result<WordList, string>> {
     try {
@@ -942,6 +1021,15 @@ async checkKeyChoice(bindingId: string, combination: string) : Promise<KeyChoice
     return await TAURI_INVOKE("check_key_choice", { bindingId, combination });
 },
 /**
+ * DanyWhere: why a press of `combination`, practised as `binding_id` in
+ * the first setup's "Try it out!", doesn't reach DanyWhere on this
+ * computer (`danywhere_core::key_test`); `None` where nothing known keeps
+ * it away.
+ */
+async getKeyTestReason(bindingId: string, combination: string) : Promise<KeyTestReason | null> {
+    return await TAURI_INVOKE("get_key_test_reason", { bindingId, combination });
+},
+/**
  * Stores the active profile's instruction shortcuts (the whole list, as
  * the editor holds it). A running recording takes the new ones at once.
  */
@@ -1265,10 +1353,31 @@ async getServerState() : Promise<ServerState> {
  * DanyWhere: where a dictation with the selected model is transcribed now
  * (`danywhere_core::dictation_place`), for the main window's footer when
  * it opens; each change after that comes as `DictationPlaceChanged`.
- * `None` while there is nothing to say.
+ * `None` while there is nothing to say. A dictation started in the
+ * window goes into it, so the footer answers with the profile in use
+ * (`danywhere_core::app_profiles::SeenFrom::OwnWindow`).
  */
 async getDictationPlace() : Promise<DictationPlace | null> {
     return await TAURI_INVOKE("get_dictation_place");
+},
+/**
+ * DanyWhere: whom the footer's line names as getting a dictation's text
+ * as it would start now (`danywhere_core::words_go`), beside
+ * [`get_dictation_place`] when the window opens; each change after that
+ * comes as `DictationPlaceChanged`. Empty where the text stays here.
+ */
+async getDictationTextTo() : Promise<LineRecipient[]> {
+    return await TAURI_INVOKE("get_dictation_text_to");
+},
+/**
+ * DanyWhere: whom the sentence one sees when pointing at the footer's
+ * line adds as getting the text where the server can't (the way back,
+ * `danywhere_core::words_go::line_fallback`), beside
+ * [`get_dictation_text_to`]; each change after that comes as
+ * `DictationPlaceChanged`.
+ */
+async getDictationTextFallback() : Promise<LineRecipient | null> {
+    return await TAURI_INVOKE("get_dictation_text_fallback");
 },
 /**
  * DanyWhere: who post-processes while a DanyWhere server is set
@@ -2017,6 +2126,15 @@ async getHistoryEntries(cursor: number | null, limit: number | null) : Promise<R
  */
 async getDictationInProgress() : Promise<DictationInProgress | null> {
     return await TAURI_INVOKE("get_dictation_in_progress");
+},
+/**
+ * Whether "Add Selected Text" can read a selection on this system
+ * (`danywhere_core::selection_request::reads_on_request`); where it
+ * can't, the settings show the three shortcuts of the pieces switched off
+ * and the group "Pieces" says so.
+ */
+async getSelectionOnRequest() : Promise<boolean> {
+    return await TAURI_INVOKE("get_selection_on_request");
 },
 /**
  * Every piece, the newest first, with the tally and why the file couldn't
@@ -2835,6 +2953,15 @@ server_only_offer_seen?: boolean;
  */
 remove_models_on_server?: boolean; 
 /**
+ * DanyWhere: this computer's id in every request to a language model
+ * (`llm_request`): six characters, a to z and 0 to 9, made at random
+ * the first time the settings are read and kept, so that the start of
+ * a request stays the same from one to the next and a server's cache
+ * keeps working. Empty until then; one that isn't such an id goes out
+ * as `llm_request::FALLBACK_ID`. Never in the log.
+ */
+post_process_request_id?: string; 
+/**
  * DanyWhere: how often the overlay said that a hold shortcut alone was
  * released too soon to dictate (`key_hints::tell_too_short`): the
  * first three times, then never again.
@@ -3407,14 +3534,28 @@ export type DictationPlace =
 { kind: "no_server_no_files"; model: string }
 /**
  * DanyWhere: where a dictation with the selected model is transcribed now
- * changed (`danywhere_core::dictation_place`); the main window's footer
+ * (`danywhere_core::dictation_place`), or whom its text goes to
+ * (`danywhere_core::words_go`), changed; the main window's footer
  * shows it (`src/components/footer/DictationPlace.tsx`).
  */
 export type DictationPlaceChanged = { 
 /**
  * `None` while there is nothing to say.
  */
-place: DictationPlace | null }
+place: DictationPlace | null; 
+/**
+ * Whom the line names as getting a dictation's text
+ * (`danywhere_core::words_go::line_recipients`); empty where it stays
+ * on this computer.
+ */
+text_to: LineRecipient[]; 
+/**
+ * Whom the sentence one sees when pointing at the line adds as getting
+ * the text where the server can't (the way back,
+ * `danywhere_core::words_go::line_fallback`); `None` where there is
+ * none or the line names it already.
+ */
+text_fallback: LineRecipient | null }
 /**
  * What a dictation's entry keeps of its making and delivery; every part
  * `None` when it wasn't recorded.
@@ -3737,6 +3878,7 @@ context_outcome?: EntryContextOutcome | null }
  * A request whose outcome no version's step keeps: whom it was for and
  * whether it reached them. A post-processing's that gave no text, unless
  * [`Self::kind`] says otherwise. Both `None`: nobody was to get it.
+ * Its `Debug` leaves [`Self::answer`]'s text out.
  */
 export type FailedRequest = { 
 /**
@@ -3757,7 +3899,15 @@ from_history?: boolean; server?: ServerReached | null; provider?: ProviderReache
  * Read from a failure kept before this was (`Self::inferred`), not
  * kept as it happened.
  */
-inferred?: boolean }
+inferred?: boolean; 
+/**
+ * What came back where it couldn't be used without losing text (a
+ * list that doesn't fit the request, `llm_request::read_answer`): the
+ * text went in as it was, and History keeps this so nothing of the
+ * model's answer is lost either. The only content this record keeps;
+ * never in the log.
+ */
+answer?: string | null }
 /**
  * A failure as the setup's commands return it: the reason's name
  * (`post_process_failure`) and the notice's detail, a JSON object that
@@ -4271,6 +4421,15 @@ export type KeyLockRemedy =
  * no app macOS can name.
  */
 "lock_screen"
+/**
+ * The reason the step says, and when.
+ */
+export type KeyTestReason = { unheard: Unheard; 
+/**
+ * Known before any press: the step says it at once, not only after a
+ * press the window saw and DanyWhere didn't hear.
+ */
+before_press: boolean }
 export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
  * Counts only — key identity is deliberately never captured.
@@ -4341,6 +4500,35 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+/**
+ * Whom the line of the tray and the footer names as getting the text,
+ * beside where the speech goes (`dictation_place`).
+ */
+export type LineRecipient = 
+/**
+ * By this name: a provider's shown name, the host of an address of
+ * one's own, another server's name.
+ */
+{ kind: "named"; name: string } | 
+/**
+ * DanyWhere's own service.
+ */
+{ kind: "danywhere_service" } | 
+/**
+ * The provider of this name, to whom DanyWhere's own service hands the
+ * text on.
+ */
+{ kind: "via_danywhere_service"; provider: string } | 
+/**
+ * The provider of this name, to whom the server `server` hands the
+ * text on.
+ */
+{ kind: "via_server"; provider: string; server: string } | 
+/**
+ * `to`, only for a dictation that asks for post-processing ("On
+ * Request", [`TextGoes::post_processing_on_request`]).
+ */
+{ kind: "on_request"; to: LineRecipient }
 /**
  * One piece as the settings list it.
  */
@@ -4637,6 +4825,27 @@ export type NextStep =
  */
 "this_computer"
 /**
+ * Why a dictation the server was to post-process isn't post-processed
+ * now: the server can't take it, and the way back is off or has no
+ * provider set up.
+ */
+export type NotPostProcessed = 
+/**
+ * The server doesn't offer the model the setting names
+ * (`NotOnServer::NotOffered`).
+ */
+{ kind: "not_offered"; server: Recipient } | 
+/**
+ * The server hands no job on to the profile's provider
+ * (`NotOnServer::NotForwarded`).
+ */
+{ kind: "not_handed_on"; server: Recipient } | 
+/**
+ * The server lets nobody in until the person signs in or is let in
+ * (`ServerSide::shut_out`).
+ */
+{ kind: "shut_out"; server: Recipient }
+/**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
 export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
@@ -4691,11 +4900,10 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  */
 "RestartAppForInputMethod" | 
 /**
- * DanyWhere: a spoken instruction alone, with no selected text going
- * along, got nothing or no text back from post-processing, so nothing
- * was inserted; the notice says why, should it have reworked a
- * selection (`dictation_flow::missing_selection`). Detail: the
- * reason's code (`MissingSelection::code`).
+ * DanyWhere: a spoken instruction alone, nothing dictated, got nothing
+ * or no text back from post-processing, so nothing was inserted; the
+ * notice says whether pieces went along or there was nothing to work
+ * on (`dictation_flow::nothing_back`). Detail: `NothingBack::detail`.
  */
 "InstructionGaveNoText" | 
 /**
@@ -4715,14 +4923,6 @@ export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedEl
  * the app quits. Detail: the raw error.
  */
 "SettingsNotSaved" | 
-/**
- * DanyWhere: a spoken instruction reworked a selection longer than
- * `text_selection::CHAR_LIMIT`, of which the model saw only the
- * beginning, and the selection couldn't be collapsed, so the result
- * waits on the clipboard instead of taking the whole selection's place
- * (`text_selection::may_insert`). Detail: the limit in characters.
- */
-"CutSelectionKept" | 
 /**
  * DanyWhere: a newer DanyWhere waits to be installed; the window's
  * footer installs it ([`report_update`]). Detail: its version.
@@ -5087,6 +5287,32 @@ export type PostProcessApiFormat =
  */
 "responses"
 /**
+ * What the sentence below the choice of the provider says (the page Post
+ * Process and the setup) of a dictation that post-processes with
+ * `settings` (the page's scope's values, with the provider the page
+ * shows), with what the server in use offers now (`offer`).
+ */
+export type PostProcessGoes = { 
+/**
+ * Who gets the text: the provider from here, or the server instead of
+ * it, with a model of its own or handing it on; `None`: it stays on
+ * this computer.
+ */
+to: TextTo | null; 
+/**
+ * Where `to` is the server: the provider this computer asks when the
+ * server can't, only with the way back switched on and where that
+ * provider leaves this computer.
+ */
+fallback: TextTo | null; 
+/**
+ * Where `to` is `None` because the server was to post-process and
+ * can't now, and nobody takes its place: that the dictation isn't
+ * post-processed now, and why; `None` where `to` names somebody, or
+ * the text stays because a provider on this computer post-processes it.
+ */
+not_now: NotPostProcessed | null }
+/**
  * DanyWhere: when a profile's dictations are post-processed (user,
  * 2026-11-26, variant b of the sidecar note
  * `2026-11-26_1841_nachbearbeitung-nur-ueber-anweisungstaste`). The end
@@ -5349,6 +5575,18 @@ id: string; model?: string | null; reached: Reached;
  */
 through_server?: boolean }
 /**
+ * What the text goes out for.
+ */
+export type Purpose = 
+/**
+ * The dictation's post-processing.
+ */
+"post_processing" | 
+/**
+ * The check of the word lists' names.
+ */
+"name_check"
+/**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
  */
@@ -5386,6 +5624,46 @@ export type Readiness = "ready" |
  * The provider needs a sign-in (ChatGPT) and has none.
  */
 "sign_in"
+/**
+ * Who gets the text, and the server it goes by on the way.
+ */
+export type Receiver = { 
+/**
+ * Whom it reaches in the end, the name ➤ shows.
+ */
+to: Recipient; 
+/**
+ * The server it goes by, which hands it on to [`Self::to`]; `None`:
+ * straight from this computer.
+ */
+via: Recipient | null }
+/**
+ * Who gets a dictation's text outside this computer.
+ */
+export type Recipient = 
+/**
+ * A provider of the list, by its id and its shown name, with what is
+ * known of where its company sits.
+ */
+{ kind: "provider"; id: string; name: string; seat: Seat } | 
+/**
+ * The provider "Custom" at an address of the user's own that isn't
+ * this computer: its host, since that is all DanyWhere knows of it,
+ * and whether it lies in the local network
+ * (`proxy_bypass::Reach::LocalNetwork`).
+ */
+{ kind: "own_address"; host: string; local_network: boolean } | 
+/**
+ * DanyWhere's own service (`dictation_place::own_service`), with the
+ * country its server stands in where it is filled in.
+ */
+{ kind: "danywhere_service"; country: string | null } | 
+/**
+ * Another server, by its name as its operator set it (a DanyWhere
+ * server's) or its host (a Sharplight server's); its country isn't
+ * known.
+ */
+{ kind: "server"; name: string }
 /**
  * How and where a dictation's text went, word for word.
  */
@@ -5454,7 +5732,14 @@ export type RecordingPhase =
 /**
  * The session was cancelled.
  */
-"cancelled"
+"cancelled" | 
+/**
+ * DanyWhere: a press was heard, but its recording didn't begin (no
+ * microphone, one that won't open, a model that doesn't load); the
+ * app says why with its notice. The first setup's key test takes it
+ * as heard keys, not as keys that didn't arrive.
+ */
+"start_failed"
 /**
  * The microphone delivers: the recording's clock starts and the overlay
  * stops arming.
@@ -5603,6 +5888,23 @@ export type Scope =
  */
 { kind: "profile"; id: string }
 /**
+ * What is known of where a provider's company sits.
+ */
+export type Seat = 
+/**
+ * Its company sits in this country (ISO 3166-1 alpha-2).
+ */
+{ kind: "country"; code: string } | 
+/**
+ * It passes the text on to other providers, which one it chooses:
+ * no single country can be said.
+ */
+{ kind: "passes_on" } | 
+/**
+ * Nothing is known.
+ */
+{ kind: "unknown" }
+/**
  * DanyWhere: one secret among the settings, such as the access key of a
  * DanyWhere server. Stored and sent to the frontend as the string it is;
  * whatever prints the settings shows only whether it is set.
@@ -5681,6 +5983,15 @@ user: string;
  */
 context_entry_ids?: number[] }
 /**
+ * ➤: the text goes to somebody else than the server that gets the audio.
+ */
+export type SentText = { receiver: Receiver; purpose: Purpose; 
+/**
+ * The server was to post-process it and didn't: the profile's provider
+ * takes it from this computer now.
+ */
+fallback: boolean }
+/**
  * The server part of a dictation's audio went to.
  */
 export type SentTo = 
@@ -5713,6 +6024,22 @@ export type ServerFallback =
  * warning.
  */
 "profile_provider"
+/**
+ * What the server does with a dictation's text for post-processing, by
+ * the setting (`server_post_processing`).
+ */
+export type ServerHands = { 
+/**
+ * Whom the text goes to.
+ */
+to: ServerTextTo; 
+/**
+ * Whom this computer asks when the server didn't post-process: the
+ * profile's provider, only with the way back switched on and where it
+ * is set up; `None`: the text stays as dictated (or the provider runs
+ * here).
+ */
+fallback: Recipient | null }
 /**
  * Which kind of server the address on the page Server is.
  */
@@ -5930,16 +6257,22 @@ export type ServerSign =
  */
 { kind: "partly_sent"; to: SentTo }
 /**
- * DanyWhere: the overlay's sign that the dictation's audio goes to a server
- * changed (`danywhere_core::server_sign`); only the overlay listens
- * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * DanyWhere: the overlay's signs of where the dictation's audio and text go
+ * changed (`danywhere_core::server_sign`, `danywhere_core::words_go::sign`);
+ * only the overlay listens (`src/overlay/ServerSign.tsx`,
+ * `src/overlay/TextSign.tsx`). Sent at each dictation's start and on
  * every change after it.
  */
 export type ServerSignChanged = { 
 /**
  * `None`: this computer transcribes, no sign.
  */
-sign: ServerSign | null }
+sign: ServerSign | null; 
+/**
+ * Where the text goes (➤), and whom the cloud's sentence and the signs
+ * of what goes along name (`danywhere_core::words_go::sign`).
+ */
+text: TextSign }
 /**
  * Who is signed in, and where.
  */
@@ -6117,6 +6450,25 @@ export type ServerStatus =
  * The server is there and busy; the link asks again.
  */
 "busy"
+/**
+ * Whom the server gives a dictation's text to.
+ */
+export type ServerTextTo = 
+/**
+ * Nobody: a model of its own post-processes it.
+ */
+{ kind: "own_model" } | 
+/**
+ * The profile's provider, with the profile's key.
+ */
+{ kind: "provider"; provider: Recipient } | 
+/**
+ * The server hands nothing on: the profile's provider is one only this
+ * computer can ask (`post_process_place::stays_here`), or isn't set up;
+ * `provider`: the provider asked from here instead, `None` where it
+ * runs on this computer or nothing is asked.
+ */
+{ kind: "not_handed_on"; provider: Recipient | null }
 /**
  * A setting changed; the windows read it again (`stores/settingsStore.ts`).
  */
@@ -6467,6 +6819,71 @@ export type StreamWorkKind = "transcribing" | "polishing"
  */
 export type Subscription = "chatgpt" | "claude" | "google" | "huggingface" | "ollama" | "none"
 /**
+ * What helps a term of the word list in a dictation as it would go now.
+ */
+export type TermsHelp = 
+/**
+ * The speech model takes the word list while it recognizes (Whisper):
+ * "From now on DanyWhere spells them right."
+ */
+"recognition" | 
+/**
+ * The word list check or post-processing corrects a term the model
+ * wrote wrong: "DanyWhere spells them right when it checks your
+ * text."
+ */
+"check" | 
+/**
+ * Nothing does: the setup doesn't ask.
+ */
+"nothing"
+/**
+ * What the setup's names exercise does on this computer now.
+ */
+export type TermsWay = { help: TermsHelp; 
+/**
+ * A second take of the name is offered: only where it will show the
+ * term spelled right, which recognition with the word list does
+ * itself; a check corrects only what sounds close enough.
+ */
+second_try: boolean }
+/**
+ * What the overlay shows of a dictation's text; [`Default`]: it stays on
+ * this computer, and nothing shows.
+ */
+export type TextSign = { 
+/**
+ * ➤ with the receiver's name; `None`: no ➤.
+ */
+sent: SentText | null; 
+/**
+ * The server that gets the audio gets the text too, for this: the
+ * cloud's sentence names both; `None`: the cloud is the audio's alone.
+ */
+with_audio: Purpose | null; 
+/**
+ * Whom earlier dictations, the selected text and the collected pieces
+ * go to with the post-processing; `None`: they stay on this computer.
+ */
+along: Receiver | null }
+/**
+ * Where a dictation's post-processing sends its text, where it leaves this
+ * computer.
+ */
+export type TextTo = 
+/**
+ * The profile's provider, asked from this computer.
+ */
+{ kind: "provider"; provider: Recipient } | 
+/**
+ * The server, which post-processes with a model of its own.
+ */
+{ kind: "server"; server: Recipient } | 
+/**
+ * The server, which hands the job on to the profile's provider.
+ */
+{ kind: "server_on_to"; server: Recipient; provider: Recipient }
+/**
  * Question 1: where the texts may go.
  */
 export type TextsMayGo = 
@@ -6581,6 +6998,26 @@ export type TransferErrorCode = "profile_not_found" |
  */
 "io" | "internal"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
+/**
+ * Why a press of the practised keys doesn't reach DanyWhere.
+ */
+export type Unheard = 
+/**
+ * What [`key_choice::problem`] finds about the keys.
+ */
+{ kind: "keys"; problem: KeyChoiceProblem } | 
+/**
+ * Linux on Wayland, where DanyWhere listens through the system's
+ * shortcuts: the desktop hands out the shortcuts, and an app gets keys
+ * across the desktop only from it. `command` is what a desktop's
+ * shortcut runs ([`desktop_command`]).
+ */
+{ kind: "desktop"; command: string } | 
+/**
+ * macOS Secure Input is on: the app that probably holds it, where
+ * macOS names one.
+ */
+{ kind: "secure_input"; holder: string | null }
 /**
  * Why the collection's file couldn't be used, for the settings to say: a
  * file was set aside, at this start ([`Opened::SetAside`]) or an earlier

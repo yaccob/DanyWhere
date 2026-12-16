@@ -15,6 +15,7 @@ import {
   settingsWith,
   type SettingsSpec,
 } from "@/test/fixtures";
+import { mockCommand } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
 import { press, renderPage } from "@/test/render";
 import { setOsType } from "@/test/tauri-mock";
@@ -300,5 +301,42 @@ describe("General: start, hold and end shortcuts", () => {
     expect(readable).not.toContain("Zweite Starttaste");
     expect(readable).not.toContain("Beim Halten");
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: where "Add Selected Text" can't read a selection
+// (`selection_request::reads_on_request`: Windows, and Linux for now), the
+// three shortcuts of the pieces are switched off and say so.
+describe("where no selection can be read", () => {
+  const NOT_HERE =
+    "Doesn't work on this system yet: DanyWhere can't read the selected text here.";
+  const PIECES = [
+    "Add Selected Text",
+    "Remove Last Piece",
+    "Remove All Pieces",
+  ];
+  const fieldOf = (name: string) =>
+    screen.getByRole("button", {
+      name: new RegExp(`^Change ${name},`),
+    }) as HTMLButtonElement;
+
+  test("the three shortcuts of the pieces are switched off and say why", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("windows");
+    await renderGeneral();
+    for (const name of PIECES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, true]);
+    }
+    expect(fieldOf("End Without Inserting").disabled).toBe(false);
+    expect(visibleTexts().filter((text) => text === NOT_HERE)).toHaveLength(3);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("where it can be read, nothing is switched off", async () => {
+    await renderGeneral();
+    for (const name of PIECES) {
+      expect([name, fieldOf(name).disabled]).toEqual([name, false]);
+    }
+    expect(visibleTexts()).not.toContain(NOT_HERE);
   });
 });

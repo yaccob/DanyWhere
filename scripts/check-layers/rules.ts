@@ -90,6 +90,7 @@ export const CORE_DEPENDENCIES: Record<DepKind, Record<string, string>> = {
     strsim: "string distances for the word lists",
     tokio: "the async runtime, its timers and channels",
     toml: "the bundled model_selection.toml and local-models.toml",
+    url: "reading an address as a request reads it, to tell where it lies",
     zeroize: "wiping secrets from memory",
   },
   build: {

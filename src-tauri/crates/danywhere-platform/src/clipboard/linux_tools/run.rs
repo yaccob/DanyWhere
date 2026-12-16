@@ -237,7 +237,7 @@ fn collected(receiver: mpsc::Receiver<Vec<u8>>) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_program;
+    use danywhere_core::test_program;
 
     /// A stand-in in `dir` named `name` with the shell commands `body`.
     fn stand_in(dir: &std::path::Path, name: &str, body: &str) -> std::path::PathBuf {

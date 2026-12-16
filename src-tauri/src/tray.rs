@@ -23,6 +23,11 @@
 //! a hidden tray relies on tray-icon recreating it from the last applied
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
+mod after_change;
+mod place_line;
+
+pub use after_change::AfterChange;
+
 use crate::app_surface::SurfaceExt;
 use danywhere_core::app_paths::AppPaths;
 use danywhere_core::append_text::KeyPlatform;
@@ -34,13 +39,14 @@ use danywhere_core::history_entry::HistoryEntry;
 use danywhere_core::model_spec::ModelInfo;
 use danywhere_core::notices;
 use danywhere_core::notices::NoticeCode;
-use danywhere_core::server_dictation::ServerNeeded;
 use danywhere_core::settings;
 use danywhere_core::tray_i18n::get_tray_translations;
+use danywhere_core::words_go::LineRecipient;
 use danywhere_storage::history::HistoryManager;
 use danywhere_transcription::model::ModelManager;
 use danywhere_transcription::transcription::TranscriptionManager;
 use log::{debug, error, info, trace, warn};
+use place_line::place_label;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -82,89 +88,14 @@ struct MenuInputs {
     /// model is transcribed (`danywhere_core::dictation_place`), while there
     /// is something to say.
     place: Option<DictationPlace>,
+    /// DanyWhere: whom the line names as getting a dictation's text
+    /// (`danywhere_core::words_go::line_recipients`); empty where it stays
+    /// here.
+    text_to: Vec<LineRecipient>,
     /// DanyWhere: the collected context's number beside the icon or in the
     /// tooltip, its menu line and whether it can be removed
     /// (`danywhere_core::context_keys::tray`).
     collected: TrayCount,
-}
-
-/// The text of the line that says where a dictation is transcribed, in
-/// the menu's language; where a locale lacks it, in English rather than as
-/// an empty item. A click on it opens the page Server, where the reason and
-/// the settings are.
-fn place_label(locale: &str, place: &DictationPlace) -> String {
-    let own = get_tray_translations(Some(locale.to_string()));
-    let english = get_tray_translations(Some("en".to_string()));
-    let text = |own: &str, english: &str| {
-        if own.is_empty() {
-            english.to_string()
-        } else {
-            own.to_string()
-        }
-    };
-    let with_model =
-        |own: &str, english: &str, model: &str| text(own, english).replace("{{model}}", model);
-    match place {
-        DictationPlace::DanywhereServer => text(
-            &own.dictation_on_danywhere_server,
-            &english.dictation_on_danywhere_server,
-        ),
-        // Another server, named as the line named it before.
-        DictationPlace::Server { name } => {
-            text(&own.server_transcribes, &english.server_transcribes).replace("{{server}}", name)
-        }
-        DictationPlace::Local { model } => {
-            with_model(&own.dictation_local, &english.dictation_local, model)
-        }
-        DictationPlace::LocalServerDown { model, reason } => {
-            with_model(&own.local_server_down, &english.local_server_down, model)
-                .replace("{{reason}}", &reason_label(&own, &english, *reason))
-        }
-        DictationPlace::ServerDoesNotOfferNoFiles { model } => with_model(
-            &own.server_does_not_offer_no_files,
-            &english.server_does_not_offer_no_files,
-            model,
-        ),
-        DictationPlace::WaitsInHistory { reason } => {
-            text(&own.waits_in_history, &english.waits_in_history)
-                .replace("{{reason}}", &reason_label(&own, &english, *reason))
-        }
-        DictationPlace::NoServerNoFiles { model } => {
-            with_model(&own.no_server_no_files, &english.no_server_no_files, model)
-        }
-    }
-}
-
-/// Why no dictation goes to the server, in the few words the footer's line
-/// says too (`tray.reason…`, `src/lib/serverNeeded.ts`): the reason a
-/// dictation's notice names (`server_dictation::ServerNeeded`).
-fn reason_label(
-    own: &danywhere_core::tray_i18n::TrayStrings,
-    english: &danywhere_core::tray_i18n::TrayStrings,
-    reason: ServerNeeded,
-) -> String {
-    let pick = |strings: &danywhere_core::tray_i18n::TrayStrings| -> String {
-        match reason {
-            ServerNeeded::NoServer => &strings.reason_no_server,
-            ServerNeeded::NotSignedIn => &strings.reason_not_signed_in,
-            ServerNeeded::NotUnlocked => &strings.reason_not_unlocked,
-            ServerNeeded::SignInExpired => &strings.reason_sign_in_expired,
-            ServerNeeded::SignInMisconfigured => &strings.reason_sign_in_misconfigured,
-            ServerNeeded::KeyRefused => &strings.reason_key_refused,
-            ServerNeeded::Unreachable => &strings.reason_unreachable,
-            ServerNeeded::Busy => &strings.reason_busy,
-            ServerNeeded::NotOffered => &strings.reason_not_offered,
-            ServerNeeded::NoModelForLanguages => &strings.reason_no_model_for_languages,
-            ServerNeeded::Unknown => &strings.reason_unknown,
-        }
-        .clone()
-    };
-    let said = pick(own);
-    if said.is_empty() {
-        pick(english)
-    } else {
-        said
-    }
 }
 
 /// What the profile submenu shows: each profile by its shown name, the
@@ -422,7 +353,7 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
         return;
     }
 
-    let (desired, place) = compute_desired(app, icon_state);
+    let desired = compute_desired(app, icon_state);
 
     // Decode the icon off the main thread, once per path, outside the lock.
     let needs_icon = !state.lock().icons.contains_key(desired.icon_path);
@@ -462,9 +393,18 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
         // stored; otherwise schedule one.
         !std::mem::replace(&mut inner.pending, true)
     };
-    // DanyWhere: the main window's footer says the same as the tray's line,
-    // and hears of each change on the tray's looks, in their order.
-    crate::dictation_place::announce(app, seq, &place);
+    // DanyWhere: the main window's footer says what the tray's line says,
+    // for a dictation into that window, with the profile in use
+    // (`SeenFrom::OwnWindow`), and hears of each change on the tray's
+    // looks, in their order.
+    let footer_line = crate::dictation_place::now(
+        app,
+        &crate::dictation_place::settings_seen_from(
+            app,
+            danywhere_core::app_profiles::SeenFrom::OwnWindow,
+        ),
+    );
+    crate::dictation_place::announce(app, seq, &footer_line);
     // DanyWhere: and the overlay's sign of a server, on the same looks.
     crate::dictation_place::look_at_sign(app);
 
@@ -475,13 +415,9 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     }
 }
 
-/// The tray's desired state, and where a dictation is transcribed now
-/// (`crate::dictation_place`), which the menu shows only while idle and the
-/// main window always.
-fn compute_desired(
-    app: &AppHandle,
-    icon_state: TrayIconState,
-) -> (TrayDesired, Option<DictationPlace>) {
+/// The tray's desired state, with where a dictation is transcribed now
+/// (`crate::dictation_place`), which the menu shows only while idle.
+fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
     let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
@@ -530,11 +466,14 @@ fn compute_desired(
     // DanyWhere: where a dictation with the model in use is transcribed,
     // on the server of the kind the settings choose or here; like the
     // model's rows, only in the idle menu.
-    let place = crate::dictation_place::now(app, &settings);
-    let place_line = if icon_state.is_busy() {
-        None
+    // DanyWhere: with whom the text goes to (`danywhere_core::words_go`).
+    // DanyWhere: for the profile of the application in front
+    // (`dictation_place::settings_now`), as a dictation started now gets it.
+    let line = crate::dictation_place::now(app, &crate::dictation_place::settings_now(app));
+    let (place_line, text_to) = if icon_state.is_busy() {
+        (None, Vec::new())
     } else {
-        place.clone()
+        (line.place.clone(), line.text_to.clone())
     };
     // DanyWhere: read at every look, so the number is right from the
     // tray's first look after a start on.
@@ -545,7 +484,7 @@ fn compute_desired(
         KeyPlatform::current(),
         &get_tray_translations(Some(settings.app_language.clone())),
     );
-    let desired = TrayDesired {
+    TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
         menu: MenuInputs {
             busy: icon_state.is_busy(),
@@ -561,10 +500,10 @@ fn compute_desired(
             word_lists,
             profiles,
             place: place_line,
+            text_to,
             collected,
         },
-    };
-    (desired, place)
+    }
 }
 
 /// The language submenu for `model`, mirroring the settings window's picker:
@@ -1152,7 +1091,7 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         // above "Unload Model", where the user asked for it (sidecar qa
         // 2026-12-08_1220).
         if let Some(place) = &inputs.place {
-            let label = place_label(&inputs.locale, place);
+            let label = place_label(&inputs.locale, place, &inputs.text_to);
             let item = MenuItem::with_id(app, "server", &label, true, None::<&str>)?;
             menu.insert(&item, position)?;
         }
@@ -1262,8 +1201,8 @@ pub fn copy_last_transcript(app: &AppHandle) {
 mod tests {
     use super::{
         active_language_label, get_icon_path, icon_path_for, language_menu, last_transcript_text,
-        load_tray_icon, place_label, profile_menu, word_list_menu, AppTheme, MenuInputs,
-        ProfileMenu, TrayDesired, WordListMenu,
+        load_tray_icon, profile_menu, word_list_menu, AppTheme, MenuInputs, ProfileMenu,
+        TrayDesired, WordListMenu,
     };
     use danywhere_core::append_text::KeyPlatform;
     use danywhere_core::context_keys::tray::{tray_count, TrayCount};
@@ -1469,129 +1408,12 @@ mod tests {
             word_lists: None,
             profiles: None,
             place: None,
+            text_to: Vec::new(),
             collected: TrayCount::default(),
         }
     }
 
-    // DanyWhere: the line that says where a dictation is transcribed, right
-    // above "Unload Model" (sidecar qa 2026-12-08_1220); what it says is the
-    // core's (`danywhere_core::dictation_place`).
-    use danywhere_core::server_dictation::ServerNeeded;
     const MODEL: &str = "Parakeet Ultra";
-
-    /// Every place, each with its names filled in.
-    fn every_place() -> Vec<DictationPlace> {
-        let model = || MODEL.to_string();
-        vec![
-            DictationPlace::DanywhereServer,
-            DictationPlace::Server {
-                name: "Studio".to_string(),
-            },
-            DictationPlace::Local { model: model() },
-            DictationPlace::LocalServerDown {
-                model: model(),
-                reason: ServerNeeded::Unreachable,
-            },
-            DictationPlace::ServerDoesNotOfferNoFiles { model: model() },
-            DictationPlace::WaitsInHistory {
-                reason: ServerNeeded::Unreachable,
-            },
-            DictationPlace::WaitsInHistory {
-                reason: ServerNeeded::NotSignedIn,
-            },
-            DictationPlace::WaitsInHistory {
-                reason: ServerNeeded::NotUnlocked,
-            },
-            DictationPlace::WaitsInHistory {
-                reason: ServerNeeded::Busy,
-            },
-            DictationPlace::WaitsInHistory {
-                reason: ServerNeeded::NoModelForLanguages,
-            },
-            DictationPlace::NoServerNoFiles { model: model() },
-        ]
-    }
-
-    #[test]
-    fn the_dictation_place_line_reads_in_english_with_its_names_filled_in() {
-        let said: Vec<String> = every_place()
-            .iter()
-            .map(|place| place_label("en", place))
-            .collect();
-        assert_eq!(
-            said,
-            [
-                "Dictation via DanyWhere's server",
-                "Server Studio transcribes",
-                "Local dictation (model Parakeet Ultra)",
-                "⚠ Server can't be reached: local dictation (model Parakeet Ultra)",
-                "⚠ Server doesn't offer Parakeet Ultra: dictations wait in History",
-                "⚠ Server can't be reached: dictations wait in History",
-                "⚠ Signed out of the server: dictations wait in History",
-                "⚠ Not let in by the server: dictations wait in History",
-                "⚠ Server busy: dictations wait in History",
-                "⚠ No model for your languages: dictations wait in History",
-                "⚠ Parakeet Ultra isn't on this computer: dictations wait in History",
-            ]
-        );
-    }
-
-    #[test]
-    fn the_dictation_place_line_reads_in_german_with_its_names_filled_in() {
-        let said: Vec<String> = every_place()
-            .iter()
-            .map(|place| place_label("de", place))
-            .collect();
-        assert_eq!(
-            said,
-            [
-                "Diktat über den Server von DanyWhere",
-                "Server Studio transkribiert",
-                "Diktat lokal (Modell Parakeet Ultra)",
-                "⚠ Server nicht erreichbar: Diktat lokal (Modell Parakeet Ultra)",
-                "⚠ Server bietet Parakeet Ultra nicht an: Diktate warten im Verlauf",
-                "⚠ Server nicht erreichbar: Diktate warten im Verlauf",
-                "⚠ Vom Server abgemeldet: Diktate warten im Verlauf",
-                "⚠ Am Server nicht freigeschaltet: Diktate warten im Verlauf",
-                "⚠ Server ausgelastet: Diktate warten im Verlauf",
-                "⚠ Kein Modell für deine Sprachen: Diktate warten im Verlauf",
-                "⚠ Parakeet Ultra ist nicht auf diesem Computer: Diktate warten im Verlauf",
-            ]
-        );
-    }
-
-    #[test]
-    fn the_dictation_place_line_is_never_empty_and_keeps_no_placeholder_in_any_language() {
-        // A language the menu has no texts in reads in English.
-        let mut locales: Vec<&str> = vec!["xx"];
-        locales.extend(danywhere_core::tray_i18n::TRANSLATIONS.keys().copied());
-        assert!(locales.len() > 20, "every locale of the app: {locales:?}");
-        for locale in locales {
-            for place in every_place() {
-                let label = place_label(locale, &place);
-                assert!(!label.is_empty(), "{locale}, {place:?}");
-                assert!(!label.contains("{{"), "{locale}: {label}");
-                // Every line names what it is about.
-                match &place {
-                    DictationPlace::Server { name } => {
-                        assert!(label.contains(name.as_str()), "{locale}: {label}")
-                    }
-                    DictationPlace::Local { model }
-                    | DictationPlace::LocalServerDown { model, .. }
-                    | DictationPlace::ServerDoesNotOfferNoFiles { model }
-                    | DictationPlace::NoServerNoFiles { model } => {
-                        assert!(label.contains(model.as_str()), "{locale}: {label}")
-                    }
-                    DictationPlace::DanywhereServer => {
-                        assert!(label.contains("DanyWhere"), "{locale}: {label}")
-                    }
-                    DictationPlace::WaitsInHistory { .. } => {}
-                }
-                // A warning reads as one, and only a warning does.
-                assert_eq!(label.starts_with('⚠'), place.warns(), "{locale}: {label}");
-            }
-        }
-    }
 
     #[test]
     fn the_menu_is_built_again_when_the_dictation_place_changes() {
