@@ -4,27 +4,35 @@
 //! ([`crate::dictation_place`]), but nobody looks there while speaking; the
 //! overlay shows a small cloud from the recording's first moment instead.
 //!
-//! The sign says what is true for this dictation, not what the settings
-//! want:
+//! The sign says what this dictation does, not what the settings want:
 //!
-//! - **Who holds the model decides** ([`Holder`], the transcription
-//!   manager's `holder`): a model this computer holds shows nothing, one a
-//!   server holds shows the server. While no engine holds it yet (the
-//!   dictation's load is under way), or an engine holds another model (the
-//!   previous dictation's, where a profile has a model of its own), or a
-//!   server holds it although none is wanted any more (its next load puts
-//!   it here), the place's rule says where the load puts it
-//!   ([`crate::dictation_place::of`], which follows the same
-//!   `speech_server::place_of` as the load).
-//! - **A server that isn't reached and a model whose files are here** show
-//!   nothing: this computer takes the model back at once and transcribes
-//!   (`TranscriptionManager::server_not_reached`, which acts on the same
-//!   fact: the link's `last_down` is `Unreachable` and the model runs
-//!   here).
+//! - **Where its audio goes from now on decides.** A model this computer
+//!   holds shows nothing, one a server holds shows the server ([`Holder`],
+//!   the transcription manager's `holder`). While a load is under way or
+//!   due at the model's next use (`Holder::Loading`: the server was reached
+//!   again and the model goes back to it, say), while no engine holds a
+//!   model yet, while an engine holds another model (the previous
+//!   dictation's, where a profile has a model of its own) and while a
+//!   server holds it although none is wanted any more, the place's rule
+//!   says where the load puts it ([`crate::dictation_place::of`], which
+//!   follows the same `speech_server::place_of` as the load).
+//! - **A model a server holds whose run would hand it nothing** shows
+//!   nothing where its files are here: a server the link found
+//!   unreachable (this computer takes the model back at once,
+//!   `TranscriptionManager::server_not_reached`), a sign-in to a Sharplight
+//!   server that has ended (a run asks for its token before anything goes
+//!   out, and gets none), a DanyWhere server that refuses the key or the
+//!   session. A server that refuses a Sharplight key or sign-in, or is
+//!   busy, gets the audio with the request it answers: the cloud stays.
 //! - **A server that can't take the model and no files here** show the
 //!   cloud crossed out: the recording waits in History. Its words are the
 //!   tray's for that place, with the same reason
 //!   (`server_dictation::ServerNeeded`).
+//! - **What went out stays said** ([`AudioSent`]): once audio of the
+//!   dictation went to a server (its live preview ran there, a run or a
+//!   piece reached it), a dictation this computer takes over shows
+//!   [`ServerSign::PartlySent`] until it ends, and a crossed-out cloud says
+//!   so too.
 //! - **Only a server gets a sign**: whoever dictates on this computer sees
 //!   the overlay as before.
 //!
@@ -39,14 +47,18 @@ use specta::Type;
 use crate::dictation_place::{own_service, DictationPlace, SelectedModel};
 use crate::server_dictation::{ServerCredential, ServerNeeded};
 use crate::settings::AppSettings;
+use crate::sharplight_server::ServerKind;
 use crate::speech_server::{ServerDown, ServerLink};
 
 /// Who holds a model now, and which, as the transcription knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Holder {
-    /// No engine holds a model: none is loaded yet, or its load is under
-    /// way.
+    /// No engine holds a model: none is loaded yet.
     Nobody,
+    /// A load is under way, or due at the model's next use (the server was
+    /// reached again, a setting changed): whatever an engine still holds,
+    /// the load puts the dictation's model where the place's rule says.
+    Loading,
     /// This computer's speech helper holds the model `model_id`.
     Here { model_id: String },
     /// A server holds the model `model_id`.
@@ -64,7 +76,7 @@ impl Holder {
     /// The model held; `None` while nobody holds one.
     pub fn model_id(&self) -> Option<&str> {
         match self {
-            Holder::Nobody => None,
+            Holder::Nobody | Holder::Loading => None,
             Holder::Here { model_id } | Holder::Server { model_id, .. } => Some(model_id),
         }
     }
@@ -81,14 +93,75 @@ pub enum ServerSign {
     Server { name: String },
     /// The server is to transcribe it and can't now, for `reason`, as the
     /// tray's line and a dictation's notice name it, and the model's files
-    /// aren't here: the recording waits in History.
-    Waiting { reason: ServerNeeded },
+    /// aren't here: the recording waits in History. `sent`: part of its
+    /// audio went to the server before.
+    Waiting { reason: ServerNeeded, sent: bool },
+    /// Part of the dictation's audio went to the server `to` (its live
+    /// preview, a piece, a run that failed), and this computer transcribes
+    /// it now: once audio went out, the overlay says so until the dictation
+    /// ends.
+    PartlySent { to: SentTo },
+}
+
+/// The server part of a dictation's audio went to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SentTo {
+    /// DanyWhere's own server.
+    DanywhereServer,
+    /// Another server; its name.
+    Server { name: String },
+}
+
+/// That audio of the dictation went to a server, as the transcription saw
+/// it go: its live preview ran in the server, or a run or a piece reached
+/// it. `name`: the server's name then, where it was known.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AudioSent {
+    pub name: Option<String>,
 }
 
 /// The sign for a dictation with `model`, whose model `holder` holds now,
 /// with the server `settings` choose behind `link` and what the app asks it
-/// with (`credential`). Cheap, and it starts nothing.
+/// with (`credential`); `sent`: audio of this dictation went to a server
+/// already. Cheap, and it starts nothing.
 pub fn of(
+    settings: &AppSettings,
+    link: Option<&dyn ServerLink>,
+    model: &SelectedModel,
+    credential: ServerCredential,
+    holder: &Holder,
+    sent: Option<&AudioSent>,
+) -> Option<ServerSign> {
+    let ahead = goes_to(settings, link, model, credential, holder);
+    let Some(sent) = sent else {
+        return ahead;
+    };
+    // What went out stays said until the dictation ends.
+    match ahead {
+        None => Some(ServerSign::PartlySent {
+            to: if own_service(settings) {
+                SentTo::DanywhereServer
+            } else {
+                SentTo::Server {
+                    name: sent
+                        .name
+                        .clone()
+                        .or_else(|| link.and_then(|link| link.name()))
+                        .unwrap_or_default(),
+                }
+            },
+        }),
+        Some(ServerSign::Waiting { reason, .. }) => {
+            Some(ServerSign::Waiting { reason, sent: true })
+        }
+        shown => shown,
+    }
+}
+
+/// Where the dictation's audio goes from now on, by what it will do: the
+/// sign of [`of`] before anything went out.
+fn goes_to(
     settings: &AppSettings,
     link: Option<&dyn ServerLink>,
     model: &SelectedModel,
@@ -104,27 +177,40 @@ pub fn of(
     // off, its address gone): the model is loaded here at its next use.
     let wanted = link.is_some_and(|link| link.wanted());
     let holder = match holder {
-        Holder::Server { .. } if !wanted => &Holder::Nobody,
-        _ if holder.model_id() != Some(model.id) => &Holder::Nobody,
+        Holder::Server { .. } if !wanted => &Holder::Loading,
+        Holder::Here { .. } | Holder::Server { .. } if holder.model_id() != Some(model.id) => {
+            &Holder::Loading
+        }
         _ => holder,
     };
     match holder {
         Holder::Here { .. } => None,
-        Holder::Nobody => match place? {
+        Holder::Nobody | Holder::Loading => match place? {
+            // The load goes to the server, and its run would hand it
+            // nothing: this computer runs the model whose files are here.
+            DictationPlace::DanywhereServer | DictationPlace::Server { .. }
+                if model.files_here && !reaches_server(settings, link, credential) =>
+            {
+                None
+            }
             DictationPlace::DanywhereServer => Some(ServerSign::DanywhereServer),
             DictationPlace::Server { name } => Some(ServerSign::Server { name }),
-            _ => waiting.map(|reason| ServerSign::Waiting { reason }),
+            _ => waiting.map(|reason| ServerSign::Waiting {
+                reason,
+                sent: false,
+            }),
         },
         Holder::Server {
             name, runs_here, ..
         } => {
             if let Some(reason) = waiting {
-                return Some(ServerSign::Waiting { reason });
+                return Some(ServerSign::Waiting {
+                    reason,
+                    sent: false,
+                });
             }
-            let unreachable =
-                link.and_then(|link| link.last_down()) == Some(ServerDown::Unreachable);
-            if *runs_here && unreachable {
-                // This computer takes the model back now.
+            if *runs_here && !reaches_server(settings, link, credential) {
+                // This computer runs the audio, and none of it goes out.
                 return None;
             }
             Some(if own_service(settings) {
@@ -137,6 +223,31 @@ pub fn of(
                         .unwrap_or_default(),
                 }
             })
+        }
+    }
+}
+
+/// Whether a run with the model a server holds would hand it audio, as the
+/// link and the sign-in say now. Not where the link found the server
+/// unreachable (this computer takes the model back at once and runs the
+/// audio), nor where the sign-in to a Sharplight server has ended (a run
+/// asks for its token first and gets none, so nothing goes out), nor where
+/// a DanyWhere server refuses the key or the session (a run waits for a
+/// session that doesn't open). A server that refuses a Sharplight key or
+/// sign-in, or is busy, gets the audio with the request it answers.
+fn reaches_server(
+    settings: &AppSettings,
+    link: Option<&dyn ServerLink>,
+    credential: ServerCredential,
+) -> bool {
+    let down = link.and_then(|link| link.last_down());
+    if down == Some(ServerDown::Unreachable) {
+        return false;
+    }
+    match settings.server_kind {
+        ServerKind::Sharplight => credential != ServerCredential::Expired,
+        ServerKind::Danywhere => {
+            !matches!(down, Some(ServerDown::Unauthorized | ServerDown::Refused))
         }
     }
 }
@@ -202,6 +313,7 @@ mod tests {
             &model(files_here),
             ServerCredential::AccessKey,
             &holder,
+            None,
         )
     }
 
@@ -295,7 +407,8 @@ mod tests {
                 None,
                 &model(true),
                 ServerCredential::AccessKey,
-                &Holder::Nobody
+                &Holder::Nobody,
+                None
             ),
             None
         );
@@ -318,6 +431,7 @@ mod tests {
         let link = unreachable();
         let waiting = Some(ServerSign::Waiting {
             reason: ServerNeeded::Unreachable,
+            sent: false,
         });
         assert_eq!(sign(&other_server(), &link, false, server(false)), waiting);
         assert_eq!(sign(&other_server(), &link, false, Holder::Nobody), waiting);
@@ -339,9 +453,13 @@ mod tests {
                     Some(&link),
                     &model(false),
                     credential,
-                    &Holder::Nobody
+                    &Holder::Nobody,
+                    None
                 ),
-                Some(ServerSign::Waiting { reason }),
+                Some(ServerSign::Waiting {
+                    reason,
+                    sent: false
+                }),
                 "{credential:?}"
             );
         }
@@ -353,7 +471,8 @@ mod tests {
         assert_eq!(
             sign(&other_server(), &link, false, server(false)),
             Some(ServerSign::Waiting {
-                reason: ServerNeeded::Unreachable
+                reason: ServerNeeded::Unreachable,
+                sent: false
             })
         );
         link.connected(vec![offered(TEXT, false, true)]);
@@ -415,9 +534,278 @@ mod tests {
                 None,
                 &model(true),
                 ServerCredential::AccessKey,
-                &server(true)
+                &server(true),
+                None
             ),
             None
         );
+    }
+
+    fn signed_in_at_own_service() -> AppSettings {
+        sharplight_at("https://api.danywhere.net/v1")
+    }
+
+    fn sent_to(name: Option<&str>) -> AudioSent {
+        AudioSent {
+            name: name.map(str::to_string),
+        }
+    }
+
+    fn sign_after(
+        settings: &AppSettings,
+        link: Option<&FakeLink>,
+        files_here: bool,
+        holder: Holder,
+        credential: ServerCredential,
+        sent: Option<&AudioSent>,
+    ) -> Option<ServerSign> {
+        of(
+            settings,
+            link.map(|link| link as &dyn ServerLink),
+            &model(files_here),
+            credential,
+            &holder,
+            sent,
+        )
+    }
+
+    /// The server is reached again while this computer holds the model it
+    /// took back: the model is marked to go back at its next use, so the
+    /// dictation that loads it next sends its audio there. Its sign is the
+    /// server's from the first moment, and stays so while the load runs.
+    #[test]
+    fn server_sign_shows_the_server_while_a_load_that_puts_the_model_there_is_due_or_runs() {
+        assert_eq!(
+            sign(&other_server(), &serving(), true, Holder::Loading),
+            named()
+        );
+        assert_eq!(
+            sign(
+                &signed_in_at_own_service(),
+                &serving(),
+                true,
+                Holder::Loading
+            ),
+            Some(ServerSign::DanywhereServer)
+        );
+        // A load due while the server isn't reached keeps the model here.
+        assert_eq!(
+            sign(&other_server(), &unreachable(), true, Holder::Loading),
+            None
+        );
+    }
+
+    /// A sign-in that has run its time while the link still names the
+    /// server's offer (the link hasn't asked since): the load goes to the
+    /// server, but its run asks for a token first, gets none and sends
+    /// nothing, and this computer runs the model whose files are here. No
+    /// cloud then, whoever holds the model yet; without the files the
+    /// server is still the only place, and its line says why.
+    #[test]
+    fn server_sign_is_none_while_a_load_goes_to_a_server_whose_sign_in_has_run_out() {
+        let settings = signed_in_at_own_service();
+        for holder in [Holder::Nobody, Holder::Loading] {
+            assert_eq!(
+                sign_after(
+                    &settings,
+                    Some(&serving()),
+                    true,
+                    holder.clone(),
+                    ServerCredential::Expired,
+                    None
+                ),
+                None,
+                "{holder:?}"
+            );
+            // Still signed in: the cloud from the first moment.
+            assert_eq!(
+                sign_after(
+                    &settings,
+                    Some(&serving()),
+                    true,
+                    holder,
+                    ServerCredential::SignedIn,
+                    None
+                ),
+                Some(ServerSign::DanywhereServer)
+            );
+        }
+    }
+
+    /// The server went away in the middle of a dictation whose audio had
+    /// gone out (its preview, a piece, a run the server failed): this
+    /// computer runs it now, and the cloud stays, saying that part was
+    /// sent, until the dictation ends.
+    #[test]
+    fn server_sign_says_part_was_sent_once_audio_went_out_and_this_computer_took_over() {
+        let link = unreachable();
+        let sent = sent_to(Some(SERVER_NAME));
+        for holder in [here(), server(true), Holder::Loading] {
+            assert_eq!(
+                sign_after(
+                    &other_server(),
+                    Some(&link),
+                    true,
+                    holder.clone(),
+                    ServerCredential::AccessKey,
+                    Some(&sent)
+                ),
+                Some(ServerSign::PartlySent {
+                    to: SentTo::Server {
+                        name: SERVER_NAME.to_string()
+                    }
+                }),
+                "{holder:?}"
+            );
+        }
+        assert_eq!(
+            sign_after(
+                &signed_in_at_own_service(),
+                Some(&link),
+                true,
+                here(),
+                ServerCredential::SignedIn,
+                Some(&sent_to(None))
+            ),
+            Some(ServerSign::PartlySent {
+                to: SentTo::DanywhereServer
+            })
+        );
+        // Switched off after the audio went: the name it went to stays.
+        assert_eq!(
+            sign_after(
+                &other_server(),
+                None,
+                true,
+                here(),
+                ServerCredential::AccessKey,
+                Some(&sent)
+            ),
+            Some(ServerSign::PartlySent {
+                to: SentTo::Server {
+                    name: SERVER_NAME.to_string()
+                }
+            })
+        );
+    }
+
+    #[test]
+    fn server_sign_keeps_the_server_or_the_wait_and_says_that_part_was_sent() {
+        let sent = sent_to(Some(SERVER_NAME));
+        // The server goes on with it: the cloud as it was.
+        assert_eq!(
+            sign_after(
+                &other_server(),
+                Some(&serving()),
+                true,
+                server(true),
+                ServerCredential::AccessKey,
+                Some(&sent)
+            ),
+            named()
+        );
+        // No files here: the rest waits in History, and part went out.
+        assert_eq!(
+            sign_after(
+                &other_server(),
+                Some(&unreachable()),
+                false,
+                server(false),
+                ServerCredential::AccessKey,
+                Some(&sent)
+            ),
+            Some(ServerSign::Waiting {
+                reason: ServerNeeded::Unreachable,
+                sent: true
+            })
+        );
+        // Nothing went out: nothing is said of it.
+        assert_eq!(
+            sign_after(
+                &other_server(),
+                Some(&unreachable()),
+                true,
+                here(),
+                ServerCredential::AccessKey,
+                None
+            ),
+            None
+        );
+    }
+
+    /// A sign-in that has run its time gives a run no token, and a run asks
+    /// for it before anything goes out: a model the server held runs here,
+    /// and the dictation's audio stays here.
+    #[test]
+    fn server_sign_is_none_once_the_sign_in_has_run_out_and_the_model_runs_here() {
+        let link = FakeLink::default();
+        link.down_for(ServerDown::Unauthorized);
+        let settings = signed_in_at_own_service();
+        assert_eq!(
+            sign_after(
+                &settings,
+                Some(&link),
+                true,
+                server(true),
+                ServerCredential::Expired,
+                None
+            ),
+            None
+        );
+        // Without the files the recording waits, as the tray says.
+        assert_eq!(
+            sign_after(
+                &settings,
+                Some(&link),
+                false,
+                server(false),
+                ServerCredential::Expired,
+                None
+            ),
+            Some(ServerSign::Waiting {
+                reason: ServerNeeded::SignInExpired,
+                sent: false
+            })
+        );
+        // A token the server refuses goes with the audio: the request
+        // carries it, and the server answers it with a refusal.
+        assert_eq!(
+            sign_after(
+                &settings,
+                Some(&link),
+                true,
+                server(true),
+                ServerCredential::SignedIn,
+                None
+            ),
+            Some(ServerSign::DanywhereServer)
+        );
+    }
+
+    /// A DanyWhere server that refuses the key or the session opens none,
+    /// and a run waits for one in vain: the audio stays here. A busy one is
+    /// asked again, and a session may open in time.
+    #[test]
+    fn server_sign_is_none_where_a_danywhere_server_opens_no_session_for_the_run() {
+        let settings = crate::settings::get_default_settings();
+        let mut settings = settings;
+        settings.server_address = "wss://speech.example".to_string();
+        for (why, shown) in [
+            (ServerDown::Unauthorized, false),
+            (ServerDown::Refused, false),
+            (ServerDown::Busy, true),
+        ] {
+            let link = FakeLink::default();
+            link.down_for(why);
+            let sign = sign_after(
+                &settings,
+                Some(&link),
+                true,
+                server(true),
+                ServerCredential::AccessKey,
+                None,
+            );
+            assert_eq!(sign.is_some(), shown, "{why:?}: {sign:?}");
+        }
     }
 }

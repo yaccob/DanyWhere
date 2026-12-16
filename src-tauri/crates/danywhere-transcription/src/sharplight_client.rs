@@ -2161,7 +2161,10 @@ impl RunEngine for SharplightRuns {
             ;
         let fault = *refused.lock().unwrap_or_else(PoisonError::into_inner);
         if let Err(error) = &outcome {
-            let lost = matches!(error, RunError::Unreachable { .. });
+            // An ended sign-in sends nothing too (`token_error`), but it is
+            // a refusal, not a lost server.
+            let lost = matches!(error, RunError::Unreachable { .. })
+                && fault.is_none_or(|fault| fault == ServerDown::Unreachable);
             if lost {
                 self.0.client.piece_lost();
             }
