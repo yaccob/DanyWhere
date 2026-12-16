@@ -863,7 +863,7 @@ pub fn overlay_hidden(app: &AppHandle) {
 }
 
 /// Whether the microphone records now.
-fn recording(app: &AppHandle) -> bool {
+pub(crate) fn recording(app: &AppHandle) -> bool {
     app.try_state::<Arc<AudioRecordingManager>>()
         .is_some_and(|recorder| recorder.is_recording())
 }

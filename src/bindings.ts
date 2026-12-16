@@ -2429,6 +2429,7 @@ historyUpdatePayload: HistoryUpdatePayload,
 keyLockHintChanged: KeyLockHintChanged,
 localModelActivityChanged: LocalModelActivityChanged,
 noticesChanged: NoticesChanged,
+overlayGivenBack: OverlayGivenBack,
 postProcessSignInFinished: PostProcessSignInFinished,
 recordingStateEvent: RecordingStateEvent,
 serverSignChanged: ServerSignChanged,
@@ -2450,6 +2451,7 @@ historyUpdatePayload: "history-update-payload",
 keyLockHintChanged: "key-lock-hint-changed",
 localModelActivityChanged: "local-model-activity-changed",
 noticesChanged: "notices-changed",
+overlayGivenBack: "overlay-given-back",
 postProcessSignInFinished: "post-process-sign-in-finished",
 recordingStateEvent: "recording-state-event",
 serverSignChanged: "server-sign-changed",
@@ -4706,6 +4708,17 @@ paid_only?: boolean;
  * before the setup asked; with both false the model follows the tier.
  */
 free_only?: boolean }
+/**
+ * DanyWhere: a notice on the overlay is over and gives the running
+ * recording's overlay back (`danywhere_core::dictation_state::notice_return`):
+ * the overlay shows it as the recording left it, its time, words and signs,
+ * and resets nothing as for a new recording. Only the overlay listens.
+ */
+export type OverlayGivenBack = { 
+/**
+ * The Live panel, else the pill.
+ */
+live: boolean }
 export type OverlayPosition = "top" | "bottom"
 /**
  * Which recording overlay to display. `Minimal` and `Live` share one base

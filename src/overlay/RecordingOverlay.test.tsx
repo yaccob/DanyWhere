@@ -2,7 +2,7 @@
 // pill (user, 2026-11-29, sidecar qa/2026-11-29_2235_markierung-als-kontext.md):
 // the overlay shows that a selection was taken, with its length, and whether
 // it goes along as context, which follows the end shortcut's "Send Context".
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test, setSystemTime } from "bun:test";
 import { act, render } from "@testing-library/react";
 import React from "react";
 import RecordingOverlay from "./RecordingOverlay";
@@ -13,9 +13,9 @@ import type {
 } from "@/bindings";
 import i18n from "@/i18n";
 import { collectedNoticeText } from "./collectedNotice";
-import { emitEvent } from "@/test/bindings-mock";
+import { callsOf, emitEvent } from "@/test/bindings-mock";
 import { switchTestLanguage } from "@/test/i18n";
-import { settle } from "@/test/render";
+import { press, settle } from "@/test/render";
 import { emitTauriEvent } from "@/test/tauri-mock";
 import { rawTextIn, visibleText } from "@/test/visible";
 import { expectSame } from "@/test/same";
@@ -759,5 +759,102 @@ describe("the collected context in a dictation's pill", () => {
       "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا)",
     );
     expect(rawTextIn()).toEqual([]);
+  });
+});
+
+// DanyWhere: a notice over a recording that goes on (the server can't take
+// the dictation that starts, say) gives the recording's overlay back once
+// it is over (`danywhere_core::dictation_state::notice_return`), as the
+// recording left it.
+describe("a notice over a running recording", () => {
+  const START = new Date("2026-12-16T09:00:00Z");
+  const at = (seconds: number) =>
+    setSystemTime(new Date(START.getTime() + seconds * 1000));
+  afterEach(() => setSystemTime());
+
+  const notice = {
+    code: "ServerNeededForDictation",
+    level: "Warning",
+    source: "Dictation",
+    detail: null,
+  };
+  const noticeRow = () => document.querySelector(".snotice");
+
+  /** The Live panel's words; the panel, and its time, show with them. */
+  const words = async (committed: string) => {
+    await act(async () => {
+      emitEvent("streamTextEvent", {
+        committed,
+        tentative: "",
+        confirms_while_recording: false,
+      });
+    });
+    await settle();
+  };
+
+  /** The notice is over and gives the recording's overlay back. */
+  const givenBack = async (live: boolean) => {
+    await act(async () => {
+      emitEvent("overlayGivenBack", { live });
+    });
+    await settle();
+  };
+
+  /** A recording shows `state`, its microphone ready at second 0. */
+  const recordingAs = async (state: "recording" | "streaming") => {
+    at(0);
+    render(<RecordingOverlay />);
+    await settle();
+    await send("show-overlay", state);
+    await send("recording-ready");
+  };
+
+  /** A notice takes the overlay's place at `seconds`. */
+  const noticeAt = async (seconds: number, live: boolean) => {
+    at(seconds);
+    await send("overlay-notice", notice);
+    await send("show-overlay", live ? "live_notice" : "notice");
+    expect(noticeRow()).not.toBeNull();
+  };
+
+  test("gives the Live panel back with its words and the recording's time", async () => {
+    await recordingAs("streaming");
+    await words("Heute prüfen");
+    await noticeAt(2, true);
+    at(11);
+    await givenBack(true);
+    expectSame(noticeRow(), null);
+    expect(visibleText()).toContain("Heute prüfen");
+    expect(document.querySelector(".stimer")?.textContent).toBe("0:11");
+  });
+
+  test("gives the pill back with its buttons working", async () => {
+    await recordingAs("recording");
+    await noticeAt(0, false);
+    at(4);
+    await givenBack(false);
+    expectSame(noticeRow(), null);
+    const cancel = document.querySelector<HTMLElement>(
+      'button[aria-label="Cancel"]',
+    );
+    expect(cancel).not.toBeNull();
+    await press(cancel!);
+    expect(callsOf("cancelOperation")).toHaveLength(1);
+    await press(document.querySelector<HTMLElement>(".scard")!);
+    expect(callsOf("dismissOverlayNotice")).toHaveLength(0);
+  });
+
+  test("leaves the next recording's time at zero", async () => {
+    await recordingAs("streaming");
+    await words("Heute");
+    await noticeAt(1, true);
+    at(5);
+    await givenBack(true);
+    expect(document.querySelector(".stimer")?.textContent).toBe("0:05");
+    at(9);
+    await send("show-overlay", "streaming");
+    await send("recording-ready");
+    await words("Morgen");
+    expect(document.querySelector(".stimer")?.textContent).toBe("0:00");
   });
 });
