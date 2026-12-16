@@ -124,6 +124,78 @@ pub fn add(
     Ok(added)
 }
 
+/// Adds a piece to `role`'s collection as [`ContextCollection::add_as`]
+/// does, and tells the window when it was added.
+pub fn add_as(
+    collection: &ContextCollection,
+    new: NewPiece,
+    role: Role,
+    taken_at_ms: i64,
+    events: &dyn EventSink,
+) -> Result<Added, CollectionError> {
+    let added = collection.add_as(new, role, taken_at_ms)?;
+    if let Added::Piece { left, .. } = &added {
+        tell(events, left.context);
+    }
+    Ok(added)
+}
+
+/// Tells the collection how a dictation that reserved the text pieces
+/// `taken` ended, as [`ContextCollection::dictation_over`] does, and the
+/// window and the menu bar when pieces went. A file that couldn't be
+/// written is logged, without a text: the pieces are gone from this run
+/// all the same.
+pub fn dictation_over(
+    collection: &ContextCollection,
+    taken: &super::TextPieces,
+    outcome: super::Outcome,
+    events: &dyn EventSink,
+) {
+    let before = collection.tallies().all();
+    match collection.dictation_over(taken, outcome) {
+        Ok(Removed::Pieces { removed, left }) => {
+            log::info!(
+                "Collected context: {} text pieces used up ({outcome:?})",
+                removed.len()
+            );
+            tell(events, left.context);
+        }
+        Ok(Removed::Nothing { .. }) => {}
+        Err(error) => {
+            log::warn!("Collected context: used-up text pieces not written: {error}");
+            if collection.tallies().all() != before {
+                tell(events, collection.tallies().context);
+            }
+        }
+    }
+}
+
+/// Uses up the text pieces with `ids` as [`ContextCollection::use_up`]
+/// does, and tells the window and the menu bar when pieces went. A file
+/// that couldn't be written is logged, without a text.
+pub fn use_up(collection: &ContextCollection, ids: &[String], events: &dyn EventSink) {
+    if ids.is_empty() {
+        return;
+    }
+    let before = collection.tallies().all();
+    match collection.use_up(ids) {
+        Ok(Removed::Pieces { removed, left }) => {
+            log::info!(
+                "Collected context: {} text pieces used up by a text put in again",
+                removed.len()
+            );
+            tell(events, left.context);
+        }
+        Ok(Removed::Nothing { .. }) => {}
+        Err(error) => {
+            log::warn!("Collected context: used-up text pieces not written: {error}");
+            if collection.tallies().all() != before {
+                tell(events, collection.tallies().context);
+            }
+        }
+    }
+}
+
 /// Removes the newest piece as [`ContextCollection::remove_newest`] does,
 /// and tells the window when it went.
 pub fn remove_newest(

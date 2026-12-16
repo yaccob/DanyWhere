@@ -225,7 +225,7 @@ fn the_tally_per_role_counts_pieces_and_characters_and_what_shows_is_the_context
 
 #[test]
 fn inserted_or_copied_the_pieces_it_took_go_and_the_context_stays() {
-    for outcome in [Outcome::Inserted, Outcome::Copied] {
+    for outcome in [Outcome::Inserted, Outcome::Copied, Outcome::Kept] {
         let file = FakeFile::default();
         let (collection, _) = file.load();
         add(&collection, "context", Role::Context, AT);
@@ -400,18 +400,123 @@ fn a_dictation_without_text_pieces_changes_nothing_however_it_ends() {
     }
 }
 
+/// Used up while the file can't be written (a full disk): they go from
+/// this run all the same, since their text is in and the next dictation
+/// would put them in a second time; the file still holds them for the
+/// next start, and the error says that it wasn't written.
 #[test]
-fn used_up_pieces_that_cant_be_written_stay() {
+fn used_up_pieces_that_cant_be_written_go_for_this_run() {
     let file = FakeFile::default();
     let (collection, _) = file.load();
     add(&collection, "context", Role::Context, AT);
     add(&collection, "text", Role::Text, AT + 1);
-    let taken = collection.text_pieces();
+    let taken = collection.take_at_end(false).text;
     file.state().write_fails = true;
     assert!(collection
         .dictation_over(&taken, Outcome::Inserted)
         .is_err());
-    assert_eq!(collection.tallies().text.pieces, 1);
+    assert_eq!(collection.tallies().text.pieces, 0);
+    assert!(collection.take_at_end(false).text.is_empty());
+    assert_eq!(collection.tallies().context.pieces, 1);
+}
+
+// ---- two dictations ---------------------------------------------------------
+
+#[test]
+fn a_second_dictation_gets_none_of_the_pieces_a_running_one_took() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    add(&collection, "erster", Role::Text, AT);
+    let first = collection.take_at_end(false).text;
+    assert_eq!(first.pieces().len(), 1);
+    // Collected while the first is still put in.
+    add(&collection, "zweiter", Role::Text, END + 1);
+    let second = collection.take_at_end(false).text;
+    let texts: Vec<&str> = second.pieces().iter().map(|p| p.text.as_str()).collect();
+    assert_eq!(texts, ["zweiter"]);
+    collection
+        .dictation_over(&first, Outcome::Inserted)
+        .unwrap();
+    collection
+        .dictation_over(&second, Outcome::Inserted)
+        .unwrap();
+    assert_eq!(collection.tallies().text.pieces, 0);
+}
+
+#[test]
+fn a_cancelled_or_failed_dictation_gives_its_pieces_back() {
+    for outcome in [
+        Outcome::Cancelled,
+        Outcome::Failed,
+        Outcome::PostProcessingWithoutResult,
+    ] {
+        let file = FakeFile::default();
+        let (collection, _) = file.load();
+        add(&collection, "text", Role::Text, AT);
+        let first = collection.take_at_end(false).text;
+        assert!(collection.take_at_end(false).text.is_empty(), "{outcome:?}");
+        collection.dictation_over(&first, outcome).unwrap();
+        assert_eq!(collection.take_at_end(false).text, first, "{outcome:?}");
+    }
+}
+
+#[test]
+fn after_a_quit_the_file_holds_a_taken_piece_as_free() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    add(&collection, "text", Role::Text, AT);
+    let taken = collection.take_at_end(false).text;
+    assert_eq!(taken.pieces().len(), 1);
+    drop(collection);
+    let (again, _) = file.load();
+    assert_eq!(again.take_at_end(false).text, taken);
+}
+
+#[test]
+fn a_result_kept_in_history_uses_its_pieces_up() {
+    let file = FakeFile::default();
+    let (collection, _) = file.load();
+    add(&collection, "text", Role::Text, AT);
+    let taken = collection.take_at_end(false).text;
+    assert!(matches!(
+        collection.dictation_over(&taken, Outcome::Kept).unwrap(),
+        Removed::Pieces { .. }
+    ));
+    assert_eq!(collection.tallies().text.pieces, 0);
+}
+
+#[test]
+fn context_and_text_are_taken_under_one_lock_so_a_moved_piece_counts_once() {
+    for _ in 0..20 {
+        let file = FakeFile::default();
+        let (collection, _) = file.load();
+        let collection = Arc::new(collection);
+        let id = add(&collection, "wandert", Role::Text, AT);
+        let mover = {
+            let collection = collection.clone();
+            let id = id.clone();
+            std::thread::spawn(move || {
+                for index in 0..200 {
+                    let role = if index % 2 == 0 {
+                        Role::Context
+                    } else {
+                        Role::Text
+                    };
+                    collection.move_to(&id, role).unwrap();
+                }
+            })
+        };
+        for _ in 0..200 {
+            let taken = collection.take_at_end(true);
+            let count = taken.context.len() + taken.text.pieces().len();
+            // Text taken and reserved: give it back for the next look.
+            collection
+                .dictation_over(&taken.text, Outcome::Cancelled)
+                .unwrap();
+            assert_eq!(count, 1, "taken {count} times");
+        }
+        mover.join().unwrap();
+    }
 }
 
 #[test]

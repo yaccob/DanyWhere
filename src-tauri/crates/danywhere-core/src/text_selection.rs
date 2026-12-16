@@ -32,7 +32,7 @@ pub const TAKE_LIMIT: Duration = Duration::from_millis(1000);
 /// instruction's cut, sends it along, reworks it or places its text by it.
 /// Never (user, 2026-12-16: "DanyWhere sollte sich überhaupt nicht mehr um
 /// markierten Text kümmern, außer um ihn als Baustein zu erfassen"): a
-/// selection goes along only as a piece, by "Add Selected Text"
+/// selection goes along only as a piece, by "Add to Context" or "Add to Text"
 /// (`selection_request`, `context_keys`), which this switch doesn't touch.
 ///
 /// The one switch, which no system and no setting gets around: the start

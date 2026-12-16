@@ -39,12 +39,13 @@ pub const RETIRED_CYCLE_WORD_LIST: &str = "cycle_word_list";
 pub const PASTE_LAST_BINDING: &str = "paste_last_transcript";
 
 /// The shortcuts of the whole app, in the order the settings show them.
-pub const APP_BINDINGS: [&str; 7] = [
+pub const APP_BINDINGS: [&str; 8] = [
     PASTE_LAST_BINDING,
     crate::context_keys::COPY_LAST_BINDING,
     CYCLE_PROFILE_BINDING,
     crate::app_profiles::TOGGLE_BINDING,
     crate::context_keys::ADD_BINDING,
+    crate::context_keys::ADD_TEXT_BINDING,
     crate::context_keys::REMOVE_NEWEST_BINDING,
     crate::context_keys::REMOVE_ALL_BINDING,
 ];

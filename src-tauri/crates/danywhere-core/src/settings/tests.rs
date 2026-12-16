@@ -44,7 +44,7 @@ fn the_platform_defaults_follow_the_facts_on_every_system() {
         assert_eq!(settings.keyboard_implementation, keyboard, "{at}");
         assert_eq!(settings.overlay_style, overlay, "{at}");
         assert_eq!(settings.paste_delay_after_ms, delay_after, "{at}");
-        // "C" goes to "Add Selected Text" where a selection can be read,
+        // "C" goes to "Add to Context" where a selection can be read,
         // else it stays with "Copy Last Transcript" (`context_keys`).
         let c_binding = if crate::selection_request::reads_on_request(platform) {
             crate::context_keys::ADD_BINDING

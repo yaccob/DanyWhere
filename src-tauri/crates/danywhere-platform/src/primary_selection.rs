@@ -116,7 +116,7 @@ pub fn is_own(text: &str) -> bool {
     own != 0 && own == hash_of(text)
 }
 
-/// "Add Selected Text" on Linux: the core's port over [`read_now`].
+/// "Add to Context" and "Add to Text" on Linux: the core's port over [`read_now`].
 pub struct PrimaryOnRequest;
 
 impl PrimaryPort for PrimaryOnRequest {
