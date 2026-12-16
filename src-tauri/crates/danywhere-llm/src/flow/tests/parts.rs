@@ -472,11 +472,12 @@ fn without_a_schema_an_answer_that_lost_a_part_fails_and_the_text_stays() {
         ..dictation(&text)
     };
     let lost = [
-        // The passage left out: fewer paragraphs and no trace of it.
+        // The passage left out.
         "Frau Burger hat mir gerade geschrieben:\n\nBei mir geht das.",
         // A list as text after all, with the passage empty.
         r#"{"parts":["Frau Burger hat mir gerade geschrieben:","","Bei mir geht das."]}"#,
     ];
+    let together = "Frau Burger hat mir gerade geschrieben: Können wir das Treffen auf Donnerstag um zehn verschieben? Bei mir geht das.";
     for (provider, structured) in [("anthropic", false), ("zai", true), ("custom", false)] {
         for answer in lost {
             let model = Scripted::new(provider, structured, vec![super::text(answer)]);
@@ -486,6 +487,10 @@ fn without_a_schema_an_answer_that_lost_a_part_fails_and_the_text_stays() {
                 "{provider}: {answer}"
             );
         }
+        // Run together into one paragraph, as a prompt may ask for: nothing
+        // is missing.
+        let model = Scripted::new(provider, structured, vec![super::text(together)]);
+        assert_eq!(done(block_on(run(&request, &model))).text, together);
         // A list as text with every part: its entries, joined.
         let model = Scripted::new(
             provider,
@@ -495,11 +500,6 @@ fn without_a_schema_an_answer_that_lost_a_part_fails_and_the_text_stays() {
             )],
         );
         assert_eq!(done(block_on(run(&request, &model))).text, ALL_THREE);
-        // Run together into one paragraph, every part in it: complete, so
-        // it goes in as it came.
-        let run_together = "Frau Burger hat mir gerade geschrieben: Können wir das Treffen auf Donnerstag um zehn verschieben? Bei mir geht das.";
-        let model = Scripted::new(provider, structured, vec![super::text(run_together)]);
-        assert_eq!(done(block_on(run(&request, &model))).text, run_together);
     }
     // The second try after an answer without the list, alike.
     let model = Scripted::new(

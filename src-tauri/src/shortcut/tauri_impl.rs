@@ -166,9 +166,10 @@ fn unregister_shortcut(app: &AppHandle, binding: &ShortcutBinding) -> Result<(),
 
 /// DanyWhere: the system's shortcuts as the core asks whether another
 /// program has keys (`danywhere_core::key_choice::KeysTaken`): registering
-/// them through the plugin fails then (Carbon on macOS, an X11 grab on
-/// Linux, which global-hotkey reports as already registered). Asked while
-/// the field records keys, when DanyWhere's own shortcuts are suspended;
+/// them through the plugin fails then on Linux (an X11 grab, which
+/// global-hotkey reports as already registered). macOS doesn't say: Carbon
+/// lets several programs register the same keys. Asked while the field
+/// records keys, when DanyWhere's own shortcuts are suspended;
 /// a combination DanyWhere holds itself counts as free, and one the plugin
 /// can't read is left to the rules that read it.
 pub(crate) struct SystemKeys<'a>(pub(crate) &'a AppHandle);
