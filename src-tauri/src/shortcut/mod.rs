@@ -178,6 +178,39 @@ pub(crate) fn take_off_cancel(
     }
 }
 
+/// DanyWhere: whether Escape, registered now, would hear `key` (the cancel
+/// shortcut set to Enter or Tab), asked where nothing can be taken off (the
+/// main thread): never waiting for the lock of a reconciliation; `None`
+/// while one holds it. Linux registers no cancel shortcut.
+pub(crate) fn cancel_lies_on(
+    app: &AppHandle,
+    key: danywhere_core::append_text::AppendKey,
+) -> Option<bool> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = (app, key);
+        Some(false)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    {
+        let registered = match CANCEL_REGISTERED.try_lock() {
+            Ok(registered) => *registered,
+            Err(std::sync::TryLockError::Poisoned(poisoned)) => *poisoned.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return None,
+        };
+        if !registered {
+            return Some(false);
+        }
+        let settings = crate::settings_store::get_settings(app);
+        Some(
+            settings.bindings.get("cancel").is_some_and(|cancel| {
+                danywhere_core::own_keys::heard_by(&cancel.current_binding, key)
+            }),
+        )
+    }
+}
+
 /// DanyWhere: Escape as the recording wants it now, after
 /// [`take_off_cancel`].
 pub(crate) fn put_back_cancel(app: &AppHandle) {
