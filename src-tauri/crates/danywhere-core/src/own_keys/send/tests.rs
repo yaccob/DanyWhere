@@ -1,5 +1,5 @@
 use super::*;
-use crate::own_keys::{Edge, FocusedWindow, Heard, SameWindow, RETURN_WITHIN};
+use crate::own_keys::{Edge, FocusedWindow, Heard, Place, SameWindow, RETURN_WITHIN};
 
 const DOWN: Edge = Edge::Down;
 const UP: Edge = Edge::Up;
@@ -1162,4 +1162,141 @@ fn a_focused_window_of_another_kind_is_another_window() {
         }
     }
     assert!(!FocusedWindow::named("1").same_as(&FocusedWindow::new(Other)));
+}
+
+// A pause of the text's way (the receipt-sequenced paste's wait for the
+// reads, "Forward Typed Keys", the input method's answer) counts as a wait:
+// the key goes only where the text went, also where no modifier key is
+// waited for (macOS).
+
+#[test]
+fn after_a_pause_of_the_texts_way_a_key_goes_only_into_the_same_window() {
+    for own_flags in [true, false] {
+        for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+            let script = Script {
+                own_flags,
+                ..Script::default()
+            }
+            .windows(&[mail()]);
+            let own = OwnKeys::new();
+            let mut sender = script.clone().reaches(&[reach]);
+            let mut aside = Aside(script.clone());
+            assert_eq!(
+                own.send(
+                    &[AppendKey::Enter, AppendKey::Tab],
+                    Place::before_a_pause(chat()),
+                    &mut sender,
+                    &mut aside,
+                    PACE
+                ),
+                Err(Unsent {
+                    keys: vec![AppendKey::Enter, AppendKey::Tab],
+                    why: Why::WindowChanged
+                }),
+                "{reach:?}, own flags {own_flags}"
+            );
+            let calls = script.calls();
+            assert!(
+                !calls.iter().any(|call| matches!(call, Press(..))),
+                "{reach:?}, own flags {own_flags}: nothing pressed: {calls:?}"
+            );
+            assert_eq!(
+                calls
+                    .iter()
+                    .filter(|call| matches!(call, TakeOff(..)))
+                    .count(),
+                calls.iter().filter(|call| **call == PutBack).count(),
+                "{reach:?}: whatever stepped aside came back"
+            );
+        }
+    }
+}
+
+#[test]
+fn after_a_pause_the_same_window_gets_the_key_and_was_looked_at() {
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script {
+            own_flags: true,
+            ..Script::default()
+        }
+        .windows(&[chat()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                Place::before_a_pause(chat()),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Ok(()),
+            "{reach:?}"
+        );
+        let calls = script.calls();
+        let window = calls.iter().position(|call| *call == Window);
+        let press = calls.iter().position(|call| matches!(call, Press(..)));
+        assert!(
+            matches!((window, press), (Some(w), Some(p)) if w < p),
+            "{reach:?}: the window is looked at before the key: {calls:?}"
+        );
+    }
+}
+
+#[test]
+fn after_a_pause_a_window_the_system_doesnt_name_lets_no_key_out() {
+    let script = Script {
+        own_flags: true,
+        ..Script::default()
+    }
+    .reaches(&[Reach::Marked]);
+    let own = OwnKeys::new();
+    let mut sender = script.clone();
+    let mut aside = Aside(script.clone());
+    assert_eq!(
+        own.send(
+            &[AppendKey::Enter],
+            Place::before_a_pause(None),
+            &mut sender,
+            &mut aside,
+            PACE
+        ),
+        Err(Unsent {
+            keys: vec![AppendKey::Enter],
+            why: Why::WindowUnknown
+        })
+    );
+}
+
+#[test]
+fn right_before_the_paste_and_without_a_wait_a_key_goes_out_without_a_look() {
+    // The plain case: the paste may itself have opened a list of
+    // suggestions in front; nothing is compared.
+    for reach in [Reach::Marked, Reach::Unheard, Reach::Taken] {
+        let script = Script {
+            own_flags: true,
+            ..Script::default()
+        }
+        .windows(&[mail()]);
+        let own = OwnKeys::new();
+        let mut sender = script.clone().reaches(&[reach]);
+        let mut aside = Aside(script.clone());
+        assert_eq!(
+            own.send(
+                &[AppendKey::Enter],
+                Place::right_before(chat()),
+                &mut sender,
+                &mut aside,
+                PACE
+            ),
+            Ok(()),
+            "{reach:?}"
+        );
+        assert!(
+            !script.calls().contains(&Window),
+            "{reach:?}: {:?}",
+            script.calls()
+        );
+    }
 }

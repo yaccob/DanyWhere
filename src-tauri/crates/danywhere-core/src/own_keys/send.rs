@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::{FrontWindow, OwnKeys, Reach};
+use super::{FrontWindow, OwnKeys, Place, Reach};
 use crate::append_text::AppendKey;
 
 /// How often a key looks whether the modifier keys are up.
@@ -130,8 +130,13 @@ pub enum Why {
     /// Another window came to the front after the text went in.
     WindowChanged,
     /// The system doesn't say which window is in front, and a modifier
-    /// key was waited for: the person may have switched meanwhile.
+    /// key was waited for or the text's way paused ([`Place::paused`]):
+    /// the person may have switched meanwhile.
     WindowUnknown,
+    /// The paste keys before them couldn't be sent: the text isn't in
+    /// either, so the person is told the paste failed, not that the text
+    /// is in.
+    PasteFailed,
     /// The system refused it.
     Failed(String),
 }
@@ -159,8 +164,13 @@ impl std::fmt::Display for Unsent {
             ),
             Why::WindowUnknown => write!(
                 f,
-                "{keys:?} not sent: a modifier key was waited for, and the system \
-                 doesn't say whether the same window is still in front"
+                "{keys:?} not sent: a modifier key was waited for or the paste paused, \
+                 and the system doesn't say whether the same window is still in front"
+            ),
+            Why::PasteFailed => write!(
+                f,
+                "{keys:?} not sent: the paste keys before them couldn't be sent, so the \
+                 text isn't in"
             ),
             Why::Failed(error) => write!(f, "{keys:?} not sent: {error}"),
         }
@@ -180,21 +190,23 @@ impl Drop for Back<'_> {
 impl OwnKeys {
     /// Sends `keys` in their order, each as the reach the platform gives
     /// after the wait for the modifier keys lets it reach the application
-    /// (see the module), paced by `pace`, and only into `window`, the one
-    /// that was in front when the text went in (`None` where the system
-    /// doesn't say). Stops at the first key that can't go out, and says
-    /// which weren't sent.
+    /// (see the module), paced by `pace`, and only into `place`'s window,
+    /// the one that was in front when the text went in (`None` where the
+    /// system doesn't say), after a wait or a pause of the text's way
+    /// ([`Place::paused`]). Stops at the first key that can't go out, and
+    /// says which weren't sent.
     pub fn send(
         &self,
         keys: &[AppendKey],
-        window: Option<FrontWindow>,
+        place: impl Into<Place>,
         sender: &mut dyn KeySender,
         aside: &mut dyn StepAside,
         pace: Pace,
     ) -> Result<(), Unsent> {
+        let place = place.into();
         let mut front = Front {
-            window,
-            waited: false,
+            window: place.window,
+            waited: place.paused,
         };
         for (index, key) in keys.iter().enumerate() {
             if index > 0 {
@@ -273,8 +285,9 @@ fn modifiers_up(sender: &mut dyn KeySender, wait: Duration) -> Option<bool> {
 }
 
 /// The window the text went into, and whether a key waited since for the
-/// modifier keys. Taking a shortcut off for a key isn't a wait: it takes a
-/// few milliseconds, no time to switch windows.
+/// modifier keys or the text's way paused ([`Place::paused`]). Taking a
+/// shortcut off for a key isn't a wait: it takes a few milliseconds, no
+/// time to switch windows.
 struct Front {
     window: Option<FrontWindow>,
     waited: bool,
