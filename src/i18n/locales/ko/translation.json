@@ -312,6 +312,7 @@
       "placeholder": "새 메모",
       "hold": "<keys/>를 누른 채 말하세요.",
       "tapNext": "이번에는 <keys/>를 한 번 탭한 다음 말하세요.",
+      "tapOnceMore": "한 번 더 해 보세요. 데스크톱의 단축키를 탭하고 말한 다음, 다시 탭하세요.",
       "letGo": "다 말했으면 <keys/>에서 손을 떼세요.",
       "tapAgain": "다 말했으면 <keys/>를 다시 탭하세요.",
       "watch": "메모를 지켜보세요.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "다음은 손이 자유로운 방식이에요.",
       "doneTap": "하이파이브! 탭하기 성공이에요.",
       "doneTapNext": "이번에는 누른 채로 말해 보세요.",
+      "doneTapOnlyNext": "여기서는 탭하는 방식을 씁니다. 한 번만 더 하면 끝납니다.",
       "giveFive": "잘했어요! 하이파이브",
       "highFive": "하이파이브",
       "slowLine": "이 컴퓨터에서 {{name}}은(는) {{wait}} 걸렸습니다. <faster>더 빠른 모델 써보기</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "도착함: {{time}} 동안 누름",
-      "overlayOff": "오버레이가 꺼져 있어서 받아쓰는 동안 화면 가장자리에 아무것도 나타나지 않습니다. 설정 › 고급 › 오버레이에서 켜세요.",
+      "overlayOff": "오버레이가 꺼져 있어서 받아쓰는 동안 화면 가장자리에 아무것도 나타나지 않습니다. {{path}}에서 켜세요.",
       "unheard": "키가 이 창에는 도착했지만 DanyWhere에는 도착하지 않았습니다.",
       "wontArrive": "이 키는 DanyWhere에 도착하지 않습니다.",
       "chooseOther": "다른 키 선택",
@@ -365,6 +367,8 @@
       "suggestion": "{{name}} 추가",
       "promiseRecognition": "이제부터 DanyWhere가 이 단어들을 맞게 씁니다.",
       "promiseCheck": "DanyWhere가 텍스트를 확인할 때 이 단어들을 맞게 씁니다.",
+      "nameRight": "좋아요. DanyWhere가 알아야 할 다른 이름이나 용어가 더 있나요?",
+      "notFound": "DanyWhere는 {{terms}}을(를) 찾을 수 없습니다. 중국어, 일본어, 태국어는 단어를 공백으로 구분하지 않습니다.",
       "rightAgain": "이제 이름이 맞아요.",
       "privacy": "용어는 이 컴퓨터에 저장됩니다. 서버나 제공업체가 받아쓰기를 작성하거나 다듬을 때는 용어도 함께 받습니다.",
       "more": "다른 이름과 용어",
@@ -393,7 +397,12 @@
         "changeLanguages": "언어 변경, {{languages}}",
         "changeModel": "음성 모델 변경, {{model}}",
         "terms": "이름과 용어",
-        "openTerms": "이름과 용어: {{count}}. 설정을 마치고 단어 목록 열기"
+        "termsRecognition": "{{count}}개, 음성 모델이 맞게 씁니다",
+        "termsCheck": "{{count}}개, 텍스트를 확인할 때 고쳐집니다",
+        "termsNothing": "{{count}}개, 이 음성 모델로는 도움 없음",
+        "openTermsRecognition": "이름과 용어: {{count}}개, 음성 모델이 맞게 씁니다. 설정을 마치고 단어 목록 열기",
+        "openTermsCheck": "이름과 용어: {{count}}개, 텍스트를 확인할 때 고쳐집니다. 설정을 마치고 단어 목록 열기",
+        "openTermsNothing": "이름과 용어: {{count}}개, 이 음성 모델로는 도움 없음. 설정을 마치고 단어 목록 열기"
       }
     },
     "linux": {
@@ -2786,7 +2795,9 @@
       "noAccessibility": "추가 안 됨: 접근성에서 DanyWhere 허용",
       "unavailable": "선택한 텍스트 추가는 여기서 아직 쓸 수 없습니다",
       "reading": "선택 영역을 읽는 중 …",
-      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다"
+      "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다",
+      "noPrimarySelection": "읽은 내용 없음: 이 데스크톱에서는 DanyWhere가 선택 영역을 읽을 수 없습니다",
+      "alreadyAdded": "다시 추가하지 않음: 이 텍스트는 이미 가장 최근 조각입니다"
     },
     "keyLock": {
       "insert": "삽입",
@@ -2804,6 +2815,25 @@
     "keyHint": {
       "tooShort": "너무 짧음 – 받아쓰려면 길게 누르세요",
       "elevated": "여기서는 DanyWhere가 키를 들을 수 없습니다: 이 프로그램은 관리자 권한으로 실행 중입니다."
+    },
+    "contextGoesAlong": "이전 받아쓰기가 컨텍스트로 함께 전송됩니다",
+    "textSign": {
+      "postProcessing": "텍스트가 후처리를 위해 {{recipient}}(으)로 전송됩니다.",
+      "postProcessingService": "텍스트가 후처리를 위해 DanyWhere 서버({{country}})로 전송됩니다.",
+      "nameCheck": "텍스트가 단어 목록의 이름을 확인하기 위해 {{recipient}}(으)로 전송됩니다.",
+      "nameCheckService": "텍스트가 단어 목록의 이름을 확인하기 위해 DanyWhere 서버({{country}})로 전송됩니다.",
+      "via": "{{server}}을(를) 거쳐 갑니다.",
+      "viaService": "DanyWhere 서버({{country}})를 거쳐 갑니다.",
+      "fallback": "서버가 후처리하지 않아 이 컴퓨터가 프로필의 제공업체에 요청합니다.",
+      "withAudio": {
+        "postProcessing": "텍스트도 후처리를 위해 그곳으로 전송됩니다.",
+        "nameCheck": "텍스트도 단어 목록의 이름을 확인하기 위해 그곳으로 전송됩니다."
+      },
+      "along": "받는 곳: {{recipient}}.",
+      "alongVia": "받는 곳: {{recipient}}, {{server}} 경유.",
+      "alongHere": "이 컴퓨터 밖으로 나가는 것은 없습니다.",
+      "serviceName": "DanyWhere 서버({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

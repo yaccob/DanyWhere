@@ -312,6 +312,7 @@
       "placeholder": "Nieuwe notitie",
       "hold": "Houd <keys/> ingedrukt en praat.",
       "tapNext": "Tik nu één keer op <keys/> en praat dan.",
+      "tapOnceMore": "Nog een keer: tik op de sneltoets van je desktop, praat en tik er weer op.",
       "letGo": "Laat <keys/> los als je klaar bent.",
       "tapAgain": "Tik nogmaals op <keys/> als je klaar bent.",
       "watch": "Kijk naar de notitie.",
@@ -320,6 +321,7 @@
       "doneHoldNext": "Nu de handsfree manier.",
       "doneTap": "Top! Dat was tikken.",
       "doneTapNext": "Probeer ze nu ingedrukt te houden terwijl je praat.",
+      "doneTapOnlyNext": "Hier werkt tikken. Nog één keer, dan ben je klaar.",
       "giveFive": "Gelukt! Geef me een high five",
       "highFive": "High five",
       "slowLine": "{{name}} deed er {{wait}} over op deze computer. <faster>Probeer een sneller model</faster>",
@@ -337,7 +339,7 @@
     },
     "keyTest": {
       "heard": "Aangekomen: {{time}} vastgehouden",
-      "overlayOff": "De overlay staat uit, dus tijdens het dicteren verschijnt er niets aan de rand van het scherm. Zet hem aan via Instellingen › Geavanceerd › Overlay.",
+      "overlayOff": "De overlay staat uit, dus tijdens het dicteren verschijnt er niets aan de rand van het scherm. Zet hem aan via {{path}}.",
       "unheard": "Je toetsen kwamen hier in het venster aan, maar niet bij DanyWhere.",
       "wontArrive": "Deze toetsen komen niet bij DanyWhere aan.",
       "chooseOther": "Andere toetsen kiezen",
@@ -365,6 +367,8 @@
       "suggestion": "{{name}} toevoegen",
       "promiseRecognition": "Vanaf nu schrijft DanyWhere ze goed.",
       "promiseCheck": "DanyWhere schrijft ze goed wanneer het je tekst controleert.",
+      "nameRight": "Goed. Zijn er nog andere namen of termen die DanyWhere moet kennen?",
+      "notFound": "DanyWhere kan niet naar {{terms}} zoeken: Chinees, Japans en Thai zetten geen spaties tussen woorden.",
       "rightAgain": "Nu klopt je naam.",
       "privacy": "De termen blijven op deze computer. Als een server of aanbieder je dictaat schrijft of verbetert, krijgt die ze ook.",
       "more": "Meer namen en termen",
@@ -393,7 +397,12 @@
         "changeLanguages": "Talen wijzigen, {{languages}}",
         "changeModel": "Spraakmodel wijzigen, {{model}}",
         "terms": "Namen en termen",
-        "openTerms": "Namen en termen: {{count}}. Afronden en de woordenlijst openen"
+        "termsRecognition": "{{count}}, goed geschreven door het spraakmodel",
+        "termsCheck": "{{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd",
+        "termsNothing": "{{count}}, geen hulp met dit spraakmodel",
+        "openTermsRecognition": "Namen en termen: {{count}}, goed geschreven door het spraakmodel. Afronden en de woordenlijst openen",
+        "openTermsCheck": "Namen en termen: {{count}}, gecorrigeerd wanneer je tekst wordt gecontroleerd. Afronden en de woordenlijst openen",
+        "openTermsNothing": "Namen en termen: {{count}}, geen hulp met dit spraakmodel. Afronden en de woordenlijst openen"
       }
     },
     "linux": {
@@ -2786,7 +2795,9 @@
       "noAccessibility": "Niets toegevoegd: sta DanyWhere toe onder Toegankelijkheid",
       "unavailable": "Geselecteerde tekst toevoegen kan hier nog niet",
       "reading": "Selectie wordt gelezen …",
-      "appChanged": "Niets toegevoegd: een andere app kwam naar voren"
+      "appChanged": "Niets toegevoegd: een andere app kwam naar voren",
+      "noPrimarySelection": "Niets gelezen: dit bureaublad laat DanyWhere de selectie niet lezen",
+      "alreadyAdded": "Niet opnieuw toegevoegd: deze tekst is al het nieuwste stuk"
     },
     "keyLock": {
       "insert": "Invoegen",
@@ -2804,6 +2815,25 @@
     "keyHint": {
       "tooShort": "Te kort – ingedrukt houden om te dicteren",
       "elevated": "Hier hoort DanyWhere je toetsen niet: dit programma draait als administrator."
+    },
+    "contextGoesAlong": "Eerdere dictaten gaan mee als context",
+    "textSign": {
+      "postProcessing": "De tekst gaat naar {{recipient}} voor naverwerking.",
+      "postProcessingService": "De tekst gaat naar de server van DanyWhere ({{country}}) voor naverwerking.",
+      "nameCheck": "De tekst gaat naar {{recipient}} om de namen in je woordenlijsten te controleren.",
+      "nameCheckService": "De tekst gaat naar de server van DanyWhere ({{country}}) om de namen in je woordenlijsten te controleren.",
+      "via": "Hij gaat via {{server}}.",
+      "viaService": "Hij gaat via de server van DanyWhere ({{country}}).",
+      "fallback": "De server deed geen naverwerking, dus vraagt deze computer de aanbieder van het profiel.",
+      "withAudio": {
+        "postProcessing": "De tekst gaat daar ook heen, voor naverwerking.",
+        "nameCheck": "De tekst gaat daar ook heen, om de namen in je woordenlijsten te controleren."
+      },
+      "along": "Ontvanger: {{recipient}}.",
+      "alongVia": "Ontvanger: {{recipient}}, via {{server}}.",
+      "alongHere": "Niets ervan verlaat deze computer.",
+      "serviceName": "server van DanyWhere ({{country}})",
+      "serviceShort": "DanyWhere"
     }
   },
   "secureInput": {

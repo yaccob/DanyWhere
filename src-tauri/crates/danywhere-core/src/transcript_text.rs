@@ -7,60 +7,81 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use strsim::levenshtein;
 
-/// Builds an n-gram string by cleaning and concatenating words
-///
-/// Strips punctuation from each word, lowercases, and joins without spaces.
-/// This allows matching "Charge B" against "ChargeBee".
-fn build_ngram(words: &[&str]) -> String {
-    words
-        .iter()
-        .map(|w| build_match_key(w))
-        .collect::<Vec<_>>()
-        .concat()
-}
+mod letters;
+use letters::Fold;
 
-fn build_match_key(word: &str) -> String {
-    word.chars()
-        .filter(|c| c.is_alphanumeric())
-        .flat_map(|c| c.to_lowercase())
-        .collect()
+/// Builds an n-gram key by cleaning and concatenating words
+///
+/// Folds each word's letters (`letters::key`) and joins them without
+/// spaces. This allows matching "Charge B" against "ChargeBee". `None`
+/// when a word holds a letter of a script that can't be searched.
+fn build_ngram(words: &[&str]) -> Option<String> {
+    let mut key = String::new();
+    for word in words {
+        // A word of punctuation only adds nothing.
+        if word.chars().any(char::is_alphanumeric) {
+            key.push_str(&letters::key(word, Fold::Plain)?);
+        }
+    }
+    (!key.is_empty()).then_some(key)
 }
 
 struct CustomWordMatchKey {
     word_index: usize,
     key: String,
+    /// The term has letters outside ASCII ([`folded`]).
+    folded: bool,
 }
 
+/// Whether `text` has a letter or digit outside ASCII, which its key
+/// folds (`letters`). Soundex was made for English names; on a word
+/// whose marks were folded away its three consonants agree by chance too
+/// often (German "früh muss" and "Françoise"), so such a pair gets the
+/// phonetic boost only when its spelling is close as well
+/// ([`FOLDED_SOUND_LIMIT`]). A pair of ASCII words is scored as it always
+/// was.
+fn folded(text: &str) -> bool {
+    text.chars().any(|c| c.is_alphanumeric() && !c.is_ascii())
+}
+
+/// The largest share of letters a pair with a folded word may differ in
+/// and still be boosted for its sound (see [`folded`]): a third, which
+/// keeps "Łukasz" for "Lukasch" and leaves Czech "tři" to "Tauri".
+const FOLDED_SOUND_LIMIT: f64 = 0.34;
+
 fn build_custom_word_match_keys(word: &str, word_index: usize) -> Vec<CustomWordMatchKey> {
-    let primary_key = build_match_key(word);
-    let mut keys = Vec::with_capacity(2);
-
-    // The fallback matcher is intentionally limited to ASCII terms. Its
-    // whitespace tokenization and Soundex scoring are not suitable for CJK
-    // scripts. Unicode custom words remain available to models that accept
-    // them as native decode prompts; they are simply skipped by this fallback.
-    if is_supported_fuzzy_key(&primary_key) {
-        keys.push(CustomWordMatchKey {
-            word_index,
-            key: primary_key.clone(),
-        });
-    }
-
-    if word.contains('&') {
-        let expanded_key = build_match_key(&word.replace('&', " and "));
-        if is_supported_fuzzy_key(&expanded_key) && expanded_key != primary_key {
+    // Each fold of the term's letters is a key of its own: "Müller" is
+    // found as "Muller" and as "Mueller". A term with a letter of a script
+    // that doesn't put spaces between words (Chinese, Japanese, Thai …)
+    // has none: whitespace tokenization can't find it. Such custom words
+    // remain available to models that accept them as native decode
+    // prompts; they are simply skipped by this fallback.
+    let mut keys: Vec<CustomWordMatchKey> = Vec::with_capacity(2);
+    let mut add = |key: String| {
+        if !keys.iter().any(|known| known.key == key) {
             keys.push(CustomWordMatchKey {
                 word_index,
-                key: expanded_key,
+                key,
+                folded: folded(word),
             });
         }
+    };
+    for key in letters::keys(word) {
+        add(key);
     }
-
+    if word.contains('&') {
+        for key in letters::keys(&word.replace('&', " and ")) {
+            add(key);
+        }
+    }
     keys
 }
 
-fn is_supported_fuzzy_key(key: &str) -> bool {
-    !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric())
+/// Whether the search ([`word_list_candidates`]) can find `term` in a
+/// transcript at all: not where it is blank or holds a letter of a script
+/// that doesn't put spaces between words (`letters`).
+pub fn term_searchable(term: &str) -> bool {
+    letters::key(term, Fold::Plain).is_some()
 }
 
 fn supports_soundex(key: &str) -> bool {
@@ -82,11 +103,12 @@ fn supports_soundex(key: &str) -> bool {
 /// The best matching custom word and its score, if any match was found
 fn find_best_match<'a>(
     candidate: &str,
+    candidate_folded: bool,
     custom_words: &'a [String],
     custom_word_match_keys: &[CustomWordMatchKey],
     threshold: f64,
 ) -> Option<(&'a String, f64)> {
-    if !is_supported_fuzzy_key(candidate) || candidate.chars().count() > 50 {
+    if candidate.chars().count() > 50 {
         return None;
     }
 
@@ -118,6 +140,8 @@ fn find_best_match<'a>(
         // still use edit distance, but must not receive a phonetic boost.
         let phonetic_match = supports_soundex(candidate)
             && supports_soundex(&custom_word_key.key)
+            && (!(candidate_folded || custom_word_key.folded)
+                || levenshtein_score < FOLDED_SOUND_LIMIT)
             && soundex(candidate, &custom_word_key.key);
 
         // Combine scores: favor phonetic matches, but also consider string similarity
@@ -197,7 +221,8 @@ fn match_custom_words(
     let mut result = Vec::new();
     let mut i = 0;
 
-    while i < words.len() {
+    // The closest match among the n-grams that start at word `start`.
+    let best_at = |start: usize| -> Option<(usize, &String, f64)> {
         let mut best_match: Option<(usize, &String, f64)> = None;
 
         // Consider n-grams up to three words and choose the closest match. A
@@ -205,11 +230,11 @@ fn match_custom_words(
         // candidates happen to share a Soundex code (for example,
         // "Charge B, che" matching "ChargeBee").
         for n in (1..=3).rev() {
-            if i + n > words.len() {
+            if start + n > words.len() {
                 continue;
             }
 
-            let ngram_words = &words[i..i + n];
+            let ngram_words = &words[start..start + n];
             // Do not consume across a punctuation boundary. In
             // "Charge B, che", the comma closes the candidate at "B,".
             if ngram_words[..n.saturating_sub(1)]
@@ -218,17 +243,36 @@ fn match_custom_words(
             {
                 continue;
             }
-            let ngram = build_ngram(ngram_words);
+            let Some(ngram) = build_ngram(ngram_words) else {
+                continue;
+            };
 
-            if let Some((replacement, score)) =
-                find_best_match(&ngram, custom_words, &custom_word_match_keys, threshold)
-            {
+            if let Some((replacement, score)) = find_best_match(
+                &ngram,
+                ngram_words.iter().any(|word| folded(word)),
+                custom_words,
+                &custom_word_match_keys,
+                threshold,
+            ) {
                 let is_better = best_match
                     .as_ref()
                     .is_none_or(|(_, _, best_score)| score < *best_score);
                 if is_better {
                     best_match = Some((n, replacement, score));
                 }
+            }
+        }
+        best_match
+    };
+
+    while i < words.len() {
+        let mut best_match = best_at(i);
+        // DanyWhere: a short word before a term doesn't take it along when
+        // the term alone is closer: in Greek "ο Δημητρης" the article
+        // would make the whole a candidate for "Δημήτρης".
+        if let Some((n, _, score)) = best_match {
+            if n > 1 && best_at(i + 1).is_some_and(|(_, _, next)| next < score) {
+                best_match = None;
             }
         }
 
@@ -300,9 +344,12 @@ pub fn word_list_candidates(text: &str, terms: &[String], threshold: f64) -> Vec
     // threshold "von DanyWhere" or "Claude.md" match a term that is already
     // there; only the same letters with other spacing or punctuation stay.
     found.retain(|m| {
-        let heard = build_match_key(&m.heard);
-        let term = build_match_key(&m.term);
-        heard == term || !heard.contains(&term)
+        let heard = letters::keys(&m.heard);
+        let term = letters::keys(&m.term);
+        let same = heard.iter().any(|h| term.contains(h));
+        same || !heard
+            .iter()
+            .any(|h| term.iter().any(|t| h.contains(t.as_str())))
     });
     found
 }
@@ -605,6 +652,205 @@ mod tests {
         WordListMatch {
             heard: heard.to_string(),
             term: term.to_string(),
+        }
+    }
+
+    fn terms(list: &[&str]) -> Vec<String> {
+        list.iter().map(|term| term.to_string()).collect()
+    }
+
+    /// The word list check's threshold (`word_list_check::CANDIDATE_THRESHOLD`).
+    const CHECK: f64 = 0.22;
+
+    #[test]
+    fn a_name_with_an_umlaut_is_found_written_without_it() {
+        let list = terms(&["Müller"]);
+        for (text, heard) in [
+            ("Ich habe mit Herrn Mueller gesprochen.", "Mueller"),
+            ("Ich habe mit Herrn Muller gesprochen.", "Muller"),
+            ("Ich habe mit Herrn Miller gesprochen.", "Miller"),
+        ] {
+            assert_eq!(
+                word_list_candidates(text, &list, CHECK),
+                vec![pair(heard, "Müller")],
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_with_its_marks_heard_right_is_no_candidate() {
+        let list = terms(&["Müller", "René", "Ольга", "Δημήτρης"]);
+        let text = "Herr Müller, René, Ольга und Δημήτρης kommen.";
+        assert!(word_list_candidates(text, &list, CHECK).is_empty());
+    }
+
+    #[test]
+    fn latin_letters_with_marks_are_compared_by_their_sound() {
+        for (term, heard) in [
+            ("René", "Rene"),
+            ("Strauß", "Strauss"),
+            ("Søren", "Soren"),
+            ("Łukasz", "Lukasch"),
+            ("Françoise", "Francoise"),
+            ("Núñez", "Nunez"),
+            ("Dvořák", "Dvorak"),
+            ("Jürgen", "Jurgen"),
+            ("Šárka", "Sarka"),
+            ("Ærø", "Aero"),
+        ] {
+            let text = format!("Heute kommt {heard} vorbei.");
+            assert_eq!(
+                word_list_candidates(&text, &terms(&[term]), CHECK),
+                vec![pair(heard, term)],
+                "{term}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_without_marks_is_found_written_with_them() {
+        let found = word_list_candidates("Heute kommt Müller vorbei.", &terms(&["Mueller"]), CHECK);
+        assert_eq!(found, vec![pair("Müller", "Mueller")]);
+    }
+
+    #[test]
+    fn cyrillic_and_greek_are_compared_by_their_spelling() {
+        for (term, text, heard) in [
+            ("Ольга", "Вчера пришла Олга с работы.", "Олга"),
+            ("Владимир", "Вчера звонил Владимер.", "Владимер"),
+            ("Δημήτρης", "Ήρθε ο Δημητρης χθες.", "Δημητρης"),
+        ] {
+            assert_eq!(
+                word_list_candidates(text, &terms(&[term]), CHECK),
+                vec![pair(heard, term)],
+                "{term}"
+            );
+        }
+    }
+
+    #[test]
+    fn hangul_arabic_hebrew_and_devanagari_are_compared_by_their_spelling() {
+        for (term, text, heard) in [
+            ("김민수", "어제 김민주 씨를 만났어요.", "김민주"),
+            ("محمد", "رأيت محمّد أمس.", "محمّد"),
+            ("אברהם", "פגשתי את אַבְרָהָם אתמול.", "אַבְרָהָם"),
+            ("अनुराधा", "कल अनुरधा आई थी।", "अनुरधा"),
+        ] {
+            assert_eq!(
+                word_list_candidates(text, &terms(&[term]), CHECK),
+                vec![pair(heard, term)],
+                "{term}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_scripts_without_spaces_between_words_cant_be_searched() {
+        for term in [
+            "Müller",
+            "René",
+            "O'Brien",
+            "Ольга",
+            "Δημήτρης",
+            "김민수",
+            "محمد",
+            "אברהם",
+            "अनुराधा",
+            "DanyWhere",
+            "R2D2",
+        ] {
+            assert!(term_searchable(term), "{term}");
+        }
+        for term in ["王伟", "さくら", "サクラ", "สมชาย", "", "!!"] {
+            assert!(!term_searchable(term), "{term}");
+        }
+    }
+
+    #[test]
+    fn a_confirmed_name_with_marks_is_put_in() {
+        let list = terms(&["Müller"]);
+        let text = "Herr Mueller kommt.";
+        let confirmed = word_list_candidates(text, &list, CHECK);
+        let (fixed, replaced) = apply_word_list_matches(text, &list, CHECK, &confirmed);
+        assert_eq!(fixed, "Herr Müller kommt.");
+        assert_eq!(
+            replaced,
+            vec![("Mueller".to_string(), "Müller".to_string())]
+        );
+    }
+
+    /// The names and terms the false candidates in ordinary text are
+    /// counted against: words people put into a word list, with and
+    /// without marks and in other scripts.
+    const MEASURED_TERMS: &[&str] = &[
+        "DanyWhere",
+        "Parakeet",
+        "Whisper",
+        "Claude",
+        "GitHub",
+        "Kubernetes",
+        "Jakob",
+        "Tauri",
+        "Sharplight",
+        "Okonkwo",
+        "Brehmer",
+        "Eilert",
+        "Myokard",
+        "Anna",
+        "Peter",
+        "Marek",
+        "Ivan",
+        "Müller",
+        "René",
+        "Ольга",
+        "Dvořák",
+        "Łukasz",
+        "Françoise",
+        "Søren",
+        "Jürgen",
+        "Šárka",
+        "Núñez",
+        "Δημήτρης",
+        "Владимир",
+        "Žofie",
+        "Hélène",
+        "Groß",
+        "Čapek",
+        "Ярослав",
+        "Себастьян",
+    ];
+
+    /// Ordinary text without any of [`MEASURED_TERMS`], in four languages:
+    /// whatever the search finds there is a false candidate.
+    const ORDINARY: &[(&str, &str)] = &[
+        ("de", include_str!("transcript_text/ordinary/de.txt")),
+        ("fr", include_str!("transcript_text/ordinary/fr.txt")),
+        ("cs", include_str!("transcript_text/ordinary/cs.txt")),
+        ("ru", include_str!("transcript_text/ordinary/ru.txt")),
+    ];
+
+    /// The false candidates each language's text had before the search
+    /// took letters with marks and other scripts (measured at the commit
+    /// before, with the same texts and terms).
+    const FALSE_BEFORE: &[(&str, usize)] = &[("de", 3), ("fr", 2), ("cs", 1), ("ru", 0)];
+
+    #[test]
+    fn ordinary_text_has_no_more_false_candidates_than_before() {
+        let list = terms(MEASURED_TERMS);
+        for (language, text) in ORDINARY {
+            let found = word_list_candidates(text, &list, CHECK);
+            let before = FALSE_BEFORE
+                .iter()
+                .find(|(l, _)| l == language)
+                .map(|(_, n)| *n)
+                .unwrap_or(0);
+            println!("{language}: {} false candidates {found:?}", found.len());
+            assert!(
+                found.len() <= before,
+                "{language}: {} false candidates, {before} before: {found:?}",
+                found.len()
+            );
         }
     }
 

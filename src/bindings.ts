@@ -644,7 +644,9 @@ async getFirstTermsWay() : Promise<TermsWay> {
 },
 /**
  * The account's full name as the setup suggests it in grey; `None`
- * without one. Never logged.
+ * without one, or where the system hasn't answered within
+ * `account_name::READ_LIMIT`. Async, so a read that asks the network
+ * never holds the main thread. Never logged.
  */
 async getAccountNameSuggestion() : Promise<string | null> {
     return await TAURI_INVOKE("get_account_name_suggestion");
@@ -660,6 +662,25 @@ async saveFirstTerms(ours: string[], terms: string[]) : Promise<Result<string[],
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * The end of the setup: the word list check as the way chosen last asks
+ * for the setup's terms `ours` (`first_terms::settle`).
+ */
+async settleFirstTerms(ours: string[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("settle_first_terms", { ours }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The `terms` the setup's promise doesn't hold for now
+ * (`first_terms::not_found`).
+ */
+async getFirstTermsNotFound(terms: string[]) : Promise<string[]> {
+    return await TAURI_INVOKE("get_first_terms_not_found", { terms });
 },
 async addWordList(name: string) : Promise<Result<WordList, string>> {
     try {
@@ -4776,7 +4797,7 @@ export type NextStep =
 /**
  * Why nothing was taken, as the overlay says it (`NoSelection`).
  */
-export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed"
+export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | "secret_field" | "own_app" | "no_accessibility" | "unavailable" | "app_changed" | "no_primary_selection" | "already_added"
 /**
  * A model on this computer with its note.
  */
@@ -5500,6 +5521,18 @@ id: string; model?: string | null; reached: Reached;
  */
 through_server?: boolean }
 /**
+ * What the text goes out for.
+ */
+export type Purpose = 
+/**
+ * The dictation's post-processing.
+ */
+"post_processing" | 
+/**
+ * The check of the word lists' names.
+ */
+"name_check"
+/**
  * Whether a request reached whoever was to get it. Ordered: a request
  * asked twice reached them as far as the furthest of its tries.
  */
@@ -5537,6 +5570,19 @@ export type Readiness = "ready" |
  * The provider needs a sign-in (ChatGPT) and has none.
  */
 "sign_in"
+/**
+ * Who gets the text, and the server it goes by on the way.
+ */
+export type Receiver = { 
+/**
+ * Whom it reaches in the end, the name ➤ shows.
+ */
+to: Recipient; 
+/**
+ * The server it goes by, which hands it on to [`Self::to`]; `None`:
+ * straight from this computer.
+ */
+via: Recipient | null }
 /**
  * Who gets a dictation's text outside this computer.
  */
@@ -5632,7 +5678,14 @@ export type RecordingPhase =
 /**
  * The session was cancelled.
  */
-"cancelled"
+"cancelled" | 
+/**
+ * DanyWhere: a press was heard, but its recording didn't begin (no
+ * microphone, one that won't open, a model that doesn't load); the
+ * app says why with its notice. The first setup's key test takes it
+ * as heard keys, not as keys that didn't arrive.
+ */
+"start_failed"
 /**
  * The microphone delivers: the recording's clock starts and the overlay
  * stops arming.
@@ -5875,6 +5928,15 @@ user: string;
  * The earlier entries that went along as context; empty without.
  */
 context_entry_ids?: number[] }
+/**
+ * ➤: the text goes to somebody else than the server that gets the audio.
+ */
+export type SentText = { receiver: Receiver; purpose: Purpose; 
+/**
+ * The server was to post-process it and didn't: the profile's provider
+ * takes it from this computer now.
+ */
+fallback: boolean }
 /**
  * The server part of a dictation's audio went to.
  */
@@ -6141,16 +6203,22 @@ export type ServerSign =
  */
 { kind: "partly_sent"; to: SentTo }
 /**
- * DanyWhere: the overlay's sign that the dictation's audio goes to a server
- * changed (`danywhere_core::server_sign`); only the overlay listens
- * (`src/overlay/ServerSign.tsx`). Sent at each dictation's start and on
+ * DanyWhere: the overlay's signs of where the dictation's audio and text go
+ * changed (`danywhere_core::server_sign`, `danywhere_core::words_go::sign`);
+ * only the overlay listens (`src/overlay/ServerSign.tsx`,
+ * `src/overlay/TextSign.tsx`). Sent at each dictation's start and on
  * every change after it.
  */
 export type ServerSignChanged = { 
 /**
  * `None`: this computer transcribes, no sign.
  */
-sign: ServerSign | null }
+sign: ServerSign | null; 
+/**
+ * Where the text goes (➤), and whom the cloud's sentence and the signs
+ * of what goes along name (`danywhere_core::words_go::sign`).
+ */
+text: TextSign }
 /**
  * Who is signed in, and where.
  */
@@ -6742,6 +6810,25 @@ export type TextsMayGo =
  */
 "nowhere"
 /**
+ * What the overlay shows of a dictation's text; [`Default`]: it stays on
+ * this computer, and nothing shows.
+ */
+export type TextSign = { 
+/**
+ * ➤ with the receiver's name; `None`: no ➤.
+ */
+sent: SentText | null; 
+/**
+ * The server that gets the audio gets the text too, for this: the
+ * cloud's sentence names both; `None`: the cloud is the audio's alone.
+ */
+with_audio: Purpose | null; 
+/**
+ * Whom earlier dictations, the selected text and the collected pieces
+ * go to with the post-processing; `None`: they stay on this computer.
+ */
+along: Receiver | null }
+/**
  * Where a dictation's post-processing sends its text, where it leaves this
  * computer.
  */
@@ -6868,9 +6955,10 @@ export type Unheard =
 /**
  * Linux on Wayland, where DanyWhere listens through the system's
  * shortcuts: the desktop hands out the shortcuts, and an app gets keys
- * across the desktop only from it.
+ * across the desktop only from it. `command` is what a desktop's
+ * shortcut runs ([`desktop_command`]).
  */
-{ kind: "desktop" } | 
+{ kind: "desktop"; command: string } | 
 /**
  * macOS Secure Input is on: the app that probably holds it, where
  * macOS names one.

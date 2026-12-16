@@ -1,5 +1,6 @@
 //! X11: the clipboard selection read target by target, and DanyWhere as its
-//! owner, serving what it puts there (ICCCM, sections 2.4 to 2.7).
+//! owner, serving what it puts there (ICCCM, sections 2.4 to 2.7); the
+//! primary selection's text is read with the same link ([`primary`]).
 //!
 //! A read asks the owner for `TARGETS`, then for each target that is data
 //! (`linux_targets::keep_target`) on a window of its own, and takes what a
@@ -30,6 +31,8 @@ use super::super::linux_targets::{keep_target, key_of, Offer};
 use super::super::ClipboardSnapshot;
 use super::{holding, holds, lost, new_offer};
 
+pub(super) mod primary;
+
 /// The window that owns the selection for DanyWhere's latest offer.
 static OWNER_WINDOW: AtomicU32 = AtomicU32::new(0);
 
@@ -44,6 +47,9 @@ struct Link {
     conn: RustConnection,
     window: Window,
     clipboard: Atom,
+    /// The selection a read asks for: the clipboard, or PRIMARY
+    /// ([`primary`]).
+    selection: Atom,
     targets: Atom,
     timestamp: Atom,
     incr: Atom,
@@ -84,12 +90,14 @@ impl Link {
             conn,
             window,
             clipboard: NONE,
+            selection: NONE,
             targets: NONE,
             timestamp: NONE,
             incr: NONE,
             property: NONE,
         };
         link.clipboard = link.atom("CLIPBOARD")?;
+        link.selection = link.clipboard;
         link.targets = link.atom("TARGETS")?;
         link.timestamp = link.atom("TIMESTAMP")?;
         link.incr = link.atom("INCR")?;
@@ -127,7 +135,7 @@ impl Link {
     fn owner(&self) -> Result<Window, String> {
         Ok(self
             .conn
-            .get_selection_owner(self.clipboard)
+            .get_selection_owner(self.selection)
             .map_err(|e| failed("X11")(&e))?
             .reply()
             .map_err(|e| failed("X11")(&e))?
@@ -206,7 +214,7 @@ impl Link {
         self.conn
             .convert_selection(
                 self.window,
-                self.clipboard,
+                self.selection,
                 target,
                 self.property,
                 CURRENT_TIME,
@@ -217,7 +225,7 @@ impl Link {
             match self.event_until(deadline).ok_or(GiveUp)? {
                 Event::SelectionNotify(n)
                     if n.requestor == self.window
-                        && n.selection == self.clipboard
+                        && n.selection == self.selection
                         && n.target == target =>
                 {
                     break n

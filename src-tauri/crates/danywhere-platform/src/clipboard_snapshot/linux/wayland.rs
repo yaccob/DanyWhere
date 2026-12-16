@@ -17,6 +17,7 @@ use std::os::fd::AsRawFd;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use danywhere_core::selection_request::primary::{Owner, PrimaryRead};
 use wl_clipboard_rs::{copy, paste};
 
 use super::super::bounded::{one_item, Budget};
@@ -83,6 +84,49 @@ pub(super) fn capture(budget: &mut Budget) -> Option<ClipboardSnapshot> {
         return None;
     }
     one_item(wanted.len(), kept)
+}
+
+/// The primary selection's text within `budget`, through the same
+/// protocol: its version 2 or later of wlroots' data-control, or
+/// `ext-data-control-v1`, carries the primary selection too. A compositor
+/// without either, or without the primary selection, offers none a program
+/// can read without a window in front of its own
+/// ([`PrimaryRead::NotOffered`]).
+pub(in crate::clipboard_snapshot) fn primary(budget: &mut Budget) -> PrimaryRead {
+    let pipe = match paste::get_contents(
+        paste::ClipboardType::Primary,
+        paste::Seat::Unspecified,
+        paste::MimeType::Text,
+    ) {
+        Ok((pipe, _)) => pipe,
+        Err(paste::Error::ClipboardEmpty)
+        | Err(paste::Error::NoMimeType)
+        | Err(paste::Error::NoSeats) => return PrimaryRead::Empty,
+        Err(e @ paste::Error::MissingProtocol { .. })
+        | Err(e @ paste::Error::PrimarySelectionUnsupported) => {
+            log::info!("The Wayland compositor offers no primary selection to read ({e})");
+            return PrimaryRead::NotOffered;
+        }
+        Err(e @ paste::Error::SocketOpenError(_)) | Err(e @ paste::Error::WaylandConnection(_)) => {
+            log::info!("Can't read the primary selection: {e}");
+            return PrimaryRead::NoDisplay;
+        }
+        Err(e) => {
+            log::info!("Can't read the primary selection: {e}");
+            return PrimaryRead::NoAnswer;
+        }
+    };
+    match read_bounded(pipe, budget) {
+        Some(bytes) => PrimaryRead::Text {
+            text: String::from_utf8(bytes)
+                .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
+            owner: Owner::default(),
+        },
+        None => {
+            log::info!("The primary selection's owner didn't hand it over in time");
+            PrimaryRead::NoAnswer
+        }
+    }
 }
 
 /// All of a pipe's data, within `budget`.

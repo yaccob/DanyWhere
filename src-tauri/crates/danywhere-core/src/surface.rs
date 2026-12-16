@@ -65,15 +65,21 @@ pub trait Surface: Send + Sync {
     /// Hides the overlay's notice early.
     fn dismiss_overlay_notice(&self);
     /// The profile pill of the dictation that starts, with `look`, the
-    /// settings its pills take their place and style from, and the sign of
-    /// a server for `run`, the run of audio that starts with it: the
-    /// settings it is transcribed with, or none (`server_sign::told`).
+    /// settings its pills take their place and style from, and the signs
+    /// for `run`, the run that starts with it: the settings its audio is
+    /// transcribed with, if any, and those its text goes out with
+    /// (`server_sign::told`); `None`: the signs stay those of the run they
+    /// are about (`DictationState::dictation_profile`).
     fn set_dictation_profile(
         &self,
         look: &AppSettings,
         profile: Option<OverlayProfile>,
-        run: SignRun<'_>,
+        run: Option<SignRun<'_>>,
     );
+    /// A redo with audio of its own runs while a dictation does: the signs
+    /// are about its `run` until it ends (`None`), then the dictation's
+    /// again (`DictationState::sign_aside`).
+    fn sign_aside(&self, run: Option<SignRun<'_>>);
     /// Whether the dictation in progress sends context (speech bubble).
     fn set_dictation_context(&self, sends: bool);
     /// The selection read for the dictation in progress.
@@ -268,7 +274,7 @@ pub mod testing {
             &self,
             look: &AppSettings,
             profile: Option<OverlayProfile>,
-            run: SignRun<'_>,
+            run: Option<SignRun<'_>>,
         ) {
             // As the app's overlay does (`overlay::set_dictation_profile`):
             // the profile only where the overlay shows with `look`.
@@ -278,6 +284,11 @@ pub mod testing {
             };
             if self.state.dictation_profile(look, run, &*port) {
                 self.push(SurfaceCall::DictationProfile(profile));
+            }
+        }
+        fn sign_aside(&self, run: Option<SignRun<'_>>) {
+            if let Some(port) = self.sign_port() {
+                self.state.sign_aside(run, &*port);
             }
         }
         fn set_dictation_context(&self, sends: bool) {

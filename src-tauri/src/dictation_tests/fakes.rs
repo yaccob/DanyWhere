@@ -436,6 +436,10 @@ pub struct Fake {
     texts_inserted: AtomicUsize,
     /// [`FakePorts::collected_told`].
     collected_told: Mutex<Vec<CollectedTold>>,
+    /// [`FakePorts::text_told`].
+    text_told: Mutex<Vec<(u64, bool)>>,
+    /// [`FakePorts::ways_back`].
+    ways_back: Arc<AtomicUsize>,
     /// [`FakePorts::notes_kept`].
     notes_kept: Mutex<Vec<(DictationNote, usize)>>,
     /// DanyWhere: [`FakePorts::rows`] and [`FakePorts::checkpoints`], and
@@ -534,6 +538,8 @@ impl FakePorts {
             cancelled: AtomicBool::new(false),
             texts_inserted: AtomicUsize::new(0),
             collected_told: Mutex::new(Vec::new()),
+            text_told: Mutex::new(Vec::new()),
+            ways_back: Arc::new(AtomicUsize::new(0)),
             notes_kept: Mutex::new(Vec::new()),
             rows: Mutex::new(Vec::new()),
             checkpoints: Mutex::new(Vec::new()),
@@ -639,6 +645,18 @@ impl FakePorts {
     /// order; kept apart from the events, which tests compare as a whole.
     pub fn collected_told(&self) -> Vec<CollectedTold> {
         self.0.collected_told.lock().unwrap().clone()
+    }
+
+    /// Whether the text is post-processed, as each end or cut told the
+    /// overlay's ➤ (`Report::text_decided`), with its session, in order.
+    pub fn text_told(&self) -> Vec<(u64, bool)> {
+        self.0.text_told.lock().unwrap().clone()
+    }
+
+    /// How often the profile's provider took a post-processing over from
+    /// the server (`actions::WayBack`).
+    pub fn ways_back(&self) -> usize {
+        self.0.ways_back.load(Ordering::SeqCst)
     }
 
     /// How often a dictation's text was in the application in front
@@ -998,6 +1016,12 @@ impl PostProcess for FakePorts {
                 spoken_instruction,
                 post_process,
                 context,
+                Some({
+                    let ways_back = Arc::clone(&self.0.ways_back);
+                    Box::new(move || {
+                        ways_back.fetch_add(1, Ordering::SeqCst);
+                    })
+                }),
             )
             .await;
             self.cancel_if(CancelAt::AfterPostProcessing);
@@ -1470,6 +1494,14 @@ impl Report for FakePorts {
             .lock()
             .unwrap()
             .push((session, goes, taken));
+    }
+
+    fn text_decided(&self, session: u64, post_process: bool) {
+        self.0
+            .text_told
+            .lock()
+            .unwrap()
+            .push((session, post_process));
     }
 
     fn sound_after_dictation(&self, end: DictationEnd) {

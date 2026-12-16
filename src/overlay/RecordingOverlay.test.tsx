@@ -70,7 +70,7 @@ describe("the selected text in a dictation's pill", () => {
     expect(shown!.classList.contains("off")).toBe(false);
     expect(shown!.textContent).toBe("342");
     expect(shown!.getAttribute("aria-label")).toBe(
-      "Selected text (342) goes along as context",
+      "Selected text (342) goes along as context. Nothing of it leaves this computer.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -561,6 +561,8 @@ describe("the collected context's notice", () => {
       "no_accessibility",
       "unavailable",
       "app_changed",
+      "no_primary_selection",
+      "already_added",
     ];
     const said = new Set<string>();
     for (const reason of reasons) {
@@ -584,6 +586,20 @@ describe("the collected context's notice", () => {
   test("says that it reads while a browser builds what it gives away", async () => {
     await collected({ kind: "reading" });
     expect(visibleText()).toBe("Reading the selection …");
+  });
+
+  test("says when the desktop keeps no selection to read (Linux)", async () => {
+    await collected({ kind: "not_taken", reason: "no_primary_selection" });
+    expect(visibleText()).toBe(
+      "Nothing read: this desktop doesn't let DanyWhere read the selection",
+    );
+  });
+
+  test("says when an old selection is the newest piece already", async () => {
+    await collected({ kind: "not_taken", reason: "already_added" });
+    expect(visibleText()).toBe(
+      "Not added again: this text is already the newest piece",
+    );
   });
 
   test("says when another app came to the front meanwhile", async () => {
@@ -644,7 +660,7 @@ describe("the collected context in a dictation's pill", () => {
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.querySelector(".sclip-length")!.textContent).toBe("· 1.2K");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "2 pieces (1.2K characters) go along",
+      "2 pieces (1.2K characters) go along. Nothing of it leaves this computer.",
     );
     expect(rawTextIn()).toEqual([]);
   });
@@ -667,7 +683,7 @@ describe("the collected context in a dictation's pill", () => {
     );
     await pieces({ pieces: 1, chars: 2, goes: true });
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "1 piece (2 characters) goes along",
+      "1 piece (2 characters) goes along. Nothing of it leaves this computer.",
     );
   });
 
@@ -778,7 +794,7 @@ describe("the collected context in a dictation's pill", () => {
     expectSame(document.querySelector(".sctx")!.nextElementSibling, clip());
     expect(clip()!.querySelector(".sclip-count")!.textContent).toBe("2");
     expect(clip()!.getAttribute("aria-label")).toBe(
-      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا)",
+      "تُرسَل 2 قطعتان (1.2\u00a0ألف حرفًا). لا شيء من ذلك يغادر هذا الحاسوب.",
     );
     expect(rawTextIn()).toEqual([]);
   });

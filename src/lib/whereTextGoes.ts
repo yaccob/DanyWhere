@@ -77,13 +77,15 @@ const beyond = (recipient: Recipient, t: TFunction): string[] => {
 };
 
 /** Sentences one after the other: a space between them, none after an
- * ideographic full stop. */
+ * ideographic full stop; an empty one is left out. */
 export const inARow = (sentences: string[]): string =>
-  sentences.reduce(
-    (text, next) =>
-      text === "" ? next : `${text}${text.endsWith("。") ? "" : " "}${next}`,
-    "",
-  );
+  sentences
+    .filter((sentence) => sentence !== "")
+    .reduce(
+      (text, next) =>
+        text === "" ? next : `${text}${text.endsWith("。") ? "" : " "}${next}`,
+      "",
+    );
 
 /** The sentence below the choice of the provider: where post-processing
  * with it sends a dictation (`recipient`; `null`: it stays here). */
@@ -243,3 +245,8 @@ export const nameCheckSentence = (
  * languages ("al servidor", "au serveur"); `null` for anyone else. */
 const service = (recipient: Recipient): string | null =>
   recipient.kind === "danywhere_service" ? recipient.country : null;
+
+/** `line` as a sentence, with a full stop where it has no mark at its end
+ * (the tray's lines have none), so another sentence can follow it. */
+export const asSentence = (line: string): string =>
+  /[.!?。।؟]$/.test(line) ? line : `${line}.`;
