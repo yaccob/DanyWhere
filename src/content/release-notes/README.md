@@ -35,3 +35,19 @@ Markdown with absolute paths:
 ```md
 ![The History with two versions of a dictation](/release-notes/0.7.0/history-versions.webp)
 ```
+
+## The notes before an update: `release-notes.json`
+
+Every release carries `release-notes.json` beside `latest.json`: the notes of
+every version in this folder, in every language, newest first, so that the app
+can show what changed since its own version before it updates.
+`scripts/release-notes-json.ts` builds and checks it; its header says how to
+run it. Each version's `date` comes from `src/content/release-dates.json`:
+when you add a version's note, add `"<version>": "<YYYY-MM-DD>"` there, the UTC
+day it is published. Only the version being released may still be missing
+there: it then takes the day GitHub published its release on, or today (UTC)
+while the release is a draft, and the run says so; add the day afterwards, so
+that a later build says the same. A listed day that isn't GitHub's only gives
+a warning. An older version's note without a day, an empty note or one that
+isn't UTF-8 stops the release before its draft is made or its packages
+fetched. Notes of versions later than the one being released are left out.
