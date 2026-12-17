@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Spoken instruction",
           "dictation": "Dictation",
           "text": "Text",
+          "lastText": "Disabled text pieces",
           "earlierDictations": "Earlier dictations",
           "pieces": "Pieces",
           "rule": "Rule",

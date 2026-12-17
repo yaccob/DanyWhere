@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Talt instruktion",
           "dictation": "Diktering",
           "text": "Tekst",
+          "lastText": "Deaktiverede tekstbrikker",
           "earlierDictations": "Tidligere dikteringer",
           "pieces": "Brikker",
           "rule": "Regel",

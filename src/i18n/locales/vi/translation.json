@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Hướng dẫn bằng giọng nói",
           "dictation": "Nội dung đọc chính tả",
           "text": "Văn bản",
+          "lastText": "Các mẩu văn bản đã tắt",
           "earlierDictations": "Các lần đọc chính tả trước",
           "pieces": "Các mẩu",
           "rule": "Quy tắc",

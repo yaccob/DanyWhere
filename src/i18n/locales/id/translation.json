@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Instruksi lisan",
           "dictation": "Dikte",
           "text": "Teks",
+          "lastText": "Potongan teks nonaktif",
           "earlierDictations": "Dikte sebelumnya",
           "pieces": "Potongan",
           "rule": "Aturan",

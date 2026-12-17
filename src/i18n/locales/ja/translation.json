@@ -2175,6 +2175,7 @@
           "spokenInstruction": "音声指示",
           "dictation": "音声入力",
           "text": "テキスト",
+          "lastText": "無効なテキストのピース",
           "earlierDictations": "以前の音声入力",
           "pieces": "ピース",
           "rule": "ルール",

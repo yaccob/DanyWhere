@@ -2175,6 +2175,7 @@
           "spokenInstruction": "बोला गया निर्देश",
           "dictation": "डिक्टेशन",
           "text": "पाठ",
+          "lastText": "निष्क्रिय टेक्स्ट टुकड़े",
           "earlierDictations": "पहले के डिक्टेशन",
           "pieces": "टुकड़े",
           "rule": "नियम",

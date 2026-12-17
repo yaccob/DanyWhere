@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Sesli talimat",
           "dictation": "Dikte",
           "text": "Metin",
+          "lastText": "Devre dışı metin parçaları",
           "earlierDictations": "Önceki dikteler",
           "pieces": "Parçalar",
           "rule": "Kural",

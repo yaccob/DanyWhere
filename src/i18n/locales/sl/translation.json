@@ -2175,6 +2175,7 @@
           "spokenInstruction": "Izgovorjeno navodilo",
           "dictation": "Narek",
           "text": "Besedilo",
+          "lastText": "Onemogočeni koščki besedila",
           "earlierDictations": "Prejšnji nareki",
           "pieces": "Koščki",
           "rule": "Pravilo",
