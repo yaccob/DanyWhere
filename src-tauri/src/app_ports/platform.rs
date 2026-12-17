@@ -76,6 +76,15 @@ impl PlatformHost for AppSide {
         danywhere_platform::clipboard_probe::marks()
     }
 
+    #[cfg(windows)]
+    fn clipboard_owner(&self) -> danywhere_core::selection_request::automation::ClipboardOwner {
+        danywhere_platform::selected_text::clipboard_owner()
+    }
+
+    fn clipboard_concealed(&self) -> Option<bool> {
+        danywhere_platform::clipboard_probe::marks_readable().map(|marks| !marks.is_empty())
+    }
+
     fn clipboard_write_marked_text(&self, text: &str, marks: &[String]) -> Result<(), String> {
         if marks.is_empty() {
             return self.clipboard_write_text(text);

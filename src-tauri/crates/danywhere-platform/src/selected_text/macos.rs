@@ -551,7 +551,11 @@ impl SelectionPlatform for MacPlatform {
         let mut run = || match host() {
             Some(host) => {
                 crate::clipboard_restore::settle_now(&*host);
-                crate::clipboard_copy::own_write(&*host, &mut *run);
+                crate::clipboard_copy::own_write_as(
+                    &*host,
+                    crate::clipboard_copy::OwnWrite::Round,
+                    &mut *run,
+                );
             }
             None => run(),
         };

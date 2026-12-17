@@ -31,6 +31,18 @@ pub(crate) use macos::{focused_role_of, modifier_keys_held, FocusedAxWindow};
 #[cfg(target_os = "linux")]
 mod linux;
 
+// Windows reads on request through UI Automation (`uia`), with the
+// clipboard as its way out; the parts without the platform run in every
+// system's tests.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod clipboard_way;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod edit_range;
+#[cfg(windows)]
+mod uia;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod within;
+
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -386,11 +398,35 @@ pub fn cut_came(session: u64) {
 /// browser's flag it switched on in a file ([`on_request::SwitchedOn`]),
 /// so that [`RequestedSelection::put_back`] switches it off at the app's end
 /// and at the next start after a crash. macOS reads through Accessibility;
-/// Windows and Linux answer "unavailable". Linux would take the primary
-/// selection ([`crate::primary_selection::on_request`]) once
+/// Windows reads through UI Automation
+/// (`danywhere_core::selection_request::automation`, `uia`) on a thread of
+/// its own given up after [`on_request::ANSWER_LIMIT`], and takes the
+/// clipboard where the application gives nothing and another program put
+/// the text there since the last piece
+/// ([`RequestedSelection::watching_clipboard`]). Linux answers
+/// "unavailable": it would take the primary selection
+/// ([`crate::primary_selection::on_request`]) once
 /// `selection_request::reads_on_request` says so.
 pub struct RequestedSelection {
     state: std::sync::Arc<on_request::RequestState>,
+    /// What earlier requests learnt of the applications (Windows; macOS
+    /// keeps its own in `state`).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    asked: std::sync::Arc<Mutex<danywhere_core::selection_request::patience::AskedApps>>,
+    /// The clipboard as the way out, with the host it is read through
+    /// (Windows only).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    clipboard: Option<(Host, std::sync::Arc<clipboard_way::ClipboardWay>)>,
+    /// The reading threads, and how many hang (Windows).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    readers: within::Readers,
+}
+
+/// The program that holds the clipboard now: the process of its owner
+/// window (`PlatformHost::clipboard_owner`).
+#[cfg(windows)]
+pub fn clipboard_owner() -> danywhere_core::selection_request::automation::ClipboardOwner {
+    uia::clipboard_owner()
 }
 
 /// The file in the app's data folder that notes a browser's
@@ -410,6 +446,28 @@ impl RequestedSelection {
                 on_request::SwitchedOn::new(note),
                 held,
             )),
+            asked: Default::default(),
+            clipboard: None,
+            readers: Default::default(),
+        }
+    }
+
+    /// Takes the clipboard as the way out where the system's reader does
+    /// (Windows), watched through `host` from now on; elsewhere nothing
+    /// changes, and DanyWhere's writes to the clipboard aren't counted.
+    pub fn watching_clipboard(self, host: Host) -> Self {
+        #[cfg(windows)]
+        {
+            let way = std::sync::Arc::new(clipboard_way::ClipboardWay::start(host.as_ref()));
+            Self {
+                clipboard: Some((host, way)),
+                ..self
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = host;
+            self
         }
     }
 
@@ -480,7 +538,43 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
                 NoSelectionReading.read_now(&[], false, waiting)
             }
         }
-        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        // Windows: UI Automation, which needs no permission, on a thread
+        // of its own that the call gives up after its limit.
+        #[cfg(windows)]
+        {
+            use danywhere_core::selection_request::automation::{Clipboard, ClipboardOwner};
+            use danywhere_core::selection_request::primary::ClipboardSince;
+            use danywhere_core::selection_request::SelectionAnswer;
+            let _ = (accessibility_granted, &self.state);
+            let excluded = excluded.to_vec();
+            let asked = self.asked.clone();
+            let clipboard = self.clipboard.clone();
+            let answer = self.readers.read_within(
+                move |waiting| {
+                    let since = || match &clipboard {
+                        Some((host, way)) => way.since_last_piece(host.as_ref()),
+                        None => Clipboard {
+                            since: ClipboardSince::Unknown,
+                            owner: ClipboardOwner::Unknown,
+                        },
+                    };
+                    uia::read(&excluded, &asked, &since, waiting)
+                },
+                on_request::ANSWER_LIMIT,
+                waiting,
+            );
+            // A piece came of it: the clipboard as it is now is seen.
+            if matches!(
+                answer,
+                SelectionAnswer::Text(_) | SelectionAnswer::FromClipboard(_)
+            ) {
+                if let Some((host, way)) = &self.clipboard {
+                    way.taken(host.as_ref());
+                }
+            }
+            answer
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
         {
             let _ = (excluded, accessibility_granted, &self.state);
             danywhere_core::selection_request::NoSelectionReading.read_now(&[], false, waiting)
@@ -628,7 +722,7 @@ mod tests {
             reads_on_request, NoSelection, SelectionAnswer, SelectionOnRequest,
         };
         let reads = reads_on_request(KeyPlatform::current());
-        assert_eq!(reads, cfg!(target_os = "macos"));
+        assert_eq!(reads, cfg!(any(target_os = "macos", windows)));
         if !reads {
             assert_eq!(
                 RequestedSelection::new(None).read_now(&[], true, &|| {}),
@@ -862,6 +956,10 @@ mod by_hand {
                 piece.app_name,
                 piece.app_id,
                 piece.window_title.as_deref().map(|t| t.chars().count())
+            ),
+            SelectionAnswer::FromClipboard(piece) => eprintln!(
+                "text from the clipboard: {} characters",
+                piece.text.chars().count()
             ),
             SelectionAnswer::None(reason) => eprintln!("no text: {reason:?}"),
         }

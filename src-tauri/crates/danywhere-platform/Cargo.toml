@@ -70,11 +70,15 @@ windows = { version = "0.61.3", features = [
   # `account_name`: GetUserNameExW with the display name.
   "Win32_Security_Authentication_Identity",
   "Win32_System_DataExchange",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Com",
   "Win32_System_LibraryLoader",
   "Win32_System_Memory",
   "Win32_System_Ole",
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
+  # `selected_text::uia`: the selection read on request through UI Automation.
+  "Win32_UI_Accessibility",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ] }

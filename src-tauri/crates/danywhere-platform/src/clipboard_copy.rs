@@ -47,7 +47,7 @@ use crate::clipboard::paste_lock;
 use crate::platform_host::Host;
 
 pub(crate) mod own_changes;
-pub(crate) use own_changes::own_write;
+pub(crate) use own_changes::{own_write, own_write_as, OwnWrite};
 use own_changes::{Mark, Since};
 
 /// How long a copy waits at most, from when it was asked for, for a paste
