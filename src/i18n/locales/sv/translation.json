@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Inställningar...",
     "checkUpdates": "Sök efter uppdateringar...",
+    "updateLine": "Ny version {{version}}: Vad är nytt? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} finns nu",
+    "updateAnnouncedBody": "Klicka här för att se vad som är nytt.",
     "copyLastTranscript": "Kopiera senaste transkriptionen",
     "unloadModel": "Avlasta modell",
     "model": "Modell",

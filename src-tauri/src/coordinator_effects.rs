@@ -84,6 +84,8 @@ impl EffectRunner for AppEffects {
     /// soon: the overlay may say so (`app_ports::key_hints`).
     fn held_too_short(&mut self, _binding_id: &str) {
         crate::app_ports::key_hints::held_too_short(&self.app);
+        // DanyWhere: no dictation's end, for an update's quiet minute.
+        crate::app_ports::update_announce::held_too_short(&self.app);
     }
 
     /// DanyWhere: a cancel handed in from anywhere (`app_ports::cancel`):
@@ -172,6 +174,8 @@ impl EffectRunner for AppEffects {
             // nothing holds any more (`server_sign::told`).
             crate::dictation_place::dictations_over(&self.app);
         }
+        // DanyWhere: an update waits for a dictation's end and a minute.
+        crate::app_ports::update_announce::phase_changed(&self.app, from, to);
         // DanyWhere: the tray shows the phase (`DictationPhase::tray`).
         if change.tray.is_some() {
             crate::tray::refresh_tray_icon(&self.app);

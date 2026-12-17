@@ -2565,8 +2565,9 @@ async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
 },
 /**
- * DanyWhere: what the window's look for updates found: the version waiting
- * to be installed, or none (`notices::report_update`).
+ * DanyWhere: what the window's look for updates found: the newest
+ * version, or none; skipped or not, the announcer decides what shows and
+ * announces it once it may (`app_ports::update_announce::report`).
  */
 async reportUpdateAvailable(version: string | null) : Promise<void> {
     await TAURI_INVOKE("report_update_available", { version });
@@ -2694,6 +2695,8 @@ streamTextEvent: StreamTextEvent,
 themeChanged: ThemeChanged,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob,
+updateAnnounced: UpdateAnnounced,
+updateNewsAsked: UpdateNewsAsked,
 userThemeChanged: UserThemeChanged,
 waitingKeysChanged: WaitingKeysChanged
 }>({
@@ -2743,6 +2746,8 @@ streamTextEvent: "stream-text-event",
 themeChanged: "theme-changed",
 transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job",
+updateAnnounced: "update-announced",
+updateNewsAsked: "update-news-asked",
 userThemeChanged: "user-theme-changed",
 waitingKeysChanged: "waiting-keys-changed"
 })
@@ -7486,6 +7491,12 @@ export type Unheard =
  */
 export type Unreadable = "set_aside" | "blocked"
 /**
+ * DanyWhere: a new version was announced by itself (the system's
+ * notification, or the window in front alone): the window shows its bar
+ * (`app_ports::update_announce`).
+ */
+export type UpdateAnnounced = { version: string }
+/**
  * How often DanyWhere looks for an update.
  */
 export type UpdateChecks = 
@@ -7517,6 +7528,13 @@ export type UpdateChoice =
  * "Skip this version".
  */
 "skip"
+/**
+ * DanyWhere: the person asked for the news of a new version (the
+ * notification's click, the tray's top line, or the next opening of the
+ * app where the click didn't come): the window, shown, opens them for
+ * this version (`app_ports::update_announce`).
+ */
+export type UpdateNewsAsked = { version: string }
 /**
  * What is known of the newest version found, kept in the settings.
  */

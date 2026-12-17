@@ -47,11 +47,15 @@ const looksAnswer = (...answers: Answer[]) => {
 const looks = () =>
   ipcCalls().filter((call) => call.cmd === "plugin:updater|check").length;
 
-const render = async (enabled = true) => {
+const render = async (
+  enabled: boolean | "daily" | "start" | "never" = true,
+) => {
   useSettingsStore.setState({ updateChecksLocked: false });
+  const checks =
+    enabled === true ? "daily" : enabled === false ? "never" : enabled;
   await renderPage(<UpdateChecker />, {
     settings: settingsWith({
-      app: { update_checks: enabled ? "daily" : "never" },
+      app: { update_checks: checks },
     }),
   });
 };
@@ -95,6 +99,50 @@ describe("looking for updates while DanyWhere runs", () => {
     await render(false);
     await online();
     expect(looks()).toBe(0);
+  });
+
+  // DanyWhere: "only at the start" looks no more once a look got its
+  // answer; before, it looked daily as "daily" does.
+  test("only at the start: no look a day later once the first got its answer", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(null);
+    await render("start");
+    expect(looks()).toBe(1);
+    setSystemTime(new Date(T0 + 3 * CHECK_EVERY_MS));
+    await online();
+    expect(looks()).toBe(1);
+  });
+
+  test("only at the start: a failed first look is tried again after an hour", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(new Error(OFFLINE), null);
+    await render("start");
+    setSystemTime(new Date(T0 + HOUR + 1));
+    await online();
+    expect(looks()).toBe(2);
+    setSystemTime(new Date(T0 + 3 * CHECK_EVERY_MS));
+    await online();
+    expect(looks()).toBe(2);
+  });
+
+  // DanyWhere: looking by hand always works, also with checks off (A232):
+  // the tray's Check for Updates looks and says what it found.
+  test("with update checks off, the tray's Check for Updates still looks", async () => {
+    setSystemTime(new Date(T0));
+    looksAnswer(release("0.9.1"));
+    await render(false);
+    expect(looks()).toBe(0);
+    await act(async () => {
+      emitEvent("checkForUpdates", null);
+    });
+    await settle();
+    expect(looks()).toBe(1);
+    expect(callsOf("reportUpdateAvailable")).toEqual([["0.9.1"]]);
+    expect(visibleText()).toContain("Update available");
+    // And it doesn't look again by itself.
+    setSystemTime(new Date(T0 + 3 * CHECK_EVERY_MS));
+    await online();
+    expect(looks()).toBe(1);
   });
 });
 

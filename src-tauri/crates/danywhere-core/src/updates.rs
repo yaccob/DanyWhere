@@ -14,10 +14,14 @@
 //! - [`notice`]: when a found version is announced by itself, and how the
 //!   person puts it off (`UpdateNotice`, kept in the settings);
 //! - [`notes`]: which versions' notes are shown, and in which language;
+//! - [`announce`]: who announces a version found, when (never during a
+//!   dictation, after a minute of rest) and with what (the system's
+//!   notification, the window's bar);
 //! - [`after_update`]: the news once after an update, for whoever didn't
 //!   read them before it.
 
 pub mod after_update;
+pub mod announce;
 pub mod checks;
 pub mod notes;
 pub mod notice;

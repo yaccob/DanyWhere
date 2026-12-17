@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Configuració...",
     "checkUpdates": "Comprova si hi ha actualitzacions...",
+    "updateLine": "Versió nova {{version}}: Què hi ha de nou? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} ja és aquí",
+    "updateAnnouncedBody": "Fes clic aquí per veure què hi ha de nou.",
     "copyLastTranscript": "Copia l'última transcripció",
     "unloadModel": "Allibera el model de la memòria",
     "model": "Model",

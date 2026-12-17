@@ -30,6 +30,8 @@ pub(crate) mod secure_input;
 pub(crate) mod shortcut_startup;
 pub(crate) mod sign_in;
 pub(crate) mod system_languages;
+// A new version announced by itself (`danywhere_core::updates::announce`).
+pub(crate) mod update_announce;
 pub(crate) mod word_list_check;
 
 use tauri::AppHandle;

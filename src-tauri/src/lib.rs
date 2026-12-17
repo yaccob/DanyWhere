@@ -309,6 +309,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // DanyWhere: the tray and the footer look again after each stored
     // change of the settings (`SettingsFile::changed`), which may change
     // where a dictation's words go.
+    // DanyWhere: a new version announced by itself, once, never during a
+    // dictation (`app_ports::update_announce`).
+    app_ports::update_announce::start(app_handle);
     app_handle.manage(tray::AfterChange::start({
         let app = app_handle.clone();
         move || tray::update_tray_menu(&app)
@@ -408,6 +411,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 );
                 if opens_window {
                     app_ports::main_window::show_main_window(tray.app_handle());
+                    // DanyWhere: where the click on an update's
+                    // notification didn't come, its news open now.
+                    app_ports::update_announce::app_opened(tray.app_handle());
                 }
             });
     }
@@ -439,12 +445,19 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     ),
                 );
             }
+            // DanyWhere: looking by hand always works, also with the
+            // setting `never` (A232); only a copy whose updates are locked
+            // has no such line.
             "check_updates" => {
-                let settings = crate::settings_store::get_settings(app);
-                if update_checks::effectively_enabled(&settings) {
+                if !update_checks::forced_disabled() {
                     app_ports::main_window::show_main_window(app);
                     let _ = tauri_specta::Event::emit(&app_events::CheckForUpdates, app);
                 }
+            }
+            // DanyWhere: the top line of a new version: the window with
+            // what is new (`app_ports::update_announce`).
+            "update_news" => {
+                app_ports::update_announce::open_shown_news(app);
             }
             // DanyWhere: the same as the shortcut of that name, with what
             // the end shortcut appends, the sound and the notice; during a
@@ -951,6 +964,8 @@ pub fn run(cli_args: CliArgs) {
             app_events::ThemeChanged,
             app_events::UserThemeChanged,
             app_events::CheckForUpdates,
+            app_events::UpdateAnnounced,
+            app_events::UpdateNewsAsked,
             shortcut::handy_keys::HandyKeysEvent,
             app_events::overlay::ShowOverlay,
             app_events::overlay::HideOverlay,
@@ -1071,6 +1086,9 @@ pub fn run(cli_args: CliArgs) {
                 #[cfg(target_os = "macos")]
                 tray::recreate_tray_icon(app);
                 app_ports::main_window::show_main_window(app);
+                // DanyWhere: where the click on an update's notification
+                // didn't come, its news open now.
+                app_ports::update_announce::app_opened(app);
             }
         }));
     }
@@ -1496,6 +1514,9 @@ pub fn run(cli_args: CliArgs) {
                 tray::recreate_tray_icon(app);
             }
             app_ports::main_window::show_main_window(app);
+            // DanyWhere: where the click on an update's notification didn't
+            // come (macOS activates the app instead), its news open now.
+            app_ports::update_announce::app_opened(app);
         }
         // DanyWhere: the local model's server is a process of its own.
         tauri::RunEvent::Exit => {

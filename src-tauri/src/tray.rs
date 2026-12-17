@@ -26,6 +26,7 @@
 mod after_change;
 pub mod collected_menu;
 mod place_line;
+mod update;
 
 pub use after_change::AfterChange;
 
@@ -76,7 +77,9 @@ struct MenuInputs {
     /// `(id, name)` of downloaded models, sorted by name.
     downloaded_models: Vec<(String, String)>,
     locale: String,
-    update_checks_enabled: bool,
+    /// DanyWhere: the new version that waits, neither installed nor
+    /// skipped: the menu's top line (`update`).
+    update: Option<String>,
     /// The language submenu, when the selected model has languages to pick.
     language: Option<LanguageMenu>,
     /// The word list submenu, when there are additional lists to switch on.
@@ -139,15 +142,21 @@ struct LanguageMenu {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct TrayDesired {
     icon_path: &'static str,
+    /// DanyWhere: the icon carries the dot of a new version (`update`).
+    update_dot: bool,
     menu: MenuInputs,
 }
+
+/// DanyWhere: an icon as the tray shows it: its file, with or without the
+/// dot of a new version.
+type IconKey = (&'static str, bool);
 
 struct TrayInner {
     /// Latest computed snapshot, waiting to be (or just) applied.
     desired: Option<TrayDesired>,
     /// Icon the native tray currently shows. Only updated when `set_icon`
     /// succeeds, so a failed update is retried on the next sync.
-    applied_icon: Option<&'static str>,
+    applied_icon: Option<IconKey>,
     /// Inputs the native menu was last successfully built from. The tooltip
     /// is derived from the same inputs and set best-effort alongside the menu;
     /// it is not tracked separately.
@@ -155,7 +164,7 @@ struct TrayInner {
     /// An apply is scheduled on the main thread.
     pending: bool,
     /// Decoded icons by resource path so the main thread never touches disk.
-    icons: HashMap<&'static str, Image<'static>>,
+    icons: HashMap<IconKey, Image<'static>>,
     /// Handed out to each sync request in trigger order, so a slow request
     /// can't overwrite the snapshot of one that was triggered after it.
     next_seq: u64,
@@ -419,16 +428,21 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     }
 
     let desired = compute_desired(app, icon_state);
+    let icon_key = (desired.icon_path, desired.update_dot);
 
     // Decode the icon off the main thread, once per path, outside the lock.
-    let needs_icon = !state.lock().icons.contains_key(desired.icon_path);
+    // DanyWhere: and draw the dot onto it there (`update`).
+    let needs_icon = !state.lock().icons.contains_key(&icon_key);
     let loaded_icon = if needs_icon {
         match load_tray_icon(
             app.state::<AppPaths>()
                 .resource(desired.icon_path)
                 .map_err(|_| tauri::Error::UnknownPath),
         ) {
-            Ok(image) => Some(image),
+            Ok(image) => Some(icon_image(
+                &image,
+                desired.update_dot.then(|| get_current_theme(app)).as_ref(),
+            )),
             Err(err) => {
                 error!("Failed to load tray icon '{}': {err}", desired.icon_path);
                 None
@@ -441,7 +455,7 @@ fn sync_tray_with(app: &AppHandle, update: impl FnOnce(&mut TrayInner)) {
     let schedule = {
         let mut inner = state.lock();
         if let Some(image) = loaded_icon {
-            inner.icons.insert(desired.icon_path, image);
+            inner.icons.insert(icon_key, image);
         }
         if seq < inner.desired_seq {
             // A request triggered after this one already stored its snapshot
@@ -486,8 +500,12 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let settings = crate::settings_store::get_settings(app);
     let theme = get_current_theme(app);
     let secure_input = crate::app_ports::secure_input::tray_warning_active(app);
-    let notice = notices::tray_headline(&app.state::<notices::NoticeStore>());
+    // DanyWhere: a new version is the dot and the menu's top line, not
+    // the warning's mark and a notice's line (`update`).
+    let notice = notices::tray_headline(&app.state::<notices::NoticeStore>())
+        .filter(|notice| notice.source != notices::NoticeSource::Update);
     let badge = secure_input || notice.is_some();
+    let update = crate::app_ports::update_announce::shown(app, &settings);
     let tm = app.state::<Arc<TranscriptionManager>>();
     let model_loaded = tm.is_model_loaded();
     let models_locked = tm.job_active();
@@ -552,6 +570,7 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     );
     TrayDesired {
         icon_path: icon_path_for(theme, icon_state, badge, &settings),
+        update_dot: update.is_some(),
         menu: MenuInputs {
             busy: icon_state.is_busy(),
             models_locked,
@@ -561,7 +580,7 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             selected_model: settings.selected_model,
             downloaded_models,
             locale: settings.app_language,
-            update_checks_enabled: settings.update_checks.looks(),
+            update,
             language,
             word_lists,
             profiles,
@@ -878,13 +897,16 @@ fn apply_on_main(app: &AppHandle) {
         let Some(desired) = inner.desired.clone() else {
             return;
         };
-        let icon_changed = inner.applied_icon != Some(desired.icon_path);
+        let icon_changed = inner.applied_icon != Some((desired.icon_path, desired.update_dot));
         let menu_changed = inner.applied_menu.as_ref() != Some(&desired.menu);
         if !icon_changed && !menu_changed {
             trace!("tray apply: nothing changed");
             return;
         }
-        let icon = inner.icons.get(desired.icon_path).cloned();
+        let icon = inner
+            .icons
+            .get(&(desired.icon_path, desired.update_dot))
+            .cloned();
         (desired, icon, icon_changed, menu_changed)
     };
 
@@ -933,7 +955,7 @@ fn apply_on_main(app: &AppHandle) {
     {
         let mut inner = state.lock();
         if icon_ok {
-            inner.applied_icon = Some(desired.icon_path);
+            inner.applied_icon = Some((desired.icon_path, desired.update_dot));
         }
         if menu_ok {
             inner.applied_menu = Some(desired.menu.clone());
@@ -951,6 +973,15 @@ fn apply_on_main(app: &AppHandle) {
         desired.menu.busy,
         started.elapsed()
     );
+}
+
+/// DanyWhere: the icon as the tray shows it: `decoded`, with the dot of a
+/// new version in the colour of the theme given (`update`).
+fn icon_image(decoded: &Image<'_>, dot: Option<&AppTheme>) -> Image<'static> {
+    match dot {
+        Some(theme) => update::with_dot(decoded, theme),
+        None => decoded.clone().to_owned(),
+    }
 }
 
 fn load_tray_icon(resolved_icon_path: tauri::Result<PathBuf>) -> tauri::Result<Image<'static>> {
@@ -1023,11 +1054,13 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         true,
         settings_accelerator,
     )?;
+    // DanyWhere: looking by hand always works, also with the setting
+    // `never` (A232); only a copy whose updates are locked has no line.
     let check_updates_i = MenuItem::with_id(
         app,
         "check_updates",
         &strings.check_updates,
-        inputs.update_checks_enabled,
+        true,
         None::<&str>,
     )?;
     let copy_last_transcript_i = MenuItem::with_id(
@@ -1153,9 +1186,7 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     // When update checks are forced off (e.g. DANYWHERE_DISABLE_UPDATER, set by
     // the Nix package), the item is dropped from the menu rather than shown
     // disabled — it can never do anything in that case, and a disabled item
-    // still shifts every entry below it by one position. A manually-disabled
-    // toggle in Debug Settings keeps the old greyed-out behavior via the
-    // enabled flag.
+    // still shifts every entry below it by one position.
     if crate::update_checks::forced_disabled() {
         menu.remove(&check_updates_i)?;
     }
@@ -1178,6 +1209,17 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     }
     if let Some(count) = &inputs.collected.tooltip {
         tooltip = format!("{tooltip}\n{count}");
+    }
+    // DanyWhere: a new version that waits is the menu's top line, above
+    // all the rest, which stays as it is (`update`).
+    if let Some(version) = &inputs.update {
+        let label = update::line_label(&inputs.locale, version);
+        menu.insert(
+            &MenuItem::with_id(app, "update_news", &label, true, None::<&str>)?,
+            0,
+        )?;
+        menu.insert(&separator()?, 1)?;
+        tooltip = format!("{tooltip}\n{label}");
     }
 
     Ok((menu, tooltip))
@@ -1397,7 +1439,7 @@ mod tests {
             selected_model: "small".to_string(),
             downloaded_models: vec![("small".to_string(), "Small".to_string())],
             locale: "en".to_string(),
-            update_checks_enabled: true,
+            update: None,
             language: None,
             word_lists: None,
             profiles: None,
@@ -1419,6 +1461,32 @@ mod tests {
             model: MODEL.to_string(),
         });
         assert_ne!(on_server, local);
+    }
+
+    // DanyWhere: a new version that waits is the menu's top line and the
+    // icon's dot: both are rebuilt when it comes, changes and goes, in
+    // the idle menu and the busy one.
+    #[test]
+    fn the_menu_and_the_icon_follow_a_new_version() {
+        for busy in [false, true] {
+            let mut waits = inputs(busy);
+            waits.update = Some("0.12.0".to_string());
+            assert_ne!(waits, inputs(busy));
+            let mut newer = inputs(busy);
+            newer.update = Some("0.12.1".to_string());
+            assert_ne!(waits, newer);
+            let plain = TrayDesired {
+                icon_path: "resources/tray_idle.png",
+                update_dot: false,
+                menu: inputs(busy),
+            };
+            let dotted = TrayDesired {
+                update_dot: true,
+                menu: waits,
+                ..plain.clone()
+            };
+            assert_ne!(plain, dotted);
+        }
     }
 
     // DanyWhere: the collected pieces' numbers, lines and lists are part
@@ -1712,10 +1780,12 @@ mod tests {
         // Recording -> Transcribing transition must not rebuild the menu.
         let recording = TrayDesired {
             icon_path: "resources/tray_recording.png",
+            update_dot: false,
             menu: inputs(TrayIconState::Recording.is_busy()),
         };
         let transcribing = TrayDesired {
             icon_path: "resources/tray_transcribing.png",
+            update_dot: false,
             menu: inputs(TrayIconState::Transcribing.is_busy()),
         };
         assert_ne!(recording.icon_path, transcribing.icon_path);

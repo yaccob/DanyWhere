@@ -2,6 +2,9 @@
   "tray": {
     "settings": "הגדרות...",
     "checkUpdates": "בדוק עדכונים...",
+    "updateLine": "גרסה חדשה {{version}}: מה חדש? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} זמינה",
+    "updateAnnouncedBody": "לחצו כאן כדי לראות מה חדש.",
     "copyLastTranscript": "העתק את התמלול האחרון",
     "unloadModel": "פרוק מודל",
     "model": "מודל",

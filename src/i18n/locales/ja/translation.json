@@ -2,6 +2,9 @@
   "tray": {
     "settings": "設定…",
     "checkUpdates": "アップデートを確認…",
+    "updateLine": "新しいバージョン {{version}}：新機能を見る…",
+    "updateAnnouncedTitle": "DanyWhere {{version}} が利用可能です",
+    "updateAnnouncedBody": "クリックすると新機能を確認できます。",
     "copyLastTranscript": "最新の文字起こしをコピー",
     "unloadModel": "モデルをアンロード",
     "model": "モデル",

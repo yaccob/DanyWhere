@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Налаштування...",
     "checkUpdates": "Перевірити оновлення...",
+    "updateLine": "Нова версія {{version}}: Що нового? …",
+    "updateAnnouncedTitle": "Вийшла DanyWhere {{version}}",
+    "updateAnnouncedBody": "Натисніть тут, щоб дізнатися, що нового.",
     "copyLastTranscript": "Скопіювати останню транскрипцію",
     "unloadModel": "Вивантажити модель",
     "model": "Модель",

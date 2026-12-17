@@ -60,6 +60,14 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const updateChecksEnabled =
     (settings?.update_checks ?? "never") !== "never" &&
     updateChecksLocked === false;
+  // DanyWhere: looking by hand always works, also with the setting `never`
+  // (A232); only a copy whose updates are locked never looks.
+  const canLookByHand = settingsLoaded && updateChecksLocked === false;
+  const checksSetting = settings?.update_checks ?? "never";
+  // A look by hand while the setting is `never`: the footer says what it
+  // found until the setting changes.
+  const [lookedByHand, setLookedByHand] = useState(false);
+  const footerActive = updateChecksEnabled || lookedByHand;
 
   const upToDateTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   const downloadedBytesRef = useRef(0);
@@ -91,8 +99,10 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   // the tray's Check for Updates), so a failure pops up; a look of its own
   // only shows in the footer.
   const checkForUpdates = async (manual: boolean) => {
-    if (!updateChecksEnabled || checkingRef.current) return;
+    const allowed = manual ? canLookByHand : updateChecksEnabled;
+    if (!allowed || checkingRef.current) return;
     checkingRef.current = true;
+    if (manual && !updateChecksEnabled) setLookedByHand(true);
 
     try {
       setIsChecking(true);
@@ -162,6 +172,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     // Wait for settings to load before doing anything
     if (!settingsLoaded) return;
 
+    setLookedByHand(false);
     if (!updateChecksEnabled) {
       if (upToDateTimeoutRef.current) {
         clearTimeout(upToDateTimeoutRef.current);
@@ -180,15 +191,12 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     // once a look is due (`schedule.ts`): asked every few minutes, and when
     // the network comes back, e.g. after the Mac wakes.
     const lookIfDue = () => {
-      if (isCheckDue(Date.now(), historyRef.current)) checkRef.current(false);
+      if (isCheckDue(Date.now(), historyRef.current, checksSetting)) {
+        checkRef.current(false);
+      }
     };
     const timer = setInterval(lookIfDue, ASK_EVERY_MS);
     window.addEventListener("online", lookIfDue);
-
-    // Listen for update check events
-    const updateUnlisten = events.checkForUpdates.listen(() => {
-      handleManualUpdateCheck();
-    });
 
     return () => {
       if (upToDateTimeoutRef.current) {
@@ -196,17 +204,28 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       }
       clearInterval(timer);
       window.removeEventListener("online", lookIfDue);
+    };
+  }, [settingsLoaded, updateChecksEnabled, checksSetting]);
+
+  // Listen for update check events. DanyWhere: also with the setting
+  // `never`, since looking by hand always works.
+  useEffect(() => {
+    if (!canLookByHand) return;
+    const updateUnlisten = events.checkForUpdates.listen(() => {
+      checkRef.current(true);
+    });
+    return () => {
       updateUnlisten.then((fn) => fn());
     };
-  }, [settingsLoaded, updateChecksEnabled]);
+  }, [canLookByHand]);
 
   const handleManualUpdateCheck = () => {
-    if (!updateChecksEnabled) return;
+    if (!canLookByHand) return;
     checkRef.current(true);
   };
 
   const installUpdate = async () => {
-    if (!updateChecksEnabled) return;
+    if (!footerActive) return;
 
     const portable = await commands.isPortable();
     if (portable) {
@@ -268,7 +287,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   // Update status functions
   const getUpdateStatusText = () => {
-    if (!updateChecksEnabled) {
+    if (!footerActive) {
       return t("footer.updateCheckingDisabled");
     }
     if (isInstalling) {
@@ -288,7 +307,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   };
 
   const getUpdateStatusAction = () => {
-    if (!updateChecksEnabled) return undefined;
+    if (!footerActive) return undefined;
     if (updateAvailable && !isInstalling) return installUpdate;
     if (!isChecking && !isInstalling && !updateAvailable)
       return handleManualUpdateCheck;
@@ -301,7 +320,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       ? reasonSentence(checkFailure)
       : undefined;
 
-  const isUpdateDisabled = !updateChecksEnabled || isChecking || isInstalling;
+  const isUpdateDisabled = !footerActive || isChecking || isInstalling;
   const isUpdateClickable =
     !isUpdateDisabled && (updateAvailable || (!isChecking && !showUpToDate));
 

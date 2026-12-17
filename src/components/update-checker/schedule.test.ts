@@ -105,6 +105,43 @@ const cases: [string, () => void][] = [
         true,
       ),
   ],
+  [
+    "only at the start: no look once one got its answer, however long ago",
+    () =>
+      assert.equal(
+        isCheckDue(
+          T0 + 30 * CHECK_EVERY_MS,
+          { lastSuccessAt: T0, lastFailureAt: null },
+          "start",
+        ),
+        false,
+      ),
+  ],
+  [
+    "only at the start: the first look, and a failed one after an hour",
+    () => {
+      assert.equal(
+        isCheckDue(T0, { lastSuccessAt: null, lastFailureAt: null }, "start"),
+        true,
+      );
+      assert.equal(
+        isCheckDue(
+          T0 + RETRY_AFTER_FAILURE_MS,
+          { lastSuccessAt: null, lastFailureAt: T0 },
+          "start",
+        ),
+        true,
+      );
+    },
+  ],
+  [
+    "never: never due by itself",
+    () =>
+      assert.equal(
+        isCheckDue(T0, { lastSuccessAt: null, lastFailureAt: null }, "never"),
+        false,
+      ),
+  ],
 ];
 
 let failed = 0;

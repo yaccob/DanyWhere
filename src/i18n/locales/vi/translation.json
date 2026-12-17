@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Cài đặt...",
     "checkUpdates": "Kiểm tra cập nhật...",
+    "updateLine": "Phiên bản mới {{version}}: Có gì mới? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} đã có",
+    "updateAnnouncedBody": "Nhấn vào đây để xem có gì mới.",
     "copyLastTranscript": "Sao chép bản chép lời mới nhất",
     "unloadModel": "Dỡ mô hình",
     "model": "Mô hình",

@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Ayarlar...",
     "checkUpdates": "Güncellemeleri Kontrol Et...",
+    "updateLine": "Yeni sürüm {{version}}: Neler yeni? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} çıktı",
+    "updateAnnouncedBody": "Nelerin yeni olduğunu görmek için buraya tıklayın.",
     "copyLastTranscript": "Son Transkripti Kopyala",
     "unloadModel": "Modeli Boşalt",
     "model": "Model",

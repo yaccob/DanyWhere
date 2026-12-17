@@ -2,6 +2,9 @@
   "tray": {
     "settings": "सेटिंग...",
     "checkUpdates": "अपडेट जांचें...",
+    "updateLine": "नया संस्करण {{version}}: नया क्या है? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} उपलब्ध है",
+    "updateAnnouncedBody": "क्या नया है, यह देखने के लिए यहाँ क्लिक करें।",
     "copyLastTranscript": "पिछला ट्रांसक्रिप्ट कॉपी करें",
     "unloadModel": "मॉडल अनलोड करें",
     "model": "मॉडल",

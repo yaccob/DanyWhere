@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Beállítások...",
     "checkUpdates": "Frissítések keresése...",
+    "updateLine": "Új verzió: {{version}} – Mi újság? …",
+    "updateAnnouncedTitle": "Megjelent a DanyWhere {{version}}",
+    "updateAnnouncedBody": "Kattintson ide, és nézze meg, mi az új.",
     "copyLastTranscript": "Utolsó átirat másolása",
     "unloadModel": "Modell kiürítése",
     "model": "Modell",

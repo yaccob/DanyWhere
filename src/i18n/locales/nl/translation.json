@@ -2,6 +2,9 @@
   "tray": {
     "settings": "Instellingen...",
     "checkUpdates": "Controleren op updates...",
+    "updateLine": "Nieuwe versie {{version}}: Wat is er nieuw? …",
+    "updateAnnouncedTitle": "DanyWhere {{version}} is er",
+    "updateAnnouncedBody": "Klik hier om te zien wat er nieuw is.",
     "copyLastTranscript": "Laatste transcriptie kopiëren",
     "unloadModel": "Model ontladen",
     "model": "Model",

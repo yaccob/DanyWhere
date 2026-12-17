@@ -2,6 +2,9 @@
   "tray": {
     "settings": "設定...",
     "checkUpdates": "檢查更新...",
+    "updateLine": "新版本 {{version}}：有什麼新內容？…",
+    "updateAnnouncedTitle": "DanyWhere {{version}} 已推出",
+    "updateAnnouncedBody": "按一下這裡查看新內容。",
     "copyLastTranscript": "複製最新轉錄",
     "unloadModel": "卸載模型",
     "model": "模型",
