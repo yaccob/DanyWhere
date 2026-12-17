@@ -110,6 +110,11 @@ impl VoiceActivityDetector for EarshotVad {
         EARSHOT_FRAME_SAMPLES
     }
 
+    /// The warm-up's frames before the last, which it judges.
+    fn unjudged_frames(&self) -> usize {
+        EARSHOT_WARM_UP_FRAMES - 1
+    }
+
     fn reset(&mut self) {
         self.engine.reset();
         self.warm_up = Some(Vec::with_capacity(EARSHOT_WARM_UP_FRAMES));

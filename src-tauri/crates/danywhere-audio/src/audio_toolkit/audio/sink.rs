@@ -223,6 +223,8 @@ pub struct CaptureSink {
     sections: RecordingSections,
     /// DanyWhere: when each chunk came, for the audio the platform lost.
     arrivals: Arrivals,
+    /// DanyWhere: how many frames the detector heard since its reset.
+    frames_heard: usize,
 }
 
 /// Spectrum window at 16 kHz: 32 ms, near the overlay's ~30 Hz refresh.
@@ -259,6 +261,7 @@ impl CaptureSink {
             ready: Some(ready),
             sections: RecordingSections::default(),
             arrivals: Arrivals::default(),
+            frames_heard: 0,
         }
     }
 
@@ -355,7 +358,7 @@ impl Sink for CaptureSink {
             let kept = kept_before..current.samples.len();
             let voiced =
                 danywhere_core::piece_cuts::as_loud_as_a_voice(&current.samples[kept.clone()]);
-            current.timeline.note_kept(kept, voiced);
+            current.timeline.note_kept_by_level(kept, voiced);
             return;
         }
 
@@ -363,6 +366,9 @@ impl Sink for CaptureSink {
         // zero padding; at most one frame of silence reaches the recording.
         // DanyWhere: its state goes on across a cut, so the two sections
         // hold what one recording would.
+        // DanyWhere: this frame's place in the detector's stream.
+        let frame_index = self.frames_heard;
+        self.frames_heard += 1;
         let voiced = match self.vad.detector.push_frame(chunk.samples) {
             Ok(VadFrame::Speech(frame)) => {
                 Self::emit(current, live, frame);
@@ -395,7 +401,30 @@ impl Sink for CaptureSink {
             frame,
         ) * frame;
         let voice_from = kept.end.saturating_sub(onset.max(frame)).max(kept.start);
-        current.timeline.note_kept(kept.start..voice_from, false);
+        // Of the prefill, the frames the detector heard before it could
+        // judge any (its warm-up) count by their level, as without a
+        // detector, but only where the first frame it judged was already
+        // voice: else a short word right at the start, which only the
+        // prefill holds, would count as a pause, while the start sound
+        // from a loudspeaker followed by silence would count as a word.
+        // The prefill's frames end with this one, one after the other.
+        let onset_first = (frame_index + 1).checked_sub((kept.end - voice_from).div_ceil(frame));
+        let unjudged =
+            if onset_first.is_some_and(|first| first <= self.vad.detector.unjudged_frames()) {
+                self.vad.detector.unjudged_frames()
+            } else {
+                0
+            };
+        let mut from = kept.start;
+        while from < voice_from {
+            let to = (from + frame).min(voice_from);
+            let back = (kept.end - from).div_ceil(frame);
+            let index = (frame_index + 1).checked_sub(back);
+            let voiced = index.is_some_and(|index| index < unjudged)
+                && danywhere_core::piece_cuts::as_loud_as_a_voice(&current.samples[from..to]);
+            current.timeline.note_kept(from..to, voiced);
+            from = to;
+        }
         current.timeline.note_kept(voice_from..kept.end, voiced_now);
     }
 }

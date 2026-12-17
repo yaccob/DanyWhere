@@ -29,7 +29,8 @@
 //! the second the collected context a job carries ([`COLLECTED_CONTEXT`]),
 //! the third a job that checks the word lists' names instead of
 //! post-processing ([`NAME_CHECK`]), the fourth a job whose text goes in
-//! parts ([`TEXT_PARTS`]).
+//! parts ([`TEXT_PARTS`]), the fifth a job with the text worked on last
+//! ([`LAST_TEXT`]).
 
 use serde::{Deserialize, Serialize};
 
@@ -144,7 +145,21 @@ pub enum ErrorCode {
 /// `requires` ([`required_by`]). A reader skips the fields it doesn't know,
 /// so this is what keeps an older server from running a job without a
 /// value it must not leave out.
-pub const REQUIREMENTS: [&str; 4] = [OPENROUTER_WAY, COLLECTED_CONTEXT, NAME_CHECK, TEXT_PARTS];
+pub const REQUIREMENTS: [&str; 5] = [
+    OPENROUTER_WAY,
+    COLLECTED_CONTEXT,
+    NAME_CHECK,
+    TEXT_PARTS,
+    LAST_TEXT,
+];
+
+/// The requirement of a job whose parts hold the text worked on last
+/// (`context_collection::PartKind::LastText`, for a spoken instruction
+/// alone): a server that knows it puts them into the section `last_text`
+/// (`llm_request::names::LAST_TEXT`). A server of a build before can't
+/// read such a part; the app sends it the job with them as ordinary text
+/// pieces, as before (`PostProcessOffer::knows`).
+pub const LAST_TEXT: &str = "last_text";
 
 /// The requirement of a job that carries its text in parts
 /// (`JobContext::parts`: what was spoken and each text piece by itself): a
@@ -199,6 +214,15 @@ pub fn required_by(job: &Job) -> Vec<String> {
         .is_some_and(|context| !context.parts.is_empty());
     if carries_parts {
         requires.push(TEXT_PARTS.to_string());
+    }
+    let carries_last_text = job.context.as_ref().is_some_and(|context| {
+        context
+            .parts
+            .iter()
+            .any(crate::context_collection::TextPart::is_last_text)
+    });
+    if carries_last_text {
+        requires.push(LAST_TEXT.to_string());
     }
     requires
 }
@@ -1337,7 +1361,8 @@ mod tests {
                 "openrouter_way",
                 "collected_context",
                 "name_check",
-                "text_parts"
+                "text_parts",
+                "last_text"
             ])
         );
         let read: PostProcessOffer = serde_json::from_value(value).expect("read back");

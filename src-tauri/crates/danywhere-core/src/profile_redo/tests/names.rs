@@ -1,13 +1,13 @@
 //! DanyWhere: the word lists' names when the last dictation is transcribed
 //! again for another application's profile (`word_list_check::Names`): the
-//! check where it is wanted, else the candidates as post-processing's hint,
-//! as a dictation treats them.
+//! check where it is wanted, and none for a post-processing, as a dictation
+//! treats them.
 
 use super::*;
 use crate::profile_redo::testing::{FakeRedo, RedoCall};
 use crate::settings::PostProcessMode;
 use crate::word_list_check::testing::{
-    check_settings, pair, way_cases, FakeProvider, FIRST_CONFIRMED, HEARD, HEARD_HINT,
+    check_settings, pair, way_cases, FakeProvider, FIRST_CONFIRMED, HEARD,
 };
 
 /// The application whose profile, "mail", the redo goes to.
@@ -46,6 +46,7 @@ fn made_before(
         instruction_key: false,
         misheard,
         session: None,
+        pause: false,
     }
 }
 
@@ -247,10 +248,10 @@ fn the_provider_is_not_asked_where_the_check_isnt_wanted_or_has_nothing_to_check
     }
 }
 
-/// Post-processed in the target: no check, the candidates go along as the
-/// hint, which reads word for word as a dictation's.
+/// Post-processed in the target: no check, and the query carries no
+/// candidates (user, 2026-12-16), as a dictation's doesn't.
 #[test]
-fn post_processing_gets_the_candidates_as_the_hint_and_no_check() {
+fn post_processing_gets_no_check() {
     let settings = AppSettings {
         post_process_mode: PostProcessMode::Always,
         ..check_settings("http://localhost", true)
@@ -266,13 +267,6 @@ fn post_processing_gets_the_candidates_as_the_hint_and_no_check() {
     assert_eq!(text.as_deref(), Some("POLISHED"));
     assert_eq!(shown, vec![Working::Transcribing, Working::PostProcessing]);
     assert!(ports.provider.asked().is_empty());
-    let misheard = ports.misheard_sent();
-    assert_eq!(
-        misheard,
-        vec![vec![pair("Deniware", "DanyWhere"), pair("Bild", "Build")]]
-    );
-    let hint = crate::prompt_frame::with_known_terms("", &settings, &misheard[0]);
-    assert!(hint.ends_with(HEARD_HINT), "{hint}");
     assert_eq!(stored_transcription(&ports.take()), HEARD);
 }
 

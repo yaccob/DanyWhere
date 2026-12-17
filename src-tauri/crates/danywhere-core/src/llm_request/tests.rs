@@ -20,6 +20,10 @@ struct ReferenceCase {
     earlier: Vec<String>,
     pieces: Vec<(String, String)>,
     instruction: String,
+    /// The text pieces worked on last, by application and text: added to
+    /// the measurement on 2026-12-16 (`names::LAST_TEXT`).
+    #[serde(default)]
+    last_text: Vec<(String, String)>,
 }
 
 /// Builds `reference`'s case with this module and says what differs.
@@ -37,6 +41,14 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
             text,
         })
         .collect();
+    let last_text: Vec<Part<'_>> = case
+        .last_text
+        .iter()
+        .map(|(app, text)| Part {
+            kind: PartKind::Selected { app: Some(app) },
+            text,
+        })
+        .collect();
     let pieces: Vec<ContextPiece> = case
         .pieces
         .iter()
@@ -50,16 +62,16 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
         id: REFERENCE_ID,
         prompts: &prompts,
         terms: &case.terms,
-        misheard: &[],
         replaced: &[],
         earlier: &case.earlier,
         parts: &parts,
+        last_text: &last_text,
         pieces: &pieces,
         instruction: Some(&case.instruction),
     };
     let (system, message) = build(&contents, Answering::Entries);
     let commanded = !case.instruction.trim().is_empty();
-    let schema = answer_schema(parts.len(), commanded, Counts::InSchema);
+    let schema = answer_schema(answer_parts(&contents).len(), commanded, Counts::InSchema);
     let mut out = Vec::new();
     for (what, ours, theirs) in [
         ("system", &system, &reference.system),
@@ -97,7 +109,7 @@ fn differences(index: usize, reference: &Reference) -> Vec<String> {
 fn the_request_is_the_measured_one_character_for_character() {
     let cases: Vec<Reference> =
         serde_json::from_str(include_str!("reference_cases.json")).expect("the fixture reads");
-    assert_eq!(cases.len(), 16);
+    assert_eq!(cases.len(), 20);
     let differences: Vec<String> = cases
         .iter()
         .enumerate()
@@ -141,10 +153,10 @@ fn contents<'a>(prompts: &'a [String], parts: &'a [Part<'a>]) -> Contents<'a> {
         id: "ab12cd",
         prompts,
         terms: &[],
-        misheard: &[],
         replaced: &[],
         earlier: &[],
         parts,
+        last_text: &[],
         pieces: &[],
         instruction: None,
     }
@@ -186,52 +198,30 @@ fn an_instruction_without_a_prompt_has_no_section_of_instructions() {
 }
 
 #[test]
-fn the_hints_of_the_word_lists_go_into_the_known_terms() {
+fn the_replacements_of_the_word_lists_go_into_the_known_terms() {
     let prompts = prompts(&["Korrigiere."]);
-    let parts = [spoken("frau burger und die tanne")];
+    let parts = [spoken("frau berger und die tanne")];
     let terms = prompts_terms();
-    let misheard = [WordListMatch {
-        heard: "burger".to_string(),
-        term: "Berger".to_string(),
-    }];
     let replaced = [WordReplacement {
         original: "Danne".to_string(),
         replacement: "Tanne".to_string(),
     }];
     let contents = Contents {
         terms: &terms,
-        misheard: &misheard,
         replaced: &replaced,
         ..contents(&prompts, &parts)
     };
     let (system, _) = build(&contents, Answering::Entries);
     let expected = format!(
-        "<section id=\"ab12cd\" name=\"known_terms\" role=\"reference\">\n<rule>{TERMS_RULE}{MISHEARD_RULE}{REPLACED_RULE}</rule>\n<data>\nBerger\nDanyWhere\n\"burger\" (Berger?)\n\"Danne\" -> \"Tanne\"\n</data>\n</section>"
+        "<section id=\"ab12cd\" name=\"known_terms\" role=\"reference\">\n<rule>{TERMS_RULE}{REPLACED_RULE}</rule>\n<data>\nBerger\nDanyWhere\n\"Danne\" -> \"Tanne\"\n</data>\n</section>"
     );
     assert!(system.contains(&expected), "{system}");
     // The rule explains what the data holds, before it.
-    assert!(MISHEARD_RULE.contains("\"heard\" (term?)"));
     assert!(REPLACED_RULE.contains("\"original\" -> \"replacement\""));
 }
 
 fn prompts_terms() -> Vec<String> {
     vec!["Berger".to_string(), "DanyWhere".to_string()]
-}
-
-#[test]
-fn without_terms_the_misheard_words_have_nothing_to_point_to() {
-    let prompts = prompts(&["Korrigiere."]);
-    let parts = [spoken("x")];
-    let misheard = [WordListMatch {
-        heard: "burger".to_string(),
-        term: "Berger".to_string(),
-    }];
-    let contents = Contents {
-        misheard: &misheard,
-        ..contents(&prompts, &parts)
-    };
-    let (system, _) = build(&contents, Answering::Entries);
-    assert!(!system.contains("known_terms"), "{system}");
 }
 
 #[test]
@@ -688,3 +678,25 @@ fn two_equal_entries_where_the_parts_differ_lost_a_part() {
 
 #[path = "tests/answer_parts.rs"]
 mod answer_parts;
+
+#[path = "tests/last_text.rs"]
+mod last_text;
+
+#[path = "tests/known_terms_cases.rs"]
+mod known_terms_cases;
+
+// DanyWhere: the rule of the section `known_terms` as a measurement chose
+// it (user, 2026-12-16; `known_terms_wordings.json`, the wording
+// `misspelled`, with only the terms near the text, `known_terms_choice`):
+// of the 72 cases, Gemma 4 26B exchanged 8 of 84 right names and mended
+// 53 of 60 misheard terms, Claude Haiku 5.5 2 of 42 and 26 of 30, Claude
+// Sonnet 5.5 4 of 42 and 27 of 30; the rule before with every term, 44 to
+// 52 of 96 and 68 to 72 of 72 with Gemma (42 cases). A change of it is
+// measured again with `danywhere-llm`'s example `known_terms_rule` first.
+#[test]
+fn the_rule_of_the_known_terms_is_the_measured_wording() {
+    assert_eq!(
+        TERMS_RULE,
+        "Names and terms from the speaker's word lists, written as they should appear. The speech recognizer doesn't know them, so it writes them the way they sound: split, joined, with another letter, without an umlaut or accent, or as a word that sounds the same. Write such a spelling as listed. But most names in a text are not on the list, and the recognizer hears those rightly: a word or name that would sound clearly different from the term when spoken stays as dictated, however alike the two look."
+    );
+}

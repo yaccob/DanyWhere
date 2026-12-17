@@ -1,6 +1,6 @@
 //! "Add to Context" against a real X server: another program (`xclip`)
-//! selects, DanyWhere reads through the reader a press uses
-//! (`RequestedSelection`), and the paste's saving reads the same way.
+//! selects, DanyWhere reads as a press would
+//! (`primary_selection::on_request`), and the paste's saving reads the same way.
 //!
 //! They take the session's primary selection, so they are `ignore`d and run
 //! only in a display of their own, one at a time:
@@ -16,13 +16,13 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use danywhere_core::selection_request::primary::READ_LIMIT;
-use danywhere_core::selection_request::{NoSelection, SelectionAnswer, SelectionOnRequest};
+use danywhere_core::selection_request::{NoSelection, SelectionAnswer};
 
-use crate::selected_text::RequestedSelection;
+use crate::primary_selection::on_request;
 
 /// A press of "Add to Context", as the app makes it.
 fn press() -> SelectionAnswer {
-    RequestedSelection::new(None).read_now(&[], false, &|| {})
+    on_request(&[])
 }
 
 fn text_of(answer: &SelectionAnswer) -> Option<&str> {
@@ -176,8 +176,7 @@ mod x11 {
         assert_eq!(piece.window_title.as_deref(), Some("~/notizen – bash"));
 
         // Excluded, the same selection gives nothing.
-        let excluded =
-            RequestedSelection::new(None).read_now(&["XTerm".to_string()], false, &|| {});
+        let excluded = on_request(&["XTerm".to_string()]);
         assert_eq!(excluded, SelectionAnswer::None(NoSelection::ExcludedApp));
         fresh();
     }

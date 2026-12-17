@@ -58,10 +58,6 @@ pub fn check_settings(base_url: &str, structured: bool) -> AppSettings {
 /// candidates are these two, in this order.
 pub const HEARD: &str = "Deniware zeigt das Bild.";
 
-/// The hint a post-processing of [`HEARD`] with [`check_settings`]'
-/// lists gets, word for word as a dictation's request has it.
-pub const HEARD_HINT: &str = "Possibly misheard in this dictation:\n\"Deniware\" (DanyWhere?)\n\"Bild\" (Build?)\n</known_terms>";
-
 /// The provider confirms the first candidate and refuses the second.
 pub const FIRST_CONFIRMED: &str = "{\"replace\": [1]}";
 

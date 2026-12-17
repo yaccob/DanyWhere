@@ -68,7 +68,9 @@ const REWORK_FRAME = FRAME.replace(EMPTY_RULE, REWORK_RULE);
 const HEADING = rustConst("INSTRUCTIONS_HEADING");
 const TERMS_TAG = rustConst("KNOWN_TERMS_TAG");
 const TERMS_TEXT = rustConst("KNOWN_TERMS_TEXT");
-const MISHEARD = rustConst("MISHEARD_HEADING");
+/** What led the words possibly misheard after the known terms up to
+ * 2026-12-16 (`MISHEARD_HEADING` then): History still holds such requests. */
+const MISHEARD = "Possibly misheard in this dictation:";
 const SPOKEN_TAG = rustConst("SPOKEN_INSTRUCTION_TAG");
 const SPOKEN_TEXT = rustConst("SPOKEN_INSTRUCTION_TEXT");
 const PRECEDENCE = rustConst("SPOKEN_PRECEDENCE_TEXT");
@@ -826,6 +828,7 @@ interface ReferenceCase {
     earlier: string[];
     pieces: [string, string][];
     instruction: string;
+    last_text?: [string, string][];
   };
   system: string;
   message: string;
@@ -837,12 +840,15 @@ const CASES = JSON.parse(
 /** The sections' names a case's request has, in their order. */
 const expectedNames = ({ case: c }: ReferenceCase): string => {
   const said = c.instruction.trim() !== "";
+  const lastText = c.last_text ?? [];
   const state =
     c.parts.length > 0 || !said
       ? "text"
-      : c.pieces.length > 0
-        ? "context"
-        : "alone";
+      : lastText.length > 0
+        ? "last_text"
+        : c.pieces.length > 0
+          ? "context"
+          : "alone";
   const names = ["instructions"];
   if (c.terms.length > 0) names.push("known_terms");
   if (c.earlier.length > 0 && !(c.pieces.length > 0 && state !== "text")) {
@@ -850,6 +856,9 @@ const expectedNames = ({ case: c }: ReferenceCase): string => {
   }
   if (said) names.push("spoken_instruction");
   if (c.parts.length > 0) names.push("text");
+  // The disabled text pieces an instruction alone takes along go as
+  // last_text, in the place of text.
+  if (state === "last_text") names.push("last_text");
   if (c.pieces.length > 0) names.push("context");
   if (said) names.push("spoken_instruction");
   return names.join(" ");

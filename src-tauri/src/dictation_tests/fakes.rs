@@ -191,6 +191,10 @@ pub struct Script {
     /// DanyWhere: the name of the application in front when the text goes
     /// (`Deliver::app_in_front`); `None`: the system doesn't say.
     pub app_in_front: Option<String>,
+    /// DanyWhere: the application in front and whether a text field has
+    /// the focus when the text goes in (`Deliver::insertion_place`);
+    /// `None`: nothing known.
+    pub insertion_place: Option<danywhere_core::insertion_place::InsertionPlace>,
     /// DanyWhere: the DanyWhere server the app holds a session with, for
     /// the post-processing (`post_process_place`); `None`: the app has no
     /// client for one. (`server` above is what a transcription says of a
@@ -322,6 +326,7 @@ impl Default for Script {
             entry_save_fails: None,
             hold_recording_save: None,
             app_in_front: None,
+            insertion_place: None,
             server_session: None,
             post_process_fails: None,
             hold_paste: None,
@@ -496,11 +501,14 @@ pub struct Fake {
     history: HistoryManager,
     _dir: tempfile::TempDir,
     /// DanyWhere: the collection a dictation's text pieces are given back
-    /// to or used up in ([`FakePorts::with_collection`]); none: they go
+    /// to or disabled in ([`FakePorts::with_collection`]); none: they go
     /// nowhere.
     collection: Mutex<Option<Arc<danywhere_core::context_collection::ContextCollection>>>,
     /// DanyWhere: how each dictation with text pieces ended for them.
     pieces_over: Mutex<Vec<danywhere_core::context_collection::Outcome>>,
+    /// DanyWhere: each time the place a text goes into was asked
+    /// (`Deliver::insertion_place`), how many events were recorded by then.
+    places_asked: Mutex<Vec<usize>>,
     /// DanyWhere: the coordinator the flow tells of its end, as the app's
     /// session does ([`FakePorts::tell`]); weak, as its thread owns these
     /// ports.
@@ -551,7 +559,7 @@ pub struct FakePorts(Arc<Fake>);
 
 impl FakePorts {
     /// DanyWhere: these ports with `collection`, where a dictation's text
-    /// pieces are given back or used up.
+    /// pieces are given back or disabled.
     pub fn with_collection(
         self,
         collection: Arc<danywhere_core::context_collection::ContextCollection>,
@@ -562,6 +570,16 @@ impl FakePorts {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(collection);
         self
+    }
+
+    /// DanyWhere: each time the place a text goes into was asked, how many
+    /// events had been recorded by then.
+    pub fn places_asked(&self) -> Vec<usize> {
+        self.0
+            .places_asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// DanyWhere: how each dictation with text pieces ended for them, in
@@ -616,6 +634,7 @@ impl FakePorts {
             _dir: dir,
             collection: Mutex::new(None),
             pieces_over: Mutex::new(Vec::new()),
+            places_asked: Mutex::new(Vec::new()),
             coordinator: Mutex::new(std::sync::Weak::new()),
             held_paste: Mutex::new(None),
             flow_told: Mutex::new(Vec::new()),
@@ -1574,6 +1593,24 @@ impl Deliver for FakePorts {
         Arc::new(FakeInputMethod::new(added, insert, move |call| {
             events.lock().unwrap().push(Event::InputMethod(call));
         }))
+    }
+
+    fn insertion_place(&self) -> danywhere_core::insertion_place::InsertionPlace {
+        let recorded = self
+            .0
+            .events
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len();
+        self.0
+            .places_asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(recorded);
+        self.script()
+            .insertion_place
+            .clone()
+            .unwrap_or_else(danywhere_core::insertion_place::InsertionPlace::not_known)
     }
 
     fn key_window(&self) -> Option<danywhere_core::own_keys::FrontWindow> {

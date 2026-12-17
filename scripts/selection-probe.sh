@@ -17,5 +17,5 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 2
 fi
 cd "$(dirname "$0")/../src-tauri"
-DANYWHERE_PROBE_DELAY_S="${1:-5}" cargo test -p danywhere-platform --lib \
+DANYWHERE_PROBE_DELAY_S="${1:-5}" cargo test --locked -p danywhere-platform --lib \
   probe_front_app_by_hand -- --ignored --nocapture --test-threads=1

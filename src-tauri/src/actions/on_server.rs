@@ -14,16 +14,13 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_core::dictation_context::ContextBlock;
 use danywhere_core::failed_request::{
     FailedRequest, ProviderReached, ReachLog, Reached, ServerReached,
 };
 use danywhere_core::history_versions::{ServerPart, StepServer};
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
-use danywhere_core::post_process_job::{
-    Job, JobContext, JobDone, JobMisheard, JobModel, JobPrompt,
-};
+use danywhere_core::post_process_job::{Job, JobContext, JobDone, JobModel, JobPrompt};
 use danywhere_core::post_process_place::{
     place_for, waits_for_session, NotOnServer, Place, ServerFallback, ServerJobError,
     ServerPostProcess, SESSION_WAIT,
@@ -39,8 +36,6 @@ pub(super) struct Dictation<'a> {
     pub instruction: Option<&'a str>,
     /// What goes along as context.
     pub context: Option<&'a ContextBlock>,
-    /// The dictation's words that resemble a word list's term.
-    pub misheard: &'a [WordListMatch],
     /// How long the post-processing may take.
     pub limit: Duration,
 }
@@ -254,7 +249,7 @@ impl AtServer {
 
 /// The job of `dictation` for `model`, from the dictation's `settings`: the
 /// prompts the request carries with their texts, the word lists' terms, the
-/// dictation's possibly misheard words, the context's parts, the effort the
+/// context's parts, the effort the
 /// profile asks of a provider's model, the way its request takes at
 /// OpenRouter where that is the provider, and the time it may take.
 pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dictation<'_>) -> Job {
@@ -290,7 +285,6 @@ pub(super) fn job_of(settings: &AppSettings, model: &JobModel, dictation: &Dicta
             .map(str::to_string),
         prompts,
         known_terms: danywhere_core::word_lists::merged_vocabulary(settings),
-        misheard: dictation.misheard.iter().map(JobMisheard::from).collect(),
         context: dictation.context.and_then(JobContext::of),
         effort,
         openrouter_way,
@@ -372,6 +366,16 @@ pub(super) async fn attempt(
     });
     if !knows_parts {
         job.context = job.context.and_then(JobContext::without_parts);
+    }
+    // DanyWhere: and one that doesn't know the text worked on last gets it
+    // as ordinary text pieces, as before (`server_protocol::LAST_TEXT`).
+    let knows_last_text = offer.as_ref().is_some_and(|offer| {
+        offer
+            .post_process
+            .knows(danywhere_core::server_protocol::LAST_TEXT)
+    });
+    if !knows_last_text {
+        job.context = job.context.map(JobContext::without_last_text);
     }
     // Without a prompt and without an instruction there is nothing to ask
     // for: nobody is asked, as from this computer.
@@ -500,7 +504,6 @@ pub(crate) fn warm_up(server: Option<&dyn ServerPostProcess>, settings: &AppSett
                     text: "",
                     instruction: None,
                     context: None,
-                    misheard: &[],
                     limit: Duration::ZERO,
                 };
                 let job = job_of(settings, &model, &ahead);
@@ -554,7 +557,6 @@ mod probe {
             text: "also heute ist ein schöner tag wir gehen spazieren und danach essen wir ein eis am see",
             instruction: None,
             context: None,
-            misheard: &[],
             limit: Duration::from_secs(60),
         };
         let started = std::time::Instant::now();

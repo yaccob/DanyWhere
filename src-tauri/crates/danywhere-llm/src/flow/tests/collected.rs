@@ -87,10 +87,10 @@ fn expected(
         id: ID,
         prompts: &prompts,
         terms: &[],
-        misheard: &[],
         replaced: &[],
         earlier,
         parts,
+        last_text: &[],
         pieces,
         instruction: said,
     };

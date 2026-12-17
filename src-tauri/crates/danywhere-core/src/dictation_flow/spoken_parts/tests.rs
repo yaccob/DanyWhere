@@ -150,6 +150,7 @@ fn pieces_at(times: &[i64]) -> TextPieces {
                 window_title: None,
                 taken_at_ms: *at,
                 role: Role::Text,
+                disabled: false,
                 other: Default::default(),
             })
             .collect(),
@@ -404,6 +405,7 @@ fn the_word_lists_check_changes_each_part_or_the_one() {
             },
         ],
         places: Vec::new(),
+        pause: false,
     };
     two.checked("ignored", |part| part.to_uppercase());
     let texts: Vec<&str> = two.parts.iter().map(|p| p.text.as_str()).collect();

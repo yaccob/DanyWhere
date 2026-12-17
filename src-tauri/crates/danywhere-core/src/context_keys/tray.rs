@@ -12,6 +12,12 @@
 //! removes it, and "Clear Text", "Clear Context" and "Remove Last Piece",
 //! greyed out where there is nothing to remove.
 //!
+//! Disabled text (`crate::context_collection::disabled`) stays in the menu,
+//! its line and each of its pieces saying so in words, which a screen
+//! reader reads and which need no colour; the numbers beside the icon and
+//! in the tooltip count only what goes along with the next dictation, and
+//! show nothing where nothing goes.
+//!
 //! A piece's beginning is the only text of a piece that leaves the
 //! collection here; it goes to the menu and never to the log.
 
@@ -82,9 +88,11 @@ pub fn tray_count(
 ) -> TrayCount {
     let text = role(pieces, Role::Text, strings);
     let context = role(pieces, Role::Context, strings);
-    let tally = |role: Role| tally_of(pieces, role).pieces.to_string();
+    let going = |role: Role| tally_of(pieces, role).pieces;
+    let tally = |role: Role| going(role).to_string();
     let any = !pieces.is_empty();
-    let (title, tooltip) = match (any, platform) {
+    let goes = going(Role::Text) + going(Role::Context) > 0;
+    let (title, tooltip) = match (goes, platform) {
         (false, _) => (None, None),
         (true, KeyPlatform::Macos | KeyPlatform::Linux) => (
             Some(format!("{} · {}", tally(Role::Text), tally(Role::Context))),
@@ -109,8 +117,12 @@ pub fn tray_count(
     }
 }
 
+/// What of `role` goes along with the next dictation: disabled text
+/// doesn't.
 fn tally_of(pieces: &[CollectedPiece], role: Role) -> Tally {
-    let of_role = pieces.iter().filter(|piece| piece.role == role);
+    let of_role = pieces
+        .iter()
+        .filter(|piece| piece.role == role && !piece.is_disabled_text());
     Tally {
         pieces: of_role.clone().count(),
         chars: of_role.map(|piece| piece.text.chars().count()).sum(),
@@ -118,7 +130,16 @@ fn tally_of(pieces: &[CollectedPiece], role: Role) -> Tally {
 }
 
 fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRole {
-    let tally = tally_of(pieces, role);
+    let new = tally_of(pieces, role);
+    let all = pieces.iter().filter(|piece| piece.role == role);
+    let disabled = Tally {
+        pieces: all.clone().filter(|piece| piece.is_disabled_text()).count(),
+        chars: all
+            .clone()
+            .filter(|piece| piece.is_disabled_text())
+            .map(|piece| piece.text.chars().count())
+            .sum(),
+    };
     let (filled, empty) = match role {
         Role::Text => (&strings.collected_text_tally, &strings.collected_text_empty),
         Role::Context => (
@@ -126,7 +147,13 @@ fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRol
             &strings.collected_context_empty,
         ),
     };
-    if tally.pieces == 0 {
+    let (filled, tally) = if new.pieces == 0 && disabled.pieces > 0 {
+        (&strings.collected_text_disabled_tally, disabled)
+    } else {
+        (filled, new)
+    };
+    let count = all.count();
+    if count == 0 {
         return TrayRole {
             line: empty.clone(),
             ..TrayRole::default()
@@ -143,7 +170,7 @@ fn role(pieces: &[CollectedPiece], role: Role, strings: &TrayStrings) -> TrayRol
             first: index == 0,
         })
         .collect();
-    let left_out = tally.pieces - listed.len();
+    let left_out = count - listed.len();
     TrayRole {
         line: filled
             .replace("{{pieces}}", &tally.pieces.to_string())
@@ -169,6 +196,7 @@ pub fn label(piece: &CollectedPiece, role: Role, strings: &TrayStrings) -> Strin
         .filter(|name| !name.trim().is_empty())
         .unwrap_or(&strings.piece_unknown_app);
     let in_role = match role {
+        Role::Text if piece.disabled => &strings.piece_in_text_disabled,
         Role::Text => &strings.piece_in_text,
         Role::Context => &strings.piece_in_context,
     };

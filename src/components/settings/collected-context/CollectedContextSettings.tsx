@@ -91,6 +91,8 @@ interface RowProps {
   onToggle: () => void;
   onRemove: (row: HTMLElement) => void;
   onMoveToOther: () => void;
+  /** Switches a disabled text piece on again. */
+  onEnable: () => void;
   onKeyMove: (key: "ArrowUp" | "ArrowDown") => void;
   onDragStart: (event: React.PointerEvent<HTMLButtonElement>) => void;
   busy: boolean;
@@ -98,10 +100,13 @@ interface RowProps {
 
 /** One piece: its grip (dragged, or moved with the arrow keys), a toggle
  * with its application, window title, time, the beginning of its text on
- * one line and its length, a move to the other collection and a remove,
- * each acting at once. A screen reader hears the collection and the
- * piece's place first. Open, it shows the whole text, scrolling inside at
- * most 12 lines; Escape there closes it. */
+ * one line and its length, the word "Disabled" and a button that
+ * switches it on where it is text a result already went in with
+ * (`context_collection::disabled`), a move to the other collection and a
+ * remove, each acting at once. A screen
+ * reader hears the collection and the piece's place first. Open, it
+ * shows the whole text, scrolling inside at most 12 lines; Escape there
+ * closes it. */
 const PieceRow: React.FC<RowProps> = ({
   piece,
   index,
@@ -112,6 +117,7 @@ const PieceRow: React.FC<RowProps> = ({
   onToggle,
   onRemove,
   onMoveToOther,
+  onEnable,
   onKeyMove,
   onDragStart,
   busy,
@@ -173,6 +179,16 @@ const PieceRow: React.FC<RowProps> = ({
             <span className="min-w-0 shrink-0 max-w-[40%] truncate font-medium text-text">
               {app}
             </span>
+            {piece.disabled && (
+              // In words, not by colour alone: a screen reader reads it
+              // as part of the toggle's name.
+              <span
+                data-disabled-piece=""
+                className="shrink-0 rounded-[5px] border border-line px-1 text-xs text-ink-2"
+              >
+                {t("settings.collectedContext.disabled")}
+              </span>
+            )}
             {piece.window_title && (
               <span
                 data-window-title=""
@@ -205,6 +221,22 @@ const PieceRow: React.FC<RowProps> = ({
           }`}
           aria-hidden="true"
         />
+        {piece.disabled && (
+          <Button
+            data-enable=""
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onEnable}
+            disabled={busy}
+            aria-label={t("settings.collectedContext.enablePiece", {
+              app,
+              time,
+            })}
+          >
+            {t("settings.collectedContext.enable")}
+          </Button>
+        )}
         <button
           type="button"
           data-move-other=""
@@ -326,7 +358,9 @@ interface Drag {
  * "Context from Earlier Dictations": the texts collected for later
  * dictations (`danywhere_core::context_collection`) in their two
  * collections, each a list of its own in its order: Text, which the next
- * dictation puts in with what was spoken and then uses up, and Context,
+ * dictation puts in with what was spoken and then disables (a spoken
+ * instruction without a dictation works on it again, Enable lets it go
+ * along again), and Context,
  * which goes along with every post-processed dictation whose shortcut has
  * "Send Pieces" ticked, to whatever provider the profile uses, until it is
  * removed. A piece moves within its list and into the other by dragging
@@ -429,6 +463,23 @@ export const CollectedContextSettings: React.FC = () => {
 
   const failed = (title: string, error: string) =>
     notify({ title: t(title), detail: error });
+
+  const enableOne = async (id: string) => {
+    setBusy(true);
+    const result = await commands.enableCollectedPiece(id);
+    setBusy(false);
+    if (result.status === "error") {
+      failed("settings.collectedContext.enableFailed", result.error);
+      return;
+    }
+    setShown(result.data);
+    // The button went with the mark: the focus stays on the row.
+    setFocusNext(
+      groupRef.current?.querySelector<HTMLElement>(
+        `[data-piece="${id}"] [aria-expanded]`,
+      ) ?? null,
+    );
+  };
 
   const removeOne = async (id: string, row: HTMLElement) => {
     const next = focusAfter(row, groupRef.current);
@@ -675,6 +726,7 @@ export const CollectedContextSettings: React.FC = () => {
                   setOpenId((open) => (open === piece.id ? null : piece.id))
                 }
                 onRemove={(row) => void removeOne(piece.id, row)}
+                onEnable={() => void enableOne(piece.id)}
                 onMoveToOther={() =>
                   void place(
                     piece,

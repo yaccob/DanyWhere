@@ -10,14 +10,28 @@ use crate::notices::{Notice, NoticeCode, NoticeSource};
 use crate::post_process_failure::PostProcessFailure;
 
 /// DanyWhere: the notice after a post-processing that failed (`failure`)
-/// once what was spoken went in without the text pieces, which stay
-/// collected; it says so.
-pub(super) fn notice_of_kept(failure: &PostProcessFailure) -> Notice {
-    failure.notice_with_pieces_kept(
-        NoticeCode::PostProcessFailed,
-        NoticeSource::Dictation,
-        false,
-    )
+/// for a dictation with the text pieces `taken`: where they stay
+/// (`pieces_kept`) it says so, and whether what was spoken went in or,
+/// nothing being spoken (`nothing_inserted`), nothing did; for disabled
+/// text pieces an instruction alone worked on, that they stay disabled.
+pub(super) fn failed_notice(
+    failure: &PostProcessFailure,
+    taken: &crate::context_collection::TextPieces,
+    pieces_kept: bool,
+    nothing_inserted: bool,
+) -> Notice {
+    use crate::post_process_failure::PiecesKept;
+    if !pieces_kept {
+        return failure.notice(NoticeCode::PostProcessFailed, NoticeSource::Dictation);
+    }
+    let kept = if taken.pieces().iter().all(|piece| piece.disabled) {
+        PiecesKept::StayDisabled
+    } else if nothing_inserted {
+        PiecesKept::NothingInserted
+    } else {
+        PiecesKept::SpokenInserted
+    };
+    failure.notice_with_pieces_kept(NoticeCode::PostProcessFailed, NoticeSource::Dictation, kept)
 }
 
 /// DanyWhere: the text pieces a dictation reserved when its recording
@@ -90,9 +104,9 @@ impl Drop for PiecesHeld {
 }
 
 /// DanyWhere: what becomes of the text pieces of a dictation whose text
-/// went `way`: in, on the clipboard or kept in History, they are used up;
-/// else they stay. A cancel that came while the text went in changes
-/// nothing: `way` says where the text is. After a post-processing that
+/// went `way`: in, on the clipboard or kept in History, they are disabled
+/// (`context_collection::disabled`); else they stay new. A cancel that
+/// came while the text went in changes nothing: `way` says where the text is. After a post-processing that
 /// failed they stay too, since only what was spoken went in
 /// (`pieces_kept`), and after "End Without Inserting" whose text went
 /// nowhere (`copied` false: no copy was made, as something newer was copied
@@ -119,6 +133,39 @@ pub(super) fn pieces_outcome(
     }
 }
 
+/// DanyWhere: a spoken instruction alone, with nothing said before its key
+/// and no new text piece, works on the disabled text, all of it in its
+/// order, where the rule says so (`AFTER_USE`): the snapshot takes it as
+/// its text pieces, as the text worked on last
+/// (`TextPieces::as_last_text`), which the request carries apart from a
+/// text to work on and the command uses only where it needs an existing
+/// text (`llm_request::names::LAST_TEXT`). They stay as they are
+/// whatever becomes of the dictation: it reserved none of them.
+/// `said_before`: whether something was said before the instruction's key
+/// (`HeardBefore::said`); `instruction_heard`: whether an instruction was
+/// heard after it.
+pub(super) fn with_disabled_for_instruction(
+    snapshot: &mut crate::dictation_snapshot::DictationSnapshot,
+    said_before: bool,
+    instruction_heard: bool,
+) {
+    let rule = crate::context_collection::AFTER_USE;
+    if rule.instruction_takes_disabled(
+        instruction_heard,
+        said_before,
+        !snapshot.text_pieces.is_empty(),
+    ) && !snapshot.disabled_text_pieces.is_empty()
+    {
+        log::info!(
+            "The spoken instruction alone works on the {} text pieces disabled",
+            snapshot.disabled_text_pieces.pieces().len()
+        );
+        // As the text worked on last, which the instruction uses only
+        // where it needs an existing text (`llm_request::names::LAST_TEXT`).
+        snapshot.text_pieces = std::mem::take(&mut snapshot.disabled_text_pieces).as_last_text();
+    }
+}
+
 /// DanyWhere: what a dictation's post-processing made of its text pieces
 /// `taken` and what was `spoken`: where it failed, only what was spoken
 /// goes in and the pieces stay (true); where it gave a text, its step in
@@ -135,7 +182,9 @@ pub(super) fn settle(
         processed.final_text = spoken.to_string();
         return true;
     }
-    if processed.post_processed_text.is_some() {
+    // History's "text pieces used" only where they went as the text: the
+    // text worked on last may have had nothing to do with the result.
+    if processed.post_processed_text.is_some() && !taken.are_last_text() {
         processed.post_process_details.text_pieces =
             u32::try_from(taken.pieces().len()).unwrap_or(u32::MAX);
     }

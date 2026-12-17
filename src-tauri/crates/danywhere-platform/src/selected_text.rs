@@ -26,7 +26,7 @@ mod without_accessibility;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub(crate) use macos::{modifier_keys_held, FocusedAxWindow};
+pub(crate) use macos::{focused_role_of, modifier_keys_held, FocusedAxWindow};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -386,9 +386,9 @@ pub fn cut_came(session: u64) {
 /// browser's flag it switched on in a file ([`on_request::SwitchedOn`]),
 /// so that [`RequestedSelection::put_back`] switches it off at the app's end
 /// and at the next start after a crash. macOS reads through Accessibility;
-/// Linux takes the primary selection (`danywhere_core::selection_request::primary`,
-/// [`crate::primary_selection::PrimaryOnRequest`]); Windows answers
-/// "unavailable".
+/// Windows and Linux answer "unavailable". Linux would take the primary
+/// selection ([`crate::primary_selection::on_request`]) once
+/// `selection_request::reads_on_request` says so.
 pub struct RequestedSelection {
     state: std::sync::Arc<on_request::RequestState>,
 }
@@ -468,14 +468,17 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
             )
         }
         // Linux: the primary selection, which needs no permission and
-        // whose read never waits long enough to say so.
+        // whose read never waits long enough to say so; not asked while
+        // the core says that Linux reads nothing.
         #[cfg(target_os = "linux")]
         {
-            let _ = (accessibility_granted, &self.state, waiting);
-            danywhere_core::selection_request::primary::answer(
-                &crate::primary_selection::PrimaryOnRequest,
-                excluded,
-            )
+            use danywhere_core::selection_request::{reads_on_request, NoSelectionReading};
+            let _ = (accessibility_granted, &self.state);
+            if reads_on_request(danywhere_core::append_text::KeyPlatform::Linux) {
+                crate::primary_selection::on_request(excluded)
+            } else {
+                NoSelectionReading.read_now(&[], false, waiting)
+            }
         }
         #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         {
@@ -625,7 +628,7 @@ mod tests {
             reads_on_request, NoSelection, SelectionAnswer, SelectionOnRequest,
         };
         let reads = reads_on_request(KeyPlatform::current());
-        assert_eq!(reads, cfg!(any(target_os = "macos", target_os = "linux")));
+        assert_eq!(reads, cfg!(target_os = "macos"));
         if !reads {
             assert_eq!(
                 RequestedSelection::new(None).read_now(&[], true, &|| {}),

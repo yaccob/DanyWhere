@@ -107,7 +107,7 @@ pub fn copy_last_transcript_now(app: &AppHandle) {
                     .last_dictation()
                     .made_with(entry.id)
                     .map(|made| made.end);
-                // DanyWhere: its text pieces are used up once it is there,
+                // DanyWhere: its text pieces are disabled once it is there,
                 // where they stand in it.
                 let entry_id = entry.id;
                 copy_for_person(

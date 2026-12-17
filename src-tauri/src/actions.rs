@@ -1,7 +1,6 @@
 use crate::app_ports::AppSide;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
-use danywhere_audio::audio_toolkit::WordListMatch;
 use danywhere_audio::recorder::AudioRecordingManager;
 use danywhere_core::post_process_failure::{FailureReason, PostProcessFailure};
 use danywhere_core::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
@@ -156,7 +155,6 @@ async fn post_process_within_time_limit(
     transcription: &str,
     spoken_instruction: Option<&str>,
     context: Option<&danywhere_core::dictation_context::ContextBlock>,
-    misheard: &[WordListMatch],
 ) -> PostProcessReport {
     post_process_within_time_limit_through(
         None,
@@ -164,7 +162,6 @@ async fn post_process_within_time_limit(
         transcription,
         spoken_instruction,
         context,
-        misheard,
         &on_server::AtServer::default(),
     )
     .await
@@ -182,7 +179,6 @@ async fn post_process_within_time_limit_through(
     transcription: &str,
     spoken_instruction: Option<&str>,
     context: Option<&danywhere_core::dictation_context::ContextBlock>,
-    misheard: &[WordListMatch],
     at_server: &on_server::AtServer,
 ) -> PostProcessReport {
     let limit = time_limit(settings, transcription, spoken_instruction, context);
@@ -190,7 +186,6 @@ async fn post_process_within_time_limit_through(
         text: transcription,
         instruction: spoken_instruction,
         context,
-        misheard,
         limit,
     };
     match danywhere_core::llm_timeouts::within_limit_once_ready(
@@ -250,9 +245,8 @@ fn failed(settings: &AppSettings, reason: FailureReason) -> PostProcessOutcome {
 
 /// DanyWhere: `context` (earlier dictations from the same window, see
 /// `dictation_context`) goes after the active prompts, in every path; the
-/// report also says whether the profile's effort was refused. `misheard`
-/// are the dictation's possibly misheard words, a hint with the known terms
-/// (`word_list_check`). `spoken_instruction`: what the speaker said with
+/// report also says whether the profile's effort was refused.
+/// `spoken_instruction`: what the speaker said with
 /// the instruction key, for this one dictation (`prompt_frame`).
 #[cfg(test)]
 async fn post_process_transcription(
@@ -260,13 +254,11 @@ async fn post_process_transcription(
     transcription: &str,
     spoken_instruction: Option<&str>,
     context: Option<&danywhere_core::dictation_context::ContextBlock>,
-    misheard: &[WordListMatch],
 ) -> PostProcessReport {
     let dictation = on_server::Dictation {
         text: transcription,
         instruction: spoken_instruction,
         context,
-        misheard,
         limit: time_limit(settings, transcription, spoken_instruction, context),
     };
     post_process_dictation_through(None, settings, &dictation, &on_server::AtServer::default())
@@ -542,7 +534,6 @@ async fn post_process_outcome(
         text: transcription,
         instruction: spoken_instruction,
         context,
-        misheard,
         ..
     } = *dictation;
     // DanyWhere: with a spoken instruction an empty dictation still has
@@ -643,8 +634,8 @@ async fn post_process_outcome(
         );
     }
     let instructions = danywhere_core::prompt_library::request_instructions(&prompts);
-    // DanyWhere: the word lists in effect go along as known terms, with the
-    // dictation's possibly misheard words (`prompt_frame`).
+    // DanyWhere: the word lists in effect go along as known terms
+    // (`llm_request`).
     let known_terms = danywhere_core::word_lists::merged_vocabulary(settings);
     let prompt_texts: Vec<String> = prompts.iter().map(|prompt| prompt.prompt.clone()).collect();
     let request = danywhere_llm::flow::Request {
@@ -654,7 +645,6 @@ async fn post_process_outcome(
         prompts: &prompt_texts,
         id: danywhere_core::llm_request::id_of(settings),
         known_terms: &known_terms,
-        misheard,
         context,
         // The limit is the caller's (`post_process_within_time_limit`).
         time_limit: None,
@@ -759,7 +749,6 @@ pub(crate) async fn process_transcription_output_with(
         transcription,
         spoken_instruction,
         post_process,
-        &context.misheard,
         context.dictation_language.as_deref(),
         |instructions| {
             let found = danywhere_core::collected_context::context_found_with_pieces(
@@ -788,7 +777,6 @@ pub(crate) async fn process_transcription_output_with(
 /// app. `context_for` builds the context block for the instructions it is
 /// given (`dictation_context::context_from`); it is asked only when the
 /// transcription is post-processed and has speech or a spoken instruction.
-/// `misheard` go with the known terms as a hint (`word_list_check`).
 /// `dictation_language`: the language the speech recognition named for the
 /// dictation, if any; a local model may get the factory prompt in it
 /// (`local_models::prompt_choice`), and History's step keeps the text that
@@ -814,7 +802,6 @@ pub(crate) async fn process_transcription_with_settings(
     transcription: &str,
     spoken_instruction: Option<&str>,
     post_process: bool,
-    misheard: &[WordListMatch],
     dictation_language: Option<&str>,
     context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
 ) -> ProcessedTranscription {
@@ -825,7 +812,6 @@ pub(crate) async fn process_transcription_with_settings(
         transcription,
         spoken_instruction,
         post_process,
-        misheard,
         dictation_language,
         context_for,
         None,
@@ -919,7 +905,6 @@ pub(crate) async fn process_transcription_through(
     transcription: &str,
     spoken_instruction: Option<&str>,
     post_process: bool,
-    misheard: &[WordListMatch],
     dictation_language: Option<&str>,
     context_for: impl FnOnce(&str) -> Option<danywhere_core::dictation_context::ContextBlock>,
     way_back: Option<on_server::WayBack>,
@@ -1006,7 +991,6 @@ pub(crate) async fn process_transcription_through(
             &final_text,
             spoken_instruction,
             context_block.as_ref(),
-            misheard,
             &at_server,
         )
         .await;

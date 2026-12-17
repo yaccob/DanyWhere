@@ -213,6 +213,11 @@ pub struct EntryTextPieces {
     /// When the entry's recording began, in milliseconds since the Unix
     /// epoch.
     pub spoken_from_ms: i64,
+    /// Whether they went as the text worked on last, with a spoken
+    /// instruction alone (`TextPieces::as_last_text`): doing the entry again
+    /// sends them so again. An entry kept before this was known reads as
+    /// not.
+    pub last_text: bool,
 }
 
 impl EntryTextPieces {
@@ -244,6 +249,7 @@ impl EntryTextPieces {
                 })
                 .collect(),
             spoken_from_ms,
+            last_text: taken.are_last_text(),
         }
         .placed(places, spoken, transcript)
     }
@@ -399,7 +405,12 @@ impl EntryTextPieces {
         if self.is_empty() {
             return Vec::new();
         }
-        crate::context_collection::dictation_parts(&self.collected(), spoken)
+        let parts = crate::context_collection::dictation_parts(&self.collected(), spoken);
+        if self.last_text {
+            crate::context_collection::as_last_text(parts)
+        } else {
+            parts
+        }
     }
 
     /// The parts of the entry's text with `transcript`, its transcript, as
@@ -414,7 +425,8 @@ impl EntryTextPieces {
                     app: None,
                     text: part.text,
                 },
-                crate::context_collection::PartKind::Piece { app } => EntryPart {
+                crate::context_collection::PartKind::Piece { app }
+                | crate::context_collection::PartKind::LastText { app } => EntryPart {
                     spoken: false,
                     app,
                     text: part.text,
@@ -444,6 +456,7 @@ impl EntryTextPieces {
                 window_title: None,
                 taken_at_ms: piece.taken_at_ms,
                 role: crate::context_collection::Role::Text,
+                disabled: false,
                 other: serde_json::Map::new(),
             })
             .collect()
@@ -461,6 +474,7 @@ mod text_piece_tests {
                 ..Default::default()
             }],
             spoken_from_ms: 1_000,
+            last_text: false,
         }
     }
 
@@ -491,6 +505,7 @@ mod text_piece_tests {
                     window_title: None,
                     taken_at_ms: at,
                     role: crate::context_collection::Role::Text,
+                    disabled: false,
                     other: serde_json::Map::new(),
                 })
                 .collect();
@@ -554,6 +569,7 @@ mod text_piece_tests {
             window_title: None,
             taken_at_ms,
             role: crate::context_collection::Role::Text,
+            disabled: false,
             other: serde_json::Map::new(),
         }
     }
@@ -690,6 +706,7 @@ mod text_piece_tests {
         let kept = EntryTextPieces {
             pieces: vec![placed("vorher", 500, None), placed("während", 2_000, None)],
             spoken_from_ms: 1_000,
+            last_text: false,
         };
         let places: Vec<Option<usize>> = kept.places(48_000).iter().map(|p| p.place).collect();
         assert_eq!(places, vec![None, Some(48_000)]);
@@ -703,6 +720,7 @@ mod text_piece_tests {
                 placed("Grüße", 9_000, Some(64_000)),
             ],
             spoken_from_ms: 1_000,
+            last_text: false,
         };
         assert_eq!(
             kept.text_with("danke für den Bericht."),
@@ -715,6 +733,7 @@ mod text_piece_tests {
         let kept = EntryTextPieces {
             pieces: vec![placed("den Vertrag", 4_000, Some(48_000))],
             spoken_from_ms: 1_000,
+            last_text: false,
         };
         let parts =
             [("Ich schicke dir", 1_000), ("morgen zurück.", 4_000)].map(|(text, from_ms)| {

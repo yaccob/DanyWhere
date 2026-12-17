@@ -74,6 +74,7 @@ pub mod history_search;
 // DanyWhere: versions of History entries.
 pub mod history_versions;
 pub mod insertion;
+pub mod insertion_place;
 pub mod instruction_keys;
 pub mod key_choice;
 pub mod key_combo;
@@ -81,6 +82,9 @@ pub mod key_hints;
 pub mod key_lock;
 pub mod key_sides;
 pub mod key_test;
+// DanyWhere: which of the word lists' terms a post-processing request
+// carries.
+pub mod known_terms_choice;
 pub mod language_decision;
 pub mod language_guess;
 pub mod languages;

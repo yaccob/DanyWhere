@@ -78,9 +78,14 @@ pub struct DictationSnapshot {
     /// DanyWhere: the text pieces there were when the recording ended,
     /// whatever its end and profile: they are put in with what was spoken
     /// ([`DictationSnapshot::text_of`]), with post-processing and without,
-    /// and used up once a result with them is in
+    /// and are disabled once a result with them is in
     /// (`ContextCollection::dictation_over`).
     pub text_pieces: TextPieces,
+    /// DanyWhere: the disabled text when the recording ended, which a
+    /// spoken instruction alone works on again where no new text and
+    /// nothing dictated is there (`context_collection::disabled`,
+    /// `dictation_flow::text_pieces::with_disabled_for_instruction`).
+    pub disabled_text_pieces: TextPieces,
     /// DanyWhere: when its recording began, in milliseconds since the Unix
     /// epoch: a text piece collected before goes before what was spoken,
     /// one collected during it after.
@@ -101,6 +106,9 @@ impl DictationSnapshot {
             // (`MadeWith::with_misheard`).
             misheard: false,
             session: Some(self.session),
+            // The flow says whether a pause came before its instruction
+            // (`MadeWith::with_pause`).
+            pause: false,
         }
     }
 
@@ -242,7 +250,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
     // dictated without asking anybody (`not_set_up_notice`).
     let post_process = wants_post_processing(&values, instruction_key, end.post_processes)
         && !crate::not_set_up_notice::stays_quiet(&settings, instruction_key, &end.id);
-    let (collected, collected_tally, text_pieces) =
+    let (collected, collected_tally, text_pieces, disabled_text_pieces) =
         collected_at_end(inputs.collected, &values, &end);
     DictationSnapshot {
         use_streaming_overlay: should_use_streaming_overlay(
@@ -262,6 +270,7 @@ pub fn build(inputs: SnapshotInputs<'_>) -> DictationSnapshot {
         collected,
         collected_tally,
         text_pieces,
+        disabled_text_pieces,
         recording_began_ms: inputs.recording_began_ms,
     }
 }
@@ -278,7 +287,7 @@ fn collected_at_end(
     collection: &dyn CollectedPieces,
     values: &ProfileValues,
     end: &EndKey,
-) -> (Vec<ContextPiece>, Tally, TextPieces) {
+) -> (Vec<ContextPiece>, Tally, TextPieces, TextPieces) {
     let with_context = end.send_collected_context && values.post_process_mode.allows();
     match collection.take_at_end(with_context) {
         Ok(taken) => {
@@ -287,13 +296,18 @@ fn collected_at_end(
             } else {
                 taken.tally
             };
-            (taken.context, tally, taken.text)
+            (taken.context, tally, taken.text, taken.disabled)
         }
         Err(reason) => {
             log::warn!(
                 "The collected context can't be read; the dictation goes on without it: {reason}"
             );
-            (Vec::new(), Tally::default(), TextPieces::default())
+            (
+                Vec::new(),
+                Tally::default(),
+                TextPieces::default(),
+                TextPieces::default(),
+            )
         }
     }
 }
