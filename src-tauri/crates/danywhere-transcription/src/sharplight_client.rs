@@ -1045,6 +1045,16 @@ impl SharplightClient {
         self.0.status.borrow().unreachable()
     }
 
+    /// For tests: no ask is under way, none is wished for and nothing waits
+    /// for one, so no request of the link is on its way. Unlike
+    /// [`ServerLink::once_settled`], a wish the link let go without an ask
+    /// (its last ask was recent enough) counts as nothing coming.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn quiet(&self) -> bool {
+        let status = self.0.status.borrow();
+        !status.asking && !status.use_waits && self.0.wish.borrow().is_none()
+    }
+
     /// Where the link stands now.
     pub fn state(&self) -> LinkState {
         self.0.status.borrow().state.clone()
