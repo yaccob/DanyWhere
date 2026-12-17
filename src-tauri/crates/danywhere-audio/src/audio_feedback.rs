@@ -397,10 +397,7 @@ fn play_sound_blocking(path: &Path, output: SoundOutput, semitones: f32) -> bool
         played: Arc::clone(&played),
     };
     let job = match sound_queue() {
-        Some(queue) => match queue.play_and_wait(job) {
-            Ok(()) => None,
-            Err(job) => Some(job),
-        },
+        Some(queue) => queue.play_and_wait(job).err(),
         None => Some(job),
     };
     if let Some(job) = job {
