@@ -1008,6 +1008,11 @@ pub(crate) async fn process_transcription_through(
             selection: context_block
                 .as_ref()
                 .and_then(|block| block.selected_text.as_deref()),
+            alone: danywhere_core::reply_check::stands_alone(
+                &final_text,
+                spoken_instruction,
+                context_block.as_ref(),
+            ),
         };
         // The checks of the answer are the flow's too (`flow::checked`).
         let outcome = match report.outcome {

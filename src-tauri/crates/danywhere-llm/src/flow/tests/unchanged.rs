@@ -6,7 +6,9 @@
 //! The constants were taken before collected context existed, and those of
 //! the requests again when the known terms got their new rule and only the
 //! terms near the text went along (`known_terms_choice`, 2026-12-16); a
-//! change that moves one of them changes what goes out.
+//! change that moves one of them changes what goes out. A spoken
+//! instruction alone has nothing to put in the placeholder's place and
+//! goes in the fixed form (2026-12-17), which the last test holds.
 
 use super::*;
 
@@ -73,6 +75,11 @@ fn every_request() -> Vec<(String, String)> {
                 for (selection_name, selection) in SELECTIONS {
                     for instruction in [Some(SAID), None] {
                         for text in ["", SPOKEN] {
+                            // An instruction alone goes in the fixed form
+                            // (`an_instruction_alone_under_the_placeholder_goes_in_the_fixed_form`).
+                            if selection.is_none() && instruction.is_some() && text.is_empty() {
+                                continue;
+                            }
                             let block = block_of(earlier, selection, prompt);
                             let request = Request {
                                 text,
@@ -192,7 +199,7 @@ fn every_job_without_collected_context_is_what_it_was() {
     }
 }
 
-const REQUESTS: [(&str, u64); 48] = [
+const REQUESTS: [(&str, u64); 44] = [
     (
         "structured/output/earlier/context/said/empty",
         0x42c4482562dd3f63,
@@ -226,10 +233,6 @@ const REQUESTS: [(&str, u64); 48] = [
         0x9495e25b6c8ae5c2,
     ),
     (
-        "structured/output/earlier/none/said/empty",
-        0x4047cb24818e8f8f,
-    ),
-    (
         "structured/output/earlier/none/said/text",
         0x1bcd9de96eb30718,
     ),
@@ -243,7 +246,6 @@ const REQUESTS: [(&str, u64); 48] = [
     ("structured/output/-/rework/said/text", 0xbc605d2e39598716),
     ("structured/output/-/rework/-/empty", 0x946c18ac56f19983),
     ("structured/output/-/rework/-/text", 0x9495e25b6c8ae5c2),
-    ("structured/output/-/none/said/empty", 0x3303460dad27927a),
     ("structured/output/-/none/said/text", 0xd109072baefd4245),
     ("structured/output/-/none/-/empty", 0x946c18ac56f19983),
     ("structured/output/-/none/-/text", 0x073c6819d91cc8d9),
@@ -264,7 +266,6 @@ const REQUESTS: [(&str, u64); 48] = [
     ("single/output/earlier/rework/said/text", 0x31ce9ccd84c1af48),
     ("single/output/earlier/rework/-/empty", 0x946c18ac56f19983),
     ("single/output/earlier/rework/-/text", 0xf160173c8e6ff928),
-    ("single/output/earlier/none/said/empty", 0x845cd3e7609636db),
     ("single/output/earlier/none/said/text", 0x57d0b503971c46a0),
     ("single/output/earlier/none/-/empty", 0x946c18ac56f19983),
     ("single/output/earlier/none/-/text", 0xeddcc840d099ede0),
@@ -276,7 +277,6 @@ const REQUESTS: [(&str, u64); 48] = [
     ("single/output/-/rework/said/text", 0x31ce9ccd84c1af48),
     ("single/output/-/rework/-/empty", 0x946c18ac56f19983),
     ("single/output/-/rework/-/text", 0xf160173c8e6ff928),
-    ("single/output/-/none/said/empty", 0x9658c9166e2ec724),
     ("single/output/-/none/said/text", 0x678e9ec6d5cc16df),
     ("single/output/-/none/-/empty", 0x946c18ac56f19983),
     ("single/output/-/none/-/text", 0xc39bf0592cb0a817),
@@ -355,3 +355,46 @@ const JOBS: [(&str, u64); 72] = [
     ("none/-/none/-/empty", 0x2c94172dc5850eeb),
     ("none/-/none/-/text", 0x13908aa72bbc1a88),
 ];
+
+/// A spoken instruction alone, nothing dictated and nothing selected, under
+/// a prompt with `${output}`: the request of the fixed form with the prompt
+/// without the placeholder, with the earlier dictations or without, with
+/// the schema and as one message.
+#[test]
+fn an_instruction_alone_under_the_placeholder_goes_in_the_fixed_form() {
+    let terms = vec!["Marek".to_string()];
+    let (_, prompt) = PROMPTS[1];
+    let without = prompt.replace("${output}", "").trim().to_string();
+    for structured in [true, false] {
+        for earlier in [true, false] {
+            let asked = |instructions: &str| {
+                let prompts = vec![instructions.to_string()];
+                let block = block_of(earlier, None, prompt);
+                let request = Request {
+                    text: "",
+                    instruction: Some(SAID),
+                    instructions,
+                    prompts: &prompts,
+                    id: ID,
+                    known_terms: &terms,
+                    context: block.as_ref(),
+                    time_limit: None,
+                };
+                let answer = if structured {
+                    json(WRITTEN)
+                } else {
+                    text_answer()
+                };
+                let model = Scripted::new("openai", structured, vec![answer]);
+                let _ = block_on(ask(&request, &model));
+                (model.asked(), model.schemas())
+            };
+            let (under_the_placeholder, schemas) = asked(prompt);
+            assert_eq!(
+                (under_the_placeholder, schemas),
+                asked(&without),
+                "structured {structured}, earlier {earlier}"
+            );
+        }
+    }
+}

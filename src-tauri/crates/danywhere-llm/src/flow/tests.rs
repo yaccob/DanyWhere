@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 
 mod collected;
+mod command_echo;
 mod last_text;
 mod memory;
 mod parts;
