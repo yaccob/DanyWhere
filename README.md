@@ -2,7 +2,7 @@
 
 **Dictate anywhere.** DanyWhere turns what you say into text, right where your cursor is, in whatever app you're working in. It is free, open-source software for macOS, Windows and Linux.
 
-Speech recognition runs offline, on your own computer, with a model you choose, and you shape how much happens to each dictation before it arrives.
+Speech recognition runs offline, on your own computer, with a model you choose, or on DanyWhere's server, and you shape how much happens to each dictation before it arrives.
 
 - **Manual:** [yaccob.github.io/DanyWhere](https://yaccob.github.io/DanyWhere/), in English, German, Spanish and French; DanyWhere shows the same manual under **Manual** in its sidebar.
 - **Report DanyWhere problems in this repository's [issues](https://github.com/yaccob/DanyWhere/issues).**
@@ -12,7 +12,7 @@ Speech recognition runs offline, on your own computer, with a model you choose, 
 
 ## What sets it apart
 
-- **End each dictation the way you need it.** The keys that stop a recording also decide what follows the text: a space, a new paragraph, or Enter to send a message. On a Mac, six such end shortcuts come ready.
+- **End each dictation the way you need it.** The keys that stop a recording also decide what follows the text: a space, a new paragraph, or Enter to send a message. A new installation comes with one combination: tap it to start and to stop, and the text is post-processed; hold it, and the text goes in as you said it.
 - **Say what should happen to the text, right after it.** Press ⇥ during a recording and say "translate this into Polish" or "answer the question": a language model applies it to this one dictation, on top of your prompts.
 - **Post-processing that works on your text instead of answering it,** by a language model of your choice, in the cloud or on your own computer, with your prompts, your word lists and, if you like, your earlier dictations as context.
 - **Defaults, and profiles that change only what they need,** one per app if you like: dictate one way into your terminal and another into your chat.
@@ -37,7 +37,7 @@ You need a Mac with macOS 11 (Big Sur) or later, with Apple silicon or an Intel 
 
    Or install it with [Homebrew](https://brew.sh) instead of steps 1 and 2: `brew install --cask yaccob/tap/danywhere`
 
-3. Start DanyWhere and follow the setup: pick a model, allow microphone access, then grant Accessibility, or choose "Continue without Accessibility" if your organization blocks it.
+3. Start DanyWhere and follow the setup: pick your languages, choose where your speech becomes text (on DanyWhere's server, with a sign-in, or on this computer, with a model to download), allow microphone access, then grant Accessibility, or choose "Continue without Accessibility" if your organization blocks it.
 4. Start a dictation with Control+Space: hold it while you speak and release it, and the text goes in as you said it; or tap it to start and tap again to stop, and the text is post-processed first once a post-processing provider is set up (Settings → Post Process). Either way a space follows the text. Press Tab during a recording to say what should happen to the text, such as "translate this into Polish", before you end. Esc cancels.
 
 ### Windows
@@ -49,7 +49,7 @@ You need Windows 10 or 11 on an x64 or ARM64 PC. On x64, transcription can use t
 
    The installer asks for a normal or a portable installation. A portable installation keeps settings, models and history in a `Data` folder next to `danywhere.exe`.
 
-3. Start DanyWhere from the Start menu and follow the setup: pick a model and allow microphone access. Windows needs no Accessibility permission.
+3. Start DanyWhere from the Start menu and follow the setup: pick your languages, choose where your speech becomes text (on DanyWhere's server, with a sign-in, or on this computer, with a model to download) and allow microphone access if Windows asks for it. Windows needs no Accessibility permission.
 4. Start a dictation with Ctrl+Space: hold it while you speak and release it, and the text goes in as you said it; or tap it to start and tap again to stop, and the text is post-processed first once a post-processing provider is set up (Settings → Post Process). Press Tab during a recording to say what should happen to the text before you end. Esc cancels.
 
 ### Linux
@@ -74,7 +74,7 @@ DanyWhere comes for x64 and ARM64 as a `.deb`, an `.rpm` and an AppImage. An x64
    ```
 
 2. Install the tool DanyWhere pastes with: `xdotool` on X11, `wtype` or `dotool` on Wayland. Without one, pasting may not work, especially on Wayland. The manual's chapter [Setting up DanyWhere on Linux](https://yaccob.github.io/DanyWhere/troubleshooting/linux/) says which tool fits your desktop and how to set up shortcuts on Wayland.
-3. Start DanyWhere and follow the setup: pick a model and allow microphone access.
+3. Start DanyWhere and follow the setup: pick your languages and choose where your speech becomes text (on DanyWhere's server, with a sign-in, or on this computer, with a model to download).
 4. Start a dictation with Ctrl+Alt+Space: held while you speak and released, the text goes in as you said it; tapped to start and to stop, it is post-processed first once a post-processing provider is set up (Settings → Post Process). Press Ctrl+Alt+Shift+Space during a recording to say what should happen to the text before you end. On Wayland, global shortcuts usually have to be set up in the desktop environment: bind them to `danywhere --toggle-transcription` and `danywhere --toggle-post-process` (see [Command line](#command-line)).
 
 On a Wayland desktop the AppImage runs as a Wayland app, like the deb and rpm, so its window follows your display scaling. If it misbehaves there, start it with `DANYWHERE_GDK_BACKEND=x11 ./DanyWhere_0.11.0_amd64.AppImage` to run it through Xwayland instead (up to 0.6.2 the variable is `HANDY_GDK_BACKEND`).
