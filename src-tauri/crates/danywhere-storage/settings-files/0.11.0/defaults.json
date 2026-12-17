@@ -14,11 +14,18 @@
     "autostart_enabled": false,
     "bindings": {
       "add_collected_context": {
-        "current_binding": "alt+shift+c",
-        "default_binding": "alt+shift+c",
+        "current_binding": "",
+        "default_binding": "",
         "description": "Adds the selected text to the collected context.",
         "id": "add_collected_context",
         "name": "Add Selected Text"
+      },
+      "add_collected_text": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Adds the selected text to the text of the next dictation.",
+        "id": "add_collected_text",
+        "name": "Add to Text"
       },
       "cancel": {
         "current_binding": "escape",
@@ -27,9 +34,23 @@
         "id": "cancel",
         "name": "Cancel"
       },
-      "copy_last_transcript": {
+      "clear_collected_context": {
         "current_binding": "",
         "default_binding": "",
+        "description": "Removes every piece of the context.",
+        "id": "clear_collected_context",
+        "name": "Clear Context"
+      },
+      "clear_collected_text": {
+        "current_binding": "",
+        "default_binding": "",
+        "description": "Removes every piece of the text.",
+        "id": "clear_collected_text",
+        "name": "Clear Text"
+      },
+      "copy_last_transcript": {
+        "current_binding": "alt+shift+c",
+        "default_binding": "alt+shift+c",
         "description": "Puts the most recent transcript on the clipboard.",
         "id": "copy_last_transcript",
         "name": "End Without Inserting"
@@ -56,8 +77,8 @@
         "name": "Remove All Pieces"
       },
       "remove_newest_collected_context": {
-        "current_binding": "alt+shift+backspace",
-        "default_binding": "alt+shift+backspace",
+        "current_binding": "",
+        "default_binding": "",
         "description": "Removes the newest piece of the collected context.",
         "id": "remove_newest_collected_context",
         "name": "Remove Newest Piece"
@@ -608,7 +629,7 @@
         "supports_structured_output": false
       }
     ],
-    "post_process_request_id": "ak0ksz",
+    "post_process_request_id": "mu6oth",
     "post_process_selected_prompt_id": null,
     "post_process_setup": {
       "answers": null,
@@ -663,7 +684,7 @@
     "typing_tool": "auto",
     "update_checks_enabled": true,
     "vad_enabled": true,
-    "whats_new_last_seen_version": "0.10.1",
+    "whats_new_last_seen_version": "0.11.0",
     "word_list_llm_check": false,
     "word_lists": []
   }
