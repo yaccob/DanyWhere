@@ -672,7 +672,8 @@
           "set": "Kunne ikke indstille genvej: {{error}}"
         },
         "noKeys": "Ingen",
-        "notOnThisSystem": "Virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her."
+        "notOnThisSystem": "Virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
+        "notInThisSession": "Virker ikke i denne skrivebordssession: den lader ikke DanyWhere læse den markerede tekst (GNOME under Wayland)."
       },
       "language": {
         "title": "Sprog",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Ingen brikker endnu. Markér tekst i en vilkårlig app, og tryk på {{keys}} for at tilføje den som en brik.",
       "emptyWithoutKeys": "Ingen brikker endnu. Tilføj til kontekst har ingen genvej; angiv en under Programindstillinger › Generelt › Genveje for hele appen.",
       "notOnThisSystem": "Tilføjelse af brikker virker endnu ikke på dette system: DanyWhere kan ikke læse den markerede tekst her.",
+      "notInThisSession": "Tilføjelse af brikker virker ikke i denne skrivebordssession: den lader ikke DanyWhere læse den markerede tekst. Sådan er det i GNOME under Wayland; under X11 og i KDE Plasma, Sway og andre Wayland-skriveborde virker det.",
+      "linuxPrimary": "På Linux tager tilføjelse den tekst, du sidst markerede. Under Wayland kan den ikke se, hvilken app teksten kommer fra: Undtagne apps gælder ikke der, og kun en markering i DanyWheres eget vindue kendes som dets egen. En adgangskode, som din adgangskodeadministrator har kopieret, tages aldrig.",
       "setAside": "Dine brikker kunne ikke læses, og deres fil blev lagt til side. »Fjern alle« sletter den.",
       "blocked": "Filen med brikkerne kan ikke åbnes, så ingen brik kan tilføjes nu. »Fjern alle« sletter den.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Tilføjelse af brikker er ikke tilgængelig her endnu",
       "reading": "Læser markeringen …",
       "appChanged": "Intet tilføjet: en anden app kom frem",
-      "noPrimarySelection": "Intet læst: dette skrivebord lader ikke DanyWhere læse markeringen",
+      "noPrimarySelection": "Intet tilføjet: dette skrivebord lader ingen app læse markeringen; kun en X11-session eller et andet skrivebord hjælper",
+      "markedSecret": "Intet tilføjet: en adgangskodeadministrator har markeret markeringen som adgangskode",
       "alreadyAdded": "Ikke tilføjet igen: denne tekst er allerede det nyeste stykke",
       "removedFromTextApp": "Fjernet fra teksten ({{app}}): {{chars}} · {{pieces}} tilbage",
       "removedFromText": "Fjernet fra teksten: {{chars}} · {{pieces}} tilbage",

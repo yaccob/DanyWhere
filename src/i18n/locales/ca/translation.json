@@ -672,7 +672,8 @@
           "set": "No s'ha pogut definir la drecera: {{error}}"
         },
         "noKeys": "Cap",
-        "notOnThisSystem": "Encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí."
+        "notOnThisSystem": "Encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
+        "notInThisSession": "No funciona en aquesta sessió d'escriptori: no deixa que DanyWhere llegeixi el text ressaltat (GNOME amb Wayland)."
       },
       "language": {
         "title": "Llengua",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Encara no hi ha cap peça. Seleccioneu text en qualsevol aplicació i premeu {{keys}} per afegir-lo com a peça.",
       "emptyWithoutKeys": "Encara no hi ha cap peça. «Afegeix al context» no té drecera; definiu-ne una a Configuració de l'aplicació › General › Dreceres de tota l'aplicació.",
       "notOnThisSystem": "Afegir peces encara no funciona en aquest sistema: DanyWhere no pot llegir el text seleccionat aquí.",
+      "notInThisSession": "Afegir peces no funciona en aquesta sessió d'escriptori: no deixa que DanyWhere llegeixi el text que has ressaltat. Passa a GNOME amb Wayland; amb X11 i a KDE Plasma, Sway i altres escriptoris Wayland funciona.",
+      "linuxPrimary": "A Linux, afegir pren el text que has ressaltat per últim cop. Amb Wayland no pot saber de quina app ve aquest text: les Apps excloses no hi compten, i només una selecció a la finestra del mateix DanyWhere es reconeix com a seva. Mai no es pren una contrasenya que hagi copiat el gestor de contrasenyes.",
       "setAside": "No s'han pogut llegir les vostres peces i el seu fitxer s'ha apartat. «Elimina-ho tot» l'esborra.",
       "blocked": "No es pot obrir el fitxer de les peces, així que ara no es pot afegir cap peça. «Elimina-ho tot» l'esborra.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Afegir peces encara no és disponible aquí",
       "reading": "S'està llegint la selecció …",
       "appChanged": "No s'ha afegit res: una altra app ha passat al davant",
-      "noPrimarySelection": "No s'ha llegit res: aquest escriptori no deixa que DanyWhere llegeixi la selecció",
+      "noPrimarySelection": "No s'ha afegit res: aquest escriptori no deixa cap app llegir la selecció; només ajuda una sessió X11 o un altre escriptori",
+      "markedSecret": "No s'ha afegit res: un gestor de contrasenyes ha marcat la selecció com a contrasenya",
       "alreadyAdded": "No s'ha tornat a afegir: aquest text ja és la peça més recent",
       "removedFromTextApp": "Eliminada del text ({{app}}): {{chars}} · en queden {{pieces}}",
       "removedFromText": "Eliminada del text: {{chars}} · en queden {{pieces}}",

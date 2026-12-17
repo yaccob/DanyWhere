@@ -1036,3 +1036,34 @@ describe("the two collections", () => {
     expect(rawTextIn()).toEqual([]);
   });
 });
+
+describe("on Linux, which takes the primary selection", () => {
+  const LINUX = "Under Wayland it can't tell which app";
+
+  test("where it reads, the group says what it can't tell", async () => {
+    setOsType("linux");
+    await renderGroup(collection([]));
+    expect(visibleText(group())).toContain(LINUX);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  // A desktop session that offers no primary selection to read (GNOME
+  // under Wayland): the session is named, not the system.
+  test("where the session doesn't let it read, that is said and why", async () => {
+    mockCommand("getSelectionOnRequest", async () => false);
+    setOsType("linux");
+    await renderGroup(collection([]));
+    expect(visibleText(group())).toContain(
+      "Adding pieces doesn't work in this desktop session: it doesn't let DanyWhere read the text you highlighted. That is so in GNOME under Wayland;",
+    );
+    expect(visibleText(group())).not.toContain(NOT_HERE);
+    expect(visibleText(group())).not.toContain(LINUX);
+    expect(rawTextIn()).toEqual([]);
+  });
+
+  test("on a Mac it isn't said", async () => {
+    setOsType("macos");
+    await renderGroup(collection([]));
+    expect(visibleText(group())).not.toContain(LINUX);
+  });
+});

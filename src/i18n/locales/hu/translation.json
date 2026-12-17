@@ -672,7 +672,8 @@
           "set": "Nem sikerült beállítani a billentyűparancsot: {{error}}"
         },
         "noKeys": "Nincs",
-        "notOnThisSystem": "Ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget."
+        "notOnThisSystem": "Ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget.",
+        "notInThisSession": "Ebben az asztali munkamenetben nem működik: nem engedi, hogy a DanyWhere elolvassa a kijelölt szöveget (GNOME Wayland alatt)."
       },
       "language": {
         "title": "Nyelv",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Még nincs egy darab sem. Jelölj ki szöveget bármelyik alkalmazásban, és nyomd meg a(z) {{keys}} billentyűt, hogy darabként hozzáadd.",
       "emptyWithoutKeys": "Még nincs egy darab sem. A Hozzáadás a kontextushoz műveletnek nincs billentyűparancsa; állíts be egyet a Programbeállítások › Általános › Az egész alkalmazás billentyűparancsai alatt.",
       "notOnThisSystem": "Darabok hozzáadása ezen a rendszeren még nem működik: a DanyWhere itt nem tudja olvasni a kijelölt szöveget.",
+      "notInThisSession": "A darabok hozzáadása ebben az asztali munkamenetben nem működik: nem engedi, hogy a DanyWhere elolvassa a kijelölt szöveget. Így van ez a GNOME-ban Wayland alatt; X11 alatt és a KDE Plasma, Sway és más Wayland-asztalok alatt működik.",
+      "linuxPrimary": "Linuxon a hozzáadás a legutóbb kijelölt szöveget veszi. Wayland alatt nem tudja megállapítani, melyik appból származik ez a szöveg: a Kizárt appok ott nem érvényesek, és csak a DanyWhere saját ablakában lévő kijelölést ismeri fel sajátjaként. A jelszókezelő által másolt jelszót soha nem veszi el.",
       "setAside": "A darabjaidat nem sikerült beolvasni, a fájljukat félretettük. Az „Összes eltávolítása” törli.",
       "blocked": "A darabok fájlja nem nyitható meg, ezért most nem lehet darabot hozzáadni. Az „Összes eltávolítása” törli.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Darabok hozzáadása itt még nem érhető el",
       "reading": "A kijelölés olvasása …",
       "appChanged": "Semmi sem került be: egy másik alkalmazás került előtérbe",
-      "noPrimarySelection": "Semmi sem olvasható: ez az asztali környezet nem engedi, hogy a DanyWhere olvassa a kijelölést",
+      "noPrimarySelection": "Semmi sem került hozzá: ez az asztal egy alkalmazást sem enged a kijelölést olvasni; csak egy X11-munkamenet vagy másik asztal segít",
+      "markedSecret": "Semmi sem került hozzá: egy jelszókezelő jelszóként jelölte meg a kijelölést",
       "alreadyAdded": "Nem lett újra hozzáadva: ez a szöveg már a legújabb darab",
       "removedFromTextApp": "Eltávolítva a szövegből ({{app}}): {{chars}} · {{pieces}} maradt",
       "removedFromText": "Eltávolítva a szövegből: {{chars}} · {{pieces}} maradt",

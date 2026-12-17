@@ -2137,6 +2137,16 @@ async getSelectionOnRequest() : Promise<boolean> {
     return await TAURI_INVOKE("get_selection_on_request");
 },
 /**
+ * DanyWhere's own window has `text` selected now. Linux's primary
+ * selection on Wayland names no owner, so this is how a request for "Add
+ * to Text" or "Add to Context" tells a selection in this window from
+ * another program's (`danywhere_platform::selected_text::OwnWindowSelection`).
+ * Kept as a hash; never logged.
+ */
+async noteOwnSelection(text: string) : Promise<void> {
+    await TAURI_INVOKE("note_own_selection", { text });
+},
+/**
  * Both collections, each in its order, with their tallies and why the
  * file couldn't be used, if it couldn't.
  */
@@ -4975,6 +4985,11 @@ export type NotTaken = "nothing_selected" | "not_given_away" | "excluded_app" | 
  * The desktop keeps no selection DanyWhere can read (`NoSelection::NoPrimarySelection`).
  */
 "no_primary_selection" | 
+/**
+ * A password manager marked the selection as a password
+ * (`NoSelection::MarkedSecret`).
+ */
+"marked_secret" | 
 /**
  * The text is the newest piece already, from a reader whose
  * selections may be old (`SelectionOnRequest::keeps_old_selections`).

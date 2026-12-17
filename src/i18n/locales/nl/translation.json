@@ -672,7 +672,8 @@
           "set": "Instellen van sneltoets mislukt: {{error}}"
         },
         "noKeys": "Geen",
-        "notOnThisSystem": "Werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen."
+        "notOnThisSystem": "Werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
+        "notInThisSession": "Werkt niet in deze bureaubladsessie: die laat DanyWhere de gemarkeerde tekst niet lezen (GNOME onder Wayland)."
       },
       "language": {
         "title": "Taal",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Nog geen stukjes. Selecteer tekst in een willekeurige app en druk op {{keys}} om die als stukje toe te voegen.",
       "emptyWithoutKeys": "Nog geen stukjes. Aan context toevoegen heeft geen sneltoets; stel er een in onder Applicatie-instellingen › Algemeen › Sneltoetsen voor de hele app.",
       "notOnThisSystem": "Stukjes toevoegen werkt op dit systeem nog niet: DanyWhere kan de geselecteerde tekst hier niet lezen.",
+      "notInThisSession": "Stukjes toevoegen werkt niet in deze bureaubladsessie: die laat DanyWhere de gemarkeerde tekst niet lezen. Zo is het in GNOME onder Wayland; onder X11 en in KDE Plasma, Sway en andere Wayland-bureaubladen werkt het wel.",
+      "linuxPrimary": "Op Linux neemt toevoegen de tekst die je het laatst hebt gemarkeerd. Onder Wayland kan het niet zien uit welke app die tekst komt: Uitgesloten apps gelden daar niet, en alleen een selectie in het eigen venster van DanyWhere wordt als de zijne herkend. Een wachtwoord dat je wachtwoordbeheerder heeft gekopieerd, wordt nooit genomen.",
       "setAside": "Je stukjes konden niet worden gelezen en hun bestand is apart gezet. ‘Alles verwijderen’ wist het.",
       "blocked": "Het bestand van de stukjes kan niet worden geopend, dus er kan nu geen stukje worden toegevoegd. ‘Alles verwijderen’ wist het.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Stukjes toevoegen kan hier nog niet",
       "reading": "Selectie wordt gelezen …",
       "appChanged": "Niets toegevoegd: een andere app kwam naar voren",
-      "noPrimarySelection": "Niets gelezen: dit bureaublad laat DanyWhere de selectie niet lezen",
+      "noPrimarySelection": "Niets toegevoegd: dit bureaublad laat geen app de selectie lezen; alleen een X11-sessie of een ander bureaublad helpt",
+      "markedSecret": "Niets toegevoegd: een wachtwoordbeheerder heeft de selectie als wachtwoord gemarkeerd",
       "alreadyAdded": "Niet opnieuw toegevoegd: deze tekst is al het nieuwste stuk",
       "removedFromTextApp": "Uit de tekst verwijderd ({{app}}): {{chars}} · {{pieces}} over",
       "removedFromText": "Uit de tekst verwijderd: {{chars}} · {{pieces}} over",

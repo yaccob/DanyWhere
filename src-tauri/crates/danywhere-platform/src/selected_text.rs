@@ -385,12 +385,59 @@ pub fn cut_came(session: u64) {
 /// applications it asked (`selection_request::patience`) and notes a
 /// browser's flag it switched on in a file ([`on_request::SwitchedOn`]),
 /// so that [`RequestedSelection::put_back`] switches it off at the app's end
-/// and at the next start after a crash. macOS reads through Accessibility;
-/// Windows and Linux answer "unavailable". Linux would take the primary
-/// selection ([`crate::primary_selection::on_request`]) once
-/// `selection_request::reads_on_request` says so.
+/// and at the next start after a crash. macOS reads through Accessibility,
+/// Linux takes the primary selection
+/// ([`crate::primary_selection::on_request`]); Windows answers
+/// "unavailable".
 pub struct RequestedSelection {
     state: std::sync::Arc<on_request::RequestState>,
+    /// What DanyWhere's own window said it has selected last.
+    own_window: OwnWindowSelection,
+}
+
+/// The text DanyWhere's own window has selected last, as the window tells
+/// (the command `note_own_selection`), kept as a hash: on Wayland, which
+/// names no selection's owner, it tells a selection in DanyWhere's own
+/// window from another program's
+/// (`danywhere_core::selection_request::primary::PrimaryPort::own_window_selected`).
+/// The window tells only a selection that isn't empty, since the system's
+/// selection stays when the window's is gone.
+#[derive(Default)]
+pub struct OwnWindowSelection(std::sync::Mutex<Option<u64>>);
+
+impl OwnWindowSelection {
+    /// The window has `text` selected now; white space alone is no
+    /// selection and changes nothing.
+    pub fn note(&self, text: &str) {
+        if text.trim().is_empty() {
+            return;
+        }
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(hash_of(text));
+    }
+
+    /// A read of the system's selection brought `text`: where it isn't what
+    /// the window said, the person selected elsewhere since, and the
+    /// window's word is forgotten, so the same text selected later in
+    /// another program is theirs. The window tells its selection again when
+    /// it changes there.
+    pub fn seen(&self, text: &str) {
+        let mut noted = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if noted.is_some_and(|hash| hash != hash_of(text)) {
+            *noted = None;
+        }
+    }
+
+    /// Whether `text` is what the window said it has selected last.
+    pub fn holds(&self, text: &str) -> bool {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) == Some(hash_of(text))
+    }
+}
+
+fn hash_of(text: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
 }
 
 /// The file in the app's data folder that notes a browser's
@@ -410,7 +457,14 @@ impl RequestedSelection {
                 on_request::SwitchedOn::new(note),
                 held,
             )),
+            own_window: OwnWindowSelection::default(),
         }
+    }
+
+    /// DanyWhere's own window has `text` selected now
+    /// ([`OwnWindowSelection`]).
+    pub fn note_own_window_selection(&self, text: &str) {
+        self.own_window.note(text);
     }
 
     /// Switches off every browser flag a request holds now or a run before
@@ -468,14 +522,14 @@ impl danywhere_core::selection_request::SelectionOnRequest for RequestedSelectio
             )
         }
         // Linux: the primary selection, which needs no permission and
-        // whose read never waits long enough to say so; not asked while
-        // the core says that Linux reads nothing.
+        // whose read never waits long enough to say so; asked as long as
+        // the core says that Linux reads one.
         #[cfg(target_os = "linux")]
         {
             use danywhere_core::selection_request::{reads_on_request, NoSelectionReading};
             let _ = (accessibility_granted, &self.state);
             if reads_on_request(danywhere_core::append_text::KeyPlatform::Linux) {
-                crate::primary_selection::on_request(excluded)
+                crate::primary_selection::on_request(excluded, &self.own_window)
             } else {
                 NoSelectionReading.read_now(&[], false, waiting)
             }
@@ -628,7 +682,7 @@ mod tests {
             reads_on_request, NoSelection, SelectionAnswer, SelectionOnRequest,
         };
         let reads = reads_on_request(KeyPlatform::current());
-        assert_eq!(reads, cfg!(target_os = "macos"));
+        assert_eq!(reads, cfg!(any(target_os = "macos", target_os = "linux")));
         if !reads {
             assert_eq!(
                 RequestedSelection::new(None).read_now(&[], true, &|| {}),

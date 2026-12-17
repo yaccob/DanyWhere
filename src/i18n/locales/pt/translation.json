@@ -672,7 +672,8 @@
           "set": "Falha ao definir atalho: {{error}}"
         },
         "noKeys": "Nenhum",
-        "notOnThisSystem": "Ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado."
+        "notOnThisSystem": "Ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
+        "notInThisSession": "Não funciona nesta sessão de desktop: ela não deixa o DanyWhere ler o texto destacado (GNOME com Wayland)."
       },
       "language": {
         "title": "Idioma",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Ainda não há peças. Selecione texto em qualquer app e pressione {{keys}} para adicioná-lo como peça.",
       "emptyWithoutKeys": "Ainda não há peças. Adicionar ao Contexto não tem atalho; defina um em Configurações do aplicativo › Geral › Atalhos de todo o app.",
       "notOnThisSystem": "Adicionar peças ainda não funciona neste sistema: o DanyWhere não consegue ler aqui o texto selecionado.",
+      "notInThisSession": "Adicionar peças não funciona nesta sessão de desktop: ela não deixa o DanyWhere ler o texto que você destacou. É assim no GNOME com Wayland; com X11 e no KDE Plasma, Sway e outros desktops Wayland funciona.",
+      "linuxPrimary": "No Linux, adicionar pega o último texto que você destacou. No Wayland o DanyWhere não consegue saber de que app vem esse texto: os Apps excluídos não valem ali, e só uma seleção na própria janela do DanyWhere é reconhecida como dele. Uma senha que o gerenciador de senhas copiou nunca é pega.",
       "setAside": "Não foi possível ler suas peças, e o arquivo delas foi posto de lado. “Remover tudo” o exclui.",
       "blocked": "Não é possível abrir o arquivo das peças, então nenhuma peça pode ser adicionada agora. “Remover tudo” o exclui.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Adicionar peças ainda não está disponível aqui",
       "reading": "Lendo a seleção …",
       "appChanged": "Nada adicionado: outro app veio para a frente",
-      "noPrimarySelection": "Nada lido: este ambiente de trabalho não deixa o DanyWhere ler a seleção",
+      "noPrimarySelection": "Nada adicionado: este desktop não deixa nenhum app ler a seleção; só uma sessão X11 ou outro desktop resolve",
+      "markedSecret": "Nada adicionado: um gerenciador de senhas marcou a seleção como senha",
       "alreadyAdded": "Não adicionado de novo: este texto já é o bloco mais recente",
       "removedFromTextApp": "Removida do texto ({{app}}): {{chars}} · restam {{pieces}}",
       "removedFromText": "Removida do texto: {{chars}} · restam {{pieces}}",

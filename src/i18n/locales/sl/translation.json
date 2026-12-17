@@ -672,7 +672,8 @@
           "set": "Bližnjice ni bilo mogoče nastaviti: {{error}}"
         },
         "noKeys": "Brez",
-        "notOnThisSystem": "V tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila."
+        "notOnThisSystem": "V tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
+        "notInThisSession": "V tej seji namizja ne deluje: DanyWhere ne dovoli prebrati označenega besedila (GNOME pod Waylandom)."
       },
       "language": {
         "title": "Jezik",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Še ni koščkov. Izberite besedilo v kateri koli aplikaciji in pritisnite {{keys}}, da ga dodate kot košček.",
       "emptyWithoutKeys": "Še ni koščkov. Dodaj v kontekst nima bližnjice; nastavite jo v Nastavitve aplikacije › Splošno › Bližnjice za vso aplikacijo.",
       "notOnThisSystem": "Dodajanje koščkov v tem sistemu še ne deluje: DanyWhere tu ne more prebrati izbranega besedila.",
+      "notInThisSession": "Dodajanje koščkov v tej seji namizja ne deluje: DanyWhere ne dovoli prebrati označenega besedila. Tako je v GNOME pod Waylandom; pod X11 ter v KDE Plasma, Swayu in drugih namizjih Wayland deluje.",
+      "linuxPrimary": "V Linuxu dodajanje vzame besedilo, ki ste ga nazadnje označili. Pod Waylandom ne more ugotoviti, iz katere aplikacije prihaja to besedilo: Izključene aplikacije tam ne veljajo, za svojo pa se prepozna le izbira v lastnem oknu DanyWhere. Gesla, ki ga je kopiral upravitelj gesel, nikoli ne vzame.",
       "setAside": "Vaših koščkov ni bilo mogoče prebrati, njihova datoteka je bila odložena na stran. »Odstrani vse« jo izbriše.",
       "blocked": "Datoteke s koščki ni mogoče odpreti, zato zdaj ni mogoče dodati nobenega koščka. »Odstrani vse« jo izbriše.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Dodajanje koščkov tu še ni na voljo",
       "reading": "Branje izbora …",
       "appChanged": "Nič ni dodano: v ospredje je prišla druga aplikacija",
-      "noPrimarySelection": "Nič prebrano: to namizje DanyWhere ne pusti brati izbire",
+      "noPrimarySelection": "Nič dodano: to namizje nobeni aplikaciji ne dovoli brati izbora; pomaga le seja X11 ali drugo namizje",
+      "markedSecret": "Nič dodano: upravitelj gesel je izbiro označil kot geslo",
       "alreadyAdded": "Ni ponovno dodano: to besedilo je že najnovejši del",
       "removedFromTextApp": "Odstranjeno iz besedila ({{app}}): {{chars}} · ostalo: {{pieces}}",
       "removedFromText": "Odstranjeno iz besedila: {{chars}} · ostalo: {{pieces}}",

@@ -672,7 +672,8 @@
           "set": "无法设置快捷键: {{error}}"
         },
         "noKeys": "无",
-        "notOnThisSystem": "在此系统上暂不可用：DanyWhere 无法在此读取所选文本。"
+        "notOnThisSystem": "在此系统上暂不可用：DanyWhere 无法在此读取所选文本。",
+        "notInThisSession": "在此桌面会话中无法使用：它不允许 DanyWhere 读取选中的文本（Wayland 下的 GNOME）。"
       },
       "language": {
         "title": "语言",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "还没有片段。在任意应用中选中文本，按 {{keys}} 即可将其添加为片段。",
       "emptyWithoutKeys": "还没有片段。“添加到上下文”没有快捷键；请在 应用程序设置 › 通用 › 整个应用的快捷键 中设置。",
       "notOnThisSystem": "在此系统上暂不能添加片段：DanyWhere 无法在此读取所选文本。",
+      "notInThisSession": "在此桌面会话中无法添加片段：它不允许 DanyWhere 读取你选中的文本。Wayland 下的 GNOME 就是如此；在 X11 以及 KDE Plasma、Sway 等其他 Wayland 桌面中可以使用。",
+      "linuxPrimary": "在 Linux 上，添加会取你最后高亮的文本。在 Wayland 下无法得知该文本来自哪个应用：排除的应用在那里不生效，只有 DanyWhere 自己窗口中的选中内容会被识别为它自己的。密码管理器复制的密码永远不会被取用。",
       "setAside": "无法读取你的片段，其文件已被移到一旁。“全部移除”会删除它。",
       "blocked": "无法打开片段的文件，因此现在无法添加片段。“全部移除”会删除它。",
       "tally": "{{pieces}}，{{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "此处暂不支持添加片段",
       "reading": "正在读取所选内容 …",
       "appChanged": "未添加：另一个应用切换到了前台",
-      "noPrimarySelection": "未读取到内容：此桌面不允许 DanyWhere 读取选中内容",
+      "noPrimarySelection": "未添加：此桌面不允许任何应用读取所选内容；只有 X11 会话或其他桌面可以",
+      "markedSecret": "未添加：密码管理器已将选中内容标记为密码",
       "alreadyAdded": "未重复添加：此文本已是最新的片段",
       "removedFromTextApp": "已从文本移除（{{app}}）：{{chars}} · 剩余 {{pieces}}",
       "removedFromText": "已从文本移除：{{chars}} · 剩余 {{pieces}}",

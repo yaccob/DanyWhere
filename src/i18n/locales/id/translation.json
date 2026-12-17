@@ -672,7 +672,8 @@
           "set": "Gagal mengatur pintasan: {{error}}"
         },
         "noKeys": "Tidak ada",
-        "notOnThisSystem": "Belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini."
+        "notOnThisSystem": "Belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
+        "notInThisSession": "Tidak berfungsi di sesi desktop ini: sesi ini tidak mengizinkan DanyWhere membaca teks yang disorot (GNOME dengan Wayland)."
       },
       "language": {
         "title": "Bahasa",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Belum ada potongan. Pilih teks di aplikasi mana pun dan tekan {{keys}} untuk menambahkannya sebagai potongan.",
       "emptyWithoutKeys": "Belum ada potongan. Tambah ke Konteks belum punya pintasan; atur di Pengaturan Aplikasi › Umum › Pintasan untuk seluruh aplikasi.",
       "notOnThisSystem": "Menambah potongan belum berfungsi di sistem ini: DanyWhere tidak dapat membaca teks terpilih di sini.",
+      "notInThisSession": "Menambahkan potongan tidak berfungsi di sesi desktop ini: sesi ini tidak mengizinkan DanyWhere membaca teks yang Anda sorot. Begitulah di GNOME dengan Wayland; di X11 serta di KDE Plasma, Sway, dan desktop Wayland lainnya, ini berfungsi.",
+      "linuxPrimary": "Di Linux, menambahkan mengambil teks yang terakhir Anda sorot. Di Wayland tidak bisa diketahui dari aplikasi mana teks itu berasal: Aplikasi yang dikecualikan tidak berlaku di sana, dan hanya pilihan di jendela DanyWhere sendiri yang dikenali sebagai miliknya. Kata sandi yang disalin pengelola kata sandi tidak pernah diambil.",
       "setAside": "Potongan Anda tidak dapat dibaca dan berkasnya disisihkan. \"Hapus Semua\" menghapusnya.",
       "blocked": "Berkas potongan tidak dapat dibuka, jadi saat ini tidak ada potongan yang dapat ditambahkan. \"Hapus Semua\" menghapusnya.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Menambah potongan belum tersedia di sini",
       "reading": "Membaca pilihan …",
       "appChanged": "Tidak ada yang ditambahkan: aplikasi lain pindah ke depan",
-      "noPrimarySelection": "Tidak ada yang terbaca: desktop ini tidak mengizinkan DanyWhere membaca pilihan",
+      "noPrimarySelection": "Tidak ada yang ditambahkan: desktop ini tidak mengizinkan app mana pun membaca pilihan; hanya sesi X11 atau desktop lain yang membantu",
+      "markedSecret": "Tidak ada yang ditambahkan: pengelola kata sandi menandai pilihan sebagai kata sandi",
       "alreadyAdded": "Tidak ditambahkan lagi: teks ini sudah menjadi potongan terbaru",
       "removedFromTextApp": "Dihapus dari teks ({{app}}): {{chars}} · tersisa {{pieces}}",
       "removedFromText": "Dihapus dari teks: {{chars}} · tersisa {{pieces}}",

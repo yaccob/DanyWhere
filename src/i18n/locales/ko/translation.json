@@ -672,7 +672,8 @@
           "set": "단축키 설정 실패: {{error}}"
         },
         "noKeys": "없음",
-        "notOnThisSystem": "이 시스템에서는 아직 작동하지 않습니다: DanyWhere가 여기서 선택한 텍스트를 읽을 수 없습니다."
+        "notOnThisSystem": "이 시스템에서는 아직 작동하지 않습니다: DanyWhere가 여기서 선택한 텍스트를 읽을 수 없습니다.",
+        "notInThisSession": "이 데스크톱 세션에서는 작동하지 않습니다. 세션이 DanyWhere가 선택한 텍스트를 읽지 못하게 합니다(Wayland의 GNOME)."
       },
       "language": {
         "title": "언어",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "아직 조각이 없습니다. 아무 앱에서 텍스트를 선택하고 {{keys}}을(를) 누르면 조각으로 추가됩니다.",
       "emptyWithoutKeys": "아직 조각이 없습니다. 컨텍스트에 추가에는 단축키가 없습니다. 애플리케이션 설정 › 일반 › 앱 전체 단축키에서 설정하세요.",
       "notOnThisSystem": "이 시스템에서는 조각 추가가 아직 작동하지 않습니다: DanyWhere가 여기서 선택한 텍스트를 읽을 수 없습니다.",
+      "notInThisSession": "이 데스크톱 세션에서는 조각을 추가할 수 없습니다. 세션이 DanyWhere가 선택한 텍스트를 읽지 못하게 합니다. Wayland의 GNOME이 그렇습니다. X11과 KDE Plasma, Sway 및 다른 Wayland 데스크톱에서는 작동합니다.",
+      "linuxPrimary": "Linux에서는 마지막으로 강조 표시한 텍스트를 추가합니다. Wayland에서는 그 텍스트가 어느 앱에서 왔는지 알 수 없으므로 제외된 앱이 적용되지 않으며, DanyWhere 자체 창의 선택만 자신의 것으로 인식됩니다. 비밀번호 관리자가 복사한 비밀번호는 절대 가져오지 않습니다.",
       "setAside": "조각을 읽을 수 없어 해당 파일을 따로 옮겼습니다. '모두 제거'를 누르면 삭제됩니다.",
       "blocked": "조각 파일을 열 수 없어 지금은 조각을 추가할 수 없습니다. '모두 제거'를 누르면 삭제됩니다.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "조각 추가는 여기서 아직 쓸 수 없습니다",
       "reading": "선택 영역을 읽는 중 …",
       "appChanged": "추가 안 됨: 다른 앱이 앞으로 왔습니다",
-      "noPrimarySelection": "읽은 내용 없음: 이 데스크톱에서는 DanyWhere가 선택 영역을 읽을 수 없습니다",
+      "noPrimarySelection": "추가되지 않음: 이 데스크톱은 어떤 앱도 선택 영역을 읽지 못하게 합니다. X11 세션이나 다른 데스크톱에서만 됩니다",
+      "markedSecret": "추가되지 않음: 비밀번호 관리자가 선택 영역을 비밀번호로 표시했습니다",
       "alreadyAdded": "다시 추가하지 않음: 이 텍스트는 이미 가장 최근 조각입니다",
       "removedFromTextApp": "텍스트에서 제거됨({{app}}): {{chars}} · {{pieces}} 남음",
       "removedFromText": "텍스트에서 제거됨: {{chars}} · {{pieces}} 남음",

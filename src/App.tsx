@@ -46,6 +46,7 @@ import {
 } from "@/lib/navigation";
 import { WhatsNewGate } from "./components/whats-new";
 import { useSettings } from "./hooks/useSettings";
+import { useOwnSelectionNote } from "./hooks/useOwnSelectionNote";
 import { OpenManualProvider } from "./hooks/useOpenManual";
 import { useSettingsStore } from "./stores/settingsStore";
 import { useNavigationRequest } from "./stores/navigationRequestStore";
@@ -70,6 +71,9 @@ type OnboardingStep =
 
 function App() {
   const { t, i18n } = useTranslation();
+  // DanyWhere: a selection here is DanyWhere's own for "Add to Text" on
+  // Linux's Wayland, which names no selection's owner.
+  useOwnSelectionNote();
   const [onboardingStep, setOnboardingStep] = useState<OnboardingStep | null>(
     null,
   );

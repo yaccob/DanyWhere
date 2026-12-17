@@ -23,16 +23,19 @@ pub enum NothingBack {
     NotPostProcessed,
     /// Neither a dictation nor pieces went along. `add_key`: the
     /// combination of "Add to Text" in the dictation's settings, empty
-    /// where it has none.
-    NothingToWorkOn { add_key: String },
+    /// where it has none; `can_add`: whether a piece can be added here at
+    /// all, a selection being read on request on this system
+    /// (`SystemFacts::reads_selection`).
+    NothingToWorkOn { add_key: String, can_add: bool },
 }
 
 impl NothingBack {
     /// What an instruction alone whose request carried pieces if
-    /// `pieces_went` came to, with the dictation's `settings`;
+    /// `pieces_went` came to, with the dictation's `settings`, on a system
+    /// that reads a selection on request where `can_add`;
     /// `turned_down`: an answer came, but no usable text
     /// (`FailureReason::ImplausibleReply`).
-    pub fn of(pieces_went: bool, turned_down: bool, settings: &AppSettings) -> Self {
+    pub fn of(pieces_went: bool, turned_down: bool, settings: &AppSettings, can_add: bool) -> Self {
         if pieces_went {
             return if turned_down {
                 Self::PiecesNoUsableText
@@ -45,19 +48,21 @@ impl NothingBack {
             .get(crate::context_keys::ADD_TEXT_BINDING)
             .map(|binding| binding.current_binding.trim().to_string())
             .unwrap_or_default();
-        Self::NothingToWorkOn { add_key }
+        Self::NothingToWorkOn { add_key, can_add }
     }
 
-    /// The notice's detail: JSON with the reason, and the combination where
-    /// there was nothing to work on.
+    /// The notice's detail: JSON with the reason, and the combination and
+    /// whether a piece can be added here where there was nothing to work
+    /// on.
     pub fn detail(&self) -> String {
         match self {
             Self::PiecesGaveNothing => serde_json::json!({ "reason": "pieces-gave-nothing" }),
             Self::PiecesNoUsableText => serde_json::json!({ "reason": "pieces-no-usable-text" }),
             Self::NotPostProcessed => serde_json::json!({ "reason": "not-post-processed" }),
-            Self::NothingToWorkOn { add_key } => serde_json::json!({
+            Self::NothingToWorkOn { add_key, can_add } => serde_json::json!({
                 "reason": "nothing-to-work-on",
                 "key": add_key,
+                "can_add": can_add,
             }),
         }
         .to_string()
@@ -90,7 +95,7 @@ mod tests {
     #[test]
     fn pieces_that_went_along_are_named_whatever_the_key() {
         for key in [Some("ctrl+shift+c"), Some(""), None] {
-            let said = NothingBack::of(true, false, &with_add_key(key));
+            let said = NothingBack::of(true, false, &with_add_key(key), true);
             assert_eq!(said, NothingBack::PiecesGaveNothing, "{key:?}");
             assert_eq!(said.detail(), r#"{"reason":"pieces-gave-nothing"}"#);
         }
@@ -98,12 +103,12 @@ mod tests {
 
     #[test]
     fn an_answer_that_was_turned_down_is_not_called_empty() {
-        let said = NothingBack::of(true, true, &with_add_key(None));
+        let said = NothingBack::of(true, true, &with_add_key(None), true);
         assert_eq!(said.detail(), r#"{"reason":"pieces-no-usable-text"}"#);
         // Without pieces there was nothing to work on, whatever came back.
         assert_eq!(
-            NothingBack::of(false, true, &with_add_key(None)),
-            NothingBack::of(false, false, &with_add_key(None))
+            NothingBack::of(false, true, &with_add_key(None), true),
+            NothingBack::of(false, false, &with_add_key(None), true)
         );
     }
 
@@ -116,18 +121,26 @@ mod tests {
             // A store without the binding: no key to name.
             (None, ""),
         ] {
-            let said = NothingBack::of(false, false, &with_add_key(key));
-            assert_eq!(
-                said,
-                NothingBack::NothingToWorkOn {
-                    add_key: expected.to_string()
-                },
-                "{key:?}"
-            );
-            assert_eq!(
-                said.detail(),
-                serde_json::json!({ "reason": "nothing-to-work-on", "key": expected }).to_string()
-            );
+            for can_add in [true, false] {
+                let said = NothingBack::of(false, false, &with_add_key(key), can_add);
+                assert_eq!(
+                    said,
+                    NothingBack::NothingToWorkOn {
+                        add_key: expected.to_string(),
+                        can_add,
+                    },
+                    "{key:?}"
+                );
+                assert_eq!(
+                    said.detail(),
+                    serde_json::json!({
+                        "reason": "nothing-to-work-on",
+                        "key": expected,
+                        "can_add": can_add,
+                    })
+                    .to_string()
+                );
+            }
         }
     }
 
@@ -137,6 +150,7 @@ mod tests {
             NothingBack::PiecesGaveNothing,
             NothingBack::NothingToWorkOn {
                 add_key: "ctrl+shift+c".to_string(),
+                can_add: true,
             },
         ] {
             assert!(!said.detail().contains("select"), "{said:?}");

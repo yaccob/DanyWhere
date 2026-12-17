@@ -672,7 +672,8 @@
           "set": "Không thể đặt phím tắt: {{error}}"
         },
         "noKeys": "Không có",
-        "notOnThisSystem": "Chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây."
+        "notOnThisSystem": "Chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
+        "notInThisSession": "Không hoạt động trong phiên màn hình này: phiên không cho DanyWhere đọc văn bản đã đánh dấu (GNOME trên Wayland)."
       },
       "language": {
         "title": "Ngôn ngữ",
@@ -2535,6 +2536,8 @@
       "emptyWithKeys": "Chưa có mẩu nào. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn {{keys}} để thêm nó thành một mẩu.",
       "emptyWithoutKeys": "Chưa có mẩu nào. Thêm vào ngữ cảnh chưa có phím tắt; hãy đặt một phím trong Cài đặt ứng dụng › Chung › Phím tắt cho toàn bộ ứng dụng.",
       "notOnThisSystem": "Việc thêm các mẩu chưa hoạt động trên hệ thống này: DanyWhere không đọc được văn bản đã chọn ở đây.",
+      "notInThisSession": "Thêm các mẩu không hoạt động trong phiên màn hình này: phiên không cho DanyWhere đọc văn bản bạn đã đánh dấu. GNOME trên Wayland là như vậy; trên X11 và trong KDE Plasma, Sway cùng các môi trường Wayland khác thì hoạt động.",
+      "linuxPrimary": "Trên Linux, việc thêm lấy văn bản bạn tô sáng gần nhất. Trên Wayland không thể biết văn bản đó đến từ ứng dụng nào: Ứng dụng bị loại trừ không áp dụng ở đó, và chỉ vùng chọn trong chính cửa sổ của DanyWhere mới được nhận là của nó. Mật khẩu do trình quản lý mật khẩu sao chép không bao giờ được lấy.",
       "setAside": "Không đọc được các mẩu của bạn và tệp của chúng đã được để riêng. “Xóa tất cả” sẽ xóa tệp đó.",
       "blocked": "Không mở được tệp của các mẩu, nên hiện không thể thêm mẩu nào. “Xóa tất cả” sẽ xóa tệp đó.",
       "tally": "{{pieces}}, {{characters}}",
@@ -2860,7 +2863,8 @@
       "unavailable": "Chưa dùng được việc thêm mẩu ở đây",
       "reading": "Đang đọc vùng chọn …",
       "appChanged": "Chưa thêm gì: một ứng dụng khác đã lên phía trước",
-      "noPrimarySelection": "Không đọc được gì: màn hình nền này không cho DanyWhere đọc vùng chọn",
+      "noPrimarySelection": "Chưa thêm gì: màn hình này không cho ứng dụng nào đọc vùng chọn; chỉ phiên X11 hoặc môi trường khác mới giúp được",
+      "markedSecret": "Không thêm gì: trình quản lý mật khẩu đã đánh dấu vùng chọn là mật khẩu",
       "alreadyAdded": "Không thêm lại: văn bản này đã là mẩu mới nhất",
       "removedFromTextApp": "Đã xóa khỏi văn bản ({{app}}): {{chars}} · còn {{pieces}}",
       "removedFromText": "Đã xóa khỏi văn bản: {{chars}} · còn {{pieces}}",
